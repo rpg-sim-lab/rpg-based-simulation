@@ -9,11 +9,8 @@ transient per-tick scratch.
 As of TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE, the sole live adventure-decision path is
 AdventureGoalScorer.score() (src/ai/goals/adventure_scorer.py), a tier-5 GoalScorer invoked
 per-entity from StrategicIntelligenceSystem — not a pipeline-level phase with access to this
-tick's computed faction_directives list. AdventureGoalScorer calls
-AdventureDecisionService.decide() with faction_directives=None unconditionally, so the
-directives this phase produces are not currently threaded into adventure-route scoring (see
-docs/mechanics/04_strategic_cognition.md §6.10 and docs/parity_ledger/strategic_cognition.yaml
-STRAT-252 for the disclosed simplification).
+tick's computed faction_directives list. Adventure-route scoring
+reads no faction directive (docs/mechanics/04_strategic_cognition.md §6.10).
 """
 from __future__ import annotations
 

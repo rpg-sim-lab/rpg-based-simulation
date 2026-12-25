@@ -6,10 +6,11 @@ import os
 import time
 import logging
 import statistics
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Dict, List, Any, Optional, Tuple
+from typing import Dict, Iterator, List, Any, Optional, Tuple
 
 import psutil
 
@@ -141,6 +142,20 @@ class LongRunStabilityReport:
         }
 
 
+@contextmanager
+def _shut_down_on_raise(kernel: Kernel) -> Iterator[Kernel]:
+    """Shuts `kernel` down when the block raises, then lets the error through. A shutdown that fails too is logged and does not hide the
+    error. The normal path shuts the kernel down itself, once, after the block."""
+    try:
+        yield kernel
+    except BaseException:
+        try:
+            kernel.shutdown()
+        except Exception:
+            logger.exception("Kernel shutdown after a failed long run also failed")
+        raise
+
+
 def _window_percentiles(recent_tick_ms: List[float]) -> Tuple[float, float, float]:
     """p50, p95, p99 of the recent window, nearest-rank (PERF-M2 OD-1). Zeroes for an empty window."""
     if not recent_tick_ms:
@@ -204,71 +219,13 @@ class LongRunStabilityHarness:
         kernel = Kernel(self._profile, initial_state, rng, flags=effective_flags)
         read_cache = ReadModelCache()
         
-        # Initial GC Baseline
-        gc.collect()
-        initial_gc = self._get_gc_collections()
-        
-        # 3. WARMUP STAGE
-        logger.info(f"Executing {warmup_ticks} warmup ticks...")
-        for _ in range(warmup_ticks):
-            kernel.tick_once()
-            read_cache.update(kernel.state)
-            
-        warmup_rss = self._process.memory_info().rss / (1024 * 1024)
-        logger.info(f"Warmup complete. Warmup RSS: {warmup_rss:.2f} MB")
-        
-        # 4. SAMPLING STAGE
-        samples: List[LongRunSample] = []
-        recent_tick_ms: List[float] = []
-        
-        start_ts = time.perf_counter()
-        tick_times: List[float] = []
-        modes: List[str] = []
-        
-        for t in range(1, total_ticks + 1):
-            t_start = time.perf_counter_ns()
-            kernel.tick_once()
-            read_cache.update(kernel.state)
-            t_ms = (time.perf_counter_ns() - t_start) / 1e6
-            recent_tick_ms.append(t_ms)
-            tick_times.append(t_ms)
-            modes.append(kernel.status.current_mode.name)
-            
-            if len(recent_tick_ms) > sample_interval:
-                recent_tick_ms.pop(0)
-                
-            if t % sample_interval == 0 or t == total_ticks:
-                rss = self._process.memory_info().rss / (1024 * 1024)
-                gc_counts = self._get_gc_collections()
-                
-                # Compute latency percentiles over the recent window
-                p50, p95, p99 = _window_percentiles(recent_tick_ms)
-                
-                # Cache Sizes
-                m_cache = getattr(kernel.state, "movement_cache", None)
-                m_size = len(getattr(m_cache, "_cache", {})) if m_cache else 0
-                r_size = len(getattr(read_cache, "_entity_dtos", {}))
-                
-                # Spatial index
-                s_size = len(kernel.state.entities)
-                
-                sample = LongRunSample(
-                    tick=t,
-                    rss_mb=rss,
-                    gc_collections=gc_counts,
-                    p50_tick_ms=p50,
-                    p95_tick_ms=p95,
-                    p99_tick_ms=p99,
-                    movement_cache_size=m_size,
-                    read_model_cache_size=r_size,
-                    spatial_index_entries=s_size,
-                    active_mode=kernel.status.current_mode.name
-                )
-                samples.append(sample)
-                
-        total_s = time.perf_counter() - start_ts
-        logger.info(f"Simulation completed {total_ticks} ticks in {total_s:.2f}s (Avg: {sum(tick_times)/len(tick_times):.2f} ms/tick)")
-        
+        with _shut_down_on_raise(kernel):
+            # Initial GC Baseline
+            gc.collect()
+            initial_gc = self._get_gc_collections()
+            warmup_rss = self._warm_up(kernel, read_cache, warmup_ticks)
+            samples, tick_times, modes = self._sample(kernel, read_cache, total_ticks, sample_interval)
+
         # Final shutdown and hash
         shutdown_res = kernel.shutdown()
         final_hash = shutdown_res.final_hash
@@ -376,6 +333,75 @@ class LongRunStabilityHarness:
             ),
         )
 
+    def _warm_up(self, kernel: Kernel, read_cache: ReadModelCache, warmup_ticks: int) -> float:
+        """Runs the warmup ticks and returns the RSS after them, in MB."""
+        # 3. WARMUP STAGE
+        logger.info(f"Executing {warmup_ticks} warmup ticks...")
+        for _ in range(warmup_ticks):
+            kernel.tick_once()
+            read_cache.update(kernel.state)
+            
+        warmup_rss: float = self._process.memory_info().rss / (1024 * 1024)
+        logger.info(f"Warmup complete. Warmup RSS: {warmup_rss:.2f} MB")
+        return warmup_rss
+
+    def _sample(
+        self, kernel: Kernel, read_cache: ReadModelCache, total_ticks: int, sample_interval: int
+    ) -> Tuple[List[LongRunSample], List[float], List[str]]:
+        """Runs the measured ticks: the samples taken every `sample_interval` ticks, each tick's wall time and each tick's mode."""
+        # 4. SAMPLING STAGE
+        samples: List[LongRunSample] = []
+        recent_tick_ms: List[float] = []
+        
+        start_ts = time.perf_counter()
+        tick_times: List[float] = []
+        modes: List[str] = []
+        
+        for t in range(1, total_ticks + 1):
+            t_start = time.perf_counter_ns()
+            kernel.tick_once()
+            read_cache.update(kernel.state)
+            t_ms = (time.perf_counter_ns() - t_start) / 1e6
+            recent_tick_ms.append(t_ms)
+            tick_times.append(t_ms)
+            modes.append(kernel.status.current_mode.name)
+            
+            if len(recent_tick_ms) > sample_interval:
+                recent_tick_ms.pop(0)
+                
+            if t % sample_interval == 0 or t == total_ticks:
+                rss = self._process.memory_info().rss / (1024 * 1024)
+                gc_counts = self._get_gc_collections()
+                
+                # Compute latency percentiles over the recent window
+                p50, p95, p99 = _window_percentiles(recent_tick_ms)
+                
+                # Cache Sizes
+                m_cache = getattr(kernel.state, "movement_cache", None)
+                m_size = len(getattr(m_cache, "_cache", {})) if m_cache else 0
+                r_size = len(getattr(read_cache, "_entity_dtos", {}))
+                
+                # Spatial index
+                s_size = len(kernel.state.entities)
+                
+                sample = LongRunSample(
+                    tick=t,
+                    rss_mb=rss,
+                    gc_collections=gc_counts,
+                    p50_tick_ms=p50,
+                    p95_tick_ms=p95,
+                    p99_tick_ms=p99,
+                    movement_cache_size=m_size,
+                    read_model_cache_size=r_size,
+                    spatial_index_entries=s_size,
+                    active_mode=kernel.status.current_mode.name
+                )
+                samples.append(sample)
+                
+        total_s = time.perf_counter() - start_ts
+        logger.info(f"Simulation completed {total_ticks} ticks in {total_s:.2f}s (Avg: {sum(tick_times)/len(tick_times):.2f} ms/tick)")
+        return samples, tick_times, modes
+
     def verify_determinism_parity(
         self,
         scenario_id: str,
@@ -399,15 +425,17 @@ class LongRunStabilityHarness:
         # Run 1
         state1 = builder(entity_count=entity_count, seed=seed)
         kernel1 = Kernel(self._profile, state1, DeterministicRNG(seed), flags=effective_flags)
-        for _ in range(total_ticks):
-            kernel1.tick_once()
+        with _shut_down_on_raise(kernel1):
+            for _ in range(total_ticks):
+                kernel1.tick_once()
         hash1 = kernel1.shutdown().final_hash
         
         # Run 2
         state2 = builder(entity_count=entity_count, seed=seed)
         kernel2 = Kernel(self._profile, state2, DeterministicRNG(seed), flags=effective_flags)
-        for _ in range(total_ticks):
-            kernel2.tick_once()
+        with _shut_down_on_raise(kernel2):
+            for _ in range(total_ticks):
+                kernel2.tick_once()
         hash2 = kernel2.shutdown().final_hash
         
         passed = (hash1 == hash2)

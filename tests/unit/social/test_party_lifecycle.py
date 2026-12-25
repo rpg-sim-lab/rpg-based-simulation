@@ -366,7 +366,7 @@ def test_hero_synergy_bonus_applied_to_quest_routes():
         V2EntityBuilder(10)
         .kind("hero")
         .location(0, 0)
-        .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
+        .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, occupation="hero")
         .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
         .inventory(gold=0)
         .build()

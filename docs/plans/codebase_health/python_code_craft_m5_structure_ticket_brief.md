@@ -54,7 +54,7 @@ M3. The owner chose M5 as the next codebase batch on 2026-10-04.
   about 107 occurrences in `src/` by a rough grep), and the `dict[str, Any]` part of **T3** in public
   signatures. M5 (new top-level `src/` package) is checked by the package registry, not by ast-grep.
 - The RNG determinism boundary is already enforced by
-  `tests/integration/kernel/test_phase2_determinism.py` (P0 determinism work); ast-grep would only be a
+  `tests/integration/kernel/test_rng_boundary_and_seed_determinism.py` (P0 determinism work); ast-grep would only be a
   cheaper home for it.
 - **Import-boundary tests over `src/`: 31 files, 41 distinct rules**, spread across `tests/architecture/`,
   `tests/unit/*`, `tests/integration/*` and `tests/api/` (an inventory by a read-only search, not
@@ -67,7 +67,7 @@ M3. The owner chose M5 as the next codebase batch on 2026-10-04.
   `exclude_type_checking_imports` is all-or-nothing per contract. `forbidden` contracts also flag
   indirect chains unless `allow_indirect_imports = true`, which the current direct-only tests need.
 - **One existing boundary test looks like a no-op:**
-  `tests/architecture/test_phase19_observability_boundaries.py::test_hot_path_does_not_import_heavy_analyzers`
+  `tests/architecture/test_observability_import_boundaries.py::test_hot_path_does_not_import_heavy_analyzers`
   matches the bare `observability.*` prefix, so it never fires on real `src.` imports; a comment in the
   test says a correct check would flag `kernel.py`. Concern 4 confirms it with an injected violation; the
   finding goes to the test's owner (testing planner), and the codebase domain does not fix it.

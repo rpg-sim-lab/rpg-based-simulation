@@ -88,6 +88,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 **File**: `src/engine/pipeline_phases/actions.py`  
 **Responsibility**: Routes combat intents through `SimulationDomainLogic`.
 - **Causal Rule**: Uses "Sliding State". If Actor A kills Target T in this tick, Actor B (later in the queue) will see T as dead and cannot receive a kill reward.
+- **A Killed Body Takes No Turn**: an actor that is dead in the sliding state is skipped before the legality check: its queued task is emptied and no rejection is recorded (Bible ch02, A Kill Is Final Within The Tick).
 - **Rejection Keeps The Merge**: A rejected action (failed legality or readiness) or an action with no update for its own actor changes only that actor's task; every update already merged for it earlier in the pass (a kill, a hit) is kept (`intentional_divergences.md` §2.230).
 
 ## 🏃 Locomotion Routing

@@ -9,6 +9,7 @@ import pytest
 
 from tools.rpg_measure import cause_record_reader as reader
 from tools.test_architecture import cause_tally, nightly_batch_metrics as metrics
+from tools.test_architecture import nightly_batch_repeat as repeat
 
 PERSONS = {"human": True, "wolf": False}
 
@@ -121,15 +122,24 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
     try:
         kernel = build_kernel("crowded_frontier", 42, run_id)
         try:
-            for _ in range(20):
+            for _ in range(150):
                 kernel.tick_once()
         finally:
             kernel.shutdown()
-        (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, 20, "sha", kernel.state, run_dir, (42,)))
+        (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, 150, "sha", kernel.state, run_dir, (42,)))
+        bodies = repeat.initial_bodies("crowded_frontier", 42)
+        repeat.walk(run_dir, bodies, 150)
+        # the walk rebuilt from the replay must agree with the run's own final state
+        rebuilt = {eid: (b.position, b.mode, b.work_kind, b.payload.get("reason")) for eid, b in bodies.items() if b.active and b.alive}
+        final = {eid: (tuple(e.navigation.position), e.navigation.movement_mode, e.task.work_kind, e.task.payload.get("reason"))
+                 for eid, e in kernel.state.entities.items() if e.lifecycle.active and e.combat.alive}
+        assert rebuilt == final
     finally:
         shutil.rmtree(run_dir, ignore_errors=True)  # exactly this test's run, by id
     assert cell["hard_law"] and cell["hard_law"][0][:3] == ["LAW-PLANTED", "ERROR", 1]
     assert cell["species"] and cell["person_ticks"] > 0 and len(cell["final_hash"]) == 64
+    assert "not_read" not in cell["hard_rules"] and set(cell["hard_rules"]) == {"V1", "V2", "V6", "V8"}
+    assert "not_read" not in cell["repeated_moves"] and "not_read" not in cell["state_digests"] and "terrain" in cell["state_digests"]
 
 
 def test_two_causes_for_one_pair_make_two_rows_with_their_first_ticks():

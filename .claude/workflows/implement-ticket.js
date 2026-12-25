@@ -485,7 +485,7 @@ Steps:
    Related Tickets, Related Docs, Related Stored Artifacts, Related Code Areas,
    Assumptions/Open Questions, Implementation Notes (blank), Test Summary (blank),
    Files Changed (blank), Completion Summary (blank).
-7. If the Tier you inferred in step 6 is hotfix: skip this step entirely — do NOT create agent-working/staging_artifacts/{ticket_id}/. Hotfix tickets skip Investigate/Plan/Review, so nothing ever writes into that directory. Otherwise (standard or epic tier): create the staging directory agent-working/staging_artifacts/{ticket_id}/.
+7. If the Tier you inferred in step 6 is hotfix: skip this step entirely — do NOT create agent-working/stored_artifacts/{ticket_id}/. Hotfix tickets skip Investigate/Plan/Review, so nothing ever writes into that directory. Otherwise (standard or epic tier): create the staging directory agent-working/stored_artifacts/{ticket_id}/.
 
 Step 8 — check for a security mis-tag against the just-drafted ticket: if the ticket's "Related Code Areas" section contains any path or filename matching one of: \`credential\`, \`secret\`, \`password\`, \`api_key\`, \`private_key\`, \`.env\`, \`oauth\`, \`jwt\` (case-insensitive substring match; do NOT match \`auth\`, \`cert\`, \`key\`, \`token\`, or \`session\` bare — those collide with this codebase's own \`AuthoritativeState\`/\`authoritative_pipeline\`/\`certification\`/\`LabSessionStore\` vocabulary), AND the ticket's tags do NOT include \`security\` — set mistag_warning=true. Otherwise mistag_warning=false.
 
@@ -944,13 +944,13 @@ Read:
 
 Produce two files:
 
-FILE 1: agent-working/staging_artifacts/${tid}/investigation.md
+FILE 1: agent-working/stored_artifacts/${tid}/investigation.md
 Sections: Current Behavior (file:line refs) | Mechanics/Engine Constraints | Docs Requiring Update (first run: python3 tools/gate_checks/docs_search.py --changed-file <code path> ... for the ticket's code paths and follow investigator.md's "Build the list by search" block: confirmed required docs as the bullets below; candidate and excluded docs in separate tables, never as backticked-docs/ bullets — every specific docs/ path this ticket must change if implemented as scoped — empty/"None" only if no doc anywhere needs to change. REQUIRED FORMAT, machine-parsed by done-checker's static coverage check: one bullet per path, backtick-wrapped, immediately after "- ", e.g. "- \`docs/mechanics/03_economic_laws.md\`: one-line reason". If none apply, write exactly "None." with no bullets — any other format is treated as a format regression, not a clean "nothing required" case) | Parity Ledger Overlap (IDs + status) | Prior Work | Risks and Open Questions | Anti-Drift Hazards
 
-FILE 2: agent-working/staging_artifacts/${tid}/test_plan.md
+FILE 2: agent-working/stored_artifacts/${tid}/test_plan.md
 Sections: Regression Surface (existing tests that must pass) | New Tests Required (per AC) | Scoped Pytest Commands | Anti-Drift Test Guards
 
-Each new file must begin with a valid frontmatter block matching sibling files' format (see other agent-working/staging_artifacts/ files for the pattern), with artifact_type set to one of investigation, plan, test_plan — the enum tools/validate_frontmatter.py's ARTIFACT_TYPE_VALUES defines and done_checker_static.py enforces. Missing or invalid frontmatter is a DOD_BLOCKED failure caught late at Verify — get it right now.
+Each new file must begin with a valid frontmatter block matching sibling files' format (see other agent-working/stored_artifacts/ files for the pattern), with artifact_type set to one of investigation, plan, test_plan — the enum tools/validate_frontmatter.py's ARTIFACT_TYPE_VALUES defines and done_checker_static.py enforces. Missing or invalid frontmatter is a DOD_BLOCKED failure caught late at Verify — get it right now.
 
 Write both files. Then return: docs_to_update (array of the exact docs/ paths from the "Docs Requiring Update" section above — empty array only if none apply), findings_summary (key findings, open questions requiring a decision, parity entry IDs that will need updating).`,
     { label: 'investigate', agentType: 'investigator', schema: INVESTIGATION_SCHEMA }
@@ -1037,13 +1037,13 @@ except Exception:
 
 Read:
 - ${ticketInfo.ticket_path}
-- agent-working/staging_artifacts/${tid}/investigation.md
-- agent-working/staging_artifacts/${tid}/test_plan.md
+- agent-working/stored_artifacts/${tid}/investigation.md
+- agent-working/stored_artifacts/${tid}/test_plan.md
 
 Investigation summary:
 ${investigationText}
 
-Produce agent-working/staging_artifacts/${tid}/plan.md with:
+Produce agent-working/stored_artifacts/${tid}/plan.md with:
 - Ordered steps (each narrow and independently verifiable)
 - Files to change per step (specific, not "relevant files")
 - Explicit scope guards (what NOT to touch)
@@ -1085,7 +1085,7 @@ Then return: ordered step list (one line per step) + any unresolved questions.`,
       status: 'NEEDS_HUMAN_INPUT',
       ticket_id: tid,
       plan_summary: planText,
-      message: 'Review agent-working/staging_artifacts/' + tid + '/plan.md, resolve open questions, then re-run with ticket_id="' + tid + '".',
+      message: 'Review agent-working/stored_artifacts/' + tid + '/plan.md, resolve open questions, then re-run with ticket_id="' + tid + '".',
     }
   }
 
@@ -1114,8 +1114,8 @@ Then return: ordered step list (one line per step) + any unresolved questions.`,
     `Architecture review for ticket ${tid}.
 
 Read:
-- agent-working/staging_artifacts/${tid}/plan.md
-- agent-working/staging_artifacts/${tid}/investigation.md
+- agent-working/stored_artifacts/${tid}/plan.md
+- agent-working/stored_artifacts/${tid}/investigation.md
 - ${ticketInfo.ticket_path}
 
 Plan summary:
@@ -1148,7 +1148,7 @@ summary (one sentence: verdict + key reason, ≤200 chars).`,
       status: review.verdict,
       ticket_id: tid,
       violations: review.violations,
-      message: 'Fix violations in agent-working/staging_artifacts/' + tid + '/plan.md then re-run with ticket_id="' + tid + '".',
+      message: 'Fix violations in agent-working/stored_artifacts/' + tid + '/plan.md then re-run with ticket_id="' + tid + '".',
     }
   }
 
@@ -1184,8 +1184,8 @@ const implementation = await agent(
   `Implement ticket ${tid}. Tier: ${tier}.
 
 Read:
-${tier !== 'hotfix' ? `- agent-working/staging_artifacts/${tid}/plan.md (follow this exactly)
-- agent-working/staging_artifacts/${tid}/investigation.md` : `- ${ticketInfo.ticket_path} (hotfix — implement the fix directly from the ticket scope)`}
+${tier !== 'hotfix' ? `- agent-working/stored_artifacts/${tid}/plan.md (follow this exactly)
+- agent-working/stored_artifacts/${tid}/investigation.md` : `- ${ticketInfo.ticket_path} (hotfix — implement the fix directly from the ticket scope)`}
 - ${ticketInfo.ticket_path}
 
 ${tier !== 'hotfix' ? `Architecture is APPROVED. Mechanics chapters to read first: ${review.mechanics_chapters_to_read.length > 0 ? review.mechanics_chapters_to_read.join(', ') : 'none specified — verify with investigation.md'}.` : 'Hotfix: implement the minimal targeted fix described in the ticket scope.'}
@@ -1200,7 +1200,7 @@ Architecture constraints (non-negotiable):
 
 After writing code:
 1. Update the "Implementation Notes" section in ${ticketInfo.ticket_path} with what was done (concise, factual). Also fill in the ticket's "## Completion Summary" section now — never leave it blank when the ticket is later moved to done; a blank Completion Summary is a DOD_BLOCKED failure caught late at Verify.
-${tier !== 'hotfix' ? `2. Update agent-working/staging_artifacts/${tid}/plan.md "Deviations" section if any step differed from the plan — never silently deviate. If you amend that file, keep its existing frontmatter block valid — artifact_type must remain one of investigation, plan, test_plan (tools/validate_frontmatter.py's ARTIFACT_TYPE_VALUES enum).` : ''}
+${tier !== 'hotfix' ? `2. Update agent-working/stored_artifacts/${tid}/plan.md "Deviations" section if any step differed from the plan — never silently deviate. If you amend that file, keep its existing frontmatter block valid — artifact_type must remain one of investigation, plan, test_plan (tools/validate_frontmatter.py's ARTIFACT_TYPE_VALUES enum).` : ''}
 
 Note on behavior_changed: set this true for ANY new logic, new feature, or new setting/config value this ticket introduces — not only modifications to behavior that already existed. A brand-new feature has no prior behavior to diverge from, but it still requires doc updates and parity-ledger entries the same as a modification would.
 
@@ -1257,7 +1257,7 @@ const docUpdate = await agent(
   `Update documentation for ticket ${tid}. Tier: ${tier}.
 
 ${tier !== 'hotfix'
-    ? `Read agent-working/staging_artifacts/${tid}/investigation.md's "## Docs Requiring Update" section for the full path/reason list. Docs flagged (paths only — read investigation.md for the reason text): ${(investigation.docs_to_update || []).join(', ') || '(none flagged — use your own judgment against the implementation summary below)'}`
+    ? `Read agent-working/stored_artifacts/${tid}/investigation.md's "## Docs Requiring Update" section for the full path/reason list. Docs flagged (paths only — read investigation.md for the reason text): ${(investigation.docs_to_update || []).join(', ') || '(none flagged — use your own judgment against the implementation summary below)'}`
     : `Hotfix tier — no investigation.md exists. Read ${ticketInfo.ticket_path}'s "## Scope" section directly and use the real diff below to judge whether a docs/ update is warranted, and where.`}
 
 Implementation summary: ${implementation.implementation_summary}
@@ -1566,7 +1566,7 @@ const TEST_SCHEMA = {
 // the identical shell-out shape the post-agent check already uses (see testScopeCheckOutput below).
 // Placed BEFORE captureTs()/writeSidecar(), never between them and agent() — mirrors
 // resolveScopeTicketLocation's own placement rule (test_step1c_orphan_bash_precedes_capturets),
-// which keeps test_step0_ts_orchestrator.py's exact captureTs()->writeSidecar()->agent() literal-
+// which keeps test_workflow_timestamp_capture.py's exact captureTs()->writeSidecar()->agent() literal-
 // adjacency assertion for this phase intact.
 const filesChangedArgsForExpectedDirs = implementation.files_changed.map(f => `"${f}"`).join(' ')
 const expectedTestDirsOutput = await sh(
@@ -1608,7 +1608,7 @@ individual files inside one, will be rejected by the gate after you return.` : '
 
 Step 1 — Map each changed src/ file to its tests/unit/ counterpart DIRECTORY (not a specific file inside it), AND each changed tools/ file to its tests/tools/ (or same-name tests/<subdir>/ mirror) counterpart DIRECTORY per .claude/agents/test-scoper.md's Test Directory Map — tools/ is a second, equally-real source tree, not a special case of src/. For changes to src/core/, src/systems/, src/engine/, or any flat tools/*.py file, also find transitive test dependents via grep across the whole tests/ tree.
 
-Step 2 — ${tier !== 'hotfix' ? `Check agent-working/staging_artifacts/${tid}/test_plan.md: are all required new tests present? List any missing.` : 'For a hotfix, confirm the targeted behavior is tested. No formal test_plan.md required.'}
+Step 2 — ${tier !== 'hotfix' ? `Check agent-working/stored_artifacts/${tid}/test_plan.md: are all required new tests present? List any missing.` : 'For a hotfix, confirm the targeted behavior is tested. No formal test_plan.md required.'}
 
 Step 3 — Build the scoped pytest command as bare directory paths, including every directory from the computed floor above (never individual files from within one). Never use bare "pytest tests/".
 

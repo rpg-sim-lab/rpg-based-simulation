@@ -19,11 +19,22 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+import pytest
 from tools.agent_working_paths import AGENT_MONITORING
 
 _REPO_ROOT = Path(__file__).parent.parent.parent
 _MONITORING_TOOLS_DIR = _REPO_ROOT / "tools" / "agent-monitoring"
 _HOOK_PATH = _MONITORING_TOOLS_DIR / "post_tool_hook.py"
+sys.path.append(str(_MONITORING_TOOLS_DIR))
+
+import monitoring_store as store  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _store_mode(monkeypatch):
+    """The hook runs in the mode u24 and Ubuntu run: rows go to the clone's `only/` file, not to a git shard."""
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)  # a cloud clone keeps git shards
+    monkeypatch.setenv("SESSION_DISK_THRESHOLD_GB", "0")  # no low-disk advisory row beside the row under test
 
 _RECORD_FIELDS = {
     "session_id", "run_id", "seq", "phase", "agent", "ts", "tool",
@@ -69,12 +80,18 @@ def _run_hook(cwd, payload):
     )
 
 
+def _only_file(clone, iso_week=None):
+    iso_week = iso_week or datetime.now(timezone.utc).strftime("%G-W%V")
+    return clone / ".git" / store.STORE_DIRNAME / store.ONLY_DIRNAME / iso_week / "tools.jsonl"
+
+
+def _git_shards(checkout):
+    return sorted((checkout / AGENT_MONITORING / "data").glob("*/*tools.jsonl"))
+
+
 def _tools_lines(cwd):
-    # TCK-20260925-MONITORING-SHARD-PER-PR-KEY-FIX: keys by the current git branch now, not
-    # ticket_id.
-    iso_week = datetime.now(timezone.utc).strftime("%G-W%V")
-    tools_file = cwd / AGENT_MONITORING / "data" / iso_week / f"{_TEST_BRANCH}.tools.jsonl"
-    return tools_file.read_text().splitlines()
+    assert not _git_shards(cwd)  # a row in git means the store write failed
+    return _only_file(cwd).read_text().splitlines()
 
 
 def _run_hook_with_frozen_now(cwd, payload, frozen_iso):
@@ -286,6 +303,30 @@ def test_concurrent_writers_produce_no_interleaved_or_truncated_lines(tmp_path):
     assert seen_commands == expected_commands
 
 
+def test_parallel_hooks_of_two_worktrees_share_one_store_file_and_keep_every_row_whole(tmp_path):
+    main, other = tmp_path / "main", tmp_path / "other"
+    main.mkdir()
+    _ensure_git_repo_on_test_branch(main)
+    subprocess.run(["git", "-C", str(main), "commit", "-q", "--allow-empty", "-m", "c"], check=True)
+    subprocess.run(["git", "-C", str(main), "worktree", "add", "-q", str(other), "-b", "other-branch"], check=True)
+    n_writers, iterations_per_writer = 10, 15
+
+    def _worker(worker_idx):
+        cwd = (main, other)[worker_idx % 2]
+        for i in range(iterations_per_writer):
+            payload = _payload(session_id=f"sess-{worker_idx}", command=f"cmd-{worker_idx}-{i}")
+            assert _run_hook(cwd, payload).returncode == 0
+
+    with ThreadPoolExecutor(max_workers=n_writers) as pool:
+        list(pool.map(_worker, range(n_writers)))
+
+    records = [json.loads(line) for line in _only_file(main).read_text().splitlines()]
+    assert all(set(r) == _RECORD_FIELDS for r in records)
+    assert sorted(r["input_summary"] for r in records) == sorted(
+        f"cmd-{w}-{i}" for w in range(n_writers) for i in range(iterations_per_writer))
+    assert not _git_shards(main) and not _git_shards(other)
+
+
 def test_scoped_sidecar_preferred_over_stale_unscoped_sidecar(tmp_path):
     # TCK-20260824-SIDECAR-CROSS-SESSION-SCOPE: the unscoped file may hold a stale/foreign value
     # (another concurrent session's last write, or an already-closed ticket's leftover state) — the
@@ -468,7 +509,7 @@ def test_fresh_scoped_sidecar_not_pruned(tmp_path):
     assert fresh.exists()
 
 
-def test_locking_failure_does_not_propagate(tmp_path):
+def _run_hook_with_failing_locks(tmp_path, only_store_lock):
     # Once post_tool_hook.py routes through writer.write_line (no longer imports
     # fcntl directly), an fcntl-shim no longer exercises anything real. Instead,
     # force a failure inside writer._acquire_lock's lock-acquisition loop by
@@ -487,7 +528,7 @@ def test_locking_failure_does_not_propagate(tmp_path):
         "import os as _os\n"
         "_real_os_open = _os.open\n"
         "def _raise_for_lock(path, flags, *a, **kw):\n"
-        "    if str(path).endswith('.lock'):\n"
+        f"    if str(path).endswith('.lock') and (not {only_store_lock} or {'/' + store.ONLY_DIRNAME + '/'!r} in str(path)):\n"
         "        raise OSError('forced lock failure for test')\n"
         "    return _real_os_open(path, flags, *a, **kw)\n"
         "_os.open = _raise_for_lock\n"
@@ -498,7 +539,7 @@ def test_locking_failure_does_not_propagate(tmp_path):
     shim.write_text(shim_source)
     _ensure_git_repo_on_test_branch(tmp_path)
 
-    result = subprocess.run(
+    return subprocess.run(
         [sys.executable, str(shim)],
         input=json.dumps(_payload()),
         cwd=str(tmp_path),
@@ -507,27 +548,45 @@ def test_locking_failure_does_not_propagate(tmp_path):
         timeout=10,
     )
 
+
+
+def _stages(health_file):
+    return [json.loads(line)["stage"] for line in health_file.read_text().splitlines()]
+
+
+def _git_health(tmp_path):
+    iso_week = datetime.now(timezone.utc).strftime("%G-W%V")
+    return tmp_path / AGENT_MONITORING / "data" / iso_week / ".writer_health.jsonl"
+
+
+def test_a_locked_store_file_sends_the_row_to_the_git_shard(tmp_path):
+    result = _run_hook_with_failing_locks(tmp_path, only_store_lock=True)
+
     assert result.returncode == 0
     assert result.stderr == ""
+    (shard,) = _git_shards(tmp_path)
+    assert shard.name == f"{_TEST_BRANCH}.tools.jsonl"
+    assert [json.loads(line)["input_summary"] for line in shard.read_text().splitlines()] == ["pytest tests/"]
+    assert not _only_file(tmp_path).exists()
+    assert _stages(_only_file(tmp_path).parent / ".writer_health.jsonl") == ["lock_acquire"]
+    assert _stages(_git_health(tmp_path)) == ["store_write"]
 
-    # TCK-20260903-MONITORING-DATA-WRITE-PATH-UNIFY: the diagnostic sidecar path is derived from
-    # target_path.parent (writer.py::_diagnostic_path_for), which is now
-    # agent-working/agent-monitoring/data/<ISO-week>/ (the unified week folder) rather than
-    # agent-working/agent-monitoring/tools/ (the prior epic's shard directory).
-    iso_week = datetime.now(timezone.utc).strftime("%G-W%V")
-    diagnostic_path = tmp_path / AGENT_MONITORING / "data" / iso_week / ".writer_health.jsonl"
-    diagnostic_lines = diagnostic_path.read_text().splitlines()
-    assert len(diagnostic_lines) == 1
-    diagnostic = json.loads(diagnostic_lines[0])
-    assert diagnostic["stage"] == "lock_acquire"
+
+def test_locking_failure_does_not_propagate(tmp_path):
+    result = _run_hook_with_failing_locks(tmp_path, only_store_lock=False)
+
+    assert result.returncode == 0
+    assert result.stderr == ""
+    assert not _git_shards(tmp_path) and not _only_file(tmp_path).exists()  # no lock anywhere: the row is dropped
+    assert _stages(_git_health(tmp_path)) == ["store_write", "lock_acquire"]
 
 
 def test_writes_to_unified_week_folder(tmp_path):
     result = _run_hook_with_frozen_now(tmp_path, _payload(), "2026-08-31T12:00:00+00:00")
     assert result.returncode == 0
 
-    week_file = tmp_path / AGENT_MONITORING / "data" / "2026-W36" / f"{_TEST_BRANCH}.tools.jsonl"
-    assert week_file.exists()
+    week_file = _only_file(tmp_path, "2026-W36")
+    assert week_file.exists() and not _git_shards(tmp_path)
     lines = week_file.read_text().splitlines()
     assert len(lines) == 1
     record = json.loads(lines[0])
@@ -548,8 +607,7 @@ def test_two_different_iso_weeks_write_to_two_distinct_week_folders(tmp_path):
     )
     assert result_2.returncode == 0
 
-    week_36 = tmp_path / AGENT_MONITORING / "data" / "2026-W36" / f"{_TEST_BRANCH}.tools.jsonl"
-    week_37 = tmp_path / AGENT_MONITORING / "data" / "2026-W37" / f"{_TEST_BRANCH}.tools.jsonl"
+    week_36, week_37 = _only_file(tmp_path, "2026-W36"), _only_file(tmp_path, "2026-W37")
     assert week_36.exists()
     assert week_37.exists()
 
@@ -565,14 +623,13 @@ def test_two_different_iso_weeks_write_to_two_distinct_week_folders(tmp_path):
 
 
 def test_iso_week_shard_directory_created_on_first_write(tmp_path):
-    assert not (tmp_path / AGENT_MONITORING).exists()
+    assert not (tmp_path / AGENT_MONITORING).exists() and not _only_file(tmp_path, "2026-W36").parent.exists()
 
     result = _run_hook_with_frozen_now(tmp_path, _payload(), "2026-08-31T12:00:00+00:00")
     assert result.returncode == 0
 
-    week_dir = tmp_path / AGENT_MONITORING / "data" / "2026-W36"
-    assert week_dir.exists()
-    assert (week_dir / f"{_TEST_BRANCH}.tools.jsonl").exists()
+    assert _only_file(tmp_path, "2026-W36").exists()
+    assert not _git_shards(tmp_path)
 
 
 def test_iso_week_computation_failure_does_not_propagate(tmp_path):
@@ -615,3 +672,4 @@ def test_iso_week_computation_failure_does_not_propagate(tmp_path):
     assert not (tmp_path / AGENT_MONITORING / "tools").exists()
     assert not (tmp_path / AGENT_MONITORING / "tools.jsonl").exists()
     assert not (tmp_path / AGENT_MONITORING / "data").exists()
+    assert not (tmp_path / ".git").exists()  # no clone, so no store either

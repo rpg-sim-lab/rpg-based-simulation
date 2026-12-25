@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,9 @@ from tools.agent_replay_codex.errors import ContainmentViolationError
 from tools.agent_replay_codex.provenance_check import assert_no_codex_provider_writes
 from tools.agent_codex_runtime_shadow.shadow_comparison import run_shadow_comparison
 from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS  # noqa: E402
+
+sys.path.append(str(Path(__file__).resolve().parents[2] / "tools" / "agent-monitoring"))
+from monitoring_shard_paths import read_paths  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _TICKET_ID = "FAKE-CODEX-RUNTIME-SHADOW-TICKET"
@@ -67,6 +71,12 @@ phases:
       verdict: APPROVED
     transition: APPROVED
 """
+
+
+@pytest.fixture(autouse=True)
+def _monitoring_rows_stay_in_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guard here reads git shards, so the code under test writes there, as in a cloud clone, not to the host store."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
 
 
 def _init_synthetic_repo(tmp_path):
@@ -136,6 +146,22 @@ def test_shadow_run_produces_zero_diff_in_tickets_and_monitoring(tmp_path):
 
 def test_shadow_run_writes_no_codex_provider_record():
     assert_no_codex_provider_writes(_REPO_ROOT / AGENT_MONITORING)
+
+
+def test_shadow_run_writes_no_codex_provider_record_to_the_store() -> None:
+    """The host store too: a filter on the provider, so other sessions writing there cannot turn it red."""
+    found = []
+    for path in read_paths(_REPO_ROOT / AGENT_MONITORING / "data", "tools"):
+        for line in path.read_text().splitlines():
+            if '"codex"' not in line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if row.get("provider") == "codex":
+                found.append(f"{path.name}: {line[:200]}")
+    assert found == []
 
 
 def test_negative_control_detects_a_synthetic_codex_provider_record(tmp_path):

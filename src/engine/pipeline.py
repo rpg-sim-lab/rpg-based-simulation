@@ -18,6 +18,7 @@ from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.power_judgement import judge_power
 from src.engine.interaction import InteractionSystem
 from src.engine.known_places import KnownPlacesPhase
+from src.engine.danger_reports import DangerReportPhase
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
@@ -25,6 +26,7 @@ from src.engine.world_dynamics import WorldDynamicsSystem
 from src.engine.shop import ShopSystem
 from src.engine.lodging import grant_beds, place_leavers
 from src.engine.service_admission import service_terms
+from src.engine.economy import ResourceTransactionSystem
 from src.engine.evolution import EvolutionSystem
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.systems.lifecycle import LifecycleSystem
@@ -328,11 +330,11 @@ class AuthoritativeApplyPipeline:
         # same u.merge(...) pattern already used by information_belief above.
         # `u` is also passed through as `tick_update` (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-
         # POWER, Sec 13.7): by this point in the tick, `u` already carries any real CombatUpdate
-        # this tick's own action_routing produced (attacker_id set), which is what the
-        # witnessed-combat tier reads to find real fights to check for nearby witnesses -- no new
-        # event field, per the spec's own citation.
+        # this tick's own action_routing produced (attacker_id set), which the witnessed-combat
+        # tier reads to find real fights with nearby witnesses -- no new event field, per the spec.
         update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate, judge=judge_power)), "ENABLE_COMBAT_ENGAGEMENT")
         costs["combat_engagement"] = (time.perf_counter_ns() - t_start) / 1e6
+        update = run_phase("danger_reports", update, lambda u: DangerReportPhase.apply(state, u))  # always on; after this tick's combat
 
         # --- Phase 4: Interaction & World Effects ---
         t_start = time.perf_counter_ns()
@@ -589,7 +591,7 @@ def _resolve_death_transfers(state: AuthoritativeState, update: StateUpdate) -> 
 
     The lifecycle phase runs after resource_transactions, so without this second resolution they were applied unresolved (no capacity check, no
     source debit; EXCH-02). Resolving them inside the lifecycle phase, before the apply step builds the body, makes an inheritance a move: the body
-    holds only what no heir took. It is not a phase of its own because the golden live-signal fixture counts the clock reads of every run_phase."""
+    holds only what no heir took. It resolves transfers only: the corpse sub-steps of that phase (goods left by decay, risings) ran once already. It is not a phase of its own because the golden live-signal fixture counts the clock reads of every run_phase."""
     if not any(e.resource_transfers for e in update.entity_updates.values()):
         return update
-    return AuthoritativeApplyPipeline._resolve_resource_transactions(state, update)
+    return ResourceTransactionSystem.resolve_all(state, update)

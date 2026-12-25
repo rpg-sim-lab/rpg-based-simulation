@@ -3,95 +3,17 @@
 # appears. A new switch fails the test; a row whose switch is gone, or counts fewer, fails it too: delete or lower the row in the same change. The retirement ticket
 # named in each row removes them stage by stage; "done" means this list is empty.
 rows:
-- file: src/ai/coming_of_age.py
-  symbol: <module>[_CANDIDATE_ROLES]
-  name: EntityRole.GUARD
-  count: 1
-  reason: the roles a coming-of-age draw picks from, named in a tuple
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/coming_of_age.py
-  symbol: <module>[_CANDIDATE_ROLES]
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: the roles a coming-of-age draw picks from, named in a tuple
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/coming_of_age.py
-  symbol: <module>[_CANDIDATE_ROLES]
-  name: EntityRole.WORKER
-  count: 1
-  reason: the roles a coming-of-age draw picks from, named in a tuple
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/coming_of_age.py
-  symbol: <module>[_PERSONALITY_ATTR]
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: personality trait that weights the role draw, keyed on role
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/coming_of_age.py
-  symbol: <module>[_PERSONALITY_ATTR]
-  name: EntityRole.WORKER
-  count: 1
-  reason: personality trait that weights the role draw, keyed on role
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/coming_of_age.py
-  symbol: <module>[_PERSONALITY_ATTR]
-  name: EntityRole.GUARD
-  count: 1
-  reason: personality trait that weights the role draw, keyed on role
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/goals/adventure_scorer.py
-  symbol: _resolve_cognition_profile_id
-  name: EntityRole.HERO
-  count: 1
-  reason: hero role picks the hero cognition profile by name
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/ai/goals/adventure_scorer.py
   symbol: AdventureGoalScorer._resolve_placeholder_target_pos
   name: EntityRole.MONSTER
   count: 1
   reason: role defaults to MONSTER when an entity has no identity, then is compared
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/goals/occupation_change_scorer.py
-  symbol: <module>[_CANDIDATE_ROLES]
-  name: EntityRole.GUARD
-  count: 1
-  reason: occupation-change destination roles, named in a tuple
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/goals/occupation_change_scorer.py
-  symbol: <module>[_CANDIDATE_ROLES]
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: occupation-change destination roles, named in a tuple
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/goals/occupation_change_scorer.py
-  symbol: <module>[_CANDIDATE_ROLES]
-  name: EntityRole.WORKER
-  count: 1
-  reason: occupation-change destination roles, named in a tuple
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/goals/occupation_change_scorer.py
-  symbol: <module>[_ROLE_APTITUDE_ATTR]
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: aptitude attribute that scores each destination role, keyed on role
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/goals/occupation_change_scorer.py
-  symbol: <module>[_ROLE_APTITUDE_ATTR]
-  name: EntityRole.WORKER
-  count: 1
-  reason: aptitude attribute that scores each destination role, keyed on role
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/goals/occupation_change_scorer.py
-  symbol: <module>[_ROLE_APTITUDE_ATTR]
-  name: EntityRole.GUARD
-  count: 1
-  reason: aptitude attribute that scores each destination role, keyed on role
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/ai/goals/occupation_change_scorer.py
-  symbol: OccupationChangeGoalScorer.score
+- file: src/ai/job_eligibility.py
+  symbol: may_take_open_job
   name: EntityRole.CITIZEN
   count: 1
-  reason: only a CITIZEN may change occupation
+  reason: a body with no occupation yet, such as a newborn, may take work only when its role is citizen
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/content_semantics/faction.py
   symbol: FactionSemanticsService.get_legacy_faction_bucket
@@ -225,12 +147,6 @@ rows:
   count: 1
   reason: role defaults to MONSTER when an entity has no identity, then is compared
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/domains/adventure/scoring.py
-  symbol: AdventureRouteScorer.score
-  name: EntityRole.HERO
-  count: 3
-  reason: hero role gets the quest-opportunity weighting; plus the COMMISSION_QUEST boost read through the alias _ER (R3-11), stage R3 (ruled; item 6 ticket, 46210696f)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/domains/cooperation/evaluators.py
   symbol: PartnerFitEvaluator.evaluate
   name: '''VANGUARD'''
@@ -303,18 +219,6 @@ rows:
   count: 1
   reason: roles that have person-level biological needs, named in a tuple
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/engine/combat_rewards.py
-  symbol: CombatRewardClassificationService[_CLASSIFICATIONS]
-  name: EntityRole.MONSTER
-  count: 1
-  reason: kill-reward classification keyed on the victim's role (HERO_KILL / MONSTER_KILL)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/engine/combat_rewards.py
-  symbol: CombatRewardClassificationService[_CLASSIFICATIONS]
-  name: EntityRole.HERO
-  count: 1
-  reason: kill-reward classification keyed on the victim's role (HERO_KILL / MONSTER_KILL)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/engine/evolution.py
   symbol: EvolutionSystem.evaluate
   name: EntityRole.HERO
@@ -350,12 +254,6 @@ rows:
   name: '''SKIRMISHER'''
   count: 3
   reason: tactical intent branches on the tactical role name (VANGUARD, PROTECTOR, SKIRMISHER)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/systems/lifecycle_systems/lifecycle.py
-  symbol: LifecycleSystem.resolve_lifecycle
-  name: EntityRole.CITIZEN
-  count: 1
-  reason: a child becomes an adult only when its role is CITIZEN
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/systems/social_systems/party_composition.py
   symbol: PartyCompositionScorer.infer_party_role
@@ -453,12 +351,6 @@ rows:
   count: 1
   reason: party role inferred from the entity kind name (guard, healer, ranger, merchant and 12 more)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/systems/strategic_systems/intelligence.py
-  symbol: StrategicIntelligenceSystem.evaluate_strategic_intent
-  name: EntityRole.CITIZEN
-  count: 1
-  reason: a career-change project is refused for any role but CITIZEN
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/systems/world_systems/generator.py
   symbol: <module>[SPAWN_KIND_CATALOG_FACTION]
   name: '''goblin_warrior'''
@@ -531,12 +423,6 @@ rows:
   count: 1
   reason: a WORLD_BOSS target finds entities whose kind is 'world_boss' (U-14, allowlisted past item 6 stage R2, world_boss has no species entry, so a boss species field has nowhere to live; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/systems/world_systems/routine.py
-  symbol: RoutineService.get_role_utility_boost
-  name: EntityRole.WORKER
-  count: 1
-  reason: routine utility boost by role (WORKER)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/boss.py
   symbol: BossService.check_for_boss_spawn._is_active_living_boss
   name: '''world_boss'''
@@ -566,24 +452,6 @@ rows:
   name: '''orc_warrior'''
   count: 1
   reason: territory maturity rate keyed on the occupation label (U-12), becomes a species value in data, stage R2 (ruled; item 6 ticket, 46210696f)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/occupation_config.py
-  symbol: <module>[BASE_OCCUPATION_DENSITY]
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: base occupation density table, keyed on role
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/occupation_config.py
-  symbol: <module>[BASE_OCCUPATION_DENSITY]
-  name: EntityRole.WORKER
-  count: 1
-  reason: base occupation density table, keyed on role
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/occupation_config.py
-  symbol: <module>[BASE_OCCUPATION_DENSITY]
-  name: EntityRole.GUARD
-  count: 1
-  reason: base occupation density table, keyed on role
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/region_threat_classifier.py
   symbol: RegionThreatClassifier._classify_legacy._is_hostile_bucket

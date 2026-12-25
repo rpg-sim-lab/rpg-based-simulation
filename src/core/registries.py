@@ -559,6 +559,11 @@ class AdapterProjectionResult:
         return len(self.heuristic_usages)
 
 
+def _core_item_records(items: Dict[str, ItemDef]) -> Dict[str, Dict[str, Any]]:
+    """The fallback item rows in the record form that the core item table (``src/core/items.py``) is built from."""
+    return {row.id: {"id": row.id, "categories": row.tags, "base_value": row.base_value} for row in items.values()}
+
+
 def seed_phase1_content(
     catalog_repo: Optional[Any] = _sentinel,
     required: bool = False,
@@ -727,7 +732,7 @@ def seed_phase1_content(
         RegionRegistry.bootstrap(regions)
         
         from src.core.items import ItemRegistry as CoreItemRegistry
-        CoreItemRegistry.bootstrap({})
+        CoreItemRegistry.bootstrap(_core_item_records(items))
 
         runtime_content_source = "legacy_hardcoded"
         catalog_fingerprint = None

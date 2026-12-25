@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import List, Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -18,12 +18,25 @@ class InventoryUpdate:
     
     def merge(self, other: InventoryUpdate) -> InventoryUpdate:
         """Merge another InventoryUpdate into this one."""
-        from dataclasses import replace
         return replace(self,
             items_add=self.items_add + other.items_add,
             items_remove=self.items_remove + other.items_remove,
             gold_delta=self.gold_delta + other.gold_delta
         )
+
+    def taking(self, items: List[ItemStack], gold: int) -> InventoryUpdate:
+        """This update with `items` and `gold` then taken out of what the inventory holds after it. A stack this same update adds is cancelled first:
+        the apply step removes before it adds, so a plain removal of a stack that only arrives this tick would find nothing and leave a copy behind."""
+        adds, removes = list(self.items_add), list(self.items_remove)
+        for stack in items:
+            left = stack.quantity
+            for i, added in enumerate(adds):
+                cancelled = min(left, added.quantity) if added.item_id == stack.item_id else 0
+                adds[i] = replace(added, quantity=added.quantity - cancelled)
+                left -= cancelled
+            if left > 0:
+                removes.append(replace(stack, quantity=left))
+        return replace(self, items_add=[s for s in adds if s.quantity > 0], items_remove=removes, gold_delta=self.gold_delta - gold)
 
     def is_noop(self) -> bool:
         return not self.items_add and not self.items_remove and self.gold_delta == 0

@@ -30,6 +30,7 @@ from src.core.cognition import CognitionModel
 from src.core.intent_result import IntentResult
 from src.core.pregnancy import PregnancyState
 from src.core.fight import FightRecord
+from src.core.held_intent import HeldIntent
 from src.systems.lifecycle_systems.genetics import GeneticProfile
 from src.core.calendar import TICKS_PER_FANTASY_YEAR
 
@@ -62,8 +63,6 @@ class ReadOnlyDict(dict):
     
     def __reduce__(self):
         return (self.__class__, (dict(self),))
-
-
 
 
 
@@ -511,7 +510,8 @@ class TaskComponent:
     """Authoritative intent for the next simulation cycle."""
     work_kind: str = "ENTITY_ACT"
     payload: Dict[str, Any] = field(default_factory=dict)
-    approach: Optional[ApproachMemory] = None  # 2.270: the quarry as seen at the last closing move; LAST field (an append needs a FIELD_RULES row)
+    approach: Optional[ApproachMemory] = None  # 2.270: the quarry as seen at the last closing move
+    held_intent: Optional[HeldIntent] = None  # what the brain chose at its last decision (docs/core/state.md); LAST field (an append needs a FIELD_RULES row)
 
 
 @dataclass(frozen=True, slots=True)
@@ -966,6 +966,7 @@ class EntityState:
                 veterancy_points=id_comp.veterancy_points,
                 veterancy_rank=id_comp.veterancy_rank,
                 unspent_ap=id_comp.unspent_ap,
+                territory_maturity=id_comp.territory_maturity,
                 class_id=id_comp.class_id,
                 learned_skills=frozenset(id_comp.learned_skills),
                 traits=frozenset(id_comp.traits),
@@ -981,11 +982,7 @@ class EntityState:
 
         inv_comp = self.inventory
         if type(inv_comp.items) is not tuple:
-            inv_comp = InventoryComponent(
-                max_slots=inv_comp.max_slots,
-                items=tuple(inv_comp.items),
-                gold=inv_comp.gold
-            )
+            inv_comp = replace(inv_comp, items=tuple(inv_comp.items))  # type: ignore[arg-type]  # frozen in the read-only view; replace() keeps every other field
             
         combat_comp = self.combat
         if type(combat_comp.wounds) is not tuple or type(combat_comp.scars) is not tuple:

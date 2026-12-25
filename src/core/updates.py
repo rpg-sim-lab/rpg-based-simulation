@@ -42,6 +42,7 @@ from src.core.update_models.combat import (  # noqa: F401  (re-exported)
     CombatUpdate,
     EquipmentUpdate,
     FightBlow,
+    LearnedMove,
     StaminaUpdate,
     WoundUpdate,
 )
@@ -169,6 +170,16 @@ class NavigationUpdate:
 
     
 @dataclass(frozen=True, slots=True)
+class LevelGrowth:
+    """One level's attribute points as granted, before aptitude and the attribute cap, with the bravery read and whether the body chose."""
+    strength: int
+    vitality: int
+    endurance: int
+    bravery: float
+    chose: bool
+
+
+@dataclass(frozen=True, slots=True)
 class IdentityUpdate:
     """Updates to characteristics or knowledge."""
     role_set: Optional[int] = None
@@ -189,6 +200,7 @@ class IdentityUpdate:
     cooldown_updates: Dict[str, int] = field(default_factory=dict) # skill_id -> tick_ready
     territory_maturity_delta: float = 0.0
     occupation_set: Optional[str] = None  # a content role id (roles.yaml), never an EntityRole name (item 8 stage 8a)
+    level_growth: Optional[LevelGrowth] = None  # set on a level-up, for the level_up event; never applied to state
 
     def is_noop(self) -> bool:
         return (self.role_set is None and self.faction_set is None and not self.recipes_learned and
@@ -203,7 +215,8 @@ class IdentityUpdate:
     def _overwrite_changes(self) -> Dict[str, Any]:
         """What a merge takes whole from this (later) update: every field where a set value replaces the earlier one and None means no write."""
         sets = {"role_set": self.role_set, "faction_set": self.faction_set, "craft_target": self.craft_target, "evolution_level_set": self.evolution_level_set,
-                "life_stage_set": self.life_stage_set, "class_id_set": self.class_id_set, "unspent_ap_set": self.unspent_ap_set, "occupation_set": self.occupation_set}
+                "life_stage_set": self.life_stage_set, "class_id_set": self.class_id_set, "unspent_ap_set": self.unspent_ap_set, "occupation_set": self.occupation_set,
+                "level_growth": self.level_growth}
         return {name: value for name, value in sets.items() if value is not None}
 
     def merge(self, other: IdentityUpdate) -> IdentityUpdate:
@@ -308,10 +321,13 @@ class EntityUpdate:
     # (nothing but FightRecordPhase reads the record). Stripped from raw workers (TrustBoundaryPhase).
     fight_blows: Tuple[FightBlow, ...] = ()
     fight_record_clear: bool = False
+    # M1 item 2: what this body's decisive encounters taught it this tick. FightRecordPatch keeps the fight's moves, LearnedRatingPatch writes
+    # self_model.knowledge.learned (its only writer). Stripped from raw workers.
+    learned_set: Tuple[LearnedMove, ...] = ()
 
     def has_fight_bookkeeping(self) -> bool:
-        """It carries fight-record bookkeeping (blows routed by FightRecordPhase, or the record's end), read by FightRecordPatch only."""
-        return bool(self.fight_blows) or self.fight_record_clear
+        """It carries fight-record bookkeeping (blows routed by FightRecordPhase, the record's end, or what the fight taught)."""
+        return bool(self.fight_blows) or self.fight_record_clear or bool(self.learned_set)
 
     def is_noop(self) -> bool:
         return (self.kind_set is None and self.new_position is None and 
@@ -353,7 +369,7 @@ class EntityUpdate:
         if other.active is not None: changes["active"] = other.active
         if other.interaction: changes["interaction"] = self.interaction.merge(other.interaction) if self.interaction else other.interaction
         if other.resource_transfers: changes["resource_transfers"] = self.resource_transfers + other.resource_transfers
-        if other.has_fight_bookkeeping(): changes.update(fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear)
+        if other.has_fight_bookkeeping(): changes.update(fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear, learned_set=self.learned_set + other.learned_set)
         if other.identity: changes["identity"] = self.identity.merge(other.identity) if self.identity else other.identity
         if other.attributes: changes["attributes"] = self.attributes.merge(other.attributes) if self.attributes else other.attributes
         if other.inventory: changes["inventory"] = self.inventory.merge(other.inventory) if self.inventory else other.inventory
@@ -703,7 +719,7 @@ class StateUpdate:
         return replace(self, **kwargs)
 
     def replay_form(self) -> StateUpdate:
-        """The copy of this update that is written to the replay stream: no wall-clock value and no live timeline, so two runs of one world and seed write the same bytes (at one PYTHONHASHSEED: string sets are written in hash order).
+        """The copy of this update that is written to the replay stream: no wall-clock value and no live timeline, so two runs of one world and seed write the same bytes (at any PYTHONHASHSEED: `ReplaySink` writes a set sorted).
 
         `sub_phase_costs` is emptied and the keys in WALL_CLOCK_METRIC_KEYS are dropped from `metric_counters`; counts stay. Each added entity is a copy with
         its own empty `timeline` (`EntityState.__post_init__` makes it): the live one is shared with the committed entity, the kernel appends events with a

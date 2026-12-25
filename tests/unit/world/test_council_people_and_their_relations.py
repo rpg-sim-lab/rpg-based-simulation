@@ -139,19 +139,35 @@ def test_a_council_body_hit_by_a_lizardfolk_fights_back_or_flees(catalog, role, 
 
 
 def test_tactics_do_not_count_an_unengaged_lizardfolk_past_five_tiles_as_hostile(catalog):
-    """The tactical layer only: goal scoring reads the same row wider (the next test)."""
+    """The tactical layer; goal scoring gives the same answer (the next test)."""
     townsperson = _body(catalog, 1, "town_council")
     far = _body(catalog, 2, "swamp_tribe", pos=(17.0, 10.0), species="lizardfolk")
     assert relation(townsperson, far, state=_day(townsperson, far)) is not Relation.FACTION_HOSTILE
 
 
 @pytest.mark.parametrize("role", [pytest.param(EntityRole.CITIZEN, id="townsperson"), pytest.param(EntityRole.GUARD, id="guard")])
-@pytest.mark.parametrize("tiles,chosen", [(7, True), (10, True), (11, False)])
-def test_a_townsperson_or_guard_may_choose_to_fight_a_lizardfolk_up_to_ten_tiles_away_before_any_hit(catalog, role, tiles, chosen):
-    """Disclosed, not wished for: `CombatEngageScorer` always asks as if a fight were on, so the contextual row counts at its whole radius
-    (TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT)."""
-    body = _body(catalog, 1, "town_council", role=role)
+@pytest.mark.parametrize("tiles,hit,chosen", [(5, False, True), (6, False, False), (7, False, False), (10, False, False), (7, True, True), (10, True, True), (11, True, False)])
+def test_a_townsperson_or_guard_chooses_to_fight_a_far_lizardfolk_only_once_a_fight_is_on(catalog, role, tiles, hit, chosen):
+    """Goal scoring reads the pair's real engagement, as tactics do: the contextual row is an enemy within 5 tiles, or as far as the scorer looks (10) after a hit."""
     lizardfolk = _body(catalog, 2, "swamp_tribe", pos=(10.0 + tiles, 10.0), species="lizardfolk")
-    state = _day(body, lizardfolk)
-    score = CombatEngageScorer().score(body, state)
+    body = _body(catalog, 1, "town_council", role=role)
+    body = _hit_by(body, lizardfolk) if hit else body
+    score = CombatEngageScorer().score(body, _day(body, lizardfolk))
     assert (score.target_entity_id == lizardfolk.id and score.utility > 0.0) is chosen
+
+
+@pytest.mark.parametrize("hit", [False, True])
+def test_a_lizardfolk_reads_the_town_as_an_intruder_and_chooses_that_fight_only_once_it_is_on(catalog, hit):
+    """The other direction has no 5-tile rule: its perspective makes the town an intruder, which counts in a fight only (nothing detects trespass yet,
+    TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS)."""
+    townsperson = _body(catalog, 1, "town_council")
+    lizardfolk = _body(catalog, 2, "swamp_tribe", pos=(13.0, 10.0), species="lizardfolk")
+    lizardfolk = _hit_by(lizardfolk, townsperson) if hit else lizardfolk
+    score = CombatEngageScorer().score(lizardfolk, _day(townsperson, lizardfolk))
+    assert (score.target_entity_id == townsperson.id and score.utility > 0.0) is hit
+
+
+def test_a_plainly_hostile_row_is_chosen_at_seven_tiles_before_any_hit(catalog):
+    orc, goblin = _body(catalog, 1, "orc_clan", species="orc"), _body(catalog, 2, "goblin_warband", pos=(17.0, 10.0), species="goblin")
+    score = CombatEngageScorer().score(orc, _day(orc, goblin))
+    assert score.target_entity_id == goblin.id and score.utility > 0.0

@@ -45,7 +45,8 @@ def test_example_run_with_control_stages_only_the_treatment_arm():
         return replace(state, world_time=999)  # a stage returns a NEW state; it never mutates
 
     result = run_with_control(_hand_built_state, ticks=0, observe=lambda s: s.world_time,
-                              stage_treatment=stage_treatment)
+                              stage_treatment=stage_treatment,
+                              check_setup=lambda s, arm: s.world_time == (999 if arm == "treatment" else 0))
 
     assert result.treatment.observed == 999
     assert result.control.observed == 0

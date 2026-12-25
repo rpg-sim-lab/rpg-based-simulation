@@ -199,6 +199,7 @@ def test_trace_has_one_entry_per_tick_and_until_stops_at_the_first_match():
 
 def test_run_with_control_passes_trace_and_until_to_both_arms():
     result = run_with_control(_hand_built, ticks=3, observe=lambda s: s.tick, stage_treatment=at_time(DAWN_WORLD_TIME),
+                              check_setup=lambda s, arm: s.world_time == (DAWN_WORLD_TIME if arm == "treatment" else 0),
                               trace=lambda s: s.tick, until=lambda s: s.tick >= 2)
     assert result.treatment.trace == result.control.trace == (1, 2)
 

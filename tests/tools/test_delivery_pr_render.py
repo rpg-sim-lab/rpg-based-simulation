@@ -1360,7 +1360,7 @@ def test_a_governing_path_changed_only_on_base_is_not_listed_for_a_branch_behind
     run = _git_runner(repo)
     files, ok = pr_render.discover_governing_files(run, "main")
     assert ok and files == ["CLAUDE.md"]
-    assert ".github/workflows/test.yml" in pr_render.discover_changed_files(run, "main")  # the two-dot tree diff the section must not use
+    assert pr_render.discover_changed_files(run, "main") == ["CLAUDE.md"]
     section = pr_render.render_governing_section(files, ok)
     assert "- `CLAUDE.md`" in section and ".github/workflows/test.yml" not in section
 
@@ -2025,8 +2025,117 @@ def test_a_missing_filed_file_renders_none_recorded_cells(tmp_path):
     assert "| TCK-20261220-GONE | (none recorded) | (none recorded) | (todos) |" in result["body"]
 
 
+def test_the_filed_section_says_when_the_branchs_own_diff_was_unreadable(tmp_path):
+    path = _filed_ticket(tmp_path, "todos", "TCK-20261220-FILED-ONE")
+    unreadable = pr_render.render_filed_tickets([path], tmp_path, diff_ok=False)
+    assert unreadable.startswith(pr_render.FILED_UNREADABLE) and "TCK-20261220-FILED-ONE" in unreadable
+    assert pr_render.FILED_UNREADABLE not in pr_render.render_filed_tickets([path], tmp_path)
+    assert pr_render.render_filed_tickets([], tmp_path, diff_ok=False) == ""  # nothing filed: no section
+
+
+def test_a_failed_merge_base_diff_reaches_the_filed_section_of_both_body_kinds(tmp_path):
+    tickets_root = tmp_path / TICKETS
+    (tickets_root / "done").mkdir(parents=True)
+    _write_ticket(tickets_root / "done", "TCK-20261220-CLOSER", "ai", "Closer")
+    path = _filed_ticket(tmp_path, "todos", "TCK-20261220-FILED-ONE")
+
+    def render(subjects, **options):
+        normal = _filed_runner([path])
+
+        def run(cmd, timeout=30):
+            if cmd[:2] == ["git", "diff"] and any("..." in part for part in cmd):
+                return CommandResult(128, "", "fatal: no merge base")
+            if cmd[:2] == ["git", "log"]:
+                return CommandResult(0, subjects, "")
+            return normal(cmd, timeout)
+
+        return _section(pr_render.render(tickets_root=tickets_root, run_command=run, **options)["body"], "## Filed tickets")
+
+    assert pr_render.FILED_UNREADABLE in render("TCK-20261220-CLOSER: close\n")
+    ticketless = render("file a ticket\n", theme="File a ticket", scope="ai", why="Found in review.")
+    assert pr_render.FILED_UNREADABLE in ticketless
+
+
 def test_a_body_with_the_filed_section_passes_the_lint(tmp_path):
     from tools.delivery import pr_body_lint
     body = _render_filed(tmp_path, [("todos", "TCK-20261220-FILED-ONE")])["body"]
     assert "## Filed tickets" in body
     assert pr_body_lint.main(environ={"PR_BODY": body}) == 0
+
+
+# --- TCK-20261224-PR-RENDER-LISTS-MAINS-TICKETS-WHEN-THE-BRANCH-IS-BEHIND ---------------------------
+
+_TODOS, _DONE = f"{TICKETS}/todos", f"{TICKETS}/done"
+
+
+def _git(repo, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo, check=True, capture_output=True)
+
+
+def _discovered(repo):
+    """(changed ticket ids, filed ticket paths, changed files) of the checked-out branch against main."""
+    run = _git_runner(repo)
+    return (pr_render.discover_changed_ticket_ids(run, "main"), pr_render.discover_filed_ticket_paths(run, "main"),
+            pr_render.discover_changed_files(run, "main"))
+
+
+@pytest.fixture
+def repo_with_two_open_tickets(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _commit(repo, f"{_TODOS}/TCK-20260101-CLOSED-BY-MAIN.md", "open\n", "init")
+    _commit(repo, f"{_TODOS}/TCK-20260102-EDITED-BY-MAIN.md", "open\n", "init")
+    _git(repo, "checkout", "-q", "-b", "feature")
+    return repo
+
+
+def test_a_branch_behind_main_does_not_report_the_tickets_main_changed(repo_with_two_open_tickets):
+    repo = repo_with_two_open_tickets
+    filed = f"{_TODOS}/TCK-20260103-FILED-BY-BRANCH.md"
+    _commit(repo, filed, "new\n", "branch files a ticket")
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "rm", "-q", f"{_TODOS}/TCK-20260101-CLOSED-BY-MAIN.md")
+    _commit(repo, f"{_DONE}/TCK-20260101-CLOSED-BY-MAIN.md", "closed, with a long summary\n", "main closes")
+    _commit(repo, f"{_TODOS}/TCK-20260102-EDITED-BY-MAIN.md", "edited\n", "main edits")
+    _commit(repo, f"{_TODOS}/TCK-20260104-FILED-BY-MAIN.md", "new\n", "main files")
+    _git(repo, "checkout", "-q", "feature")
+
+    assert _discovered(repo) == (["TCK-20260103-FILED-BY-BRANCH"], [filed], [filed])
+
+
+def test_files_that_already_landed_by_squash_merge_are_not_reported(repo_with_two_open_tickets):
+    repo = repo_with_two_open_tickets
+    _commit(repo, f"{_TODOS}/TCK-20260103-LANDED.md", "new\n", "branch files the first ticket")
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "--squash", "feature")
+    _git(repo, "commit", "-q", "-m", "squash merge")
+    _git(repo, "checkout", "-q", "feature")
+    later = f"{_TODOS}/TCK-20260104-LATER.md"
+    _commit(repo, later, "new\n", "branch files the second ticket")
+
+    assert _discovered(repo) == (["TCK-20260104-LATER"], [later], [later])
+
+
+def test_a_ticket_the_branch_closes_is_changed_but_not_filed(repo_with_two_open_tickets):
+    repo = repo_with_two_open_tickets
+    ticket = "TCK-20260101-CLOSED-BY-MAIN"
+    _git(repo, "rm", "-q", f"{_TODOS}/{ticket}.md")
+    _commit(repo, f"{_DONE}/{ticket}.md", "closed, with a long summary\n", "branch closes")
+
+    ids, filed, files = _discovered(repo)
+    assert (ids, filed) == ([ticket], [])
+    assert files == [f"{_DONE}/{ticket}.md", f"{_TODOS}/{ticket}.md"]
+
+
+@pytest.mark.parametrize(("failing", "reported"), [("main..HEAD", False), ("main...HEAD", True)])
+def test_a_failed_git_diff_reports_nothing_unless_only_the_merge_base_is_missing(failing, reported):
+    path = f"{_TODOS}/TCK-20260101-X.md"
+
+    def run(cmd, timeout=30):
+        return CommandResult(128, "", "fatal") if cmd[-1] == failing else CommandResult(0, path + "\n", "")
+
+    paths = [path] if reported else []
+    assert pr_render.discover_changed_ticket_ids(run, "main") == (["TCK-20260101-X"] if reported else [])
+    assert pr_render.discover_filed_ticket_paths(run, "main") == paths
+    assert pr_render.discover_changed_files(run, "main") == paths

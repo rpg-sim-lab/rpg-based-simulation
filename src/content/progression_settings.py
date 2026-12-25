@@ -39,9 +39,7 @@ class ProgressionSettings:
     band_weight: Mapping[str, float]
     band_factor_min: float
     band_factor_max: float
-    ap_per_level: int
-    milestone_every_levels: int
-    milestone_ap: int
+    level_up_bravery_weight: float
     attribute_gain_per_level: Mapping[str, int]
     hp_per_level: int
     skill_unlocks: Mapping[int, Tuple[str, ...]]
@@ -68,9 +66,7 @@ def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
         band_weight=MappingProxyType(dict(record.band_weight)),
         band_factor_min=record.band_factor_min,
         band_factor_max=record.band_factor_max,
-        ap_per_level=record.ap_per_level,
-        milestone_every_levels=record.milestone_every_levels,
-        milestone_ap=record.milestone_ap,
+        level_up_bravery_weight=record.level_up_bravery_weight,
         attribute_gain_per_level=MappingProxyType(dict(record.attribute_gain_per_level)),
         hp_per_level=record.hp_per_level,
         skill_unlocks=MappingProxyType({level: tuple(skills) for level, skills in record.skill_unlocks.items()}),

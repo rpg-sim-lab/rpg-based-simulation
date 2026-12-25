@@ -84,6 +84,25 @@ def _combats(state: Any) -> Iterable[Any]:
         yield (f"entity {e.id}", e.combat)
 
 
+def _knowledge_models(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        yield (f"entity {e.id} self_model", e.self_model.knowledge)
+        yield (f"entity {e.id} cognition", e.cognition.subjective.knowledge)
+
+
+def _fight_records(state: Any) -> Iterable[Any]:
+    # after the fight_record fill: a state that predates the record itself has None here
+    for e in (getattr(state, "entities", None) or {}).values():
+        if e.combat.fight_record is not None:
+            yield (f"entity {e.id}", e.combat.fight_record)
+
+
+def _fight_opponents(state: Any) -> Iterable[Any]:
+    for label, record in _fight_records(state):
+        for opponent in record.opponents:
+            yield (label, opponent)
+
+
 def _projects(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         for project in ((getattr(getattr(e, "strategic", None), "projects", None)) or {}).values():
@@ -178,9 +197,17 @@ FIELD_RULES: List[FieldRule] = [
     # Item 8 stage 8b: a state that predates the guild record had no guild and no membership, so an empty mapping is exactly that state.
     FieldRule("guilds", _state_itself, "guilds", fill=lambda state, owner: {}, ruling="owner #1093 7740529631 (item 8 stage 8b): a state that predates the guild record held no guild", record="AuthoritativeState"),
     FieldRule("approach", _tasks, "approach", fill=lambda state, owner: None, ruling="rpg-planner ruling 2 on the held-pursuit plan (owner #1093 7705100833): a state that predates the approach memory held none", record="TaskComponent"),
+    FieldRule("held_intent", _tasks, "held_intent", fill=lambda state, owner: None, ruling="TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER (scored brain design v3, owner #1093 8026826158): a state that predates the held intent held none", record="TaskComponent"),
     # M1 item 4 S3: a state that predates region leads named no area and had searched none, so None and an empty mapping are exactly that state.
     FieldRule("area_region_id", _leads, "area_region_id", fill=lambda state, owner: None, ruling="TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES; rpg-designer 2026-12-16 Q1=A (a vague lead names a region id) and rpg-planner's ruling on the S3 plan: a state that predates region leads named no area", record="LeadState"),
     FieldRule("area_searches", _spatial_memories, "area_searches", fill=lambda state, owner: {}, ruling="TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES; rpg-designer 2026-12-16 Q2=A and Qb (walk, then a bounded look) and rpg-planner's condition that the searched mark be typed memory: a state that predates it had searched no told region", record="SpatialMemory"),
+    # Town defence step A: a state that predates the danger reports held none, so the empty tuple is exactly that state.
+    FieldRule("dangers", _memory_models, "dangers", fill=lambda state, owner: (), ruling="TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, rpg-planner approval of the step A plan 2026-12-22: a state that predates the danger reports held none", record="MemoryModel"),
+    # M1 item 2 (learned danger): appended after the fight_record row, which must fill first. A state that predates them learned nothing.
+    FieldRule("learned", _knowledge_models, "learned", fill=lambda state, owner: {}, ruling="M1 item 2 plan v2 (design-fit F4): a state that predates learned ratings held none", record="KnowledgeModelComponent"),
+    FieldRule("species", _fight_opponents, "species", fill=lambda state, owner: None, ruling="M1 item 2 plan v2 (design-fit F4): an opponent that predates the species copy teaches nothing", record="FightOpponent"),
+    FieldRule("hits_since_fleeing", _fight_opponents, "hits_since_fleeing", fill=lambda state, owner: 0, ruling="TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER: a state that predates the held flight had counted no hit since one", record="FightOpponent"),
+    FieldRule("moves", _fight_records, "moves", fill=lambda state, owner: (), ruling="M1 item 2 plan v2 (design-fit F4): a fight that predates the moves had made none", record="FightRecord"),
 ]
 
 

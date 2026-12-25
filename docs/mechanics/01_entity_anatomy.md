@@ -120,6 +120,7 @@ A death records exactly one `death_reason`: the first cause, in declared pipelin
 - If a combat outcome alone reached 0 HP (`KILL` or terminal `DEFEAT`), its classification stands (`COMBAT` or `DEFEAT`). Same-tick hazard drain applied afterwards is recorded as an exposure event, not as a cause of the death.
 - If combat damage alone did not reach 0 HP and hazard drain then did, the death records `HAZARD`. The earlier combat damage stays traceable through its own events as part of the accumulated condition.
 - Hazard drain can cause death only where `EnvironmentService.calculate_hazard_drain()` returns a nonzero drain after the subject's immunities.
+- Hunger's 1 HP is applied after the hits and the land of the same tick: a body they leave above 0 HP and hunger then empties is dead on that tick, of `STARVATION` (`intentional_divergences.md` §2.291).
 - Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause, including a movement-phase opportunity attack after a non-lethal actions-phase hit (`DEFEAT`, one reward to that group's primary attacker; `intentional_divergences.md` §2.255).
 Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). Declared by `TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND`.
 
@@ -136,7 +137,7 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
-**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (AP per level, the skill unlocks, and the evolution system's milestone AP, attribute gains and HP per level) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, the bravery weight and HP per level) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
 
 ### Combat Experience (fight XP and the kill bonus)
 Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071, Q1 A), combat XP has two sources, and both read properties of the two bodies, never a role, an occupation, a faction or a kind name:
@@ -145,7 +146,7 @@ Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-K
 *   **The factor:** `clamp(opp_level / own_level, level_factor_min, level_factor_max) × clamp(band_weight[opp band] / band_weight[own band], band_factor_min, band_factor_max)`, with the levels clamped to [0.25, 3.0] and the band weights small 1.0, medium 1.5, large 2.25 clamped to [0.25, 3.0]. The band is the kind's species `power` (data/content/living/species.yaml); an undeclared band on either side makes that term 1. A fight grant uses the levels and bands as they were at the first blow (the opponent's and the body's own, copied into the record); the kill bonus reads both bodies at the killing blow.
 *   **Rounding and the trace:** a fight grant's amount is `round_half_up(min(Σ fight_xp_base × factor, fight_xp_max_factor_sum × fight_xp_base))`, a kill grant's `round_half_up(kill_xp_bonus × factor)`; each grant carries its terms and, on a fight grant, the cap in force (`XpGrant.factor_sum_cap`), so the amount recomputes from what it carries. Half up (`floor(x + 0.5)`), once per grant; at least 1 when the unrounded amount is above 0. A base of 0 (`fight_xp_base: 0` or `kill_xp_bonus: 0`) pays nothing and emits no XP, which is the data-only switch-off.
 *   **Values (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL; owner #1045 7407486804 "Land fix, pause pace"):** fight_xp_base 40, kill_xp_bonus 8 (kept at round half up(0.2 × fight_xp_base)), fight_xp_max_factor_sum 1.5, fight_quiet_ticks 40 (were 25, 50, no cap, 40: levelling step 3's interim), measured on the gate's 15 cells, round I1 (tabulation sha256 06d5cf76de4a54f246681b86d58e3236a97f74c434d60400e4bf3aa70ad00363). One kill is no longer a level: no body reaches level 2 within its first fight (was 42). Known pace limits, paused until the fight-supply work (TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK): the level 3-4 target is met in 5 of the 10 crowded and frontier cells (need 7), because 4 of the 5 short leaders, with 6-10 fights survived, die between t2168 and t2636 still at level 2; urban s42's leader dies at t301 at level 1; fighting survivors at level 2+ are 0.783 / 0.738 / 0.302 (crowded / frontier / urban), a bar rpg-designer found mis-specified (read 09613b52). Revert: `fight_xp_max_factor_sum: null` with 25 / 50.
-*   **Path:** both are `ResourceTransferIntent`s (`FIGHT_XP`, `KILL_REWARD`) carrying their terms (`XpGrant`), resolved by `resource_transactions` into `evolution_points`, then levelled by `evolution` in the same tick. Raw workers cannot emit either kind. Gold is unchanged (the AOE kill gold, level × 5).
+*   **Path:** both are `ResourceTransferIntent`s (`FIGHT_XP`, `KILL_REWARD`) carrying their terms (`XpGrant`), resolved by `resource_transactions` into `evolution_points`, then levelled by `evolution` in the same tick. Raw workers cannot emit either kind. Neither creates coin (`02_combat_laws.md`, "Kill Rewards").
 
 ### Experience (XP) Curve
 The XP required to reach the **next** level scales exponentially.
@@ -155,9 +156,14 @@ XP_Required = int(100 * (level ** 1.5))
 
 ### Level Up Rewards
 *   **Restore**: XP alone restores nothing; only a level-up restores health and stamina in full (to the NEW maximum). An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
-*   **Attribute Points (AP)**: +5 AP per level. (Accepted, not implemented: item 8 Q6 A, owner 2026-12-02, #1045 7332882672: a subject whose wits band is medium or more gains AP and spends it by choice; any other grows by its body's aptitude. Until item 8's code stage, `src/engine/evolution.py` gives points by `EntityRole.HERO`.)
-*   **Level Cap**: 99.
-*   **Skill Unlocks**:
+*   **Attribute growth**: each level gives every body the same points, strength 5, vitality 5 and endurance 2, times its aptitude. No role or kind name is read, and there is no milestone extra.
+    *   A body whose species has wits of medium or more chooses the split by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength` (bravery 0 gives 2/8/2, 0.5 gives 5/5/2, 1 gives 8/2/2). Owner #1045 7332882672 and #1093 8028119382. The choice is made once per level-up (`src/engine/level_up_choice.py`), so several levels at once repeat one split.
+    *   Any other body, and an undeclared species, grows 5/5/2.
+    *   The points are spent as they are given: a level-up leaves `unspent_ap` unchanged. Points a saved body already holds stay as they are.
+    *   The `level_up` event carries the split and the bravery read (the default event path; the rollback extractor reports only the new level).
+*   **One place grants levels**: the evolution phase. XP applied outside it is only counted, and the level follows when that phase next evaluates the body.
+*   **Level Cap**: 100 in the evolution phase. This chapter stated 99, which only the removed second levelling path enforced.
+*   **Skill Unlocks** (hero-role bodies only, until skill blows respect armour; then every body of medium wits or more, owner #1093 8028119382):
     *   Level 2: `power_strike`
     *   Level 5: `swift_reflexes`
     *   Level 10: `fireball`

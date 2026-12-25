@@ -3894,7 +3894,7 @@
     \ (rng = DeterministicRNG(intent.seed)) + src/platform/rng.py (DeterministicRNG\
     \ \u2014 only allowed RNG source) + TCK-20260619-P0-DETERMINISM (replaced bare\
     \ random.Random with DeterministicRNG) + tests/unit/worldgeneration/test_generator.py\
-    \ + tests/integration/kernel/test_phase2_determinism.py (lint gate: no bare random.\
+    \ + tests/integration/kernel/test_rng_boundary_and_seed_determinism.py (lint gate: no bare random.\
     \ in src/)\nUPDATE 2026-08-08 (TCK-20260808-WORLDGEN-AREA-AWARE-DENSITY): Step\
     \ 6's population formula and the faction fallback were both changed (area/hazard-aware\
     \ population sizing, present-faction fallback hardening) -- neither introduces\
@@ -4161,7 +4161,7 @@
 - id: SUBSTRATE-NEW-012
   text: "No bare `import random` or `random.` calls are permitted in src/ outside\
     \ src/platform/rng.py. DeterministicRNG (src/platform/rng.py) is the only allowed\
-    \ RNG source. A CI lint test enforces this: tests/integration/kernel/test_phase2_determinism.py\
+    \ RNG source. A CI lint test enforces this: tests/integration/kernel/test_rng_boundary_and_seed_determinism.py\
     \ scans src/ at test time and fails if any bare random call is found. Violation\
     \ files prior to TCK-20260619-P0-DETERMINISM: src/engine/kernel.py, src/worldbuilding/compiler.py,\
     \ src/worldbuilding/recipe.py, src/worldgeneration/generator.py \u2014 all fixed.\n"
@@ -4172,10 +4172,10 @@
     \ src/engine/kernel.py (bare random replaced, TCK-20260619-P0-DETERMINISM) + src/worldbuilding/compiler.py\
     \ (bare random replaced, TCK-20260619-P0-DETERMINISM) + src/worldbuilding/recipe.py\
     \ (bare random replaced, TCK-20260619-P0-DETERMINISM) + src/worldgeneration/generator.py\
-    \ (bare random replaced, TCK-20260619-P0-DETERMINISM) + tests/integration/kernel/test_phase2_determinism.py\
+    \ (bare random replaced, TCK-20260619-P0-DETERMINISM) + tests/integration/kernel/test_rng_boundary_and_seed_determinism.py\
     \ (lint gate test)\n"
   proof_type: null
-  test_path: tests/integration/kernel/test_phase2_determinism.py
+  test_path: tests/integration/kernel/test_rng_boundary_and_seed_determinism.py
   divergence_note: null
   support_boundary: "All of src/ \u2014 enforced by lint test."
 - id: SUB-370
@@ -4816,7 +4816,8 @@
     \ real, secondary downstream consumer also affected (a previously-mistagged monster\
     \ fell through to a different, unintended reward classification) -- not separately\
     \ re-verified at corpus scale here, disclosed as a real, plausible, unconfirmed\
-    \ secondary effect.\nUPDATE (TCK-20260810-SIMQ-CORPUS-ROLE-FACTION-DRIFT-VERIFICATION,\
+    \ secondary effect.\nUPDATE (TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE, 2026-12-24): that service was deleted; XP had already stopped reading it.\
+    \ The next paragraph is history.\nUPDATE (TCK-20260810-SIMQ-CORPUS-ROLE-FACTION-DRIFT-VERIFICATION,\
     \ 2026-08-10): both follow-ups above now confirmed and closed. `CombatRewardClassificationService`'s\
     \ downstream effect is confirmed real and direct: `progression.py`'s `EVENT_TYPES`\
     \ includes `xp_granted`, which the service's role-keyed reward classification\

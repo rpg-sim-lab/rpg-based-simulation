@@ -43,6 +43,15 @@ def _area_searches_field(entity: Any) -> Dict[str, Any]:
     return {"area_searches": [searches[k].to_canonical_dict() for k in sorted(searches)]} if searches else {}
 
 
+def _held_intent_field(entity: Any) -> Dict[str, Any]:
+    """What the body chose at its last decision; absent when it holds nothing."""
+    held = entity.task.held_intent
+    if held is None:
+        return {}
+    subject = None if held.subject is None else {"kind": held.subject.kind.value, "ids": list(held.subject.ids)}
+    return {"held_intent": {"action": held.action.value, "subject": subject, "since_tick": held.since_tick}}
+
+
 def _lead_dto(lead: Any) -> Dict[str, Any]:
     """One lead for the detail view; ``area_region_id`` only on a region lead (M1 item 4 S3)."""
     certainty = lead.certainty.value if hasattr(lead.certainty, "value") else lead.certainty
@@ -85,6 +94,20 @@ def present_entity_quests(entity: EntityState, status: str = "all", offset: int 
     offset, limit = max(0, offset), max(0, min(limit, MAX_ENTITY_PAGE))
     return {"entity_id": entity.id, "status": status, "total": len(quests), "offset": offset, "limit": limit,
             "quests": [_quest_dto(q) for q in quests[offset:offset + limit]]}
+
+
+def _learned_danger(entity: EntityState) -> List[Dict[str, Any]]:
+    """What the entity learned from its own fights about each species' danger, by species (M1 item 2)."""
+    ratings = sorted(entity.self_model.knowledge.learned.values(), key=lambda r: r.key)
+    return [{"species": r.subject, "level": r.level, "outcome": r.outcome, "tick": r.tick} for r in ratings if r.aspect == "danger"]
+
+
+def _faction_name(entity: EntityState) -> str:
+    """The faction as the live map names it: the Faction enum name in lower case, or the raw value when it is not a Faction member."""
+    try:
+        return Faction(entity.identity.faction).name.lower()
+    except ValueError:
+        return str(entity.identity.faction)
 
 
 def _species_and_size(entity: EntityState) -> Dict[str, Optional[str]]:
@@ -197,7 +220,7 @@ class StatePresenter:
                     _lead_dto(l)
                     for l in entity.strategic.leads.values()
                 ],
-                **_area_searches_field(entity),
+                **_area_searches_field(entity), **_held_intent_field(entity),
                 "contracts": [
                     {"id": c.id, "kind": c.kind.value if hasattr(c.kind, 'value') else c.kind, "status": c.status.value if hasattr(c.status, 'value') else c.status, "target_id": c.target_id}
                     for c in detail_contracts
@@ -206,6 +229,7 @@ class StatePresenter:
             },
             "quests": [_quest_dto(q) for q in detail_quests],
             "quests_total": len(all_quests),
+            "learned_danger": _learned_danger(entity),
             "social": {
                 "trust": {str(k): v for k, v in entity.social.trust_history.items()},
                 "public_reputation": entity.social.public_reputation,
@@ -246,9 +270,10 @@ class StatePresenter:
             "occupation": entity.identity.occupation,  # M1: the role label; kind is the species id
             **_species_and_size(entity),
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
-            "combat": {"hp": entity.combat.hp, "max_hp": entity.combat.max_hp, "alive": entity.combat.alive},
+            # range and faction_name: the live map's first load draws a body from this summary exactly as a delta's slim record draws it
+            "combat": {"hp": entity.combat.hp, "max_hp": entity.combat.max_hp, "alive": entity.combat.alive, "range": entity.combat.range},
             "biological": {"hunger": entity.biological.hunger, "sleep_debt": entity.biological.sleep_debt},
-            "identity": {"faction": entity.identity.faction, "role": entity.identity.role, "level": entity.identity.evolution_level, "class": entity.identity.class_id},
+            "identity": {"faction": entity.identity.faction, "faction_name": _faction_name(entity), "role": entity.identity.role, "level": entity.identity.evolution_level, "class": entity.identity.class_id},
             "inventory": {"gold": entity.inventory.gold, "item_count": len(entity.inventory.items)},
             "counts": {
                 "quests_live": live_quests,
@@ -270,10 +295,7 @@ class StatePresenter:
         are dropped. Always reads live component values -- never a diff against a prior snapshot.
         """
         x, y = entity.position
-        try:
-            faction = Faction(entity.identity.faction).name.lower()
-        except ValueError:
-            faction = str(entity.identity.faction)
+        faction = _faction_name(entity)
 
         return {
             "id": entity.id,

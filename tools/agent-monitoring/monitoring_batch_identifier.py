@@ -204,6 +204,12 @@ def _write_sidecar(cwd: Path, identifier: str) -> None:
         pass  # never let a sidecar-write failure break the caller's real monitoring write
 
 
+def checkout_root(start: Path) -> Path | None:
+    """The nearest folder at or above `start` that holds `.git`, read from the file system; None outside a repository."""
+    absolute = start.resolve()
+    return next((folder for folder in (absolute, *absolute.parents) if (folder / ".git").exists()), None)
+
+
 def resolve_batch_identifier(cwd: Path | None = None) -> str:
     """Returns the sanitized identifier every monitoring write/read for this PR/batch should key
     on. Resolution order:
@@ -222,7 +228,8 @@ def resolve_batch_identifier(cwd: Path | None = None) -> str:
        printed warning. Never returns an empty string or any value that collapses onto the bare
        shared filename.
     """
-    resolved_cwd = cwd if cwd is not None else Path.cwd()
+    start = cwd if cwd is not None else Path.cwd()
+    resolved_cwd = checkout_root(start) or start
     cache_key = str(resolved_cwd)
     if cache_key in _cache:
         return _cache[cache_key]
@@ -276,11 +283,14 @@ def resolve_write_target(kind: str, iso_week: str | None = None, cwd: Path | Non
 
     `cwd` is used to resolve the batch identifier (the `.git` lookup) and, when explicitly
     given (tests, pointing at a scratch repo), anchors the returned path there too. When omitted
-    (every real call site), identifier resolution uses the real process `Path.cwd()` but the
-    returned path stays relative -- `Path("agent-working/agent-monitoring/data") / ...` -- matching every
-    existing call site's own convention (all of them already assume cwd is the repo root)."""
+    (every real call site), identifier resolution uses the real process `Path.cwd()` and at the
+    checkout's root the returned path stays relative -- `Path("agent-working/agent-monitoring/data") / ...`.
+    Below the root, with or without `cwd`, the path is anchored at the checkout's root."""
     identifier_cwd = cwd if cwd is not None else Path.cwd()
     week = iso_week if iso_week is not None else datetime.now(timezone.utc).strftime("%G-W%V")
     identifier = resolve_batch_identifier(identifier_cwd)
     base = cwd if cwd is not None else Path(".")
+    root = checkout_root(identifier_cwd)
+    if root is not None and root != identifier_cwd.resolve():
+        base = root  # called from a subfolder: the row belongs to the checkout, not to a folder under it
     return base / AGENT_MONITORING / "data" / week / f"{identifier}.{kind}.jsonl"

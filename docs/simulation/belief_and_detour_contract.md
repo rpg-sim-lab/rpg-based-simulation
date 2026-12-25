@@ -223,7 +223,7 @@ All three systems return `StrategicUpdate` — they never mutate `AuthoritativeS
 
 - `tests/unit/strategic/test_belief_integration.py` — decay, contradiction degradation, certainty thresholds
 - `tests/unit/strategic/test_detour_suggestion.py` — blocker+lead pairing, scoring, bandwidth enforcement
-- `tests/integration/scenarios/test_phase5_information_belief_scenarios.py` — full cycle: blocker → detour → resolution → project resume
+- `tests/integration/scenarios/test_information_belief_scenarios.py` — full cycle: blocker → detour → resolution → project resume
 
 ---
 

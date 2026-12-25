@@ -312,7 +312,7 @@ Q3.1 and Q3.2 are answered yes (#1045 7471998475).
 
 | Layer | e | u (first values, data) | Stored where |
 |---|---|---|---|
-| (a) common sense and rumour (weakest) | nominal power of the subject's kind × the KNOW-04 danger band factor, × told-fact multipliers (data, e.g. LEADS_GROUP ×1.5) | u_prior 0.5; each concurring told source × 0.9, floored at u_told_min 0.3 | KNOW-04 facts (KnowledgeModelComponent.facts); told facts on BodyBelief |
+| (a) common sense and rumour (weakest) | nominal power of the subject's kind × the KNOW-04 danger band factor, × told-fact multipliers (data, e.g. LEADS_GROUP ×1.5) | u_prior 0.5; each concurring told source × 0.9, floored at u_told_min 0.3 | KNOW-04 facts and learned ratings, read through `believed_danger_rank` (never `facts` directly); told facts on BodyBelief |
 | (b) observation (middle) | nominal power × visible cue multipliers: size band, visible gear tier, the visible physique_band (15.9; not the rolled attributes), and the condition factor (power.py:58-72's wounded and critical multipliers, kept) | `gap_uncertainty(gap, observer perception)` (power.py:89: it takes the power gap and perception, not distance; v4's wording corrected). Its constants (power.py:34-43) move to data. Noise reuses `deterministic_observation_noise` (power.py:75) | computed at perception; the last band is cached in BodyBelief.band_seen |
 | (c) fight history with that body (strongest) | OpponentModel.estimated_power for "entity.<id>", updated by the existing post-outcome correction (04 §13.6) | u_c(t) = u_fight + (u_prior − u_fight)·(1 − 2^(−Δt / history_half_life)); u_fight 0.1, never below u_fight_min 0.05; history_half_life 2400 ticks (1 day) | the existing OpponentModel in memory.combat.opponent_stats (live under ENABLE_COMBAT_ENGAGEMENT) |
 
@@ -650,6 +650,8 @@ Order on main: self_model :196 → … combat :324 → evolution :383 → strate
 `end_cognition_on_death(stored, staged, removed, tick)` is a pure function like `end_live_on_death` (strategic.py:572). It overlays the same tick's staged ambitions, plans and body_beliefs (a staged record wins by id) minus the removed ids, then removes all of them in the lifecycle death update. A record staged by strategic :400 in the death tick can't survive the death.
 
 ### 15.6 Flags, revert and slices (review 15)
+**Replaced by the owner on 2026-12-24 (#1093 8024911069): the cognition slices ship without off switches.** No ENABLE_COG_* flag is built. Revert means a git revert of the slice's PR. The table below is history.
+
 Each behaviour slice ships behind its own default-OFF flag in feature_flags.py. Revert = the flag off. Each flag is switched ON on main only by the owner, after its measured read.
 
 | Slice | Flag (default OFF) | Revert |

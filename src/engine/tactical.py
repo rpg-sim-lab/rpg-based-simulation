@@ -17,9 +17,10 @@ from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.skills import SKILL_REGISTRY, SkillDefinition
 from src.engine.rpg_depth import WoundService
 from src.engine.power_judgement import judge_power
+from src.engine.decision.threat_reading import read_threats
 from src.engine.tactical_destinations import retreat_destination, wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
-from src.engine.tactical_threat import CAUTIOUS_SAFETY_PRESSURE, attacked_me_recently, hostile_acts_on, need_yields, perceived_threats, present_threats, safety_retreat_warranted
+from src.engine.tactical_threat import CAUTIOUS_SAFETY_PRESSURE, attacked_me_recently, hostile_acts_on, need_yields, perceived_threats, safety_retreat_warranted
 from src.engine.need_pull import HUNGER_LINE, SLEEP_LINE, entity_hunger_is_pressing, entity_need_is_pressing
 from src.engine.tactical_rest import in_place_survival_update
 from src.engine.sleep_debt import COLLAPSE_LINE, collapse_update, must_collapse
@@ -29,6 +30,7 @@ from src.core.calendar import is_night
 from src.engine.appraisal import Relation, perceives
 from src.engine.hostility import relation, source_identity
 from src.engine.tactical_objective import pursue_objective
+from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import avoid_what_can_eat_me, classify_neighbours
 from src.engine.tactical_flight_guard import FlightSite, flight_weighs_free_swing
 from src.core.reflex_id import ReflexGate, ReflexId, ReflexInput
@@ -269,7 +271,8 @@ class TacticalDecisionSystem:
             social_context=entity.social
         )
         
-        threats = present_threats(entity, perceived_threats(entity, neighbors), state)  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
+        seen = perceived_threats(entity, neighbors)
+        threats = seen if read_threats(entity, seen, state).is_present else []  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
         purpose = purpose_of(entity, None, MovementMode.RETREAT)
         panic_destination = retreat_destination(state, entity, threats, purpose) if (emotion.is_fleeing and threats) else None
         # A flight with no destination is not flight (designer ruling, V3): a panic that resolves to the subject's own tile is not taken, and the tick
@@ -393,7 +396,8 @@ class TacticalDecisionSystem:
         if hunt_prey:
             hostiles = hunt_prey    # non-prey, non-acting hostiles are not engaged by a hunter under a pressing hunger
         group = state.groups.get(entity.identity.group_id) if entity.identity.group_id is not None else None
-        def target_score(h: EntityState) -> Tuple[int, int, float, int, int, float, float, int]:
+        ally_attackers = reported_ally_attackers(entity, state)
+        def target_score(h: EntityState) -> Tuple[int, int, int, float, int, int, float, float, int]:
             dist = abs(h.navigation.position[0] - entity.navigation.position[0]) + abs(h.navigation.position[1] - entity.navigation.position[1])
 
             # Logic ID: COMB-316 -- the one power judgement: how many bands this entity stands above the hostile (a higher edge is engaged first).
@@ -433,7 +437,8 @@ class TacticalDecisionSystem:
             not_adjacent = 0 if LegalityServiceV2.is_adjacent(entity.navigation.position, h.navigation.position) else 1
             # TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET: a hostile that hit this entity within the window outranks the group's shared target (D-13)
             not_attacking_me = 0 if attacked_me_recently(h, entity, state.tick) else 1
-            return (not_adjacent, not_attacking_me, group_bias, is_current_target, -band_edge, h.combat.hp / max(1, h.combat.max_hp), dist * pressure_dist_mod, h.id)
+            # after self-defence: the known attacker of an ally the entity holds a danger report on
+            return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, is_current_target, -band_edge, h.combat.hp / max(1, h.combat.max_hp), dist * pressure_dist_mod, h.id)
 
         logger.debug(f"DEBUG: entity {entity.id} evaluating targets. Group target: {group.shared_target_id if group else None}")
         for h in hostiles:
@@ -542,7 +547,7 @@ class TacticalDecisionSystem:
                          )
                      ))
              
-             # Pure retreat if hp is very low and engaged. Below 15% hp the WOUNDED term of `present_threat_terms` always holds, so every perceived hostile is a present
+             # Pure retreat if hp is very low and engaged. Below 15% hp the WOUNDED term of `read_threats` always holds, so every perceived hostile is a present
              # threat here and the flight stands as before; the pressing-need rows never reach this line (`need_first` returned above, law P). With nowhere to go the
              # retreat is not taken as a move: no PANIC_RETREAT task, and the tick does not become a fight either.
              if hp_percent < 0.15:

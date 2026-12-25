@@ -306,17 +306,23 @@ phase of one closure:
 ```bash
 python3 tools/agent-monitoring/record_hand_orchestrated_closure.py \
   --ticket-id TCK-20260904-EXAMPLE --tier hotfix \
+  --path-reason small_change \
   --title "Short ticket title" \
   --log-summary "One sentence of what was implemented." \
   --events '[
     {"phase": "Scope", "status": "ok", "summary": "..."},
     {"phase": "Implement", "status": "ok", "summary": "..."},
     {"phase": "Test", "status": "ok", "summary": "..."},
-    {"phase": "Parity", "status": "skipped", "summary": "..."},
+    {"phase": "Parity", "status": "skipped", "skip_reason": "condition_false", "summary": "..."},
     {"phase": "Verify", "status": "ok", "summary": "..."},
     {"phase": "Finalize", "status": "ok", "summary": "..."}
   ]'
 ```
+
+`--path-reason` says why the pipeline was not used (`pipeline_unavailable`, `native_port_blocked`, `small_change`,
+`owner_directed`, `batch_hand_close`, `investigation_only` or `other`; `owner_directed` also needs `--path-note`). A skipped
+phase carries its `skip_reason`. `python3 tools/gate_checks/close_ticket.py` takes the same arguments, records the closure
+and runs the close checks.
 
 Each event only needs `phase`/`status`/`summary` — `run_id`, `execution_id`, `provider`,
 `ticket_id`, and 1-indexed `seq` are filled in automatically. `--start-ts`/`--end-ts` default to
@@ -417,13 +423,13 @@ checks that the ticket's status and phase match its folder (done-checker skips t
 there exits 1. It also exits 1 when a record or done-checker fails, or a tool crashes; report-only findings are `WARN`. Each tool still runs on its own. Limit: any earlier hand-close run for the ticket id counts as
 already recorded, so record the second closure of a reopened ticket with `record_hand_orchestrated_closure.py` itself.
 
-## Host store for hook-written rows (parallel run)
+## Host store for hook-written rows
 
 The kinds that hooks write continually (`tools`, `manual_actions`, `context_over`, `precompact`, `reset_boundary`,
-`role_boundary`, `governing_edits`) are also written to `<git-common-dir>/agent-monitoring/data/<week>/`, with the same
-file names. One clone has one store, shared by its worktrees. Git still gets every row and every reader still reads git.
-The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), `shards` to stop writing the store, or
-`store` (set only by TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY; see "Store-only rows" below).
+`role_boundary`, `governing_edits`) are written to a host store under `<git-common-dir>/agent-monitoring/`. One clone has
+one store, shared by its worktrees. The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `store` (now; see
+"Store-only rows" below), `both` (git shard plus a mirror under `data/`, the parallel run before the flip), or `shards`
+(git only). The command below compares the two sides of the `both` mode.
 
 ```
 python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]

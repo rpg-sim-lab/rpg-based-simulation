@@ -44,7 +44,7 @@ class TestsConfig:
     generic_stems: Tuple[str, ...] = ()  # file stems too common to name a module by (``schema``): only the dotted path or the file path names such a module
 
 
-EMPTY_TESTS = TestsConfig({}, {}, (), (), "", "not extra_slow", 1, (), (), 40, ())
+EMPTY_TESTS = TestsConfig({}, {}, (), (), "", "not slow and not extra_slow", 1, (), (), 40, ())
 
 
 @dataclass(frozen=True)
@@ -115,7 +115,7 @@ def _tests(raw: Any) -> TestsConfig:
             raise ConfigError(f"tests.domains.{pkg}: no test directory and no reason in tests.no_tests")
         if dirs and pkg in no_tests_raw:
             raise ConfigError(f"tests.no_tests.{pkg}: the package has test directories, so it needs no reason")
-    marker = raw.get("marker", "not extra_slow")
+    marker = raw.get("marker", "not slow and not extra_slow")
     if not isinstance(marker, str) or not marker.strip():
         raise ConfigError("tests.marker: must be a non-empty string")
     return TestsConfig(

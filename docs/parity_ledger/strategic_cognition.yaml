@@ -2554,7 +2554,7 @@
     \ \u2014 not a regression, a real structural cost of closing the opportunity-generation\
     \ gap."
   proof_type: parity
-  test_path: tests/perf/test_phase3_adventure_decision_budget.py::test_phase3_adventure_decision_perf_budget
+  test_path: tests/perf/test_adventure_decision_budget.py::test_phase3_adventure_decision_perf_budget
   divergence_note: null
   support_boundary: null
 - id: STRAT-226
@@ -2688,7 +2688,7 @@
     \ from CampaignState.belief_institutions/historical_drift, consumed by src/ai/goals/adventure_scorer.py\
     \ AdventureGoalScorer.score()."
   proof_type: parity
-  test_path: tests/unit/domains/adventure/test_phase3_route_scoring.py; tests/unit/domains/adventure/test_depletion_scoring.py;
+  test_path: tests/unit/domains/adventure/test_adventure_route_scoring.py; tests/unit/domains/adventure/test_depletion_scoring.py;
     tests/unit/domains/adventure/test_memory_informed_scoring.py; tests/unit/domains/adventure/test_capability_confidence_scoring.py;
     tests/integration/scenarios/test_causal_memory_route_scoring_e2e.py; tests/unit/domains/adventure/test_culture_drift_route_bias.py;
     tests/unit/ai/goals/test_adventure_goal_scorer.py; tests/unit/domains/adventure/test_legend_fact_route_bias.py;
@@ -2784,8 +2784,8 @@
   proof_type: parity
   test_path: tests/unit/cognition/test_information_seeking.py::TestLeadContradiction::test_belief_contradiction_fires_on_depleted_lead;
     tests/unit/cognition/test_information_seeking.py::TestLeadContradiction; tests/unit/cognition/test_information_seeking.py::TestLeadContradiction::test_pipeline_refine_produces_lead_contradiction_matching_isolated_enforce;
-    tests/unit/domains/information/test_lead_location.py; tests/unit/domains/information/test_phase5_belief_contradiction.py::test_region_danger_seen_contradicts_lead_via_coordinate_detail;
-    tests/unit/domains/information/test_phase5_information_belief_phase.py::test_region_danger_seen_observation_triggers_belief_contradiction_via_production_path
+    tests/unit/domains/information/test_lead_location.py; tests/unit/domains/information/test_belief_contradiction_service.py::test_region_danger_seen_contradicts_lead_via_coordinate_detail;
+    tests/unit/domains/information/test_observation_belief_contradiction_wiring.py::test_region_danger_seen_observation_triggers_belief_contradiction_via_production_path
   divergence_note: null
   support_boundary: null
 - id: STRAT-231
@@ -3292,8 +3292,10 @@
     ("Law: A worker must receive a compact, bounded, and read-only context", src/core/worker_protocol.py).
     Detects arrival independently (mirrors _resolve_active_objective''s own "detour"
     pattern), calls GuildAction.visit(), marks the project COMPLETED. Gated behind
-    new flag ENABLE_GUILD_QUEST_GENERATION (default OFF -- new gameplay behavior,
-    not a validated replacement, per DEV-002).
+    flag ENABLE_GUILD_QUEST_GENERATION (default ON since 2026-09-13, and the kernel copies
+    the default into the run''s flags, so a kernel run has the visit ON unless its profile
+    or state sets it OFF). The visit''s utility is `visit_utility` in data/content/strategy/guild_settings.yaml,
+    below the guild join''s `join_utility`, checked when a catalog is installed (divergence 2.287; TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES).
 
     Two deeper blockers found and resolved during investigation, both surfaced to
     and confirmed by the user before implementation: (1) TownScorer''s own target_id="town_center"
@@ -3320,7 +3322,7 @@
     GuildNeedScorer; src/ai/goals/__init__.py -- GoalRegistry registration; src/engine/pipeline_phases/guild_visit.py
     -- GuildVisitPhase; src/engine/pipeline.py -- run_phase("guild_visit", ..., "ENABLE_GUILD_QUEST_GENERATION");
     src/domains/optimization/feature_flags.py -- ENABLE_GUILD_QUEST_GENERATION (default
-    OFF). Real-kernel verification: a synthetic entity placed exactly at the real
+    ON); data/content/strategy/guild_settings.yaml -- visit_utility. Real-kernel verification: a synthetic entity placed exactly at the real
     town_hall building (hero_guild_routing) produced a genuine QuestState ("Survey
     the Woods", EXPLORE) via GuildVisitPhase in a single tick, proving the mechanism
     correct end-to-end. Natural (unmodified) real-kernel runs: sandbox_world_seed42
@@ -3340,8 +3342,7 @@
     the QuestGenerator metadata gap (quests generate but can''t progress to completion),
     the region-coverage scarcity gap (filed separately), or the TOWN_RETURN/RECOVER/RESOLVE_BLOCKER
     target-resolution bug (filed separately, sidestepped not fixed here). `grade_anchors.json`
-    not recalibrated -- flag defaults OFF, no behavior change in any unmodified/default-flag
-    run.
+    not recalibrated when this landed -- the flag defaulted OFF then.
 
 
     TCK-20260913-PARITY-LEDGER-CLASS2-CLASS4-RESIDUAL: original test_path had a line-wrap
@@ -3416,7 +3417,7 @@
 
     '
   proof_type: regression
-  test_path: 'tests/integration/domains/adventure/test_phase3_adventure_decision_phase.py::
+  test_path: 'tests/integration/domains/adventure/test_adventure_decision_pipeline_phase.py::
     test_adventure_decision_does_not_discard_earlier_phase_updates
 
     '
@@ -3944,7 +3945,7 @@
     (ObjectiveIntentResolver''s CHANGE_OCCUPATION mapping).'
   proof_type: parity
   test_path: tests/unit/strategic/test_occupation_change_scorer.py, tests/unit/strategic/test_intents.py::test_occupation_change_completion_issues_role_set_identity_update,
-    tests/unit/domains/adventure/test_phase3_objective_intent_resolver.py::test_resolves_change_occupation_to_change_occupation,
+    tests/unit/domains/adventure/test_objective_intent_resolver.py::test_resolves_change_occupation_to_change_occupation,
     tests/architecture/test_role_set_identity_patch_only_guard.py, tests/integration/strategic/test_occupation_change_reachability.py,
     tests/unit/observability/test_event_extractor_identity.py::test_entity_role_changed_event_fires_on_real_occupation_transition
   divergence_note: null
@@ -4025,7 +4026,7 @@
     removed), src/core/cognition_accessors.py (get_self_awareness/get_need_interpretation/get_capability_estimate
     repointed to entity.self_model.*)
   proof_type: parity
-  test_path: tests/integration/domains/perception/test_phase12_perception_phase.py::test_attention_focus_reads_real_self_model_dominant_need
+  test_path: tests/integration/domains/perception/test_perception_pipeline_phase.py::test_attention_focus_reads_real_self_model_dominant_need
   divergence_note: null
   support_boundary: null
 - id: STRAT-262
@@ -4345,7 +4346,7 @@
     driven error Section 13.3), perception.py (OpponentPerceptionService.estimate uses the gap), memory_store.py (store_opponent_model
     evicts the lowest salience at the bound of 8, compute_salience: Section 13.6; storage cognition.memory.combat.opponent_stats).'
   proof_type: parity
-  test_path: tests/unit/domains/combat_engagement/test_power.py; tests/unit/domains/combat_engagement/test_phase4_opponent_perception.py;
+  test_path: tests/unit/domains/combat_engagement/test_power.py; tests/unit/domains/combat_engagement/test_opponent_perception_service.py;
     tests/unit/domains/combat_engagement/test_memory_store.py::test_eviction_is_by_lowest_salience_not_oldest
   divergence_note: null
   support_boundary: 'Covers Sections 13.2, 13.3 and 13.6 at unit level. The witnessed-combat tier (Section 13.7) is STRAT-373, and the noise
@@ -4360,7 +4361,7 @@
     (so every scorer that publishes nothing is unchanged). CombatEngageScorer publishes
     DEFEAT_ENEMY and selects its targets with the same content-catalog hostility test
     the tactical layer uses (content_semantics.faction.are_entities_hostile, real
-    distance, combat_engaged=True) rather than the raw four-value Faction enum. ProjectState.kind
+    distance and real engagement, STRAT-381) rather than the raw four-value Faction enum. ProjectState.kind
     stays the GoalKind and score stays the 100-scale utility.
   status: verified
   priority: P1
@@ -4515,7 +4516,7 @@
   priority: P1
   legacy_evidence: null
   v2_evidence: 'src/engine/need_pull.py, src/ai/goals/scorers.py (SleepScorer, EatScorer),
-    src/ai/goals/present_threat.py, src/ai/goals/scorers_support.py, src/engine/tactical_rest.py
+    src/ai/goals/present_threat.py, src/engine/perceived_neighbours.py (perceived_hostiles), src/engine/tactical_rest.py
     (rest_in_place_update, called from src/engine/tactical.py). Corpus (Kernel.tick_once(),
     seeds 42-46, 1500 ticks, audit_mode, budget off, governor pinned NORMAL, main
     0a03c2448 vs this branch, mean over seeds): starvation deaths 25.0 / 25.8 / 16.0
@@ -4525,7 +4526,7 @@
     / 15.8 / 12.2 (crowded_frontier t=1000 is a failed cell). docs/guidelines/intentional_divergences.md
     2.81; docs/mechanics/04_strategic_cognition.md section 1'
   proof_type: regression
-  test_path: tests/unit/ai/test_need_pull.py
+  test_path: tests/unit/engine/test_need_pull.py; tests/unit/engine/test_rest_in_place.py; tests/unit/ai/test_starvation_is_a_present_threat_weighed_in_goal_selection.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.81.
   support_boundary: 'Part of the starvation gain is free meals (the EAT action takes
     no gold and needs no building; closed in TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL
@@ -4999,6 +5000,17 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.282.
   support_boundary: 'Unit rows. The party-role effect on formations is measured by the behaviour kit, not by these tests.'
 
+- id: STRAT-376
+  text: 'M1 item 2 (KNOW-04, TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER): a decisive encounter (a loss of more than decisive_hp_fraction of the learner''s max hp to one species in one fight, or a combat death of a body the learner dealt more than that fraction of its max hp to) writes a LearnedRating through the apply path, moving the believed danger one level toward what happened and no further than one band from the learner''s own; one move per species per fight, loss wins. believed_danger_rank reads it before the common-knowledge fact.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/pipeline_phases/kind_experience.py (learned_moves), src/engine/pipeline_phases/fight_record.py (FightRecordPhase, LearnedRatingPatch), src/cognition/common_knowledge.py (believed_danger_level), docs/mechanics/04_strategic_cognition.md Section 13.6, docs/guidelines/intentional_divergences.md Section 2.289.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_kind_experience.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.289.
+  support_boundary: 'Own fights only: no witness and no report teaches a rating. Place and hazard danger have no writer. Keyed by species alone, so people of one species share one rating.'
+
 - id: STRAT-377
   text: 'Background strategic sweep (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT): bodies whose goal pass is due are served before others, and a body that stays eligible is served within max(1, N - s + 1) of its own due passes (N living bodies sharing its due tick, s the smallest sweep slot count over those passes); a birth or death in that group or a change of step restarts the count.'
   status: verified
@@ -5009,3 +5021,33 @@
   test_path: tests/unit/domains/optimization/test_strategic_work_queue.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.284.
   support_boundary: 'Unit rows on the queue. The effect on a real run (miss rate, goal and concern passes per tick) is measured by the ticket''s probe and long run.'
+- id: STRAT-378
+  text: 'TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT, change 1 (ch04 section 1; AGENCY-07): a RESOLVED or FAILED objective gives no direction (core/strategic.py gives_direction); UNRESOLVED still does. A body lodged for a fatigue project keeps its rest, gets its objective back ACTIVE when it leaves unrested, and has the project ended WAY_CLOSED when ejected. No town walk target is written for a lodged body. Flight holding is not part of this entry.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/strategic.py (gives_direction), src/engine/tactical_objective.py (pursue_objective), src/engine/tactical_rest.py (_fatigue_target), src/systems/strategic_systems/intelligence.py, src/engine/lodging.py (_leaving_rest_projects), docs/mechanics/04_strategic_cognition.md section 1, docs/guidelines/intentional_divergences.md Section 2.290.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_a_finished_objective_gives_no_direction.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.290.
+  support_boundary: 'The slow path asks for status ACTIVE, so an UNRESOLVED objective owns the direction in the fast path only. Need and hunt predicates in engine/tactical.py and opening_steps.py still count a finished objective as current. An occupancy refusal of an exit keeps the body lodged while the re-activation write survives. A decided flight does not yet hold (A3, TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS); a need step''s route can still pass a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).'
+- id: STRAT-380
+  text: 'Town defence step A (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): a damaging hit gives each body that sees the attacker, or hears the victim cry within the data radius and its own senses, a typed bounded DangerReport (not the victim or attacker, not a sleeper or lodger) that ends for one named cause; the report adds a COMBAT_ENGAGE candidate scored by defend_weight, closeness, relation to the victim and can-win, never above a seen hostile, and never forces an action.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/danger_reports.py (DangerReportPhase, reported_dangers), src/core/cognition.py (DangerReport), src/ai/goals/scorers.py (CombatEngageScorer), src/ai/goals/live_record_route.py (repoint_report_to_seen), data/content/perception/danger_settings.yaml, docs/mechanics/04_strategic_cognition.md section 14.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_danger_reports.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.288.
+  support_boundary: 'Unit rows and one hand-built kernel scenario. No world-scale measurement. No occlusion.'
+- id: STRAT-381
+  text: 'Choosing a fight reads the pair''s real engagement (TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT): CombatEngageScorer counts a contextual enemy only in a fight or within 5 tiles, and one a perspective calls an intruder only in a fight. A plainly hostile row counts at the whole radius of 10 tiles. The sites that only notice a danger, confirm a lead or leave out a partner keep asking as if a fight were on.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/scorers.py (CombatEngageScorer.score), src/engine/body_verdicts.py (is_engaged), docs/mechanics/04_strategic_cognition.md (Whom a body goes to fight, and what it only watches).'
+  proof_type: regression
+  test_path: tests/unit/world/test_council_people_and_their_relations.py, tests/mechanic_scenarios/test_a_border_dispute_starts_no_fight_from_a_distance.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.293.
+  support_boundary: 'Trespass is not detected, so an intruder label never starts a fight (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS).'

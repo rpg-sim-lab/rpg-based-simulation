@@ -126,7 +126,9 @@ mechanisms:
     systems: [combat]
     depends_on: [movement, status_effects, entity_role]
     state: done
-    implemented_by: [src/engine/combat.py::CombatResolutionSystem]
+    implemented_by:
+      - src/engine/combat.py::CombatResolutionSystem
+      - src/engine/killed_this_tick.py::killed_this_tick
     verified:
       instrument: scenario
       verdict: observed
@@ -206,7 +208,7 @@ mechanisms:
     implemented_by:
       - src/engine/tactical.py::TacticalDecisionSystem
       - src/engine/tactical_objective.py::pursue_objective
-      - src/engine/tactical_threat.py::present_threat_terms
+      - src/engine/decision/threat_reading.py::read_threats
       - src/engine/tactical_threat.py::safety_retreat_warranted
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
@@ -226,9 +228,11 @@ mechanisms:
       - src/core/food_taboos.py::refuses
       - src/engine/rpg_depth.py::LeashService
       - src/world/motivation/pressure_resolver.py::MotivationPressureResolver
-      - src/engine/tactical_threat.py::present_threats
+      - src/engine/decision/threat_reading.py::ThreatReading
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::in_place_survival_update
+      - src/strategy/resting_in_place.py::walk_left_over
+      - src/strategy/resting_in_place.py::end_walk
       - src/engine/tactical_avoid.py::avoid_what_can_eat_me
       - src/engine/tactical_hold.py::leash_return_update
       - src/engine/sleep_debt.py::collapse_update
@@ -393,6 +397,7 @@ mechanisms:
       - src/engine/route_search.py::route_next_step
       - src/content/terrain_cost.py::terrain_cost
       - src/core/standable_tile.py::static_obstruction
+      - src/engine/closing_step.py::quarry_of
     verified:
       instrument: code_trace
       verdict: observed
@@ -968,7 +973,7 @@ mechanisms:
     systems: [progression]
     depends_on: []
     state: partial
-    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
+    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/engine/level_up_choice.py::choose_level_up_growth, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
     verified:
       instrument: scenario
       verdict: observed
@@ -1076,6 +1081,8 @@ mechanisms:
     implemented_by:
       - src/core/enums.py::EntityRole
       - src/content/open_job.py::open_job_of
+      - src/content/occupation_roles.py::role_of
+      - src/ai/job_eligibility.py::may_take_open_job
     verified:
       instrument: scenario
       verdict: observed
@@ -1663,9 +1670,22 @@ mechanisms:
         claim is about internal logic with an accidentally-unevaluated negative arm (the
         `goal_hierarchy` cadence case); it does not apply here, since reach-vs-no-reach is the
         claim, not an accident of staging.
+  - id: scored_decision
+    layer: entity
+    summary: "NOT YET CALLED: no creature decides anything with this. The one scored comparison of the scored brain (design v3, slice 1): danger from the perceived threats, flight and strike as two answers to it, carry on, and the intent a body holds. Only the start-up check of its numbers runs."
+    systems: [cognition]
+    depends_on: []
+    state: skeleton
+    implemented_by:
+      - src/core/decision_bids.py::choose
+      - src/core/decision_bids.py::answer_bids
+      - src/core/decision_bids.py::danger
+      - src/content/decision_settings.py::decision_settings
+      - src/core/held_intent.py::HeldIntent
+
   - id: goal_hierarchy
     layer: entity
-    summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept. A held entity target ends (failed, abandoned) when the creature no longer perceives it, and a dead target it cannot perceive is no longer counted as resolved (PERC-02b, divergence 2.211)."
+    summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept. A held entity target ends (failed, abandoned) when the creature no longer perceives it, and a dead target it cannot perceive is no longer counted as resolved (PERC-02b, divergence 2.211). A finished objective gives no direction."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
@@ -1748,7 +1768,7 @@ mechanisms:
         that threat is gone AND the subject is clear of it: it has reached its destination, or
         `present_threat_to` has been false for CLEAR_TICKS continuous observed ticks
         (`ProjectState.cleared_since`, written only by `note_threat_state`; a suspended retreat's window
-        restarts on resume). The tactical flight uses the same present-threat test (`present_threats`).
+        restarts on resume). The tactical flight uses the same present-threat test (`read_threats`).
   - id: belief_cycle
     layer: entity
     summary: "Creatures hold leads about the world with different levels of certainty. A lead that is confirmed gets firmer, a contradicted one is dropped, and an old one fades to vague."
@@ -1814,14 +1834,15 @@ mechanisms:
         `InformationBeliefPhase` belongs to `belief_cycle`, not here. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/
   - id: knowledge_model
     layer: entity
-    summary: "What a creature knows about the world and its dangers. Starting knowledge is given at spawn; keeping it up to date over time is switched off for now."
+    summary: "What a creature knows about the world and its dangers. Starting knowledge is given at spawn; a body's own decisive fights then change how dangerous it thinks a species is. Other knowledge is not kept up to date yet."
     systems: [cognition]
     depends_on: []
-    state: gated
+    state: partial
     implemented_by:
       - src/cognition/knowledge_model.py::KnowledgeModelService
       - src/content/common_knowledge_seed.py::seeded_knowledge
       - src/cognition/common_knowledge.py::believed_danger_rank
+      - src/engine/pipeline_phases/kind_experience.py::learned_moves
     verified:
       instrument: scenario
       verdict: observed
@@ -1844,6 +1865,11 @@ mechanisms:
         KNOW-04 (TCK-20260912-CAPABILITY-CONTEXT-REGION-ENEMY-DATA-ALWAYS-EMPTY): `seeded_knowledge` seeds each subject's
         common-knowledge danger facts at spawn and `believed_danger_rank` reads them for the power seam; seeding runs at spawn regardless of
         `ENABLE_SELF_MODEL_COGNITION`; the update service stays gated.
+        TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER: the learned rating (`learned_moves`, what a decisive fight teaches a body
+        about a species' danger, read by `believed_danger_rank`) is NOT behind that flag; it is written in every run.
+        2026-12-24, state `gated` to `partial` (rpg-planner, PR #1275): in a default world the learned-danger half runs (`learned_moves`, with seeding and
+        `believed_danger_rank`); keeping other knowledge up to date (`KnowledgeModelService`) is still behind `ENABLE_SELF_MODEL_COGNITION`.
+
   - id: causal_spatial_memory
     layer: entity
     summary: "A creature's memory of what happened where, used to choose routes. It is switched off by default."
@@ -1942,7 +1968,7 @@ mechanisms:
         surface, per this batch's own explicit instruction.
   - id: strategic_intelligence_core
     layer: entity
-    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue. Its threat-resolved test, lead confirmation and salience scan read only the bodies the creature perceives (the one perceived-neighbours query); the whole-world scan that gated salience is dropped (PERC-02b K3, divergence 2.211). The time of day turns goals up or down for each kind by numbers held in data; needs like hunger and threats do not depend on the hour (divergence 2.267)."
+    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue. Its threat-resolved test, lead confirmation and salience scan read only the bodies the creature perceives (the one perceived-neighbours query); the whole-world scan that gated salience is dropped (PERC-02b K3, divergence 2.211). The time of day turns goals up or down for each kind by numbers held in data; needs like hunger and threats do not depend on the hour (divergence 2.267). When more creatures want to think than the tick allows, those whose turn is due go first, so none is passed over many times in a row (divergence 2.284)."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
@@ -3038,7 +3064,7 @@ mechanisms:
         `navigation.lodged_in` names it (`town_services`).
   - id: town_services
     layer: world
-    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there. A body chooses only among the inns it knows (S2a); one that knows none has no inn to go to."
+    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there. A body chooses only among the inns it knows (S2a); one that knows none has no inn to go to. A body that leaves its bed before it is rested still wants to go back; one put out because the building is gone does not."
     systems: [economy]
     depends_on: [buildings]
     state: done
@@ -3841,6 +3867,27 @@ mechanisms:
         TCK-20260920-MECHANISM-COMPLETENESS-CHECK-SCOPE-GAP: registered from the wider-scope completeness sweep (identity call: rpg-feature-planning 2026-09-30). Runtime probe: a positive-controlled per-method call counter wrapped around every method of the class, Kernel.tick_once() over crowded_frontier, quest_dense_frontier and frontier_living_world, seed 42, 1000 ticks each. `DisplacementService.compute_displacement` was called 30 times. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/. Reachability at runtime only; effect size was not measured.
         Moves population out of regions with calamity_intensity >= DISPLACEMENT_THRESHOLD (src/world/displacement.py) and writes each entity's home region (atlas idea 65). **Its only input is `calamity_intensity`, whose sole producer is never invoked (see that entry), so it cannot activate in the current build**; state `partial` records wired-but-input-starved. It becomes live if the producer is fixed (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
         **TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED (2026-12-23):** that never-called producer is now deleted (see `calamity_intensity`, state `gap`); this entry's behaviour and state are unchanged.
+
+  # attack_reports has no atlas card (unmapped on purpose, rpg-planner 2026-12-22).
+  - id: attack_reports
+    layer: entity
+    summary: "A body that is hit cries out; bodies that see or hear it hold a bounded, typed report of the attack and may answer it through ordinary goal scoring."
+    systems: [cognition, combat]
+    depends_on: [perception, combat_engagement]
+    state: partial
+    implemented_by:
+      - src/engine/danger_reports.py::DangerReportPhase
+      - src/engine/danger_reports.py::reported_dangers
+      - src/core/cognition.py::DangerReport
+      - src/domains/combat_engagement/real_combat.py::real_combat_pairs
+      - src/ai/goals/report_answer.py::report_outcome
+      - src/core/danger_report_objective.py::is_report_objective
+      - src/core/danger_report_objective.py::has_new_report
+    verified:
+      instrument: scenario
+      verdict: observed
+      date: "2026-12-24"
+      note: "Real kernel, default flags, seed 42 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): on a flat line two guards answer and close on the attack and do neither without the attacker; in a town region they hear it, and their walking is not shown to come from it. Guards do not strike a stronger attacker."
 
   - id: known_places
     layer: entity

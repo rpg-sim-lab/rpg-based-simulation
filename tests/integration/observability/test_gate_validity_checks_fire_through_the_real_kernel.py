@@ -2,7 +2,7 @@
 
 A real ``build_kernel`` run of a few ticks, the real events file and the real ``compute`` (the ``run_gate_metrics`` helper below); each test forces ONE violation
 by seeding state or opening a path and asserts ``violations > 0`` on the emitted row. V1 and V4 have theirs elsewhere (V1: Lane B's tests, V4:
-test_v4_counts_a_forbidden_meal_through_the_real_kernel.py); V2, V3, V5, V6, V7 and V8 are here.
+test_forbidden_meal_is_counted_through_the_real_kernel.py); V2, V3, V5, V6, V7 and V8 are here.
 """
 from __future__ import annotations
 
@@ -175,7 +175,7 @@ def test_v5_fires_for_an_alive_entity_that_acts_outside_the_world_extent():
         _set_entities(kernel, entities)
 
     row = run_gate_row_set("gate_pos_v5", 30, prepare=prepare)["V5"]
-    assert row["violations"] > 0
+    assert row["violations"] > 0, row
     assert row["examples"] and {example["entity_id"] for example in row["examples"]} <= forced, (row["examples"], forced)  # each example names a seeded entity
     assert row["examples"][0]["position"] == [5000.0, 5000.0]
 
@@ -192,6 +192,32 @@ def test_v6_fires_when_an_entity_holds_more_coin_than_the_world_ever_declared():
 
     row = run_gate_row_set("gate_pos_v6", 4, after_tick=after_tick)["V6"]
     assert row["violations"] > 0
+
+
+@pytest.mark.parametrize("leaks", [{}, {3: 7, 5: -7}], ids=["no leak", "seven coins made and later unmade"])
+def test_v6_names_the_tick_and_the_coins_of_a_leak_in_a_phase_outside_the_resolver(monkeypatch, leaks):
+    """A phase that is not the resolver writes a purse directly. The two leaks cancel out, so the run ends with the coin it began with: only a check on every tick sees them."""
+    from src.core.updates import EntityUpdate, InventoryUpdate
+    from src.engine.danger_reports import DangerReportPhase
+
+    original, first = DangerReportPhase.apply, []
+
+    def leaking(state, update):
+        first.append(state.tick)
+        update = original(state, update)
+        gold = leaks.get(state.tick - first[0])
+        if gold is None:
+            return update
+        body = min(e.id for e in state.entities.values() if e.combat.alive and e.inventory.gold >= 20)
+        mine = update.entity_updates.get(body) or EntityUpdate(entity_id=body)
+        purse = (mine.inventory or InventoryUpdate()).merge(InventoryUpdate(gold_delta=gold))
+        return replace(update, entity_updates={**update.entity_updates, body: replace(mine, inventory=purse)})
+
+    monkeypatch.setattr(DangerReportPhase, "apply", staticmethod(leaking))
+    row = run_gate_row_set(f"gate_pos_v6_leak_{len(leaks)}", 8)["V6"]  # one id per case: the helper deletes the run folder
+    named = row.get("examples", [])
+    assert (row["violations"], [leak["delta"] for leak in named]) == (len(leaks), [float(gold) for gold in leaks.values()])
+    assert [leak["tick"] for leak in named] == [first[0] + 1 + n for n in leaks]  # the state after a tick carries the next number
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ V7 (pooled)

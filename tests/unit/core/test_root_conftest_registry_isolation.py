@@ -1,8 +1,9 @@
 """TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT: each autouse registry-isolation fixture of tests/conftest.py still resets.
 
 One pair per fixture: the first test dirties the registry and leaves it dirty; the second must find it restored.
-A pair is order-dependent, so the second skips when the first did not run before it in this process; the xdist group
-keeps both on one worker under `--dist loadgroup`.
+A pair is order-dependent; the xdist group keeps both halves on one worker under `--dist loadgroup` (pytest-xdist 3.9.0
+or later with pytest 9.2). The second half fails when the first was collected but did not run before it in this process,
+and skips only when the first was deselected (one test run by hand).
 """
 from __future__ import annotations
 
@@ -47,7 +48,7 @@ def _pairs() -> List[Tuple[str, Callable[[], None], Callable[[], Any], Callable[
     snap = lambda: root_conftest._SNAPSHOT  # noqa: E731
     return [
         ("item_registry", lambda: setattr(ItemRegistry, "_items", {}),
-         lambda: (ItemRegistry._items, ItemRegistry._backup_items), lambda: (snap().items, snap().backup)),
+         lambda: ItemRegistry._items, lambda: snap().items),
         ("resource_registry", lambda: setattr(ResourceRegistry, "_resources", {}),
          lambda: ResourceRegistry._resources, lambda: snap().resources),
         ("registries_item_registry", lambda: setattr(RegistriesItemRegistry, "_items", {}),
@@ -68,9 +69,12 @@ def test_1_a_test_leaves_the_registry_dirty(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", [p[0] for p in _pairs()])
-def test_2_the_next_test_sees_it_restored(name: str) -> None:
+def test_2_the_next_test_sees_it_restored(name: str, request: pytest.FixtureRequest) -> None:
     """The fixture restored the registry after the dirtying test and before this one."""
     if name not in _DIRTIED:
-        pytest.skip("the dirtying test did not run first in this process")
+        first = f"test_1_a_test_leaves_the_registry_dirty[{name}]"
+        if any(item.path == request.path and item.name == first for item in request.session.items):
+            pytest.fail(f"{first} was collected but did not run before this test in this process: the pair was split")
+        pytest.skip("the dirtying test was not selected")
     current = {p[0]: p[2] for p in _pairs()}[name]()
     assert current == {p[0]: p[3] for p in _pairs()}[name]()

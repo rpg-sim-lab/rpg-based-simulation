@@ -1,0 +1,31 @@
+{
+  "approval_refs_cited": [
+    "1093#8026826158"
+  ],
+  "base_sha": "a8825cbbaf10f869fdf6442d44e5cbe53e267d65",
+  "close_ts": "2026-12-24T08:53:17Z",
+  "closure_id": "TCK-20261207-TRIAL-RUNS-WITH-EVERY-OFF-FEATURE-FLAG-ON-ONE-GROUP-AT-A-TIME#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-e84cbb60d8b248c6",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261207-TRIAL-RUNS-WITH-EVERY-OFF-FEATURE-FLAG-ON-ONE-GROUP-AT-A-TIME",
+    "claude-TCK-20261207-TRIAL-RUNS-WITH-EVERY-OFF-FEATURE-FLAG-ON-ONE-GROUP-AT-A-TIME-1798102395978"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "1fb70110-4156-4816-ae02-763b7b5ca009": "rpg-planner"
+  },
+  "session_ids": [
+    "1fb70110-4156-4816-ae02-763b7b5ca009"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261207-TRIAL-RUNS-WITH-EVERY-OFF-FEATURE-FLAG-ON-ONE-GROUP-AT-A-TIME",
+  "tier": "standard",
+  "writer": "hand"
+}

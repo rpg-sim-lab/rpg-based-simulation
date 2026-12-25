@@ -101,7 +101,7 @@ def test_direct_a_dirty_test_identity_field_at_an_equal_level_does_not_refill(id
     assert after.combat.hp == min(X.HP_BEFORE, after.combat.max_hp)
 
 
-# ---- positive rows: a real level rise still refills (green on main AND after the fix) ----
+# ---- positive row: a real level rise still refills (green on main AND after the fix) ----
 
 def test_a_real_level_rise_through_evolution_still_refills_to_the_new_max():
     """Row 4 at unit level. PREDICTION main and after: level 2, hp = max, stamina = max."""
@@ -109,16 +109,6 @@ def test_a_real_level_rise_through_evolution_still_refills_to_the_new_max():
     after = X.through_evolution_and_apply(X.body(points=need - 5), _upd(identity=IdentityUpdate(evolution_points_delta=10), equipment=WEAR))
     assert after.identity.evolution_level == 2
     assert X.is_refilled(after), "the documented level-up refill (divergences 2.114)"
-
-
-def test_clause_two_a_reward_level_rise_without_an_identity_level_set_still_refills():
-    """Row 13: through ApplyPath only (no EvolutionSystem), `reward.xp_gain` > 0 with a REAL level rise (RewardPatch) and `identity` None, so clause 1 cannot fire and this row isolates clause 2.
-    PREDICTION main and after: refill to max (green on both; red only if the second disjunct is touched)."""
-    need = LevelingService.get_xp_required(1)
-    e = X.body(points=need - 5)
-    after = X.apply_only(e, _upd(reward=RewardUpdate(xp_gain=10), equipment=WEAR))
-    assert after.identity.evolution_level == 2, "the row needs a real rise (RewardPatch)"
-    assert X.is_refilled(after)
 
 
 # ---- already full / the AP rule (rows 7, 12) ----

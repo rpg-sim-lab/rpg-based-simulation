@@ -4,7 +4,7 @@
 from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
-from typing import Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING
+from typing import Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING, TypeGuard
 from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
 
@@ -440,6 +440,16 @@ class ObjectiveState:
     # or leaves perception. None for every place-targeted objective, and then omitted from the
     # canonical dict (EntityState.to_canonical_dict) so unrelated state hashes do not move.
     target_entity_id: Optional[int] = None
+
+
+def is_rest_here(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:
+    """True for a sleep or recover step resting where the body stands (`REST_HERE_TARGET_ID`). Its `target_position` records where the body was, never a destination: resting in place never walks."""
+    return objective is not None and objective.target == REST_HERE_TARGET_ID
+
+
+def gives_direction(objective: ObjectiveState) -> bool:
+    """True when ``objective`` can still send its owner somewhere: a RESOLVED or FAILED objective gives no direction. UNRESOLVED still gives it (an adventure route's objective is written UNRESOLVED and walked)."""
+    return objective.status not in (ObjectiveStatus.RESOLVED, ObjectiveStatus.FAILED)
 
 
 @dataclass(frozen=True, slots=True)

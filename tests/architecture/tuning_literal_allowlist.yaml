@@ -109,7 +109,7 @@ rows:
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_HIGH_MAX, value: 0.8, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_LOW_MAX, value: 0.2, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_NORMAL_MAX, value: 0.4, count: 1, class: unruled}
-- {file: src/domains/combat_engagement/phase.py, symbol: WITNESSED_COMBAT_RADIUS, value: 10.0, count: 1, class: unruled}
+- {file: src/core/combat_constants.py, symbol: WITNESSED_COMBAT_RADIUS, value: 10.0, count: 1, class: unruled, renamed_from: {file: src/domains/combat_engagement/phase.py, symbol: WITNESSED_COMBAT_RADIUS}}
 - {file: src/domains/combat_engagement/power.py, symbol: NOISE_MAGNITUDE_AT_MAX_UNCERTAINTY, value: 0.3, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: TRUE_POWER_DEF_WEIGHT, value: 0.5, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: TRUE_POWER_MAX_HP_WEIGHT, value: 0.1, count: 1, class: unruled}
@@ -209,6 +209,7 @@ rows:
 - {file: src/engine/checkpoint_fields.py, symbol: fill_missing_fields, value: 5, count: 1, class: unruled}
 - {file: src/engine/checkpoint_schema.py, symbol: check_schema, value: 5, count: 1, class: unruled}
 - {file: src/engine/checkpoint_schema.py, symbol: read_header, value: 4, count: 1, class: unruled}
+- {file: src/engine/closing_step.py, symbol: REROUTE_WAIT_COUNT, value: 2, count: 1, class: law, bible: "02_combat_laws, Two Closing Bodies Meet"}
 - {file: src/engine/cognition.py, symbol: AppraisalSystem.evaluate_emotional_state, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/cognition.py, symbol: AppraisalSystem.evaluate_emotional_state, value: 0.2, count: 1, class: unruled}
 - {file: src/engine/cognition.py, symbol: AppraisalSystem.evaluate_emotional_state, value: 0.4, count: 1, class: unruled}
@@ -227,7 +228,7 @@ rows:
 - {file: src/engine/faction_decision.py, symbol: _CRITICAL_SEVERITY_THRESHOLD, value: 0.8, count: 1, class: unruled}
 - {file: src/engine/governor.py, symbol: ResourceGovernor._get_indicated_mode, value: 0.7, count: 2, class: unruled}
 - {file: src/engine/governor.py, symbol: ResourceGovernor._get_indicated_mode, value: 0.9, count: 2, class: unruled}
-- {file: src/engine/interaction.py, symbol: InteractionSystem.enforce, value: 10, count: 1, class: unruled}
+- {file: src/engine/interaction.py, symbol: _interrupted, value: 10, count: 1, class: unruled, renamed_from: {file: src/engine/interaction.py, symbol: InteractionSystem.enforce}}
 - {file: src/engine/kernel.py, symbol: Kernel._tick_once_inner, value: 5.0, count: 2, class: unruled}
 - {file: src/engine/legality.py, symbol: LegalityServiceV2.check_flanking, value: 3, count: 1, class: unruled}
 - {file: src/engine/legality.py, symbol: LegalityServiceV2.get_entity_priority, value: 0.3, count: 1, class: unruled}
@@ -309,9 +310,9 @@ rows:
 - {file: src/engine/tactical_destinations.py, symbol: WANDER_RADIUS, value: 5.0, count: 1, class: unruled}
 - {file: src/engine/tactical_destinations.py, symbol: _EPSILON, value: 1.0e-09, count: 1, class: unruled}
 - {file: src/engine/tactical_rest.py, symbol: EAT_CARRIED_MIN_HUNGER, value: 40.0, count: 1, class: unruled}
-- {file: src/engine/tactical_threat.py, symbol: ADJACENT_DISTANCE, value: 1.0, count: 1, class: unruled}
-- {file: src/engine/tactical_threat.py, symbol: CAUTIOUS_SAFETY_PRESSURE, value: 0.75, count: 1, class: unruled}
-- {file: src/engine/tactical_threat.py, symbol: WOUNDED_HP_RATIO, value: 0.7, count: 1, class: unruled}
+- {file: src/engine/decision/threat_reading.py, symbol: ADJACENT_DISTANCE, value: 1.0, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: ADJACENT_DISTANCE}}
+- {file: src/engine/decision/threat_reading.py, symbol: CAUTIOUS_SAFETY_PRESSURE, value: 0.75, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: CAUTIOUS_SAFETY_PRESSURE}}
+- {file: src/engine/decision/threat_reading.py, symbol: WOUNDED_HP_RATIO, value: 0.7, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: WOUNDED_HP_RATIO}}
 - {file: src/engine/town_resolution.py, symbol: PASSIVE_HEAL_AMT, value: 1, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: SHIFT_TICKS, value: 200, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: WAGE_GOLD, value: 6, count: 1, class: unruled}
@@ -319,7 +320,6 @@ rows:
 - {file: src/engine/work_units.py, symbol: LEAD_MS, value: 7.42, count: 1, class: unruled}
 - {file: src/engine/work_units.py, symbol: THREAD_CHUNK_CAP, value: 50, count: 1, class: unruled}
 - {file: src/engine/world_dynamics.py, symbol: HAZARD_GROWTH_STEP, value: 0.01, count: 1, class: unruled}
-- {file: src/progression/leveling.py, symbol: LevelingService.process_progression, value: 99, count: 1, class: unruled}
 - {file: src/quests/generator.py, symbol: PRESSURE_WEIGHT_SCALE, value: 2.0, count: 1, class: unruled}
 - {file: src/quests/generator.py, symbol: QuestGenerator._EXPLORE_TARGET_MAX_DIST, value: 40.0, count: 1, class: unruled}
 - {file: src/quests/generator.py, symbol: QuestGenerator._EXPLORE_TARGET_MIN_DIST, value: 15.0, count: 1, class: unruled}

@@ -7,6 +7,7 @@ from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DAR
 from src.ai.goals.present_threat import acting_threat_to, present_threat_to
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach
+from src.content.guild_affinity import guild_settings
 from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -16,6 +17,9 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
+from src.core.danger_report_objective import report_target_id
+from src.engine.danger_reports import reported_dangers
+from src.engine.hostility import is_engaged
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,
@@ -217,39 +221,66 @@ class CombatEngageScorer(GoalScorer):
         # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
         # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
         # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
+        # The pair's REAL engagement, as tactics reads it: a contextual enemy is one in a fight or within 5 tiles,
+        # so nobody walks over to start a fight with it (divergence 2.293). Noticing danger stays wide on purpose.
         ex, ey = entity.navigation.position
         hostiles = [
             n for n in neighbors
             if n.combat.alive and are_entities_hostile(entity, n, RelationContext(
                 distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
-                combat_engaged=True))
+                combat_engaged=is_engaged(entity, n, state.tick)))
         ]
         
-        if not hostiles:
-            return GoalScore(kind=GoalKind.COMBAT_ENGAGE, utility=0.0)
-            
-        nearest_hostile = min(
-            hostiles,
-            key=lambda n: abs(n.navigation.position[0] - entity.navigation.position[0]) +
-                          abs(n.navigation.position[1] - entity.navigation.position[1])
-        )
-        
-        utility = 40.0
-        utility += entity.identity.personality.bravery * 40.0
-        
-        # Stamina contribution
-        if hasattr(entity, "stamina") and entity.stamina.max_stamina > 0:
-            utility += (entity.stamina.current / entity.stamina.max_stamina) * 20.0
-            
-        utility = max(0.0, utility)
-        return GoalScore(
-            kind=GoalKind.COMBAT_ENGAGE,
-            utility=utility,
-            target_id=str(nearest_hostile.id),
-            target_pos=nearest_hostile.navigation.position,
-            target_entity_id=nearest_hostile.id,
-            metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY},
-        )
+        base = _engage_base(entity)
+        return _seen_or_reported(entity, state, base, _seen_engage(entity, base, hostiles))
+
+
+def _engage_base(entity: EntityState) -> float:
+    """The engage score of a hostile the subject sees: its bravery and stamina."""
+    utility = 40.0
+    utility += entity.identity.personality.bravery * 40.0
+
+    # Stamina contribution
+    if hasattr(entity, "stamina") and entity.stamina.max_stamina > 0:
+        utility += (entity.stamina.current / entity.stamina.max_stamina) * 20.0
+
+    return max(0.0, utility)
+
+
+def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
+    """The candidate on the nearest hostile the subject sees, or a zero score."""
+    if not hostiles:
+        return GoalScore(kind=GoalKind.COMBAT_ENGAGE, utility=0.0)
+    nearest = min(
+        hostiles,
+        key=lambda n: abs(n.navigation.position[0] - entity.navigation.position[0]) +
+                      abs(n.navigation.position[1] - entity.navigation.position[1])
+    )
+    return GoalScore(
+        kind=GoalKind.COMBAT_ENGAGE,
+        utility=base,
+        target_id=str(nearest.id),
+        target_pos=nearest.navigation.position,
+        target_entity_id=nearest.id,
+        metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY},
+    )
+
+
+def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: float, seen: GoalScore) -> GoalScore:
+    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it."""
+    answers = reported_dangers(entity, state)
+    if not answers:
+        return seen
+    best = max(answers, key=lambda a: (a.factor, a.report.last_tick, -a.report.affected_id))
+    if base * best.factor <= seen.utility:
+        return seen
+    return GoalScore(
+        kind=GoalKind.COMBAT_ENGAGE,
+        utility=base * best.factor,
+        target_id=report_target_id(best.report),
+        target_pos=best.report.place,
+        metadata={"obj_kind": ObjectiveKind.REACH_LOCATION},
+    )
 
 
 class CombatRetreatScorer(GoalScorer):
@@ -357,9 +388,9 @@ class ResolveBlockerScorer(GoalScorer):
 class GuildNeedScorer(GoalScorer):
     """Scores the need to visit the guild for quests/intel (TCK-20260807-QUEST-GUILDACTION-
     DEAD-WIRING). Gated behind ENABLE_GUILD_QUEST_GENERATION, read from `state.feature_flags`
-    with an "OFF" fallback — the FeatureFlagManager registry default is ON but does not reach
-    this read, so a run is OFF unless its profile sets the flag. A new gameplay behavior, not a
-    validated replacement of existing behavior.
+    with an "OFF" fallback. The registry default is ON and the kernel copies the defaults into
+    the run's flags when it starts, so a kernel run has the visit ON unless its profile or state
+    sets the flag OFF; a state scored without a kernel reads OFF.
 
     Targets `town_hall` (not the `guild_hall` the hero_adventurers module declares since item 8
     stage 8b: that hall is where a person JOINS, through GuildJoinScorer; this quest visit is
@@ -372,7 +403,12 @@ class GuildNeedScorer(GoalScorer):
 
     Utility signal mirrors GuildAction.visit()'s own existing precondition: spare project
     capacity. Moderate, non-urgent magnitude — Tier 4 (Economic) per
-    docs/mechanics/04_strategic_cognition.md's own goal hierarchy, comparable to harvesting."""
+    docs/mechanics/04_strategic_cognition.md's own goal hierarchy, comparable to harvesting. The
+    value is `visit_utility` in data/content/strategy/guild_settings.yaml; the join's is above it
+    there (checked when a catalog is installed), so when neither is under way the join wins,
+    before the score modifiers: one that lowers only the join can undo that. A visit already
+    running is finished first, and a pending committed GUILD intention also goes first. If a body
+    held a suspended join to the same hall while a visit ran, the join would be resumed at once."""
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         flags = getattr(state, "feature_flags", None) or {}
         if flags.get("ENABLE_GUILD_QUEST_GENERATION", "OFF") != "ON":
@@ -387,5 +423,5 @@ class GuildNeedScorer(GoalScorer):
         if not best_bldg:
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
-        return GoalScore(kind=GoalKind.GUILD, utility=25.0, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        return GoalScore(kind=GoalKind.GUILD, utility=guild_settings().visit_utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
 

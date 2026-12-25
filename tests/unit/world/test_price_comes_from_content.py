@@ -10,12 +10,6 @@ from src.systems.economy_systems.market import UNKNOWN_ITEM_BASE_VALUE, MarketSy
 from tests.unit.world.test_sell_is_a_chosen_act import _world
 
 
-@pytest.fixture(autouse=True)
-def _restore_registry():
-    yield
-    ItemRegistry.bootstrap({})
-
-
 def _content(**values):
     ItemRegistry.bootstrap({k: {"id": k, "categories": [cat], "base_value": v} for k, (cat, v) in values.items()})
 

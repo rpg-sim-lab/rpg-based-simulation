@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
@@ -7,6 +7,10 @@ tags: [simulation-quality, testing, architecture]
 ---
 
 # Plan — Production-Like Mechanic Verification Scenarios
+
+**Historical (2026-12-24).** Built as small scripted runs under `tests/mechanic_scenarios/` with one shared
+runner (`tests/helpers/scenario.py`) and one guide (`tests/mechanic_scenarios/README.md`), by
+TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE. The text below is the 2026-09-15 proposal.
 
 **Status, scoped 2026-09-15. This is a design proposal, not an implementation — nothing here is
 built.** Answers "does this specific mechanic work when its own conditions are met?" with a small,

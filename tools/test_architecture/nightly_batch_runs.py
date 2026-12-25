@@ -8,20 +8,28 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
+import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
+from tools.test_architecture import nightly_batch_checks
 from tools.test_architecture import nightly_batch_compare as compare
+from tools.test_architecture.rpg_gate_harness import RUN_MODULE, doc_name
 
 CONFIG = Path("tools/test_architecture/nightly_batch/config.yaml")
 BATCH_ARTIFACT = "nightly-batch-summary"
 OTHER_ARTIFACT = "nightly-batch-other"
 SUMMARY_FILE = "summary.json"
 SIM_PATHS = ("src", "data", "config")
+METRICS_MODULE = "tools.test_architecture.nightly_batch_metrics"
+ROOT = Path(__file__).resolve().parents[2]
+HASH_TIMEOUT_S = 3000
 
 
 class LookupFailed(RuntimeError):
@@ -53,8 +61,11 @@ class Github:
 
 def load_settings(path: Path = CONFIG) -> Dict[str, Any]:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    data["cleared_run_ids"] = {int(k): int(v) for k, v in (data.get("cleared_run_ids") or {}).items()}
-    data["baseline_run_ids"] = [int(v) for v in data.get("baseline_run_ids") or []]
+    data["known_losses"] = data.get("known_losses") or {}
+    data["known_rule_breaks"] = data.get("known_rule_breaks") or {}
+    for world, entries in data["known_rule_breaks"].items():
+        if any(rule not in nightly_batch_checks.RULES or not ticket for rule, ticket in entries.items()):
+            raise ValueError(f"known_rule_breaks.{world}: each entry is one of {sorted(nightly_batch_checks.RULES)} with its ticket")
     return data
 
 
@@ -67,6 +78,15 @@ def parse_seeds(text: str, default: Sequence[int]) -> List[int]:
 
 def all_measured(summary: Mapping[str, Any]) -> bool:
     return bool(summary["cells"]) and not any("error" in cell for cell in summary["cells"])
+
+
+def same_cells(summary: Mapping[str, Any], cells: set) -> bool:
+    """A batch of another world or seed set is neither a comparison nor a reason to skip."""
+    return compare.cell_keys([summary]) == cells
+
+
+def configured_cells(worlds: Sequence[str], seeds: Sequence[int]) -> set:
+    return {(world, seed) for world in worlds for seed in seeds}
 
 
 # ---------------------------------------------------------------- plan
@@ -84,21 +104,19 @@ def is_batch(event: str, ref_name: str, asked: bool, seeds: Sequence[int], defau
 
 
 def shard_matrix(worlds: Sequence[str], seeds: Sequence[int]) -> List[Dict[str, Any]]:
-    """Two seed halves per world (the harness has no seed filter); an empty half is left out."""
-    middle = (len(seeds) + 1) // 2
-    return [{"world": world, "half": half, "seeds": " ".join(map(str, part))}
-            for world in worlds for half, part in enumerate((seeds[:middle], seeds[middle:])) if part]
+    """One job per world with all its seeds, so the job's two workers each have a cell."""
+    return [{"world": world, "seeds": " ".join(map(str, seeds))} for world in worlds]
 
 
 def _git_ok(*args: str) -> bool:
     return subprocess.run(["git", *args], capture_output=True).returncode == 0
 
 
-def last_batch_sha(github: Any) -> Optional[str]:
-    """The commit of the newest batch of main with every cell measured, alarmed or not."""
+def last_batch_sha(github: Any, cells: set) -> Optional[str]:
+    """The commit of the newest batch of main with every cell of today's set measured, alarmed or not."""
     for run_id in github.batch_run_ids():
         summary = github.summary(run_id)
-        if all_measured(summary):
+        if all_measured(summary) and same_cells(summary, cells):
             return summary["sha"]
     return None
 
@@ -112,7 +130,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     skip = False
     if args.event == "schedule":
         try:
-            previous = last_batch_sha(Github(args.repo))
+            previous = last_batch_sha(Github(args.repo), configured_cells(settings["worlds"], seeds))
             skip = previous is not None and _git_ok("diff", "--quiet", previous, args.sha, "--", *SIM_PATHS)
         except LookupFailed as exc:
             print(f"::warning::skip rule not applied, the batch runs: {exc}")
@@ -120,6 +138,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     print(f"seeds={' '.join(map(str, seeds))}")
     print(f"batch={str(batch).lower()}")
     print(f"skip={str(skip).lower()}")
+    print(f"hash={str(settings['hash_pair']['seed'] in seeds).lower()}")  # no first run to compare with without the pair's seed
     print(f"matrix={json.dumps({'include': shard_matrix(settings['worlds'], seeds)})}")
     return 0
 
@@ -129,6 +148,27 @@ def cmd_shard_config(args: argparse.Namespace) -> int:
     shard = {"worlds": [args.world], "seeds": parse_seeds(args.seeds, []), "ticks": args.ticks or settings["ticks"], "stale_after_days": settings["stale_after_days"]}
     args.out.write_text(yaml.safe_dump(shard), encoding="utf-8")
     return 0
+
+
+# ---------------------------------------------------------------- the hash-seed pair
+
+
+def cmd_hash_cell(args: argparse.Namespace) -> int:
+    """The config's pair cell in its own child under the other hash seed. The harness pins hash seed 0, so it is not used here."""
+    settings = load_settings(args.config)
+    pair = settings["hash_pair"]
+    world, seed = pair["world"], pair["seed"]
+    target = args.out.resolve() / doc_name(world, seed)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "PYTHONHASHSEED": str(pair["hash_seed"]), "PYTHONPATH": os.pathsep.join(filter(None, [str(ROOT), os.environ.get("PYTHONPATH")]))}
+    command = [sys.executable, "-m", RUN_MODULE, "run", "--world", world, "--seed", str(seed), "--ticks", str(settings["ticks"]),
+               "--metrics-module", METRICS_MODULE, "--sha", args.sha, "--harness-hash", "nightly-batch-hash-pair",
+               "--run-id", f"nightly-batch-hash-{world}-s{seed}-{args.sha[:8]}", "--out", str(target), "--seeds", *map(str, settings["seeds"])]
+    started = time.monotonic()
+    done = subprocess.run(command, cwd=ROOT, env=env, timeout=HASH_TIMEOUT_S)
+    cost = {"wall_seconds": round(time.monotonic() - started, 3)}  # replaces the child's own cost file, which has no wall time
+    target.with_name(target.name + ".cost.json").write_text(json.dumps(cost), encoding="utf-8")
+    return done.returncode
 
 
 # ---------------------------------------------------------------- collect
@@ -143,8 +183,11 @@ def cell_of(docs: Path, world: str, seed: int, sha: str) -> Dict[str, Any]:
     doc = json.loads(path.read_text(encoding="utf-8"))
     if doc.get("sha") != sha:
         return {**cell, "error": f"document of commit {doc.get('sha')}, asked for {sha}"}
+    cost = path.with_name(path.name + ".cost.json")
+    if cost.is_file():
+        cell["wall_seconds"] = json.loads(cost.read_text(encoding="utf-8"))["wall_seconds"]
     if doc.get("status") != "ok" or len(doc.get("metrics") or []) != 1:
-        return {**cell, "error": f"{doc.get('reason', 'no data')}: {doc.get('error', 'no metrics')}"}
+        return {**cell, "crashed": doc.get("reason") or "metric_error", "error": doc.get("error") or "no metrics"}
     return {**cell, **doc["metrics"][0]}
 
 
@@ -156,6 +199,8 @@ def collect(docs: Path, worlds: Sequence[str], seeds: Sequence[int], sha: str, r
 def cmd_collect(args: argparse.Namespace) -> int:
     settings = load_settings(args.config)
     summary = collect(args.docs, settings["worlds"], parse_seeds(args.seeds, settings["seeds"]), args.sha, args.run_id, args.batch == "true")
+    pair = settings["hash_pair"]
+    summary["hash_pair"] = cell_of(args.hash_docs, pair["world"], pair["seed"], args.sha)
     args.out.write_text(json.dumps(summary, sort_keys=True), encoding="utf-8")
     return 0
 
@@ -163,56 +208,36 @@ def cmd_collect(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------- references and report
 
 
-def last_good(github: Any, cleared: Mapping[int, int], current: int) -> Optional[List[Dict[str, Any]]]:
-    """The newest batch with every cell measured that was compared and did not alarm, or whose alarm was cleared (then with its fresh-seed run)."""
+def last_good(github: Any, cells: set, current: int) -> Optional[List[Dict[str, Any]]]:
+    """The newest batch of the same cells, every one measured, that was compared and did not alarm."""
     for run_id in github.batch_run_ids():
         if run_id == current:
             continue
         summary = github.summary(run_id)
-        if not all_measured(summary) or not summary.get("compared"):
-            continue
-        if run_id in cleared:
-            return [summary, github.summary(cleared[run_id])]
-        if not summary.get("alarm"):
+        if all_measured(summary) and same_cells(summary, cells) and summary.get("compared") and not summary.get("alarm"):
             return [summary]
     return None
 
 
-def find_references(github: Any, settings: Mapping[str, Any], current: int, given: Sequence[int]) -> Tuple[Dict[str, list], List[str]]:
+def find_references(github: Any, cells: set, current: int, given: Sequence[int]) -> Tuple[Dict[str, list], List[str]]:
     """Reference sides by name, and what should be there and could not be read."""
-    wanted: Dict[str, Callable[[], Optional[list]]] = {}
-    if given:
-        wanted["the given runs"] = lambda: [github.summary(run_id) for run_id in given]
-    else:
-        wanted["last good batch"] = lambda: last_good(github, settings["cleared_run_ids"], current)
-        if settings["baseline_run_ids"]:
-            wanted["baseline"] = lambda: [github.summary(run_id) for run_id in settings["baseline_run_ids"]]
-    found: Dict[str, list] = {}
-    problems: List[str] = []
-    for name, load in wanted.items():
-        try:
-            side = load()
-        except LookupFailed as exc:
-            problems.append(f"no reference ({name}): {exc}")
-            continue
-        if side:
-            found[name] = side
-    return found, problems
+    name = "the given runs" if given else "last good batch"
+    try:
+        side = [github.summary(run_id) for run_id in given] if given else last_good(github, cells, current)
+    except LookupFailed as exc:
+        return {}, [f"no reference ({name}): {exc}"]
+    return ({name: side} if side else {}), []
 
 
 def cmd_report(args: argparse.Namespace) -> int:
     settings = load_settings(args.config)
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
     given = [int(part) for part in args.reference_run_ids.replace(",", " ").split()]
-    references, problems = find_references(Github(args.repo), settings, summary["run_id"], given)
-    result = compare.report([summary], references, problems, settings.get("trial_text_figures", ""))
+    references, problems = find_references(Github(args.repo), compare.cell_keys([summary]), summary["run_id"], given)
+    result = compare.report([summary], references, problems, settings["known_losses"], settings["known_rule_breaks"])
     notes = []
     if "last good batch" in references:
         notes.append(f"Merges since the last good batch: https://github.com/{args.repo}/compare/{references['last good batch'][0]['sha']}...{summary['sha']}")
-    if not given and "last good batch" not in references and not problems:
-        notes.append("No earlier good batch of main was found.")
-    if not given and not settings["baseline_run_ids"]:
-        notes.append("No baseline is set yet (baseline_run_ids in the config).")
     args.out_md.write_text(result["markdown"] + "".join(f"\n{note}\n" for note in notes), encoding="utf-8")
     summary.update(alarm=result["alarm"], compared=not problems)
     args.summary.write_text(json.dumps(summary, sort_keys=True), encoding="utf-8")
@@ -248,11 +273,15 @@ def build_parser() -> argparse.ArgumentParser:
     shard.add_argument("--out", type=Path, required=True)
     gather = add("collect", cmd_collect)
     gather.add_argument("--docs", type=Path, required=True)
+    gather.add_argument("--hash-docs", type=Path, required=True)
     gather.add_argument("--sha", required=True)
     gather.add_argument("--seeds", default="")
     gather.add_argument("--run-id", type=int, required=True)
     gather.add_argument("--batch", default="false")
     gather.add_argument("--out", type=Path, required=True)
+    hash_cell = add("hash-cell", cmd_hash_cell)
+    hash_cell.add_argument("--sha", required=True)
+    hash_cell.add_argument("--out", type=Path, required=True)
     report = add("report", cmd_report)
     report.add_argument("--summary", type=Path, required=True)
     report.add_argument("--repo", required=True)

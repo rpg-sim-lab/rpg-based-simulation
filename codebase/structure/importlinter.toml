@@ -10,7 +10,7 @@
 # `visual_assets` (repo root, has `__init__.py`) is a root so c14/c15 can pin its boundary with `src`.
 # `src/engine/intent` stays uncovered (no `__init__.py` inside a regular package; a `src/` decision).
 # `exclude_type_checking_imports` is global and false: a TYPE_CHECKING import counts, so no contract is looser
-# than the test it will replace; contracts whose tests skip TYPE_CHECKING pin those lines in `ignore_imports`.
+# than the test it will replace; contracts whose tests skip TYPE_CHECKING pin those lines in `ignored_imports`.
 [tool.importlinter]
 root_packages = [
     "src",
@@ -44,7 +44,7 @@ exclude_type_checking_imports = false
 id = "layers"
 name = "Registry layer order"
 type = "layers"
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 layers = [
     "src.api : src.certification : src.cli : src.lab : src.observability : src.perf : src.rendering : src.simulation_quality : src.testing : src.views",  # consumer
     "src.actions : src.ai : src.systems : src.town : src.world",  # simulation-systems
@@ -53,7 +53,7 @@ layers = [
     "src.content : src.content_semantics : src.worldassembly : src.worldbuilding : src.worldgeneration : src.worldmodules",  # content-pipeline
     "src.config : src.core : src.logging : src.platform",  # foundation
 ]
-ignore_imports = [
+ignored_imports = [
     "src.ai.goals.adventure_scorer -> src.observability.active_decision_trace",
     "src.cognition.knowledge_model -> src.world.providers.information",
     "src.config.optimization_profiles -> src.engine.cache_registry",
@@ -76,7 +76,6 @@ ignore_imports = [
     "src.domains.adventure.generator -> src.systems.social_systems.party_composition",
     "src.domains.adventure.generator -> src.world.providers.resources",
     "src.domains.adventure.resolver -> src.engine",
-    "src.domains.adventure.scoring -> src.engine.faction_constants",
     "src.domains.adventure.scoring -> src.engine.faction_decision",
     "src.domains.campaigns.narrative_ledger -> src.observability.event_recorder",
     "src.domains.campaigns.narrative_ledger -> src.observability.events",
@@ -189,7 +188,7 @@ ignore_imports = [
 
 # Hand-edited contracts (TCK-20261004-IMPORT-LINTER-ADOPTION). Each one stands beside the test it will replace in
 # TCK-20261005-IMPORT-LINTER-FLIP-AND-TEST-RETIREMENT; no test is retired yet. `allow_indirect_imports = true`
-# because the tests look at direct imports only. Comments name every `ignore_imports` group and why it is there.
+# because the tests look at direct imports only. Comments name every `ignored_imports` group and why it is there.
 
 [[tool.importlinter.contracts]]
 id = "c01_core_not_domains"
@@ -202,8 +201,8 @@ forbidden_modules = [
     "src.domains",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
-ignore_imports = [
+unmatched_ignored_imports_alerting = "warn"
+ignored_imports = [
     # TYPE_CHECKING import: the phase18/belief test skips it, the contract counts it (exclude_type_checking_imports = false)
     "src.core.cognition -> src.domains.combat_engagement.schema",
     "src.core.state -> src.domains.belief_institution.model",
@@ -222,8 +221,8 @@ forbidden_modules = [
     "src.engine",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
-ignore_imports = [
+unmatched_ignored_imports_alerting = "warn"
+ignored_imports = [
     # phase18 pin: observability reaches engine only through the Kernel facade
     "src.observability.** -> src.engine.kernel",
 ]
@@ -240,8 +239,8 @@ forbidden_modules = [
     "src.systems",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
-ignore_imports = [
+unmatched_ignored_imports_alerting = "warn"
+ignored_imports = [
     # phase18 allowlist: event_extractor, event_shapers and cognition/recorder. The test also allows recorder -> domains, which the recorder no longer imports (stale; evaluation Section 3), so that one entry is left out here
     "src.observability.event_extractor -> src.domains.**",
     "src.observability.event_extractor -> src.systems.**",
@@ -261,8 +260,8 @@ forbidden_modules = [
     "src.observability",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
-ignore_imports = [
+unmatched_ignored_imports_alerting = "warn"
+ignored_imports = [
     # phase18 pin: two campaign modules may import observability.events
     "src.domains.campaigns.narrative_ledger -> src.observability.events",
     "src.domains.campaigns.orchestrator -> src.observability.events",
@@ -282,8 +281,8 @@ forbidden_modules = [
     "src.engine",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
-ignore_imports = [
+unmatched_ignored_imports_alerting = "warn"
+ignored_imports = [
     # phase18 pins: nine systems modules may import the named engine modules
     "src.systems.strategic_systems.intelligence -> src.engine.policy",
     "src.systems.strategic_systems.intelligence -> src.engine.cadence",
@@ -311,14 +310,14 @@ forbidden_modules = [
     "src.observability.reporting",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
-ignore_imports = [
+unmatched_ignored_imports_alerting = "warn"
+ignored_imports = [
     # rpg-planner decision (a), #547: every edge is a function-local import in src/engine/kernel.py inside an
     # `obs_mode != ObservabilityMode.OFF` branch (or the shutdown of an object that branch created). With
     # observability OFF none of these modules is imported; each is a write-only sink, never read back into the tick.
     # The ignores rely on rpg's condition (#547): an OFF-mode kernel imports none of the four, and an edge that moves
     # out of the guard becomes a violation. That condition is enforced at runtime by
-    # tests/architecture/test_phase19_off_mode_imports_none_of_the_four.py (one tick on one world; it checks the modules
+    # tests/architecture/test_off_mode_imports_no_heavy_observability.py (one tick on one world; it checks the modules
     # that tick imports, so a path that only a later tick or another world takes is outside it).
     # Kernel.__init__ opens the decision-trace sink only when observability is on; Kernel.shutdown clears it only if it was opened
     "src.engine.kernel -> src.observability.cognition.decision_trace_writer",
@@ -343,7 +342,7 @@ forbidden_modules = [
     "src.core.state",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 
 [[tool.importlinter.contracts]]
 id = "c08_belief_model_pure"
@@ -358,8 +357,8 @@ forbidden_modules = [
     "src.core.state",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
-ignore_imports = [
+unmatched_ignored_imports_alerting = "warn"
+ignored_imports = [
     # TYPE_CHECKING import: the phase18/belief test skips it, the contract counts it (exclude_type_checking_imports = false)
     "src.domains.belief_institution.deriver -> src.core.state",
 ]
@@ -377,7 +376,7 @@ forbidden_modules = [
     "src.core.state",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 
 [[tool.importlinter.contracts]]
 id = "c08_fidelity_model_pure"
@@ -392,7 +391,7 @@ forbidden_modules = [
     "src.core.state",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 
 [[tool.importlinter.contracts]]
 id = "c09_admission_governor"
@@ -406,7 +405,7 @@ forbidden_modules = [
     "src.engine.phase_governor",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 
 [[tool.importlinter.contracts]]
 id = "c11_rendering_pure"
@@ -426,7 +425,7 @@ forbidden_modules = [
     "src.observability.events",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 
 [[tool.importlinter.contracts]]
 id = "c12_entities_no_catalog"
@@ -439,7 +438,7 @@ forbidden_modules = [
     "src.content.repository",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 
 [[tool.importlinter.contracts]]
 id = "c13_campaign_state"
@@ -453,7 +452,7 @@ forbidden_modules = [
     "src.systems",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 
 [[tool.importlinter.contracts]]
 id = "c14_visual_assets_no_src"
@@ -466,7 +465,7 @@ forbidden_modules = [
     "src",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 
 [[tool.importlinter.contracts]]
 id = "c15_src_no_visual_assets"
@@ -479,5 +478,5 @@ forbidden_modules = [
     "visual_assets",
 ]
 allow_indirect_imports = true
-unmatched_ignore_imports_alerting = "warn"
+unmatched_ignored_imports_alerting = "warn"
 

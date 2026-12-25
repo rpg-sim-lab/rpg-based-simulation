@@ -41,9 +41,10 @@ For this rule, a local-only commit whose branch and sha are in the seat's handov
 There is one 250k threshold for every seat, and an implementer also resets at a ticket boundary, below the threshold,
 when the next full cycle will not fit under 250k (#1093 7804351652).
 
-Compaction window, five seats only: `testing-planner` and `testing-implementer` (owner exception, #1093 7944111649, kept
+Compaction window, twelve seats only: `testing-planner` and `testing-implementer` (owner exception, #1093 7944111649, kept
 after the pilot by #1093 7982978801), and `rpg-implementer-ubuntu`, `rpg-implementer-ubuntu-2` and
-`rpg-implementer-ubuntu-3` (#1093 7999264225). At 225k they are told to bring the handover note up to date. Compaction replaces their
+`rpg-implementer-ubuntu-3` (#1093 7999264225), and `rpg-implementer`, `rpg-implementer-2`, `rpg-implementer-3`
+and `testing-implementer-2` (#1093 8025884441), and `rpg-planner` (#1093 8027212283), and `rpg-planner-ubuntu` (#1093 8027965051), and `rpg-designer` (#1093 8028960831). At 225k they are told to bring the handover note up to date. Compaction replaces their
 `/clear`: at 250k they finish the current step and start no new ticket, after each compaction they reread the handover
 note and the rules page, and at 275k without a compaction the reset rule above returns.
 
@@ -52,8 +53,9 @@ note and the rules page, and at 275k without a compaction the reset rule above r
 | Process | HARD | SOFT | NEVER |
 |---|---|---|---|
 | PR lifecycle | Merged + synced. PR open, CI green, awaiting merge — only if the handover records PR#/branch. | — | CI still polling; conflict resolution in progress. |
-| Hand-orchestrated ticket | Finalize closed + pushed. | After Investigate/Plan, with `investigation.md`/`plan.md` written to `agent-working/staging_artifacts/`. | Mid Implement/Test. |
+| Hand-orchestrated ticket | Finalize closed + pushed. | After Investigate/Plan, with `investigation.md`/`plan.md` written to `agent-working/stored_artifacts/`. | Mid Implement/Test. |
 | Formal `Workflow` run (`implement-ticket`, `implement-epic`, `create-tickets`, `investigate-simulation-result`, `simq-audit`, etc.) — the orchestrating session | Workflow finished, results reviewed and recorded. Phase agents already run in fresh contexts of their own — this row is about the orchestrator only. | — | While running. **Unknown, recorded as unknown, not assumed**: whether a background completion notice survives a `/clear`. |
+| Disposable background worker | Not applicable: it exits at the end of its step, keeps no handover note and the reset rules do not apply to it (`cross_session_messages.md`, "Headless workers"). | — | — |
 | Epic | Between children: each child closed + pushed, `SEQUENCE.md` updated. | — | Mid-child. |
 | Planning/design | Plan/tickets filed and handed off. | — | Mid decision thread. |
 | Investigation/retro | Findings written to a ticket or retro notes and committed. | — | Chat-only. |

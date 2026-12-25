@@ -1,8 +1,11 @@
 """Static guard for TCK-20261002-UV-REMAINING-CI-JOBS: every Python CI job installs from uv.lock.
 
+The lock revision and the one uv version are held here too (TCK-20261224-THE-PINNED-UV-VERSIONS-WRITE-AN-OLDER-LOCK-FORMAT-THAN-DEPENDABOT).
+
 Only `tools-a-e` collects the code-health tests that invoke ruff and complexipy, so it alone
 syncs the `lint` dependency group; every other job passes `--no-group lint`.
 """
+import re
 import tomllib
 from pathlib import Path
 
@@ -16,6 +19,10 @@ _JOBS = yaml.safe_load((_ROOT / ".github" / "workflows" / "test.yml").read_text(
 _NO_PYTHON_INSTALL = {"changed-files", "frontend", "dashboard-frontend", "resync-gate", "docker-build"}
 # code-health runs the ratchet itself (ruff, complexipy, ast-grep, import-linter), so it syncs `lint` too.
 _LINT_JOBS = {"tools-a-e", "code-health", "code-health-sarif"}
+# Dependabot writes this lock format revision. A uv older than 0.14.0 lowers it on a relock without saying so.
+_MIN_LOCK_REVISION = 5
+# rpg-stage.yml follows the development host's uv, so it moves with the host update, not with the other workflows.
+_UV_VERSION_EXCEPTIONS = {"rpg-stage.yml"}
 
 
 def _run_lines(job: dict) -> list[str]:
@@ -77,3 +84,31 @@ def test_code_health_job_is_blocking_and_the_ratchet_step_can_fail_it() -> None:
     assert contracts["name"] == "Import contracts", "the import contracts step is the last gating step"
     assert "continue-on-error" not in contracts, "a broken contract must be able to fail the required check"
     assert "codebase.structure.import_contracts ci " in contracts["run"] and "--annotate" in contracts["run"]
+
+
+def _lock_revision_is_current(lock_text: str) -> bool:
+    return tomllib.loads(lock_text).get("revision", 0) >= _MIN_LOCK_REVISION
+
+
+def test_uv_lock_keeps_the_newer_format_revision() -> None:
+    lock_text = (_ROOT / "uv.lock").read_text(encoding="utf-8")
+    assert _lock_revision_is_current(lock_text), "uv.lock was rewritten by an older uv: relock with the version CI pins"
+
+
+def test_the_lock_revision_check_rejects_an_older_revision() -> None:
+    assert not _lock_revision_is_current("version = 1\nrevision = 3\n")
+    assert not _lock_revision_is_current("version = 1\n")
+
+
+def test_every_workflow_and_the_backend_image_pin_one_uv_version() -> None:
+    pins: dict[str, set[str]] = {}
+    for path in sorted((_ROOT / ".github" / "workflows").glob("*.yml")):
+        for job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].values():
+            for step in job.get("steps", []):
+                if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+                    pins.setdefault(path.name, set()).add(step.get("with", {}).get("version", "unpinned"))
+    dockerfile = (_ROOT / "docker" / "backend.Dockerfile").read_text(encoding="utf-8")
+    pins["backend.Dockerfile"] = set(re.findall(r"^FROM ghcr\.io/astral-sh/uv:([^@\s]+)@sha256:", dockerfile, re.MULTILINE))
+    assert "test.yml" in pins and pins["backend.Dockerfile"], "the pins were not found"
+    versions = {name: found for name, found in pins.items() if name not in _UV_VERSION_EXCEPTIONS}
+    assert len(set().union(*versions.values())) == 1 and all(versions.values()), versions

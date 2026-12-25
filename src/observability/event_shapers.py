@@ -59,9 +59,8 @@ class EventShaper(Protocol):
 # Real mechanics-bible modifier order (docs/mechanics/02_combat_laws.md §2), used as the
 # deterministic tie-break when multiple tactical modifiers are simultaneously active on the
 # same attack -- TCK-20260809-COMBAT-TACTICAL-VARIETY-SCORER-GAP-FIX. Deliberately excludes
-# FINAL_ATK_MULT/FINAL_DEF_MULT (aggregate multipliers, not a discrete condition),
-# REWARD_SOURCE/REWARD_CATEGORY (reward classification), and WOUND_INFLICTED (wound tracking) --
-# all real CombatUpdate.trace keys, none a "tactical modifier" in the mechanics-bible sense.
+# FINAL_ATK_MULT/FINAL_DEF_MULT (aggregate multipliers, not a discrete condition) and
+# WOUND_INFLICTED (wound tracking) -- all real CombatUpdate.trace keys, none a "tactical modifier" in the mechanics-bible sense.
 _TACTICAL_MODIFIER_ORDER = (
     "HIGH_GROUND", "FLANKING", "SURROUNDED", "COVER_REDUCTION",
     "SHATTER", "EXHAUSTION", "STAMINA_EXHAUSTION", "BOND_SYNERGY",
@@ -935,7 +934,15 @@ def _only_fight_bookkeeping(e_upd: Any) -> bool:
     (rpg-planner B2: the fight record causes nothing beyond its XP, which arrives as an identity update of its own)."""
     if not isinstance(e_upd, EntityUpdate) or not e_upd.has_fight_bookkeeping():
         return False  # a test double or a non-entity update carries no fight bookkeeping
-    return dataclasses.replace(e_upd, fight_blows=(), fight_record_clear=False).is_noop()
+    return dataclasses.replace(e_upd, fight_blows=(), fight_record_clear=False, learned_set=()).is_noop()
+
+
+def _level_growth_payload(id_upd: Any) -> Dict[str, Any]:
+    """The points a level-up granted per level and the bravery read, for the level_up event; empty when the update carries none."""
+    growth = getattr(id_upd, "level_growth", None)
+    if growth is None:
+        return {}
+    return {"strength": growth.strength, "vitality": growth.vitality, "endurance": growth.endurance, "bravery": growth.bravery, "chose": growth.chose}
 
 
 class ProgressionShaper:
@@ -1016,7 +1023,7 @@ class ProgressionShaper:
                         event_type="level_up", event_category="lifecycle",
                         tick=tick, entity_id=eid, severity="INFO",
                         source_system="event_shapers", message="",
-                        payload={"new_level": new_level},
+                        payload={"new_level": new_level, **_level_growth_payload(id_upd)},
                     ))
 
                 # skill_unlocked / trait_expressed / pillar_trait_unlocked — each field is a

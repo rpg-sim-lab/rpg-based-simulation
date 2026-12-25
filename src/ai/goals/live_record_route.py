@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional
 
 from src.ai.goals.base import OpeningStepKind
+from src.core.danger_report_objective import is_report_objective
 from src.core.state import EntityState
 from src.core.strategic import (
     NEED_PROJECT_KINDS,
@@ -17,9 +18,13 @@ from src.core.strategic import (
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
     BlockerState,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
     ProjectState,
     ProjectStatus,
     ended_blocker_stamps,
+    is_rest_here,
     live_projects,
     project_target_matches,
     same_kind_record,
@@ -108,15 +113,33 @@ def repoint_rest_here_to_bed(entity: EntityState, existing: ProjectState, best_c
     if existing.id != entity.strategic.current_project_id or kind not in ("fatigue", "recover"):
         return None
     active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
-    if active is None or getattr(active, "target", None) != REST_HERE_TARGET_ID:
+    if not is_rest_here(active):
         return None
     if best_candidate.target_id is None or best_candidate.target_id == REST_HERE_TARGET_ID:
         return None
     return repoint_to_consume(existing, kind, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
 
 
+def repoint_report_to_seen(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
+    """An answer walking to a reported place, when the candidate now names a hostile body the subject sees: the SAME project (same id, no switch check) resolves the report step and takes a DEFEAT_ENEMY
+    step on that body, with the candidate's score (else it would keep the lower heard score and lose later switches too easily). Otherwise None."""
+    if existing.id != entity.strategic.current_project_id or best_candidate.target_entity_id is None:
+        return None
+    active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
+    if active is None or not is_report_objective(existing, active):
+        return None
+    kind_str = getattr(best_candidate.kind, "value", best_candidate.kind)
+    fresh = ObjectiveState(id=f"{kind_str}_{best_candidate.target_id}", kind=ObjectiveKind.DEFEAT_ENEMY, target=best_candidate.target_id, target_position=best_candidate.target_pos,
+                           target_entity_id=best_candidate.target_entity_id, status=ObjectiveStatus.ACTIVE)
+    objectives = [replace(o, status=ObjectiveStatus.RESOLVED) if o.id == active.id else o for o in existing.objectives if o.id != fresh.id] + [fresh]
+    repointed = replace(existing, objectives=objectives, active_objective_id=fresh.id, score=best_candidate.utility)
+    return StrategicUpdate(projects_add_or_update=[repointed], current_objective_id_set=fresh.id)
+
+
 def _target_position_moves(existing: ProjectState, active: Any) -> bool:
-    """True for a step whose ``target_id`` is constant while its position moves: a need project's search, seek-work or rest-here step, or a recover project's rest-here step."""
+    """True for a step whose ``target_id`` is constant while its position moves: a need project's search, seek-work or rest-here step, a recover project's rest-here step, or a reported answer's place."""
+    if is_report_objective(existing, active):
+        return True
     kind = str(getattr(existing.kind, "value", existing.kind))
     target = getattr(active, "target", None)
     if kind in NEED_PROJECT_KINDS:
@@ -147,7 +170,7 @@ def _rest_here_at_candidate(project: ProjectState, best_candidate: Any) -> Proje
     """`project` with its rest-here objective moved to the candidate's tile (the body's own). A record that was not current kept the tile it was made on, and the strategic pass writes that tile as the
     navigation target the moment the record is current again: the body would walk back to where it first lay down. Any other record is returned as it is."""
     active = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    if active is None or active.target != REST_HERE_TARGET_ID or best_candidate.target_id != REST_HERE_TARGET_ID or best_candidate.target_pos is None:
+    if not is_rest_here(active) or best_candidate.target_id != REST_HERE_TARGET_ID or best_candidate.target_pos is None:
         return project
     if active.target_position is not None and tuple(active.target_position) == tuple(best_candidate.target_pos):
         return project
@@ -175,7 +198,7 @@ def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable
     matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id)
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)
-                  or repoint_rest_here_to_bed(entity, existing, best_candidate))
+                  or repoint_rest_here_to_bed(entity, existing, best_candidate) or repoint_report_to_seen(entity, existing, best_candidate))
         return LiveRecordRoute(existing, matches, update)
     if existing is None or not matches:
         return LiveRecordRoute(existing, matches)

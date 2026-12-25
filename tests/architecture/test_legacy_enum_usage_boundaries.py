@@ -64,7 +64,6 @@ ALLOWED_MODULES: FrozenSet[str] = frozenset({
     "world/region_threat_classifier.py",       # legacy fallback path inside classifier
     # Engine — active migration targets or data-model-layer assignments
     "engine/world_dynamics.py",               # owner_faction_id_set assignments (data model)
-    "engine/combat_rewards.py",
     "engine/combat.py",
     "engine/legality.py",
     "engine/occupancy_snapshot.py",
