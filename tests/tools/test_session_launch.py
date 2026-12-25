@@ -20,6 +20,7 @@ REAL_ROOT = Path(__file__).resolve().parents[2]
 if str(REAL_ROOT) not in sys.path:
     sys.path.insert(0, str(REAL_ROOT))
 
+from tests.tools.child_process_support import start_sleeper  # noqa: E402
 from tools.sessions import launch as ln  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
 from tools.sessions.roster import handover_rel, load_roster  # noqa: E402
@@ -60,7 +61,7 @@ def _plan(repo, tmp_path, **kw):
 
 
 def _orphan(repo):
-    p = subprocess.Popen(["sleep", "60"])
+    p = start_sleeper(60)
     st.record_start(st.state_root(repo), _binding(repo, process=st.process_identity(p.pid)))
     return p
 
