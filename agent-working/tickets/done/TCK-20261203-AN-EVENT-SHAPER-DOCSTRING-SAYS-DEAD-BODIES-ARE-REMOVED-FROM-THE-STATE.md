@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P2
 audience: agent
 ticket_id: TCK-20261203-AN-EVENT-SHAPER-DOCSTRING-SAYS-DEAD-BODIES-ARE-REMOVED-FROM-THE-STATE
-phase: open
+phase: done
 date: 2026-12-03
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 An event-shaper docstring says dead bodies are removed from the state, but nothing removes them
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -65,8 +65,18 @@ Revert the PR.
 
 ## Implementation Notes
 
+- The shaper's logic does rely on removal: dead bodies stay in `state.entities` and there is no alive check, so `faction_extinct` cannot report a faction whose members all died. Filed as TCK-20261225-A-FACTION-WHOSE-LAST-MEMBER-DIES-IS-REPORTED-EXTINCT; `shape` is unchanged here.
+- The same limits line is in docs/simulation_quality/event_type_coverage.md.
+
 ## Test Summary
+
+- Text only; the split's event stream compare (TCK-20261117-SPLIT-EVENT-SHAPERS-BELOW-ITS-LINE-CEILINGS) covers this file byte for byte and replaces a gate-world compare.
 
 ## Files Changed
 
+- src/observability/shapers/deferred_instrumentation.py
+- docs/simulation_quality/event_type_coverage.md
+
 ## Completion Summary
+
+The docstring states what the code does and cites the behaviour ticket.
