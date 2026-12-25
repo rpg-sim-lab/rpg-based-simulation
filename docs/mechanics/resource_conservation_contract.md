@@ -173,6 +173,7 @@ This is enforced structurally — the authoritative `apply` path only processes 
 - The resolver receives `entity.id` as the storage key (owner security enforced upstream)
 - Withdraw path: storage must hold at least the requested quantity of each item
 - Deposit path: storage must have capacity AND entity must own the items
+- Both paths read the storage as the tick stands so far (start-of-tick goods plus accepted transfers); goods an entity receives and gives away on one tick are applied once, not doubled
 - Transfer is symmetric: `inventory_update` adds items entity gains / removes items entity gives; `home_storage_update` does the inverse
 
 ---

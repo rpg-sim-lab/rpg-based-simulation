@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -22,6 +23,9 @@ from tools.test_architecture import nightly_batch_compare, nightly_batch_runs
 SCOPE = ("src", "data", "config")
 ISSUE = 1355
 HISTORY_KEPT = 10  # older batches would widen the normal swing until nothing stands out
+RECORDS_PATTERN = "nightly-batch-records-*"  # one artifact per shard, kept 14 days
+# The history rows of 12-24 and 12-25, computed from the saved batches before the reports carried their own row.
+FIRST_ROWS = Path(__file__).with_name("nightly_batch") / "daily_report_history.json"
 
 
 def merges_between(old: str, new: str, repo_dir: Path = Path(".")) -> List[Dict[str, Any]]:
@@ -70,19 +74,41 @@ def history_of(comments: Sequence[Mapping[str, Any]], run_id: int) -> List[Dict[
     return [sides[run] for run in sorted(sides)][-HISTORY_KEPT:]
 
 
+def history_rows(comments: Sequence[Mapping[str, Any]], run_id: int, first: Path = FIRST_ROWS) -> List[Mapping[str, Any]]:
+    """The history rows of earlier batches: the first days from the file, then each report's own row, which wins for its run."""
+    rows = {row["run"]: row for row in json.loads(first.read_text(encoding="utf-8"))}
+    for comment in poster.reports(comments):
+        row = (poster.numbers_of(comment["body"]) or {}).get("history")
+        if isinstance(row, dict) and isinstance(row.get("run"), int):
+            rows[row["run"]] = row
+    return [rows[run] for run in sorted(rows) if run < run_id]
+
+
+def records_of(repo: str, run_id: int) -> picker.Records:
+    """The cause records of an earlier batch, from that run's artifacts. Empty when they are gone or cannot be downloaded."""
+    with tempfile.TemporaryDirectory() as out:
+        try:
+            done = subprocess.run(["gh", "run", "download", str(int(run_id)), "-R", repo, "-p", RECORDS_PATTERN, "-D", out], capture_output=True, text=True)
+        except OSError:
+            return {}
+        return picker.read_records(Path(out)) if done.returncode == 0 else {}
+
+
 def build(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], problems: Sequence[str], merges: Optional[Sequence[Mapping[str, Any]]],
-          comments: Sequence[Mapping[str, Any]], records: picker.Records, technical: str, day: str, repo: str, why: str = "") -> str:
+          comments: Sequence[Mapping[str, Any]], records: picker.Records, technical: str, day: str, repo: str, why: str = "",
+          ref_records: Optional[picker.Records] = None, ref_day: str = "", minutes: Optional[int] = None) -> str:
     state = poster.answers(comments)
     history = history_of(comments, summary["run_id"])
     items, more, notes = picker.pick(summary, reference, history, records, [m["sha"] for m in merges or ()],
                                      json.loads(writer.COUNTING_CHANGES.read_text(encoding="utf-8")), picker.watch_results(technical),
                                      hide=lambda item: poster.hidden(item, state))
-    extra = [f"Not read: {writer.harmless(problem, 200)}" for problem in problems]
+    trouble = [f"Not read: {writer.harmless(problem, 200)}" for problem in problems]
     missed = poster.days_without_report(comments, day)
     if missed:
-        extra.append(f"No report on: {', '.join(missed[-14:])}.")
-    extra += poster.answer_lines(state, items, comments, summary["run_id"])
-    return writer.render(summary, reference, items, more, merges, day, repo, notes, extra, history, **({"why": why} if why else {}))
+        trouble.append(f"No report on: {', '.join(missed[-14:])}.")
+    return writer.render(summary, reference, items, more, merges, day, repo, notes, poster.answer_lines(state, items, comments, summary["run_id"]),
+                         history, records=records, ref_records=ref_records, rows=history_rows(comments, summary["run_id"]), said=state,
+                         problems=trouble, ref_day=ref_day, minutes=minutes, **({"why": why} if why else {}))
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -113,8 +139,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         comments, problems = [], [*problems, f"the earlier reports and answers ({type(exc).__name__}), so days without a report, answers and hidden items "
                                              "were not applied"]
     technical = args.technical.read_text(encoding="utf-8") if args.technical.exists() else ""
-    args.out.write_text(poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(args.records), technical, day, args.repo, why)),
-                        encoding="utf-8")
+    ref_records: picker.Records = records_of(args.repo, reference["run_id"]) if reference else {}
+    ref_day, minutes = "", None
+    try:
+        minutes = client.minutes(summary["run_id"])
+        ref_day = client.day(reference["run_id"]) if reference else ""
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
+        pass  # the duration is left out, and the earlier run is named by its id
+    args.out.write_text(poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(args.records), technical, day, args.repo, why,
+                                         ref_records, ref_day, minutes)), encoding="utf-8")
     return 0
 
 

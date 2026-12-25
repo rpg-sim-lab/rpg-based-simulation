@@ -23,6 +23,10 @@ fi
 [ $drain -eq 0 ] || hq_scratch || hq_die "--drain runs only on a scratch root"
 . "$here/busy_gate_with_light_jobs.sh" || hq_die "busy_gate_with_light_jobs.sh not readable"
 cap_unit=60; if hq_scratch; then cap_unit=${HQ_CAP_UNIT_SECONDS:-60}; fi   # test only: a "minute" of this many seconds
+# A job starts with an empty environment plus these names, each only if the runner has it set, and its HEAD_WANT and *_WANT
+# values. Shell and login basics (HOME PATH LANG USER LOGNAME); the user manager that systemd-run --user and the light lock
+# need (XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS); the large caches kept on the data disks (UV_CACHE_DIR RPG_MEASURE_CACHE).
+job_env_names=(HOME PATH LANG USER LOGNAME XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS UV_CACHE_DIR RPG_MEASURE_CACHE)
 
 exec {lockfd}>>"$HQ_DIR/host_runner.lock" || hq_die "cannot open the runner lock"
 flock -w 2 "$lockfd" || hq_die "another runner holds $HQ_DIR/host_runner.lock"   # -w: host_wait.sh probes this lock for a moment
@@ -108,7 +112,8 @@ claim() {
 # 0 = the job ran (or was stopped before its start); 1 = nothing was claimed.
 run_job() {
   local id=$1 seat kit sha head envtext rdir copy rc last status jobfd v capmin capmem lane cap_s t0 elapsed oomf oomn cancelled=0 timedout=0 acted st cwho creason cat
-  local -a envs=() scope=()
+  local -a envs=() scope=() jobvars=() names=()
+  local tree="" jobdir a n
   exec {jobfd}>>"$HQ_DIR/host_job.lock" || { say "cannot open the job lock"; return 1; }
   if ! flock -n "$jobfd"; then note_wait "a process of an earlier job still holds host_job.lock ($id is next)"; exec {jobfd}>&-; return 1; fi
   if ! hq_locked claim "$id"; then exec {jobfd}>&-; return 1; fi
@@ -124,6 +129,12 @@ run_job() {
     must_set "$id" 7 stopped 10 "kit sha changed after approval" 14 "$(hq_now)"; say "$id stopped: kit sha changed"
     current=""; exec {jobfd}>&-; return 0
   fi
+  for a in ${envs[@]+"${envs[@]}"}; do [[ $a == TREE_WANT=* ]] && tree=${a#TREE_WANT=}; done
+  if [ -n "$tree" ] && ! { [[ $tree == /* ]] && [ -d "$tree" ]; }; then
+    must_set "$id" 7 stopped 10 "TREE_WANT is not an absolute path to an existing folder: $tree" 14 "$(hq_now)"; say "$id stopped: bad TREE_WANT $tree"
+    current=""; exec {jobfd}>&-; return 0
+  fi
+  jobdir=${tree:-$rdir}
   read -r capmin capmem lane < <(hq_caps "$id")
   cap_s=$((capmin * cap_unit))
   if hq_scratch && [ -n "${HQ_TEST_PRELAUNCH_SLEEP:-}" ]; then sleep "$HQ_TEST_PRELAUNCH_SLEEP" {lockfd}>&- {jobfd}>&-; fi   # test only: a long gate wait
@@ -142,14 +153,18 @@ run_job() {
   if ! { hq_scratch && [ "${HQ_NO_SCOPE:-0}" = 1 ]; }; then
     scope=(systemd-run --user --scope --quiet --collect --unit="hq-$id-$$" -p "MemoryMax=${capmem}M" -p MemorySwapMax=0 -p OOMPolicy=continue --)
   fi
+  for n in "${job_env_names[@]}"; do [ -z "${!n+set}" ] || { jobvars+=("$n=${!n}"); names+=("$n"); }; done
+  jobvars+=("HEAD_WANT=$head" ${envs[@]+"${envs[@]}"})
+  names+=(HEAD_WANT); for a in ${envs[@]+"${envs[@]}"}; do names+=("${a%%=*}"); done
+  # What the job was started with: the folder and the passed names, never values. Not in console.log, whose last line is the summary.
+  printf 'folder=%s\nnames=%s\n' "$jobdir" "${names[*]}" > "$rdir/job_env" || say "$id: could not write job_env"
   # bash runs the checked copy. setsid gives the job its own session; it keeps the job lock and not the runner lock.
   # Inside the scope: the kit runs in the foreground of a wrapper that ignores nothing but survives TERM (trap :), so it can write the
 # scope's oom_kill count to $oomf after the kit is gone. OOMPolicy=continue keeps the wrapper alive when the kernel kills the kit.
   # The deadline is the runner's own (below); it writes $rdir/timeout when it fires.
   (
-    for v in $(compgen -e); do [[ $v == *_WANT ]] && unset "$v"; done
-    unset PYTHONPATH HOST_QUEUE_DIR HOST_QUEUE_REPO SEAT
-    exec setsid -w env HEAD_WANT="$head" ${envs[@]+"${envs[@]}"} ${scope[@]+"${scope[@]}"} bash -c '
+    cd -- "$jobdir" || exit 2
+    exec setsid -w env -i "${jobvars[@]}" ${scope[@]+"${scope[@]}"} bash -c '
       trap : TERM
       bash "$1"; rc=$?
       cg=$(sed -n "s/^0:://p" /proc/self/cgroup); n=$(awk "/^oom_kill /{print \$2}" "/sys/fs/cgroup$cg/memory.events" 2>/dev/null)

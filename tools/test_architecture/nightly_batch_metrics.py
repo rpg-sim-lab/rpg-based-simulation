@@ -33,6 +33,7 @@ from src.observability.run_ledger import LEDGER_LIVE_EVENT, LEDGER_TALLY_EVENT
 from tools.rpg_measure import cause_record_reader
 from tools.test_architecture import (
     cause_tally,
+    nightly_batch_land_towns,
     nightly_batch_logic,
     nightly_batch_repeat,
     nightly_batch_state,
@@ -195,6 +196,7 @@ def compute(run_artifacts: Any) -> List[Dict[str, Any]]:
     cell["hash_seed"] = os.environ.get("PYTHONHASHSEED", "")
     cell["hard_rules"] = hard_rules(run_artifacts)
     cell["repeated_moves"] = nightly_batch_repeat.repeated_moves(run_artifacts)
+    cell["land_towns"] = nightly_batch_land_towns.land_towns(run_artifacts)
     cell["ticks"] = run_artifacts.ticks
     cell["inheritances"] = inheritances(run_artifacts)
     cell["dead_acts"] = nightly_batch_logic.dead_acts(record, Path(run_artifacts.run_dir), run_artifacts.ticks, run_artifacts.state)

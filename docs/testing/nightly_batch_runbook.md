@@ -40,6 +40,19 @@ since the last completed batch.
 `known_losses` in the config names losses already on record, with their tickets or the reason there is none. They are listed in the report and
 change nothing else. File no new balance ticket for them.
 
+## Land and towns
+
+Each cell's `land_towns` block holds three numbers from 0 to 100 against the start of the run, listed and never an alarm. The settings are
+`land_towns` in the config.
+
+- `resources`: how full the places are over the last day, as a share of the start. Food places and material places are read apart and the lower
+  one counts. Places that appear during the run count.
+- `livable_land`: the share of the land, by region area, whose danger grew by no more than the smallest change.
+- `working_buildings`: of the buildings that worked at the start, the share not closed at every reading of the last day and not wrecked.
+
+A number that nothing in the world can carry is left out and `counts` says why; a run that cannot be read is `not_read`. The values are carried
+forward from the replay and must equal the run's final state. That catches a stream that is missing or wrong at the end, not every missed change.
+
 ## The added checks
 
 - `known_rule_breaks: {world: {V6: TCK-...}}` names an open ticket given by rpg-planner. It starts empty.
@@ -94,8 +107,39 @@ rpg-planner. `hero_guild_routing` (16 people, 31 bodies) has not been measured i
 
 ## The daily report
 
-A scheduled run of main and an early batch post one plain comment on issue #1355, at most five items. It never changes the batch's result, and it
-is apart from the technical report above, which keeps its own rules. A second attempt of a run changes its comment.
+A scheduled run of main and an early batch post one plain comment on issue #1355. It never changes the batch's result, and it is apart from the
+technical report above, which keeps its own rules. A second attempt of a run changes its comment. It starts with an "In short" line written by a
+fixed rule from the numbers, then five sections. A number that cannot be computed shows "–", never 0.
+
+| Section | What it shows |
+|---|---|
+| 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
+| 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world, and how the score works |
+| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ |
+| 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
+| 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
+
+### The stability score
+
+100 means the world lost nothing it cannot get back. Weights, colour limits, the kind groups and the thresholds of the "In short" line are in
+`tools/test_architecture/nightly_batch/daily_report_score.yaml`.
+
+- **Life**, per world with its runs added together, each part 0 to 100 and never over 100: creatures left, newcomers (bodies that appear after tick
+  1) per 100 deaths, kinds left and townspeople left, each against the start. A world with no townspeople leaves that part out; a world with no
+  death has 100 for replacement.
+- **Land and towns** reads the `land_towns` block of each cell: `resources`, `livable_land`, `working_buildings` (0 to 100), or `not_read`. Without it
+  the half shows "–" and the score is Life only.
+- A world's score is the average of its halves. The total is the average of the worlds both days have, each read over the runs both have. The part
+  rows count all those runs together, so their average can differ a little from the total.
+- One or two worlds without a land record are left out of both days' total and named. With more than two (`land_worlds_left_out`) the day's total is
+  Life only. When only one of the two days has the half in its total, the report says that the score jumped for that reason and shows the Life half.
+- A world where a run has no whole cause record is left out of both days' total and named.
+- "Last" reads the earlier batch's cause records from that run's `nightly-batch-records-*` artifacts (kept 14 days). If they are gone, "last"
+  shows "–" for every number that comes from them; numbers from its summary stay.
+- History rows are carried in each report's folded key numbers, so they outlive the artifacts. The rows of 12-24 and 12-25 are in
+  `nightly_batch/daily_report_history.json`.
+
+### The items
 
 **What becomes an item:** a failed hard check; a town that ends empty in every seed (shown in full once, then one "still so" line); a count that
 moved by 25% and by 8 or more against the last good batch, over the runs both have (the earlier batch need not
