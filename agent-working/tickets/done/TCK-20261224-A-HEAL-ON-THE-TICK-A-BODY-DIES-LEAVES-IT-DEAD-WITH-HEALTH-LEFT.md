@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A heal on the tick a body dies leaves it dead with health left
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -66,7 +66,7 @@ Left as they are, both older than this ticket and both only in the event stream;
 2. Bible ch01 Death Attribution states the rule. Divergences 2.256 and 2.291 are updated at the milestone, not here.
 
 ## Related Tickets
-TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN; TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN; TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM (filed by this ticket, not overlapping: it is about events, this one about health and death)
+TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN; TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN; TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM (filed by this ticket, not overlapping: it is about events, this one about health and death); TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP (the two test failures below; not overlapping)
 
 ## Related Docs
 docs/mechanics/01_entity_anatomy.md (Death Attribution); docs/guidelines/intentional_divergences.md 2.256, 2.291
@@ -105,7 +105,7 @@ Revert the PR.
 ## Test Summary
 On 8c709a428 (main d1641d699 merged), `-m "not slow and not extra_slow"`, run in parts, 10,324 tests: 2 failed, the rest passed, skipped or xfail as marked. Parts: architecture and registry 1,481 passed; movement, observability, combat, world, core, progression, actions, entity, entities, resource 4,089 passed, 2 failed, 2 skipped; engine, strategic, content, mechanic scenarios 4,587 passed, 3 skipped, 17 xfailed, 1 xpassed; API 142 passed. Type gate 0; codebase.health OK (2 new, 2 worse, report only).
 
-The 2 failures are in `test_simulation_mining_pipeline.py`, and main fails the same way (checked on a copy of d1641d699). `test_artifact_exporter.py` then `test_duckdb_query_service.py` in the same process leave about 3.9 GB of address space reserved (about 250 MB resident), so DuckDB cannot allocate under conftest's 4 GB address cap. With either file left out, or the cap off, they pass. No branch file takes part.
+The 2 failures are in `test_simulation_mining_pipeline.py`, and main fails the same way (checked on a copy of d1641d699). `test_artifact_exporter.py` then `test_duckdb_query_service.py` in the same process leave about 3.9 GB of address space reserved (about 250 MB resident), so DuckDB cannot allocate under conftest's 4 GB address cap. With either file left out, or the cap off, they pass. No branch file takes part. Tracked by TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP (PR #1332).
 
 One run of the whole set in a single command does not finish on this host: `test_unwired_subject_check.py::test_the_real_tree_completes_...` meets the same cap in a grown worker and takes the worker down (it passes alone and in its part). Combined runs therefore do not count as results.
 
