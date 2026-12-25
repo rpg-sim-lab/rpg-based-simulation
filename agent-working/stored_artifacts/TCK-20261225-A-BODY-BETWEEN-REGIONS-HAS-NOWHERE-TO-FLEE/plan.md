@@ -4,6 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE
+artifact_type: plan
 phase: open
 date: 2026-12-25
 tags: []

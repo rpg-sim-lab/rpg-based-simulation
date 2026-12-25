@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A hurt body on ground in no region has nowhere to flee
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -50,6 +50,7 @@ The in-region edge ("pinned at the edge is not really cornered") and the stalema
 
 ## Related Docs
 - docs/mechanics/04_strategic_cognition.md
+- docs/engine/contracts/tactical_contract.md
 
 ## Related Stored Artifacts
 - agent-working/stored_artifacts/TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE/
@@ -64,7 +65,7 @@ The in-region edge ("pinned at the edge is not really cornered") and the stalema
 None new.
 
 ## Problem
-A body between regions with no home stands beside what is hurting it.
+A body between regions with no home stands beside what is hurting it (`src/engine/tactical_destinations.py:171`, `retreat_destination`: no point outside a region).
 
 ## Approach
 An open-ground branch in retreat_destination for bodies in no region; the in-region path is untouched.
@@ -77,7 +78,14 @@ Revert the merge commit.
 - A hurt wolf between regions stood still (probe job q594): its flight point was right, the free-swing rule (ch02, divergence 2.202) withheld the flight because the blow it felt (5) is at least its health (4), and its attack was then refused as `FRIENDLY_FIRE_ILLEGAL` while no held swing applies at full readiness. It had chosen to attack at tick 5. Why the attack was legal then and not later (inferred, by rpg-planner's reading): hostility rests on "hit me recently" (`ATTACKED_RECENTLY_WINDOW_TICKS` = 10), so the staged hit is old by tick 14, while the free-swing rule still counts the same blow; the two disagree on how long a hit lasts. Inside a region the wolf leaves by keeping its distance, which the rule does not cover. Not fixed here; the scored-brain rework deletes the guard. The scenario gives the wolf more health than a blow.
 
 ## Test Summary
+- Real-kernel scenario (`test_a_hurt_body_between_regions_flees_the_threat`): 4 rows green on the branch (job q595); on main's src the human in no region stays beside the foe.
+- Affected suites (job q581, 2982 green plus 5 reds that led to the changes above), then the edited unit files and the scenario green (q595, 46 and 4). CI covers the last refactor and the main merge.
 
 ## Files Changed
+- src/engine/tactical_destinations.py
+- tests/unit/combat/test_tactical_destinations.py, tests/unit/tactical/test_held_panic_falls_through.py
+- tests/mechanic_scenarios/test_a_hurt_body_between_regions_flees_the_threat.py
+- docs/mechanics/04_strategic_cognition.md, docs/engine/known_limitations.md
 
 ## Completion Summary
+A hurt body in no region now gets a flight point inside the world's extent; a body in a region, a body off the world and a world with no declared region are as before. A wounded body beside an inn now flees first when it can. Ledger entry and divergence 2.66 are amended at the milestone.

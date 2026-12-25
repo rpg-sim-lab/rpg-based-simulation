@@ -146,6 +146,22 @@ def _toward_the_threats(here: Position, target: Position, threat_positions: list
     return (target[0] - here[0]) * away_x + (target[1] - here[1]) * away_y < -_EPSILON
 
 
+def _flight_inside_region(
+    state: "AuthoritativeState", entity: "EntityState", bounds: Tuple[float, float, float, float], threat_positions: list[Position], purpose: "TargetPurpose"
+) -> Optional[Position]:
+    """Steps (1) and (2) of `retreat_destination` for a body in a region: the away point clamped into it, and the half distance only when that exists and is refused (an unrefused derivation is the old one)."""
+    here: Position = entity.navigation.position
+    away = _away_destination(bounds, here, threat_positions) if threat_positions else None
+    if away is None:
+        return None
+    if propose_target(entity, away, state.tick, purpose) is not None:
+        return away
+    half = _away_destination(bounds, here, threat_positions, RETREAT_STEP / 2.0)
+    if half is not None and propose_target(entity, half, state.tick, purpose) is not None:
+        return half
+    return None
+
+
 def retreat_destination(
     state: "AuthoritativeState",
     entity: "EntityState",
@@ -160,14 +176,10 @@ def retreat_destination(
     here: Position = entity.navigation.position
     region = containing_region(state, here)
     threat_positions = sorted(t.navigation.position for t in threats)
-    if region is not None and threat_positions:
-        away = _away_destination(region.bounds, here, threat_positions)
-        if away is not None:
-            if propose_target(entity, away, state.tick, purpose) is not None:
-                return away
-            half = _away_destination(region.bounds, here, threat_positions, RETREAT_STEP / 2.0)  # (2) only when (1) exists and is refused: an unrefused derivation is the old one
-            if half is not None and propose_target(entity, half, state.tick, purpose) is not None:
-                return half
+    if region is not None:
+        inside = _flight_inside_region(state, entity, region.bounds, threat_positions, purpose)
+        if inside is not None:
+            return inside
     if region is None and threat_positions:
         open_point = _flight_between_regions(state, entity, threat_positions, purpose)
         if open_point is not None:
