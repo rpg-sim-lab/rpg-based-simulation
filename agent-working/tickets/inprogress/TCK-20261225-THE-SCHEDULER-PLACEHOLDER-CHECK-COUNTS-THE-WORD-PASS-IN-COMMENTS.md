@@ -15,7 +15,7 @@ tags: []
 The scheduler placeholder check counts the word "pass" in comments
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
