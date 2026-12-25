@@ -15,7 +15,7 @@ tags: [combat, lifecycle]
 An old-age death sets active False and a death record but leaves combat.alive True
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -36,6 +36,18 @@ Filed by rpg-planner on 2026-11-30 as a post-M1 finding, unclassified, from rpg-
 ## Scope
 1. Designer's ruling: is combat.alive True after an old-age death a defect (make old age write alive False: a behaviour change, owner ask) or by design; who reads combat.alive without active or the record.
 2. The fix or the statement that it is by design, with the law's OLD_AGE exclusion reviewed.
+
+## Ruling
+Ruling (rpg-designer, relayed by rpg-planner, 2026-12-25; by reading, nothing run): DEFECT. Nothing about an old body differs from another: no burial rule, food by the same taboos, rising by the same source kinds and chance, meat by kind, the heir first and then the corpse.
+
+1. Old age writes alive_set False only. hp stays; no combat outcome_kind and no damage, so no kill reward, no grudge, no violent-death effect on the region, no danger report. death_record stays OLD_AGE.
+2. Merge it into the body's pending update and keep that update's other combat fields.
+3. The corpse comes from the existing alive-to-dead step in apply_plan, not from a second maker. Exactly one corpse per body.
+4. LAW-DEAD-BODY-READS-ALIVE drops its OLD_AGE exclusion in the same PR. Correct the comments in vacancy.py and hard_law_monitor.py that become false, and give ch02's Death section a line on old age. Divergence 2.256 waits for the milestone.
+5. The repro runs before the fix. Tests: with an heir (goods once, none copied); no heir (goods and meat on the corpse); a kind without meat; no reward, grudge or region effect; one tick later still dead, not healed, no second corpse; control just under the maximum age. At least two kinds in the kernel scenario.
+
+In this PR the heir follows today's rule; "the rest lies with the corpse" comes with the goods PR. Pin only what holds in each.
+Not in this PR: a body that reaches its maximum age on the same tick as a DEFEAT, hazard or starvation death is recorded as OLD_AGE, because only KILL overrides it (ch01 wants the first sufficient cause). Write one limits line for it.
 
 ## Out of Scope
 - The dead-body-heals fix itself.
