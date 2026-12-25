@@ -21,6 +21,7 @@ from src.core.skills import SKILL_REGISTRY
 from src.engine.domain.view import DomainView
 from src.engine.hostility import attack_allowed
 from src.engine.spatial_query import SpatialQueryService
+from src.engine.mover_checks import verify_mover
 from src.engine.tile_distance import manhattan_tile_distance
 from src.world.environment import EnvironmentService
 
@@ -192,15 +193,6 @@ class LegalityServiceV2:
         return True, ReasonCode.LEGAL
 
     @staticmethod
-    def verify_mover(entity: EntityState, move_speed_mult: float = 1.0) -> Tuple[bool, ReasonCode]:
-        """Whether the body itself may take a step now, whatever tile it steps to: not frozen or stunned, and readiness enough for one step."""
-        if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
-            return False, ReasonCode.ATTACKER_STATUS_BLOCKED
-        if entity.combat.readiness < entity.combat.move_cost / max(0.1, move_speed_mult):
-            return False, ReasonCode.ACTION_EXHAUSTION
-        return True, ReasonCode.LEGAL
-
-    @staticmethod
     def verify_movement_legality(
         entity: EntityState,
         target_pos: Tuple[float, float],
@@ -213,7 +205,7 @@ class LegalityServiceV2:
         VERIFIED v2: movement_readiness_gating
         """
         # 0. The mover's own checks: status refuses before occupancy, readiness after it
-        mover_ok, mover_reason = LegalityServiceV2.verify_mover(entity, move_speed_mult)
+        mover_ok, mover_reason = verify_mover(entity, move_speed_mult)
         if mover_reason == ReasonCode.ATTACKER_STATUS_BLOCKED:
             return False, mover_reason
         # 1. Occupancy Check

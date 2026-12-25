@@ -11,7 +11,7 @@ tags: [combat, legality, engine]
 
 # Plan
 
-1. `legality.py`: move the mover's own two checks (frozen or stunned; readiness below the step's cost) into one function that `verify_movement_legality` calls, keeping its refusal order (status, occupancy, readiness). No behaviour change by itself.
+1. `mover_checks.py`: the mover's own two checks (frozen or stunned; readiness below the step's cost) become one function that `verify_movement_legality` calls, keeping its refusal order (status, occupancy, readiness). No behaviour change by itself.
 2. `movement.py`, reroute rung: the tile goes through `verify_movement_legality` (the ruled shape).
 3. `movement.py`, yield rung: runs only when the mover passes the function from step 1. **Needs a ruling** (the ticket ruled the reroute only).
 4. `movement.py`, step 5: the free swing and its hold run only when the step succeeds, so a refused replan takes no swing. **Needs a ruling**: it also changes today's occupancy replans. The other choice is a ticket of its own, landed first.

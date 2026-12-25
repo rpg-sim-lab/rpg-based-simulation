@@ -18,6 +18,7 @@ from src.engine.felt_swing import felt_lethal_attacker
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
+from src.engine.mover_checks import verify_mover
 from src.engine.service_reach import service_tile
 from src.systems.world_systems.navigation import NavigationSystem
 from src.world.environment import EnvironmentService
@@ -252,6 +253,16 @@ class MovementSystem:
                 return side_tile
             if refusals is not None:
                 refusals.append(why)  # the legality refusal of this ring tile: the give-up's evidence (the #996 rework), no new world read
+        return None
+
+    @staticmethod
+    def _find_reroute(entity: EntityState, target_pos: Tuple[float, float], state_or_context: Any, move_speed_mult: float) -> Optional[Tuple[float, float]]:
+        """The legal orthogonal neighbour nearest the target (3.3 of the congestion ladder), or None."""
+        x, y = entity.navigation.position
+        ring = sorted(((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)), key=lambda t: LegalityServiceV2.get_manhattan_dist(t, target_pos))
+        for tile in ring:
+            if LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context, move_speed_mult=move_speed_mult)[0]:
+                return tile
         return None
 
     @staticmethod
@@ -507,7 +518,7 @@ class MovementSystem:
         success, reason_code = LegalityServiceV2.verify_movement_legality(
             entity, effective_target, state_or_context, move_speed_mult=move_speed_mult
         )
-        may_step = LegalityServiceV2.verify_mover(entity, move_speed_mult)[0]  # a body that may not step does not step and is not counted as blocked
+        may_step = verify_mover(entity, move_speed_mult)[0]  # a body that may not step does not step and is not counted as blocked
         
         updates: Dict[int, EntityUpdate] = {}
         wait_delta = 0
@@ -538,14 +549,10 @@ class MovementSystem:
 
             # 3.3 Reroute (If waiting too long)
             if not success and entity.navigation.wait_count >= REROUTE_WAIT_COUNT:
-                neighbors = [(-1,0),(1,0),(0,-1),(0,1)]
-                neighbors.sort(key=lambda d: LegalityServiceV2.get_manhattan_dist((entity.navigation.position[0]+d[0], entity.navigation.position[1]+d[1]), target_pos))
-                for dx_r, dy_r in neighbors:
-                    reroute_tile = (entity.navigation.position[0] + dx_r, entity.navigation.position[1] + dy_r)
-                    r_ok, _ = LegalityServiceV2.verify_movement_legality(entity, reroute_tile, state_or_context, move_speed_mult=move_speed_mult)
-                    if r_ok:
-                        effective_target = reroute_tile
-                        success = True; reason_code = None; break
+                reroute_tile = MovementSystem._find_reroute(entity, target_pos, state_or_context, move_speed_mult)
+                if reroute_tile is not None:
+                    effective_target = reroute_tile
+                    success = True; reason_code = None
 
         # 4. Post-Movement Counters & Replan Logic
         if not success:
