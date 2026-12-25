@@ -16,6 +16,9 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "review_record"
 REAL = FIXTURES / "frontier_living_world_42.jsonl"
 FIRST_TICK = 20
 LOST_TICKS = range(25, 28)
+# Timelines both the reader and the review page (frontend/src/lib/reviewRecord) must produce: [record file, body id].
+SHARED = FIXTURES / "timelines_expected.json"
+SHARED_CASES = [("frontier_living_world_42.jsonl", 18), ("frontier_living_world_42.jsonl", 14), ("frontier_living_world_42.jsonl", 56), ("hole.jsonl", 14)]
 
 
 def _line(row) -> str:
@@ -140,3 +143,15 @@ def test_level_is_unknown_where_the_record_has_none_and_a_change_is_a_moment():
     record = reader.Record(header={}, kinds={7: "wolf"}, states={1: {7: {"level": 2}}, 2: {7: {"level": 3}}}, first_tick=1, last_tick=2)
     assert reader.heading(record, 7) == "wolf#7, level 2"
     assert "t2 level 2 -> 3" in reader.itinerary(record, 7, 0, 2)
+
+
+def _timelines():
+    out = []
+    for name, body_id in SHARED_CASES:
+        record = reader.load(str(FIXTURES / name))
+        out.append({"file": name, "body": body_id, "heading": reader.heading(record, body_id), "lines": reader.itinerary(record, body_id, 0, 10**9)})
+    return out
+
+
+def test_the_timelines_shared_with_the_review_page_are_what_the_reader_prints():
+    assert json.loads(SHARED.read_text()) == _timelines()

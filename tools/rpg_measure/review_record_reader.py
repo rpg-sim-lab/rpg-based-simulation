@@ -186,7 +186,7 @@ class Moment:
 def _goal(goal: Optional[Dict[str, Any]], record: Record) -> str:
     if goal is None:
         return "none"
-    text = f"{goal.get('project_kind')}/{goal.get('objective_kind')}"
+    text = f"{goal.get('project_kind') or 'none'}/{goal.get('objective_kind') or 'none'}"
     return text if goal.get("target_body") is None else f"{text} on {record.name(goal['target_body'])}"
 
 
