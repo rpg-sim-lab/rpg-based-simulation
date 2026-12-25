@@ -193,7 +193,7 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
 
 
 def test_danger_on_the_rounds_is_answered():
-    """A wolf on its way round its land is struck by the goblin warlord beside it (the two typed records a landed hit writes); the control is not struck."""
+    """A wolf on its way round its land is struck by the goblin warlord beside it (the two typed records a landed hit writes); in the control the warlord stands there and has not struck."""
     def walk(struck):
         world = compile_world(WORLD, SEED)
         wolf = _wolves(world)[0]
@@ -205,7 +205,7 @@ def test_danger_on_the_rounds_is_answered():
             record = FightRecord((FightOpponent(enemy.id, 1, None, taken=8),), started_tick=world.tick, last_blow_tick=world.tick, own_level=1, own_band=None)
             wolf = replace(wolf, combat=replace(wolf.combat, hp=wolf.combat.hp - 8, last_attacker_id=enemy.id, last_hit_tick=world.tick, last_hit_damage=8,
                                                 last_hit_attackers=(enemy.id,), last_hit_damages=(8,), fight_record=record))
-        state = _bare(world, *([wolf, enemy] if struck else [wolf]))
+        state = _bare(world, wolf, enemy)
 
         def read(s):
             body = s.entities[wolf.id]
