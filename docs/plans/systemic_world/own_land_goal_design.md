@@ -65,6 +65,8 @@ This is lawful for a young body too: it inherits its mother's home, and moves wh
 A separate small PR right after this one. Goblins and orcs have a home, but their drive profile (`opportunistic_raider`) has no territory drive, so without this they stand still when they need nothing. The profile gets territory "medium" (0.6): the bid is 20 + 15 x 0.6 = 29, below hunger, danger and gathering near by, and they walk rounds around their camp.
 - The same drive already breaks ties when a body picks a target in a fight. The PR says so and has one test row for it.
 - Real-kernel row: a goblin with no need walks to at least four points in a day; control on main: it stands still.
+- The orc warchief walks rounds like his band, in the same PR. His profile is `disciplined_protector`, which guards, elves, dwarves and heroes share, so that row gets no territory drive (the target-choice tie-break would read it for all of them). He gets a profile row of his own, `warband_leader`: the same drives plus territory "medium". Check first that nothing reads the profile by its id. Row: the warchief walks his rounds; a town guard's target choice is unchanged. (rpg-designer, 2026-12-25)
+- Once camps have a territory drive, they also move home to their last meal by the same rule; the PR body says so.
 - Undead, spirits and dragonkin have neither the home nor the drive and wait for ambitions.
 
 ## Intruders (owner, #1093 8067514804, answer 1)
