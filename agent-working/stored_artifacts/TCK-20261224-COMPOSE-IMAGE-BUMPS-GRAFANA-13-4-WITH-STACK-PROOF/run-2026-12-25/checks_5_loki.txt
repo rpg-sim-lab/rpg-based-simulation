@@ -1,0 +1,15 @@
+== 2026-12-25T08:56:01Z alloy -> loki
+{'status_code': '204'} 84
+{'__name__': 'loki_write_sent_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy'} 856
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'batch_too_large'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'encoding_failed'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'ingester_error'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'queue_is_full'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'rate_limited'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'stream_limited'} 0
+== 2026-12-25T08:56:01Z loki streams with level and component labels, last 10 min
+streams 0 entries 0
+container []
+level []
+component []
+alloy health (its healthcheck reads /-/ready): healthy restarts=0
