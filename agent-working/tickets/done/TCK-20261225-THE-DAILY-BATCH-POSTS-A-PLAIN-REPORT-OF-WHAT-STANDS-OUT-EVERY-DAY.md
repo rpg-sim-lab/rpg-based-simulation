@@ -111,7 +111,7 @@ Revert the commit; the technical report stays as it is.
   neither; per-day death times, the species list and the `highland_traverse` follow-up are not produced (a seat can add them as an explanation).
 
 ## Test Summary
-At 4155f4a17: q571, 180 passed (the report's tests, the two nightly-batch test files, four workflow tests in tests/static, the doc-reader pin test).
+At 606fb4927 (the final code): q577, 183 passed. Earlier, at 4155f4a17: q571, 180 passed (the report's tests, the two nightly-batch test files, four workflow tests in tests/static, the doc-reader pin test).
 q573: the gather step against real GitHub for run 51674504298 (GET calls only; compared with 51447512708 over 6 shared runs), and build() on the
 saved pair 51674504298 / 51546643261. Not run anywhere: the two workflow steps on GitHub and the posting calls.
 AC1 to AC7: met by the tests and the two trials. **AC8 is open**: the first scheduled run after the merge posts by itself; testing-planner reads
