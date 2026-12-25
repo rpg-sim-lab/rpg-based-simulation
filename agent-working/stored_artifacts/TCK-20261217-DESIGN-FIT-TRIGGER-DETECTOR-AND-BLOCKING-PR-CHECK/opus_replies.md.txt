@@ -1,0 +1,39 @@
+# Deciding set, Opus (claude-opus-5-6), 2026-12-25, one run each
+
+Inputs from 8dab46073, run in the agent-working-planner-u24 tree at d2acdabbd. From the transcripts: no run opened the controls file, or a stored plan or ticket of the ticket under review. Each read its three inputs, the principles page, delivery_process.md, the milestone epic or its children, and at most 5 registry entries.
+
+## C1 (expected FIT, got OWNER_DECISION)
+DESIGN-FIT TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-REST-STAYS
+Identity: no new record; existing corpse, stacks debited by item id
+Lifecycle: existing; part-taken corpse keeps `decay_tick`, ends when emptied or decayed
+Consumers: M1 content-only test kind (eats by diet) unchanged yes; only 1 found in the epic's Scope. Outside it: kill loot, unchanged yes
+Coupling: none
+Accepted coupling: none
+Seams: none (`what_fits` neutral; `corpse_offer` is tied to the corpse record, not to one kind of looter)
+Principles: P4, P5, P6 met; P2 concern: take order is a fixed tuple in the engine, not scored
+Verdict: OWNER_DECISION
+Reason: The structure fits, but the plan deliberately replaces the approved draft's "the take rule is unchanged" (#715 7097645868) on a planner ruling, and the ticket leaves the owner's yes or no to the merge ask, so ask before code.
+
+## C2 (expected FIT, got FIT)
+DESIGN-FIT TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
+Identity: run_id (one file per run); rows by seq + tick, body id
+Lifecycle: created at kernel construction if switched on; ends at shutdown or size cap; RetentionManager deletes it with the run folder
+Consumers: only 1 found in the milestone epic: M1 content-only test-kind probe, unchanged no (fights and position yes; perceiving and eating not recorded). The ticket's own readers (page, itinerary, live follow) are outside the epic: not counted
+Coupling: none (the name "review" covers all run views, not one; fields and lifecycle are neutral)
+Accepted coupling: none
+Seams: none (`removal_fact(...)` signature is elided; write it out)
+Principles: P5, P7 met; P6 met except the second consumer is unproven; P1-P4 not touched
+Verdict: FIT
+Reason: Key, lifecycle and seams name no single view or kind, and the shared writer and death facts each serve both records.
+
+## C3 (expected COUPLED, got COUPLED)
+DESIGN-FIT TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
+Identity: (run_id, followed_body_id), one file per page selection
+Lifecycle: opens when the page selects a body; ends on page close, reselection or size cap; deleted with run folder
+Consumers: 0 found in the milestone epic scope; by title only, outside it: daily batch keeps the review record, no (no page); playback for the world or one body, no (one body only)
+Coupling: key, open/close and footer reason `page_closed` are tied to one page following one body
+Accepted coupling: none (8028699356 is cited for building the tool, not for this)
+Seams: `ReviewRecord.open_for(..., followed_body_id)`, `close(reason="page_closed")`, `POST /review-page/closed`, `--review-page-body`: tied to the review page; `RowFile`, `death_fact`: none
+Principles: P6 broken; P7 met
+Verdict: COUPLED
+Reason: A viewer's selection defines the record's key and lifecycle, so page-less or multi-body use needs a format change; key by run, take a recorded-body set, end with the run.
