@@ -15,7 +15,7 @@ tags: [cognition]
 TOWN_RETURN scores every body, so a wild grazer walks to a town it cannot use
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P2
+P1
 
 ## Request Summary
 Found by S2a trace v9 (#1045 7539757811; lane A executed it on m1-known-places-carcass-usability 0a85e48a1, and rpg-planner read the outputs). In the graze_far scene a small_plant_eater, held by TOO_DARK at night, took a hunger-escalated town_return project and walked 55 tiles to the town centre. At dawn it searched from the town, 68 tiles from its food.
@@ -36,6 +36,8 @@ Designer rule (rpg-designer, `.claude/handover/drafts/rpg-designer-s2a-look-near
 Filed by rpg-planner on 2026-12-09.
 
 ## Scope
+Widened 2026-12-25 (rpg-designer's ruling, dispatched by rpg-planner): the guild visit is gated too, and TOWN_RETURN also needs a town that is not held against the body. Lands before #1352. Per #1093 8024911069 the per-day hunger rows and paired run below are replaced by CI, one real-kernel scenario and one review.
+
 1. A property gate in TownScorer: utility is 0 (or the scorer abstains) unless the body keeps coin (the existing coin-keeping trait or property) or its home position lies in a settlement region (is_settlement). The exact predicates are read from the code at plan time and named in plan.md.
 2. Tests:
    - a wild plant-eater (no coin, no settlement home) at hunger 90 gets no TOWN_RETURN;
