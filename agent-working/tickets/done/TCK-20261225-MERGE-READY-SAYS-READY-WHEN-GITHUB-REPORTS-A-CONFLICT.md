@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-MERGE-READY-SAYS-READY-WHEN-GITHUB-REPORTS-A-CONFLICT
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 merge_ready prints READY for a PR that GitHub reports as conflicting
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -80,9 +80,18 @@ Ask GitHub, which has the final word, instead of tuning the local prediction. Th
 Revert the commit.
 
 ## Implementation Notes
+- `_github_mergeable_check()` reads `headRefOid,mergeable,mergeStateStatus` in its own `gh pr view`, up to 5 times with 3 s between reads, and fails as NOT CHECKED when the answer stays `UNKNOWN`, cannot be read, or is for another head.
+- It runs also when the fetch of main failed, because it does not depend on the local refs.
+- `mergeStateStatus` is only printed: an open PR that waits for the owner's bypass reads `BLOCKED` and is still READY.
 
 ## Test Summary
+`test_delivery_merge_ready.py`, `test_delivery_resync_main.py`, `test_delivery_verify_record.py`, `test_agent_working_paths_guard.py`: 104 passed. In the CONFLICTING case the fake merge-tree is clean, so only the new check can fail it.
+Live, read-only: #1334 (GitHub CONFLICTING) gives NOT READY with `github-mergeable`; #1340 (MERGEABLE, BLOCKED) gives READY. #1338 itself had been fixed and merged by then, so its case is covered by the fake runner only.
 
 ## Files Changed
+- tools/delivery/merge_ready.py
+- tests/tools/test_delivery_merge_ready.py
+- docs/guides/delivery_process.md
 
 ## Completion Summary
+`merge_ready.py` is READY only when GitHub itself says `MERGEABLE` for the checked head.

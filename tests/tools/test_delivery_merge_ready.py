@@ -16,6 +16,7 @@ HEAD, APPROVED, TREE = "a" * 40, "b" * 40, "c" * 40
 PR = "12"
 BRANCH = "br"
 SHARD = (AGENT_MONITORING / "data" / "2026-W51" / "x.tools.jsonl").as_posix()
+GITHUB_MERGE = f"gh pr view {PR} --json {merge_ready.GITHUB_MERGE_FIELDS}"
 MERGE_TREE = f"git -C . -c {merge_ready.TEXT_MERGE_DRIVER_FLAG} merge-tree --write-tree origin/main "
 SINCE = f"git diff --name-only --no-renames --no-relative {APPROVED} {HEAD}"
 DIFF = "git diff --full-index --no-color --no-ext-diff --no-textconv origin/main...{} -- " + " ".join(
@@ -36,6 +37,11 @@ def pr_view(**overrides):
     return ok(json.dumps({**body, **overrides}))
 
 
+def github_merge(mergeable: str = "MERGEABLE", state: str = "CLEAN", head: str = HEAD) -> CommandResult:
+    """GitHub's answer about the merge, as `gh pr view` prints it."""
+    return ok(json.dumps({"headRefOid": head, "mergeable": mergeable, "mergeStateStatus": state}))
+
+
 class Fake:
     """Answers the exact joined command; anything unlisted fails, so a stray command is visible."""
 
@@ -47,6 +53,7 @@ class Fake:
     def defaults():
         return {
             f"gh pr view {PR} --json {merge_ready.PR_FIELDS}": pr_view(),
+            GITHUB_MERGE: github_merge(),
             f"git fetch -q origin main {BRANCH}": ok(),
             f"git ls-remote origin refs/heads/{BRANCH}": ok(f"{HEAD}\trefs/heads/{BRANCH}\n"),
             "git -C . rev-parse origin/main": ok("d" * 40 + "\n"),
@@ -85,7 +92,7 @@ def test_ready_prints_the_pinned_command_and_never_merges(capsys, green):
     assert out[-2] == "VERDICT: READY"
     assert out[-1] == f"gh pr merge {PR} --squash --match-head-commit {HEAD}"
     assert [line.split(":")[0] for line in out[:-2]] == [
-        "pr", "head", "ci", "ahead-behind", "merge-tree", "since-approved", "stacked", "body", "owner-text"]
+        "pr", "head", "ci", "ahead-behind", "merge-tree", "since-approved", "github-mergeable", "stacked", "body", "owner-text"]
     assert f"files changed since {APPROVED}: {SHARD}" in out[5]
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in fake.calls)
 
@@ -106,6 +113,9 @@ def test_without_approved_head_the_check_is_information(capsys, green):
     (MERGE_TREE + HEAD,
      CommandResult(1, f"{TREE}\n100644 {'e' * 40} 1\tdocs/x.md\n", ""), "merge-tree"),
     (MERGE_TREE + HEAD, fail(128), "merge-tree"),
+    (GITHUB_MERGE, github_merge("CONFLICTING", "DIRTY"), "github-mergeable"),
+    (GITHUB_MERGE, github_merge(head=APPROVED), "github-mergeable"),
+    (GITHUB_MERGE, fail(), "github-mergeable"),
     (DIFF.format(HEAD), ok("diff --git a/tools/a.py b/tools/a.py\n+2\n"), "since-approved"),
     (DIFF.format(APPROVED), fail(128), "since-approved"),
     (f"gh pr list --base {BRANCH} --state open --json number", ok('[{"number": 13}]'), "stacked"),
@@ -126,6 +136,7 @@ def test_a_short_head_sha_fails_and_prints_no_command(capsys, green):
     short = HEAD[:12]
     green["head_sha"] = short
     fake = Fake({f"gh pr view {PR} --json {merge_ready.PR_FIELDS}": pr_view(headRefOid=short),
+                 GITHUB_MERGE: github_merge(head=short),
                  f"git ls-remote origin refs/heads/{BRANCH}": ok(f"{short}\trefs/heads/{BRANCH}\n")})
     code, out = run_main(capsys, fake)
     assert code == 1
@@ -257,6 +268,7 @@ def test_registry_merge_in_a_real_repo(tmp_path, monkeypatch, capsys, green, mai
     green["head_sha"] = head
 
     fake = Fake({f"gh pr view {PR} --json {merge_ready.PR_FIELDS}": pr_view(headRefOid=head),
+                 GITHUB_MERGE: github_merge(head=head),
                  f"git ls-remote origin refs/heads/{BRANCH}": ok(f"{head}\trefs/heads/{BRANCH}\n"),
                  f"git -C . rev-list --left-right --count origin/main...{head}": ok("1\t1\n"),
                  f"git diff --name-only origin/main...{head}": ok("docs/REGISTRY.yaml\n")})
@@ -377,3 +389,43 @@ def test_superseded_skip_notes_reach_the_ci_line(capsys: pytest.CaptureFixture[s
     ci = next(line for line in out if line.startswith("ci:"))
     assert "superseded, skipped: unit" in ci and "50578563346" in ci
     assert "no required checks" not in ci
+
+
+class Answers(Fake):
+    """Gives GitHub's merge answers in order; the last one repeats."""
+
+    def __init__(self, *states: str) -> None:
+        super().__init__()
+        self.states = list(states)
+
+    def __call__(self, cmd: list, timeout: int = 30) -> CommandResult:
+        if " ".join(cmd) == GITHUB_MERGE:
+            self.calls.append(list(cmd))
+            return github_merge(self.states.pop(0) if len(self.states) > 1 else self.states[0], "UNSTABLE")
+        return super().__call__(cmd, timeout)
+
+
+@pytest.mark.parametrize("states, reads, code", [
+    (["UNKNOWN", "UNKNOWN", "MERGEABLE"], 3, 0),
+    (["UNKNOWN", "CONFLICTING"], 2, 1),
+    (["UNKNOWN"], merge_ready.MERGEABLE_READS, 1),
+])
+def test_an_unknown_github_answer_is_asked_again_a_bounded_number_of_times(
+        capsys: pytest.CaptureFixture[str], green: dict, monkeypatch: pytest.MonkeyPatch,
+        states: list, reads: int, code: int) -> None:
+    waits: list = []
+    monkeypatch.setattr(merge_ready.time, "sleep", waits.append)
+    fake = Answers(*states)
+    got, out = run_main(capsys, fake)
+    assert got == code, out
+    assert sum(" ".join(c) == GITHUB_MERGE for c in fake.calls) == reads
+    assert waits == [merge_ready.MERGEABLE_WAIT_S] * (reads - 1)
+    if states == ["UNKNOWN"]:
+        assert any(line.startswith("github-mergeable: FAIL - NOT CHECKED: GitHub says UNKNOWN") for line in out)
+
+
+@pytest.mark.parametrize("state", ["BLOCKED", "BEHIND", "UNSTABLE"])
+def test_the_merge_state_is_shown_and_never_decides(capsys: pytest.CaptureFixture[str], green: dict, state: str) -> None:
+    code, out = run_main(capsys, Fake({GITHUB_MERGE: github_merge(state=state)}))
+    assert code == 0, out
+    assert f"github-mergeable: PASS - GitHub says MERGEABLE, mergeStateStatus={state}" in out
