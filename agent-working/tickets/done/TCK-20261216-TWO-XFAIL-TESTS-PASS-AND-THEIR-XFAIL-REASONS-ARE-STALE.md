@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE
-phase: open
+phase: done
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Two tests marked `xfail(strict=False)` XPASS in the kits' runs, and their xfail reasons no longer describe the code
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -83,9 +83,24 @@ Re-judge each marker against what the test now does; remove it or rewrite its re
 Restore the marker.
 
 ## Implementation Notes
+Judged on main ba74d3e42. Both marks stay; neither test is flaky in these runs.
+
+- Quest (`test_quest_starts_in_urban_political`): the XPASS does not happen on main. It failed on five hash seeds (alone, and once in its file): no quest
+  active or done after 400 ticks. Under the pinned governor it also found none, on two hash seeds. The reason text was stale and now says what fails.
+  The test builds its own kernel without the pinned governor and takes about 203 s; the pinned run of the same world took about 10 s.
+- Hunting (`test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at`): passed 5 of 5 alone and 5 of 5 in its file, before #1394. The mark
+  is `strict=False` by owner decision (#1093 7696934760) and its reason is still true. rpg-planner, 2026-12-25: "TCK-20261116 is OPEN, partly
+  overtaken. Its named cause, the region-stabilization goal outscoring the meal, is gone (#1352), so a pass on main after it is expected; passes from
+  before say nothing. The second gap is not fixed: nothing makes a hunter keep eating its own kill. The behaviour is meant to hold, but it is not a
+  gate yet: keep strict=False." Condition to remove the mark: 5 of 5 passes at the original staging on a main that contains #1394. The condition is
+  also written in TCK-20261116-A-HUNGRY-HUNTER-EATS-ONE-PORTION-OF-ITS-KILL-THEN-WALKS-OFF-TO-AN-UNRELATED-PROJECT.
 
 ## Test Summary
+- With `--runxfail`, PYTHONHASHSEED 0 to 4: quest 5 failed; hunting 5 passed alone and its file 5 passed each time.
+- Pinned governor, PYTHONHASHSEED 0 and 1: the quest scene ends with no quest.
 
 ## Files Changed
+- `tests/integration/scenarios/test_content_foundation.py` (the reason text of one mark)
 
 ## Completion Summary
+Both tests keep their expected-failure mark, each with a reason that states what is still expected to fail.
