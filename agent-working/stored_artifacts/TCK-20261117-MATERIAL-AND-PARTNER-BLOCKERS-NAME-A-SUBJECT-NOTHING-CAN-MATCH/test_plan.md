@@ -21,14 +21,11 @@ Real kernel, default flags, at least two kinds, each with a control. Scoped runs
 - A helper accepted and finished the task: not asked again before the day is over; another helper can be asked.
 - Scorer (second commit): first blocker without a place, second with one: the second is chosen. None with a place: 0.
 - Full bag, no blocker walk, and the body still goes to town by TOWN_RETURN (a kind that uses the town). Service refusal: no walk back to the refusing place.
-- Readiness (unit): resolved blockers only = not halved; one open = halved.
+- Several willing neighbours, one live agreement for a task: one helper. Control: the agreement ends, the next is asked. A second, different task may ask.
 - Update: test_cooperation_intent_bridge.py, test_social_cooperation_scenarios.py:102-103, decision-service tests on DEFER.
 - Six bodies in range, five asked: the sixth is asked.
 - The ask memory: written with the offer in one update; readers ignore past ticks; pruned at the next write; over the cap a drop is counted; canonical state unchanged while empty; checkpoint round trip and an old checkpoint filled with {}.
 - Askers: one animal beside one person.
-
-## Need
-- A body with a near-death memory in a safe town works, eats, sleeps, asks nobody. The same body on a hunt asks. The memory has to be seeded: nothing writes it.
 
 ## Material
 - Failed harvest (its own step): no material blocker. Missing recipe item: one blocker naming the item. Out of stock: errand to that shop fails, no item blocker.

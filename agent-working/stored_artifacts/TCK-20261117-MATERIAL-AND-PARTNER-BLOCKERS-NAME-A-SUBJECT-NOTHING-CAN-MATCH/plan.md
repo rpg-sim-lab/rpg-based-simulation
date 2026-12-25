@@ -10,14 +10,14 @@ date: 2026-12-25
 tags: []
 ---
 
-# Plan: partner, need, material (version 2, after the design-fit reply in design_fit_review.md)
+# Plan: partner and material (version 3: design-fit reply in design_fit_review.md, then the rpg-planner and rpg-designer rulings of 2026-12-25)
 
 No code until scored brain PR 2 merges. The count comes first and may change the order. Design-fit review before code (rpg-planner-ubuntu).
 
 ## Partner (full detail)
 Behaviour: finding no partner stores nothing; the other goals decide what the body does; it asks again on meeting somebody not yet asked, or the same person after one day.
 
-Three commits.
+Three commits. views/readiness.py is not one of them.
 
 ### Commit 1: no partner blocker, ask memory
 Functions changed in cooperation/services.py (the help plan builds on these):
@@ -29,7 +29,7 @@ Candidate filter: one, in `PartnerCandidateProvider.get_candidates`, applied BEF
 Record (design-fit trigger): `StrategicComponent.ask_again_at: Dict[str, int]`, key `"<ContractKind value>:<target id>"`, value the tick the body may be asked again. Only RECRUITMENT is written now; a later kind of ask adds a key.
 - Home: last field of `StrategicComponent`, with a `FIELD_RULES` row that fills `{}`.
 - One writer: `map_decision`. Typed update: add and remove fields on `StrategicUpdate`, in `merge` and `is_noop`, with its own small merge in the strategic patch.
-- Expiry: readers compare ticks; the writer prunes past entries at its next write. No death or gone-body cleanup: a dead body's entries do nothing, an entry about a gone body expires within the day.
+- Expiry: readers compare ticks; the writer drops expired entries whenever it writes; a full map never blocks an ask, the oldest entry goes. No death or gone-body cleanup: a dead body's entries do nothing, an entry about a gone body expires within the day.
 - Bound: a safety cap, well above the measured maximum of different bodies asked in a day; a drop is counted and visible (the `GiveUpDropCounts` pattern). Cap and wait are data; the wait is in days times `TICKS_PER_DAY`.
 - Seen by: canonical dict and replay fingerprint (only while non-empty), state presenter, inspector.
 - Not users: recruitment fatigue (TCK-20261109-RECRUITMENT-FATIGUE-HAS-NO-RECENT-WINDOW, a window on the asked body), births, skill cooldowns.
@@ -37,13 +37,17 @@ Record (design-fit trigger): `StrategicComponent.ask_again_at: Dict[str, int]`, 
 
 Replaces `cooperation_offer_retry`: its writer in `reap_expired_offers`, its reader, `COOPERATION_OFFER_COOLDOWN_TICKS` and that constant's rows in the tuning-literal allowlist and baseline (tests/architecture, routed to testing-planner). An old checkpoint's entry becomes unread.
 
-Open (rpg-planner): does a live agreement for this need stop further asking? Without it one need could recruit everybody nearby. Answer: ______
-
 ### Commit 2: no town-centre walk
 `ResolveBlockerScorer` loses the fallback for ALL blocker kinds and takes the first blocker that has a place; none: utility 0. A full bag is drawn to town by `TOWN_RETURN` (utility rises with bag fill, bag ratio x 40 plus hunger and sleep debt; no half-full threshold; 0 for a body with no use for the town or one it is held against).
 
-### Commit 3: readiness counts open blockers only
-views/readiness.py. It has no caller in src (a unit test only), so no live score moves.
+### Commit 3: one live agreement per task (rpg-planner; rpg-designer agrees)
+A live agreement for a task stops further asking for that task; asking starts again when it ends (done, given up, death, run out). Per task, not per body: a different task may ask. Helpers per task is data, value 1.
+- Task key, TO BE CONFIRMED with rpg-implementer-ubuntu: `terms["task_kind"]` (the asker's active `ObjectiveKind` value) and `terms["task_target"]` (str of that objective's target, "" if none). The contract holds no task today (terms: daily_pay, duration, risk_level). Both survive a project being re-made.
+- `create_recruitment_contract` records them; `select_for_own_needs` counts the asker's OFFERED and ACTIVE recruitment contracts with the current task's key whose helper is alive; at the limit: no offer.
+- Done or given up: the current task's key no longer matches. Run out: the contract leaves ACTIVE. Death: a dead helper is not counted (the help plan's CANCELLED lands later).
+- The existing one-pending-offer gate is unchanged.
+
+Readiness (views/readiness.py) is NOT changed: it has no caller in src. It is named in the ticket as unused code.
 
 ### Same PR
 Correct the reader sentence in docs/simulation/domains/cooperation_contract.md; mechanics 04 for the changed rules.
@@ -58,16 +62,18 @@ Revert: revert the PR; the field is omitted while empty.
 | `StrategicUpdate` new fields | `ask_again_at_add: Dict[str, int]`, `ask_again_at_remove: tuple[str, ...]` |
 | candidate filter | inside `PartnerCandidateProvider.get_candidates(entity, state, help_needs, budget, index) -> Tuple[PartnerCandidate, ...]`; signature unchanged |
 | ask key | `ask_key(kind: ContractKind, target_id: int) -> str` |
-| settings reader | `ask_settings(catalog: Optional[Any] = None) -> AskSettings` (wait_days, max_entries) |
+| settings reader | `ask_settings(catalog: Optional[Any] = None) -> AskSettings` (wait_days, max_entries, helpers_per_task) |
+| task key on the offer | `create_recruitment_contract(..., task_kind: str = "", task_target: str = "")` |
 | drop count | `AskDropCounts.note() -> None`, `.dropped() -> int` |
 | presenter and inspector | a new read-only field `ask_again_at`; no new function |
 
 ## Need
-The source shows no writer for the near-death memory, so the ruled change may have no live effect. Wait for the count. If it stands: in `HelpNeedEvaluator.evaluate`, a near-death memory adds to a need already raised while the current aim is a fight or a hunt, never creates one; the 0.15 moves to data.
+No change of its own (rpg-designer withdrew the near-death cause: nothing writes that memory). The count (strongest need and its level at each partner blocker) goes to rpg-planner, and rpg-designer rules on it. Neither the partner nor the material PR waits for it.
 
 ## Material
 - `infer_blockers`: no `blocker_node_<id>` with subject `resource`; out_of_stock and liquidity become failed errands to that shop.
 - Its own step: a failed harvest. `GiveUpRecord` is anchored to a tile that could not be reached and written by movement, so a failed harvest is a different cause and gets its own design.
 - A blocker only when the item is known and the current task needs it, one per item.
 - Own commit: blacksmith.py assigns the crafting blockers as the entity's whole strategic update; merge instead. Row: a blocker staged earlier in the same tick survives. Named in that PR body; no separate ticket.
+- Own commit (clean-up): the near-death branch in `HelpNeedEvaluator.evaluate` is never true; remove it. No behaviour change in a live run. Left named in the ticket if it does not fit.
 - Owner of the blocker records: the strategic pass (`blocker_lifecycle`), unchanged.
