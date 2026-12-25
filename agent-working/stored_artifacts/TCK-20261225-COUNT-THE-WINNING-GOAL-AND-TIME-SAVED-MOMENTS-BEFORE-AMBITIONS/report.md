@@ -1,0 +1,48 @@
+---
+status: active
+layer: observability
+authority: P1
+audience: agent
+ticket_id: TCK-20261225-COUNT-THE-WINNING-GOAL-AND-TIME-SAVED-MOMENTS-BEFORE-AMBITIONS
+artifact_type: report
+tags: []
+date: 2026-12-25
+phase: open
+---
+
+# Slice 3 baseline: what wins, how often bodies think, saved moments
+
+Base `316a69d823a7027fa1674d1e14fb9d87f4161376` (main before scored brain PR 2), tools `594074032a666ea7a9c0d824e36573def0723454`, host job q664, seed 42, 7,200 ticks, `sandbox_world` and `crowded_frontier`. Tables: `goal_baseline_tables.md`. Life stories: `life_stories.md`.
+
+## Checks
+- The recording changes nothing: each world's final state hash is equal with and without it (`sandbox_world` 91dc5c33…, `crowded_frontier` 2d6aa38d…). No trace row dropped.
+- A saved moment loads and ticks on the base and on PR 2 (`bd4e654340f88cb0cdaa14b1f1f032c5fd0489bc`). One moment tried (tick 6). Loading a mid-run state into a new kernel prints a `LAW-SPAWN-OCCUPANCY` line on both trees: the construction check, not the tick.
+
+## What wins (% of passes with a winner)
+| goal | sandbox (7,518) | crowded (9,266) |
+|---|---|---|
+| hunger | 39.2 | 34.0 |
+| resolve_blocker | 20.6 | 17.2 |
+| fatigue | 17.7 | 21.9 |
+| region_stabilization | 5.7 | 9.9 |
+| town_return | 6.7 | 3.9 |
+| combat_engage | 1.3 | 5.5 |
+| harvesting, guild, recover, reach_location | 8.5 | 6.8 |
+| adventure route | 0.2 | 0.5 |
+
+Retreat wins 0.3% in the crowded world and never in the other. No goal that reads as an ambition wins more than the adventure route.
+
+## Weak best candidates
+Per kind, the share of passes and of bodies under 25 and under 50 is in the tables. No pass in either world had no candidate at all.
+
+## How often bodies think
+A body runs a goal pass about 5 to 6 times in 100 living ticks (table per kind in the tables file). This is a count, not a cost.
+
+## Saved moments
+60 moments (30 per world, same tick numbers in both), 120 MB, `/mnt/data2/rpg-measure/goal-sweep/out_goalbase_1/<world>/moments/`. Kept until the timing has read them.
+
+## Not yet done
+- Timing of one whole tick from the moments, base against PR 2's final head. It covers only the "at most twice" limit, beside the +31%, +48% and +37% that PR 2 already carries.
+- The 60-day time.
+- No world places a hunter.
+- The trace files were removed with the archived trees; a new table needs a new run.
