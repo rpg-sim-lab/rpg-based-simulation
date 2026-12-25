@@ -124,17 +124,19 @@ def _flight_between_regions(
     state: "AuthoritativeState", entity: "EntityState", threat_positions: list[Position], purpose: "TargetPurpose"
 ) -> Optional[Position]:
     """The away point for a body that is in no region: ordinary ground, part of the world while it lies within ``world_extent``. Full step, then half; a point that cannot be stood on
-    gives way to the nearest open tile near it. The point may be in a region or in none; what the land there holds is not weighed. None when the world declares no extent, no point
-    is farther from the threats (the edge of the world), or every one is refused."""
+    gives way to the nearest open tile near it. A point whose way starts toward the nearest threat is refused: with threats on several sides the summed direction can lead past the closest one.
+    The point may be in a region or in none; what the land there holds is not weighed. None when the world declares no extent, no point is farther from the threats (the edge of the
+    world), or every one is refused."""
     extent = world_extent(state)
     here: Position = entity.navigation.position
     if extent is None or not is_inside_world(state, (int(here[0]), int(here[1]))):
         return None  # off the world: clamping into the extent could pull the body toward what hurts it
+    nearest = min(threat_positions, key=lambda p: _manhattan(here, p))
     for step in (RETREAT_STEP, RETREAT_STEP / 2.0):
         point = _away_destination(extent, here, threat_positions, step)
         if point is not None and static_obstruction((int(point[0]), int(point[1])), state) is not None:
             point = _nearest_open_tile(state, point, here, threat_positions)
-        if point is not None and propose_target(entity, point, state.tick, purpose) is not None:
+        if point is not None and not _toward_the_threats(here, point, [nearest]) and propose_target(entity, point, state.tick, purpose) is not None:
             return point
     return None
 

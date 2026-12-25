@@ -182,6 +182,20 @@ class TestFlightBetweenRegions:
         assert containing_region(state, BETWEEN) is None
         assert retreat_destination(state, me, [foe], NONE_PURPOSE) == (60.0, 60.0 + RETREAT_STEP)
 
+    def _two_threats(self, faction, near_pos, far_pos):
+        state, me, near = self._pair(faction, BETWEEN, near_pos)
+        far = replace(near, id=3, navigation=replace(near.navigation, position=far_pos))
+        return replace(state, entities={**state.entities, far.id: far}), me, [near, far]
+
+    def test_no_point_past_the_nearest_of_two_opposite_threats(self, faction):
+        state, me, foes = self._two_threats(faction, (62.0, 57.0), (60.0, 67.0))  # the summed direction leads north, past the nearer one
+        assert retreat_destination(state, me, foes, NONE_PURPOSE) is None
+
+    def test_two_threats_on_one_side_give_the_point_as_before(self, faction):
+        state, me, foes = self._two_threats(faction, (62.0, 57.0), (60.0, 53.0))
+        dest = retreat_destination(state, me, foes, NONE_PURPOSE)
+        assert dest is not None and dest[0] < BETWEEN[0] and dest[1] > BETWEEN[1]
+
     def test_a_home_behind_the_threat_is_not_walked_to_past_it(self, faction):
         state, me, foe = self._pair(faction, BETWEEN, (62.0, 62.0))
         me = replace(me, strategic=replace(me.strategic, home_region_id=OTHER.id))
