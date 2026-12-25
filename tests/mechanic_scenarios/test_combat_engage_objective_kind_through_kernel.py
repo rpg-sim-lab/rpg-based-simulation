@@ -16,6 +16,7 @@ from dataclasses import replace
 
 from src.config.profiles import PROD_SMALL
 from src.core.held_intent import HeldAction
+from src.core.region_resolution import world_extent
 from src.core.strategic import ObjectiveKind
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
@@ -105,10 +106,19 @@ def test_objective_materialisation_is_deterministic():
     assert _run(40) == _run(40)
 
 
+def _cornered(state, eid, other):
+    """On the world's outermost row or column with the foe on the next tile inward, so that the way away leaves the world."""
+    x_min, y_min, x_max, y_max = world_extent(state)
+    (x, y), foe = state.entities[eid].navigation.position, tuple(state.entities[other].navigation.position)
+    edges = ((x == x_min, (x + 1, y)), (x == x_max, (x - 1, y)), (y == y_min, (x, y + 1)), (y == y_max, (x, y - 1)))
+    return any(on_edge and foe == inward for on_edge, inward in edges)
+
+
 def test_control_a_timid_pair_that_breaks_off_does_not_pick_the_same_foe_again():
-    """Equals of low bravery may start the fight; each turns away once the other closes, and does not take the same foe up again for NO_REPICK_TICKS ticks."""
+    """Equals of low bravery may start the fight; each turns away once the other closes, and does not take the same foe up again for NO_REPICK_TICKS ticks.
+    A body with its back to the world's edge is cornered (ch02, "Flight or strike"): a strike or a project it takes up there is not a re-take."""
     kernel = _kernel(TIMID)
-    broke_off, seen, again = {}, set(), []
+    broke_off, seen, again, had_room = {}, set(), [], set()
     try:
         for tick in range(40 + NO_REPICK_TICKS):
             kernel.tick_once()
@@ -117,14 +127,20 @@ def test_control_a_timid_pair_that_breaks_off_does_not_pick_the_same_foe_again()
                 held = body.task.held_intent
                 on_other = held is not None and held.subject is not None and other in held.subject.ids
                 picks = {(eid, p.id) for p in body.strategic.projects.values() if str(getattr(p.kind, "value", p.kind)) == "combat_engage"}
+                strikes = {(eid, held.since_tick)} if on_other and held.action is HeldAction.STRIKE else set()
                 since = broke_off.get(eid)
-                if since is not None and tick - since <= NO_REPICK_TICKS and (picks - seen or (on_other and held.action is HeldAction.STRIKE)):
-                    again.append((tick, eid))
+                if since is not None and tick - since <= NO_REPICK_TICKS:
+                    # A take is judged where the body stands when it is new; a hold kept after the foe steps away is the same take.
+                    if not _cornered(kernel._state, eid, other):
+                        had_room.add(eid)
+                        if (picks | strikes) - seen:
+                            again.append((tick, eid))
                 if since is None and on_other and held.action in (HeldAction.FLEE, HeldAction.KEEP_AWAY):
                     broke_off[eid] = tick
-                seen |= picks
+                seen |= picks | strikes
     finally:
         kernel.shutdown()
 
     assert set(broke_off) == {1, 2} and max(broke_off.values()) < 40, f"setup: both turn away early: {broke_off}"
+    assert had_room, "setup: a body that turned away had room to take the fight up again"
     assert not again, f"the same foe was taken up again: {again}"
