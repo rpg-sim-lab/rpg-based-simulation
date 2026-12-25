@@ -100,8 +100,8 @@ error message and instructions for updating the baseline.
 Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
 (TCK-20260627-P0A-ADVENTURE-FLAG).
 
-- **Goods Received And Given Away On One Tick Are Doubled Or Lost**: the apply step takes goods out before it puts goods in, so a removal of goods that arrive on the same tick finds nothing and they are doubled; the copy then takes room, and a later receipt that no longer fits is lost. No act in the game does this today; an act that gives away goods the body did not hold when the tick began would. Ticket: `TCK-20261224-GOODS-A-BODY-RECEIVES-AND-GIVES-AWAY-ON-ONE-TICK-ARE-DOUBLED`.
 - **A Refused Heirloom Is Destroyed**: the heirloom grant takes the chest path, which ignores a full bag (unreachable today: no act in the game makes an heirloom) (TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH).
+- **A New Home Storage Has Two Sizes**: it is room-checked as 32 slots and weight 200 and created as 16 and 50, so a first deposit over 50 weight would lose the excess; no act in the game deposits today. Ticket: `TCK-20261225-A-NEW-HOME-STORAGE-HAS-TWO-SIZES-SO-A-HEAVY-FIRST-DEPOSIT-LOSES-GOODS`.
 - **A Death On The Tick Of Old Age Is Recorded As Old Age**: a body that reaches its maximum age on the same tick as a `DEFEAT`, a hazard or a starvation death is recorded `OLD_AGE`, because only `KILL` overrides it (ch01 wants the first sufficient cause). TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE.
 - **A Paid Information Purchase Charges Nobody**: its source is a provider's body, not a building, so the service has no payee and debits nothing (divergence 2.217); the ledger row TOWN-182 still reads `verified`. Post-M1: `TCK-20261130-A-PAID-INFORMATION-PURCHASE-CHARGES-NOBODY-BECAUSE-ITS-SOURCE-IS-A-BODY-NOT-A-BUILDING`.
 - **A Priced Question Destroys Its Coin When `ENABLE_INFORMATION_INTENT_EXECUTION` Is On**: the question debits the asker directly and no payee is credited, so the price leaves the world. The flag is off by default (one simulation-quality profile turns it on), and one shipped source (in `urban_political`) has a price, 5 gold. The per-tick coin check names the tick. Same ticket as above.
@@ -141,7 +141,7 @@ Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
 - **Worker Parity**: While concurrency (Thread/Worker) is implemented, bit-identical parity vs original `src` is only officially ratified for the **Sequential** execution mode.
 
 ### 2.2 System Contention
-- **Deterministic Resolution**: Contention for limited resources (e.g., two entities looting the same corpse) is resolved by deterministic registration order. Complex social negotiation or "roll-off" logic is not yet implemented.
+- **Deterministic Resolution**: Contention for limited resources (e.g., two entities looting the same corpse) is resolved by deterministic registration order: the second takes what the first left. Complex social negotiation or "roll-off" logic is not yet implemented.
 - **HTTP Admission Control — Single-Process Only**: Per-client HTTP admission control now exists (`src/api/admission_control.py`, `INFRA-378`), resolving the previously-unbounded "no rate limiting on the HTTP API surface" boundary this doc tracked. It is scoped to single-process in-memory state — there is no distributed/multi-worker-process rate-limit coordination. An operator running `src/api/server.py` behind multiple worker processes (e.g. `uvicorn --workers N`) gets independent per-process admission state, not a shared per-client limit across the whole deployment.
 
 ### 2.3 Phase Isolation Detection

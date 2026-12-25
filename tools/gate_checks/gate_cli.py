@@ -42,7 +42,7 @@ from tools.agent_working_paths import ticket_artifacts_dir  # noqa: E402 - needs
 
 
 def _touched_ledger_lines() -> list[str]:
-    return _git("status", "--porcelain", "--", "docs/parity_ledger/")
+    return _git("--no-optional-locks", "status", "--porcelain", "--", "docs/parity_ledger/")
 
 
 def site_tag_check(args: argparse.Namespace) -> None:
