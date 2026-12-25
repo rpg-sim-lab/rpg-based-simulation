@@ -92,7 +92,10 @@ def test_a_full_inn_refuses_the_bed_at_the_door_and_is_not_walked_to_again(speci
     trace = run.treatment.trace
     refused = next((i for i, row in enumerate(trace) if row[2] is not None), None)
     assert refused is not None and _named_the_inn(trace[:refused + 1]), f"it was never refused at the door: {trace[-1]}"
-    assert not _named_the_inn(trace[refused + 1:]), f"it walked for that bed again inside the window: {_named_the_inn(trace[refused + 1:])[:1]}"
+    # The door writes the refusal on the tick it is met; the errand ends on the body's next decision turn, so "again" is counted from the first tick the inn is no longer named.
+    dropped = next((i for i in range(refused, len(trace)) if trace[i][3] != str(INN_ID)), None)
+    assert dropped is not None, f"after the refusal the errand to the full inn never ended: {trace[-1]}"
+    assert not _named_the_inn(trace[dropped:]), f"it walked for that bed again inside the window: {_named_the_inn(trace[dropped:])[:1]}"
     assert all(row[2] is None for row in run.control.trace) and any(row[4] == INN_ID for row in run.control.trace), f"with a free bed it takes it: {run.control.trace[-1]}"
 
 
