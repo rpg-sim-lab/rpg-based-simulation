@@ -17,7 +17,6 @@ from src.engine.appraisal import appraise
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.hostility import attack_allowed, perceived_hostile, relation
 from src.engine.perception_signals import emitted_signals
-from src.engine.tactical import _has_tactical_hostiles, _need_path_first, _prey_in_sight
 from src.engine.tactical_avoid import classify_neighbours
 from src.world.perception.gate import _LEVEL_TO_FLOAT, PerceptionGate, _lower_level
 
@@ -527,6 +526,5 @@ def test_every_production_caller_of_the_signal_chain_passes_a_tick():
 def test_every_judgement_above_the_perception_gate_takes_its_clock_from_a_required_state() -> None:
     """These read the tick from the state or context they are handed, so a caller cannot leave the signals undated."""
     for fn, name in ((appraise, "state"), (relation, "state"), (perceived_hostile, "state"), (attack_allowed, "state"), (classify_neighbours, "state"),
-                     (_has_tactical_hostiles, "state"), (_prey_in_sight, "state"), (_need_path_first, "state"),
                      (MovementCandidateSelector._adjacent_hostile, "context"), (MovementCandidateSelector.unengaged_adjacent_hostile, "context"), (MovementCandidateSelector.engaged_adjacent_hostile, "context")):
         assert inspect.signature(fn).parameters[name].default is inspect.Parameter.empty, f"{fn.__name__}.{name} must be required"

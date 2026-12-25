@@ -201,7 +201,7 @@ mechanisms:
 
   - id: tactical_decision
     layer: entity
-    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. The tactical pass runs a fixed reflex order before the goal path (inventory: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED); each reflex firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267). A creature neither hunts nor fears a body it will not eat: its declared food taboos, and for a people culture any person (divergence 2.278)."
+    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. With danger, or a chosen fight in view, the tactical pass compares flight or keeping away, the strike, eating here and carrying on once (the scored decision); the winner is carried out and no later step picks another action. Each firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267). A creature neither hunts nor fears a body it will not eat: its declared food taboos, and for a people culture any person (divergence 2.278)."
     systems: [combat]
     depends_on: []
     state: done
@@ -209,7 +209,6 @@ mechanisms:
       - src/engine/tactical.py::TacticalDecisionSystem
       - src/engine/tactical_objective.py::pursue_objective
       - src/engine/decision/threat_reading.py::read_threats
-      - src/engine/tactical_threat.py::safety_retreat_warranted
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
       - src/ai/goals/present_threat.py::acting_threat_to
@@ -220,26 +219,23 @@ mechanisms:
       - src/engine/engagement_hold.py::closing_recent_ticks
       - src/engine/tactical_hold.py::held_swing_update
       - src/engine/tactical_hold.py::stalemate_break_update
-      - src/engine/tactical_hold.py::notice_unengaged_hostile
       - src/engine/tactical_approach.py::await_quarry_update
       - src/engine/tactical_approach.py::remember_approach
-      - src/engine/tactical_flight_guard.py::flight_weighs_free_swing
       - src/engine/hostility.py::perceived_hostile
       - src/core/food_taboos.py::refuses
       - src/engine/rpg_depth.py::LeashService
       - src/world/motivation/pressure_resolver.py::MotivationPressureResolver
       - src/engine/decision/threat_reading.py::ThreatReading
       - src/core/hold_mode.py::hold_reset_kwargs
-      - src/engine/tactical_rest.py::in_place_survival_update
+      - src/engine/tactical_rest.py::rest_in_place_update
+      - src/engine/tactical_rest.py::food_at_hand
       - src/strategy/resting_in_place.py::walk_left_over
       - src/strategy/resting_in_place.py::end_walk
-      - src/engine/tactical_avoid.py::avoid_what_can_eat_me
+      - src/engine/tactical_avoid.py::flight_from
       - src/engine/tactical_hold.py::leash_return_update
       - src/engine/sleep_debt.py::collapse_update
       - src/engine/tactical_reflex.py::note_reflex
-      - src/engine/tactical_reflex.py::reflex_gate_of_reason
       - src/core/reflex_id.py::ReflexId
-      - src/core/reflex_id.py::ReflexGate
       - src/observability/cognition/reflex_trace.py::build_reflex_record
       - src/engine/interruption.py::is_interrupted
     verified:
@@ -305,6 +301,7 @@ mechanisms:
         the scheduler wakes the brain of an entity beside a perceived hostile it is not engaged with every 2 ticks (`scheduler.py`, LOD bypass for the wake),
         and `tactical_hold.notice_unengaged_hostile` follows the entity's own combat-engagement verdict (ignore keeps walking, avoid steps away).
         `ignore` is unreachable in the corpus today (0 firings); `watch` stands and observes (a typed HOLD wait, WATCH_HOSTILE). Pinned 5x3: opportunity-attack hits down 33 to 67 percent.
+        **Note, added 2026-12-25 (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, step 2.3):** `tactical_hold.notice_unengaged_hostile`, `tactical_threat.safety_retreat_warranted`, `tactical_avoid.avoid_what_can_eat_me`, the flight guard and the panic, under-15% and hysteresis blocks of the tactical pass are deleted; flight, keeping away, the strike, eating here and carrying on are compared by `scored_decision`. The notes above that name the deleted symbols describe the pass before this.
         **Note, added 2026-10-11 (#500, D57, TCK-20261009-HEROES-ON-A-LEASH-NEVER-SEEK-FOOD-AND-STARVE-WITHOUT-ONE-EAT-ATTEMPT):** a leashed subject's range (LeashService) bounds both the tactical leash return and which food ways count as in range (way_in_range). `LeashService` is cited above because the hunger and fatigue goals and the opening steps now call `way_in_range`, which made it a wired mechanism-shaped class.
 
         **Note, added 2026-10-11 (TCK-20261011-A-HELD-MOVE-STANDS-FROZEN-AFTER-ARRIVING-IN-ITS-AREA, divergence 2.113):** a held move now ends on arriving in the area it was issued for: `LeashService.in_home_area` (a LEASH_RETURN ends inside the leash radius) and the REGROUP move's `arrival_radius` (set in `tactical.py`, read by `MovementCandidateSelector.arrived_in_area`).
@@ -1675,16 +1672,20 @@ mechanisms:
         claim, not an accident of staging.
   - id: scored_decision
     layer: entity
-    summary: "NOT YET CALLED: no creature decides anything with this. The one scored comparison of the scored brain (design v3, slice 1): danger from the perceived threats, flight and strike as two answers to it, carry on, and the intent a body holds. Only the start-up check of its numbers runs."
+    summary: "The one scored comparison a creature's tactical turn decides with (slice 1): danger from the threats it perceives, flight and strike as two answers to it, eating what is at hand, and carrying on with its project. The chosen action is held and gets a small head start. A near foe is struck only if the creature chose that fight. Guards defending others, and the other actions, are not scored yet."
     systems: [cognition]
     depends_on: []
-    state: skeleton
+    state: partial
     implemented_by:
       - src/core/decision_bids.py::choose
       - src/core/decision_bids.py::answer_bids
       - src/core/decision_bids.py::danger
       - src/content/decision_settings.py::decision_settings
       - src/core/held_intent.py::HeldIntent
+      - src/engine/decision/danger_reading.py::read_danger
+      - src/engine/decision/strike_candidates.py::may_start_on
+      - src/engine/decision/motive.py::engage_motive
+      - src/engine/decision/decide.py::decide
 
   - id: goal_hierarchy
     layer: entity

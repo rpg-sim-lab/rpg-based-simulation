@@ -3,14 +3,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
+from src.core.enums import ReasonCode
+from src.core.held_intent import HeldAction
+from src.core.calendar import is_night
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState
 from src.core.work import WorkClass, WorkItem
 from src.engine.appraisal import can_eat_item
+from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
-from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
-from src.engine.interruption import wakes_now, woke_last_tick
+from src.engine.interruption import fight_was_started, hit_wakes, swing_is_over, wakes_now, woke_last_tick
+from src.engine.tactical_hold import in_swing_reach, swing_target_left
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -110,6 +115,39 @@ class DeterministicScheduler:
                 and should_run(state.tick, ent.id, pursuit_settings().redecide_cadence_ticks))
 
     @staticmethod
+    def _is_decided_walk_turn(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
+        """A held ``CARRY_ON_DECIDED`` walk is brain work on the body's ordinary turn, so an enemy that starts closing is decided on; between turns it walks."""
+        return (work_kind == "ENTITY_MOVE" and ent.task.payload.get("reason") == CARRY_ON_DECIDED
+                and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
+
+    @staticmethod
+    def _is_fight_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
+        """The events of a fight that hand a body back to its brain: an engagement the strategic cycle just started, a hit it took, its swing resolving or
+        its target leaving the reach of a swing still waiting, and a held STRIKE left with no work where it can be acted on."""
+        swing_done = work_kind == "ENTITY_ACT" and (swing_is_over(ent) or swing_target_left(state, ent))
+        if fight_was_started(ent, state.tick) or hit_wakes(ent, state.tick) or swing_done:
+            return True
+        return work_kind == "ENTITY_ACT" and not ent.task.payload and DeterministicScheduler._has_idle_strike(ent, state)
+
+    @staticmethod
+    def _has_idle_strike(ent: "EntityState", state: AuthoritativeState) -> bool:
+        """True when the body holds STRIKE on a living body it perceives and either stands in attack reach of it or stepped on the previous tick (its
+        move just ended). One that is only idle and out of reach, as when there is no way to the target, waits for its turn. Not after the router
+        refused a swing: that body waits for its turn."""
+        held = ent.task.held_intent
+        if held is None or held.action is not HeldAction.STRIKE or held.subject is None:
+            return False
+        if ent.navigation.last_failure_reason == ReasonCode.ACTION_NOT_THE_HELD_INTENT:
+            return False
+        night = is_night(state.world_time)
+        just_stepped = ent.navigation.last_moved_tick == state.tick - 1
+        return any(
+            (other := state.entities.get(int(i))) is not None and other.combat.alive and perceives(ent, other, night=night, tick=state.tick)
+            and (just_stepped or in_swing_reach(state, ent, other))
+            for i in held.subject.ids
+        )
+
+    @staticmethod
     def _is_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str, wake_index: Dict[Any, List[int]]) -> bool:
         """Decision 32: True when an entity that holds no action has a perceived hostile it is not engaged with within its attack reach (2.270) and
         this is one of its wake ticks (every ADJACENCY_WAKE_COOLDOWN ticks, staggered by id). An action holder is not interrupted."""
@@ -160,6 +198,7 @@ class DeterministicScheduler:
         is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload)
         woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
                 or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
+                or self._is_decided_walk_turn(ent, state, work_kind) or self._is_fight_woken(ent, state, work_kind)
                 or MovementCandidateSelector.flight_leg_done(ent, state.tick)
                 or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
