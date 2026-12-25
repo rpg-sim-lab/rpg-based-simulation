@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261117-THE-SLOW-CORPUS-GRADE-PINS-ARE-STALE-ON-MAIN
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The slow corpus grade-stability pins in test_corpus_diversity.py fail on main, so they are stale; re-anchor them in Phase 3 with the boundary reads
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -81,7 +81,24 @@ Owner ruling #715 6941107808 (rule a): a Phase 1 PR re-pins only what its OWN ch
 - 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. The corpus diversity tests it concerns passed in the slow readers where they ran. Closing this ticket is rpg-planner's call.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+#1344 (commit 0fc9a4713) deleted the grade-stability tests in tests/unit/worldassembly/test_corpus_diversity.py, so the stale values no longer exist.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261117-THE-SLOW-CORPUS-GRADE-PINS-ARE-STALE-ON-MAIN: close, retired
+```
