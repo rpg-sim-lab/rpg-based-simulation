@@ -2478,6 +2478,14 @@ mechanisms:
         (audit_mode, seed 42, 10,000 ticks) frontier_living_world trauma is 0 in every region (peak
         4.42). The ratified "wounded-then-drained still counts" clause is NOT yet implemented: the
         engine keeps no record of recent attacker damage (see Bible 05 section 2). Its point-to-region attribution follows LOC-08.
+        **Revised 2026-12-26** (TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT):
+        the Lair region is no longer "spatially isolated" as an exit claim, and "no combat occurs in
+        that region" above is superseded. It is reached by fights when a group walks there, and a
+        violent death there adds trauma (tests/integration/world/
+        test_lair_region_trauma_reachability.py, staged fight). No such death was seen in the
+        reproducible 5,000-tick run (generated_frontier_3_42, seed 42, audit_mode: 3 deaths, none in
+        `moon_cave`). In a run with the governor held at CONSTRAINED two orc_clan raiders died in
+        `moon_cave` by its own ARCANE_CORRUPTION hazard, which adds no trauma.
   - id: regional_sovereignty
     layer: region
     summary: "Regions are held by factions, and a region's owner can change hands over time."
