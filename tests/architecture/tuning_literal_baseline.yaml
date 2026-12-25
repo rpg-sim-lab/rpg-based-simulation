@@ -384,6 +384,7 @@ rows:
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 3, count: 1}
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 5, count: 1}
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 80.0, count: 3}
+- {file: src/systems/world_systems/events.py, symbol: EventInterpreter.compute_danger_urgency, value: 0.7, count: 1}
 - {file: src/systems/world_systems/events.py, symbol: EventInterpreter.interpret_directive_event, value: 0.8, count: 2}
 - {file: src/systems/world_systems/events.py, symbol: EventInterpreter.interpret_directive_event, value: 0.95, count: 1}
 - {file: src/systems/world_systems/generator.py, symbol: _SPAWN_FREE_TILE_RADIUS, value: 5, count: 1}
