@@ -91,7 +91,7 @@ def read_danger(entity: EntityState, state: "JudgementContext") -> DangerReading
 
 
 def read_as_near(reading: DangerReading, target_id: int) -> DangerReading:
-    """``reading`` with the threat ``target_id``, when it is only in view, read as near: the reading a fight not yet chosen is weighed on. Any other
+    """``reading`` with the threat ``target_id``, when it is only in view, read as near: the reading a fight not yet begun is weighed on. Any other
     reading is returned as it is."""
     threats = tuple(replace(t, standing=ThreatStanding.NEAR) if t.body.id == target_id and t.standing is ThreatStanding.IN_VIEW else t for t in reading.threats)
     if threats == reading.threats:

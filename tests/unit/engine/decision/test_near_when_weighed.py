@@ -16,6 +16,7 @@ from src.ai.goals.present_threat import still_beats_keeping_away
 from src.ai.goals.scorers import CombatEngageScorer
 from src.config.profiles import PROD_SMALL
 from src.core.cognition import DangerKind, DangerReport, DangerSense
+from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, RegionState
 from src.core.strategic import (
@@ -24,17 +25,25 @@ from src.core.strategic import (
     ObjectiveState,
     ObjectiveStatus,
     ProjectState,
+    ProjectStatus,
+    live_projects,
 )
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.power import true_power
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine import danger_reports as dr
+from src.engine.cadence import should_run
 from src.engine.decision import decide as decide_module
 from src.engine.decision.danger_reading import read_as_near, read_danger
 from src.engine.decision.decide import carry_on_proposal, decide, flee_bid
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from src.engine.need_wake import NEED_WAKE_CADENCE
+from src.engine.power_judgement import PowerBasis, judge_power
 from src.platform.rng import DeterministicRNG
+from src.systems.strategic_systems.entity_target_objective import (
+    close_entity_target_project,
+)
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.unit.engine.decision.helpers import FOE, ME, OTHER, fighter, scene
@@ -182,3 +191,67 @@ def test_whatever_is_newly_picked_passes_the_ending_test(world, templates, pinne
     state = scene(world, me, foe, *others)
     picked = CombatEngageScorer().score(me, state).target_entity_id
     assert picked is None or still_beats_keeping_away(me, state.entities[picked], state)
+
+
+def _first_sight(world, templates, *, foe_atk):
+    """An average, half-hearted human that has not met the goblin nine tiles away. The goblin cannot move: it has no readiness and gains none."""
+    goblin = next(e for e in world.entities.values() if species_of(e) == "goblin")
+    me = fighter(templates, ME, 20)
+    me = replace(me, identity=replace(me.identity, personality=replace(me.identity.personality, bravery=0.3)),
+                 stamina=replace(me.stamina, current=me.stamina.max_stamina))
+    foe = fighter(templates, FOE, 29)
+    foe = replace(foe, identity=goblin.identity, combat=replace(foe.combat, atk=foe_atk, readiness=0.0, readiness_speed=0.0))
+    me, foe = _of(me, "town_council"), _of(foe, "goblin_warband")
+    state = AuthoritativeState(tick=START, seed=42, entities={ME: me, FOE: foe}, world_time=DAY_WORLD_TIME,
+                               regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
+    judged = judge_power(me, foe, state)
+    assert judged.basis is PowerBasis.KIND_BELIEF and judged.can_overcome, "setup: before it has met it, it believes the goblin weaker"
+    return state
+
+
+def _engaged_on(body, foe_id):
+    return any(p.kind == GoalKind.COMBAT_ENGAGE and any(o.target_entity_id == foe_id for o in p.objectives)
+               for p in live_projects(body.strategic.projects).values())
+
+
+def _run(state, ticks):
+    """The two bodies and the tick, after each of ``ticks`` real kernel ticks."""
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True, "no_replay": True},
+                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+    try:
+        for _ in range(ticks):
+            kernel.tick_once()
+            yield kernel._state.tick, kernel._state.entities[ME], kernel._state.entities[FOE]
+    finally:
+        kernel.shutdown()
+
+
+def test_a_start_made_on_a_wrong_belief_is_given_up_before_the_body_walks_up(world, templates):
+    state = _first_sight(world, templates, foe_atk=40)  # truly one band above
+    held, distances = [], []
+    for tick, me, foe in _run(state, 80):
+        distances.append(abs(me.navigation.position[0] - foe.navigation.position[0]) + abs(me.navigation.position[1] - foe.navigation.position[1]))
+        if _engaged_on(me, FOE):
+            held.append(tick)
+    assert held, "setup: the fight is taken up on the belief"
+    turns = [t for t in range(held[0] + 1, held[-1] + 2) if should_run(t, ME, NEED_WAKE_CADENCE)]
+    assert len(turns) <= 2, f"given up at most two decisions later: held {held}"
+    assert min(distances) > 4, f"it never walks up: {min(distances)}"
+
+
+def test_a_truly_weaker_foe_first_sighted_far_off_is_walked_to_and_struck(world, templates):
+    state = _first_sight(world, templates, foe_atk=1)  # truly one band below
+    assert any(foe.combat.hp < foe.combat.max_hp for _, _, foe in _run(state, 200)), "the body goes on and strikes"
+
+
+def test_a_brave_bodys_begun_fight_survives_the_foe_stepping_back_and_returning(world, templates, pinned):
+    me, foe = _pair(templates, bravery=1.0, foe_band=2, tiles=1)
+    step = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(FOE), target_entity_id=FOE, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, status=ProjectStatus.ACTIVE, score=100.0, objectives=[step], active_objective_id="step")
+    me = replace(me, strategic=replace(me.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"),
+                 task=replace(me.task, held_intent=HeldIntent(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (FOE,)), 0)))
+    for tiles in (1, 5, 1):
+        stood = replace(foe, navigation=replace(foe.navigation, position=(10.0 + tiles, 10.0), last_position=None))
+        state = scene(world, me, stood)
+        state = replace(state, tick=state.tick + 10 + (-(state.tick + ME)) % 10)  # an ordinary brain turn of ME
+        assert close_entity_target_project(me, state, project) is None, f"the fight is kept with the foe {tiles} tiles away"

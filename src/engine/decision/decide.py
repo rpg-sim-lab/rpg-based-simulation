@@ -126,8 +126,8 @@ def beats_keeping_away(entity: "EntityState", other: "EntityState", state: "Auth
 
 
 def beats_to_start(entity: "EntityState", other: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> bool:
-    """``beats_keeping_away``, asked of a fight not yet chosen: the strike as it bids now must also beat flight from a danger that reads ``other`` as at
-    least near. The strike gains nothing from that reading, so what passes here also passes the ending test."""
+    """``beats_keeping_away``, asked of a fight not yet begun (not yet chosen, or chosen with ``other`` only in view): the strike as it bids now must
+    also beat flight from a danger that reads ``other`` as at least near. For an ``other`` that is near or acting it is ``beats_keeping_away``."""
     winner = _compare_answers(entity, state, reading, other.id)
     if winner is None or winner.proposal.action is not HeldAction.STRIKE or winner.proposal.subject is None or other.id not in winner.proposal.subject.ids:
         return False
