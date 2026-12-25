@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261117-INTELLIGENCE-RAW-TIME-PATHS-ARE-UNCALLED
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 intelligence.py :912 and :1005-1016 are uncalled paths that read raw world time
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -61,7 +61,24 @@ Source: rpg-designer M1 items 2-6 rule text (main-checkout .claude/handover/draf
 - Binding M1 rule: new species reads use species_of(), label reads use occupation_of(); never read `kind`.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261117-EVALUATE-ALL-STRATEGIC-INTENTS-IS-DEAD-CODE-THAT-SKIPS-THE-SUSPENSION-EXPIRY, which carries what is left: remove the uncalled raw-time paths in `intelligence.py`, hash-equal on the three gate worlds at seed 42. Evidence for the merge: Same clean-up of uncalled strategy paths. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261117-INTELLIGENCE-RAW-TIME-PATHS-ARE-UNCALLED: merge into TCK-20261117-EVALUATE-ALL-STRATEGIC-INTENTS-IS-DEAD-CODE-THAT-SKIPS-THE-SUSPENSION-EXPIRY
+```
