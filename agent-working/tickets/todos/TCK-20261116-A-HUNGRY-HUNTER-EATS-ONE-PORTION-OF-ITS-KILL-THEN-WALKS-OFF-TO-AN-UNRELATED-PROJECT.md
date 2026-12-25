@@ -80,6 +80,13 @@ Generalisation: on #931's head, CI's quick set failed only 3 tests, and the 26 s
 ## Assumptions / Open Questions
 - Dispatch needs an owner yes. The design starts after #931 lands.
 
+2026-12-25 (rpg-planner): open, partly overtaken. The named cause, the region-stabilization goal outscoring the meal, is gone with #1352
+(263b7575f). The second gap is not fixed: nothing makes a hunter keep eating its own kill, so the rest is eaten only if it still stands within 2 tiles
+at its next decision, and another goal can pull it off. The mark on
+`test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` stays `strict=False` until the test passes 5 of 5 at its original staging on a
+main that contains #1394; then the whole mark goes and a red fails CI. If it fails there, the mark stays and the trace goes here. On ba74d3e42, before
+#1394, it passed 5 of 5 hash seeds.
+
 ## Implementation Notes
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: not a HARD class (individual starvation is allowed under the owner's hunger rule). It STAYS P1 by owner ruling (#715 7157730160: 'Move out, stays P1'), and the owner may pull it back.
 - 2026-12-14 (TCK-20261214-TOWN-AND-BEAST-PACK): Restaged the strict xfail `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` (prey starts adjacent; marker and assertion unchanged): restaged; XPASS on e19c266a4 was chance, q14 trace_red3 first diff t=1 goblin path. The defect is untouched and open.
