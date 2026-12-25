@@ -51,6 +51,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 - The prerequisites are met (see Implementation Notes).
 
 ## Related Tickets
+- TCK-20261225-M1-PROBE-TEST-AND-FIRST-DISCLOSURE-DRAFT (first draft of m1_disclosure.md; this ticket stays open)
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
 - TCK-20261109-M1-NO-NAME-CHECKS-PROBE-AND-CONTENT-ALONE-KIND-PROBE
 - TCK-20261107-A-RESTORED-SCENARIO-CHECKPOINT-DRAWS-FROM-SEED-0 (done; F3's fix)

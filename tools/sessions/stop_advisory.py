@@ -18,7 +18,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from tools.sessions.guard import find_session_instance  # noqa: E402
 from tools.sessions.resolve import instance_ids  # noqa: E402
-from tools.sessions.roster import Role, Roster  # noqa: E402
+from tools.sessions.roster import PER_TICKET, Role, Roster  # noqa: E402
 
 TAIL_BYTES = 256 * 1024
 _FENCE = re.compile(r"^\s*(```|~~~)")
@@ -93,7 +93,7 @@ def stop_advisory(payload: dict, roster: Roster, state_root: Path) -> dict | Non
             return None
         instance = find_session_instance(Path(state_root), str(payload.get("session_id") or ""))
         role = role_of(instance, roster) if instance else None
-        if role is None or role.domain == "lead" or getattr(role, "lifetime", None) == "per_ticket":
+        if role is None or role.domain == "lead" or getattr(role, "lifetime", None) == PER_TICKET:
             return None  # an absent lifetime reads as long_lived
         text = payload.get("last_assistant_message")
         if not isinstance(text, str) or not text:

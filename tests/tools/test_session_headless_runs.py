@@ -20,7 +20,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from tools import search_shared  # noqa: E402
-from tools.agent_working_paths import STAGING_ARTIFACTS, TICKETS  # noqa: E402
+from tools.agent_working_paths import STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS  # noqa: E402
 from tools.sessions import headless_cli as hc  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
@@ -426,6 +426,28 @@ def test_a_build_without_a_plan_and_an_oversized_plan_are_refused(tmp_path):
         hw.build_pack(tmp_path / "s", _tree(tmp_path, plan=None), "TCK-1", "build", "x", cap_tokens=20000)
     with pytest.raises(hr.RunRefused, match="start-pack cap"):
         hw.build_pack(tmp_path / "s", _tree(tmp_path / "b", plan="p" * 9000), "TCK-1", "build", "x", cap_tokens=500)
+
+
+@pytest.mark.parametrize("folders,expected", [
+    ((STORED_ARTIFACTS,), "stored_artifacts"), ((STAGING_ARTIFACTS,), "staging_artifacts"),
+    ((STAGING_ARTIFACTS, STORED_ARTIFACTS), "stored_artifacts"),
+])
+def test_the_pack_takes_plan_and_test_plan_from_either_folder_and_the_stored_one_first(tmp_path, folders, expected):
+    wt = _tree(tmp_path, plan=None)
+    for folder in folders:
+        for name in ("plan.md", "test_plan.md"):
+            path = wt / folder / "TCK-1" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"{name} from {folder.name}", encoding="utf-8")
+    pack = hw.build_pack(tmp_path / "s", wt, "TCK-1", "build", "x", cap_tokens=20000)
+    assert f"plan.md from {expected}" in pack and f"test_plan.md from {expected}" in pack
+    assert pack.count("plan.md from") == 2
+
+
+def test_the_pack_says_a_refused_command_is_repeated_only_in_a_named_form(tmp_path):
+    pack = " ".join(hw.build_pack(tmp_path / "s", _tree(tmp_path), "TCK-1", "build", "x", cap_tokens=20000).split())
+    assert ("A refused command may be repeated only in a form these rules already name. Anything else that is "
+            "refused: report `blocked`, never work around it.") in pack
 
 
 def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_path):

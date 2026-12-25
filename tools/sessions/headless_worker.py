@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-from tools.agent_working_paths import STAGING_ARTIFACTS, TICKETS
+from tools.agent_working_paths import STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS
 from tools.sessions import headless_runs as hr
 from tools.sessions.launch import Target, build_command
 
@@ -27,7 +27,8 @@ REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", 
 
 WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
-- A refused call means: report `blocked`. Never work around it.
+- A refused command may be repeated only in a form these rules already name. Anything else that is refused: report
+  `blocked`, never work around it.
 - Tests run only through the light script or a queued job, each called by its full path with no `VAR=` prefix (PY,
   RPG_LIGHT_CACHE_DIR and SEAT are already set; a bare script name or a prefix is refused):
   - `/mnt/data2/rpg-measure/lib/rpg_light.sh <worktree> <test paths under tests/tools or tests/static>`
@@ -125,6 +126,15 @@ def _read(path: Path) -> str | None:
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
+def _artifact(worktree: Path, ticket_id: str, name: str) -> str | None:
+    """A ticket's artifact from `stored_artifacts/`, else from `staging_artifacts/` (older tickets)."""
+    for folder in (STORED_ARTIFACTS, STAGING_ARTIFACTS):
+        text = _read(worktree / folder / ticket_id / name)
+        if text is not None:
+            return text
+    return None
+
+
 def _previous_run(root: Path, ticket_id: str) -> str | None:
     ended = [r for r in hr.all_runs(root) if r.ticket_id == ticket_id and r.ended_at]
     if not ended:
@@ -141,14 +151,14 @@ def build_pack(state_root: Path, worktree: Path, ticket_id: str, phase: str, ste
     ticket = _read(worktree / TICKETS / "inprogress" / f"{ticket_id}.md")
     if ticket is None:
         raise hr.RunRefused(f"no in-progress ticket {ticket_id} in {worktree}")
-    plan = _read(worktree / STAGING_ARTIFACTS / ticket_id / "plan.md")
+    plan = _artifact(worktree, ticket_id, "plan.md")
     if plan is None and phase == "build":
         raise hr.RunRefused(f"a build run needs a plan.md for {ticket_id}")
     must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{WORKER_RULES.replace('<worktree>', str(worktree))}")]
     later = [
         ("Previous run", _previous_run(state_root, ticket_id)),
         ("Rulings", _read(rulings) if rulings else None),
-        ("Test plan", _read(worktree / STAGING_ARTIFACTS / ticket_id / "test_plan.md")),
+        ("Test plan", _artifact(worktree, ticket_id, "test_plan.md")),
     ]
     room = cap_tokens * CHARS_PER_TOKEN
     parts = [f"# {title}\n\n{text}\n" for title, text in must if text]

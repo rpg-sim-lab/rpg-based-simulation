@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d6195c1305621fb4b5d438b649f092320e2e5bdb",
+  "close_ts": "2026-12-25T10:49:47Z",
+  "closure_id": "TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT",
+    "claude-TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT-1798195784989"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT",
+  "tier": "hotfix",
+  "writer": "hand"
+}

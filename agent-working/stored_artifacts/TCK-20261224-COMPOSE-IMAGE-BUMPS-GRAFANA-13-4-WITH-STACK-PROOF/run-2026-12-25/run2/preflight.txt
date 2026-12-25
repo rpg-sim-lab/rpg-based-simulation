@@ -1,0 +1,37 @@
+== 2026-12-25T09:25:29Z run 2 gate and preflight, head 4994068d2
+mem_avail_mib=4880 load=1.04 1.62 1.86 2/1183 1099719 swap_used_mib=3683 swap_delta_60s=-1 pytest_procs=0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   37G   11G  79% /
+/dev/sdb1        99G   75G   20G  80% /data
+Filesystem        1B-blocks        Used   Available Use% Mounted on
+/dev/sdb1      105356996608 79569674240 20938907648  80% /data
+platform containers: 0
+REPOSITORY                         TAG             DIGEST                                                                    IMAGE ID       CREATED          SIZE
+platform-ai_worker                 latest          sha256:6035f02bcce0747123a8ba4aacd019e0e51521e3838d43d9de9cbfe3df327e07   6035f02bcce0   33 minutes ago   661MB
+platform-backend                   latest          sha256:8952f54e03a0c436c98340b77ac06baa5b73472ece2b3bc7ce9bdf89f761c5b4   8952f54e03a0   33 minutes ago   661MB
+docbundle-api                      evidence        sha256:7f1cea0401cb6f5fb57ef223bf089c21a60e9f058ddfccefdbd65ea5ab8e1bac   7f1cea0401cb   8 days ago       1.43GB
+docbundle-api                      latest          sha256:3e44cc44fa562d27326792bf2d67364d945c4621a4ea76c9d897227e9573581a   3e44cc44fa56   10 days ago      661MB
+grafana/alloy                      <none>          sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74   b209f37fad44   10 days ago      801MB
+oliver006/redis_exporter           <none>          sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9   726d1dfe7f19   12 days ago      16MB
+prom/prometheus                    <none>          sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c   a6f2ddb4d32d   2 weeks ago      401MB
+grafana/tempo                      <none>          sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731   9864b014568a   2 weeks ago      178MB
+redis                              <none>          sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2   7c001f908c1f   2 weeks ago      183MB
+binwiederhier/ntfy                 <none>          sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559   921f9adcb868   2 weeks ago      126MB
+grafana/grafana                    <none>          sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2   0dcf4655bb13   2 weeks ago      2.02GB
+binwiederhier/ntfy                 <none>          sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51   874299b207a9   3 weeks ago      125MB
+grafana/loki                       <none>          sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e   4c86f2ad5003   3 weeks ago      220MB
+oliver006/redis_exporter           <none>          sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad   2c0cdc245209   4 weeks ago      16MB
+redis                              <none>          sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483   5af80107c1ee   4 weeks ago      174MB
+prom/node-exporter                 <none>          sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe   7296504d4ada   5 weeks ago      43.7MB
+grafana/grafana                    <none>          sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101   81556409ba48   5 weeks ago      2.03GB
+tecnativa/docker-socket-proxy      <none>          sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab   027f9fa5ee70   5 weeks ago      66.5MB
+grafana/alloy                      <none>          sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189   9acc2529bc1e   6 weeks ago      957MB
+rpg-based-simulation-backend       latest          sha256:685e7f906e2df0d183dd28010ea9e76af6158313cfceddd4ec21a7c2e8e0207b   685e7f906e2d   6 weeks ago      637MB
+platform-frontend                  latest          sha256:1a47f019a7ea98f039716344e1a2b3eb5231155f5ce7ecbdc2c557abe196e116   1a47f019a7ea   6 weeks ago      91.6MB
+postgres                           17.11-alpine    sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac   3540c0362c80   7 weeks ago      424MB
+prom/prometheus                    <none>          sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06   e04987641b57   7 weeks ago      389MB
+grafana/tempo                      <none>          sha256:64e2fbd56d9c2b3412a4b430a58ea59e91a670b1e75f920a0c702213ad145044   64e2fbd56d9c   2 months ago     178MB
+grafana/loki                       3.7.9           sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28   0db216b630ae   2 months ago     211MB
+caddy                              2.11.4-alpine   sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b   6aeddd44c307   3 months ago     88.8MB
+ghcr.io/github/github-mcp-server   latest          sha256:2afb26356481d1a350e14544a6e160f7f7ec1561a1ea309b823665abf0309036   2afb26356481   6 months ago     64.1MB
+testcontainers/ryuk                0.14.0          sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0   7c1a8a9a47c7   15 months ago    4.83MB

@@ -16,7 +16,9 @@ import yaml
 
 from tools.agent_working_paths import TICKETS
 from tools.sessions import roster as roster_mod
+from tools.sessions import state, stop_advisory
 from tools.sessions import validate as validate_mod
+from tools.sessions.host_queue import identity
 from tools.sessions.roster import RosterError, load_authority, load_roster
 from tools.sessions.validate import complexity_report, main, validate
 
@@ -368,3 +370,56 @@ def test_validation_expands_each_glob_once_not_once_per_shared_file(monkeypatch)
     validate_mod.validate()
     bound = sum(len(r.owns) for r in roster.roles) + len({p for s in roster.splits for p in s.paths})
     assert len(calls) <= bound, f"{len(calls)} glob expansions for a bound of {bound}"
+
+
+# --- disposable roles (TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS) ------------------
+
+def _placed(fixture_root: Path, **placement) -> list:
+    limits = fixture_root / "registries/headless/limits.yaml"
+    limits.parent.mkdir(parents=True, exist_ok=True)
+    limits.write_text(yaml.safe_dump({"phases": {"build": {}, "fix": {}}}), encoding="utf-8")
+    return _mutated(fixture_root, lambda r: _role(r, "d1-implementer")["placement"].update(placement))
+
+
+def test_a_disposable_role_with_known_phases_and_two_slots_passes(fixture_root):
+    assert _placed(fixture_root, lifetime="per_ticket", phases=["build", "fix"], max_sessions=2) == []
+    role = load_roster(fixture_root).role("d1-implementer")
+    assert (role.lifetime, role.phases) == ("per_ticket", ("build", "fix"))
+    assert load_roster(fixture_root).role("d1-planner").lifetime == "long_lived"
+
+
+@pytest.mark.parametrize("placement,why", [
+    ({"lifetime": "forever"}, "lifetime 'forever'"),
+    ({"lifetime": "per_ticket", "phases": ["deploy"], "max_sessions": 2}, "phase 'deploy' is not named"),
+    ({"phases": ["build"]}, "only for a per_ticket role"),
+    ({"lifetime": "per_ticket", "max_sessions": 2}, "must name its phases"),
+    ({"lifetime": "per_ticket", "phases": ["build"], "max_sessions": 1}, "max_sessions >= 2"),
+])
+def test_a_bad_lifetime_or_phase_is_a_bad_field(fixture_root, placement, why):
+    findings = _placed(fixture_root, **placement)
+    assert [f.rule for f in findings] == ["bad-field"] and why in findings[0].message
+
+
+def test_no_real_role_has_the_disposable_fields_yet():
+    assert {(r.lifetime, r.phases) for r in load_roster(REAL_ROOT).roles} == {("long_lived", ())}
+
+
+@pytest.mark.parametrize("placement,per_ticket", [
+    ({"lifetime": "per_ticket", "phases": ["build"], "max_sessions": 2}, True),
+    ({}, False),
+])
+def test_both_readers_of_lifetime_understand_a_loaded_role(fixture_root, tmp_path_factory, placement, per_ticket):
+    assert _placed(fixture_root, **placement) == []
+    roster = load_roster(fixture_root)
+    state_root = tmp_path_factory.mktemp("state")
+    state.record_start(state_root, state.Binding(
+        session_id="s1", role="d1-implementer", source="startup", worktree="/w", branch="b", transcript_path="",
+        process=None, manifest_digest="d", ts="2026-12-25T00:00:00Z"))
+    env = {"CLAUDE_CODE_SESSION_ID": "s1"}
+    if per_ticket:
+        with pytest.raises(identity.Refusal, match="per_ticket role and cannot approve"):
+            identity.resolve_approver(env, roster, state_root)
+    else:
+        assert identity.resolve_approver(env, roster, state_root).role == "d1-implementer"
+    payload = {"session_id": "s1", "last_assistant_message": "Want me to push?"}
+    assert (stop_advisory.stop_advisory(payload, roster, state_root) is None) is per_ticket
