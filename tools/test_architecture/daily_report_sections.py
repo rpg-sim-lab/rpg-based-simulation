@@ -215,9 +215,9 @@ def _how(f: Facts) -> List[str]:
             f"- Each part is 0 to 100. More than 100 counts as 100. **Life:** creatures, kinds and townspeople left after {days} days as a share of "
             "the start, and newcomers per 100 deaths. A half is the average of its parts, and a world's score is the average of its two halves, both "
             f"runs added together. The score at the top is the average of the {len(f.compare.counted)} worlds that both days have.",
-            "- **Land and towns**, once recorded: **resources** = what food places and material places can still give, as a share of the start, and "
-            "the lower of the two counts; **livable land** = the share of the land whose danger has not grown since the start; **working buildings** "
-            "= open buildings as a share of the start.",
+            "- **Land and towns**, once recorded: **resources** = how full food places and material places were over the last day, as a share of the "
+            "start, and the lower of the two (a world with one sort counts that one); **livable land** = the share of the land whose danger has not "
+            "grown by more than 0.1 since the start; **working buildings** = open buildings as a share of the start.",
             "- When the second half is first recorded the score will jump for that reason alone. The report will say so on that day and show the Life "
             "half next to it, so days stay comparable.",
             f"- **Livable land** will probably stay near 100 in {days}-day runs. It starts to matter in longer ones.",

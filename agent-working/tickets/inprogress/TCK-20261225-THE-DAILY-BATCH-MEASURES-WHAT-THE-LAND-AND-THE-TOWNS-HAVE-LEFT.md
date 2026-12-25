@@ -102,6 +102,8 @@ Revert the commit. The report shows "–" for Land and towns again.
 - "Danger" is the region's hazard level. The last-tick comparison catches a stream that is missing or wrong at the end, not every missed change.
 - Measured on `crowded_frontier` seed 42, 7200 ticks (run 727 s): the block adds 23.6 s and leaves the final state hash unchanged. The longest
   per-world job of the last batch was 1274 s, far under the 3000 s per cell.
+- The block of that cell: resources 67.2 (food places 67.2, material places 100.0, 12 readings), livable land 100.0 (7 regions, none more
+  dangerous), working buildings 100.0 (6 of 6).
 - At the start of the run every batch world, both seeds, has a working building and a place. `urban_political` and `resource_dense_basin` have no food
   place, so their `resources` counts material places only. No world lacks one of the three numbers.
 - Carried with this PR: the daily report's "Generations" bullet now names the 2026-12-25 decision that bodies age in days. It must change again when
@@ -112,7 +114,7 @@ Revert the commit. The report shows "–" for Land and towns again.
 
 ## Files Changed
 - `tools/test_architecture/nightly_batch_land_towns.py` (new), `nightly_batch_metrics.py`, `nightly_batch/config.yaml`,
-  `daily_report_sections.py` (one sentence)
+  `daily_report_sections.py` (the "Land and towns" and "Generations" bullets)
 - `tests/unit/tools/test_nightly_batch_land_towns.py` (new), `test_nightly_batch_metrics.py`
 - `docs/testing/nightly_batch_runbook.md`
 
