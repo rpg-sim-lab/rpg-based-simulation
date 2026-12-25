@@ -43,8 +43,10 @@ Found by rpg-implementer-3 on 2026-12-26 from the log of host job q756 and by re
 - Bible 02 and 04, same PR: a cornered body turns on the attacker that is hitting it, and goes to it if it stands off.
 
 ## Out of Scope
-- Taking cover from an archer: the brain has no such option; a later design by rpg-designer. Written as a limit.
+- Taking cover from an archer: the scored comparison has no such option (the `SEEK_COVER` reflex below is not a bid); a later design by rpg-designer. Written as a limit.
 - A hold or timer against going back and forth.
+- Limit: two reflexes in `src/engine/tactical.py` can override closing in on a chosen strike. `SEEK_COVER` (role SKIRMISHER, or hp below 0.4 plus the scar bump, or high wound distress; needs a threat of range above 2 and a cover tile) and `HOLD_CHOKEPOINT` (role VANGUARD standing at a chokepoint, target within 5 tiles and out of reach). Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
+- "No way out" also covers counted hits (intended: a failing flight ends in a fight) and a lethal free swing, which needs an orthogonally adjacent attacker (`felt_swing.py`, `LegalityServiceV2.get_engaged_hostiles_at_pos`), so it cannot turn a body toward a distant one.
 
 ## Acceptance Criteria
 - [ ] Body at the world's edge, equal archer at range 4 or more: the action of each decision is printed; at most two changes between fleeing and striking, then it closes in. With more, no hold or timer: the rows go to rpg-designer through rpg-planner (likely answer: a hit taken with no way out counts as a failed flight).
@@ -91,15 +93,18 @@ Revert the merge commit.
 
 ## Implementation Notes
 - One line of behaviour: the reach test is gone from `_cornered_by`; its signature is kept, so the control arm can put the old test back. The comment above the call says the same.
-- "No way out" is `chance_to_get_away == 0.0`: no flight point or no step, a felt lethal free swing, or enough counted hits since fleeing. The widened rule applies to all of them.
+- "No way out" is `chance_to_get_away == 0.0`: no flight point or no step, a felt lethal free swing, or enough counted hits since fleeing.
 - `beats_keeping_away` uses the same comparison, so the goal layer's question about a chosen fight changes with it.
 - Docs are not edited here (open PRs edit these chapters). Text for the same PR or the milestone:
   - Bible 02, "Flight or strike": replace "a cornered one strikes an attacker in reach" with "a cornered one turns on the attacker that is hitting it, and goes to it if it stands off".
   - Bible 04, line 492: replace "a cornered body fights an attacker that is in reach" with "a cornered body turns on the attacker that is hitting it, and goes to it if it stands off".
   - Bible 04, "Who can be struck": replace "turns only on a threat engaged with it and in reach" with "turns only on a threat engaged with it (it struck the body within the hold and is near or within its own range), at whatever distance; one in reach comes first".
   - Divergence (next free number): "A cornered body answers a hit from beyond its reach (ch02; ch04). Behaviour: with no way to get away, an engaged threat gets the danger on the strike bid at any distance, and the body closes in. Before: only an attacker in reach did; otherwise flight bid 0, the strike fell under the floor and the body did nothing. Class: Bug Fix. Verification: tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py".
-  - Limit: the brain has no option of taking cover from an archer.
+  - Limit: the comparison has no option of taking cover from an archer.
 
+- PR body text:
+  - Limit: two reflexes in `src/engine/tactical.py` can override closing in on a chosen strike. `SEEK_COVER` (role SKIRMISHER, or hp below 0.4 plus the scar bump, or high wound distress; needs a threat of range above 2 and a cover tile) and `HOLD_CHOKEPOINT` (role VANGUARD standing at a chokepoint, target within 5 tiles and out of reach). Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
+  - "No way out" also covers counted hits (intended: a failing flight ends in a fight) and a lethal free swing, which needs an orthogonally adjacent attacker (`felt_swing.py`, `LegalityServiceV2.get_engaged_hostiles_at_pos`), so it cannot turn a body toward a distant one.
 
 ## Test Summary
 Result: not run (0 passed, 0 failed, 0 executed). Python syntax of the two changed files was parsed with `ast`. The host kit runs the tests.
