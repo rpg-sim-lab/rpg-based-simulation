@@ -25,7 +25,7 @@ The partner PR builds, and this relies on: the re-ask rule (somebody new, or the
 | | content |
 |---|---|
 | agreement | the RECRUITMENT `ContractState`, on the asker only; it alone settles |
-| task value | `ContractTask(kind, target, place)`: this appends `place`, with its own `FIELD_RULES` row. Tasks are compared by the partner PR's key (kind, target), never by record equality |
+| task value | `ContractTask(kind, target, place)`: this appends `place`, with its own `FIELD_RULES` row. Tasks are compared only through the partner PR's `task_key(task) -> (kind, target)` (`src/core/ask_memory.py`), never by record equality |
 | helper's entry | `StrategicComponent.agreed_tasks[agreement_id]` = `AgreedTask(agreement_id, asker_id, task, accepted_tick, until_tick)` |
 | not a second agreement | no status, settles nothing, may be out of date |
 | several | one per pair; the helper works for the oldest (`accepted_tick`, then id) |
