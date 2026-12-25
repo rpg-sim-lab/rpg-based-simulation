@@ -1,7 +1,7 @@
 """TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS: all bodies move at the same speed, so a hunter runs a quarry down only when the quarry is hurt.
 
 frontier_living_world bodies, a lone hunter (a wolf, a person) and a small plant eater on open flat ground, the real kernel and default flags.
-Three chases: one blow on a healthy, awake quarry and the flight that follows; a hurt hunter after a healthy quarry; ten tiles of road run after a blow.
+Three chases: a blow on an awake quarry and the flight that follows, by the health share it leaves; a hurt hunter after a healthy quarry; ten tiles of road run after a blow.
 Each control is the same scene with the state's movement effect switched off (pace 1.0). Positions, health and blows are read from authoritative state."""
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, InventoryComponent, StatusEffectState, TaskComponent
 from src.engine import body_states as engine_body_states
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.scenario import Arm, Stage, compile_world, run_with_control
+from tests.helpers.scenario import Arm, Stage, compile_world, run_scenario, run_with_control
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
 
 pytestmark = [pytest.mark.domain("movement"), pytest.mark.level("mechanic_scenario")]
@@ -37,6 +37,7 @@ class Row(NamedTuple):
     hunter: Tuple[float, float]
     alive: bool
     hp: int
+    max_hp: int
     last_hit_tick: int
     injured: bool
     retreating: bool
@@ -120,8 +121,8 @@ def _reader(hunter_id: int, quarry_id: int):
     def read(state: AuthoritativeState) -> Row:
         hunter, quarry = state.entities[hunter_id], state.entities.get(quarry_id)
         if quarry is None:
-            return Row(state.tick, (0.0, 0.0), hunter.navigation.position, False, 0, state.tick, False, False, _injured(hunter))
-        return Row(state.tick, quarry.navigation.position, hunter.navigation.position, quarry.combat.alive, quarry.combat.hp,
+            return Row(state.tick, (0.0, 0.0), hunter.navigation.position, False, 0, 0, state.tick, False, False, _injured(hunter))
+        return Row(state.tick, quarry.navigation.position, hunter.navigation.position, quarry.combat.alive, quarry.combat.hp, quarry.combat.max_hp,
                    quarry.combat.last_hit_tick, _injured(quarry), quarry.navigation.movement_mode == MovementMode.RETREAT, _injured(hunter))
     return read
 
@@ -148,32 +149,68 @@ def _run(scene: Stage, hunter_id: int, quarry_id: int, ticks: int, check_setup):
     return result.treatment.trace, result.control.trace
 
 
-@pytest.mark.parametrize("species", HUNTERS)
-def test_one_blow_leaves_a_healthy_quarry_injured_and_it_is_run_down(species):
+def _strike_scene(species: str) -> Tuple[int, int, Stage]:
     hunter_id, quarry_id, ground = _scene(species, gap=1)
-    scene = stage(ground, _changed(hunter_id, _striking(quarry_id)))  # the blow is under way: an awake quarry left to itself moves off before a hunter's first turn
+    # the blow is under way: an awake quarry left to itself moves off before a hunter's first turn
+    return hunter_id, quarry_id, stage(ground, _changed(hunter_id, _striking(quarry_id)))
+
+
+@lru_cache(maxsize=None)
+def _struck_once(species: str):
+    """The quarry's combat component (hp, max_hp, wounds, state) as one real blow from ``species`` leaves it."""
+    _, quarry_id, scene = _strike_scene(species)
     full = _compiled().entities[quarry_id].combat.max_hp
+    run = run_scenario(_compiled(), stage=scene, ticks=10, observe=lambda state: state.entities[quarry_id].combat,
+                       until=lambda state: state.entities[quarry_id].combat.hp < full)
+    assert run.first_tick is not None, "the first blow never landed"
+    return run.observed
+
+
+def _already_struck(species: str):
+    def change(body):
+        return replace(body, combat=replace(_struck_once(species), last_hit_tick=body.combat.last_hit_tick))
+    return change
+
+
+@pytest.mark.parametrize("species, earlier_blows, left, injured", [
+    pytest.param("wolf", 0, (11, 16), True, id="one_blow_under_the_share"),
+    pytest.param("human", 0, (13, 17), False, id="one_blow_over_the_share"),
+    pytest.param("human", 1, (6, 14), True, id="second_blow_under_the_share"),
+])
+def test_a_blow_gets_the_quarry_run_down_only_when_it_leaves_it_injured(species, earlier_blows, left, injured):
+    """The share left is read against today's max_hp, which a heavy wound has lowered."""
+    hunter_id, quarry_id, scene = _strike_scene(species)
+    if earlier_blows:
+        scene = stage(_changed(quarry_id, _already_struck(species)), scene)
+    before = _struck_once(species) if earlier_blows else _compiled().entities[quarry_id].combat
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
         quarry = state.entities[quarry_id]
-        assert list(sorted(state.entities)) == sorted((hunter_id, quarry_id)) and quarry.combat.hp == quarry.combat.max_hp == full
-        assert not _injured(quarry) and quarry.biological.sleep_debt == 0.0, "healthy and awake"
+        assert list(sorted(state.entities)) == sorted((hunter_id, quarry_id))
+        assert (quarry.combat.hp, quarry.combat.max_hp) == (before.hp, before.max_hp)
+        assert not _injured(quarry) and quarry.biological.sleep_debt == 0.0, "not injured and awake"
         assert _apart(state.entities[hunter_id].navigation.position, quarry.navigation.position) == 1
         return True
 
-    def chase(rows) -> Tuple[int, int, bool]:
-        blow = _first(rows, 0, lambda row: row.hp < full)
-        assert blow is not None and rows[blow].alive and rows[blow].injured, f"one blow, then injured: {rows[:blow or 20]}"
+    def chase(rows) -> bool:
+        """Whether the quarry is struck again after it has run from this scene's blow."""
+        blow = _first(rows, 0, lambda row: row.hp < before.hp)
+        assert blow is not None and rows[blow].alive, f"no blow: {rows[:20]}"
+        row = rows[blow]
+        assert (row.hp, row.max_hp) == left and (row.hp / row.max_hp < 0.7) is injured and row.injured is injured, f"the blow left: {row}"
         ran = _first(rows, blow, lambda row: row.alive and _apart(row.quarry, rows[blow].quarry) >= RUNNING)
         assert ran is not None, f"it never ran: {rows[blow:blow + 30]}"
         assert any(row.retreating for row in rows[blow:ran + 1]), "it ran as a flight"
-        caught = _first(rows, ran + 1, lambda row: not row.alive or row.last_hit_tick > rows[ran].last_hit_tick)
-        return blow, ran, caught is not None
+        return _first(rows, ran + 1, lambda row: not row.alive or row.last_hit_tick > rows[ran].last_hit_tick) is not None
 
     hurt, free = _run(scene, hunter_id, quarry_id, 100, check_setup)
 
-    assert chase(hurt)[2], f"an injured quarry is run down: {hurt[-10:]}"
-    assert not chase(free)[2], f"control: at the same pace it gets away: {free[-10:]}"
+    if injured:
+        assert chase(hurt), f"an injured quarry is run down: {hurt[-10:]}"
+        assert not chase(free), f"control: at the same pace it gets away: {free[-10:]}"
+    else:
+        assert not chase(hurt) and not any(row.injured for row in hurt), f"an uninjured quarry gets away: {hurt[-10:]}"
+        assert hurt == free, "control: with no injured state the movement effect changes nothing"
 
 
 @pytest.mark.parametrize("species", HUNTERS)

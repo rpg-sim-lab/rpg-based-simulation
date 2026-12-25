@@ -109,6 +109,7 @@ Revert the PR that lands it.
   - First run (out_injured_1): the 8 reds in the walk and chase scenes were scene faults, fixed: held moves staged without a stored target purpose ended on tick 1; the hunter at hunger 85 struck weakened (person 5 of 20, quarry at 75 %, not injured; wolf 7, 65 %); the awake quarry moved off before the first blow. Not rerun.
   - Second run (out_injured_2): 38 pass, 1 red, one_blow[human], and it stays red: the scene is right and row 10 does not hold for a person. The blow wounds (over 25 % of max HP) and the wound cuts max HP from 20 to 17, so the quarry is at 13 of 17 (76 %), never injured, not slowed and not caught. A wolf: 11 of 16 (69 %), injured. The ruling's "by formula" 65 % and 55 % leave the wound out. For rpg-designer before any number or measure changes. This replaces the first run's "a fed person's blow leaves 65 %".
   - Row 10 is the catching test: if it fails at pace 1.4, the distance per tick goes to rpg-designer before a number changes.
+- 2026-12-26, RULING (rpg-designer): the one-blow rows go by the share left, not by hunter kind, and the share stays against today's maximum: wounds never heal, so against the unwounded maximum a small twice-wounded body could never reach 80%.
 
 ## Test Summary
 Result: 0 run, 0 failures seen (no host slot: pytest not run; syntax parse, code-health check OK, lint-imports 17 kept).
