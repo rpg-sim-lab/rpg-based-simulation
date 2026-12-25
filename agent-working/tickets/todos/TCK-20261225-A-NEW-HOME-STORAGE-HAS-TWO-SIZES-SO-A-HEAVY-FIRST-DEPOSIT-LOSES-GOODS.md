@@ -57,7 +57,7 @@ A first deposit that the room check accepts is stored whole; one that does not f
 - src/core/conservation.py, src/engine/apply_plan.py, src/town/home_storage.py
 
 ## Assumptions / Open Questions
-- Which size is right (32/200 or 16/50) is for rpg-planner to decide.
+- Which size is right (32/200 or 16/50) is for rpg-planner to decide. For the decision: the economic laws chapter and the conservation contract both state 32 slots and 200 kg.
 
 ## Durable state, lifecycle and clocks
 Home storage is durable state; no new field.

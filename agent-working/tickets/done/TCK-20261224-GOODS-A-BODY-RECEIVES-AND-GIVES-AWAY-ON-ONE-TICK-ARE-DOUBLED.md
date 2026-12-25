@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-GOODS-A-BODY-RECEIVES-AND-GIVES-AWAY-ON-ONE-TICK-ARE-DOUBLED
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Goods a body receives and gives away on one tick are doubled
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P2
 
 ## Route
-R1
+R3
 
 ## Estimate
 files 3; src small; layers 1
@@ -70,13 +70,15 @@ Reproduction: `test_a_removal_of_goods_received_on_the_same_tick_is_applied_as_i
 - src/core/update_models/inventory.py (`merge`, `taking`), src/core/inventory.py (`apply_update`), src/engine/economy.py
 
 ## Assumptions / Open Questions
-- Whether a shop sale can share a tick with a harvest or a loot was not checked.
+- A shop sale can share a tick with a quest reward, not with a harvest or a loot completion. The fault is not reachable today: `plan_sale` takes from the bag as the tick began.
+- `repair.py` removes a kit without a resolver: a named known limit.
+- A new home storage has two sizes: TCK-20261225-A-NEW-HOME-STORAGE-HAS-TWO-SIZES-SO-A-HEAVY-FIRST-DEPOSIT-LOSES-GOODS.
 
 ## Durable state, lifecycle and clocks
 No new durable state.
 
 ## Problem
-A removal of goods that only arrive on the same tick finds nothing: a copy stays, and its room can push out a later receipt.
+A removal of goods that only arrive on the same tick finds nothing: a copy stays, and its room can push out a later receipt (src/core/inventory.py:184).
 
 ## Approach
 What a removal cannot take from the bag is taken from what the same update adds.
@@ -85,6 +87,13 @@ What a removal cannot take from the bag is taken from what the same update adds.
 Revert the commit.
 
 ## Implementation Notes
+`remove_then_carry` (core/inventory.py) takes removals from the bag and the shortfall from the update's adds; the apply step and the room check with removals both use it. The home storage's stock check and room check read the storage with this tick's staged changes (conservation.py); economy.py passes them in from both resolve calls.
+
 ## Test Summary
+Home storage rows (two withdrawals; two deposits of which one fits; deposit then withdrawal), each against two ticks; real-kernel scenario (human and goblin, wood and stone, loot and gift on one tick against two ticks; a body dying that tick); all fail without the fix. tests/tools 8759 passed; architecture, unit resource and core 1441; unit engine 2665; unit observability and mechanic_scenarios 2032; none failed (not slow). mypy gate passes; health gate shows only report-only duplicate blocks.
+
 ## Files Changed
+src/core/inventory.py, src/core/conservation.py, src/engine/economy.py, docs/engine/known_limitations.md, three test files, the storage-size ticket.
+
 ## Completion Summary
+Goods received and given away on one tick are neither doubled nor lost. No state hash or pin moved.
