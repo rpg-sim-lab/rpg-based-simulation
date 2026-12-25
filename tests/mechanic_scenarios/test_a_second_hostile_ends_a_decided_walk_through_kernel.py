@@ -1,7 +1,7 @@
 """Kernel scenario (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, steps 2.4 and 2.6): a body on a decided walk weighed one
 hostile. A second one, not weighed, engages it mid-walk; the blow hands the body back to its brain, whose decision names the newcomer.
 
-The control has the same body and tick without the newcomer: the walk goes on, so the change in the first row is the second hostile's. The tick is not the
+The control has the same body and tick without the newcomer: the walk goes on, so the change in the treatment is the second hostile's. The tick is not the
 body's ordinary brain turn, and neither hostile is ready to act.
 """
 from __future__ import annotations
@@ -16,10 +16,8 @@ from src.core.navigation_purpose import TargetPurpose
 from src.core.state import AuthoritativeState, RegionState, TaskComponent
 from src.engine.body_verdicts import perceives
 from src.engine.candidate_selector import CARRY_ON_DECIDED
-from src.engine.kernel import Kernel
-from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_with_control
 from tests.unit.engine.lodging_kernel import hero, profile
 
 WALKER, WEIGHED, NEWCOMER = 1, 2, 3
@@ -41,34 +39,32 @@ def _hostile(eid, pos):
     return V2EntityBuilder(eid).kind("monster").location(*pos).identity(faction=Faction.MONSTER_HORDE).combat(hp=100, max_hp=100, alive=True, readiness=0.0).lifecycle(active=True).build()
 
 
-def _kernel(bodies):
-    """A real Kernel on open ground by day, with a pinned governor."""
-    state = AuthoritativeState(tick=1, seed=1, world_time=DAY_WORLD_TIME, entities={b.id: b for b in bodies},
-                               regions={"r1": RegionState(id="r1", name="R", kind="FOREST", bounds=(0, 0, 100, 100), hazard_level=0.0)},
-                               next_entity_id=NEWCOMER + 1, next_node_id=1000, terrain={(x, y): "plain" for x in range(30) for y in range(30)})
-    return Kernel(profile(), state, DeterministicRNG(1), governor=PinnedNormalGovernor(), flags={"no_frame_pacing": True})
+def _scene():
+    """The control scene, on open ground by day: the walker and the hostile it has weighed."""
+    bodies = [_walker(struck=False), _hostile(WEIGHED, (18.0, 15.0))]
+    return AuthoritativeState(tick=1, seed=1, world_time=DAY_WORLD_TIME, entities={b.id: b for b in bodies},
+                              regions={"r1": RegionState(id="r1", name="R", kind="FOREST", bounds=(0, 0, 100, 100), hazard_level=0.0)},
+                              next_entity_id=NEWCOMER + 1, next_node_id=1000, terrain={(x, y): "plain" for x in range(30) for y in range(30)})
 
 
-def _after_one_tick(*, newcomer):
-    others = [_hostile(WEIGHED, (18.0, 15.0))] + ([_hostile(NEWCOMER, (14.0, 15.0))] if newcomer else [])
-    k = _kernel([_walker(struck=newcomer), *others])
-    try:
-        state = k._state
-        me = state.entities[WALKER]
-        assert (state.tick + WALKER) % 10 != 0, "the body's ordinary turn would decide without any event"
-        assert all(perceives(me, state.entities[o.id], night=is_night(state.world_time), tick=state.tick) for o in others)
-        k.tick_once()
-        return k._state.entities[WALKER]
-    finally:
-        k.shutdown()
+def _newcomer_engages(state):
+    return replace(state, entities={**state.entities, WALKER: _walker(struck=True), NEWCOMER: _hostile(NEWCOMER, (14.0, 15.0))})
+
+
+def _scene_is_there(state, arm):
+    me = state.entities[WALKER]
+    others = [e for e in state.entities.values() if e.id != WALKER]
+    assert (state.tick + WALKER) % 10 != 0, "the body's ordinary turn would decide without any event"
+    assert all(perceives(me, o, night=is_night(state.world_time), tick=state.tick) for o in others)
+    assert {o.id for o in others} == ({WEIGHED, NEWCOMER} if arm == "treatment" else {WEIGHED})
+    return True
 
 
 def test_a_second_hostile_engaging_mid_walk_is_decided_on():
-    me = _after_one_tick(newcomer=True)
+    runs = run_with_control(_scene, ticks=1, seed=1, profile=profile(), flags={"no_frame_pacing": True},
+                            observe=lambda state: state.entities[WALKER], stage_treatment=_newcomer_engages, check_setup=_scene_is_there)
+    me = runs.treatment.observed
     assert me.task.payload.get("reason") != CARRY_ON_DECIDED
     assert me.task.held_intent is not None and NEWCOMER in me.task.held_intent.subject.ids
-
-
-def test_control_with_only_the_weighed_hostile_the_walk_goes_on():
-    me = _after_one_tick(newcomer=False)
-    assert (me.task.payload.get("reason"), me.task.held_intent) == (CARRY_ON_DECIDED, None)
+    walking = runs.control.observed
+    assert (walking.task.payload.get("reason"), walking.task.held_intent) == (CARRY_ON_DECIDED, None)
