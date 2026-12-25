@@ -96,6 +96,15 @@ def test_a_loss_nothing_explains_is_counted_unattributed():
     assert _tally()["unattributed_hp"] == 1
 
 
+@pytest.mark.parametrize("blow", [0, 5])
+def test_the_health_old_age_takes_is_booked_to_old_age_and_a_blow_on_that_tick_to_the_hit(blow):
+    record = DeathRecord(cause=DeathCause.OLD_AGE, tick=11)
+    prior, cur = _states(50, 0, alive=False, record=record)
+    DeathLedger.observe(prior, cur, _update(hp_delta=-blow, damage_taken=blow, attacker_id=7 if blow else None, alive_set=False))
+    p = _tally()
+    assert (_lost(p, HpLossSource.HIT), _lost(p, HpLossSource.OLD_AGE), p["unattributed_hp"]) == (blow, 50 - blow, 0)
+
+
 def test_healing_is_not_a_loss():
     prior, cur = _states(40, 45)
     DeathLedger.observe(prior, cur, _update(hp_delta=5))

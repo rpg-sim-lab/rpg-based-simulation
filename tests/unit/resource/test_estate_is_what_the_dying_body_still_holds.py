@@ -45,7 +45,7 @@ def _apply(state, update):
 
 
 def _goods(state, body_id):
-    """What is still the dead body's: on its record (a death of old age leaves no corpse, TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE) or on its corpse, its own meat aside."""
+    """What is still the dead body's: on its record or on its corpse, its own meat aside."""
     gold, items = _holds(state, body_id)
     for corpse in (c for c in state.corpses.values() if c.original_entity_id == body_id):
         gold, items = gold + corpse.gold, Counter(items) + Counter({s.item_id: s.quantity for s in corpse.items if s.item_id != "raw_meat"})
@@ -76,7 +76,9 @@ def test_the_heir_gets_what_the_body_holds_after_the_tick(heir_id, pending, held
     assert not after.entities[DEAD].lifecycle.active
     assert _holds(after, heir_id) == held
     assert _goods(after, DEAD) == (0, {}), "nothing is copied onto the body"
-    assert len(after.corpses) == (0 if of_old_age else 1)
+    corpse, = after.corpses.values()
+    if of_old_age:  # the heir took it all, so the corpse holds its own meat only
+        assert (corpse.gold, [s.item_id for s in corpse.items if s.item_id != "raw_meat"]) == (0, [])
 
 
 def test_goods_and_coin_gained_on_the_death_tick_stay_with_the_body_when_the_heir_has_no_room():
