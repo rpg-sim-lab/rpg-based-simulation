@@ -263,13 +263,10 @@ class MovementCandidateSelector:
 
     @staticmethod
     def flight_leg_done(entity: "EntityState", tick: int) -> bool:
-        """True once a decided flight's leg is over, so the brain decides again at once: on the tick after the step that brought the body where it was issued to go, or
-        when the leg ended without a step and its target is not the body's own tile (a blocked last step). A cornered body, whose target is its own tile, has
-        arrived without having moved and keeps its cadence. A dead body is never woken."""
-        if not (entity.combat.alive and MovementCandidateSelector.is_decided_flight(entity) and MovementCandidateSelector.arrived_in_area(entity)):
-            return False
-        target = entity.task.payload.get("target_position")
-        return entity.navigation.last_moved_tick == tick - 1 or (target is not None and manhattan_tile_distance(entity.navigation.position, target) > 0)
+        """True once a decided flight's leg is over, so the brain decides again at once: on the tick after the step that arrived, or at an arrival without a step (a blocked
+        last step) when the target is not the body's own tile. A cornered body, whose target is its own tile, keeps its cadence. A dead body is never woken."""
+        return (entity.combat.alive and MovementCandidateSelector.is_decided_flight(entity) and MovementCandidateSelector.arrived_in_area(entity) and (entity.navigation.last_moved_tick == tick - 1
+                or manhattan_tile_distance(entity.navigation.position, entity.task.payload.get("target_position") or entity.navigation.position) > 0))
 
     @staticmethod
     def end_finished_flight_leg(entity: "EntityState", tick: int, update: EntityUpdate) -> EntityUpdate:
