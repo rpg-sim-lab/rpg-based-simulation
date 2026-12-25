@@ -94,7 +94,8 @@ To disclose in the PR: gathering by acts becomes up to about 11 times faster, no
 - At a node only, the arrival step and the act both add in the same tick: 0 to 2.
 - The gain runs only for bodies that something else moved or updated in that tick. An untouched body gathers 0. The fix must not hang on that set.
 - Today a step, a hit of 10 or more (or over 5% of max health), an empty node or a new target ends the work. A smaller hit, the body's own attack and a stun do not.
-- What ends it after the fix: point 3 of the ruling (its own attack, a chosen flight), and a hit taken only by today's line. Whether a stun ends it is with rpg-designer; rpg-planner proposes yes.
+- What ends it after the fix (rpg-designer, 2026-12-25): point 3 of the ruling, a hit taken by today's line (unchanged), and any state in which the engine refuses all the body's acts (frozen, stunned, asleep, dead, inactive: one shared check, no stun-only line). Ended means progress 0 afterwards, not paused: a body with no update in that tick must be reset too, and the test checks for 0. No stun arises in play today, so that is one unit row and no claim about runs.
+- Reach is the one the gather act uses, one check for node, ground item and corpse. The PR discloses that gathers finished from a distance stop.
 
 ## Revert Path
 Revert the fix commit.

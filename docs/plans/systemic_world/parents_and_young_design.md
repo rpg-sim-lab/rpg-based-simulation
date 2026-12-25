@@ -16,7 +16,7 @@ Read by a search agent on the PR 2 branch bb07d6b01; nothing was run. Numbers ar
 - A child knows its mother and father, and births write a warm bond both ways. Nothing in behaviour reads either for care.
 - No body can give another body food. The way "receive" is declared but never used.
 - A child decides like an adult: it seeks food, flees and fights by itself, with an adult's body.
-- The answer to an attack counts factions, not family. A newborn gets no archetype, so its `defend_weight` is 0, and I found nothing that sets it later.
+- The answer to an attack counts factions, not family. A newborn carries its species' newborn archetype from birth, so once grown it helps its own as a compiled body of that archetype does.
 - Childhood has a length per species in data (#1372): wolf 6 days, goblin 8, human 20.
 
 ## What the observer should see
@@ -56,7 +56,7 @@ Undead, spirits, slimes and dragonkin have no births, so no row. Written "nobody
    - A meat eater rarely carries food; its young eat at the carcass, because they stay near.
    - This only adds a way to eat. An orphan, or the child of empty-handed parents, does as today.
 
-6. **A newborn gets its kind's archetype facts** needed later, at least `defend_weight` (from the mother's archetype). Otherwise every body born in the world never helps its own, for its whole life. This is a defect of its own: file and fix it apart, before the help values are measured.
+6. **A newborn has its kind's archetype facts** from the species' newborn archetype, not from its mother's. Built apart, under TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN; nothing is left to build here.
 
 ## Foundation
 - Care is data beside the birth data; the other kinds use the same three effects (near, guard, feed) by a row.
@@ -66,7 +66,7 @@ Undead, spirits, slimes and dragonkin have no births, so no row. Written "nobody
 - Later: care becomes an ambition's step ("raise a family") without a change here. Personality and the bond's warmth may scale Near and Guard later; not now.
 
 ## Order: three small PRs, each its own behaviour
-A. Newborn's archetype facts (defect).
+A. Newborn's archetype facts: done, see rule 6.
 B. Care row, staying near, guarding. After own land and the goblin/orc row.
 C. Giving food.
 
