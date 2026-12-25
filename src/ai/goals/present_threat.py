@@ -25,7 +25,11 @@ from typing import TYPE_CHECKING, Iterable, NamedTuple, Optional
 
 from src.core.strategic import GoalKind, live_projects, same_kind
 from src.engine.cadence import should_run
-from src.engine.decision.danger_reading import DangerReading, read_danger
+from src.engine.decision.danger_reading import (
+    DangerReading,
+    read_as_near,
+    read_danger,
+)
 from src.engine.decision.decide import beats_keeping_away
 from src.engine.decision.strike_candidates import (
     chosen_target,
@@ -91,10 +95,12 @@ def still_worth_engaging(
     entity: "EntityState", target: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None
 ) -> bool:
     """True when ``entity`` may start, resume or go on engaging ``target``: a body that has landed a blow on it in the open fight earns no engagement
-    unless it is already the chosen one."""
-    if target.id != chosen_target(entity) and _landed_a_blow(entity, target.id):
+    unless it is already the chosen one. Starting or resuming, the target is read as at least near, whatever its distance."""
+    if target.id == chosen_target(entity):
+        return still_beats_keeping_away(entity, target, state, reading)
+    if _landed_a_blow(entity, target.id):
         return False
-    return still_beats_keeping_away(entity, target, state, reading)
+    return still_beats_keeping_away(entity, target, state, read_as_near(read_danger(entity, state) if reading is None else reading, target.id))
 
 
 def nearest_worth_engaging(
@@ -108,7 +114,7 @@ def nearest_worth_engaging(
             continue
         if reading is None:
             reading = read_danger(entity, state)
-        if beats_keeping_away(entity, other, state, reading):
+        if beats_keeping_away(entity, other, state, reading if other.id == chosen else read_as_near(reading, other.id)):
             return other
     return None
 

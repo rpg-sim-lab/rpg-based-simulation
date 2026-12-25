@@ -1,0 +1,130 @@
+"""When the goal layer asks whether a body may start or resume a fight, the target is read as at least near, whatever its distance
+(TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
+
+The rows with a stronger foe rely on the flight weight of a body with no way lost and no dread, 0.8 + 0.4 x safety pressure: between 0.8 and 1.2 the
+half-brave body keeps away and the brave one fights. The head start is not in play: nothing is held."""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.ai.goals.live_record_route import repoint_report_to_seen
+from src.ai.goals.scorers import CombatEngageScorer
+from src.config.profiles import PROD_SMALL
+from src.core.cognition import DangerKind, DangerReport, DangerSense
+from src.core.species import species_of
+from src.core.state import AuthoritativeState, RegionState
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectState,
+)
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.power import true_power
+from src.domains.combat_engagement.schema import OpponentModel
+from src.engine import danger_reports as dr
+from src.engine.decision import decide as decide_module
+from src.engine.decision.danger_reading import read_as_near, read_danger
+from src.engine.decision.decide import decide
+from src.engine.executor import LocalSequentialExecutor
+from src.engine.kernel import Kernel
+from src.platform.rng import DeterministicRNG
+from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.unit.engine.decision.helpers import FOE, ME, OTHER, fighter, scene
+from tests.unit.engine.test_power_judgement import RULES, templates, world  # noqa: F401 (fixtures)
+
+
+@pytest.fixture
+def pinned(monkeypatch):
+    """Bands set by ``atk`` alone, and a way out that does not turn on the gate world's regions."""
+    for module in ("decision.danger_reading", "decision.decide", "power_judgement"):
+        monkeypatch.setattr(f"src.engine.{module}.power_settings", lambda: RULES)
+    monkeypatch.setattr(decide_module, "retreat_destination", lambda *a, **k: (1.0, 1.0))
+
+
+def _of(body, people, **more):
+    return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": people, **more}))
+
+
+def _pair(templates, *, bravery, foe_band, tiles):
+    """An average body at x=10 that has met the other, and the other ``tiles`` away, of peoples the catalog declares hostile."""
+    me = fighter(templates, ME, 10, known=(FOE,))
+    me = replace(me, identity=replace(me.identity, personality=replace(me.identity.personality, bravery=bravery)),
+                 stamina=replace(me.stamina, current=me.stamina.max_stamina))
+    return _of(me, "town_council"), _of(fighter(templates, FOE, 10 + tiles, band=foe_band), "goblin_warband")
+
+
+def _chosen(me, state):
+    reading = read_danger(me, state)
+    assert [t.body.id for t in reading.threats] == [FOE], "setup: the foe is perceived and is a threat"
+    assert 0.8 <= decide(me, state, read_as_near(reading, FOE)).answers.flee_weight <= 1.2, "setup: the flight weight the rows rely on"
+    return CombatEngageScorer().score(me, state, reading).target_entity_id
+
+
+@pytest.mark.parametrize("tiles", [1, 4, 5, 9])
+@pytest.mark.parametrize("bravery, foe_band, chosen", [(0.5, 2, None), (1.0, 2, FOE), (0.5, 1, FOE)])
+def test_the_distance_does_not_decide_which_fight_is_started(world, templates, pinned, bravery, foe_band, chosen, tiles):
+    me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=tiles)
+    assert _chosen(me, scene(world, me, foe)) == chosen
+
+
+@pytest.mark.parametrize("bravery, foe_band, fights", [(0.5, 2, False), (1.0, 2, True), (0.5, 1, True)])
+def test_an_answer_to_a_report_takes_up_a_seen_foe_by_the_same_question(world, templates, pinned, bravery, foe_band, fights):
+    me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=7)
+    victim = _of(fighter(templates, OTHER, 8), "town_council")
+    victim = replace(victim, combat=replace(victim.combat, hp=0, alive=False))  # a killed ally is still answered, and is nobody's company
+    report = DangerReport(kind=DangerKind.ATTACK, affected_id=OTHER, place=(8.0, 10.0), first_tick=1, last_tick=1, sense=DangerSense.SEEN, source_id=FOE)
+    step = ObjectiveState(id="step", kind=ObjectiveKind.REACH_LOCATION, target=dr.report_target_id(report), target_position=report.place,
+                          status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, score=10.0, objectives=[step], active_objective_id="step")
+    me = _of(me, "town_council", archetype_id="frontier_guard")
+    me = replace(me, strategic=replace(me.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"),
+                 cognition=replace(me.cognition, memory=replace(me.cognition.memory, dangers=(report,))))
+    state = scene(world, me, foe, victim)
+    assert dr.reported_dangers(me, state), "setup: the report is one this body answers"
+    update = repoint_report_to_seen(me, project, CombatEngageScorer().score(me, state))
+    if not fights:
+        assert update is None
+        return
+    (repointed,) = update.projects_add_or_update
+    active = next(o for o in repointed.objectives if o.id == repointed.active_objective_id)
+    assert (active.kind, active.target_entity_id) == (ObjectiveKind.DEFEAT_ENEMY, FOE)
+
+
+START = 117  # just before the bodies' goal pass, as in the border-dispute scenario
+TICKS = 25   # more than one goal pass
+GOBLIN_ID, FOE_ID = 2, 1
+
+
+def test_on_compiled_bodies_a_goblin_starts_a_fight_with_an_equal_foe_seven_tiles_away(world):
+    """Real kernel ticks on the shipped numbers. Both bodies are under the first power cut, so the two bands are equal."""
+    cut = 16.0
+    goblin = next(e for e in world.entities.values() if species_of(e) == "goblin" and true_power(e) < cut)
+    person = next(e for e in world.entities.values() if species_of(e) == "human" and e.combat.alive and true_power(e) < cut)
+    met = OpponentModel(subject_key=opponent_subject_key(FOE_ID), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
+    memory = goblin.cognition.memory
+    goblin = replace(goblin, id=GOBLIN_ID, navigation=replace(goblin.navigation, position=(20.0, 20.0), last_position=None),
+                     cognition=replace(goblin.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats={met.subject_key: met}))))
+    person = _of(replace(person, id=FOE_ID, navigation=replace(person.navigation, position=(27.0, 20.0), last_position=None)), "town_council")
+    state = AuthoritativeState(tick=START, seed=42, entities={FOE_ID: person, GOBLIN_ID: goblin}, world_time=DAY_WORLD_TIME,
+                               regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
+    (threat,) = read_danger(goblin, state).threats
+    assert (threat.body.id, threat.band_gap) == (FOE_ID, 0), "setup: the tie"
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True, "no_replay": True},
+                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+    held_at = None
+    try:
+        for _ in range(TICKS):
+            kernel.tick_once()
+            bodies = kernel._state.entities
+            if any(p.kind == "combat_engage" for p in bodies[GOBLIN_ID].strategic.projects.values()):
+                (ax, ay), (bx, by) = bodies[GOBLIN_ID].navigation.position, bodies[FOE_ID].navigation.position
+                held_at = abs(ax - bx) + abs(ay - by)
+                break
+    finally:
+        kernel.shutdown()
+    assert held_at is not None and held_at > 4, f"the tie is taken up from a distance: {held_at}"

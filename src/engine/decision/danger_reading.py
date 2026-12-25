@@ -90,6 +90,16 @@ def read_danger(entity: EntityState, state: "JudgementContext") -> DangerReading
     return DangerReading(perceived, tuple(threats), hurt, danger(inputs, hurt, rules))
 
 
+def read_as_near(reading: DangerReading, target_id: int) -> DangerReading:
+    """``reading`` with the threat ``target_id``, when it is only in view, read as near: the reading a fight not yet chosen is weighed on. Any other
+    reading is returned as it is."""
+    threats = tuple(replace(t, standing=ThreatStanding.NEAR) if t.body.id == target_id and t.standing is ThreatStanding.IN_VIEW else t for t in reading.threats)
+    if threats == reading.threats:
+        return reading
+    weighed = replace(reading, threats=threats)
+    return replace(weighed, total=danger(weighed.inputs, reading.hurt_share, decision_settings()))
+
+
 def _listed_ids(entity: EntityState, perceived: UncappedPerceived, state: "JudgementContext") -> frozenset:
     """The ids the catalog or the relation makes a threat, through the two lists the tactical pass already builds (no new faction verdict site)."""
     living = [body for body in perceived if body.combat.alive]
