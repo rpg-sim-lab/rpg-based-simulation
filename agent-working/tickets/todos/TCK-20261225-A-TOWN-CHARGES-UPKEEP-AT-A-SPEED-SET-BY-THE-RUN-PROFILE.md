@@ -37,9 +37,9 @@ The town phase pays debts, meets building upkeep and resets the count of mainten
 
 ## Scope
 1. The upkeep period is a time in world data, independent of the profile. rpg-designer, 2026-12-25: 20 ticks everywhere, one value for debts, the count reset and the top-ups alike, so PROD_SMALL's result stays unchanged.
-2. The suppression penalty in the same phase adds up from pass to pass and is not taken back (see Implementation Notes). No world switches it on, so it is latent: rpg-designer rules whether it becomes a plain factor while suppressed, or goes.
 
 ## Out of Scope
+- The suppression penalty in the same phase: TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT.
 - The heal on town tiles: TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT.
 - The other rules whose speed hangs on the profile: TCK-20261225-THE-LIVE-SERVER-AND-THE-DAILY-BATCH-RUN-THE-SAME-WORLD-AT-DIFFERENT-RULE-SPEEDS.
 
@@ -64,7 +64,7 @@ None yet.
 - src/engine/town_resolution.py, src/engine/cadence.py, src/config/profiles.py, src/config/loader.py
 
 ## Assumptions / Open Questions
-- The suppression ruling (rpg-designer, asked 2026-12-25).
+None open.
 
 ## Durable state, lifecycle and clocks
 No new state expected. The clock is the point of the ticket: world time, not a profile's cadence.
@@ -79,9 +79,6 @@ Plan first, with a design-fit check if a new world setting is added. Own PR.
 Revert the PR; no stored state changes.
 
 ## Implementation Notes
-Executed by rpg-implementer-ubuntu-3 on 1937b1fd5 (real kernel).
-
-Suppression, staged on for a body that is not of the owner's faction (same runs): attack 12, 10, 8, 7, 6, 5, 4, one step per pass, reached at tick 11 (every tick) or 101 (every 10); speed 10 to 9 once; defence unchanged. It is written to the stored values. Read, not run: a stat recompute (level-up, gear, wound) resets it and it starts again. Nothing in src, tools, data or config switches suppression on; only tests do.
 
 ## Test Summary
 

@@ -98,6 +98,9 @@ Conditions by rpg-planner on the plan, 2026-12-25 (read at #1394's head e5c4f534
 - The bid must stay above the winner floor of 20 until the end line: today 70% health bids 24 and 76% bids 19. Test row: a body that starts at 65% ends at 80%, not at 75%.
 - HOLD only if a hold can carry "I rest to heal" as a typed fact and its reset rule does not end or keep it wrongly; else an own task action. One of them, not both.
 - A blow that lands wakes the brain at once, and the rest ends by the ordinary comparison.
+- Stamina lines (rpg-designer): start below 0.50, end at 0.90. Low stamina alone never sends a body to a bed: the inn is a way only when health is the cause; for stamina alone it rests where it stands.
+- Once started, the bid does not fall below its start line (24 for health, 20 for stamina) until the end line is reached; hunger, sleep, danger and work above the margin still beat it. If a held project is never dropped by the floor today, the plan says so and only the test is added.
+- Further tests: a healthy body at 0.45 stamina beside an inn pays no gold; health 0.69 reaches 0.80 without a restart; health 0.75 never starts.
 - The lines are the fields `enter` (0.70) and `leave` (0.80) of the row `injured` in data/content/combat/body_states.yaml, which comes with the injured-state PR; this ticket is coded after that PR.
 - The merge ask says that a body between 70 and 90% health no longer goes to recover. Wrong if: bodies stand at an inn without healing, or hurt bodies starve while they rest.
 
