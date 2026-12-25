@@ -39,7 +39,7 @@ The other two files in that request do run in CI. `tests/arena/test_arena_quests
    - (b) Keep it local-only, and name the lane and cadence that run it.
    - (c) Retire it, if another test already covers the same law. Candidates are the determinism and replay-digest tests and the certification suite.
 2. Before choosing, measure whether each test passes locally on main. That is heavy (2,000 to 5,000 ticks) and needs the ubuntu lead's GO.
-3. Carried over from TCK-20261216-THE-LONG-RUN-GRADE-BAND-TESTS-GET-A-CALIBRATION-REPORT-IN-THE-SCHEDULED-SLOW-JOB (merged here, owner #1093 8067514804): `tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run`, whose 18 params always skip in the scheduled slow run ("Calibration report not found"), gets its own recorded choice under item 1. Deleting it is proposed, because the nightly score run covers these long runs, and needs the owner's yes first.
+3. Done: carried over from TCK-20261216-THE-LONG-RUN-GRADE-BAND-TESTS-GET-A-CALIBRATION-REPORT-IN-THE-SCHEDULED-SLOW-JOB (merged here, owner #1093 8067514804), `tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run`, whose 18 params always skipped in the scheduled slow run, is deleted (owner #1093 8070640890). The anchors stay; the nightly score run holds all 18 run keys.
 
 ## Out of Scope
 - Changing the throttle or the governor (rpg/engine).
@@ -48,7 +48,7 @@ The other two files in that request do run in CI. `tests/arena/test_arena_quests
 ## Acceptance Criteria
 1. Each of the four tests has a recorded choice (a), (b) or (c), with its reason.
 2. Under (a) the test runs, unskipped, in a Slow regression run on main. Under (b) the lane is named in the test's docstring. Under (c) the covering test is named.
-3. `test_grade_within_anchor_band_long_run` has its own recorded choice; it is deleted only after the owner has said yes.
+3. Done: `test_grade_within_anchor_band_long_run` is deleted (owner #1093 8070640890).
 
 ## Related Tickets
 - TCK-20261014-UNAUDITED-RUNS-DEPEND-ON-HOST-SPEED-THROUGH-PHASE-BUDGETS-EVEN-WITH-THE-PINNED-NORMAL-GOVERNOR
