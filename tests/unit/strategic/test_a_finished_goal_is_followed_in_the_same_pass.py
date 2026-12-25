@@ -229,7 +229,7 @@ def _collected(kind):
     return replace(hero, inventory=replace(hero.inventory, items=[ItemStack("iron_ore", 1)]))
 
 
-def _fused(hero):
+def _fused_strategy(hero):
     update = StrategicIntelligenceSystem.fused_strategic_pass(_state(hero), StateUpdate(), SystemCadence(strategic_intelligence=1))
     return ApplyPath.apply_partial(_state(hero), update).entities[hero.id].strategic
 
@@ -239,7 +239,7 @@ def test_the_fused_pass_reads_a_state_in_which_the_ended_goal_is_ended_too(monke
     hero = _under_contract(_collected(ProjectKind.CRAFTING), _recruitment(1, 2))
     monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
 
-    after = _fused(hero)
+    after = _fused_strategy(hero)
 
     assert after.projects["p1"].status == ProjectStatus.COMPLETED
     assert after.current_project_id in (None, "")
@@ -248,7 +248,7 @@ def test_the_fused_pass_reads_a_state_in_which_the_ended_goal_is_ended_too(monke
 def test_the_fused_pass_does_not_take_up_again_what_its_first_half_ended(monkeypatch):
     _winner(monkeypatch, GoalScore(kind=GoalKind.FATIGUE, utility=60.0, target_id="iron_ore"))
 
-    after = _fused(_collected(GoalKind.FATIGUE))
+    after = _fused_strategy(_collected(GoalKind.FATIGUE))
 
     assert after.projects["p1"].status == ProjectStatus.COMPLETED
     assert after.current_project_id in (None, "")
@@ -263,7 +263,7 @@ def test_the_fused_passes_view_drops_a_blocker_its_first_half_resolved(monkeypat
                         lambda state, entity, staged: seen.append((staged, goal_end.goal_pass_view(entity, staged))) or goal_end.goal_pass_input(state, entity, staged))
     _winner(monkeypatch, REST)
 
-    _fused(hero)
+    _fused_strategy(hero)
 
     (staged, view), = seen
     stored = _applied(hero, staged)
