@@ -86,3 +86,27 @@ Also: `GroupSystem.update_groups` already gives band members a `GROUP_OBJECTIVE`
 - One record with two readers, or a copy on each side. A copy needs one settling side (the source) and a same-tick write of both on every status change.
 - Who leads the band when the helper has the lower id.
 - Whether the death of a party should end the agreement (it does not today). Criterion 5 needs it.
+
+## 6. Count (one run, `frontier_living_world` seed 42, 1,000 ticks, main eb8ae68fd)
+
+A read-only probe wrapped the need evaluator, the offer and the acceptance; wrapped and unwrapped runs ended with the same state hash. 769 offers, 431 accepted, 147 distinct pairs. An offer with two needs counts under both. One world, one seed.
+
+| need | offers / accepted | objective has a position or body | only the need's place | only a target string |
+|---|---|---|---|---|
+| combat_support | 645 / 372 | 520 / 283 | 2 / 2 | 123 / 87 |
+| guide | 140 / 55 | 135 / 51 | 5 / 4 | 0 |
+| healer | 37 / 23 | 37 / 23 | 0 | 0 |
+| carry_support | 0 | - | - | - |
+| all offers | 769 / 431 | 641 / 340 | 5 / 4 | 123 / 87 |
+
+- The asker still had an objective at acceptance in 429 of 431.
+- The objective names an enemy body (`defeat_enemy`) in 104 of the 769 offers.
+- Target strings without a position (126, three of them with a need place): `rest_here` 58, `town_center` 28, `blocker_congestion` 24, `20000` 8, `wolf_den` 6, `10006` 2.
+
+## 7. What the tactical resolver gives for a name (read, not run)
+
+`TacticalDecisionSystem._resolve_target_position(state, objective)` gives a position for a resource-node or building id, a coordinate string, a typed body (its live position, alive only), or the objective's own `target_position`. It resolves **no name**: without a `target_position`, `rest_here`, `town_center` and `wolf_den` give nothing. It reads all of `state`, so what the asker knows must be checked by its caller.
+
+## 8. What stops a repeated offer today
+
+One unexpired OFFERED recruitment per asker, whoever the partner (`_has_live_recruitment_offer`); it expires after 10 ticks and then the asker waits 15 (`COOPERATION_OFFER_COOLDOWN_TICKS`). So an offer that is not accepted cannot repeat every tick. An accepted one stops blocking at once.
