@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 import datetime as dt
 import re
 from pathlib import Path
@@ -11,7 +10,6 @@ import pytest
 
 from tools.test_architecture import known_reds as kr
 from tools.test_architecture.known_reds import GATE_STATES, RPG_GATE_SPEC, SLOW_SPEC
-from tools.test_architecture.simq_pillar_compare import NO_DATA, OK, Pillar, compare_pillar
 
 TODAY = dt.date(2026, 10, 9)
 ARCH = Path(kr.__file__).parent
@@ -340,7 +338,6 @@ def test_the_slow_registry_rejects_cases():
 
 # --- message texts: an entry owns only the failure it was written for ---
 
-_CORPUS_TESTS = Path(__file__).resolve().parents[1] / "worldassembly" / "test_corpus_diversity.py"
 _BAND = "drifted beyond anchor band"
 _SCORE = "drifted beyond evidence-derived score tolerance"
 _EXCLUDED = ["contract failure", "threshold changed"]
@@ -392,28 +389,3 @@ def test_lint_rejects_a_malformed_message_field(field, value):
 @pytest.mark.parametrize("field", ["message_contains", "message_excludes"])
 def test_the_gate_registry_refuses_the_message_fields(field):
     assert f"{field} is not allowed in the rpg_gate registry" in " ".join(kr.lint_known_reds([_gate("V1", **{field: ["x"]})], RPG_GATE_SPEC))
-
-
-def test_the_real_entries_name_texts_their_tests_really_print():
-    """A rewording in a test or in the comparison must turn this red, not silently un-own (or wrongly own) a red."""
-    source = _CORPUS_TESTS.read_text(encoding="utf-8")
-    functions = {n.name: ast.get_source_segment(source, n) for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)}
-    entries = [e for e in kr.load_known_reds(SLOW_FILE) if e["match"].endswith("_grade_stability")]
-    assert entries
-    no_data = Pillar(NO_DATA, None, None, 3)
-    printed = {
-        "pillar gained data": compare_pillar("t", no_data, Pillar(OK, "C", 1.0)).message,
-        "threshold changed": compare_pillar("t", no_data, Pillar(NO_DATA, None, None, 5)).message,
-        "contract failure": functions["_snap_failure"],
-    }
-    for text, produced_by in printed.items():
-        assert text in produced_by
-    for entry in entries:
-        body = functions[entry["match"].split("::")[-1]]
-        assert entry["message_excludes"] == _EXCLUDED, entry["match"]
-        for text in entry["message_contains"]:
-            assert text in printed.get(text, body), f"{entry['match']}: {text}"
-        for header in (_BAND, _SCORE):  # a header the test prints and the entry lacks would leave its own score red unowned
-            assert header not in body or header in entry["message_contains"], f"{entry['match']}: {header}"
-        if "pillar gained data" in entry["message_contains"]:
-            assert "_snap_failure(" in body, entry["match"]

@@ -316,24 +316,24 @@ Some tools should be invoked automatically based on the task — the user does n
 | Editing or investigating `src/api/` | `/api-design-principles` — review shape/boundaries before or after the change |
 | Investigating a traceback, test failure, or unexpected runtime error | `/debugging-strategies`; if the failure is specifically in world assembly/content resolution (`src/worldassembly/`, `src/worldbuilding/`, `src/worldmodules/`, `src/content/`, `src/core/registries.py`) use `Agent(subagent_type: "world-debugger")` instead — narrower and more specific for that case |
 | Profiling or investigating a slow simulation tick / high-memory world assembly | `/python-performance-optimization` |
-| A `git push` the user already authorized triggers CI on an open PR | Poll `gh pr checks <PR#>` to completion; on any failure, pull real logs before concluding root cause — see "CI Failure Triage" below |
+| A `git push` triggers CI on an open PR | Poll `gh pr checks <PR#>` to completion; on any failure, pull real logs before concluding root cause — see "CI Failure Triage" below |
 
 ### Require explicit user opt-in (never auto-invoke)
 
 | Tool | Why |
 |---|---|
 | `Workflow` (`implement-ticket`, `investigate-simulation-result`, etc.) | Spawns many agents, costs real tokens — user must request the scale |
-| `git push`, PR creation, `git checkout`/merge to land a batch | Irreversible or visible to others — the user drives when a batch is ready to push, PR'd, or merged; do not decide this yourself; the lead merges PRs that change no game code (#1093 7836193209 item 6; docs/guides/delivery_process.md, "Who merges") |
+| Merging a PR, any push to `main`, deleting a remote branch, `git checkout`/merge to land a batch | Irreversible or visible to others — the user decides these; do not decide them yourself. A seat's push of its own feature branch and its PR need its planner's check of the exact commit, not the user (docs/guides/delivery_process.md, "Who may push"); the lead merges PRs that change no game code (#1093 7836193209 item 6; docs/guides/delivery_process.md, "Who merges") |
 
-The boundary is: **single read/query tools are free to invoke proactively; multi-agent orchestration and anything that changes shared/remote state requires the user to ask**.
+The boundary is: **single read/query tools are free to invoke proactively; multi-agent orchestration and anything that changes shared/remote state requires the user to ask, except a planner-checked push of a seat's own feature branch and opening its PR**.
 
 Offering is not invoking: when about to turn a plan into several tickets, or when a `agent-working/tickets/todos/<folder>/` is ready to dispatch, briefly offer `/create-tickets` or `/implement-epic` (what it would do, rough cost) and let the user choose.
 
-### CI Failure Triage (read-only follow-up to an already-authorized push — no separate opt-in needed to check)
+### CI Failure Triage (read-only follow-up to a push — no opt-in needed to check)
 
 Full decision tree: `docs/guides/delivery_process.md` ("CI Failure Triage"); `tools/delivery/pr_status.py` reports the CI state in one call.
 
-### PR Lifecycle (once the user has authorized landing a batch)
+### PR Lifecycle (from the planner-checked push to the merge)
 
 Full steps: `docs/guides/delivery_process.md` ("PR Lifecycle"; render the title/body with
 `tools/delivery/pr_render.py`). A squash-merged branch is finished and is never pushed to again. PR

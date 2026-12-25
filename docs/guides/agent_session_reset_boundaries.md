@@ -92,7 +92,9 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 the hooks and `tools/handover_transit.py` resolve it there via `tools/handover_home.py`, never against a worktree's cwd). The `SessionStart` hook
 `tools/sessions/session_start_hook.py` (`startup`, `resume`, `clear`, `compact`) resolves the session's role
 from the harness signals, binds the session to it and injects that role's card and **only that role's**
-handover note. On `compact`, a note reconciled against an older rules page also gets one "reconcile your note" line.
+handover note. On `compact`, a note reconciled against an older rules page also gets one "reconcile your note" line; a seat
+with the compaction window gets one line instead when its note is missing, has no NOW item, or is older than the rules page or than the seat's
+last commit or dispatch.
 After a compaction, automatic or manual, two more `SessionStart` entries (matcher `compact`, `tools/sessions/seat_hook.py`) print the owner
 rules in force themselves; "The rules page" in `docs/guidelines/session_roles/handover_notes.md` says from which copies. A session that resolves no role (a plain `claude`, or disagreeing signals) gets the older
 fallback instead: file paths and first-line titles only, on `clear`, never the note bodies, plus one line

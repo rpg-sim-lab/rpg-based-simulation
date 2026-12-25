@@ -67,7 +67,7 @@ def test_a_failed_baseline_lookup_makes_the_night_red_and_is_a_tracked_failure()
     tonight = {"sha": "s", "rows": [{"key": "k_seed1_200t", "pillar": "AGENCY", "status": "ok", "grade": "B", "score": 0.6, "min_events": None, "events": 5}], "failures": []}
     res = sn.compare(anchors, tonight, None, baseline_failure="baseline lookup failed (X)")
     assert res["red"] and res["baseline_failed"] and "baseline/(all)/failure" in sn.tracked_state(res)
-    assert not sn.compare(anchors, tonight, None)["red"]  # no baseline at all stays green
+    assert sn.compare(anchors, tonight, None)["red"]  # no earlier night at all is red too, for its own reason
 
 
 class FakeClient:
@@ -91,48 +91,48 @@ class FakeClient:
 
 
 def result(*ids, sha="s"):
-    cells = [{"key": i.split("/")[0], "pillar": i.split("/")[1], "kind": i.split("/")[2], "detail": "d", "id": i} for i in ids]
-    return {"sha": sha, "previous_sha": None, "baseline": True, "new": cells, "known": [], "improved": [], "status_flips": [], "pins_only": [], "no_baseline_row": [],
-            "failures": [], "cells": 1, "keys": 1, "red": False}
+    """A result whose red reasons are ``PILLAR/rule``."""
+    dramatic = [{"pillar": i.split("/")[0], "rule": i.split("/")[1], "count": 6, "of": 10} for i in ids]
+    return {"sha": sha, "previous_sha": None, "baseline": True, "new": [], "known": [], "improved": [], "status_flips": [], "pins_only": [], "no_baseline_row": [],
+            "failures": [], "dramatic": dramatic, "cells": 1, "keys": 1, "red": bool(dramatic)}
 
 
-def test_a_new_move_posts_exactly_one_comment_and_the_same_move_next_night_posts_nothing():
+def test_a_new_reason_posts_exactly_one_comment_and_the_same_reasons_next_night_post_nothing():
     client = FakeClient()
     sn.post_issue(client, result(), "1", "o/r")  # nothing tracked, nothing to do
-    sn.post_issue(client, result("k/AGENCY/band"), "2", "o/r")  # first run with a tracked set: creates the issue, no comment
+    sn.post_issue(client, result("AGENCY/data-lost"), "2", "o/r")  # first run with a tracked set: creates the issue, no comment
     assert client.comments == []
-    sn.post_issue(client, result("k/AGENCY/band", "k/COMBAT/score"), "3", "o/r")
+    sn.post_issue(client, result("AGENCY/data-lost", "COMBAT/data-lost"), "3", "o/r")
     assert len(client.comments) == 1 and "NEW" in client.comments[0] and "COMBAT" in client.comments[0]
-    known = result(); known["new"], known["known"] = [], result("k/AGENCY/band", "k/COMBAT/score")["new"]
-    sn.post_issue(client, known, "4", "o/r")
+    sn.post_issue(client, result("AGENCY/data-lost", "COMBAT/data-lost"), "4", "o/r")
     assert len(client.comments) == 1  # unchanged set: no repeat post
 
 
-def test_a_fixed_move_posts_resolved():
+def test_a_fixed_reason_posts_resolved():
     client = FakeClient()
-    sn.post_issue(client, result("k/AGENCY/band"), "1", "o/r")
+    sn.post_issue(client, result("AGENCY/data-lost"), "1", "o/r")
     sn.post_issue(client, result(), "2", "o/r")
     assert len(client.comments) == 1 and "RESOLVED" in client.comments[0]
 
 
-def test_a_new_drift_inside_the_pins_posts_once_then_resolves():
+def test_a_further_reason_posts_once_then_resolves():
     client = FakeClient()
-    sn.post_issue(client, result("k/AGENCY/band"), "1", "o/r")
-    sn.post_issue(client, result("k/AGENCY/band", "k/COMBAT/drift"), "2", "o/r")
-    assert len(client.comments) == 1 and "NEW" in client.comments[0] and "COMBAT/drift" in client.comments[0]
-    sn.post_issue(client, result("k/AGENCY/band"), "3", "o/r")  # next night the drift is neither new nor known
+    sn.post_issue(client, result("AGENCY/data-lost"), "1", "o/r")
+    sn.post_issue(client, result("AGENCY/data-lost", "COMBAT/grade-down"), "2", "o/r")
+    assert len(client.comments) == 1 and "NEW" in client.comments[0] and "COMBAT/(all keys)/grade-down" in client.comments[0]
+    sn.post_issue(client, result("AGENCY/data-lost"), "3", "o/r")  # the next night that reason is gone
     assert len(client.comments) == 2 and "RESOLVED" in client.comments[1]
 
 
 def test_a_status_flip_or_run_failure_night_posts_once_then_resolves():
     client = FakeClient()
-    base = result("k/AGENCY/band")
+    base = result("AGENCY/data-lost")
     sn.post_issue(client, base, "1", "o/r")
-    flip = result("k/AGENCY/band")
+    flip = result("AGENCY/data-lost")
     flip["status_flips"] = [{"key": "k", "pillar": "COMBAT", "kind": "status", "detail": "B(0.6) -> no-data", "id": "k/COMBAT/status"}]
     flip["failures"] = [{"key": "j", "reason": "shard 1 failure"}]
     sn.post_issue(client, flip, "2", "o/r")
-    assert len(client.comments) == 1 and "k/COMBAT/status" in client.comments[0] and "j/(all)/failure" in client.comments[0]
+    assert len(client.comments) == 1 and "k/COMBAT/status" not in client.comments[0] and "j/(all)/failure" in client.comments[0]  # a flip is a move
     sn.post_issue(client, flip, "3", "o/r")  # still flipped and failing: the same set, no repeat post
     assert len(client.comments) == 1
     sn.post_issue(client, base, "4", "o/r")

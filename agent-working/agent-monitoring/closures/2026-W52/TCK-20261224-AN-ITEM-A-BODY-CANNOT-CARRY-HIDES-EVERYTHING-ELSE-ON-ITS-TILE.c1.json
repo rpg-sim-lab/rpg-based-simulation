@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "592c1c6130ce2ac9c689082f3e3e583716254829",
+  "close_ts": "2026-12-25T03:06:04Z",
+  "closure_id": "TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE",
+    "claude-TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE-1798167962292"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE",
+  "tier": "standard",
+  "writer": "hand"
+}
