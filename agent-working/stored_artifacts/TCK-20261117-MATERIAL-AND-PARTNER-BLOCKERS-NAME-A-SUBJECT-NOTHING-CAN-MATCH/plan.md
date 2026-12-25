@@ -42,8 +42,8 @@ Replaces `cooperation_offer_retry`: its writer in `reap_expired_offers`, its rea
 
 ### Commit 3: one live agreement per task (rpg-planner; rpg-designer agrees)
 A live agreement for a task stops further asking for that task; asking starts again when it ends (done, given up, death, run out). Per task, not per body: a different task may ask. Helpers per task is data, value 1.
-- Task key, TO BE CONFIRMED with rpg-implementer-ubuntu: `terms["task_kind"]` (the asker's active `ObjectiveKind` value) and `terms["task_target"]` (str of that objective's target, "" if none). The contract holds no task today (terms: daily_pay, duration, risk_level). Both survive a project being re-made.
-- `create_recruitment_contract` records them; `select_for_own_needs` counts the asker's OFFERED and ACTIVE recruitment contracts with the current task's key whose helper is alive; at the limit: no offer.
+- Task key (settled with rpg-implementer-ubuntu; the contract holds no task today): a typed record, not `terms`. Frozen `ContractTask(kind: str, target: str)`: the asker's active `ObjectiveKind` value and that objective's target, "" if none. Appended last as `ContractState.task: Optional[ContractTask] = None`, with its serialiser, canonical strata, fingerprint and `FIELD_RULES` rows. Same task = equal (kind, target); it survives a project being re-made. The help plan later appends `place`, never part of the key.
+- `create_recruitment_contract` sets it; `select_for_own_needs` counts the asker's OFFERED and ACTIVE recruitment contracts with an equal task and a living helper; at the limit: no offer.
 - Done or given up: the current task's key no longer matches. Run out: the contract leaves ACTIVE. Death: a dead helper is not counted (the help plan's CANCELLED lands later).
 - The existing one-pending-offer gate is unchanged.
 
@@ -63,7 +63,8 @@ Revert: revert the PR; the field is omitted while empty.
 | candidate filter | inside `PartnerCandidateProvider.get_candidates(entity, state, help_needs, budget, index) -> Tuple[PartnerCandidate, ...]`; signature unchanged |
 | ask key | `ask_key(kind: ContractKind, target_id: int) -> str` |
 | settings reader | `ask_settings(catalog: Optional[Any] = None) -> AskSettings` (wait_days, max_entries, helpers_per_task) |
-| task key on the offer | `create_recruitment_contract(..., task_kind: str = "", task_target: str = "")` |
+| task key on the offer | `create_recruitment_contract(..., task: Optional[ContractTask] = None)` |
+| new record | `ContractTask(kind: str, target: str)`; `ContractState.task: Optional[ContractTask]` |
 | drop count | `AskDropCounts.note() -> None`, `.dropped() -> int` |
 | presenter and inspector | a new read-only field `ask_again_at`; no new function |
 
