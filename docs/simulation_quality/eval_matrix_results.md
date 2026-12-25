@@ -2329,6 +2329,8 @@ was found.
 
 ## Anchor Reliability Verification, Part 2 (TCK-20260715-SIMQ-ANCHOR-LOAD-SENSITIVITY-SWEEP)
 
+Deleted 2026-12-25 (owner #1093 8052442722, point 2): the `*_grade_stability` tests named below no longer exist; the SimQ nightly covers the same runs. The dated results stay.
+
 `TCK-20260714-SIMQ-WEIGHTS-PILLAR-COLLISION`'s Step 7 recalibration sweep (a ~20-minute
 sustained sequential run of all 76 anchors) surfaced 14 anchors whose drift did not
 reconcile against that ticket's weight-collision fix — 4 COGNITION anchors matching
@@ -2493,6 +2495,8 @@ and the ticket's Implementation Notes for the full writeup — left as an open f
 a future ticket.
 
 ### Remedy (b) — CI test isolation for `test_corpus_diversity.py`'s `-m slow` guards
+
+Deleted 2026-12-25 (owner #1093 8052442722, point 2): the `*_grade_stability` tests named below no longer exist; the SimQ nightly covers the same runs. The dated results stay.
 
 CI's `slow` job (`.github/workflows/test.yml`) now runs this file's 32 `-m slow` guards
 as isolated per-test subprocesses via a new Makefile target

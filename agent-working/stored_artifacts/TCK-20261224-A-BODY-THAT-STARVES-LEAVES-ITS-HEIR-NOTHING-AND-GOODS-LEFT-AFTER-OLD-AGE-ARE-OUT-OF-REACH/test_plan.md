@@ -21,3 +21,5 @@ tags: []
 7. Two dying bodies, one heir with room for only one of them: the rest is on the right corpse, world total conserved; an heir that loots on the same tick shares the room.
 8. An unruled dead body later reaching maximum age: one corpse, its goods kept. A starved body reaching maximum age on N+1: one corpse.
 9. Two dying bodies naming each other take nothing; an heir emptied by hunger on the same tick passes the goods on.
+
+Changed expectation (rpg-planner, 12-25): the rejection-table row `inherit_heir_inventory_full` is removed. Old: refused `INVENTORY_FULL`. New: no refusal and no accepted inheritance, nothing moves, the goods end on the corpse, and the estate is not tried again. Test: `test_an_estate_of_which_nothing_fits_is_not_counted_as_a_refusal`.

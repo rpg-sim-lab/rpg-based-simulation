@@ -8,7 +8,7 @@ from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolve
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
 from src.core.state import IntentResult, ItemStack
-from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate
+from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate, XpCredit
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
@@ -36,6 +36,14 @@ class _WorldRecords:
         replaced, never mutated in place. `entities` is shared too, because no transfer writes it."""
         written = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "entities"}
         return replace(self, **{name: type(v)(v) for name, v in written.items()})
+
+
+def _note_xp_credit(ent_upd: EntityUpdate, result: Any, intent: ResourceTransferIntent) -> EntityUpdate:
+    """Notes on ``ent_upd`` the XP an accepted transfer gave (``xp_credits``), for observers: the transfer itself is cleared once resolved."""
+    xp = (result.identity_update.evolution_points_delta if result.identity_update else 0) + (result.reward_update.xp_gain if result.reward_update else 0)
+    if not xp and not intent.xp_grant:
+        return ent_upd
+    return replace(ent_upd, xp_credits=ent_upd.xp_credits + (XpCredit(amount=xp, source_kind=intent.source_kind, grant=intent.xp_grant),))
 
 
 class ResourceTransactionSystem:
@@ -126,16 +134,14 @@ class ResourceTransactionSystem:
                             entity_pending=refined_entity_updates,
                             corpses_pending=new_corpses_update
                         )
-                        
                         if result.accepted:
-                            new_trace.append(f"TRANSACTION ACCEPT: {intent.source_kind} {intent.source_id} for entity {e_id}")
                             # Apply success (sliding)
                             if result.inventory_update:
                                 final_accumulated_inv_upd = result.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else result.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, result)
+                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -155,10 +161,7 @@ class ResourceTransactionSystem:
                             if intent.transaction_id:
                                 in_tick_processed_ids[intent.transaction_id] = None
                                 
-                            final_intent_results.append(IntentResult(
-                                transaction_id=intent.transaction_id, accepted=True, reason=result.reason,
-                                source_kind=intent.source_kind, source_id=intent.source_id
-                            ))
+                            ResourceTransactionSystem._note_accepted(intent, result, e_id, new_trace, final_intent_results)
                         else:
                             reason_str = result.reason.name if hasattr(result.reason, 'name') else str(result.reason)
                             new_trace.append(f"TRANSACTION FAIL: {intent.source_kind} {intent.source_id} for Entity {e_id} - Reason: {reason_str}")
@@ -197,7 +200,7 @@ class ResourceTransactionSystem:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, res)
+                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
@@ -335,6 +338,15 @@ class ResourceTransactionSystem:
             ResourceTransactionSystem._apply_world_effects(res, entity.id, w.nodes, w.buildings, w.home_storage, w.ground_rem, w.corpses_rem, w.reservations, w.corpses_upd)
             ResourceTransactionSystem._note_effects(res, w.resources, w.source_debits, w.owed)
         return trial_results, True
+
+    @staticmethod
+    def _note_accepted(intent: ResourceTransferIntent, result: Any, entity_id: int, trace: List[str], results: List[IntentResult]) -> None:
+        """Record an accepted transfer on its entity: the trace line and the result. An heir who got nothing shows no inheritance (the goods stay on the body)."""
+        got = result.inventory_update
+        if intent.source_kind == "INHERIT" and got and not (got.items_add or got.gold_delta):
+            return
+        trace.append(f"TRANSACTION ACCEPT: {intent.source_kind} {intent.source_id} for entity {entity_id}")
+        results.append(IntentResult(transaction_id=intent.transaction_id, accepted=True, reason=result.reason, source_kind=intent.source_kind, source_id=intent.source_id))
 
     @staticmethod
     def _note_effects(res: Any, resource_updates: Dict[str, float], source_debits: Dict[int, InventoryUpdate], owed: list, intent: Optional[ResourceTransferIntent] = None) -> None:

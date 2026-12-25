@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "859499e69d25d79337616c54bf373c2e9cc1d08f",
+  "close_ts": "2026-12-25T05:20:55Z",
+  "closure_id": "TCK-20261225-A-WORLD-THAT-NAMES-AN-ITEM-IN-NO-CATALOG-LOADS-WITHOUT-A-WORD#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-WORLD-THAT-NAMES-AN-ITEM-IN-NO-CATALOG-LOADS-WITHOUT-A-WORD",
+    "claude-TCK-20261225-A-WORLD-THAT-NAMES-AN-ITEM-IN-NO-CATALOG-LOADS-WITHOUT-A-WORD-1798176052624"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-WORLD-THAT-NAMES-AN-ITEM-IN-NO-CATALOG-LOADS-WITHOUT-A-WORD",
+  "tier": "hotfix",
+  "writer": "hand"
+}
