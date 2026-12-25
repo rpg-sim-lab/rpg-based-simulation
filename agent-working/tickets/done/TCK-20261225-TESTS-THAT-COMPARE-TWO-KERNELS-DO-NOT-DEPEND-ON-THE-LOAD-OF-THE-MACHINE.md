@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-TESTS-THAT-COMPARE-TWO-KERNELS-DO-NOT-DEPEND-ON-THE-LOAD-OF-THE-MACHINE
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Tests that compare the end state of two kernels give the same answer on a busy machine
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ Two paths let a slow kernel diverge (read in the code):
 - `docs/engine/deterministic_execution.md`
 
 ## Related Stored Artifacts
-None
+- `agent-working/stored_artifacts/TCK-20261225-TESTS-THAT-COMPARE-TWO-KERNELS-DO-NOT-DEPEND-ON-THE-LOAD-OF-THE-MACHINE/` (investigation, plan, test_plan; written at close)
 
 ## Related Code Areas
 - `tests/integration/kernel/`, `tests/unit/kernel/`, `tests/perf/`, `tests/helpers/`
@@ -84,7 +84,7 @@ None
 N/A: no src change
 
 ## Problem
-A determinism test is red because of the load of the machine, so a real difference can be taken for noise.
+A determinism test is red because of the load of the machine (`src/engine/signal_source.py:60` feeds the governor the previous tick's measured time), so a real difference can be taken for noise.
 
 ## Approach
 Take the clock out of the comparison with the setting the engine already has.
@@ -124,6 +124,8 @@ At e20bdce09, host job q616 (serial, 2G, real kernel). Before = the same tests w
 - Not shown weak, setting changed as a precaution: `test_authoritative_equivalence` (worker equivalence), `test_reproducibility`, the slow replay in `test_replay_diff`, the flag tests in `test_operational_flags`. They passed before the change with the same slow clock.
 - Each changed test has a control with a planted or real state difference that turns the comparison red.
 
+The before run does not include `test_scenario_runner_arms_and_pinning.py` (the after run does). The planner (testing-planner) read the diff and approved closing. Outputs: `/mnt/data2/rpg-measure/testing-branch-scope/two_kernels_v2_e20bdce09584085a7b0072ce30712d0a9c1e8c51/`.
+
 ## Files Changed
 
 - `tests/unit/core/test_operational_flags.py`
@@ -135,3 +137,4 @@ At e20bdce09, host job q616 (serial, 2G, real kernel). Before = the same tests w
 - `tests/unit/tools/test_scenario_runner_arms_and_pinning.py` (imports the moved helper)
 
 ## Completion Summary
+Closed. The comparisons of two kernels where the clock can act run in `audit_mode`, each with a control that turns it red; the other files are listed with a reason in Implementation Notes. Tests and test helpers only; no `src/` change. Only two tests were shown red before the change. No doc was found to have become wrong (`tools/gate_checks/docs_search.py`; the three perf inventory `--check` runs match).
