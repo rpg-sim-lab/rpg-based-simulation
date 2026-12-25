@@ -95,6 +95,10 @@ Revert the single scorer commit.
 
 ## Implementation Notes
 `held_against` (src/engine/serves.py) is the one holder test, read by `serves` and by the town return. The guild visit uses `nearest_building(.., accept=)` with the rule `functional and serves`, not `nearest_serving`: same pick as `nearest_serving` for one serving hall, the same distance and tie order as before, and no second true-map read site. The one change in pick: a non-functional hall was visited before and is not now.
+Limits:
+- A body with no coin whose home lies in a settlement (a wild body placed inside a town region keeps that tile as home) is still scored for the town return. The guild visit is not offered to it.
+- A retreat and the blocker fallback still name the town centre for every kind (TCK-20261101-A-RETREAT-WALKS-TOWARD-THE-THREAT).
+
 Left for the milestone (#1093 8024911069): the intentional_divergences entry and the parity ledger row.
 Worlds whose hall or town region has no holder: none. All 25 worlds read from their resolved data: every town region and every town hall's region is held by TOWN_COUNCIL; five worlds have no town hall.
 
@@ -105,4 +109,4 @@ Not run locally (no host job); CI is the verdict. New scenario `test_only_a_body
 src/engine/serves.py, src/engine/spatial_query.py, src/ai/goals/scorers.py, docs/mechanics/04_strategic_cognition.md, tests (two new, three changed)
 
 ## Completion Summary
-Wild kinds keep no coin and are drawn to no town; a body the holder is hostile to is not drawn to its town or hall; townspeople still visit.
+A body that keeps no coin and has no home in a settlement is not drawn to a town; a body the holder is hostile to is not drawn to its town or hall; townspeople still visit.
