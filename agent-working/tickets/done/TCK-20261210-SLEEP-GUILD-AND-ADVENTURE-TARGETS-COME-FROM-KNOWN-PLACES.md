@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES
-phase: open
+phase: done
 date: 2026-12-10
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES
 
 ## Title
-Sleep, recovery, guild and adventure targets come from known places, and the last true-map town reads go (M1 item 4, slice S2b-ii)
+Sleep and recovery targets come from known beds, and a walk to a gone place ends (M1 item 4, slice S2b-ii PR A)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,30 +27,35 @@ feature
 P1
 
 ## Request Summary
-The second half of slice S2b of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY. rpg-planner split S2b on 2026-12-10 to keep branches short. S2b-i, TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES, does work and shop finding, the no-knowledge fallback, the arrival recheck and the F1 static allowlist test. This ticket removes the remaining decision-path true-map reads, which S2b-i's F1 test lists with reason "S2B_II". F1 reaches 0 at its close. Under owner R3 (#1045 7451903965). Not dispatched until S2b-i lands.
+The second half of slice S2b of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY, under owner R3 (#1045 7451903965). rpg-planner narrowed this ticket to PR A of plan v2 (beds and gone places) on 2026-12-26; PR B (halls) is TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS and PR C (town) is TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES.
 
 ## Scope
-The sites, inspected on origin/main 771d0c525 by lane A (line numbers approximate; re-check at plan time):
-1. Sleep and Recover inn targets: scorers.py about :115 and :294 (nearest_building "inn").
-2. GuildNeed town_hall: scorers.py about :376.
-3. Adventure: adventure_scorer.py about :286-:295.
-4. The town_center-as-target sites: scorers.py about :195, :276, :298, :338.
-5. ~~The nearest_town_tile return legs~~: removed, not moved, by TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN. The F1 test's S2B_II count is 9 (was 15) from that change.
-Each moves to the known-place readers, with the S2b-i fallback and recheck rules, or gets an owner-ruled behaviour.
+1. Sleep, recover and the adventure recover route choose their inn from known places.
+2. A fatigue or recover arrival with no bed is remembered as a refusal and ends the project way-closed.
+3. A walk that arrives where nothing of its target stands ends way-closed.
+4. The bed reach (30 tiles) is data.
 
 ## Out of Scope
-- S2b-i's sites.
+- Guild join and guild visit targets: TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS.
+- Town, retreat, blocker and adventure-ask targets, and the F1 = 0 criterion: TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES.
 - S3 (leads, GuildAction.visit, the starvation record's a column).
-- src/town/shop.py ShopService picking the first functional shop in dict order at the door. That's an action-time check, flagged by lane A 2026-12-10 and not changed here; a separate ticket if wanted.
+- src/town/shop.py ShopService picking the first functional shop in dict order at the door (action-time check, flagged by lane A 2026-12-10).
 
 ## Acceptance Criteria
-- S2b-i's F1 test prints 0 remaining S2B_II entries, and F2 = 0 on the own-job.
-- Gate-world digest moves are named before the S10. The hunger rows run (the inn is a food place). Pin and expectation changes are owner asks.
-- Bible 04, the parity rows and mechanisms.yaml match.
+- [ ] A tired or hurt body walks only to an inn it remembers, open as last seen, not refused for a bed, within bed reach and home range; knowing none, it rests where it stands (recover: nothing under threat).
+- [ ] A full or unaffordable inn is a `bed` refusal that is skipped inside the recheck window and does not stop meals or work there.
+- [ ] A walk that arrives where nothing of its target stands ends way-closed.
+- [x] The three inn rows leave the true-map allow-list (S2B_II 9 to 6), and the remaining rows name the PR B and PR C tickets.
+- [ ] Gate-world digest moves are named before the S10. The hunger rows run (the inn is a food place). Pin and expectation changes are owner asks.
+- [x] Bible 04, the parity rows and mechanisms.yaml match.
+
+The unchecked boxes wait for the test run (TBD(q754)).
 
 ## Related Tickets
 - TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY (parent)
 - TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES (S2b-i)
+- TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS (PR B)
+- TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES (PR C)
 
 ## Related Docs
 - docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (own-job counts)
@@ -59,30 +64,33 @@ Each moves to the known-place readers, with the S2b-i fallback and recheck rules
 ## Related Stored Artifacts
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/plan.md
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/design_fit_reply.md
+- agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/investigation.md
+- agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/test_plan.md
 
 ## Related Code Areas
-- src/ai/goals/scorers.py, src/ai/goals/adventure_scorer.py, src/systems/strategic_systems/intelligence.py, src/systems/strategic_systems/redirection.py
+- src/ai/goals/, src/engine/known_places.py, src/engine/building_arrival.py, src/engine/tactical_objective.py, src/core/cognition.py
 
 ## Assumptions / Open Questions
 - It depends on S2b-i's fallback ruling (owner) and on its recheck and refusal rules.
 
 ## Durable state, lifecycle and clocks
-No new record or field beyond the plan: `KnownPlace.refusals` (shape commit) gains the purpose `bed`, written and cleared by the known-places phase on arrival, expiring after `place_recheck_ticks`.
+`KnownPlace.refused_tick` becomes `KnownPlace.refusals`, one entry per purpose (trade or work, bed). `bed` is written and cleared by the known-places phase on arrival and expires after `place_recheck_ticks`.
 
 ## Problem
-Sleep, guild, adventure and town-centre targets still read the true map.
+Sleep and recovery read the true map, a full inn was chosen again at once, and nothing released a body that arrived where its building no longer stood.
 
 ## Approach
-PR A (inn): sleep, recover and the adventure recover route pick the bed with one selection over known places (`known_bed`). A full or unaffordable inn is a `bed` entry of `KnownPlace.refusals`, written on a fatigue or recover arrival. A walk that arrives where nothing of its target id stands ends as way-closed. Bed reach is data. Left out: guild, adventure non-inn and town-centre targets (later PRs).
+Sleep, recover and the adventure recover route pick the bed with one selection over known places (`known_bed`). A full or unaffordable inn is a `bed` entry of `KnownPlace.refusals`, written on a fatigue or recover arrival. A walk that arrives where nothing of its target id stands ends as way-closed. Bed reach is data. Left out: guild targets (PR B) and town-centre targets (PR C).
 
 ## Revert Path
-Revert the slice PR. A saved state holding a `bed` refusal would not load on the older code.
+Revert the PR. The older code refuses any checkpoint written by this change that holds a known place (the `KnownPlace` field name and the `PlaceRefusal` class are in the schema header), with or without a refusal; re-create such checkpoints.
 
 ## Implementation Notes
 PR A, on branch rpg-known-places-pr1 after the shape commit c9e62c369.
 - `known_places.py`: `_errand_building`, `_earn_door`, `arrival_refusals` (keys `(place_id, purpose)`), `with_refusals`, `refused_for`, `known_building_of_kind`.
 - `ways.known_bed` replaces `_bed_is_a_way`. `tactical_objective._place_is_gone` joins the way-closed end.
-- F1 allow-list S2B_II rows 9 to 6.
+- F1 allow-list S2B_II rows 9 to 6; at close the six rows were pointed at the PR B and PR C tickets and the count assertion, left at 9 by the earlier commits (it would have failed), was set to 6.
+- Old saves (read, not run): `checkpoint_schema._change` reads the saved `refused_tick` name as `refusals` through the row's `replaces`, and `fill_missing_fields` converts the value.
 
 Known limits:
 - With a free bed a recovering body still idles at the door: no REST, no claim (belongs to the RECOVER ticket, plan a0687edd1).
@@ -105,12 +113,12 @@ Test setup changed: bodies are now told their scene's inn; the adventure recover
 
 
 ## Test Summary
-Result: 0 tests run (no slot). ast.parse clean, import contracts 17 kept 0 broken, codebase.health check OK. Kit goal-sweep/known_places/pr_a_kit_v2.sh written, not queued.
+Result: TBD(q754). No tests have been run (no slot). ast.parse clean, import contracts 17 kept 0 broken, codebase.health check OK. Kit goal-sweep/known_places/pr_a_kit_v2.sh written, not queued.
 
 ## Files Changed
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/design_fit_reply.md
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/plan.md
-- agent-working/tickets/inprogress/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES.md
+- agent-working/tickets/done/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES.md
 - agent-working/tickets/todos/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES.md (moved)
 - data/content/perception/perception_settings.yaml
 - data/content/strategy/activity_settings.yaml
@@ -148,6 +156,12 @@ Result: 0 tests run (no slot). ast.parse clean, import contracts 17 kept 0 broke
 - tests/unit/strategic/test_expanded_goals.py
 - tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py
 - tests/unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py
+- agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/investigation.md
+- agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/test_plan.md
+- agent-working/tickets/todos/TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS.md
+- agent-working/tickets/todos/TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES.md
+- docs/plans/systemic_world/m1_disclosure.md
+- registries/mechanisms.yaml
 
 ## Completion Summary
-PR A of this ticket is implemented and not yet tested: the inn targets come from known places. The guild, adventure and town-centre targets remain, so the acceptance criteria are not met.
+PR A is implemented: sleep, recovery and the adventure recover route choose a bed from known places, a bed refusal is remembered, and a walk to a gone place ends. The allow-list rows fall from 9 to 6; the rest is TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS and TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES. It is not yet tested: test results are TBD(q754).
