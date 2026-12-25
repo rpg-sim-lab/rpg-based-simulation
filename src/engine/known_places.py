@@ -675,12 +675,12 @@ def _earn_door(state: Any, subject: Any) -> Optional[Any]:
 
 def arrival_refusals(state: Any, subject: Any) -> Dict[Tuple[str, RefusalPurpose], Optional[int]]:
     """The verdict of the ONE building the subject has arrived at on its errand: ``(place_id, purpose) -> tick`` when the door refused it, ``-> None`` when it did not (this clears an older refusal). TRADE_OR_WORK is judged
-    on the earn errand (``_earn_door``), BED on a fatigue project's arrival (``no_bed_for``, the arrival's own predicate). A subject only passing a building, and one whose project is not walking to it, get no verdict.
+    on the earn errand (``_earn_door``), BED on a fatigue or recover project's arrival (``no_bed_for``, the arrival's own predicate). A subject only passing a building, and one whose project is not walking to it, get no verdict.
     Read-only, no RNG, indexed lookups."""
     shop = _earn_door(state, subject)
     if shop is not None:
         return {(f"building:{shop.id}", RefusalPurpose.TRADE_OR_WORK): int(state.tick) if _refused_at_the_door(state, subject, shop) else None}
-    inn = _errand_building(state, subject, "fatigue")
+    inn = _errand_building(state, subject, "fatigue") or _errand_building(state, subject, "recover")
     if inn is None:
         return {}
     return {(f"building:{inn.id}", RefusalPurpose.BED): int(state.tick) if no_bed_for(state, subject, inn) else None}

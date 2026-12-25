@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
 from src.ai.goals.ways import known_bed
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
@@ -66,14 +68,14 @@ def test_a_bed_refusal_locks_only_the_bed_and_only_inside_the_window():
     assert known_bed(body, _state(body, tick=NOW + window)).place_id == PLACE_ID
 
 
-def test_arriving_on_a_sleep_errand_at_a_full_inn_is_a_bed_refusal():
-    subject = _walking_to(_body(_place()))
+@pytest.mark.parametrize("errand", [GoalKind.FATIGUE, GoalKind.RECOVER])
+def test_arriving_on_a_bed_errand_at_a_full_inn_is_a_bed_refusal(errand):
+    subject = _walking_to(_body(_place()), kind=errand)
     lodger = _body(eid=2, at=(11.0, 11.0))
     lodger = replace(lodger, navigation=replace(lodger.navigation, lodged_in=INN))
     full = _state(subject, lodger, buildings=_inn())
     assert arrival_refusals(full, subject) == {(PLACE_ID, RefusalPurpose.BED): NOW}
     assert arrival_refusals(_state(subject, buildings=_inn()), subject) == {(PLACE_ID, RefusalPurpose.BED): None}
-    assert arrival_refusals(full, _walking_to(_body(_place()), kind=GoalKind.RECOVER)) == {}
 
 
 def test_a_verdict_writes_its_own_purpose_and_keeps_the_other():

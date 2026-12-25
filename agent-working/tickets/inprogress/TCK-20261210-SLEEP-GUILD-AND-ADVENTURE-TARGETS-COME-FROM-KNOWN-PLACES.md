@@ -73,7 +73,7 @@ No new record or field beyond the plan: `KnownPlace.refusals` (shape commit) gai
 Sleep, guild, adventure and town-centre targets still read the true map.
 
 ## Approach
-PR A (inn): sleep, recover and the adventure recover route pick the bed with one selection over known places (`known_bed`). A full or unaffordable inn is a `bed` entry of `KnownPlace.refusals`. A walk that arrives where nothing of its target id stands ends as way-closed. Bed reach is data. Left out: guild, adventure non-inn and town-centre targets (later PRs).
+PR A (inn): sleep, recover and the adventure recover route pick the bed with one selection over known places (`known_bed`). A full or unaffordable inn is a `bed` entry of `KnownPlace.refusals`, written on a fatigue or recover arrival. A walk that arrives where nothing of its target id stands ends as way-closed. Bed reach is data. Left out: guild, adventure non-inn and town-centre targets (later PRs).
 
 ## Revert Path
 Revert the slice PR. A saved state holding a `bed` refusal would not load on the older code.
@@ -85,20 +85,27 @@ PR A, on branch rpg-known-places-pr1 after the shape commit c9e62c369.
 - F1 allow-list S2B_II rows 9 to 6.
 
 Known limits:
-- Recover gets no verdict at the door: it walks to a full inn and idles (ruling: kept in PR A; the RECOVER plan a0687edd1 owns it).
-- A place is judged gone only on arrival at the remembered spot (ruling). The rule also ends a hunger walk to a decayed carcass, and would end a walk to an int target naming an entity without `target_entity_id` (no production producer found).
+- With a free bed a recovering body still idles at the door: no REST, no claim (belongs to the RECOVER ticket, plan a0687edd1).
+- An adventure recover arrival gets no BED verdict: its project kind is `recovery` on a REACH_SERVICE objective, which never reaches the building arrival. No branch added.
+- Place-gone also ends a walk to a decayed carcass, learned on arrival only.
+- A place is judged gone only on arrival at the remembered spot (ruling). The rule would also end a walk to an int target naming an entity without `target_entity_id` (no production producer found).
 - A coin keeper never told of an inn (caravan merchants and guards) rests where it stands until it has seen one.
 
+Ruled by rpg-planner after the first cut (expectation changes approved): a recover arrival gets the fatigue arrival's BED verdict (`building_arrival._bed_arrival`, `known_places.arrival_refusals`), and with no bed for it the project ends way-closed. Without it a wounded body would choose the full inn again each time.
+
 For the PR body:
+- The adventure RECOVER route uses the one bed selection (`known_bed`).
+- tests and tests/tools are run only for the files that read this change; CI runs the rest.
 - A body WITH a refusal gets a new digest; a body with none keeps its digest.
 - `activity_settings.yaml` gained `sleep.bed_reach_tiles`, so the catalog fingerprint changes.
 - Behaviour: the adventure recover route now needs a known inn within bed reach that would serve the body (before: the nearest inn anywhere, for any body).
 
-Test setup changed, asserts not: bodies are now told their scene's inn; the adventure recover case uses a human with 10 gold in place of a goldless "hero". Open for rpg-planner: `test_with_every_bed_held_it_rests_where_it_stands` is unchanged and its body knows no inn, so it now passes without testing its name; seeded, the recover goal would name the full inn (a changed expectation).
+Test setup changed: bodies are now told their scene's inn; the adventure recover case uses a human with 10 gold in place of a goldless "hero". Expectations changed (approved): the recover arrival unit case now expects a BED refusal; `test_with_every_bed_held_it_rests_where_it_stands` is replaced by a seeded split (not yet refused: the inn; refused inside the window: rest here).
+
 
 
 ## Test Summary
-Result: 0 tests run (no slot). ast.parse clean, import contracts 17 kept 0 broken, codebase.health check OK. Kit goal-sweep/known_places/pr_a_kit_v1.sh written, not queued.
+Result: 0 tests run (no slot). ast.parse clean, import contracts 17 kept 0 broken, codebase.health check OK. Kit goal-sweep/known_places/pr_a_kit_v2.sh written, not queued.
 
 ## Files Changed
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/design_fit_reply.md
@@ -108,6 +115,7 @@ Result: 0 tests run (no slot). ast.parse clean, import contracts 17 kept 0 broke
 - data/content/perception/perception_settings.yaml
 - data/content/strategy/activity_settings.yaml
 - docs/mechanics/04_strategic_cognition.md
+- docs/guidelines/intentional_divergences.md
 - docs/parity_ledger/strategic_cognition.yaml
 - src/ai/goals/adventure_scorer.py
 - src/ai/goals/scorers.py
@@ -115,6 +123,8 @@ Result: 0 tests run (no slot). ast.parse clean, import contracts 17 kept 0 broke
 - src/content/activity_settings.py
 - src/content/schema.py
 - src/core/cognition.py
+- src/core/strategic.py
+- src/engine/building_arrival.py
 - src/engine/checkpoint_fields.py
 - src/engine/checkpoint_schema.py
 - src/engine/known_places.py

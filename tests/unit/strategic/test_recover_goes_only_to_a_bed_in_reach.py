@@ -11,9 +11,10 @@ from src.ai.goals.live_record_route import retarget_search_objective, route_live
 from src.ai.goals.scorers import RecoverScorer
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
+from src.core.cognition import RefusalPurpose
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
-from src.engine.known_places import _building_place, with_known_places
+from src.engine.known_places import _building_place, with_known_places, with_refusals
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
 INN = 20003
@@ -66,13 +67,19 @@ def test_exactly_bed_reach_is_still_a_way():
     assert _score(_hurt(), inn_at=(40.0, 10.0)).target_id == str(INN)
 
 
-def test_with_every_bed_held_it_rests_where_it_stands():
+@pytest.mark.parametrize("refused_at, target", [(None, str(INN)), (500, REST_HERE_TARGET_ID)], ids=["not_yet_refused", "refused_inside_the_window"])
+def test_with_every_bed_held_it_walks_until_the_door_refuses_it_then_rests_where_it_stands(refused_at, target):
+    """Whether a bed is free is found at the door: every bed held changes nothing until the body remembers a BED refusal."""
     body = _hurt()
     other = V2EntityBuilder(2).kind("human").location(12.0, 10.0).combat(hp=100, max_hp=100, alive=True).lifecycle(active=True).build()
     other = replace(other, navigation=replace(other.navigation, lodged_in=INN))
     inn = BuildingState(id=INN, kind="inn", position=(12.0, 10.0), beds=1)
     state = AuthoritativeState(tick=500, seed=1, entities={1: body, 2: other}, buildings={INN: inn})
-    assert RecoverScorer().score(body, state).target_id == REST_HERE_TARGET_ID
+    body = _knows_the_inns(body, state)
+    if refused_at is not None:
+        spatial = with_refusals(body.cognition.memory.spatial, {(f"building:{INN}", RefusalPurpose.BED): refused_at})
+        body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial)))
+    assert RecoverScorer().score(body, state).target_id == target
 
 
 def test_an_inn_outside_the_home_range_is_not_a_way():

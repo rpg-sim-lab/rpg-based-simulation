@@ -1,4 +1,4 @@
-"""TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES, through the real kernel: the sleep goal names only an inn the body remembers, a full inn is refused for a bed at the door,
+"""TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES, through the real kernel: the sleep goal names only an inn the body remembers, a full inn is refused for a bed at the door (a recovering body too),
 and a remembered inn that no longer stands is walked to and then forgotten."""
 from dataclasses import replace
 
@@ -6,6 +6,7 @@ import pytest
 
 from src.core.cognition import KnownPlace, PlaceSign, RefusalPurpose
 from src.core.state import AuthoritativeState, BuildingState, RegionState, TaskComponent
+from src.core.strategic import REST_HERE_TARGET_ID
 from src.engine.known_places import with_known_places
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.service_prices import REST_PRICE_GOLD
@@ -18,6 +19,7 @@ FAR = (INN_AT[0] + 28.0, INN_AT[1])  # within bed reach, out of sight
 NEAR = (INN_AT[0] + 6.0, INN_AT[1])
 LODGERS = ["human", "goblin"]  # two kinds that keep coin, so a bed serves them
 TICKS = 150
+HURT_HP = 20  # of 100: the recover pull outranks ordinary goals, and it does not heal past the recover line inside TICKS
 
 
 def _of_species(body, species: str):
@@ -29,8 +31,9 @@ def _told(body):
     return with_known_places(body, [KnownPlace(PLACE_ID, "inn", INN_AT, 1, PlaceSign(serves=("EAT", "REST")))], 8)
 
 
-def _world(species: str, at, *, told: bool, inn: bool = True, full: bool = False) -> AuthoritativeState:
-    subject = _of_species(hero(1, at, debt=TIRED, gold=5 * REST_PRICE_GOLD, action=None, project=False), species)
+def _world(species: str, at, *, told: bool, inn: bool = True, full: bool = False, debt: float = TIRED, hp: int = 100) -> AuthoritativeState:
+    subject = _of_species(hero(1, at, debt=debt, gold=5 * REST_PRICE_GOLD, action=None, project=False), species)
+    subject = replace(subject, combat=replace(subject.combat, hp=hp))
     subject = replace(subject, task=TaskComponent(), biological=replace(subject.biological, hunger=0.0))
     entities = {1: _told(subject) if told else subject}
     if full:
@@ -51,12 +54,12 @@ def _row(state):
     return (abs(x - INN_AT[0]) + abs(y - INN_AT[1]), place is not None, None if place is None else place.refusal_tick(RefusalPurpose.BED), target, e.navigation.lodged_in)
 
 
-def _run(treatment, control, *, ticks=TICKS):
+def _run(treatment, control, *, ticks=TICKS, debt=TIRED):
     def check_setup(state, arm):
         e = state.entities[1]
         x, y = e.navigation.position
         far_enough = max(abs(x - INN_AT[0]), abs(y - INN_AT[1])) > DEFAULT_RADIUS or x == NEAR[0]
-        return far_enough and e.biological.sleep_debt == TIRED and e.strategic.current_project_id in (None, "")
+        return far_enough and e.biological.sleep_debt == debt and e.strategic.current_project_id in (None, "")
 
     return run_with_control(treatment, ticks=ticks, observe=_row, trace=_row, stage_treatment=lambda state: state, stage_control=lambda _: control(), check_setup=check_setup)
 
@@ -91,6 +94,21 @@ def test_a_full_inn_refuses_the_bed_at_the_door_and_is_not_walked_to_again(speci
     assert refused is not None and _named_the_inn(trace[:refused + 1]), f"it was never refused at the door: {trace[-1]}"
     assert not _named_the_inn(trace[refused + 1:]), f"it walked for that bed again inside the window: {_named_the_inn(trace[refused + 1:])[:1]}"
     assert all(row[2] is None for row in run.control.trace) and any(row[4] == INN_ID for row in run.control.trace), f"with a free bed it takes it: {run.control.trace[-1]}"
+
+
+@pytest.mark.parametrize("species", LODGERS)
+def test_a_wounded_body_is_refused_at_a_full_inn_and_rests_where_it_stands(species):
+    wounded = {"told": True, "debt": 0.0, "hp": HURT_HP}
+    run = _run(lambda: _world(species, NEAR, full=True, **wounded), lambda: _world(species, NEAR, **wounded), debt=0.0)
+
+    trace = run.treatment.trace
+    refused = next((i for i, row in enumerate(trace) if row[2] is not None), None)
+    assert refused is not None and _named_the_inn(trace[:refused + 1]), f"it never walked to the inn and was refused: {trace[-1]}"
+    rests = next((i for i in range(refused, len(trace)) if trace[i][3] == REST_HERE_TARGET_ID), None)
+    assert rests is not None, f"after the refusal it never rested where it stood: {trace[-1]}"
+    assert not _named_the_inn(trace[rests:]), f"it chose the full inn again inside the window: {_named_the_inn(trace[rests:])[:1]}"
+    control = run.control.trace
+    assert all(row[2] is None for row in control) and _named_the_inn(control[-20:]), f"with a free bed it is not refused and stays at the inn: {control[-1]}"
 
 
 @pytest.mark.parametrize("species", LODGERS)
