@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P2
 audience: agent
 ticket_id: TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK
-phase: open
+phase: done
 date: 2026-11-01
 tags: [cooperation, social]
 ---
@@ -15,7 +15,7 @@ tags: [cooperation, social]
 An entity with no partner gets one new strategic blocker per tick, with a new id each time, so strategic.blockers may grow without bound. Count it first.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -76,5 +76,24 @@ None yet.
 - Counts the ruling used (ubuntu lead, #715 7276101040, PROVISIONAL, one 2000-tick run per world at db86097db): frontier s42 4128 blockers on 56 bodies (4086 no-partner, max 850), dead bodies 1721; crowded s46 3389 on 38 (3356, max 526), dead bodies 2826. Not per living body; urban_political not measured.
 - Docs finding (small, post-M1): docs/simulation/domains/cooperation_contract.md says the adventure domain reads this blocker; the code doesn't. Fix at the next touch.
 ## Test Summary
+None: closed without implementation.
+
 ## Files Changed
+none — decision-only
+
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+DUPLICATE
+
+## Disposition Rationale
+Merged into TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH, which carries what is left: stop a new no-partner blocker being written every tick; counts with run, seed and commit, rpg-designer's ruling recorded before the fix, and a positive control. Evidence for the merge: Same writer of repeated partner blockers; the designer ruled one measure decides both tickets. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK: merge into TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH
+```
