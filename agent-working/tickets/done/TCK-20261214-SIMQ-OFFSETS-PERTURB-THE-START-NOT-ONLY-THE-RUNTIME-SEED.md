@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-SIMQ-OFFSETS-PERTURB-THE-START-NOT-ONLY-THE-RUNTIME-SEED
-phase: open
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 SimQ anchor spread perturbs the start of a run (for example, initial positions), not only the runtime seed, so short keys show real sensitivity
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -80,7 +80,24 @@ One commit, plus the previous anchors kept.
 - 2026-12-16, from the re-anchor's stage 7 (rpg-planner-ubuntu, #634 7766986756, a finding only): the runtime-seed offsets leave scored streams byte-identical on about half of the keys. Distinct outcomes per row over k0..k8 is 1 on 82 of 115 rows. On the 3-key byte check (selfmodel_probe_seed42_200t, highland_traverse_seed123_200t, highland_traverse_seed42_200t), the k4/k5/k6 `quality_scores.jsonl` rows match byte for byte once `event_id` is stripped, while `end_state_hash` differs for every offset. So the offset changes world state that no scorer reads inside the horizon. Use this as a second baseline for Scope item 2: count byte-identical scored streams per key as well as distinct outcomes.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+DECISION-RECORDED
+
+## Disposition Rationale
+It only sharpens small score differences, which nobody acts on now (#1093 8052302838; commit 0fc9a4713). The comparison it asks for was not made.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261214-SIMQ-OFFSETS-PERTURB-THE-START-NOT-ONLY-THE-RUNTIME-SEED: close, retired
+```
