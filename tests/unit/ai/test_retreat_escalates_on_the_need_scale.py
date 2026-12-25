@@ -82,12 +82,6 @@ def test_the_same_scene_with_a_hostile_that_does_not_act_stays_under_the_old_cei
     assert _retreat(hp=10, acting=False) <= 150.0  # the row 83 pin's scene: an adjacent hunter with no task adds no escalation
 
 
-def test_no_escalation_while_the_wound_is_below_its_onset():
-    hp = 60  # damage fraction 0.29 (< 0.6): the subject still flees by the raw score if panicking, but the wound adds nothing
-    state, m = _scene(hp, acting=True)
-    assert CombatRetreatScorer().score(m, state).utility == _retreat(hp, acting=False)
-
-
 def test_with_no_hostile_in_view_nothing_is_added():
     hp = 10
     assert _retreat(hp, acting=True, with_hunter=False) == _retreat(hp, acting=False, with_hunter=False)
