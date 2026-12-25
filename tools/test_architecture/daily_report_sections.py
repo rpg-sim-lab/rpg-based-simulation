@@ -223,8 +223,8 @@ def _how(f: Facts) -> List[str]:
             f"- **Livable land** will probably stay near 100 in {days}-day runs. It starts to matter in longer ones.",
             "- Money, prices, weather and who owns a region are left out: they swing back. They belong in \"World at a glance\".",
             f"- **Generations** cannot be tested yet. A newborn needs 1,440 game days to grow up and a run lasts {days}. A high score means "
-            f"\"nothing is being lost for good in {days} days\", not \"this lasts for generations\". The choice is being prepared in "
-            "TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS.",
+            f"\"nothing is being lost for good in {days} days\", not \"this lasts for generations\". It was decided on 2026-12-25 that bodies age in "
+            "days, not years; that is being built in TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES.",
             "- SimQ grades how rich and correct the behaviour is. This score asks only whether the world can go on.",
             "- The parts, their equal weight and the colours are a first proposal.", "", "</details>"]
 

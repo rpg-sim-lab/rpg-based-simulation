@@ -96,9 +96,26 @@ Carry the replay forward from the compiled start world and compare its last day 
 Revert the commit. The report shows "–" for Land and towns again.
 
 ## Implementation Notes
+- New module `nightly_batch_land_towns.py`; the cell gets `land_towns` with `resources`, `livable_land`, `working_buildings` and `counts`.
+- Step 1 on the real kernel: the values carried from the replay equal the live state on every tick (building health changed in neither check run and is
+  covered with built data).
+- "Danger" is the region's hazard level. The last-tick comparison catches a stream that is missing or wrong at the end, not every missed change.
+- Measured on `crowded_frontier` seed 42, 7200 ticks (run 727 s): the block adds 23.6 s and leaves the final state hash unchanged. The longest
+  per-world job of the last batch was 1274 s, far under the 3000 s per cell.
+- At the start of the run every batch world, both seeds, has a working building and a place. `urban_political` and `resource_dense_basin` have no food
+  place, so their `resources` counts material places only. No world lacks one of the three numbers.
+- Carried with this PR: the daily report's "Generations" bullet now names the 2026-12-25 decision that bodies age in days. It must change again when
+  TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES is merged.
 
 ## Test Summary
+- The nightly batch and daily report test files under `tests/unit/tools/`, run on the combined head before the push.
 
 ## Files Changed
+- `tools/test_architecture/nightly_batch_land_towns.py` (new), `nightly_batch_metrics.py`, `nightly_batch/config.yaml`,
+  `daily_report_sections.py` (one sentence)
+- `tests/unit/tools/test_nightly_batch_land_towns.py` (new), `test_nightly_batch_metrics.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
+The daily batch now says per cell what is left of the resources, the livable land and the working buildings. Acceptance criterion 6 (all 24 cells on
+the first batch on main) is read by testing-planner after the merge.
