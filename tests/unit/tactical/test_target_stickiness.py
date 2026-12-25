@@ -28,6 +28,7 @@ def test_target_stickiness_maintained():
     target1 = make_entity(2, pos=(1, 0), faction=Faction.MONSTER_HORDE) # Close
     target2 = make_entity(3, pos=(2, 0), faction=Faction.MONSTER_HORDE) # Slightly further
     attacker = struck_by(attacker, 2, 3, tick=10)
+    attacker = replace(attacker, combat=replace(attacker.combat, attack_range=2))  # both foes stay in reach, one and two tiles away
     
     state = AuthoritativeState(
         tick=10,
@@ -45,8 +46,9 @@ def test_target_stickiness_maintained():
     attacker_stuck = holding_strike(replace(attacker, task=TaskComponent(payload={"target_id": 2})), 2, tick=9)
     
     # Even if target2 becomes closer, it should stick to target1 for a while
-    target2_closer = replace(target2, navigation=replace(target2.navigation, position=(0.5, 0)))
-    state_v2 = replace(state, entities={1: attacker_stuck, 2: target1, 3: target2_closer})
+    target2_closer = replace(target2, navigation=replace(target2.navigation, position=(1, 0)))
+    target1_farther = replace(target1, navigation=replace(target1.navigation, position=(2, 0)))
+    state_v2 = replace(state, entities={1: attacker_stuck, 2: target1_farther, 3: target2_closer})
     
     upd2 = TacticalDecisionSystem.evaluate_entity_intent(state_v2, attacker_stuck)
     assert upd2.task.payload_set["target_id"] == 2, "Should have stuck to target 2 despite target 3 being closer"

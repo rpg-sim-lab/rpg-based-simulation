@@ -6,6 +6,7 @@ WoundState/ScarState data (via WoundService.get_wound_stat_penalties/
 get_scar_stat_penalties) as an independent decision-making signal, additive to
 the existing hp_percent/hp_ratio-only checks.
 """
+from dataclasses import replace
 from unittest.mock import patch
 
 from src.core.movement_modes import MovementMode
@@ -103,6 +104,11 @@ def test_unwounded_entity_at_same_hp_does_not_trigger_wound_branch():
     assert update.task.payload_set.get("reason") not in ("SEEK_COVER", "PANIC_RETREAT")
 
 
+def _brave(entity):
+    """A hurt body a band under its foe picks that fight only when brave: otherwise the strike bids under the floor."""
+    return replace(entity, identity=replace(entity.identity, personality=replace(entity.identity.personality, bravery=1.0)))
+
+
 def test_scarred_entity_differs_from_unwounded_entity_at_same_hp_ratio():
     # hp_percent = 0.44: sits above the unscarred 0.4 threshold (A must not trigger)
     # but below the bumped threshold once B's scar_distress = 5.0 -> scar_hp_bump = 0.05
@@ -112,12 +118,12 @@ def test_scarred_entity_differs_from_unwounded_entity_at_same_hp_ratio():
     ]
     assert sum(WoundService.get_scar_stat_penalties(scars).values()) == 5.0
 
-    entity_a = _build_entity(1, Faction.HERO_GUILD, hp=44, max_hp=100, scars=[])
+    entity_a = _brave(_build_entity(1, Faction.HERO_GUILD, hp=44, max_hp=100, scars=[]))
     state_a = _cover_seeking_state(entity_a)
     update_a = TacticalDecisionSystem.evaluate_entity_intent(state_a, state_a.entities[entity_a.id])
     assert update_a.task.payload_set.get("reason") not in ("SEEK_COVER", "PANIC_RETREAT")
 
-    entity_b = _build_entity(1, Faction.HERO_GUILD, hp=44, max_hp=100, scars=scars)
+    entity_b = _brave(_build_entity(1, Faction.HERO_GUILD, hp=44, max_hp=100, scars=scars))
     state_b = _cover_seeking_state(entity_b)
     update_b = TacticalDecisionSystem.evaluate_entity_intent(state_b, state_b.entities[entity_b.id])
     assert update_b.task.payload_set["reason"] == "SEEK_COVER"

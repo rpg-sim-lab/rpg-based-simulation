@@ -47,7 +47,7 @@ WAY_OUT = "fixture_way_out"
 def _wounded_under_a_blow(share):
     """hp 10 of 85, struck this tick by the adjacent hunter for ``share``, with a home region away from it to flee to."""
     state, m = _scene(10, acting=True)
-    m = replace(m, combat=replace(m.combat, last_hit_damages=(share,), last_hit_damage=share), strategic=replace(m.strategic, home_region_id=WAY_OUT))
+    m = replace(m, combat=replace(m.combat, last_hit_damages=(share,), last_hit_damage=share, action_style=0), strategic=replace(m.strategic, home_region_id=WAY_OUT))
     region = RegionState(id=WAY_OUT, name="Fixture way out", bounds=(40, 37, 42, 39), kind="WILDERNESS")
     state = replace(state, regions={**state.regions, WAY_OUT: region}, entities={**state.entities, MERCHANT: m})
     hunter = state.entities[HUNTER]
