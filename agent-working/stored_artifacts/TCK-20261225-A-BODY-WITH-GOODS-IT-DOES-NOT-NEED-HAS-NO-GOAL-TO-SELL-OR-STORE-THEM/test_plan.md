@@ -74,5 +74,7 @@ Never `pytest tests/`. Do not run while another seat measures memory on this hos
 - A score cap at or above the pressing hunger line fails the load.
 - `coin_purpose` names each spend and its shortfall.
 - The hungry body does not walk to a nearer shop that does not buy what it holds.
-- Waits for the designer: a fed body keeps the material its crafting waits for (not spare, both sell paths).
-- Waits for the designer: a body whose hunger is pressing sells that material.
+- A stack the shop does not accept: the verdict says so and `plan_sale` does not take it.
+- A re-sight keeps `sale_refused_tick`; the pinned `KnownPlace` field set holds it last.
+- Ranked utilities at hunger 57 with a full bag: hunger wins by day and in rest hours.
+- The load fails for SELL without `buys` and for `buys` without SELL.

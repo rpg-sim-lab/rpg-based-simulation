@@ -68,3 +68,45 @@ FOR THE DESIGNER (not blockers): plan questions 1 to 3. My view: drop store; goo
 
 NEXT: amend plan.md for findings 1 to 5, add finding 7, then rerun design-fit. Finding 2 goes to the owner only if option (c) is chosen.
 Relevant files (under /data/vboxuser/Work/rpg-based-simulation/.claude/worktrees/rpg-planner-ubuntu/): src/engine/{shop_sale,known_places,building_arrival,building_services}.py; src/ai/goals/{opening_steps,scorers,live_record_route,ways}.py; data/content/world/buildings.yaml; data/content/strategy/activity_settings.yaml
+
+---
+
+DESIGN-FIT TCK-20261225-A-BODY-WITH-GOODS-IT-DOES-NOT-NEED-HAS-NO-GOAL-TO-SELL-OR-STORE-THEM (v2, d78188796)
+Verdict: OWNER_DECISION
+Reason: The goal, finder and refusal fit; the "needs" rule is an open world rule, and as drafted it does not protect the material (A). The designer's ruling plus fixes A to D make it FIT.
+Identity: ProjectState (existing); KnownPlace by place_id, one refusal tick per service (work, sale)
+Lifecycle: sale_refused_tick set or cleared by an arrival (known_places only); lapses after place_recheck_ticks; goes with the place
+Consumers: TCK-20261123 (keep food, sell for a purpose) unchanged yes, through coin_purpose; A.7 second goods and buyer unchanged yes, once B is fixed
+Coupling: the needs rule reads one crafting failure record (stated, no ruling)
+Accepted coupling: none
+Seams: none tied to a kind; `_earn_door` stops being hunger-only
+Principles: P1, P2, P5, P7 met; P6 met (the field names a service, not a kind; a third service would mean a third field, so use a map then); P3 open (A)
+
+Read on origin/main b8ad79791; nothing run. "Inferred" is marked.
+
+Findings 1-9
+1. Spare vs bought: resolved, except B.
+2. Work hidden by a sale refusal: resolved.
+3. Loops: resolved in design; the verdict sits on the project's own target in known_places. B must land with it.
+4. `serves`: ruling now cited; A/B still open (E).
+5. coin_purpose: resolved. 6. One finder: resolved. 7. Activity row: resolved.
+8. Cap: partly (D). 9. Blocker plan first: resolved.
+
+New
+A. The material rule releases the goods when they are complete. `blocker_lifecycle.resolve_blockers` removes a "material" blocker once a stack reaches target_quantity. The item is then spare and can be sold on the way to the smith. In a two-material recipe, the finished one is unprotected while the body looks for the other.
+   - Narrow source: `generate_crafting_blockers` is called only from `src/engine/blacksmith.py` (lines 195, 212), after a failed try at the smith. That file's own comment says its RECIPES use materials the real catalog lacks, so the rule may protect little in play (inferred).
+   - Ask the designer for the rule as "what the body has a use for, with the quantity", read from the wish (`identity.craft_target` and its recipe), not the shortage. Keep only that quantity; the rest is spare. If a blocker is read at all, use its kind and subject, never the `blocker_mat_` id text.
+   - Pressing hunger: yes, one reading exists. `need_pull.entity_hunger_is_pressing(entity)` is pure, and need_pull imports only content settings and core, so shop_sale can import it without a cycle (inferred from imports). It is true from 57; starving is 95 (`need_lines.STARVING_LINE`). "Rather than die beside it" reads like 95, so give the designer both numbers.
+B. `plan_sale` is listed as an existing seam and is not among PR 1's readers. It takes every spare stack and never asks what the shop accepts (`shop_sale.plan_sale`). It must filter by `buys`; otherwise the verdict and the sale disagree, and the A.7 buyer takes everything. `building_services` and `building_arrival` both call it, so one change covers them.
+C. sale_refused_tick
+   - Writer, reader split and clearing are sound. Carry it over on a re-sight, as `known_places.py:431` does for refused_tick; the plan does not say so.
+   - Old saves and digest: right. It must be the LAST field of KnownPlace, with a FIELD_RULES row whose `record` is "KnownPlace". The pinned field set in `test_checkpoint_group_fields.py` changes.
+   - Revert cost is understated. `checkpoint_schema.check_schema` compares each saved class's field list, so after a revert EVERY save holding any known place is refused, not only those holding the new GoalKind. Correct "Durable state" and the PR body.
+   - refused_tick changes meaning under the same name, which check_schema says it cannot detect. Effect: at most one extra sale visit, as stated. Update its comment and FIELD_RULES ruling text.
+   - Reason against ServiceRefusal: correct (`service_refusal_blockers` files an access blocker on a streak; the slots are shared).
+D. The 55 cap holds inside the scorer only. `_rank_tier5_candidates` then adds routine and role boosts and leadership, and `ScoreModifierSystem` applies time of day, personality, life stage and turning points. A new kind probably gets few of these (inferred), but the load check does not prove "hunger wins". Call it the scorer's cap, and test the RANKED utilities at hunger 57 with a full bag, day and rest hours.
+   Also, 55 is above a committed plan's 50 (A.4 bids 25-50), so a full bag can outbid a plan. Say it is intended, or cap below 50.
+E. `buys` against `serves`: B fits the ruling, which names "shop SELL" in `serves` and puts `serves` on building state. A makes SELL the one service missing from `serves`, a second source for one fact. With B, fail the load both ways: SELL without `buys`, and `buys` without SELL.
+
+Before code: designer's answers on A and E; plan text for B, C and D. PR 1 can go once B and E are settled and its listed order is met.
+

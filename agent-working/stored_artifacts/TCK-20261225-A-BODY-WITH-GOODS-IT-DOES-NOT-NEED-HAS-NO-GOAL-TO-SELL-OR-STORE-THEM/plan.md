@@ -23,16 +23,17 @@ Version 2, after `design_fit_review.md` (COUPLED). Read from code and text, noth
 "Spare" and "bought" stay two facts. `spare_quantity` keeps the kinds, keep-counts and the food surplus rule and stays the one owner of what a body can spare. A new `buys` list on the building definition only says what a building accepts. A sale needs both.
 - `shop` row: consumable, material, weapon, armor. Food is consumable and spare past one meal, so it still sells. A potion is consumable, accepted, but never spare. One test row for each.
 - `buys` is a catalog read by building kind: no building state field, no hash move.
+- `plan_sale` filters by `buys` itself, so the sale and the door verdict cannot disagree (`building_services` and `building_arrival` both call it). Test: the shop refuses a stack, the verdict says so and `plan_sale` does not take it.
 - How SELL and `buys` fit (asked of the designer; one line each):
   - **A:** SELL is derived from a non-empty `buys`; no building declares SELL in `serves`.
-  - **B:** SELL is declared in `serves`; `buys` only narrows the goods, and SELL without `buys` fails at load.
+  - **B:** SELL is declared in `serves`; `buys` only narrows the goods. The catalog load fails both ways: SELL without `buys`, and `buys` without SELL. (The design-fit review reads the ruling as B.)
 - Readers: `building_services`, `known_places` (three places), `building_arrival`, `live_record_route._earn_objective`. Not built on: `town/shop.py` `ShopService.sell_item` and the flag-off `SELL_LOOT` in the progression resolver.
 
 ## PR 2 — the goal
 New `GoalKind`, `SellGoodsScorer` in `GoalRegistry`, a `goals` row in `activity_settings.yaml` (as harvesting: active 1.0, rest 0.2), TownScorer's bag term deleted. Selling scores are data from this first PR (TCK-20261225-GOAL-SCORES-THAT-MEET-A-PLANS-BID-ARE-READ-FROM-DATA).
 - **One finder:** `opening_steps.shop_sale_in_reach` becomes goods-aware: its `reachable` filter carries "this `place_kind` buys some of these goods" with the leash. The goal, the hungry body's sell step and `ways.ways_in_reach` call it. The goal passes non-food goods; the hunger ladder passes all spare goods. So no body walks to a nearer shop that does not buy what it holds.
 - **Gate:** keeps coin, holds such goods, the finder returns a shop, `destination_open` for its tile with a `TargetPurpose` of this project's kind and the walk's movement mode. No kind name.
-- **Score:** goods worth (item catalog value, never the shop's price or purse), bag fill, coin short. Weights, the goods-worth scale and a cap on the whole score are a new one-record family. The load fails if the cap is not below the pressing hunger line (`ESCALATION_ONSET` 0.6 x 95 = 57, read from its owner). First values: worth 30, fill 20, coin short 10, cap 55.
+- **Score:** goods worth (item catalog value, never the shop's price or purse), bag fill, coin short. Weights, the goods-worth scale and the scorer's cap are a new one-record family. The load fails if the scorer's cap is not below the pressing hunger line (`ESCALATION_ONSET` 0.6 x 95 = 57, read from its owner). First values: worth 30, fill 20, coin short 10, scorer cap 55 (it may go below 50, since a committed plan bids up to 50: rpg-planner is asking). The cap bounds the scorer only; ranking boosts and `ScoreModifierSystem` act after it, so the ranked utilities are tested at hunger 57 with a full bag, by day and in rest hours.
 - **Purpose of coin:** `coin_purpose(entity, state)` returns typed spends, each with the amount short (today meal, bed). Not stored. TCK-20261123 can leave the meal out, so it never sells food to buy a meal.
 - **Target:** the remembered position of the known place; never `town_center` or `nearest_building`; no live building read before the door.
 - **Project:** the existing `ProjectState`, one `REACH_LOCATION` objective. Arrival: a branch in `building_arrival_update` runs the existing `SELL` task and `finished_visit`.
@@ -40,6 +41,7 @@ New `GoalKind`, `SellGoodsScorer` in `GoalRegistry`, a `goals` row in `activity_
 ## The door: one sell verdict, and a refusal per service
 **Memory change (option a).** `KnownPlace` gets `sale_refused_tick: Optional[int]`. `refused_tick` keeps its name and now means refused for work.
 - Writer: `known_places` only (`arrival_refusals` / `with_refusals`). Lifetime: `place_recheck_ticks` (600), cleared by an arrival that finds it would buy.
+- A re-sight carries `sale_refused_tick` over, as it does `refused_tick`. It is the last field of `KnownPlace`, with a `checkpoint_fields` rule of record `KnownPlace`; the pinned field set in `test_checkpoint_group_fields` changes. `refused_tick` gets a new comment and ruling text.
 - Readers: `known_sale_place` reads only `sale_refused_tick`; `known_work_place` only `refused_tick`. Work is judged only where work is offered, a sale only where the sign serves SELL.
 - Old saves: omitted from the canonical form while None and filled None (a `checkpoint_fields` rule), so the digest of a body with no sale refusal is unchanged. A loaded `refused_tick` closes work only: at most one extra sale visit.
 - Not `ServiceRefusal`: its reader files an access blocker after repeated records, its eight slots are shared with EAT and REST refusals, and the service writer owns it.
@@ -55,12 +57,8 @@ New `GoalKind`, `SellGoodsScorer` in `GoalRegistry`, a `goals` row in `activity_
 
 With two known buyers, the first unable to pay, the body goes on to the second.
 
-## "Needs" (waits for the designer)
-One rule inside `spare_quantity`, so both sell paths share it (PR 2; it changes the hunger ladder too):
-- a body keeps the material its own crafting waits for (the item a `blocker_mat_` names);
-- a body whose hunger is pressing (`need_pull.entity_hunger_is_pressing`, the reading that exists) may sell it rather than die beside it.
-
-rpg-planner agrees with this and with the two refusal marks; the designer's ruling is open.
+## "Needs": no rule in this work
+Read on the branch: the only writer that sets `identity.craft_target` is a certification scenario (`certification/scenarios.py`); `src` otherwise only reads and clears it, and nothing in content or world assembly sets it. So no body in a compiled world has such a wish, and `generate_crafting_blockers` (called only from the smith) is never reached. Of the materials in `BlacksmithSystem.RECIPES`, only iron_ore, wood and wolf_pelt are in the item catalog; steel_bar, enchanted_dust, iron_plate, leather, wolf_fang and fiber are not. By rpg-planner's condition the rule is out: `spare_quantity` does not change. When bodies gain a craft wish, "what a body needs" is read from the wish and its recipe with the quantity, never from the shortage.
 
 ## TownScorer
 Remove `len(items)/max_slots * 40`; TOWN_RETURN keeps needs and hit points. A full-bag body that knows no buyer stays put. PR 2 updates: the `need_pull` docstring (134.8), `TOWN_RETURN_CEILING` in `test_need_pull`, the "~200" comment in `intelligence.py`, the full-bag row of the #1365 scenario, and the row of the blocker plan that relies on TOWN_RETURN (right until then). Open for the designer: TCK-20261225-GOAL-SCORES says selling replaces town return; this plan keeps it for needs and hp.
@@ -71,10 +69,10 @@ A test-only `buys` row on another building kind, for another item kind, is chose
 ## Seams (called from another module)
 - Existing: `known_sale_place` (the goods test rides its `reachable` filter), `way_in_range`, `destination_open` (with the stated purpose), `keeps_coin`, `spare_quantity`, `plan_sale`, `finished_visit`, `shop_sale_in_reach`, the `building_sign` function.
 - New: `buys(building_kind, item_kind)`; `sell_settings()`; `coin_purpose`; the sell verdict exported by `known_places`.
-- Changed: `_earn_door`, `_refused_at_the_door` (its docstring "never the goods" no longer holds for a sale), `arrival_refusals`, `with_refusals`, `_open_to_try`, `building_arrival_update`, the completion check in `evaluate_strategic_intent`.
+- Changed: `plan_sale` (the `buys` filter, PR 1), the re-sight carry-over, `_earn_door`, `_refused_at_the_door` (its docstring "never the goods" no longer holds for a sale), `arrival_refusals`, `with_refusals`, `_open_to_try`, `building_arrival_update`, the completion check in `evaluate_strategic_intent`.
 
 ## Durable state
-One new field, `KnownPlace.sale_refused_tick` (above). The new `GoalKind` value is saved inside projects: a save holding it will not load after a revert; repeat this in the PR body. `buys` is content.
+One new field, `KnownPlace.sale_refused_tick` (above). Revert cost: the saved field list of `KnownPlace` changes, so after a revert every save that holds any known place is refused, not only those with the new `GoalKind`. Put this sentence in the PR body. `buys` is content.
 
 ## Re-check after scored-brain PR 2
 a. Under danger the inn meal leaves `_hunger_arrival`: place the sell branch on the new code.
