@@ -56,7 +56,7 @@ Amended by rpg-planner, 2026-12-24. The three-world counts and the separate ruli
 docs/world_rules/knowledge-agency/agency-decision.md (AGENCY-07); docs/mechanics/04_strategic_cognition.md; docs/engine/contracts/tactical_contract.md section 4
 
 ## Related Stored Artifacts
-None. Rows on u24desktop: /mnt/data2/rpg-measure/town-defence/out_region_v1.
+agent-working/stored_artifacts/TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN/ (written at close). Rows on u24desktop: /mnt/data2/rpg-measure/town-defence/out_region_v1.
 
 ## Related Code Areas
 src/engine/tactical_threat.py (`safety_retreat_warranted`, `present_threat_terms`); src/engine/tactical.py; src/engine/power_judgement.py
@@ -78,7 +78,7 @@ No code of its own: the scored comparison of TCK-20261209-EVERY-ACTION-IS-A-SCOR
 Revert the PR that carries the scored comparison.
 
 ## Implementation Notes
-The `SAFETY_PRESSURE_RETREAT` branch is deleted with the other reflex retreats (divergence 2.295). The separate count of how often it fired was not made as part of this closure. No stored artifacts: this ticket has no code of its own.
+The `SAFETY_PRESSURE_RETREAT` branch is deleted with the other reflex retreats (divergence 2.295). The separate count of how often it fired was not made as part of this closure. The stored artifacts were written at close: this ticket has no code of its own.
 
 ## Test Summary
 Result: the criterion row passed in the queued runs out_run10 and out_run11 (both runs had other failing rows: 28 and 14); it was not run again at the final head.
