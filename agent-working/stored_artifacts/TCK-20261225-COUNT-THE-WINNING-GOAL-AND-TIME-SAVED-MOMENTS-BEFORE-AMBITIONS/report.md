@@ -51,6 +51,8 @@ The line names body 19 and resource node 10012 on one tile: a body and a node, n
 ## Limits
 One seed, two worlds, main before scored brain PR 2, #1365 and #1352. The shares are to be taken again after those three merge.
 
+The start-of-run placement scan flags a body standing on a resource node's tile when a mid-run state is loaded; the tick itself does not.
+
 ## Saved moments
 60 moments (30 per world, same tick numbers in both), 120 MB, `/mnt/data2/rpg-measure/goal-sweep/out_goalbase_1/<world>/moments/`. Kept until the timing has read them.
 
