@@ -41,7 +41,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | 12 | `military_conflict` | Resolves military conflict outcomes between factions (`E53Ca`). |
 | 13 | `action_routing` | Resolves combat, skills, and tactical ability interactions (`TOWN-149`). |
 | 14 | `position_swaps` | Resolves adjacent position exchange contracts and mutual passing (`COMB-028`), only between two bodies that may both step. |
-| 15 | `movement_routing` | Calculates movement steps, terrain costs, and obstacle avoidance (`COMB-046`). |
+| 15 | `movement_routing` | Calculates movement steps, terrain costs, the pace of a body's held states (`src/engine/body_states.py`), and obstacle avoidance (`COMB-046`). |
 | 16 | `combat_engagement` | Enhanced RPG: resolves full combat engagement sequences (`ENABLE_COMBAT_ENGAGEMENT`). |
 | 17 | `interaction_routing` | Routes interaction intents to domain handlers (`TOWN-165`). |
 | 18 | `interaction_enforcement` | Enforces harvesting, chest opening, and node usage rules. |

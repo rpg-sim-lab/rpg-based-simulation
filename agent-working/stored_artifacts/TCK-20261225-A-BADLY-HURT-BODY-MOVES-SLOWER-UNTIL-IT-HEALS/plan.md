@@ -137,3 +137,10 @@ The design and every seam hold. To take into account when coding:
 - Test row 10: the flight is now a scored comparison, and the eater may also hold a strike candidate after a blow. Assert the held flee as well as the catch.
 - Test row 11: an injured body weighs its hurt in danger, and below 0.7 every threat in view reads near. The quarry must be no threat to the hunter.
 - **One threshold.** The three readers of "wounded" (the threat term and the near rule of the brain, both from `WOUNDED_HP_RATIO`, and `power._APPARENT_POWER_WOUNDED_HP_RATIO` for how strong a body looks) read the row's `enter` value, and both constants go. Behaviour is unchanged at 0.70. They judge what shows at this moment, so they take no `leave`; the state alone holds until `leave`, so between 0.70 and 0.80 a healing body is still slow while no longer judged wounded (wanted: the leg mends after the fear does). This is a commit of its own before the state.
+
+## Deviations (written at implementation)
+
+- The pure rule and `with_body_states` are in `src/content/body_states.py`; `src/engine/body_states.py` keeps `settle_body_states` and `step_cost`. The world compiler may not import a new engine module without a new import-linter exception.
+- A second content reader, `wounded_health_share()`, gives the two "wounded" judgements the injured row's `enter`. The brain's near rule of PR #1394 is not on main.
+- No API schema file changed: the entity detail has no typed field list. `conditions` is in the detail, summary and slim views.
+- The real-kernel rows built are the pace and healing walk only; rows 10, 11 and 16 (the chases) are not.

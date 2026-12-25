@@ -82,7 +82,7 @@ The state is durable: entered below one health share, left above a higher one or
 A wounded animal runs as fast as a healthy one, so wounding prey does not help a hunter.
 
 ## Approach
-Declare the state in data, enter and leave it in one place, and let the step-time rule read the pace of the states a body holds.
+A data row declares the state; one pure rule enters and leaves it at apply and at world compile; the step-time rule asks for the slowest held pace. Left out: weighing flight by the slower pace, other causes, and settling at checkpoint load.
 
 ## Revert Path
 Revert the PR that lands it.
@@ -97,9 +97,33 @@ Revert the PR that lands it.
   - Shown wherever a body's condition is shown.
   - "Weak" (hunger, tiredness) is named for later and not built. Design-fit checks on paper that it could be added as data plus its own start rule, with no change to movement.
   - If the catching test fails, the distance per tick goes to rpg-designer before a number changes.
+- 2026-12-25, implementation:
+  - Commit 1: the `combat.body_states` content family; `WOUNDED_HP_RATIO` and `_APPARENT_POWER_WOUNDED_HP_RATIO` are gone and both readers use `wounded_health_share()`.
+  - Commit 2: `settled_effects` / `with_body_states` (`src/content/body_states.py`), `settle_body_states` / `step_cost` (`src/engine/body_states.py`), called from `ApplyPath._compute_entity_changes`, `MovementSystem._step_ready_tick` and `WorldCompiler.compile`; `body_state_events` in the all-bodies pass; `conditions` in the three entity views.
+  - Deviation: the rule itself is in `src/content/body_states.py`, not `src/engine/`: the world compiler may not import a new engine module without a new import-linter exception.
+  - Deviation: no API schema change: the entity detail has no typed schema that lists its fields. The frontend types are not changed.
+  - Old limit: a hurt body in an older checkpoint enters at its next health change.
+  - Unmerged PR #1394 adds `src/engine/decision/danger_reading.py`, which imports the removed `WOUNDED_HP_RATIO`; whoever merges second switches it to `wounded_health_share()`.
+  - Open: `test_mechanism_registry_completeness_check` pins 284 unbound files; the two new `body_states.py` modules make it 286 by the check's own output. Binding or re-pinning is rpg-planner's ruling.
+  - Not built from the test plan: the real-kernel chase rows 10, 11 and 16 (so their acceptance criteria are unchecked), rows 14 and 18.
 
 ## Test Summary
+Result: 0 run, 0 failures seen (no host slot: pytest not run; syntax parse, code-health check OK, lint-imports 17 kept).
 
 ## Files Changed
+- data/content/combat/body_states.yaml
+- src/content/body_states.py, schema.py, repository.py, matrix.py
+- src/engine/body_states.py, apply.py, movement.py, decision/threat_reading.py
+- src/domains/combat_engagement/power.py
+- src/worldbuilding/compiler.py
+- src/observability/extraction/body_states.py, bodies.py
+- src/api/presenters/state_presenter.py
+- docs/mechanics/02_combat_laws.md, content_usage_matrix.md
+- docs/engine/authoritative_pipeline.md, known_limitations.md, contracts/observability_contract.md
+- tests/unit/content/test_body_states.py, tests/unit/engine/test_body_states.py
+- tests/mechanic_scenarios/test_a_badly_hurt_body_walks_slower_until_it_heals.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- agent-working/stored_artifacts/TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS/{plan,investigation,test_plan,design_fit_reply}.md
 
 ## Completion Summary
+A body below 70% health holds the state `injured` until 80% or death, its steps take 1.4 times as long, the change is reported as typed events and shown in the entity views. The values are in a content file, which is also the one source of "wounded". No test has been run.
