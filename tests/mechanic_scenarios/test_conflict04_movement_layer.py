@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List
 
+import pytest
+
 from src.config.profiles import PROD_SMALL
 from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, TaskComponent
@@ -33,17 +35,17 @@ if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
 
 
-def _stage(state: AuthoritativeState, *, h_pos) -> AuthoritativeState:
+def _stage(state: AuthoritativeState, *, h_pos, w: int = W, h: int = H) -> AuthoritativeState:
     entities = dict(state.entities)
-    for eid, pos in ((W, W_POS), (H, h_pos)):
+    for eid, pos in ((w, W_POS), (h, h_pos)):
         e = entities[eid]
-        combat = replace(e.combat, hp=5000, max_hp=5000, atk=60, readiness=0.0 if eid == H else 100.0, readiness_speed=0.0 if eid == H else 10.0)
-        if eid == W:
+        combat = replace(e.combat, hp=5000, max_hp=5000, atk=60, readiness=0.0 if eid == h else 100.0, readiness_speed=0.0 if eid == h else 10.0)
+        if eid == w:
             nav = replace(e.navigation, position=pos, target=STORED, movement_mode=MovementMode.PURSUE)
             task = TaskComponent(work_kind="ENTITY_ACT", payload={})
         else:
             nav = replace(e.navigation, position=pos, target=None)
-            task = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": W})
+            task = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": w})
         entities[eid] = replace(e, combat=combat, navigation=nav, task=task)
     object.__setattr__(state, "entities", entities)
     object.__setattr__(state, "feature_flags", {**(state.feature_flags or {}), "ENABLE_COMBAT_ENGAGEMENT": "OFF"})
@@ -167,17 +169,18 @@ def test_invariant_no_step_with_an_engaged_adjacent_hostile_on_a_tick_without_a_
     assert violations == [], f"{len(violations)} step(s) without a decision beside an engaged hostile, first: {violations[:3]}"
 
 
-def test_invariant_no_entity_stays_blocked_by_the_rule_for_more_than_one_brain_cadence_plus_one():
+@pytest.mark.parametrize("walker,hostile", [(W, H), (H, W)], ids=["orc_walks_beside_goblin", "goblin_walks_beside_orc"])
+def test_invariant_no_entity_stays_blocked_by_the_rule_for_more_than_one_brain_cadence_plus_one(walker: int, hostile: int):
     """The bound is on decision latency, not on staying put. CONFLICT-04 makes standing your ground correct after a decision not to leave. 2.89 measured idle runs of up to
     19/18/14 ticks, against a cadence of 10, which only a decision-relative measure reads correctly.
 
-    The rule must not freeze anyone: a blocked held move is released to the brain, an idle entity's brain decides within its cadence (``strategic_intelligence`` 10). Pinned run
-    (urban_political, seed 45, 600 ticks): the longest run of consecutive blocked ticks in which the entity made NO decision is at most 11. A decision is a brain
+    The rule must not freeze anyone: a blocked held move is released to the brain, an idle entity's brain decides within its cadence (``strategic_intelligence`` 10). Staged run
+    (an idle walker with a stored target beside an engaged hostile, 40 ticks, each of the two kinds as the walker): the longest run of consecutive blocked ticks in which the entity made NO decision is at most 11. A decision is a brain
     decision (the strategic pass evaluated the entity) or a tactical decision with a task update. The raw longest run is reported, not asserted, with what each decision inside a
     blocked run chose (designer ruling, 2026-10-26: a measure fix, not a re-pin)."""
     from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
-    state = compile_world("urban_political", 45)
+    state = _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, w=walker, h=hostile)
     blocked: Dict[int, List[int]] = {}
     decisions: Dict[int, Dict[int, str]] = {}
     orig = MovementCandidateSelector.engaged_adjacent_hostile
@@ -211,7 +214,7 @@ def test_invariant_no_entity_stays_blocked_by_the_rule_for_more_than_one_brain_c
     kernel = _kernel(state)
     kernel_ref["k"] = kernel
     try:
-        for _ in range(600):
+        for _ in range(40):
             kernel.tick_once()
     finally:
         kernel.shutdown()
@@ -230,5 +233,5 @@ def test_invariant_no_entity_stays_blocked_by_the_rule_for_more_than_one_brain_c
                 raw_longest, raw_detail = run, {"entity": eid, "ends": b, "decisions": {t: d for t, d in decisions.get(eid, {}).items() if b - run < t <= b}}
             longest = max(longest, latency)
     print(f"CONFLICT-04 invariant: longest blocked run with no decision {longest}; raw longest run {raw_longest}: {raw_detail}")
-    assert blocked, "the pinned run never exercised the rule"
+    assert walker in blocked, "the staged run never exercised the rule"
     assert longest <= 11, f"an entity stayed blocked {longest} consecutive ticks with no decision of its own (cadence 10 + 1); raw longest run {raw_longest}: {raw_detail}"

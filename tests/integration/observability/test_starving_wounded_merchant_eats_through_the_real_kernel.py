@@ -23,7 +23,7 @@ def _run_merchant(run_id, gold=0):
     try:
         state = kernel.state
         merchant, hunter = state.entities[37], state.entities[45]
-        entities = dict(state.entities)
+        entities = {}  # the scene is the merchant, the hunter and the inn: a passer-by in the full world must not decide what these rows measure
         entities[37] = replace(merchant, navigation=replace(merchant.navigation, position=(41.0, 31.0)), combat=replace(merchant.combat, hp=10, max_hp=85),
                                biological=replace(merchant.biological, hunger=100.0, sleep_debt=0.0), inventory=replace(merchant.inventory, gold=gold, items=[]))
         entities[45] = replace(hunter, navigation=replace(hunter.navigation, position=(41.0, 30.0)))
@@ -69,7 +69,7 @@ def _run_broke_merchant(run_id):
     try:
         state = kernel.state
         merchant, hunter = state.entities[37], state.entities[45]
-        entities = dict(state.entities)
+        entities = {}  # the scene is the merchant, the hunter and the inn: a passer-by in the full world must not decide what these rows measure
         entities[37] = replace(merchant, navigation=replace(merchant.navigation, position=(41.0, 31.0)), combat=replace(merchant.combat, hp=10, max_hp=85),
                                biological=replace(merchant.biological, hunger=100.0, sleep_debt=0.0), inventory=replace(merchant.inventory, gold=0, items=[]))
         entities[45] = replace(hunter, navigation=replace(hunter.navigation, position=(41.0, 30.0)))
