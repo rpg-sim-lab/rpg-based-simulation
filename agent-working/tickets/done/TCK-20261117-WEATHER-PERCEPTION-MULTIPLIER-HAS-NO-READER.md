@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261117-WEATHER-PERCEPTION-MULTIPLIER-HAS-NO-READER
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Weather's perception multiplier is written but never read
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -61,7 +61,24 @@ Source: rpg-designer M1 items 2-6 rule text (main-checkout .claude/handover/draf
 - Binding M1 rule: new species reads use species_of(), label reads use occupation_of(); never read `kind`.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+The multiplier has a reader: it shortens attack reach (`src/engine/legality.py:250`), tested by `tests/unit/engine/test_weather_reach_floor.py` since PR #1346 (commit a384b475e).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261117-WEATHER-PERCEPTION-MULTIPLIER-HAS-NO-READER: close, done
+```
