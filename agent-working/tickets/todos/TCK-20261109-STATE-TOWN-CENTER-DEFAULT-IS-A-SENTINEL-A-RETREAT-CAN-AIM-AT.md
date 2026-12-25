@@ -53,7 +53,7 @@ src/core/state.py:1345 defaults town_center to (0.0, 0.0). CombatRetreatScorer (
 - src/ai/goals/scorers.py (:168, :250, :273, :313)
 
 ## Assumptions / Open Questions
-- Dispatch needs an owner yes.
+- No separate owner yes is needed: game tickets may start since #1093 8024823309, and rpg-planner picks them (2026-12-25).
 
 ## Implementation Notes
 Found by rpg-implementer on 2026-11-09 with a unit-run spy on NavigationUpdate; no code in this ticket yet.

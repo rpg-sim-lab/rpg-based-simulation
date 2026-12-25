@@ -51,3 +51,21 @@ Evidence: `investigation.md`. No code until the owner's dispatch yes and the des
 4. LOD measured from the origin in town-less worlds: leave it (recommended, file a follow-up) or full frequency, which raises tick cost?
 5. Old checkpoints: accept the limit (recommended), or convert `(0.0, 0.0)` with empty `town_tiles` to `None` on restore?
 6. Owner yes for dispatch is still required by the ticket; has it been given?
+
+## rpg-planner's approval (2026-12-25, plan f3276a83a APPROVED with these changes)
+
+Code starts after the region goal removal is pushed. rpg-designer's answer on question 2 comes before code.
+
+1. A world with no town is valid.
+2. The retreat goal scores zero; the flight keeps the point of divergence 2.66 (subject to rpg-designer).
+3. A settlement is not a town. #1341 corrects `highland_traverse`: do not touch it; merge main before counting town-less worlds (four then remain).
+4. Leave the origin-based level of detail, with a comment, and file a P3 ticket.
+5. Old checkpoints keep (0,0): accept, and say so in the PR body.
+6. No separate owner yes (#1093 8024823309); write that into the ticket in place of the old line.
+
+Changes:
+- Step 10: no SimQ sample and no full-world run before merge (#1093 8024911069): CI, mypy, code health, import contracts, the scenario.
+- Scenario: two kinds differing in the property that matters (one has a use for a town, one has none). The hurt body gets a second case, hungry with a full bag and no threat, so the town goal is reached; the control with a town must show TOWN_RETURN and COMBAT_RETREAT.
+- Assert the bodies still act: with no town goal a hungry body goes on to look for food and does not stand without a goal for the whole run. If it stands idle, stop and tell rpg-planner before adding anything.
+- Step 9: Bible 06, the compiler contract and Bible 04 now; SUB-387 and the divergence entry wait for the milestone (list them in the ticket).
+- Step 5, "rest in place": an ordinary target of the body's own tile; no new branch by world.
