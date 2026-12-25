@@ -74,10 +74,13 @@ def came_into_reach(entity: "EntityState", quarry: Optional[Quarry], context: An
 
 
 def waits_for_claim(entity: "EntityState", step: Tuple[float, float], quarry: Optional[Quarry], context: Any) -> bool:
-    """True when a closing body's refused step should be waited out, with no sidestep and no yield: another mover claimed the tile this tick, and that
-    tile is orthogonally beside the quarry, so it touches both bodies. Only below the ladder's reroute wait count."""
+    """True when a closing body's refused step should be waited out, with no sidestep and no yield. Either the step is the tile the quarry stands on now,
+    so the body is beside its quarry already; or another mover claimed the tile this tick, and that tile is orthogonally beside the quarry, so it touches
+    both bodies. Only below the ladder's reroute wait count."""
     if quarry is None or entity.navigation.wait_count >= REROUTE_WAIT_COUNT:
         return False
     tile = (int(step[0]), int(step[1]))
+    if tile == quarry.at:
+        return True
     claims = getattr(context, "transient_claims", None) or ()
     return tile in claims and LegalityServiceV2.get_manhattan_dist(tile, quarry.at) == 1

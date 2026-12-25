@@ -518,7 +518,7 @@ class MovementSystem:
         if not success and MovementSystem._has_arrived_beside_unenterable_target(entity, effective_target, target_pos, reason_code):
             return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True))}
 
-        # A closing body waits out a same-tick claim beside its quarry: no sidestep and no yield (the reroute rung is not reached below that wait count)
+        # A closing body waits out a refused step onto its quarry's tile, or a same-tick claim beside it: no sidestep, no yield, no reroute below that wait count
         if not success and not waits_for_claim(entity, effective_target, None if sliding is None else sliding.quarry, state_or_context):
             # 3.1 Sidestepping (Orthogonal)
             side_tile = MovementSystem._find_sidestep(entity, _step_query(effective_target, target_pos, move_speed_mult, sliding), state_or_context)
