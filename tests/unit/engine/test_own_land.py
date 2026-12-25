@@ -296,9 +296,11 @@ def test_a_reached_point_is_done_for_the_period_and_the_next_one_is_bid():
     assert _score(_walked(home, point, ended_tick=LATE - 1), tick=LATE + 40).utility > 0.0   # an arrival of an earlier period
 
 
-def test_a_body_off_its_land_bids_though_the_point_was_reached():
+def test_a_body_off_its_land_is_not_called_back_before_the_next_period():
     off = _body(at=(HOME[0] + 40.0, HOME[1]))
-    assert _score(_walked(off, own_land.aim_point(off, LATE), ended_tick=LATE + 20), tick=LATE + 40).utility > 0.0
+    fed = _walked(off, own_land.aim_point(off, LATE), ended_tick=LATE + 20)
+    assert _score(fed, tick=LATE + 40).utility == 0.0
+    assert _score(fed, tick=LATE + 300).utility > 0.0
 
 
 def test_a_substituted_point_reached_ends_the_period_too(monkeypatch):

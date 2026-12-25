@@ -65,7 +65,7 @@ None. A wolf's first land is its birth or placement tile.
 ## Durable state, lifecycle and clocks
 One new saved fact beside the home: the tick when the land last fed the body. A design-fit reply on plan.md comes before code.
 
-A second saved value, no new field: `ProjectEnd.ARRIVED`. Only the own-land arrival writes it, through `end_record`, with `ended_tick`; the rounds read it to leave a reached point alone until the next period. A save from before it only means one extra round. Ended records are not trimmed (only live projects are): each rounds walk leaves one, up to eight points a day per body; the measured count after a game day is in the test summary.
+A second saved value, no new field: `ProjectEnd.ARRIVED`. Only the own-land arrival writes it, through `end_record`, with `ended_tick`; the rounds read it to leave a reached point alone until the next period (`point_period_ticks`), on the land or off it, so a body may be out for up to one period after its last point. A save from before it only means one extra round. Ended records are not trimmed (only live projects are): each rounds walk leaves one, up to eight points a day per body; the measured count after a game day is in the test summary.
 
 ## Problem
 Wild animals only flee, feed and stand still.

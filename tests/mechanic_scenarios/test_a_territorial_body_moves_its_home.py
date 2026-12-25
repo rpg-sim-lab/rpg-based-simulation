@@ -57,10 +57,15 @@ def _put(body, position, *, hunger=0.0, fed_tick=None, items=()):
 
 
 def _away(body, state):
-    """A tile two radii from home, toward the middle of the map, that is not in a settlement."""
+    """A tile two radii from home that is not in a settlement (two radii west of the wolves' home lies the trading town), trying first toward the middle of the map."""
     (hx, hy), radius = land_of(body)
     xs = [e.navigation.position[0] for e in state.entities.values()]
-    return (hx + (2.0 * radius if hx < sum(xs) / len(xs) else -2.0 * radius), hy)
+    inward = 2.0 * radius if hx < sum(xs) / len(xs) else -2.0 * radius
+    for tile in ((hx + inward, hy), (hx - inward, hy), (hx, hy + 2.0 * radius), (hx, hy - 2.0 * radius)):
+        region = SpatialQueryService.get_region_at(state, tile)
+        if region is None or not is_settlement(region, perception_settings()):
+            return tile
+    raise AssertionError("no tile off the land outside a settlement")
 
 
 def _a_settlement_tile(state, home, radius):
@@ -178,7 +183,7 @@ def test_danger_on_the_rounds_is_answered():
         wolf = _wolves(world)[0]
         spot = _away(wolf, world)
         wolf = _put(wolf, spot, fed_tick=world.tick)
-        enemy = max((e for e in world.entities.values() if species_of(e) == "orc"), key=lambda e: (e.combat.hp, -e.id))
+        enemy = max((e for e in world.entities.values() if species_of(e) not in KINDS), key=lambda e: (e.combat.hp, -e.id))   # the strongest body of another kind
         enemy = replace(enemy, navigation=replace(enemy.navigation, position=(spot[0] + 1.0, spot[1]), target=None))
         return _bare(world, *([wolf, enemy] if with_enemy else [wolf])), wolf.id
 

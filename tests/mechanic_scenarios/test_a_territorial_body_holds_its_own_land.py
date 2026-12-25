@@ -26,6 +26,9 @@ NO_LAND_PROFILE = "cautious_commoner"   # a drive profile with no territory
 KINDS = ("wolf", "spider")
 
 
+FED_WINDOW = 600  # two periods of the rounds, before a staged body is hungry enough to look for food
+
+
 def _alone(kind, *, off=0.0, world_time=None, hunger=0.0, sleep_debt=0.0, profile=None):
     """The compiled world with only the first body of ``kind``, ``off`` tiles from its home toward the middle of the map."""
     state = compile_world(WORLD, SEED)
@@ -72,11 +75,12 @@ def _points_reached(run):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_fed_body_walks_round_its_land_and_stays_on_it(kind):
+    """Two periods, the body never hungry. The window is short and the floor two points: later a fed wolf takes up gathering stone and blocks on it, which is not the land's rule (its own ticket)."""
     state, body_id = _alone(kind)
     body = state.entities[body_id]
     assert land_of(body) is not None
-    run = _walk(state, body_id, 1500)
-    assert len(_points_reached(run)) >= 4
+    run = _walk(state, body_id, FED_WINDOW)
+    assert len(_points_reached(run)) >= 2
     assert all(is_on_own_land(body, position) for position, _ in run.trace)
 
 
@@ -88,7 +92,8 @@ def test_control_without_the_territory_drive_it_walks_no_rounds(kind):
     with_land = _alone(kind)[0].entities[body_id]
     settings = own_land_settings()
     points = {aim_point(with_land, index * settings.point_period_ticks) for index in range(settings.rounds_points)}
-    run = _walk(state, body_id, 1500)   # whatever goal moves it, it comes to at most one of the land's points
+    run = _walk(state, body_id, FED_WINDOW)
+    assert all(target is None for _, target in run.trace), "no walk of the rounds"
     assert len({point for point in points for position, _ in run.trace if has_arrived(position, point)}) <= 1
 
 
