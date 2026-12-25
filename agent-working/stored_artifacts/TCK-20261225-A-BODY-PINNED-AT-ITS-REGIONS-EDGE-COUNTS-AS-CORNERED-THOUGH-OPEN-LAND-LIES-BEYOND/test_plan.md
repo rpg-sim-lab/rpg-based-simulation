@@ -18,7 +18,8 @@ Written at close.
 
 ## Host jobs
 - q619: all green except the world-edge control for the wolf. The control was then restated (hold claimed only while the foe is beside the body).
-- q623: PENDING. Proof rows (scored-brain a3 goblin-42 and small_plant_eater-44, with and without the changed file; #1365 a3 goblin-42), the scenario at head, and a count of two-threat holds. Result: PENDING.
+- q623 (on 57cc2d437): a3 goblin-42 and small_plant_eater-44 on PR 2 are green with the changed `tactical_destinations.py` overlaid and red without. #1365's a3 goblin-42 is red with and without (second cause, not claimed). Edge scenario 6 of 6; head tests 76 passed. Two-threat count step: PENDING.
+- Rows added after q623 and the main merge are unrun until CI.
 
 ## Not run
 `@slow`, SimQ re-measure (ruled out of this change).
