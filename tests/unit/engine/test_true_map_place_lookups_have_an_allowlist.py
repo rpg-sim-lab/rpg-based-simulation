@@ -146,7 +146,7 @@ ALLOWLIST = {
     ('src/engine/tactical_avoid.py', 'eat_at_hunger_corpse', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/tactical_objective.py', '_fatigue_arrival_waits', 'buildings'): 'CHOSEN_TARGET',
     ('src/engine/tactical_rest.py', '_fatigue_target', 'buildings'): 'CHOSEN_TARGET',
-    ('src/engine/tactical_rest.py', 'eat_at_corpse_in_place_update', 'corpses'): 'CHOSEN_TARGET',
+    ('src/engine/tactical_rest.py', '_carcass_beside', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/town_resolution.py', 'TownResolutionSystem.resolve', 'buildings'): 'WORLD_SIM',
     ('src/engine/town_resolution.py', 'TownResolutionSystem.resolve', 'town_tiles'): 'WORLD_SIM',
     ('src/engine/work_shift.py', 'inn_in_reach', 'nearest_inn'): 'KNOWN_PLACE_MODULE',

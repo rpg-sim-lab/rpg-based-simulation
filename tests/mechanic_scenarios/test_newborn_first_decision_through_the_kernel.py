@@ -5,7 +5,7 @@ a parent set, a cautious drive) and one hostile that never acts (readiness 0), a
 The two ids differ in their cadence turn: (BIRTH + 1 + id) % 10 == 0 for ON_CADENCE (its turn is due), not for OFF_CADENCE (its turn is 8 ticks away).
 
 Expectations (written before the first run):
-- struck by the hostile (a present-threat term): BOTH ids hold SAFETY_PRESSURE_RETREAT in the state after the first tick.
+- struck by the hostile (a present-threat term): BOTH ids hold FLEE_THREAT in the state after the first tick.
 - not struck, unhurt, not outmatched (no term; AGENCY-07): NEITHER id flees at its first decision.
 - mutant: with the rule dropped, the OFF_CADENCE id does not flee after its first tick (it has not decided), while the ON_CADENCE id still does.
 """
@@ -31,7 +31,7 @@ WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 BIRTH = 120
 HOSTILE_ID = 99
 ON_CADENCE, OFF_CADENCE = 29, 21   # (121 + 29) % 10 == 0; (121 + 21) % 10 == 2
-RETREAT = "SAFETY_PRESSURE_RETREAT"
+RETREAT = "FLEE_THREAT"
 
 
 def _newborn(eid, *, struck):

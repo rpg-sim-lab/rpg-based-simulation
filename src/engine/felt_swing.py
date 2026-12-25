@@ -1,6 +1,6 @@
 """The hostile whose last felt blow would finish a subject (divergence 2.202, reused by 2.204).
 
-Lives in a neutral module because both the flight guard (``tactical_flight_guard``) and the movement step (``movement.resolve_move``) ask it, and the guard imports movement.
+Lives in a neutral module because both the scored decision (``decision.decide``: no chance to get away from that hostile) and the movement step (``movement.resolve_move``) ask it.
 Reads the entity and the state, writes nothing.
 """
 from __future__ import annotations

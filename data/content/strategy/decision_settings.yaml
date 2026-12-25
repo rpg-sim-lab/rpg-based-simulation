@@ -1,5 +1,5 @@
 # data/content/strategy/decision_settings.yaml
-# The numbers of the scored brain's one comparison (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, design v3, slice 1). NO DECISION READS THEM YET: only the start-up check does.
+# The numbers of the scored brain's one comparison (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, design v3, slice 1). The tactical pass reads them.
 # Balance values, not law. A one-record catalog family, so they are part of the catalog fingerprint; read through the warmed catalog by src/content/decision_settings.py, which refuses numbers that
 # break the design's checks (src/core/decision_bids.py::broken_checks). The 21-tick engagement hold stays in engagement_settings.yaml and is not copied here.
 # Some values here exist in src too until the switch-over deletes the src ones (hunger pull, engage score, score ceilings).

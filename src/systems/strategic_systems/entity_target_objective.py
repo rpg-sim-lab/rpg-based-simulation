@@ -14,7 +14,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
 from src.ai.goals.perceived_view import held_target_perceived
-from src.ai.goals.present_threat import present_threat_to
+from src.ai.goals.present_threat import (
+    Weighing,
+    engagement_holds,
+    engagement_is_weighed,
+    threat_holds,
+    with_reading,
+)
 from src.ai.goals.report_answer import report_outcome
 from src.core.combat_constants import (
     CLEAR_TICKS,
@@ -106,11 +112,13 @@ class ObjectiveOutcome(NamedTuple):
     ended_by: Optional[ProjectEnd] = None
 
 
-def retreat_outcome(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState") -> Optional[ObjectiveOutcome]:
+def retreat_outcome(
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState", weighing: Weighing = Weighing()
+) -> Optional[ObjectiveOutcome]:
     """Terminal outcome of a COMBAT_RETREAT project, or None: the retreat COMPLETES (RESOLVED / COMPLETED, THREAT_CLEARED) when `present_threat_to` has stopped holding (the test the
     scorer adopts it on, read at ``state.tick``) AND the subject is clear of it: it has reached the retreat's destination, or no present threat has held for CLEAR_TICKS
     consecutive ticks (``project.cleared_since``, kept by `retreat_window_update`). Threat gone alone ends nothing: a hurt subject that merely lost sight of its attacker keeps walking."""
-    if present_threat_to(hero, state):
+    if threat_holds(hero, state, weighing):
         return None
     clear = ObjectiveOutcome(ObjectiveStatus.RESOLVED, ProjectStatus.COMPLETED, ProjectEnd.THREAT_CLEARED)
     destination = objective.target_position
@@ -121,36 +129,67 @@ def retreat_outcome(hero: "EntityState", state: "AuthoritativeState", project: "
     return None
 
 
-def retreat_window_update(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState") -> Optional["ProjectState"]:
+def retreat_window_update(
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", weighing: Weighing = Weighing()
+) -> Optional["ProjectState"]:
     """The COMBAT_RETREAT ``project`` with its clear window moved by this tick's observation (opened on the first tick without a present threat, dropped when one returns), or None
     when nothing changes (another kind, not ACTIVE, or the window already stands). Pure; the evaluator wraps the record in its StrategicUpdate and the work queue schedules on it."""
     if project.kind != GoalKind.COMBAT_RETREAT:
         return None
-    noted = note_threat_state(project, present_threat_to(hero, state), state.tick)
+    noted = note_threat_state(project, threat_holds(hero, state, weighing), state.tick)
     return None if noted is project else noted
 
 
 def objective_outcome(
-    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState"
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState", weighing: Weighing = Weighing()
 ) -> Optional[ObjectiveOutcome]:
     """The one predicate for "has this project's active objective ended": a retreat by its threat, entity-targeted objectives by their target, contract projects
     by their contract, a reported answer by its report. Shared by the evaluator and the work queue."""
     if project.kind == GoalKind.COMBAT_RETREAT:
-        return retreat_outcome(hero, state, project, objective)
+        return retreat_outcome(hero, state, project, objective, weighing)
     if is_report_objective(project, objective):
         reported = report_outcome(hero, state, objective)
         return None if reported is None else ObjectiveOutcome(*reported)
     outcome = entity_target_outcome(hero, state, objective) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
+    if outcome is None and _engagement_not_worth_it(hero, state, project, objective, weighing):
+        outcome = ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     return None if outcome is None else ObjectiveOutcome(*outcome)
 
 
-def project_transition_pending(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState") -> bool:
+def _engagement_not_worth_it(
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState", weighing: Weighing
+) -> bool:
+    """True when an engagement the subject chose has a target that no longer passes ``still_beats_keeping_away``, asked only on the ticks of
+    ``engagement_end_is_asked``."""
+    if objective.target_entity_id is None or not engagement_is_weighed(hero, state.tick, project, objective, weighing):
+        return False
+    return not engagement_holds(hero, state.entities[objective.target_entity_id], state, weighing)
+
+
+def closing_weighing(
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", weighing: Weighing = Weighing()
+) -> Weighing:
+    """``weighing`` with the one danger reading that closing ``project`` this tick weighs, or unchanged when it weighs none."""
+    if project.kind == GoalKind.COMBAT_RETREAT:
+        return with_reading(hero, state, weighing)
+    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    if objective is None or not engagement_is_weighed(hero, state.tick, project, objective, weighing) or entity_target_outcome(hero, state, objective) is not None:
+        return weighing
+    return with_reading(hero, state, weighing)
+
+
+def project_transition_pending(
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState", weighing: Weighing = Weighing()
+) -> bool:
     """True when `close_entity_target_project` would return a record this tick: the objective has ended, or a retreat's clear window moves. The work queue's schedule for it."""
-    return objective_outcome(hero, state, project, objective) is not None or retreat_window_update(hero, state, project) is not None
+    held = closing_weighing(hero, state, project, weighing)
+    if objective_outcome(hero, state, project, objective, held) is not None:
+        return True
+    return retreat_window_update(hero, state, project, held) is not None
 
 
 def close_entity_target_project(
-    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState"
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", weighing: Weighing = Weighing()
 ) -> Optional["ProjectState"]:
     """The project with its active objective closed (entity-targeted, or serving a contract), or None while it holds.
 
@@ -162,9 +201,9 @@ def close_entity_target_project(
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
     if objective is None:
         return None
-    outcome = objective_outcome(hero, state, project, objective)
+    outcome = objective_outcome(hero, state, project, objective, weighing)
     if outcome is None:
-        return retreat_window_update(hero, state, project)
+        return retreat_window_update(hero, state, project, weighing)
     closed = replace(objective, status=outcome.objective)
     ended = replace(project, objectives=[closed if o.id == closed.id else o for o in project.objectives])
     if outcome.ended_by is not None:

@@ -22,12 +22,20 @@ rows:
   reason: 'disclosed per #1093 7836541049: the hunt target must be PREDATION, so a faction verdict can veto a hunt step'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/ai/goals/scorers.py
-  symbol: CombatEngageScorer.score
+  symbol: _bodies_it_may_fight
   callee: are_entities_hostile
   kind: call
   count: 1
   pair: true
   reason: 'disclosed per #1093 7836541049: goal scoring counts perceived hostiles (R2: no perception gate, no wild exemption)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/ai/goals/scorers.py
+  symbol: _bodies_it_may_fight
+  callee: relation
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the engage goal also weighs a body that relation() reads as an attacker of its own side, the same reading tactics fights on (R2); it asks what the body did, not its name'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/perceived_neighbours.py
   symbol: perceived_hostiles
@@ -189,14 +197,6 @@ rows:
   count: 1
   pair: false
   reason: 'disclosed per #1093 7836541049: a place''s controller faction against a subject; NOT a body pair (moved out of serves() so the town return reads the same verdict, TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN; planner pin decision)'
-  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
-- file: src/engine/tactical.py
-  symbol: _prey_in_sight
-  callee: relation
-  kind: call
-  count: 1
-  pair: true
-  reason: 'disclosed per #1093 7836541049: keeps hostiles whose relation is PREDATION, so a faction verdict removes prey from the list'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/tactical_avoid.py
   symbol: classify_neighbours
