@@ -377,7 +377,9 @@ def two_runs(side: Cells, records: Records, keys: Sequence[Cell]) -> TwoRuns:
 
 def _town_sum(side: Cells, keys: Sequence[Cell], name: str) -> Optional[int]:
     towns = [side[key].get("townspeople") for key in keys]
-    return None if not towns or any(t is None for t in towns) else sum(t[name] for t in towns if t)
+    if not towns or any(t is None or (t and name not in t) for t in towns):
+        return None  # a number one run does not have is not summed over the others
+    return sum(t[name] for t in towns if t)
 
 
 def glance(side: Cells, records: Records, keys: Sequence[Cell], settings: Settings) -> Glance:

@@ -84,6 +84,15 @@ def test_a_land_part_can_be_the_weakest_in_the_table_and_in_what_it_says():
     assert "**What it says:** resources is the weakest part in 4 of the 4 worlds. The land can give less than it could at the start." in said
 
 
+def test_a_batch_without_the_day_one_count_still_renders_with_a_dash():
+    now = worlds()
+    for row in now:
+        del row["townspeople"]["day1_deaths"]
+    said = page(now, now)
+    assert "Townspeople who died on day 1: – → **–** of 8." in said
+    assert "on day 1" not in said.split("## 1.")[0]
+
+
 def test_a_not_read_block_is_a_dash_and_never_zero():
     broken = worlds(land={"not_read": "no region"})
     found = compared(broken, broken)

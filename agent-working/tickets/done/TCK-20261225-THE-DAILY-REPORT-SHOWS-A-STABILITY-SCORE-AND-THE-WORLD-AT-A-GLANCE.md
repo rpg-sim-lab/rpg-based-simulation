@@ -115,6 +115,9 @@ the added note under the part rows; "Recorded since #1359, not in this report ye
 day); "One row per batch, over the runs it shares with the batch before it"; "22 of 24 runs exist in both" added; no duration (the saved batches
 hold no run times); the folded key numbers at the end.
 
+First CI run of #1377: 35 report tests failed on `KeyError: 'day1_deaths'`, a town row without the count stopped the whole report, against
+criterion 4. `_town_sum` now gives no number (a dash) when a town row lacks the name; one test added.
+
 ## Test Summary
 The tests are shown by CI on the PR (`tests/unit/tools`, `tests/static`); no result here. Local ruff and mypy ran outside the host queue and
 are not counted. A subagent also ran the new test file's functions once from a stubbed driver (no `src` import, no pytest); not counted either.
