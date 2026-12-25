@@ -180,11 +180,7 @@ def test_the_six_walk_decision_writers_call_the_helper():
     assert len(sites) == 6, f"expected the six walk-decision writers to use hold_reset_kwargs, found {sites}"
 
 
-def test_the_regroup_writers_always_name_their_mode():
-    """The town-regroup walk is written in ONE place, `regroup_to_town_update` (F2 ceiling move out of intelligence.py), which names REGROUP in both its branches; intelligence.py keeps no hand-written
-    REGROUP `target_set` of its own; redirection.py (unwired) still carries its own."""
-    calls = _target_set_calls()
-    builder = [c for c in calls if c[:2] == ("src/strategy/destination_suppression.py", "regroup_to_town_update")]
-    assert len(builder) == 2 and all(c[2] for c in builder), f"regroup_to_town_update must name its mode in both branches: {builder}"
-    assert not [c for c in calls if c[0] == "src/systems/strategic_systems/intelligence.py" and c[2]], "intelligence.py must write REGROUP targets only through regroup_to_town_update"
-    assert any(c[0] == "src/systems/strategic_systems/redirection.py" and c[2] for c in calls)
+def test_the_strategic_pass_writes_no_mode_beside_its_targets():
+    """The town walk was the one walk the strategic pass and the redirection system wrote with a movement mode; neither writes one now."""
+    modal = [c for c in _target_set_calls() if c[0].startswith("src/systems/strategic_systems/") and c[2]]
+    assert not modal, modal

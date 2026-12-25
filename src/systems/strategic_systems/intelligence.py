@@ -95,7 +95,7 @@ if TYPE_CHECKING:
     from src.engine.cadence import SystemCadence
 
 from src.core.state import EntityState, AuthoritativeState
-from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, regroup_to_town_update, suppression_anchors
+from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, suppression_anchors
 from src.core.hold_mode import hold_reset_kwargs
 from src.core.updates import (
     StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate,
@@ -105,17 +105,16 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction, is_rest_here, live_current_score, LiveScore
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, live_current_score, LiveScore
 )
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
-from src.core.lodging_rules import is_lodged, is_lodged_stayer
+from src.core.lodging_rules import is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
 from src.strategy.resting_in_place import end_walk, staged_current_step, walk_left_over
-from src.core.movement_modes import MovementMode, holds_move
 from src.core.navigation_purpose import purpose_of, stored_purpose
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
@@ -135,7 +134,6 @@ from src.systems.strategic_systems.goal_end import choose_after_end, goal_pass_v
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
-from src.systems.strategic_systems.town_targeting import nearest_town_tile
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -298,11 +296,6 @@ class StrategicIntelligenceSystem:
                             if walk_left_over(entity, active_obj, ent_upd) if is_rest_here(active_obj) else (target_pos and entity.navigation.target != target_pos):
                                 nav_changed = True
                 if not nav_changed and not proj_resolved:
-                    if not is_lodged(entity) and not (active_obj and gives_direction(active_obj) and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's unfinished objective with a point OR an entity target owns the direction; the slow path asks for status ACTIVE, so an UNRESOLVED one owns it here only
-                        town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
-                        purpose = purpose_of(entity, ent_upd, MovementMode.REGROUP)
-                        if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target and destination_open(entity, town_target, state.tick, purpose, ent_upd) and not holds_move(entity, ent_upd):  # last: a held move owns the direction
-                            refined_entity_updates[e_id] = regroup_to_town_update(e_id, ent_upd, town_target, purpose)
                     fast_hits += 1
                     continue
             fast_misses += 1
@@ -546,23 +539,11 @@ class StrategicIntelligenceSystem:
                 # creation-time `target_position` snapshot here dragged the entity back to a stale point one
                 # strategic pass after its pursuit ended. The objective still owns the direction, so the
                 # "no other navigation update" fallbacks below stay suppressed, but no point is set.
-                if getattr(active_obj, 'target_entity_id', None) is not None or is_rest_here(active_obj):  # a rest-here step also names no point
-                    has_nav_update = True
-                else:
+                if getattr(active_obj, 'target_entity_id', None) is None and not is_rest_here(active_obj):  # a rest-here step also names no point
                     target_pos = getattr(active_obj, 'target_position', None)
                     purpose = purpose_of(entity, _staged())
-                    if target_pos and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target and leaves the next alternative (the town fallback) to be tried
-                         has_nav_update = True
-                         if entity.navigation.target != target_pos:
-                             ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
-            
-            if not has_nav_update and not is_lodged(entity):   # a lodged body cannot walk, its rest going on or not: the leave step drops any target written for it
-                town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
-                purpose = purpose_of(entity, _staged(), MovementMode.REGROUP)
-                if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and destination_open(entity, town_target, state.tick, purpose, _staged()):
-                    if entity.navigation.target != town_target and not holds_move(entity, _staged()):  # a held move owns the direction
-                        has_nav_update = True
-                        ent_upd = regroup_to_town_update(e_id, ent_upd, town_target, purpose)
+                    if target_pos and entity.navigation.target != target_pos and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
+                        ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
             
             # Finalize entity update - only if changed
             if strat_up is not None and strat_up.is_noop():
