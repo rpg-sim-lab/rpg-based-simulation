@@ -25,7 +25,7 @@ A data row declares a body state. One function enters and leaves it where health
 | `body_state_rows(catalog: Optional[Any] = None) -> Tuple[BodyStateRow, ...]` | `src/content/body_states.py` | `src/engine/body_states.py` |
 | `settle_body_states(entity: EntityState, changes: Dict[str, Any]) -> None` (reads the changed or current parts, writes `changes["combat"]`) | `src/engine/body_states.py` | `ApplyPath._compute_entity_changes` |
 | `with_body_states(entity: EntityState) -> EntityState` (the same rule on a built body) | `src/engine/body_states.py` | the world compiler |
-| `pace_of(entity: EntityState) -> float` | `src/engine/body_states.py` | `MovementSystem._step_ready_tick` |
+| `step_cost(entity: EntityState, tile_cost: float) -> float` | `src/engine/body_states.py` | `MovementSystem._step_ready_tick` |
 | `body_state_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> List[SimulationEvent]` | `src/observability/extraction/body_states.py` | `extraction/bodies.py` `body_events` |
 
 `BodyStateRow(id: str, measure: str, worse_when: str, enter: float, leave: float, pace: float)`, frozen.
@@ -47,6 +47,7 @@ A kind that has a row belongs to `settle_body_states` alone: `StatusEffectPatch`
   - dead: every rule-held state removed;
   - held and the measure is at or better than `leave`: removed;
   - not held and the measure is worse than `enter`: added.
+- It writes `status_effects` as a tuple, as `StatusEffectPatch` does (the read-only view must keep it).
 - It writes the component directly, as the derived-stat recompute does; it emits no `StatusEffectUpdate`. A phase that emitted one would act a tick late and could not see the passive step.
 
 Health writers that do not pass this point:
@@ -79,10 +80,10 @@ Schema beside `PursuitSettingsDefinition` in `src/content/schema.py` with a vali
 `MovementSystem._step_ready_tick` is already the one function for the ordinary step, the yield (which passes the occupant) and both halves of a swap (`pipeline_phases/movement.py` `_swap_updates`). The only movement change:
 
 ```
-return base + TerrainCostService.get_tile_cost(tile, state) * pace_of(entity)
+return base + step_cost(entity, TerrainCostService.get_tile_cost(tile, state))
 ```
 
-`pace_of` lives in `src/engine/body_states.py`: the largest `pace` among the body's effects that have a row, else 1.0 (not multiplied together). Movement names no state and no health. With no state the number is the same float as today.
+`step_cost` returns the tile cost itself when no held effect has a row, so an unslowed body keeps today's float exactly. Otherwise it is the tile cost times the largest `pace` among the held states (not multiplied together). If rpg-designer rules that a slowed body is slower on a road too, it first counts the tile as at least 1: `max(tile_cost, 1.0) * pace`. Movement names no state and no health.
 
 Overlap: the reroute rung ticket has no open branch and its hunks are elsewhere in `movement.py`; scored brain PR 2 edits `movement.py` but not this function; the region-edge fix touches no movement file.
 
@@ -104,7 +105,7 @@ Two things do not exist and are part of this work:
 
 ## Tests
 
-- Unit: the rule's table (enter below 70, hold at 75, leave at 80, death, once only, hysteresis both ways), `pace_of` (none, one, two states), schema refusals.
+- Unit: the rule's table (enter below 70, hold at 75, leave at 80, death, once only, hysteresis both ways), `step_cost` (none, one, two states), schema refusals.
 - Real kernel, open ground far from any edge: the ticket's chase rows (wolf and human on a small plant eater, one blow, caught; control with `pace: 1.0` escapes); an injured hunter falls behind; a never-injured body takes exactly as many ticks as before.
 - Apply path: each health route enters and leaves (blow, passive heal, starving drain, max-health change, level refill), and the events fire once. The passive-heal exit is tested on a tick where other bodies do have updates.
 - No other module builds a status effect (above).
@@ -125,4 +126,11 @@ Movement: nothing to change. It takes one row (`measure: hunger`, `worse_when: a
 ## Open before code
 
 1. The road limit (designer).
-2. Whether the catalog fingerprint moving for a new content family re-pins anything besides the catalog itself (not checked).
+
+## Catalog fingerprint
+
+A new family changes `catalog_fingerprint` (all raw content is hashed). Read from the tests: none pins its literal value. Each family's own test compares two loads and a changed value; `test_registry_bridge` compares against its mock; the assembly tests check non-empty or equality between two resolves. The committed `data/worlds/*/resolved/provenance_manifest.json` carry a literal value that was not re-written when the last movement family was added, and no test names it. So nothing is re-pinned; the family needs its matrix row, its `content_usage_matrix.md` line and its own fingerprint test.
+
+## Known gap, for the PR body
+
+A slowed body still weighs flight at full chance, because the scored brain's chance to get away counts only hits taken (TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN). Not built here.
