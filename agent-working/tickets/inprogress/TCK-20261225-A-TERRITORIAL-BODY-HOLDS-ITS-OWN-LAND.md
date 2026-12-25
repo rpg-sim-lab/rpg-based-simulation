@@ -89,3 +89,13 @@ hearing of one call (ring 10 tiles against a band of 10 to 20), so the scenario 
 ## Files Changed
 
 ## Completion Summary
+A territorial body bids to walk its own land like any other goal, and its home moves to where it last ate when the land has not fed it for the days in data.
+
+Known limits (also in the PR body):
+- A body may be out up to one period (`point_period_ticks`) after its last point.
+- The boredom tax applies to the rounds; a night animal's rounds are weak by day.
+- With nothing to eat, the food search stands still for about 300 ticks and leaving is left to the need goal.
+- A body whose known node no longer exists spent about 580 ticks on resolve_blocker (for the known-places work).
+- A fed wolf later takes up gathering stone and blocks on it (TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED).
+- Ended records after one game day, 10 bodies with a land: arrived records per living body median 3, most 5 (measured on an earlier head of this branch).
+- Watch: a save read by an older loader drops home_fed_tick; revert is the merge commit.
