@@ -16,8 +16,9 @@ What is sampled: PURSUIT ticks (``_is_pursuit_tick``, the plain pursuit branch o
 TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS the quarry no longer pauses between flight legs, so the human reaches it by intercept steps.
 A retreat, avoid, wander, kite, bracket or cover target is a point the body navigates to, not the opponent's position, so it is counted in ``skipped`` (by reason) and not sampled.
 
-Three arenas. MEETING is the pair above made EQUAL: the undead carries the human's combat numbers (compiled, the pair is a band apart, and the weaker side starts no fight),
-both are brave, and they stand four tiles apart, inside the five within which a body is asked about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, the stored target stays within MAX_LAG of the opponent, consistent with the
+Three arenas. MEETING is the pair above made EQUAL in what each believes: each has LEARNED (``self_model.knowledge.learned``) that the other's species is as dangerous as its own band
+(a band comes from what a body believes of the other's kind, not from the other's combat numbers), both are brave, and they stand four tiles apart, inside the five within which a body is asked
+about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, the stored target stays within MAX_LAG of the opponent, consistent with the
 documented single-axis diagonal pursuit limit (docs/engine/known_limitations.md section 1.1), and they reach each other. It carries no count, because since
 TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in a few pursuit ticks a side.
 
@@ -32,14 +33,19 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.content.schema import COMMON_KNOWLEDGE_DANGER_LEVELS
 from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.region_resolution import is_inside_world
+from src.core.self_model import LearnedRating
+from src.core.species import species_of
 from src.engine.appraisal import perceives
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import beats_keeping_away
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from src.engine.pipeline_phases.kind_experience import DANGER_ASPECT, HURT_BY
+from src.engine.power_judgement import judge_power
 from src.engine.tile_distance import chebyshev_tile_distance
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
@@ -61,9 +67,16 @@ MAX_BODY_GAP = 3  # CHASE: the furthest (Manhattan) a pursuing body may stand fr
 CLEAR_MOVE = 2
 
 
+def _believing_its_equal(me, other, state):
+    """``me`` having learned that ``other``'s species is as dangerous as ``me``'s own band: the typed rating, which outweighs the common-knowledge fact."""
+    level = COMMON_KNOWLEDGE_DANGER_LEVELS[judge_power(me, other, state).own_band]
+    rating = LearnedRating(aspect=DANGER_ASPECT, subject=str(species_of(other)), outcome=HURT_BY, tick=state.tick, level=level)
+    return replace(me, self_model=me.self_model.with_learned({**me.self_model.knowledge.learned, rating.key: rating}))
+
+
 def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False):
     """The compiled frontier_extended with ONLY the two pair bodies left (``replace(state, entities={...})``), ``left`` at (10, 10) and the other ``distance`` tiles east on a clear row,
-    needs zeroed, by day; ``right_hp`` sets the eastern body's health, ``equal`` makes the pair one band and both brave."""
+    needs zeroed, by day; ``right_hp`` sets the eastern body's health, ``equal`` has each believe the other's kind is of its own band and makes both brave."""
     state = compile_world(WORLD_ID, SEED)
     right = SECOND if left == FIRST else FIRST
     first, second = state.entities[left], state.entities[right]
@@ -74,13 +87,15 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False):
     # Setup only, at t0 (nothing is forced per tick): both bodies start with every need the brain reads at zero, so a need does not send either one off the pursuit (hunger, sleep_debt, rest_pressure).
     first, second = (replace(e, biological=replace(e.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0)) for e in (first, second))
     if equal:
-        second = replace(second, combat=first.combat)
         first, second = (replace(e, identity=replace(e.identity, personality=replace(e.identity.personality, bravery=1.0))) for e in (first, second))
     if right_hp is not None:
         second = replace(second, combat=replace(second.combat, hp=right_hp))
     state = empty_inventories(replace(state, entities={left: first, right: second}))  # the scenario is about the navigation target, not about what the two bodies carry
     # A compiled world starts at world_time 0, which is night. By night neither body perceives the other (PERC-02a), so neither would hold a target; the scenario runs by day (owner #715 6971973729).
     state = replace(state, world_time=DAY_WORLD_TIME)
+    if equal:
+        known = {left: _believing_its_equal(first, second, state), right: _believing_its_equal(second, first, state)}
+        state = replace(state, entities=known)
     line = [(x, 10) for x in range(10, 10 + distance + 1)]  # the straight line between the two bodies, ends included
     building_tiles = {(int(b.position[0]), int(b.position[1])) for b in state.buildings.values()}
     for tile in line:
@@ -96,6 +111,8 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False):
     assert perceives(first, second, night=night, tick=state.tick) and perceives(second, first, night=night, tick=state.tick), "the pair must perceive each other at t0"
     if equal:
         for me, other in ((first, second), (second, first)):
+            judged = judge_power(me, other, state)
+            assert judged.perceived_band == judged.own_band, f"entity {me.id} must believe {other.id} of its own band: {judged}"
             assert beats_keeping_away(me, other, state, read_danger(me, state)), f"entity {me.id} must bid the strike on {other.id} and it must win"
     return state
 
