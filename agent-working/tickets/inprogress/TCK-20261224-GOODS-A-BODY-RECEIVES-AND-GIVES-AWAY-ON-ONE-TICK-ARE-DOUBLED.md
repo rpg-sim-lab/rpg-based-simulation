@@ -4,7 +4,7 @@ layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-GOODS-A-BODY-RECEIVES-AND-GIVES-AWAY-ON-ONE-TICK-ARE-DOUBLED
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Goods a body receives and gives away on one tick are doubled
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -76,8 +76,14 @@ Reproduction: `test_a_removal_of_goods_received_on_the_same_tick_is_applied_as_i
 No new durable state.
 
 ## Problem
+A removal of goods that only arrive on the same tick finds nothing: a copy stays, and its room can push out a later receipt.
+
 ## Approach
+What a removal cannot take from the bag is taken from what the same update adds.
+
 ## Revert Path
+Revert the commit.
+
 ## Implementation Notes
 ## Test Summary
 ## Files Changed
