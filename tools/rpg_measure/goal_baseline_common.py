@@ -1,0 +1,175 @@
+"""Shared parts of the goal-baseline tools (TCK-20261225-COUNT-THE-WINNING-GOAL-AND-TIME-SAVED-MOMENTS-BEFORE-AMBITIONS).
+
+Loaded by file path by ``goal_baseline_run.py`` and ``goal_baseline_timing.py``, so it runs against a measured tree that does not hold it. Nothing from
+``src`` is imported at module level: ``use_tree`` must run first. The counters read and count only; they pass every call through and restore the originals.
+"""
+from __future__ import annotations
+
+import importlib
+import importlib.util
+import json
+import os
+import pickle
+import struct
+import subprocess
+import sys
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional
+
+FOLDER_LIMIT_BYTES = 1_000_000_000
+EXPIRY, EVALUATE, DECIDE = 0, 1, 2
+_PASS_METHODS = (("evaluate_strategic_intent_with_expiry", EXPIRY), ("evaluate_strategic_intent", EVALUATE))
+
+
+def use_tree(tree: str) -> Path:
+    """Point imports and relative data paths at the measured tree."""
+    root = Path(tree).resolve()
+    if not (root / "src").is_dir():
+        raise SystemExit(f"not a source tree: {root}")
+    sys.path.insert(0, str(root))
+    os.chdir(root)
+    return root
+
+
+def tree_sha(root: Path) -> str:
+    return subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def new_run_id(label: str) -> str:
+    """Unique, because an explicit run id replaces an existing run directory of the same name."""
+    return f"{label}_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+
+
+def new_out_folder(path: str) -> Path:
+    out = Path(path).resolve()
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit(f"output folder is not empty, nothing is overwritten: {out}")
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
+
+def folder_bytes(folder: Path) -> int:
+    return sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
+
+
+def save_moment(state: Any, world: str, path: Path) -> int:
+    """One saved moment in ``ScenarioCheckpointer.save``'s file format; returns its size."""
+    from src.engine.checkpoint_schema import dump_with_schema
+
+    header: Dict[str, Any] = {"tick": state.tick, "spec_id": world, "rng_checkpoint": state.rng_checkpoint}
+    payload, header["schema"] = dump_with_schema(state)
+    head = json.dumps(header).encode("utf-8")
+    with path.open("xb") as f:
+        f.write(struct.pack("<I", len(head)))
+        f.write(head)
+        f.write(payload)
+    return 4 + len(head) + len(payload)
+
+
+def own_moment(path: str, folder: str) -> Path:
+    """The moment file, refused unless it is a plain file of this user inside the given folder (it is unpickled)."""
+    raw = Path(path)
+    resolved = raw.resolve()
+    if raw.is_symlink() or Path(folder).resolve() not in resolved.parents or resolved.stat().st_uid != os.getuid():
+        raise SystemExit(f"refusing to unpickle {path}: not this user's plain file inside {folder}")
+    return resolved
+
+
+def load_moment(path: Path) -> tuple[Any, str]:
+    """(state, world), with the checks ``ScenarioCheckpointer.restore`` makes."""
+    from src.engine.checkpoint_fields import check_group_counter, fill_missing_fields
+    from src.engine.checkpoint_schema import check_schema, read_header
+    from src.engine.checkpoint_senses import check_restored_body_senses
+
+    with path.open("rb") as f:
+        header = read_header(f)
+        check_schema(header.get("schema"))
+        state = pickle.loads(f.read())
+    fill_missing_fields(state)
+    check_group_counter(state)
+    check_restored_body_senses(state, path)
+    return state, header["spec_id"]
+
+
+def kernel_for_state(state: Any, run_id: str) -> Any:
+    """``rpg_gate_run.build_kernel``'s kernel, around a restored state instead of a compiled world."""
+    from src.config.profiles import PROD_SMALL
+    from src.engine.executor import LocalSequentialExecutor
+    from src.engine.kernel import Kernel
+    from src.platform.rng import DeterministicRNG
+    from tests.helpers.kernel_pinning import PinnedNormalGovernor
+
+    rng = DeterministicRNG(state.seed)
+    if state.rng_checkpoint is not None:
+        rng.set_state(state.rng_checkpoint)
+    return Kernel(
+        PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state, rng,
+        governor=PinnedNormalGovernor(), executor=LocalSequentialExecutor(),
+        flags={"audit_mode": True, "no_frame_pacing": True}, run_id=run_id,
+    )
+
+
+class GoalCounts:
+    """Per (tick, body): goal passes through the suspension-expiry entry, goal bodies run through ``evaluate_strategic_intent``, and ``decide()`` calls."""
+
+    def __init__(self) -> None:
+        self.by_body: Dict[int, Dict[int, List[int]]] = {}
+        self.has_decide = False
+
+    def add(self, entity_id: int, tick: int, slot: int) -> None:
+        self.by_body.setdefault(entity_id, {}).setdefault(tick, [0, 0, 0])[slot] += 1
+
+
+def _counted_pass(original: Any, counts: GoalCounts, slot: int) -> Any:
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        state = args[0] if args else kwargs["state"]
+        entity = args[1] if len(args) > 1 else kwargs["entity"]
+        counts.add(entity.id, state.tick, slot)
+        return original(*args, **kwargs)
+
+    return wrapper
+
+
+def _decide_module() -> Optional[Any]:
+    if importlib.util.find_spec("src.engine.decision.decide") is None:
+        return None
+    importlib.import_module("src.engine.tactical")  # binds the name ``decide`` before it is replaced
+    return importlib.import_module("src.engine.decision.decide")
+
+
+@contextmanager
+def counting_goal_passes() -> Iterator[GoalCounts]:
+    from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem as system
+
+    counts = GoalCounts()
+    saved = {name: system.__dict__[name] for name, _ in _PASS_METHODS}
+    holders: List[Any] = []
+    module = _decide_module()
+    original = None if module is None else module.decide
+    try:
+        for name, slot in _PASS_METHODS:
+            setattr(system, name, staticmethod(_counted_pass(getattr(system, name), counts, slot)))
+        if original is not None:
+            counts.has_decide = True
+            wrapped = _counted_decide(original, counts)
+            holders = [m for m in list(sys.modules.values()) if getattr(m, "__dict__", {}).get("decide") is original]
+            for holder in holders:
+                holder.decide = wrapped
+        yield counts
+    finally:
+        for name, value in saved.items():
+            setattr(system, name, value)
+        for holder in holders:
+            holder.decide = original
+
+
+def _counted_decide(original: Any, counts: GoalCounts) -> Any:
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        entity = args[0] if args else kwargs["entity"]
+        state = args[1] if len(args) > 1 else kwargs["state"]
+        counts.add(entity.id, state.tick, DECIDE)
+        return original(*args, **kwargs)
+
+    return wrapper
