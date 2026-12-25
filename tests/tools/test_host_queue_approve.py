@@ -185,10 +185,7 @@ def test_per_ticket_role_cannot_approve(tmp_path: Path, monkeypatch: pytest.Monk
 
 def test_identity_reads_the_roster_lifetime_field_when_it_exists() -> None:
     """Identity reads the roster lifetime field when it exists."""
-    if "lifetime" in roster_mod.Role.__dataclass_fields__:
-        assert identity.lifetime_of(ROSTER.roles[0]) in {"long_lived", "per_ticket"}
-    else:
-        assert identity.lifetime_of(ROSTER.roles[0]) == "long_lived"  # interim: the field arrives with the headless-implementer ticket
+    assert identity.lifetime_of(ROSTER.roles[0]) in {"long_lived", "per_ticket"}
 
 
 # ---- sidecars ----------------------------------------------------------------------------------------------

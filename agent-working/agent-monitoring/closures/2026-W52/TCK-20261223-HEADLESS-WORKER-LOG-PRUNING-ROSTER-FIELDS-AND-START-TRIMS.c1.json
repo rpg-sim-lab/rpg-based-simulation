@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "01a76961bafb36381a8d4b5c5ad545a7fa056b9d",
+  "close_ts": "2026-12-25T09:41:50Z",
+  "closure_id": "TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS",
+    "claude-TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS-1798191708630"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "580e305f-0d4a-4168-af11-65737d73031b": "agent-working-implementer-u24-3"
+  },
+  "session_ids": [
+    "580e305f-0d4a-4168-af11-65737d73031b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS",
+  "tier": "standard",
+  "writer": "hand"
+}
