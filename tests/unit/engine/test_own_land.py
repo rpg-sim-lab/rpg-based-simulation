@@ -13,6 +13,7 @@ from src.content.own_land_settings import OWN_LAND_SETTINGS_FILE, OwnLandSetting
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
+from src.core.navigation_component import with_home_given
 from src.core.state import AuthoritativeState, ItemStack, RegionState
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
@@ -20,6 +21,7 @@ from src.engine import own_land
 from src.engine.domain.core_actions import carried_meal
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.patches import NavigationPatch
+from src.systems.world_systems.generator import EntityGenerator
 
 REAL = Path("data/content")
 FILE = "living/own_land.yaml"
@@ -182,6 +184,22 @@ def test_a_body_without_a_land_eats_as_before():
     body = _body(species="goblin", archetype=None, profile="opportunistic_raider", at=(90.0, 50.0), food="raw_meat")
     out = _eat(_state(body), body)
     assert out.entity_updates[1].navigation is None and not _home_events(out)
+
+
+def test_two_meals_in_one_tick_move_the_home_once():
+    body = _body(at=(90.0, 50.0), food="raw_meat")
+    meals = carried_meal(body, LATE) * 2
+    out = ResourceTransactionSystem.resolve_all(_state(body), StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, resource_transfers=meals)}))
+    assert [r.accepted for r in out.entity_updates[1].intent_results] == [True, True]
+    assert len(_home_events(out)) == 1
+
+
+def test_a_home_given_after_the_start_counts_from_that_tick():
+    assert with_home_given(_body(), 500).navigation.home_fed_tick == 500
+    assert with_home_given(_body(), 0).navigation.home_fed_tick is None
+    assert with_home_given(_body(home=None), 500).navigation.home_fed_tick is None
+    goblin = EntityGenerator(seed=1).spawn_goblin((5.0, 5.0), _state(tick=900))
+    assert goblin.navigation.home_fed_tick == 900
 
 
 # --- the saved fact ---

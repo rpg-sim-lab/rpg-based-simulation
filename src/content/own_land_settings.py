@@ -20,6 +20,7 @@ class OwnLandSettingsError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class OwnLandSettings:
+    """The record's values, the leave-after time in ticks."""
     radius_tiles: Mapping[str, int]  # by the species' home_range word
     rounds_points: int
     point_period_ticks: int

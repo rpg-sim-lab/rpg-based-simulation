@@ -411,7 +411,6 @@ class V2EntityBuilder:
         max_chase_ticks: Optional[int] = None,
         returning_home: Optional[bool] = None,
         region_id: Optional[str] = None,
-        home_fed_tick: Optional[int] = None,
     ) -> V2EntityBuilder:
         current = self._navigation_to_dict()
 
@@ -431,7 +430,6 @@ class V2EntityBuilder:
             "max_chase_ticks": max_chase_ticks,
             "returning_home": returning_home,
             "region_id": region_id,
-            "home_fed_tick": home_fed_tick,
         }
 
         for key, value in updates.items():

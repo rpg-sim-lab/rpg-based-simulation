@@ -40,6 +40,11 @@ def _level(val: Optional[str]) -> float:
     return _LEVEL_TO_FLOAT.get(val.lower().replace("-", "_"), 0.0)
 
 
+def drive_level(word: Optional[str]) -> float:
+    """The number (0 to 1) of a need or drive level word; 0 for none or an unknown word."""
+    return _level(word)
+
+
 # ---------------------------------------------------------------------------
 # Output model
 # ---------------------------------------------------------------------------

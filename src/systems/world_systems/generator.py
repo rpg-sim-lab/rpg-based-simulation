@@ -14,6 +14,7 @@ from src.core.state import (
 from src.content.hero_species import hero_species_id
 from src.content_semantics.personality import build_personality_for_entity, get_action_style_for_bravery
 from src.core.enums import EntityRole, Faction, ActionType, Domain
+from src.core.navigation_component import with_home_given
 from src.core.spawn_errors import NoFreeSpawnTileError
 from src.core.standable_tile import static_obstruction
 from src.platform.rng import DeterministicRNG
@@ -181,14 +182,14 @@ class EntityGenerator:
         from src.entities.checked_builder import species_builder
         properties = _catalog_faction_properties(occupation)
         personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, properties)
-        return (species_builder(entity_id, species, "EntityGenerator.spawn_monster")
+        return with_home_given((species_builder(entity_id, species, "EntityGenerator.spawn_monster")
             .location(*self.free_spawn_position(pos, state))
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=properties, occupation=occupation, personality=personality)
-            .navigation(home_position=pos, home_fed_tick=tick or None)
+            .navigation(home_position=pos)
             .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
             .spawn_combat_stats_are_final()
-            .build())
+            .build()), tick)
     def spawn_magical_demonic_entity(
         self, pos: tuple[float, float], state: AuthoritativeState | None = None,
         kind: str = "magical_demonic_entity", difficulty_tier: int = 4, birth_tick: int = 0,
@@ -211,16 +212,16 @@ class EntityGenerator:
 
         from src.entities.checked_builder import species_builder
         personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, {})
-        return (species_builder(entity_id, kind, "EntityGenerator.spawn_magical_demonic_entity")
+        return with_home_given((species_builder(entity_id, kind, "EntityGenerator.spawn_magical_demonic_entity")
             .location(*pos)
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE,
                       evolution_level=evolution_level, occupation=None, personality=personality)
-            .navigation(home_position=pos, home_fed_tick=tick or None)
+            .navigation(home_position=pos)
             .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
             .birth_record(parent_a_entity_id=None, parent_b_entity_id=None, birth_tick=birth_tick, birth_city_id=None)
             .spawn_combat_stats_are_final()
-            .build())
+            .build()), tick)
 
     def spawn_goblin(self, pos: tuple[float, float], state: AuthoritativeState | None = None, difficulty_tier: int = 1) -> EntityState:
         """Specialized goblin spawn with specific base stats for scaling tests."""
@@ -241,11 +242,11 @@ class EntityGenerator:
         from src.entities.checked_builder import species_builder
         properties = _catalog_faction_properties("goblin")
         personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, properties)
-        return (species_builder(entity_id, "goblin", "EntityGenerator.spawn_goblin")
+        return with_home_given((species_builder(entity_id, "goblin", "EntityGenerator.spawn_goblin")
             .location(*self.free_spawn_position(pos, state))
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=properties, occupation="goblin", personality=personality)
-            .navigation(home_position=pos, home_fed_tick=tick or None)
+            .navigation(home_position=pos)
             .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
             .spawn_combat_stats_are_final()
-            .build())
+            .build()), tick)

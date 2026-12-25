@@ -119,7 +119,6 @@ class ResourceTransactionSystem:
             accumulated_inv_upd = ent_upd.inventory
             final_accumulated_inv_upd = accumulated_inv_upd
             final_intent_results = list(ent_upd.intent_results)
-            ate = False  # an EAT transfer was accepted (own land)
 
             for gid in group_order:
                 group_intents = groups[gid]
@@ -153,7 +152,7 @@ class ResourceTransactionSystem:
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent)
+                            ent_upd = ResourceTransactionSystem._note_meal(state, entity, _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent), intent, world_events)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -174,7 +173,6 @@ class ResourceTransactionSystem:
                                 in_tick_processed_ids[intent.transaction_id] = None
                                 
                             ResourceTransactionSystem._note_accepted(intent, result, e_id, new_trace, final_intent_results)
-                            ate = ate or intent.transfer_kind == "EAT"
                         else:
                             reason_str = result.reason.name if hasattr(result.reason, 'name') else str(result.reason)
                             new_trace.append(f"TRANSACTION FAIL: {intent.source_kind} {intent.source_id} for Entity {e_id} - Reason: {reason_str}")
@@ -208,13 +206,12 @@ class ResourceTransactionSystem:
                     if all_accepted:
                         # Commit all
                         for intent, res in trial_results:
-                            ate = ate or intent.transfer_kind == "EAT"
                             new_trace.append(f"TRANSACTION ACCEPT (GROUP): {intent.source_kind} {intent.source_id} for entity {e_id}")
                             if res.inventory_update:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent)
+                            ent_upd = ResourceTransactionSystem._note_meal(state, entity, _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent), intent, world_events)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
@@ -271,9 +268,6 @@ class ResourceTransactionSystem:
                                     from src.core.quests import QuestStatus
                                     ent_upd = replace(ent_upd, quest=QuestUpdate(quest_id=str(intent.source_id), status_set=QuestStatus.ACTIVE))
 
-            if ate:
-                ent_upd = ResourceTransactionSystem._note_meal(state, entity, ent_upd, world_events)
-
             # Update the refined update for this entity
             refined_entity_updates[e_id] = replace(ent_upd, 
                 inventory=final_accumulated_inv_upd,
@@ -302,8 +296,10 @@ class ResourceTransactionSystem:
         )
 
     @staticmethod
-    def _note_meal(state: AuthoritativeState, entity: EntityState, ent_upd: EntityUpdate, events: list) -> EntityUpdate:
-        """What an accepted meal writes beyond the food itself: own land's rule (src/engine/own_land.py), judged where the body stood when the meal was checked."""
+    def _note_meal(state: AuthoritativeState, entity: EntityState, ent_upd: EntityUpdate, intent: ResourceTransferIntent, events: list) -> EntityUpdate:
+        """What an accepted meal writes beyond the food itself: own land's rule (src/engine/own_land.py), judged where the body stood when the meal was checked. Once a tick: a second meal adds nothing."""
+        if intent.transfer_kind != "EAT" or (ent_upd.navigation and ent_upd.navigation.home_fed_tick_set is not None):
+            return ent_upd
         written = after_meal(state, entity, entity.navigation.position)
         if written is None:
             return ent_upd

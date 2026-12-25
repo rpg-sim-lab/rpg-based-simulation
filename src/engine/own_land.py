@@ -8,12 +8,12 @@ from typing import TYPE_CHECKING, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.own_land_settings import own_land_settings
+from src.content.perception_settings import perception_settings
 from src.core.species import species_of
 from src.core.updates import NavigationUpdate
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.known_places import is_settlement
-from src.content.perception_settings import perception_settings
-from src.world.motivation.pressure_resolver import _level  # the one map from a drive's word to a number
+from src.world.motivation.pressure_resolver import drive_level
 from src.world.spatial import SpatialQueryService
 
 if TYPE_CHECKING:
@@ -32,7 +32,7 @@ def territory_drive(body: "EntityState") -> float:
         archetype = catalog.entity_archetypes.get(properties.get("archetype_id") or "")
         profile_id = getattr(archetype, "drive_profile", None)
     profile = catalog.drive_profiles.get(profile_id) if profile_id else None
-    return _level(profile.drives.get("territory")) if profile is not None else 0.0
+    return drive_level(profile.drives.get("territory")) if profile is not None else 0.0
 
 
 def land_of(body: "EntityState") -> Optional[Tuple[Position, int]]:
@@ -50,6 +50,7 @@ def _within(position: Position, home: Position, radius: int) -> bool:
 
 
 def is_on_own_land(body: "EntityState", position: Position) -> bool:
+    """True on the body's own land, its edge included; False for a body without one."""
     land = land_of(body)
     return land is not None and _within(position, land[0], land[1])
 

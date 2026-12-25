@@ -4,7 +4,7 @@ A pure move: the class body is byte-identical to the one in state.py at 0d014180
 `src.core.state.NavigationComponent` still restores."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.core.giveup_records import GiveUpRecord, giveup_canonical
@@ -99,3 +99,10 @@ class NavigationComponent:
             res["home_fed_tick"] = self.home_fed_tick  # present only once set, so the form of a body without the fact is unchanged
         res.update({**giveup_canonical(self.giveup_records), **purpose_canonical(self.target_purpose, self.target_gated), **({"arrived_this_attempt": True} if self.arrived_this_attempt else {}), **service_refusal_canonical(self.service_refusals)})  # F2: the give-up records only while one is held; the #996 rework: the target's purpose and gate flag only while set
         return res
+
+
+def with_home_given(entity: Any, tick: Optional[int]) -> Any:
+    """The built body with the tick its home was given (own land): for a home given after the world's start. A body with no home, or given it at tick 0, is returned as it is."""
+    if not tick or entity.navigation.home_position is None:
+        return entity
+    return replace(entity, navigation=replace(entity.navigation, home_fed_tick=tick))
