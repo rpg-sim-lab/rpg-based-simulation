@@ -73,6 +73,8 @@ An open-ground branch in retreat_destination for bodies in no region; the in-reg
 Revert the merge commit.
 
 ## Implementation Notes
+- Merchant scene (`test_held_panic_falls_through`, probe job q588): a wounded merchant in no region beside an inn and a hunter used to eat, because it had no flight point. It now keeps its distance to (41,41), funded or broke, as it would in a region. The test keeps the eating row with every flight point blocked, and gains flee rows inside and outside a region.
+- A hurt wolf between regions stood still (probe job q594): its flight point was right, the free-swing rule (ch02, divergence 2.202) withheld the flight because the blow it felt (5) is at least its health (4), and its attack was then refused as `FRIENDLY_FIRE_ILLEGAL` while no held swing applies at full readiness. It had chosen to attack at tick 5. Inside a region the wolf leaves by keeping its distance, which the rule does not cover. Not fixed here; the scored-brain rework deletes the guard. The scenario gives the wolf more health than a blow.
 
 ## Test Summary
 
