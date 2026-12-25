@@ -67,6 +67,9 @@ Read-only review of plan revision 2 (`9973dd406`) by `architecture-reviewer`, 20
 Changed in revision 3 (`dec0d7e0a`): the corpse is decided in one place (a flip, unless deferred; or the deferred ruling) and an existing corpse is never written again; the resolver takes the running bag; rows added. `rpg-planner-ubuntu` read revision 3: OK, code may start.
 One change in code: a transfer that would move nothing (no coin, nothing fits) is still refused `INVENTORY_FULL`.
 
+## Run cleanup (S12)
+Run ids of this session deleted on 2026-12-25 (uncited, older than the running test pass): listed in the ticket's stored artifacts, `s12-runs-ids.txt`.
+
 ## Out of Scope
 - Giving a refused estate to a second heir (not asked).
 - Looting itself: nothing in play sends a body to loot a corpse for goods yet.
