@@ -1,0 +1,65 @@
+import ast, subprocess, re, sys, yaml
+sys.path.insert(0, ".")
+from tools.sessions.route import route as _route
+from tools.sessions.roster import load_roster
+ROSTER = load_roster()
+def route(f): return _route(f, ROSTER)
+L = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+def sh(*a): return subprocess.run(["git", *a], capture_output=True, text=True).stdout
+def mech(rev):
+    try: return {e["id"] for e in yaml.load(sh("show", f"{rev}:registries/mechanisms.yaml"), Loader=L)["mechanisms"]}
+    except Exception: return set()
+def classes(rev, f):
+    try: t = ast.parse(sh("show", f"{rev}:{f}"))
+    except SyntaxError: return {}
+    return {n.name: n for n in ast.walk(t) if isinstance(n, ast.ClassDef)}
+def signals(c):
+    st = [l.split("\t") for l in sh("diff", "--name-status", "-M", c+"~1", c).splitlines()]
+    files = [p[-1] for p in st]
+    src = [f for f in files if f.startswith("src/") and f.endswith(".py")]
+    if not any(f.startswith("src/") for f in files): return None
+    s = {}
+    s["field_rule"] = any(l.startswith("+") and "FieldRule(" in l for l in sh("diff","-U0",c+"~1",c,"--","src/engine/checkpoint_fields.py").splitlines())
+    s["mech"] = "registries/mechanisms.yaml" in files and bool(mech(c) - mech(c+"~1"))
+    s["module"] = any(p[0]=="A" and p[-1] in src and not p[-1].endswith("__init__.py") for p in st)
+    s["dataclass"] = False
+    for p in st:
+        f = p[-1]
+        if f not in src or p[0].startswith(("D","R")): continue
+        old = classes(c+"~1", f) if p[0]!="A" else {}
+        for n, node in classes(c, f).items():
+            if n not in old and any("dataclass" in ast.dump(d) for d in node.decorator_list): s["dataclass"] = True
+    s["multi"] = len({d for f in files for d in route(f).domains}) > 1
+    return s
+rows = []
+for line in sh("log", "origin/main", "--first-parent", "--since=2026-12-01", "--format=%H\t%s", "--", "src").splitlines():
+    c, subj = line.split("\t", 1)
+    s = signals(c)
+    if s is None: continue
+    m = re.search(r"\(#(\d+)\)\s*$", subj)
+    rows.append((int(m.group(1)) if m else 0, c, s))
+K = ["field_rule","mech","multi","module","dataclass"]
+print("src PRs since 12-01:", len(rows))
+for k in K: print(k, sum(r[2][k] for r in rows))
+def u(ks): return sum(any(r[2][k] for k in ks) for r in rows)
+print("ticket literal (field_rule|mech|multi):", u(K[:3]))
+print("field_rule|mech|module:", u(["field_rule","mech","module"]))
+print("field_rule|mech|module|dataclass:", u(["field_rule","mech","module","dataclass"]))
+by = {r[0]: r[2] for r in rows}
+for p in (1359,1347,1232,1310,1304,1274,1311,1303,1154,1172,1192,1284,1329,1334,1275,1206,1203):
+    print(p, {k for k,v in by[p].items() if v} if p in by else "not found")
+from collections import Counter
+combo, route_only, src_multi = Counter(), 0, 0
+for p, c, s in rows:
+    files = sh("diff","--name-only",c+"~1",c).split()
+    if s["multi"]:
+        d = sorted({x for f in files for x in route(f).domains} - {"rpg"})
+        tops = sorted({f.split("/")[0]+"/"+f.split("/")[1] for f in files if set(route(f).domains) - {"rpg"} and "/" in f})
+        combo[tuple(d)] += 1
+        if not (s["module"] or s["mech"] or s["field_rule"]): route_only += 1; print("ROUTE-ONLY", p, tops[:4])
+    if len({x for f in files if f.startswith("src/") for x in route(f).domains}) > 1: src_multi += 1
+print("non-rpg domains in multi:", dict(combo), "| route-only:", route_only, "| src-only multi:", src_multi)
+def srcmulti(c): return len({x for f in sh("diff","--name-only",c+"~1",c).split() if f.startswith("src/") for x in route(f).domains})>1
+base=[r for r in rows if any(r[2][k] for k in ("field_rule","mech","module"))]
+allu=[r for r in rows if any(r[2][k] for k in ("field_rule","mech","module")) or srcmulti(r[1])]
+print("FINAL union with src-only route:", len(allu), "of", len(rows), "| without:", len(base))

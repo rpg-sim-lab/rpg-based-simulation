@@ -1,0 +1,32 @@
+2026-12-18 | claude-opus-5-5 | APPROVED_WITH_NOTES** | 748 | handback | design-fit | TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-S
+2026-12-18 | claude-opus-5-5 | APPROVED_WITH_NOTES** for plan v5 (commi | 935 | handback | mode-not-named | TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-S
+2026-12-19 | claude-opus-5-5 | (no Verdict line) | 0 | text | design-fit | TCK-20261219-SEAT-COMMUNICATION-EPIC
+2026-12-19 | claude-opus-5-5 | FIT | 597 | handback | design-fit | TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM
+2026-12-19 | claude-opus-5-5 | FIT with notes, i.e. APPROVED_WITH_NOTES | 1131 | handback | design-fit | TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-P
+2026-12-20 | claude-opus-5-5 | CHANGES.** The plan needs two short edit | 681 | handback | design-fit | TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWE
+2026-12-20 | claude-opus-5-5 | COUPLED | 960 | handback | design-fit | TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED
+2026-12-20 | claude-sonnet-5-5 | (no Verdict line) | 0 | text | design-fit | TCK-20261219-SEAT-COMMS-HOST-QUEUE-PORT
+2026-12-20 | claude-sonnet-5-5 | (no Verdict line) | 0 | text | design-fit | TCK-20261219-SEAT-COMMS-STATUS-LINES-AND-SEAT-STATUS
+2026-12-21 | claude-sonnet-5-5 | (no Verdict line) | 595 | handback | design-fit | TCK-20261222-SEAT-COMMS-HOST-QUEUE-V6-LANE-CANCEL-TIMEOUT
+2026-12-22 | claude-opus-5-6 | FIT_WITH_CHANGES.** The separate record, | 1148 | handback | design-fit | TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER
+2026-12-22 | claude-sonnet-5-5 | (no Verdict line) | 0 | text | design-fit | TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE
+2026-12-22 | claude-sonnet-5-5 | NEEDS_CHANGES.** Three items need a plan | 534 | handback | design-fit | TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE
+2026-12-23 | claude-opus-5-6 | CHANGES** (design-fit label: FIT). Right | 455 | handback | design-fit | TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-S
+2026-12-23 | claude-sonnet-5-6 | FIT | 470 | handback | design-fit | TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BA
+2026-12-23 | claude-sonnet-5-6 | NOT REVIEWABLE: no seam list.** Planner: | 898 | handback | design-fit | TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BA
+2026-12-23 | claude-sonnet-5-6 | OWNER_DECISION | 121 | handback | design-fit | TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS
+2026-12-24 | claude-opus-5-6 | (no Verdict line) | 0 | text | design-fit | TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PE
+2026-12-24 | claude-opus-5-6 | (no Verdict line) | 0 | text | design-fit | TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCU
+2026-12-24 | claude-opus-5-6 | (no Verdict line) | 1068 | handback | design-fit | TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PE
+2026-12-24 | claude-opus-5-6 | (no Verdict line) | 1180 | handback | design-fit | TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PE
+2026-12-24 | claude-opus-5-6 | (no Verdict line) | 2222 | handback | design-fit | TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PE
+2026-12-25 | claude-opus-5-6 | COUPLED | 143 | handback | mode-not-named | TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
+2026-12-25 | claude-opus-5-6 | FIT | 140 | handback | mode-not-named | TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-
+2026-12-25 | claude-opus-5-6 | OWNER_DECISION | 129 | handback | mode-not-named | TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-
+2026-12-25 | claude-sonnet-5-6 | FIT | 83 | handback | mode-not-named | TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-
+2026-12-25 | claude-sonnet-5-6 | FIT | 148 | handback | design-fit | TCK-20261225-THE-LEVEL-UP-SKILL-GRANT-READS-THE-HERO-ROLE-AN
+2026-12-25 | claude-sonnet-5-6 | OWNER_DECISION | 96 | handback | mode-not-named | TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-
+2026-12-25 | claude-sonnet-5-6 | OWNER_DECISION | 117 | handback | mode-not-named | TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
+runs: 29
+[('(no Verdict line)', 10), ('FIT', 5), ('OWNER_DECISION', 4), ('COUPLED', 2), ('NOT REVIEWABLE: no seam list.** Planner:', 1), ('NEEDS_CHANGES.** Three items need a plan', 1), ('FIT_WITH_CHANGES.** The separate record,', 1), ('CHANGES.** The plan needs two short edit', 1), ('CHANGES** (design-fit label: FIT). Right', 1), ('APPROVED_WITH_NOTES** for plan v5 (commi', 1), ('APPROVED_WITH_NOTES**', 1), ('FIT with notes, i.e. APPROVED_WITH_NOTES', 1)]
+[('claude-opus-5-6', 10), ('claude-sonnet-5-6', 7), ('claude-opus-5-5', 7), ('claude-sonnet-5-5', 5)]
