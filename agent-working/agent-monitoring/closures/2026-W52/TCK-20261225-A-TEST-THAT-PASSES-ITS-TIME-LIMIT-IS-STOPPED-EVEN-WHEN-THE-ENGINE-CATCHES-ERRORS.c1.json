@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "850ad987fd33082668a7fabb562ab01da77af4c7",
+  "close_ts": "2026-12-25T07:29:35Z",
+  "closure_id": "TCK-20261225-A-TEST-THAT-PASSES-ITS-TIME-LIMIT-IS-STOPPED-EVEN-WHEN-THE-ENGINE-CATCHES-ERRORS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-TEST-THAT-PASSES-ITS-TIME-LIMIT-IS-STOPPED-EVEN-WHEN-THE-ENGINE-CATCHES-ERRORS",
+    "claude-TCK-20261225-A-TEST-THAT-PASSES-ITS-TIME-LIMIT-IS-STOPPED-EVEN-WHEN-THE-ENGINE-CATCHES-ERRORS-1798183772616"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-TEST-THAT-PASSES-ITS-TIME-LIMIT-IS-STOPPED-EVEN-WHEN-THE-ENGINE-CATCHES-ERRORS",
+  "tier": "hotfix",
+  "writer": "hand"
+}
