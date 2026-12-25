@@ -94,6 +94,8 @@ def test_goods_alone_move_nobody(species):
 
     def check_setup(state: AuthoritativeState, arm: str) -> bool:
         assert bool(state.entities[body_id].inventory.items) is (arm == "treatment")
+        x, y = state.entities[body_id].navigation.position
+        assert (int(x), int(y)) not in state.town_tiles, "the body must stand outside the town"
         return True
 
     result = run_with_control(lambda: stage(*steps)(_compiled()), ticks=IDLE_TICKS, seed=SEED, observe=lambda state: None, trace=_trace(body_id),
@@ -106,6 +108,7 @@ def test_goods_alone_move_nobody(species):
 
 
 def test_a_bag_filled_past_half_still_takes_a_body_to_town_by_its_own_goal():
+    """Green before and after the removal: it guards the goal that replaces the walk."""
     body_id = pick_body(_compiled(), species="human")
     world = stage(_alone(body_id), at(body_id, SPOT), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, None))(_compiled())
 
@@ -119,6 +122,7 @@ def test_a_bag_filled_past_half_still_takes_a_body_to_town_by_its_own_goal():
 
 
 def test_a_carrier_with_a_need_keeps_the_needs_target():
+    """Green before and after the removal: it guards a need's own walk."""
     body_id = pick_body(_compiled(), species="human")
     world = stage(_alone(body_id), at(body_id, SPOT), with_needs(body_id, hunger=65.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
 
@@ -133,21 +137,20 @@ def test_a_carrier_with_a_need_keeps_the_needs_target():
 
 @pytest.mark.parametrize("species", ["goblin", "human"])
 def test_a_walk_to_a_town_tile_that_nothing_renews_is_not_held_for_ever(species):
-    """A save made before the town walk was removed, or a goal that ended: the stored target may be finished or dropped, then the body is free."""
+    """A save made before the town walk was removed, or a goal that ended: the stored target is finished or dropped, and no other town walk is written in its place."""
     body_id = pick_body(_compiled(), species=species)
-    world = stage(_alone(body_id), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
-    start = world.entities[body_id].navigation.position
-    leftover = min(world.town_tiles, key=lambda t: (abs(t[0] - start[0]) + abs(t[1] - start[1]), t))
-    leftover = (float(leftover[0]), float(leftover[1]))
+    start = SPOT if species == "human" else _compiled().entities[body_id].navigation.position
+    world = stage(_alone(body_id), at(body_id, start), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
+    far = max(world.town_tiles, key=lambda t: (abs(t[0] - start[0]) + abs(t[1] - start[1]), t))  # not the nearest tile, so a town walk written anew is seen
+    leftover = (float(far[0]), float(far[1]))
     body = world.entities[body_id]
     body = replace(body, navigation=replace(body.navigation, target=leftover, movement_mode=MovementMode.REGROUP))
     world = replace(world, entities={**world.entities, body_id: body})
 
-    rows = _run(world, body_id, ticks=120).trace
+    rows = _run(world, body_id, ticks=IDLE_TICKS).trace
 
     _no_goal_ticks(f"{species} with a leftover town target", rows)
-    tail = rows[-10:]
-    assert all(row["walk_target"] != leftover or row["tile"] == leftover for row in tail), tail[-1]
+    assert not [row for row in rows if row["walk_target"] not in (None, leftover)], "no walk is written in place of the old one"
 
 
 def test_a_body_whose_goal_points_at_a_suppressed_tile_decides_again():
