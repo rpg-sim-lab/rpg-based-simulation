@@ -52,7 +52,7 @@ New gameplay designed by rpg-designer on 2026-12-25. Owner: yes, #1093 806163794
 - [ ] Design-fit reply on the plan before code; sent to the lead.
 - [ ] The movement code names no health share and no state by name; it asks for the pace of the body's states.
 - [ ] A body enters the state once and leaves it once while it heals (no flipping), read from typed events.
-- [ ] Real kernel, in the open far from any edge: prey at FULL health, awake, takes one blow, becomes injured, flees and is caught. Wolf and human, each on a small plant eater. Control: the state declared without a movement effect; the prey gets away.
+- [ ] Real kernel, in the open far from any edge, wolf and human, each on a small plant eater, rows by the share left (rpg-designer, 2026-12-26): a blow that leaves the prey under 70% of today's maximum makes it injured and it is run down; a blow that leaves it at 70% or more does not slow it and it gets away; a second blow that takes it under 70% does. Control: the state declared without a movement effect; the prey gets away.
 - [ ] An injured hunter falls behind a healthy quarry.
 - [ ] Health moving between 70% and 80% does not flip the state; at 80% it ends and the pace is normal.
 - [ ] A body never injured travels in exactly as many ticks as before.
