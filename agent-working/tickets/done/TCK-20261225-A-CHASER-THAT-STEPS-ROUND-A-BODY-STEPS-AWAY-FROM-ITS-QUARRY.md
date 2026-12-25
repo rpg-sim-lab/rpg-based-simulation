@@ -39,7 +39,6 @@ Ruled by rpg-planner (2026-12-25): found in the scored-brain trace (step 21) and
 1. In a move that closes on a body, the sidestep sort does not count that body among the engaged hostiles. Every other hostile still counts.
 2. Pass the quarry's id with the step query, for the sidestep and for the way-round after an oscillation.
 3. A mechanic scenario with two kinds of chaser, and a row with a second hostile.
-4. Added after CI (ruled by rpg-planner): a closing body whose refused step is its quarry's own tile waits, below the reroute wait count.
 
 ## Out of Scope
 - The congestion blocker suspending the fight project (limits line only).
@@ -83,13 +82,9 @@ Revert the commit. No stored state or data changes.
 ## Implementation Notes
 `Quarry` carries the quarry's id and `StepQuery` carries it to the sidestep sort, which leaves that one body out of the hostile count. `_oscillation_replan` now takes a `StepQuery` instead of its three parts. No kind or world case.
 
-After CI reds on PR 1363: `waits_for_claim` also waits when the refused step is the tile the quarry stands on. In the hunting scene the first divergence from main was a sidestep off such a step (executed trace, d136bcc42). The town scene's first divergence is a step refused onto another body, which this does not change (same trace).
-
 The scenario stands its town far off, as a world without one is not supported. The second-hostile rows read the first step, which takes more than one tick (48b6e9231). The divergence entry and the parity ledger wait for the milestone (#1093 8024911069).
 
 ## Test Summary
-The quarry-tile wait and its unit rows are UNRUN. BY READING, `test_a_quarry_that_is_not_coming_to_meet_is_stepped_after_as_without_the_rules` goes red under it (the refused step is the passing quarry's new tile).
-
 Result: q589 on 48b6e9231 (executed): 3 rows pass on head (both blocked rows, wolf second-hostile); guard second-hostile red (the guard retargets to the second orc, BY READING, not traced; row replaced by unit rows, which are UNRUN and run in CI); on main's src all 4 red.
 
 - Executed, q580 on a11c421b7: `tests/unit/engine` 2670 passed, 3 skipped; mypy no new errors (`src/` unchanged since).
@@ -103,7 +98,7 @@ Known gap: no scenario or unit run on the merge with main 0fc9a4713; CI is the f
 - src/engine/movement.py, src/engine/closing_step.py
 - tests/mechanic_scenarios/test_a_chaser_steps_round_a_body_toward_its_quarry.py
 - tests/unit/engine/test_closing_bodies_meet.py (the expected quarry carries its id)
-- tests/unit/engine/test_sidestep_leaves_the_quarry_out.py (new, UNRUN)
+- tests/unit/engine/test_sidestep_leaves_the_quarry_out.py (new, UNRUN until CI)
 - docs/mechanics/02_combat_laws.md, docs/combat/combat_movement_overhaul_spec.md, docs/engine/known_limitations.md
 
 ## Completion Summary

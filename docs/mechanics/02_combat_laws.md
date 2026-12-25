@@ -267,11 +267,11 @@ perceive it. When there is no attack target, a posture and posture target stored
     First, *arrived because the target came*: when the target, whose own held move closes on this body (pursuit, intercept or bracketing), has already moved
     this tick and now stands within attack reach (the one reach rule,
     `in_attack_reach` with the effective range), the body does not step, and this is an arrival, not congestion (no wait, oscillation or failure count); the
-    held move then ends by the completion rule. A target that only passes by is not an arrival. The movement phase settles two moves of one tick: it reads the
-    target's held move as the engine, and the body learns nothing from it. Second, *wait out a refused step*: the body neither sidesteps nor displaces anyone when the
-    refused step is onto the tile the target stands on now (it is beside its target already, whether or not the target closes on it), or when another mover claimed the
-    tile this tick and that tile is orthogonally beside the target (so it touches both bodies). The wait counts in `wait_count`, and from
-    wait count 2 the ladder runs unchanged. A blocked body reroutes from its second wait on, and a closing body waits only below that count.
+    held move then ends by the completion rule. A target that only passes by is stepped after. The movement phase settles two moves of one tick: it reads the
+    target's held move as the engine, and the body learns nothing from it. Second, *wait out a claim*: when the step is refused because another mover claimed the tile this tick, and that
+    tile is orthogonally beside the target (so it touches both bodies), the body waits instead of sidestepping. The wait counts in `wait_count`, and from
+    wait count 2 the ladder runs unchanged. A blocked body reroutes from its second wait on, and a closing body waits out a same-tick claim
+    only below that count.
 *   **A Closing Body Steps Round Toward Its Target** (COMB-012; `MovementSystem._find_sidestep`): the sidestep takes the neighbor with the fewest hostiles beside it,
     then the one nearest the destination. In a move that closes on a body (pursuit, intercept, bracketing) that body is not counted: a tile beside it is where the
     move is going. Every other hostile is still counted. Before, a chaser whose step was blocked beside its target stepped back and forth without reaching it
