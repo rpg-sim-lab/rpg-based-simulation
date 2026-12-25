@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST
-phase: open
+phase: done
 date: 2026-12-13
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Each measurement plan states up front which stage is its last, and what result ends it there
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -98,7 +98,24 @@ Revert the commit; the README section goes.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Replaced by the kit limit (#1093 7881373782 d) and one scenario per PR (#1093 8024911069 a).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST: close, retired
+```
