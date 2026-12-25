@@ -76,7 +76,7 @@ For the plan: check whether a loot in the same tick can take goods the heir is a
 - docs/mechanics/03_economic_laws.md (EXCH-02)
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH/ (investigation.md, plan.md, test_plan.md; plan only, no code)
 
 ## Related Code Areas
 - src/systems/lifecycle_systems/lifecycle.py (_apply_death, _estate_transfers, _select_default_heir)
