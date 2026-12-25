@@ -279,8 +279,21 @@ def _context_lines(source: str, cwd: str, worktree: str) -> list[str]:
     return lines
 
 
+def is_known_worker(environ: Mapping[str, str], state_root: Path) -> bool:
+    """True when `HEADLESS_RUN_ID` names a run this state root knows; any error gives the full start text."""
+    try:
+        from tools.sessions import headless_runs as hr  # noqa: PLC0415 - fail-open: it must not cost the card
+
+        run_id = environ.get(hr.MARKER, "")
+        return bool(run_id) and hr.find_run(state_root, run_id) is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path = Path("/proc")) -> str:
-    """Resolve, bind and compose the injected context. Returns "" when nothing should be injected."""
+    """Resolve, bind and compose the injected context. Returns "" when nothing should be injected.
+
+    A headless worker gets only its card, the binding result and a writer-lease warning."""
     from tools.sessions import manifest_diff as md
     from tools.sessions import state as st
     from tools.sessions.card import compose_card
@@ -325,6 +338,7 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
     st.record_start(state_root, binding)
     snap = md.snapshot(role.role, roster, authority)
     st.write_role_file(state_root, instance_id, "manifest.json", snap.to_json())
+    worker = is_known_worker(environ, state_root)
 
     parts = [compose_card(role.role, roster, authority, root)]
     if instance_id != role.role:
@@ -384,6 +398,9 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
                 st.take_lease(state_root, worktree, instance_id, binding.session_id, proc, proc_root)
             except st.LeaseRefused as exc:
                 notes.append(f"session-roles: WRITER LEASE NOT TAKEN: {exc}")
+    if worker:
+        link_shared_graph(worktree)  # the link is still made; a one-step worker is not told about it
+        return "\n\n".join(parts + notes)
     if source in FRESHNESS_SOURCES:
         from tools.sessions import settings_freshness as sf
 
@@ -463,6 +480,8 @@ def build_context(payload: dict, environ=os.environ, root: Path = _REPO_ROOT, st
         return ""
     state_root = state_root or st.state_root(payload.get("cwd") or ".")
     context = bind(payload, environ, root, state_root, proc_root)
+    if is_known_worker(environ, state_root):
+        return context or LAUNCH_HINT
     if not context:
         fallback = build_additional_context(handover_base(root) / HANDOVER_DIR) if payload.get("source") == "clear" else ""
         context = "\n".join(p for p in (fallback, LAUNCH_HINT) if p)
