@@ -31,6 +31,8 @@ A flight is kept inside the region the body stands in (divergence 2.66). A body 
 Same cause, second place: the stalemate break gives a body outside every region no point to wander to, so it only holds there.
 
 Read in the source and in the resolved world files, not run: 44% to 93% of the tiles of the real worlds lie in no region.
+
+Traced 2026-12-25 (frontier_living_world, the scored brain tree, a wolf two tiles behind): a goblin at (125, 30) on the edge of goblin_camp and a small plant-eater at (45, 10) at the corner of trading_hometown each get no point farther away, and their flight breaks off for one or two ticks. (125, 30) also lies in haunted_battlefield: where regions overlap, the first id in sorted order is the one that contains the flight.
 ## Scope
 1. A body inside a region may flee across the region's edge, contained by the world and by its own range if it has one.
 2. The stalemate break finds a point for a body outside every region.
