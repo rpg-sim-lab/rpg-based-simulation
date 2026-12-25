@@ -317,6 +317,18 @@ def test_a_hit_on_the_tick_a_report_would_be_forgotten_keeps_it():
     assert _after_tick(lambda s: _hit(s, attacker=HOLDER, victim=BANDIT), report=held, tick=tick) == dataclasses.replace(held, last_tick=tick)
 
 
+@pytest.mark.parametrize("attacker,victim", [(HOLDER, BANDIT), (BANDIT, HOLDER), (None, None)], ids=["own_hit", "felt_hit", "no_hit"])
+def test_the_memory_counts_from_the_last_hit(attacker, victim):
+    forget, hit_at = danger_settings().danger_report_forget_ticks, 250
+    held = _old_report(tick=1)
+    update_of = (lambda s: StateUpdate()) if attacker is None else (lambda s: _hit(s, attacker=attacker, victim=victim))
+    after_hit = _after_tick(update_of, report=held, tick=hit_at)
+    last = 1 if attacker is None else hit_at
+    assert after_hit == dataclasses.replace(held, last_tick=last)
+    assert _after_tick(lambda s: StateUpdate(), report=after_hit, tick=last + forget) == after_hit
+    assert _after_tick(lambda s: StateUpdate(), report=after_hit, tick=last + forget + 1) is None
+
+
 # --- the scoring reads ------------------------------------------------------------------------------------------------------------------
 
 def test_a_guard_that_heard_proposes_an_engage_step_to_the_place():

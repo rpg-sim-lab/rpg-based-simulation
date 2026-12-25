@@ -91,7 +91,9 @@ Held until PR #1405 is merged (not edited here):
 - Parity ledger: at the milestone.
 
 ## Test Summary
-Result: not run. Syntax checked only. Run kit: /mnt/data2/rpg-measure/defender-companions/run_renewal_v1.sh.
+Result: not run. Syntax checked only. Run kit: /mnt/data2/rpg-measure/defender-companions/run_renewal_v2.sh.
+
+Open, from reading the code (not executed): the scenario's control (renewal switched off) is expected to fail, because the defender would go on hitting. A defender that sees the attacker takes a DEFEAT_ENEMY step on it, which does not end with the report (`entity_target_outcome`), and `attack_allowed` keeps permitting the pair while a hit is within `engagement_hold_ticks`. If the run confirms it, the report's end alone does not drop such a fight.
 
 ## Files Changed
 - src/engine/danger_reports.py
