@@ -4,7 +4,6 @@ from typing import Tuple, List, Set, Optional, TYPE_CHECKING
 from src.core.state import EntityState
 from src.core.strategic import ProjectStatus, ObjectiveStatus, ContractStatus
 from src.core.danger_report_objective import has_new_report
-from src.engine.interruption import wakes_now
 from src.systems.strategic_systems.entity_target_objective import project_transition_pending
 
 if TYPE_CHECKING:
@@ -42,9 +41,9 @@ def _sweep_order(state: AuthoritativeState, sweep: List[int], step: int) -> List
     return due + rest
 
 
-def weighs_now(entity: EntityState, tick: int) -> bool:
-    """A new event the pass weighs off its cadence: a new danger report, or a sleeper a stimulus wakes on this tick."""
-    return has_new_report(entity, tick) or wakes_now(entity, tick)
+def weighs_now(entity: EntityState, tick: int, woken: frozenset[int]) -> bool:
+    """A new event the pass weighs off its cadence: a new danger report, or a sleeper a stimulus wakes on this tick (``woken``, from the engine)."""
+    return has_new_report(entity, tick) or entity.id in woken
 
 
 class StrategicWorkQueue:
@@ -61,7 +60,7 @@ class StrategicWorkQueue:
         dirty: Optional[DirtySet],
         budget: int = 50,
         sweep_interval: int = 1,
-        due_cadence: int = 1,
+        due_cadence: int = 1, woken: frozenset[int] = frozenset(),
     ) -> Tuple[int, ...]:
         eligible_ids: List[int] = []
         for e_id in sorted(state.entities.keys()):
@@ -94,7 +93,7 @@ class StrategicWorkQueue:
             # 1. Failed action / path
             nav_fail = entity.navigation.wait_count >= 5 or entity.navigation.oscillation_count >= 3
             intent_fail = any(not r.accepted for r in entity.identity.latest_intent_results)
-            if nav_fail or intent_fail or weighs_now(entity, state.tick):
+            if nav_fail or intent_fail or weighs_now(entity, state.tick, woken):
                 tier1.append(e_id)
                 added = True
 

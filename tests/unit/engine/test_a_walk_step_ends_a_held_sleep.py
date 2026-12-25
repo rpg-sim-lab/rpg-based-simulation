@@ -9,10 +9,11 @@ from src.core.enums import Faction
 from src.core.state import BuildingState, ResourceNodeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, SEARCH_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.biological_needs import need_rates
-from src.engine.interruption import woke_last_tick
+from src.engine.interruption import woke_last_tick, woken_ids
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
 from src.engine.tactical import TacticalDecisionSystem
+from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from src.systems.strategic_systems.work_queue import weighs_now
 from tests.unit.engine.lodging_kernel import hero, kernel
 
@@ -136,7 +137,8 @@ def test_on_the_wake_tick_the_pass_chooses_and_on_the_next_the_step_follows(caus
     if cause == "hunger":
         after = replace(after, biological=replace(after.biological, hunger=PRESSING + rate))
 
-    assert weighs_now(at_wake, wake), "the pass runs on the tick the scheduler wakes it"
+    assert weighs_now(at_wake, wake, woken_ids(_state([at_wake], wake))), "the pass runs on the tick the scheduler wakes it"
+    assert not weighs_now(at_wake, wake, frozenset()), "control: the pass weighs the wake only through the set it is handed"
     assert DeterministicScheduler._is_need_woken(at_wake, _state([at_wake], wake), "ENTITY_ACT")
     assert DeterministicScheduler._is_need_woken(after, _state([after], wake + 1), "ENTITY_ACT")
     at_wake_step = _decision(_objective(), tick=wake, **body)
@@ -213,3 +215,20 @@ def test_a_lodger_with_an_active_rest_objective_still_ends_its_project_once_rest
         assert seen[-1][4] == ProjectStatus.COMPLETED, seen[::40] + seen[-3:]
     finally:
         k.shutdown()
+
+
+def test_the_pipeline_hands_the_woken_body_to_the_strategic_pass(monkeypatch):
+    """A real Kernel tick: the pipeline asks the engine who wakes and passes the ids in; with an empty set the pass would not see the sleeper."""
+    seen, original = [], StrategicIntelligenceSystem.fused_strategic_pass
+
+    def recording(state, update, cadence=None, woken=frozenset()):
+        seen.append((state.tick, woken))
+        return original(state, update, cadence=cadence, woken=woken)
+
+    monkeypatch.setattr(StrategicIntelligenceSystem, "fused_strategic_pass", staticmethod(recording))
+    k = kernel([_sleeper(_objective())])
+    for _ in range(2 * interruption_settings().stimuli["hunger"].check_every_ticks):
+        k.tick_once()
+
+    expected = {t for t, _ in seen if (t + 1) % interruption_settings().stimuli["hunger"].check_every_ticks == 0}
+    assert expected and min(expected) in {t for t, woken in seen if 1 in woken}, seen

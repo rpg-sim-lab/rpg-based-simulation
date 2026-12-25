@@ -17,6 +17,7 @@ from src.engine.blacksmith import BlacksmithSystem
 from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.power_judgement import judge_power
 from src.engine.interaction import InteractionSystem
+from src.engine.interruption import woken_ids
 from src.engine.known_places import KnownPlacesPhase
 from src.engine.danger_reports import DangerReportPhase
 from src.engine.legality import LegalityServiceV2
@@ -409,7 +410,7 @@ class AuthoritativeApplyPipeline:
         update = update.replace(dirty_set=dirty_builder.build())
         t1 = time.perf_counter_ns()
         
-        update = run_phase("strategic_intelligence", update, lambda u: StrategicIntelligenceSystem.fused_strategic_pass(state, u, cadence=cadence))
+        update = run_phase("strategic_intelligence", update, lambda u: StrategicIntelligenceSystem.fused_strategic_pass(state, u, cadence=cadence, woken=woken_ids(state)))
         t2 = time.perf_counter_ns()
         # TCK-20260908-BELIEF-CYCLE-DEAD-DECAY-METHOD-CLEANUP: LEG-RPG-150 lead-staleness decay.
         # Must run here, between strategic_intelligence (where leads get created) and

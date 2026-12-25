@@ -12,7 +12,7 @@ from src.engine.cadence import should_run
 from src.engine.sleep_debt import is_asleep
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState
+    from src.core.state import AuthoritativeState, EntityState
 
 
 def _hunger_strength(ent: "EntityState", tick: int, stimulus: Any) -> float:
@@ -38,6 +38,11 @@ def is_interrupted(ent: "EntityState", tick: int, held_action: str) -> bool:
 def wakes_now(ent: "EntityState", tick: int) -> bool:
     """A sleeper whose sleep a stimulus interrupts on this tick: the brain decides again and the strategic pass chooses a goal this same tick."""
     return is_asleep(ent) and is_interrupted(ent, tick, "sleep")
+
+
+def woken_ids(state: "AuthoritativeState") -> frozenset[int]:
+    """The bodies `wakes_now` holds for on this tick, for the strategic pass, which may not ask the engine itself."""
+    return frozenset(e_id for e_id, ent in state.entities.items() if wakes_now(ent, state.tick))
 
 
 def woke_last_tick(ent: "EntityState", tick: int) -> bool:
