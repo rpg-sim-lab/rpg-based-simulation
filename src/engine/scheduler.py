@@ -121,7 +121,7 @@ class DeterministicScheduler:
 
     @staticmethod
     def _is_fight_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
-        """The events of a fight that hand a body back to its brain: an engagement the last pass started, a hit it took, its swing resolving, and a
+        """The events of a fight that hand a body back to its brain: an engagement the strategic cycle just started, a hit it took, its swing resolving, and a
         held STRIKE left with no work where it can be acted on."""
         if fight_was_started(ent, state.tick) or hit_wakes(ent, state.tick) or (work_kind == "ENTITY_ACT" and swing_is_over(ent)):
             return True
