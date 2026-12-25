@@ -252,6 +252,7 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 
 ## 3. Tooling / Observability
 - **Metric Granularity**: Some runtime signals (e.g., per-entity strategic bandwidth) are visible in the engine but not yet exported to the external Prometheus/Grafana baseline.
+- **A heal hides a hit from the event stream**: combat events read the net health change of the tick, so a heal on the tick of a hit lowers the damage shown or drops the event. The death, its record, the attack rows and `entity_killed` are not affected. Ticket: `TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM`.
 
 ## 4. Combat
 - **A fight record alone does not mark a body dirty**: an attacker whose only change in a tick is its `CombatComponent.fight_record` (the blow is routed to it through `EntityUpdate.fight_blows`, with no CombatUpdate) is not in the pre-apply dirty set, so the `audit_dirty_set` check (`AuthoritativeState.validate_dirty_set`; off by default) would flag it, as it would a readiness-only change. The checkpoint and the proof digest read no dirty set and hold the record (inspected; TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, `tests/unit/engine/test_fight_record.py::test_a_record_on_a_body_in_no_dirty_set_survives_a_checkpoint_round_trip_and_is_in_the_digest`).

@@ -30,6 +30,7 @@ P3
 Filed by rpg-planner on 2026-11-30 as a post-M1 finding, unclassified, from rpg-designer's kit review (drafts/rpg-designer-dead-body-zero-hp-kit-review.md, 5d9495bf). INSPECTED only, nothing run.
 
 - An OLD_AGE death goes through lifecycle.py `_apply_death` only: it sets active False and a death_record and never writes combat.alive (vacancy.py:46 and test_death_ends_live_projects say so). So the body keeps hp > 0 and combat.alive True, and any reader of combat.alive alone sees it alive; the passive branch may heal or starve it (the dead-body guard of TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN keys on combat.alive, so it doesn't cover it).
+- Executed 2026-12-24 (review of TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT): a 50 HP body at its maximum age, through lifecycle and the apply step, keeps 50 HP and combat.alive True, with active False and an OLD_AGE record, on that tick and later ones.
 - Not reachable in the gate window (default max_age 70 x 288,000 t).
 - Why it was missed: the first wording of the second hard-law flag would have fired on every old-age death; it is now narrowed to exclude OLD_AGE until this ticket decides.
 
