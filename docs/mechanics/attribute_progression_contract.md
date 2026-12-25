@@ -181,16 +181,14 @@ if scores[new_role] > scores[current_role] + 5:
 
 ## Skill Advancement Scaling
 
-`SkillScalingService` applies attribute-driven scaling to skill power at use time:
+What a skill's strength is before armour (the blow itself: `02_combat_laws.md` section 1, "Skill Blows"):
 
-Limit: the table below does not match the code. What a skill blow does is stated in `02_combat_laws.md` section 1, "Skill Blows" (TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE).
-
-| Skill Type | Scaled Power Formula |
+| Skill Type | Strength before armour |
 |---|---|
-| `PHYSICAL` | `skill.power * (1.0 + attributes.strength * 0.02)` |
-| `MAGICAL` | `skill.power * (1.0 + attributes.intelligence * 0.03)` |
-| `ELEMENTAL` | `skill.power * (1.0 + attributes.spirit * 0.025 + attributes.wisdom * 0.01)` |
-| `PASSIVE` (swift_reflexes) | `skill.power * (1.0 + attributes.agility * 0.01)` |
+| `PHYSICAL` | `atk * skill.power` |
+| `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, cast to `int` |
+| `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, cast to `int` |
+| `PASSIVE` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today |
 
 ---
 

@@ -127,7 +127,7 @@ Only active skills are picked: a passive skill is never a blow, and a body that 
 ## 6. Area of Effect (AoE) Logic
 For skills with a `splash_radius`:
 1.  **Primary Target**: Receives 100% of the calculated skill damage.
-2.  **Splash Victims**: All other entities in the radius are struck with **50%** of the attacker's base ATK, reduced by their own Def by the section 1 formula. A splash is not aimed, so no section 2 modifier applies.
+2.  **Splash Victims**: All other entities in the radius are struck with **50%** of the attacker's base ATK, reduced by their own Def by the section 1 formula. A splash is not aimed, so no section 2 modifier applies. Limit: the area attack's primary target takes no section 2 modifier either today.
 3.  **Line of Sight**: Splash damage is blocked by solid walls/terrain.
 4.  **Friendly Fire**: A splash victim is hit only if the content catalog calls it hostile to the attacker (`content_semantics.faction.are_entities_hostile`, real distance, `combat_engaged=True`) -- the same test the primary-target Friendly-Fire Law below uses. It is not decided by the four-value legacy `Faction` enum, which collapses content factions (`goblin_warband` and `orc_clan` share `MONSTER_HORDE`): same-bucket enemies are splashed, different-bucket allies and neutrals are not (`TCK-20260919-RAW-LEGACY-FACTION-ENUM-HOSTILITY-SWEEP`).
 
