@@ -103,6 +103,14 @@ def test_an_unperceived_other_is_judged_with_no_company(world, templates):
     assert judge(world, observer, unseen, *mates(templates, species, faction, 9, 9)).own_company_count == 0
 
 
+def test_a_mate_that_does_not_itself_perceive_the_other_still_counts(world, templates, monkeypatch):
+    observer, other, species, faction = scene(templates)
+    pair = mates(templates, species, faction, 9, 9)
+    real = power_judgement.perceives
+    monkeypatch.setattr(power_judgement, "perceives", lambda x, b, **kw: x.id == observer.id and real(x, b, **kw))
+    assert judge(world, observer, other, *pair).own_company_count == 2, "only the observer's perception is asked"
+
+
 def test_the_count_does_not_depend_on_body_order(world, templates):
     observer, other, species, faction = scene(templates)
     crowd = mates(templates, species, faction, 9, 8, 7)

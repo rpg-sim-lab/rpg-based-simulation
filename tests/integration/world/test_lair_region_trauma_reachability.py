@@ -11,6 +11,7 @@ death adds no trauma (only a violent cause counts, src/core/violent_cause.py), a
 
 Which causes count is pinned by tests/unit/core/test_violent_cause.py; this test covers the compiled world only.
 The fight is staged as the attacker's own task: whether a body chooses to walk to the cave is not tested here.
+It checks that a death there counts, not that bodies get there on their own.
 """
 from __future__ import annotations
 

@@ -2480,7 +2480,7 @@ mechanisms:
         engine keeps no record of recent attacker damage (see Bible 05 section 2). Its point-to-region attribution follows LOC-08.
         **Revised 2026-12-26** (TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT):
         the Lair region is no longer "spatially isolated" as an exit claim, and "no combat occurs in
-        that region" above is superseded. Bodies can walk there and die there (seen: two raiders, by its hazard). A death in a fight there has not been seen; one CI run ended with trauma 0.87 in it, which only a violent death adds, so one is inferred.
+        that region" above is superseded. Bodies can walk there and die there (seen: two raiders, by its hazard). A death in a fight there has not been seen; one CI run ended with trauma 0.87 in it, which a violent death adds (so does a violent building destruction; no building is known there), so a death is inferred.
         A violent death there adds trauma (tests/integration/world/
         test_lair_region_trauma_reachability.py, staged fight). No such death was seen in the
         reproducible 5,000-tick run (generated_frontier_3_42, seed 42, audit_mode: 3 deaths, none in

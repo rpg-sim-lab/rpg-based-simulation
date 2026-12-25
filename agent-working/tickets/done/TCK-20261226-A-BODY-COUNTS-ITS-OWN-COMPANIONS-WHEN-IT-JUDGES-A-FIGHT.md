@@ -41,7 +41,7 @@ Copied word for word from the parent:
   - Step B (its own step, measured apart): can_overcome counts side power by the same rule as for the other side: `company_min_bodies` (2) or more companions within `company_radius_tiles` (4) raise the own band by one, for every kind (owner #1093 7990181556; replaces radius 5 and weights 1, 0.5, 0.25). Who counts as a companion, the defender's weighing and the required tests: rpg-designer's note of 2026-12-23 (sha256 f4d41acd), sections 2 and 3.
   - Step B (side strength in can_overcome) applies to every kind, as its own measured step after step A.
 
-Rulings (rpg-planner 2026-12-26): companions are centred on the observer, radius 4, two or more; the companion test is one function; young bodies count exactly as in the other side's company term (no life stage named); mixed-kind parties do not count.
+Rulings (rpg-planner 2026-12-26): companions are centred on the observer, radius 4, two or more; the companion test is one function; young bodies count exactly as in the other side's company term (no life stage named); a party of mixed factions is not company (the rule is same faction, whatever the species).
 
 ## Out of Scope
 - The defender term, waiting for company and report renewal (parent ticket).
