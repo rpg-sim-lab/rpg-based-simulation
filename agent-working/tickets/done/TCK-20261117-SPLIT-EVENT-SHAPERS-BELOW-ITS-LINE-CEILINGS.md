@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261117-SPLIT-EVENT-SHAPERS-BELOW-ITS-LINE-CEILINGS
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Split the per-domain shapers out of event_shapers.py so it comes back under its line ceilings
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -63,10 +63,35 @@ None.
 ## Assumptions / Open Questions
 - Dispatch is a later owner ask, after Milestone 1's RPG queue allows (RPG first, #715 6911759453).
 
+## Durable state, lifecycle and clocks
+None.
+
+## Problem
+`event_shapers.py` was 1879 lines and two of its methods were over their ceilings, under raised rows that cite this ticket.
+
+## Approach
+Move each shaper family to its own module under `src/observability/shapers/`, re-exported from `event_shapers.py`, and split the two long methods by concern.
+
+## Revert Path
+Revert the PR.
+
 ## Implementation Notes
+
+- The ten shapers moved to `src/observability/shapers/`, one module per family; `event_shapers.py` keeps the protocol, registries and `run_shadow_shapers` and re-exports the classes.
+- `WorldDynamicsShaper.shape` and `ProgressionShaper.shape` are split by concern. No other method is split.
+- `hit_events.combat_entity_snapshot` is public; `event_shapers` keeps the old name as an alias.
+- The acceptance criterion "IDENTICAL proof on the 3 gate worlds at s42" was replaced (#1093 8024911069 (a), rpg-planner-ubuntu's condition) by a same-seed before/after compare of the shaper event stream on one world.
 
 ## Test Summary
 
+- Event stream, urban_political seed 42, 2000 ticks, audit mode, clock frozen: main ba74d3e42 run twice and this branch once are byte-equal (6674 events, no "push_event_shapers raised", all ten shapers emit). Script: `stream.py` in the stored artifacts.
+- mypy gate 0 new errors; import contracts 17 kept; `codebase.health check` OK; no ceiling sum per tool and rule rose.
+
 ## Files Changed
 
+- src/observability/event_shapers.py, src/observability/shapers/, src/observability/hit_events.py
+- path references in tests, import contracts, code-health and mypy baselines, the wall-clock inventory, docs/guides/observability.md
+
 ## Completion Summary
+
+`event_shapers.py` went from 1879 lines to 230. No behaviour change: the event stream is byte-equal.
