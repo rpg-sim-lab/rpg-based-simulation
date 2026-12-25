@@ -76,7 +76,15 @@ Revert this ticket's PR. The frozen C4 baseline (892c9a07f) is never rewritten.
 
 ## Test Summary
 The light script on `tests/tools/test_branch_overlap.py` and `tests/tools/test_agent_working_paths_guard.py`: 23 passed. ruff was not run (no allow rule).
-The one run on this host that test_plan.md asks for (`python3 -m tools.sessions.branch_overlap --no-gh`: header, number of pairs, run time) was NOT done: the worker's timing wrapper around it was refused, and the worker did not retry in another form. The report has so far run only on scratch repositories.
+Run on u24 by agent-working-planner-u24, 2026-12-25, against main ce3f485c5:
+
+| | without gh | with gh |
+|---|---|---|
+| time | 4.6 s | 13.1 s |
+| branches compared | 84 | 55 (29 merged ones skipped) |
+| overlapping pairs | 287 | 48 |
+
+Known gap: 11 of the 13 plan.md files read gave no planned path, because plans name their files in free form. The report shows both counts; in practice it rests on the changed files.
 
 ## Files Changed
 - `tools/sessions/branch_overlap.py` (new)
@@ -84,4 +92,4 @@ The one run on this host that test_plan.md asks for (`python3 -m tools.sessions.
 - `docs/guides/cross_session_messages.md`
 
 ## Completion Summary
-An advisory report lists pairs of live worktree branches with overlapping paths, ignores monitoring shards, the working log and `docs/REGISTRY.yaml`, and lists stacked branches apart. Open: the host run above.
+An advisory report lists pairs of live worktree branches with overlapping paths, ignores monitoring shards, the working log and `docs/REGISTRY.yaml`, and lists stacked branches apart. On this host it found 48 overlapping pairs among 55 unmerged branches.
