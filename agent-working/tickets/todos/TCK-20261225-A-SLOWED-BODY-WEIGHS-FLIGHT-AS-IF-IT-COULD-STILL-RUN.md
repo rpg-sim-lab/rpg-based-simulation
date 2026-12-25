@@ -40,6 +40,8 @@ Suggested by lead-planner-u24 on 2026-12-25 from the injured-state plan; checked
 2. How much a slower pace takes off the chance is a number in data. No rule names a state or a kind.
 3. rpg-designer rules before code: what a foe's visible state tells, and that a small eater which cannot win still runs.
 
+Also (rpg-designer, 2026-12-25): a body closed in by its own friends, who would step aside, counts as walled in after scored brain PR 2 and fights. "Can I get away" should count a friend that yields as an open side, and the daily run should count how often this happens.
+
 ## Out of Scope
 - The injured state itself: TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS.
 - Judging another body's strength (cognition C5b).
