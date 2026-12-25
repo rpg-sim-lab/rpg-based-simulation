@@ -1,8 +1,8 @@
 """The strategic-cognition update record, StrategicUpdate."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 if TYPE_CHECKING:
     from src.core.strategic import (
@@ -39,6 +39,7 @@ class StrategicUpdate:
     # Projects
     projects_add_or_update: list[ProjectState] = field(default_factory=list)
     projects_remove: list[str] = field(default_factory=list)
+    project_scores_set: Dict[str, float] = field(default_factory=dict)  # project id -> score; touches no other field of the record
     current_project_id_set: Optional[str] = None
     current_objective_id_set: Optional[str] = None
     # Boredom (PH5 M2)
@@ -83,7 +84,7 @@ class StrategicUpdate:
         return (not self.blockers_add_or_update and not self.blockers_remove and not self.blockers_removed_for and
                 not self.leads_add_or_update and not self.leads_remove and
                 not self.directives_add_or_update and not self.directives_remove and
-                not self.projects_add_or_update and not self.projects_remove and
+                not self.projects_add_or_update and not self.projects_remove and not self.project_scores_set and
                 self.current_project_id_set is None and self.current_objective_id_set is None and
                 not self.boredom_delta and not self.concerns_add_or_update and
                 not self.concerns_remove and not self.candidate_zones_add_or_update and
@@ -96,6 +97,12 @@ class StrategicUpdate:
                 self.last_routing_tick_set is None and not self.beliefs_add_or_update and
                 not self.beliefs_remove and not self.committed_intentions_add_or_update and
                 not self.committed_intentions_remove and self.home_region_id_set is None)
+
+    def with_project_score(self, refreshed: Optional[Tuple[str, float]]) -> StrategicUpdate:
+        """This update with one more (project id, score) to set; unchanged when there is none."""
+        if refreshed is None:
+            return self
+        return replace(self, project_scores_set={**self.project_scores_set, refreshed[0]: refreshed[1]})
 
     def merge(self, other: StrategicUpdate) -> StrategicUpdate:
         """Merges another StrategicUpdate into this one."""
@@ -117,6 +124,7 @@ class StrategicUpdate:
             directives_remove=self.directives_remove + other.directives_remove,
             projects_add_or_update=self.projects_add_or_update + other.projects_add_or_update,
             projects_remove=self.projects_remove + other.projects_remove,
+            project_scores_set={**self.project_scores_set, **other.project_scores_set},
             current_project_id_set=other.current_project_id_set if other.current_project_id_set is not None else self.current_project_id_set,
             current_objective_id_set=other.current_objective_id_set if other.current_objective_id_set is not None else self.current_objective_id_set,
             boredom_delta=new_boredom,

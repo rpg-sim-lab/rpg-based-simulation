@@ -508,6 +508,10 @@ class MemoryModel:
         """True when a held danger report was first learnt of at ``tick``."""
         return any(report.first_tick == tick for report in self.dangers)
 
+    def attack_victims_by(self, source_id: int) -> Tuple[int, ...]:
+        """The victims of the held reports that name ``source_id`` as the attacker."""
+        return tuple(report.affected_id for report in self.dangers if report.source_id == source_id)
+
     def to_canonical_dict(self) -> Dict[str, Any]:
         res: Dict[str, Any] = {
             "experience": self.experience.to_canonical_dict(),

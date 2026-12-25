@@ -87,7 +87,7 @@ def test_pilot_lines(repo: Path, monkeypatch: pytest.MonkeyPatch, window: bool, 
     assert [_kind(_say(repo, context)) for context in reads] == expected
 
 
-@pytest.mark.parametrize("seat", [None, "rpg-implementer-4", "lead-planner"])
+@pytest.mark.parametrize("seat", [None, "rpg-implementer-4", "rpg-designer-ubuntu", "agent-working-implementer-u24-3"])
 def test_other_seats_are_unchanged(repo: Path, monkeypatch: pytest.MonkeyPatch, seat: str | None) -> None:
     _seated(monkeypatch, seat)
     monkeypatch.setenv(cs.PILOT_WINDOW_ENV, "283000")
@@ -215,8 +215,9 @@ def test_a_failed_row_write_is_ignored(repo: Path, monkeypatch: pytest.MonkeyPat
 
 
 def test_other_seats_and_subagents_are_silent(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _seated(monkeypatch, "rpg-implementer-4")
-    assert seat_hook.run(_precompact(repo)) is None
+    for seat in ("rpg-implementer-4", "rpg-designer-ubuntu", "agent-working-implementer-u24-3"):
+        _seated(monkeypatch, seat)
+        assert seat_hook.run(_precompact(repo)) is None
     _seated(monkeypatch, PILOT)
     assert seat_hook.run({**_precompact(repo), "agent_id": "a"}) is None
     assert _rows(repo) == []
@@ -230,14 +231,21 @@ def _bind(repo: Path, seat: str) -> None:
 
 @pytest.mark.parametrize(("seat", "expected"), [
     ("testing-implementer-2", ["note", None]), ("rpg-implementer-2", ["note", None]), ("rpg-implementer-4", [None, None]),
-    ("rpg-planner", ["note", None]), ("rpg-planner-ubuntu", ["note", None]), ("rpg-designer", ["note", None]), ("lead-planner", [None, None])])
+    ("rpg-planner", ["note", None]), ("rpg-planner-ubuntu", ["note", None]), ("rpg-designer", ["note", None]),
+    ("agent-working-planner-u24", ["note", None]), ("agent-working-implementer-u24", ["note", None]),
+    ("agent-working-implementer-u24-2", ["note", None]), ("lead-planner-u24", ["note", None]),
+    ("codebase-planner", ["note", None]), ("codebase-implementer", ["note", None]), ("agent-working-planner", ["note", None]),
+    ("platform-planner", ["note", None]), ("lead-planner", ["note", None]),
+    ("rpg-designer-ubuntu", [None, None]), ("agent-working-implementer-u24-3", [None, None])])
 def test_a_bound_numbered_seat_gets_the_note_line_once(repo: Path, seat: str, expected: list[str | None]) -> None:
     """The real binding lookup: only a listed instance is told to bring its note up to date."""
     _bind(repo, seat)
     assert [_kind(_say(repo, context)) for context in (225_000, 230_000)] == expected
 
 
-@pytest.mark.parametrize("seat", [PILOT, "rpg-implementer-ubuntu-2", "testing-implementer-2", "rpg-implementer-2", "rpg-planner", "rpg-planner-ubuntu", "rpg-designer"])
+@pytest.mark.parametrize("seat", [PILOT, "rpg-implementer-ubuntu-2", "testing-implementer-2", "rpg-implementer-2", "rpg-planner", "rpg-planner-ubuntu", "rpg-designer",
+                                  "agent-working-planner-u24", "agent-working-implementer-u24", "agent-working-implementer-u24-2", "lead-planner-u24",
+                                  "codebase-planner", "codebase-implementer", "agent-working-planner", "platform-planner", "lead-planner"])
 def test_the_hook_process_steers_a_bound_seat(repo: Path, seat: str) -> None:
     """The real script, the real binding lookup: a numbered instance gets its own note path and one row."""
     _bind(repo, seat)

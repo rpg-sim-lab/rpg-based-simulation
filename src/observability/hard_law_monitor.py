@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.state import AuthoritativeState
-from src.core.death_cause import DeathCause
 from src.core.dirty import DirtySet
 from src.core.lodging_rules import is_lodged
 from src.core.region_resolution import is_inside_world, world_extent
@@ -64,16 +63,14 @@ def _dead_body_violations(state: AuthoritativeState, dirty_ids: Any) -> List[Har
     ``combat.alive`` True. Its own pass over the dirty ids, run BEFORE the loop's inactive/dead skip: these bodies are inactive, so a check placed after
     that skip could never see its case.
 
-    An OLD_AGE death is EXCLUDED: ``LifecycleSystem.resolve_lifecycle`` deactivates an old-age body and writes its death record but never writes ``combat.alive``
-    (the sole declared old-age authority, vacancy.py and test_death_ends_live_projects.py rely on it), so "a record and alive True" is true of every old-age body and
-    would be an ERROR on an ordinary death. That body reading alive is a separate finding (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE, post-M1), not this law."""
+    Every cause counts, old age included: the lifecycle ends an old body's life on the tick it records the death."""
     found: List[HardLawViolation] = []
     for e_id in dirty_ids:
         entity = state.entities.get(e_id)
         if entity is None or entity.lifecycle is None or entity.combat is None:
             continue
         record = entity.lifecycle.death_record
-        if record is not None and record.cause != DeathCause.OLD_AGE and entity.combat.alive:
+        if record is not None and entity.combat.alive:
             found.append(HardLawViolation(
                 law_id="LAW-DEAD-BODY-READS-ALIVE",
                 entity_id=e_id,

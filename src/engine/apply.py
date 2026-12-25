@@ -59,6 +59,7 @@ from src.quests.service import QuestService
 from src.world.environment import EnvironmentService
 from src.world.consequences import RegionalConsequenceService
 from src.core.dirty import DirtySet, DirtySetBuilder
+from src.core.health_rule import losses_of
 
 logger = logging.getLogger(__name__)
 
@@ -108,14 +109,24 @@ def _passive_health_step(entity: Any, comb: Any, bio: Any, tick: int, lifecycle_
     return max(0, comb.hp - drain + heal), drain
 
 
-def _hunger_took_the_last_health(comb: Any, u_ent: Optional[EntityUpdate], new_hp: int, drain: int) -> bool:
+def _hunger_took_the_last_health(hp: int, losses: int, drain: int) -> bool:
     """True when the starving drain, not an earlier loss of this tick, takes a body from above 0 HP to 0 (ch01 Death Attribution).
 
-    The other losses of the tick (a hit, hazardous land) still wait in ``u_ent`` here: a body they leave above 0 and the drain then empties died of hunger."""
-    if drain <= 0 or comb.hp <= 0:
-        return False
-    pending = u_ent.combat.hp_delta if u_ent is not None and u_ent.combat is not None else 0
-    return new_hp == 0 or new_hp + pending <= 0 < comb.hp + pending
+    ``losses`` are the hits and the land that still wait in the update here: a body they leave above 0 and the drain then empties died of hunger."""
+    return hp > losses and hp - losses <= drain
+
+
+def _without_a_late_heal(new_hp: int, hp: int, losses: int) -> int:
+    """The health after the passive step, less its natural heal when ``losses`` (the hits and the land that still wait in the update) take all of ``hp``: such a body ends this tick."""
+    if losses >= hp:
+        return min(new_hp, hp)
+    return new_hp
+
+
+def _health_after_refill(comb: Any, hp_before: int) -> Any:
+    """The combat component with its health settled after a level-up's refill: never above ``max_hp``, and no refill for a body the tick's losses ended."""
+    hp = min(comb.hp, comb.max_hp) if comb.alive else min(comb.hp, comb.max_hp, hp_before)
+    return comb if hp == comb.hp else replace(comb, hp=hp)
 
 
 class ApplyPath:
@@ -154,7 +165,9 @@ class ApplyPath:
                 new_age = life.age_ticks + 1
                 bio = changes.get("biological", entity.biological)
                 comb = changes.get("combat", entity.combat)
+                losses = losses_of(u_ent.combat) if u_ent is not None else 0
                 new_hp, total_passive_dmg = _passive_health_step(entity, comb, bio, tick, cadence.lifecycle)
+                new_hp = _without_a_late_heal(new_hp, comb.hp, losses)
                 if total_passive_dmg > 0 or new_age != life.age_ticks:
                     if new_hp != comb.hp:
                         changes["combat"] = replace(comb, hp=new_hp, alive=(new_hp > 0))
@@ -164,12 +177,10 @@ class ApplyPath:
                     # Skipped for an entity that already carries a final death record.
                     passive_cause = life.passive_death_cause
                     passive_cause_tick = life.passive_death_cause_tick
-                    if (_hunger_took_the_last_health(comb, u_ent, new_hp, total_passive_dmg)
+                    if (_hunger_took_the_last_health(comb.hp, losses, total_passive_dmg)
                             and life.death_reason is None and not life.is_permadeath):
                         passive_cause = PassiveDeathCause.STARVATION  # sleep debt costs no health (decision 41): hunger is the only passive drain
                         passive_cause_tick = tick
-                        if u_ent is not None and u_ent.combat is not None:  # its "alive" judged the tick's other losses only
-                            u_ent = replace(u_ent, combat=replace(u_ent.combat, alive_set=False))
                     # The passive branch never DEACTIVATES: resolve_lifecycle is the sole declared
                     # authority for HP-death and old-age deactivation (PROG-030). Its one remaining
                     # `active` write is the construction-time `initial_active=False` spawn
@@ -697,16 +708,13 @@ class ApplyPath:
                 tactical_role=derived.get("tactical_role", new_com.tactical_role)
             )
             
+            hp_before_refill = new_com.hp
             # Refill only when the level REALLY rises (the same test `stats_dirty` uses above): XP alone, or any identity update that merely restates the level, restores nothing.
             if update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level:
                 new_com = replace(new_com, hp=derived["max_hp"])
                 new_stam = changes.get("stamina", entity.stamina)
                 changes["stamina"] = replace(new_stam, current=new_stam.max_stamina)
-            else:
-                if new_com.hp > new_com.max_hp:
-                    new_com = replace(new_com, hp=new_com.max_hp)
-            
-            changes["combat"] = new_com
+            changes["combat"] = _health_after_refill(new_com, hp_before_refill)
 
         return changes
 

@@ -21,6 +21,7 @@ for _p in (str(REAL_ROOT), str(REAL_ROOT / "tools" / "agent-monitoring")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from tests.tools.child_process_support import start_sleeper  # noqa: E402
 from tools import graphify_shim  # noqa: E402
 from tools.sessions import manifest_diff as md  # noqa: E402
 from tools.sessions import seat_notes  # noqa: E402
@@ -301,7 +302,7 @@ def test_resume_from_a_different_cwd_stores_the_transcript_path_as_a_hint_only(w
 
 def test_a_second_live_holder_is_flagged(world):
     root, repo, state_root = world
-    live = subprocess.Popen(["sleep", "30"])
+    live = start_sleeper()
     try:
         ident = st.process_identity(live.pid)
         st.record_start(state_root, st.Binding("other-sess", WRITER, "startup", str(repo), "b", "", ident, "d", "2026-10-04T00:00:00Z"))
@@ -317,7 +318,7 @@ def _holder(state_root, repo, session_id, process):
 def test_clear_in_the_same_process_does_not_warn_about_the_superseded_session(world):
     """TCK-20261006-SESSION-START-CLEAR-FALSE-LIVE-HOLDER-WARNING (a): same ProcessId, new session id -> no warning."""
     root, repo, state_root = world
-    live = subprocess.Popen(["sleep", "30"])
+    live = start_sleeper()
     try:
         _holder(state_root, repo, "before-clear", st.process_identity(live.pid))
         out = _ctx(world, _payload(repo, session_id="after-clear", source="clear"), {"CLAUDE_PID": str(live.pid)})
@@ -330,7 +331,7 @@ def test_clear_in_the_same_process_does_not_warn_about_the_superseded_session(wo
 def test_a_different_live_process_still_warns_even_when_a_process_is_known(world):
     """(b): the prior holder is another live process; the current session has its own, different process."""
     root, repo, state_root = world
-    prior, mine = subprocess.Popen(["sleep", "30"]), subprocess.Popen(["sleep", "30"])
+    prior, mine = start_sleeper(), start_sleeper()
     try:
         _holder(state_root, repo, "other-sess", st.process_identity(prior.pid))
         out = _ctx(world, _payload(repo, session_id="new", source="startup"), {"CLAUDE_PID": str(mine.pid)})
@@ -343,7 +344,7 @@ def test_a_different_live_process_still_warns_even_when_a_process_is_known(world
 def test_a_dead_prior_process_does_not_warn(world):
     """(c): an orphaned prior holder is not a live second writer (existing behaviour)."""
     root, repo, state_root = world
-    dead = subprocess.Popen(["sleep", "30"])
+    dead = start_sleeper()
     ident = st.process_identity(dead.pid)
     dead.kill(); dead.wait()
     _holder(state_root, repo, "dead-sess", ident)

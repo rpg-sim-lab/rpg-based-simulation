@@ -68,6 +68,7 @@ Designer (rpg-designer, 2026-11-14, session message): P2, breaks the collapse la
   - Measured: collapse live-SLEEP steps fm 12 -> 0 expected, plus the death bar. A Bug Fix divergence beside 2.115, and a parity row for the MOVE_TO adapter.
   - Disclosed: the 0.5-tile stored targets (40,82.5) and (87.5,50) are unexplained, and harmless once no step is taken.
   - Dispatch is its own owner ask.
+- 2026-12-25 (rpg-implementer, under TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD): a probe on main counted 73 moves while a body held SLEEP or REST, written by the objective walk (`_walk_to`), not the MOVE_TO adapter named above. That ticket's rule acts at the tactical step, on both walk returns, so it covers the objective walk and this ticket's 1.0-tile MOVE_TO source: a walk off the body's own tile ends the sleep after a wake and is not taken before it (1 move left on the wake tick on an earlier head, 0 on the later one). The frontier_marches collapse rows above were not re-measured. rpg-planner decides whether this ticket closes.
 ## Test Summary
 ## Files Changed
 ## Completion Summary

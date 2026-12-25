@@ -8,9 +8,9 @@ import json
 import os
 import resource
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 SCHEMA = "rpg-gate-metrics/v1"
 
@@ -41,10 +41,18 @@ class RunArtifacts:
     state: Any
     run_dir: Path
     seeds: Tuple[int, ...] = ()  # the gate config's seed set (the run set a pooled floor is computed over); handed in, never read from a file by the metric module
+    event_stats: Mapping[str, Any] = field(default_factory=dict)  # the recorder's own counts (``event_stats``)
 
     @property
     def events_path(self) -> Path:
         return self.run_dir / "simulation_events.jsonl"
+
+
+def event_stats(kernel: Any) -> Dict[str, Any]:
+    """Events the recorder was offered, by type (counted before any is dropped), and how many never reached the file."""
+    recorder = kernel.event_recorder
+    stats = recorder.get_stats()
+    return {"by_type": stats["event_count_by_type"], "shed": recorder.observability_status()["events_dropped"], "queue": stats["queue_dropped_count"]}
 
 
 def build_kernel(world: str, seed: int, run_id: str):
@@ -120,7 +128,7 @@ def run(args: argparse.Namespace) -> int:
             kernel.shutdown()  # flushes the recorded event stream before the metrics read it
     run_dir = Path("data") / "runs" / args.run_id
     try:
-        artifacts = RunArtifacts(args.world, args.seed, args.ticks, args.sha, kernel.state, run_dir, tuple(args.seeds))
+        artifacts = RunArtifacts(args.world, args.seed, args.ticks, args.sha, kernel.state, run_dir, tuple(args.seeds), event_stats(kernel))
         result = compute(artifacts, non_eating=args.non_eating) if args.non_eating else compute(artifacts)
     except Exception as exc:  # noqa: BLE001
         _write(out, _no_data(args, "metric_error", exc, args.seed))

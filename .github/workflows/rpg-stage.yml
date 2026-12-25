@@ -101,11 +101,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      # The patch version is the host venv's, so that a hash difference is not a Python difference. uv 0.11.21 is the development host's `uv --version`
-      # (other workflows use 0.11.2). No cache anywhere: a cell runs code from a dispatched sha, and a saved uv cache could carry poisoned wheels into
+      # The patch version is the host venv's, so that a hash difference is not a Python difference. uv is the version the development
+      # host and the other workflows use. No cache anywhere: a cell runs code from a dispatched sha, and a saved uv cache could carry poisoned wheels into
       # later cells. `false` is written out because the action's default, `auto`, caches on GitHub-hosted runners.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.21", python-version: "3.13.14", enable-cache: false }
+        with: { version: "0.14.0", python-version: "3.13.14", enable-cache: false }
       - name: Extract the arm tree and the kit
         run: |
           git fetch --no-tags --depth=1 origin "${SHA}" "${KIT_SHA}"
@@ -139,7 +139,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.21", python-version: "3.13.14", enable-cache: false }
+        with: { version: "0.14.0", python-version: "3.13.14", enable-cache: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: measure-cell-*
