@@ -90,9 +90,19 @@ Pick the hall from known places with one rule for all kinds (`sign_serves`); lea
 Revert the PR. A checkpoint written with the new field is refused by the older code.
 
 ## Implementation Notes
+- `PlaceSign.holder` is written by `building_sign(state, building, settings)` only, from `controlling_faction` (`serves.py`, the former private helper). The canonical dict carries it only when set.
+- `sign_serves(subject, sign)` and `held_against` share one hostility question (`_hostile_holder`).
+- `arrival_refusals` writes and clears `RefusalPurpose.MEMBERSHIP` on a `guild_join` arrival at a guild's hall; `GuildJoinPhase` ends a refused project ABANDONED, `ProjectEnd.WAY_CLOSED`, in the same tick.
+- `GuildJoinScorer` picks with `known_building_of_kind`; its row left the true-map allow-list (F1 6 to 5).
+- `known_places.py` now imports `serves` at module top (the lazy import of it is gone).
+- Parity ledger and `registries/mechanisms.yaml` wait for the milestone (rpg-planner).
 
 ## Test Summary
+New: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py` (4 cases, real kernel), `tests/unit/engine/test_guild_hall_from_known_places.py`. Extended: the guild join phase and scorer tests, the known-places writer tests.
 
 ## Files Changed
+- src: `ai/goals/guild_join_scorer.py`, `core/cognition.py`, `core/strategic.py`, `engine/checkpoint_fields.py`, `engine/known_places.py`, `engine/pipeline_phases/guild_join.py`, `engine/serves.py`
+- docs: `mechanics/04_strategic_cognition.md`, `mechanics/07_social_political_dynamics.md`, `guidelines/intentional_divergences.md` (2.313)
+- tests: the two new files above and the call sites of the new `building_sign` signature (`git diff --stat 643e03ed8`)
 
 ## Completion Summary
