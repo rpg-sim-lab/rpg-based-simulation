@@ -46,9 +46,30 @@ class Facts:
     days: Optional[int]
 
 
-def facts(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], records: picker.Records, ref_records: picker.Records,
-          date: str, settings: Optional[score.Settings] = None) -> Facts:
+@dataclass(frozen=True)
+class Batch:
+    """One batch as read: its summary and its cause records."""
+
+    summary: Mapping[str, Any]
+    records: picker.Records
+
+
+@dataclass(frozen=True)
+class Trust:
+    """What the trust section says about the run itself. ``batches`` is how many batches can be compared, today's included."""
+
+    repo: str
+    merges: Optional[Sequence[Mapping[str, Any]]]
+    why: str
+    minutes: Optional[int]
+    batches: int
+    problems: Sequence[str] = ()
+
+
+def facts(today: Batch, before: Optional[Batch], date: str, settings: Optional[score.Settings] = None) -> Facts:
     """Compute everything the sections read, today and for the batch before."""
+    summary, records = today.summary, today.records
+    reference, ref_records = (None, {}) if before is None else (before.summary, before.records)
     settings = settings or score.load_settings()
     side = picker.cells(summary)
     old = None if reference is None else picker.cells(reference)
@@ -356,9 +377,9 @@ def history_section(rows: Sequence[Mapping[str, Any]]) -> List[str]:
     return lines + ["", "One row per batch, over the runs it shares with the batch before it."]
 
 
-def trust_section(f: Facts, hard: bool, repo: str, merges: Optional[Sequence[Mapping[str, Any]]], why: str, minutes: Optional[int],
-                  batches: int, problems: Sequence[str] = ()) -> List[str]:
-    """``batches`` is how many batches can be compared, today's included."""
+def trust_section(f: Facts, hard: bool, run: Trust) -> List[str]:
+    """Section 5: the hard checks, what ran, what it is compared with and what could not be read."""
+    repo, merges, why, minutes, batches, problems = run.repo, run.merges, run.why, run.minutes, run.batches, run.problems
     cells = f.summary.get("cells", [])
     ran = picker.cells(f.summary)
     worlds = {c["world"] for c in cells}
