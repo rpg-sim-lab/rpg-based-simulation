@@ -244,15 +244,6 @@ class TacticalDecisionSystem:
         if not due and at_hand is not None:
             return _eat(state, entity, at_hand)
 
-        from src.engine.behavior_consumers import get_pressure_resolver
-        from src.world.motivation.pressure_resolver import MotivationPressureSet
-
-        # Territory and duty pressure, for the tie between two bodies of equal strike weight
-        try:
-            entity_pressures = get_pressure_resolver().resolve_pressures(entity)
-        except Exception:
-            entity_pressures = MotivationPressureSet.empty()
-
         _src_identity_source = source_identity(entity)[1]
         group = state.groups.get(entity.identity.group_id) if entity.identity.group_id is not None else None
         ally_attackers = reported_ally_attackers(entity, state)
@@ -275,22 +266,12 @@ class TacticalDecisionSystem:
                     if entity.combat.tactical_role == "VANGUARD":
                         group_bias *= 0.5
                 
-            # Pressure-based priority: territory and duty pressure reduce effective distance
-            # (lower score = higher priority), making territorial/duty-bound entities more
-            # aggressive toward threats.
-            pressure_dist_mod = max(
-                0.0,
-                1.0
-                - entity_pressures.territory_pressure * 0.4
-                - entity_pressures.duty_pressure * 0.3,
-            )
-
             # CONFLICT-04: a fighter stands its ground, so an adjacent hostile outranks a farther one.
             not_adjacent = 0 if LegalityServiceV2.is_adjacent(entity.navigation.position, h.navigation.position) else 1
             # TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET: a hostile that hit this entity within the window outranks the group's shared target (D-13)
             not_attacking_me = 0 if attacked_me_recently(h, entity, state.tick) else 1
             # after self-defence: the known attacker of an ally the entity holds a danger report on
-            return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, h.combat.hp / max(1, h.combat.max_hp), dist * pressure_dist_mod, h.id)
+            return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, h.combat.hp / max(1, h.combat.max_hp), dist, h.id)
 
         # 2. The comparison: flight or keeping away, the strike, eating here and carrying on, chosen once.
         target = None
