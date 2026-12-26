@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A social blocker with subject "suitable_partner" can never resolve, and a blocker with no place sends the body to the town centre
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -83,10 +83,16 @@ Before PR 1: count the choices by blocker kind and subject for one day, to show 
 - FED_WINDOW is back at 600.
 
 ## Test Summary
+- New: tests/integration/domains/cooperation/test_asking_again.py, tests/integration/strategic/test_a_blocker_with_no_place_is_no_errand.py (real kernel, with controls), tests/unit/content/test_ask_settings.py.
+- Merged head d54c0a91c70c: 19686 passed in unit, scenarios, architecture, visual assets, api and integration kernel, optimization, strategic, observability, content, cooperation and adventure; mypy 0; executor equivalence 4 passed, frontier_living_world s44 over its time limit in that run and passed alone.
+- Moved: the no-partner tests now expect nothing stored; the retry-cooldown tests are replaced by the ask memory and waiting rows; the world-with-no-town test expects no town walk; lookup allowlist 6 to 5; `_place_is_gone` takes the body.
 
 ## Files Changed
+- src: cooperation services and providers, strategic core and update models, checkpoint fields, patches, resolve-blocker scorer, tactical objective, contracts, ask memory and ask settings.
+- docs: ch04, tactical contract, cooperation contract, content usage matrix.
 
 ## Completion Summary
+A body that finds nobody to ask stores nothing and remembers whom it asked for a day; one live agreement serves one task; a blocker with no place starts no walk. The material half is TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS.
 
 ## Carried From Closed Tickets
 - Carries TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK: stop a new no-partner blocker being written every tick; counts with run, seed and commit, rpg-designer's ruling recorded before the fix, and a positive control.
