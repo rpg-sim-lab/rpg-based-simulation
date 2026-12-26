@@ -3,7 +3,8 @@
 A lizardfolk with a reach of 5 stands 4 tiles west of a wolf or a townsperson it has just struck, and has chosen to fight it. The blow is staged as the two
 typed records a landed hit writes (the hit record and the open fight's damage taken); everything after it is the real kernel with a region.
 
-The first rows run twice. ``widened`` is the code as it is. ``reach_test`` is the control: only the old reach test of the cornered question is put back.
+The first rows run twice. ``widened`` is the code as it is. ``reach_test`` is the control: the old reach test of "on the body" is put back, for the
+cornered question and for the ranking that asks it too.
 The way-out rows (a flight point counts only when it is out of every engaged attacker's reach) run as ``ruled`` and, as their control, as
 ``point_only``: any flight point is a way out again. The pursuer rows run as ``ruled`` and ``engaged_only``: every engaged threat counts, hit or not.
 The ranking row (which body the strike is aimed at) runs as ``ruled`` and ``old_ranking``: being on the body does not order the candidates.
