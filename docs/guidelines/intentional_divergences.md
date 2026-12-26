@@ -4363,7 +4363,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.303 A Curious Body Sets Out For A Place It Knows (ch04 §16; TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF)
 - **Legacy Behavior**: no goal led a body to a place it knew for the sake of the place; with no need pressing, it had no reason to leave.
-- **New Behavior**: a body with a curiosity drive walks to a known building it has not seen for long, or knows from the start and cannot see, looks at it, and leaves it alone for a while.
+- **New Behavior**: a body with a curiosity drive walks to a known building it has not seen for long, or knows from the start and cannot see, looks at it, and leaves it alone for a while. A closed way does not add that rest: the place is left out only while its way is refused (TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED).
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
 - **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.

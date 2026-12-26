@@ -10,6 +10,7 @@ from src.content.curiosity_settings import curiosity_settings
 from src.content.settings_schema import CuriosityOptionRow
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import CLASS_NODE, DangerKind, DangerReport, DangerSense, KnownPlace
+from src.core.navigation_purpose import objective_walk_purpose
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
     GoalKind,
@@ -23,6 +24,7 @@ from src.core.strategic import (
 )
 from src.engine import known_places
 from src.engine.body_drives import drive_of
+from tests.unit.strategic.experience_fixture import refuse
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("unit")]
 
@@ -98,6 +100,12 @@ def test_a_place_that_rests_is_not_chosen_again():
     ended = end_record(_errand(place), ProjectStatus.COMPLETED, ProjectEnd.ARRIVED, TICK - 1)
     assert _score(_body(place, projects=[ended])).utility == 0.0
     assert _score(_body(place, projects=[ended]), TICK + 2400).utility > 0.0
+
+
+def test_a_place_whose_way_is_refused_is_not_bid_until_the_refusal_ends():
+    body = refuse(_body(_place(1, 20), _place(2, 30)), (70, 50), purpose=objective_walk_purpose(GoalKind.CURIOSITY), until=TICK + 100)
+    assert _score(body).target_id == "building:2"
+    assert _score(body, TICK + 100).target_id == "building:1"
 
 
 def test_the_errand_under_way_keeps_its_place():

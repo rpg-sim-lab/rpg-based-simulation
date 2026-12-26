@@ -103,6 +103,11 @@ def test_an_end_the_body_reached_rests_the_place_for_the_rest_time(ended_by):
     assert not resting(body, "look", "building:8", TICK) and not resting(body, "sell", PLACE, TICK)
 
 
+def test_a_closed_way_does_not_rest_the_place():
+    body = _body(project=end_record(_project(), ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, TICK))
+    assert not resting(body, "look", PLACE, TICK)
+
+
 @pytest.mark.parametrize("ended", [
     supersede_record(_project(), TICK),
     end_record(_project(), ProjectStatus.ABANDONED, ProjectEnd.SUSPENSION_EXPIRED, TICK),

@@ -30,7 +30,8 @@ if TYPE_CHECKING:
 ActFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState], Optional[ProjectEnd]]
 
 # The ends after which the place rests. A superseded, suspended or dead body's record does not rest it: the body did not finish with the place.
-_RESTING_ENDS = frozenset({ProjectEnd.ARRIVED, ProjectEnd.REFUSED, ProjectEnd.PLACE_GONE, ProjectEnd.WAY_CLOSED, ProjectEnd.DESTINATION_GIVEN_UP})
+# WAY_CLOSED is absent: the navigation records that close a way are its memory, with their own review time.
+_RESTING_ENDS = frozenset({ProjectEnd.ARRIVED, ProjectEnd.REFUSED, ProjectEnd.PLACE_GONE, ProjectEnd.DESTINATION_GIVEN_UP})
 
 
 def _look(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState) -> Optional[ProjectEnd]:

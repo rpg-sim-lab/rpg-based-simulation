@@ -10,12 +10,14 @@ from src.content.curiosity_settings import curiosity_settings
 from src.content.settings_schema import CuriosityOptionRow, CuriositySettingsDefinition
 from src.core.arrival import has_arrived
 from src.core.cognition import PLACE_ID_PREFIX, KnownPlace, known_places_of
+from src.core.navigation_purpose import objective_walk_purpose
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import GoalKind, ObjectiveKind, same_kind_record
 from src.engine.body_drives import drive_of
 from src.engine.danger_reports import feared_places
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.tile_distance import manhattan_tile_distance
+from src.strategy.destination_suppression import propose_target
 from src.strategy.errand import errand_objective, resting
 
 Position = Tuple[float, float]
@@ -42,12 +44,13 @@ def _dullness(entity: EntityState, option: CuriosityOptionRow, tick: int) -> flo
 
 
 def _candidates(entity: EntityState, option: CuriosityOptionRow, tick: int) -> List[_Candidate]:
-    """The places within reach the body may set out for now. A feared place costs more tiles, so it is chosen later and reached less."""
+    """The places within reach the body may set out for now. A feared place costs more tiles, so it is chosen later and reached less. A place whose way is refused is left out: its errand would end at once."""
     drive = drive_of(entity, option.drive)
     if drive <= 0.0:
         return []
     reach = option.reach_base + option.reach_per_drive * drive
     feared = feared_places(entity)
+    purpose = objective_walk_purpose(GoalKind.CURIOSITY)
     found: List[_Candidate] = []
     for place in _places(entity, option):
         if has_arrived(entity.navigation.position, place.position) or not _worth_by_age(entity, place, option, tick):
@@ -55,7 +58,7 @@ def _candidates(entity: EntityState, option: CuriosityOptionRow, tick: int) -> L
         cost = float(manhattan_tile_distance(entity.navigation.position, place.position))
         if any(manhattan_tile_distance(danger, place.position) <= option.fear_tiles for danger in feared):
             cost += option.fear_cost
-        if cost <= reach and not resting(entity, option.act.value, place.place_id, tick):
+        if cost <= reach and not resting(entity, option.act.value, place.place_id, tick) and propose_target(entity, place.position, tick, purpose) is not None:
             found.append((cost, len(place.place_id), place.place_id, option, place))
     return found
 
