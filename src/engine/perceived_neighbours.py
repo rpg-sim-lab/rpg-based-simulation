@@ -19,7 +19,7 @@ from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
-from src.engine.body_verdicts import perceives
+from src.engine.body_verdicts import is_engaged, perceives
 from src.engine.cognition import SensoryFilter
 from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.observed_acts import attacked_me_recently
@@ -92,5 +92,5 @@ def perceived_hostiles(entity: "EntityState", state: "JudgementContext") -> List
         n for n in neighbors
         if n.combat.alive and are_entities_hostile(entity, n, RelationContext(
             distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
-            combat_engaged=True))
+            combat_engaged=is_engaged(entity, n, state.tick)))
     ]
