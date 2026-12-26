@@ -115,7 +115,7 @@ Result: scene file 22 passed on 402e1f08b (host q842); 3779 passed in tests/unit
 
 - q834, on 56f9da11a: 3779 in tests/unit/{ai,engine,content}, mechanism caller 11, architecture 406, phase inventory match, mypy 0, code health, import contracts 17 kept.
 - q842, on 402e1f08b: scene file 22 passed.
-- The q834 set was not rerun after the later merge of main (07afb600b, which changes src) and the two test-only commits.
+- q845, on d938666ff (after the merge of main): all of tests/unit 15123 passed, 13 skipped; architecture 406; code health. Mypy and import contracts were not rerun locally after the merge; CI ran them green on d938666ff.
 - Not run here: integration, tools, @slow, SimQ sample (planner ruling on the plan).
 
 ## Files Changed
