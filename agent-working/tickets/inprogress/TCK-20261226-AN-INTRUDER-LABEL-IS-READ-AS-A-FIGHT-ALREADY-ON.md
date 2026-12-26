@@ -53,6 +53,7 @@ A wolf with little hp keeps away from, or lets its food wait for, a townsperson 
 ## Revert Path
 Revert the commit.
 ## Implementation Notes
+- `evaluate_emotional_state` and `filter_saliency` take a required keyword `tick`: a caller without it fails loudly. All callers in `src/` and `tools/` were searched: `perceived_neighbours`, `domain/cognition.py`, and `apply_routine_biasing` (which has no caller itself); none in `tools/`.
 ## Test Summary
 ## Files Changed
 ## Completion Summary
