@@ -29,7 +29,6 @@ from tests.helpers.staging import at_time, stage
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
 
-WORLD = "frontier_marches"
 CASTER_ID, FOE_ID = 9001, 9002  # above every id the world compiles
 WINDOW, START, TICKS = 30, 100, 60
 HERE, AFAR = (20.0, 20.0), (23.0, 20.0)
@@ -88,8 +87,9 @@ def _first_hit(body: EntityState) -> tuple[tuple[float, float], float]:
     return spot, FOE_HP - hp
 
 
-@pytest.mark.parametrize("archetype,staff,gain", [("apprentice_mage", "wooden_staff", 5), ("lizardfolk_shaman", "apprentice_staff", 7)])
-def test_a_caster_wears_its_staff_and_still_hits_from_three_tiles(archetype: str, staff: str, gain: int) -> None:
+@pytest.mark.parametrize("world,archetype,staff,gain", [("generated_frontier_3_42", "apprentice_mage", "wooden_staff", 5),
+                                                       ("frontier_marches", "lizardfolk_shaman", "apprentice_staff", 7)])
+def test_a_caster_wears_its_staff_and_still_hits_from_three_tiles(world: str, archetype: str, staff: str, gain: int) -> None:
     """The staff goes on, the reach stays 3, and the hit from 3 tiles takes more than the bare caster's."""
     scene = stage(empty_inventories, _alone(archetype), at_time(DAWN_WORLD_TIME))
 
@@ -99,7 +99,7 @@ def test_a_caster_wears_its_staff_and_still_hits_from_three_tiles(archetype: str
         assert bool(body.inventory.items) == (arm == "treatment")
         return True
 
-    result = run_with_control(lambda: compile_world(WORLD), ticks=WINDOW, observe=lambda s: next(iter(s.entities.values())),
+    result = run_with_control(lambda: compile_world(world), ticks=WINDOW, observe=lambda s: next(iter(s.entities.values())),
                               stage_treatment=stage(scene, _given(staff)), stage_control=scene, check_setup=check_setup)
     armed, bare = result.treatment.observed, result.control.observed
 

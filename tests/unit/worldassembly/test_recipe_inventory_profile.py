@@ -22,6 +22,11 @@ def _assemble(inventory_profile):
     catalog.load_all()
     modules = WorldModuleRepository("data/world_modules")
     modules.load_all()
+    # The layout module paints "GRASS", which the content catalog does not declare, so it assembles but does not compile.
+    layout = modules.raw_data["plains_layout"]
+    layout = {**layout, "regions": [{**region, "terrain": "grass"} for region in layout["regions"]]}
+    modules.raw_data["plains_layout"] = layout
+    modules.modules["plains_layout"] = WorldModuleSpec.model_validate(layout)
     module = WorldModuleSpec(
         schema_version="worldmodule.v1",
         module_id="recipe_kit_module",
