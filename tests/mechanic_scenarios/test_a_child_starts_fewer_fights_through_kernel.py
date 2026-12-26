@@ -2,9 +2,8 @@
 that is hit still answers.
 
 START: two bodies alone on open ground by day, 5 tiles apart, no blow yet. The other body has no readiness and regains none, so only the subject can
-start anything. A townsperson faces a goblin it believes its equal; a wolf faces a townsperson it believes weaker, which is the only kind of person it
-may start on. Bravery 0, stamina full.
-MAIN      the subject is a child: nobody has struck.
+start anything. A townsperson faces a goblin it believes its equal, and a goblin faces a townsperson it believes its equal. Bravery 0, stamina full.
+MAIN      the subject is a child, or (townsperson only) an elder: nobody has struck.
 CONTROL 1 the same subject as an adult: it has struck.
 CONTROL 2 the same child with the CHILD factor at 1: it has struck, so the data row is what holds it back.
 HIT       a lizardfolk beside the body has just hit it. With a way out the child runs; walled in it strikes back. An adult does the same.
@@ -45,7 +44,7 @@ APART = 5    # inside the distance a contextual enemy is one, outside the distan
 # (subject, its atk and hp), (the other, its atk and hp), the band gap the subject must believe
 PAIRS = {
     "person_and_goblin": (("human", "town_council", 10, 100), ("goblin", "goblin_warband", 10, 100), lambda gap: gap == 0),
-    "wolf_and_person": (("wolf", "wild_beast_pack", 10, 100), ("human", "town_council", 1, 10), lambda gap: gap > 0),
+    "goblin_and_person": (("goblin", "goblin_warband", 10, 100), ("human", "town_council", 10, 100), lambda gap: gap == 0),
 }
 
 
@@ -84,10 +83,10 @@ def _has_struck(state: AuthoritativeState) -> bool:
     return SUBJECT in state.entities[FOE].combat.last_hit_attackers or state.entities[FOE].combat.hp < state.entities[FOE].combat.max_hp
 
 
-def _starting(pair: str, **kwargs) -> ControlledRun:
+def _starting(pair: str, stage: LifeStage = LifeStage.CHILD, **kwargs) -> ControlledRun:
     return run_with_control(
         lambda: _meeting(pair), ticks=TICKS, observe=_has_struck, seed=42,
-        stage_treatment=lambda state: _of_stage(state, SUBJECT, LifeStage.CHILD),
+        stage_treatment=lambda state: _of_stage(state, SUBJECT, stage),
         check_setup=lambda state, arm: not _has_struck(state), **kwargs)
 
 
@@ -106,6 +105,13 @@ def test_a_child_does_not_start_the_fight_an_adult_starts(pair: str) -> None:
     assert run.control.observed, "the adult never struck, so the scene shows nothing"
     assert not run.treatment.observed
     assert run.treatment.final_state.entities[SUBJECT].identity.life_stage is LifeStage.CHILD
+
+
+def test_an_elder_does_not_start_the_fight_an_adult_starts() -> None:
+    run = _starting("person_and_goblin", LifeStage.ELDER, stage_control=lambda state: _of_stage(state, SUBJECT, LifeStage.ADULT))
+    assert run.control.observed, "the adult never struck, so the scene shows nothing"
+    assert not run.treatment.observed
+    assert run.treatment.final_state.entities[SUBJECT].identity.life_stage is LifeStage.ELDER
 
 
 @pytest.mark.parametrize("pair", list(PAIRS))

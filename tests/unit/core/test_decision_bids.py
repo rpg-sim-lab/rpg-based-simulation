@@ -171,9 +171,8 @@ def test_a_grudge_against_a_near_threat_adds_nothing(rules):
 
 
 def test_the_motive_to_engage_reads_bravery_and_stamina(rules):
-    assert motive_for_engaging(0.5, 1.0, 1.0, rules) == pytest.approx(80)
-    assert motive_for_engaging(0.0, 0.0, 1.0, rules) == pytest.approx(40)
-    assert motive_for_engaging(0.5, 1.0, 0.2, rules) == pytest.approx(16)
+    assert motive_for_engaging(0.5, 1.0, rules) == pytest.approx(80)
+    assert motive_for_engaging(0.0, 0.0, rules) == pytest.approx(40)
 
 
 def test_carry_on_is_on_the_goal_scale_and_capped(rules):
