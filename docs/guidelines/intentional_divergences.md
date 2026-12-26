@@ -4363,7 +4363,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.304 A Guild Offers Only A Quest That Can Be Done And That Is Paid By The Town (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD)
 - **Legacy Behavior**: a hall visit offered any template of the level band, under a placeholder building, so no holder paid its coin and the reward paid experience only. Slime cull, gather, bounty and liberate quests could never be completed. Quests carried no objective, and a body could hold several.
-- **New Behavior**: only survey (levels 1 to 8) and wolf cull (6 to 12) are offered, each with its objective, only to a body that keeps coin, one at a time, and only while the holder's treasury covers the gold. The visited hall's holder pays. Every quest pays 33 experience. A body with nothing to get from a hall does not walk there.
+- **New Behavior**: only survey (levels 1 to 8) and wolf cull (6 to 12) are offered, each with its objective, only to a body that keeps coin, one at a time, and only while the holder's treasury covers the gold. The visited hall's holder pays. Every quest pays 33 experience. A body with nothing to get from a hall does not walk there. An explore quest now ends when the body is at its place after the tick's movement: before this, arrival was only read on a path nothing called, so no explore quest could end in a running game.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: levels 13 and above are offered nothing. Nothing pursues or expires a quest yet.
 - **Verification**: `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/unit/quest/test_quest_offer.py`.

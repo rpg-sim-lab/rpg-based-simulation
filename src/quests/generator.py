@@ -195,7 +195,7 @@ class QuestGenerator:
         seed: int,
         level: int,
         tick: int,
-        building_id: int,
+        building_id: Optional[int],
         count: int = 1,
         pressure_profile: Optional["QuestPressureProfile"] = None,
         origin_pos: Optional[tuple[float, float]] = None,

@@ -9,6 +9,8 @@ from src.core.enums import Faction
 from src.core.state import BuildingState, RegionState
 from src.core.strategic import ObjectiveKind
 from src.core.treasury import treasury_key
+from src.core.updates import EntityUpdate, StateUpdate
+from src.engine.pipeline_phases.quests import QuestRewardPhase
 from src.quests.generator import QuestGenerator, level_candidates
 from src.town.guild import GuildAction
 from src.town.quest_offer import has_quest_to_offer
@@ -86,3 +88,46 @@ def test_a_blocked_explore_target_moves_to_an_open_tile_or_is_not_offered():
 def test_the_same_visit_offers_the_same_quest():
     state, body = _world()
     assert _offered(state, body) == _offered(state, body)
+
+
+def _arrivals(state):
+    update = QuestRewardPhase.resolve(state, StateUpdate())
+    ent = update.entity_updates.get(1)
+    return None if ent is None else ent.quest
+
+
+def _on_the_place(*, off: float = 0.0, alive: bool = True):
+    state, body = _world()
+    (quest,) = _offered(state, body)
+    x, y = quest.metadata["target_pos"]
+    body = replace(body, navigation=replace(body.navigation, position=(x + off, y)), combat=replace(body.combat, alive=alive),
+                   strategic=replace(body.strategic, projects={quest.id: quest}))
+    return replace(state, entities={1: body}), quest
+
+
+def test_a_body_already_standing_on_the_place_completes_the_survey():
+    state, quest = _on_the_place()
+    assert _arrivals(state).quest_id == quest.id
+
+
+@pytest.mark.parametrize("where", [{"off": 3.0}, {"alive": False}], ids=["three_tiles_off", "dead"])
+def test_no_arrival_is_read(where):
+    state, _ = _on_the_place(**where)
+    assert _arrivals(state) is None
+
+
+def test_the_tile_the_body_moves_to_this_tick_counts():
+    state, quest = _on_the_place(off=3.0)
+    x, y = quest.metadata["target_pos"]
+    moved = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, new_position=(x, y))})
+    assert QuestRewardPhase.resolve(state, moved).entity_updates[1].quest.quest_id == quest.id
+
+
+def test_no_explore_place_off_the_map_is_offered():
+    state, body = _world()
+    corner = replace(body, navigation=replace(body.navigation, position=(1.0, 1.0)))
+    places = []
+    for tick in range(60):
+        places += [q.metadata["target_pos"] for q in _offered(replace(state, tick=tick), corner)]
+    assert places, "no survey offered from the corner in 60 ticks"
+    assert all(0 <= x <= 100 and 0 <= y <= 100 for x, y in places)

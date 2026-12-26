@@ -113,6 +113,8 @@ All methods are `@staticmethod` and return a new `QuestState` — they do not mu
 
 **Objective:** every offered quest carries one objective, set as its `active_objective_id`: `REACH_LOCATION` at `target_pos` (EXPLORE) or `DEFEAT_ENEMY` naming the species (HUNT). Nothing pursues it yet: no goal makes a quest project current, so it advances only through what the body does anyway.
 
+**Explore arrival:** `QuestRewardPhase`, after movement, progresses every live body's active explore quest when the body is within 2 tiles (Manhattan) of the place, whether it walked there this tick or already stands there.
+
 **Metadata population (TCK-20260807-QUEST-EVALUATOR-GATHER-BOUNTY-LIBERATE-GAP,
 TCK-20260807-QUEST-HUNT-TARGET-METADATA-GAP):**
 `QuestState.metadata` is the contract `QuestResolutionSystem`'s evaluators read to detect

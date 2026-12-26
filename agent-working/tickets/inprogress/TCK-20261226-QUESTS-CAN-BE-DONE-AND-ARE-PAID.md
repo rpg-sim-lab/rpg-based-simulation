@@ -44,6 +44,7 @@ Pursuit of a held quest and its expiry (PR 2, the parent ticket).
 ## Acceptance Criteria
 - Only survey and wolf cull are offered, each with an objective.
 - No offer when the hall has no holder, the holder cannot pay, or the body keeps no coin or already holds a quest.
+- A survey completes in the running game when the body is at its place; before, none could.
 - A completed survey moves coin from the holder's treasury to the body; total coin is unchanged.
 - A hall visit is bid for only when the hall can give a quest or a new vein lead.
 
