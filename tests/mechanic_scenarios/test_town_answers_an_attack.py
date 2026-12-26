@@ -117,7 +117,8 @@ def _region_world():
                                                       EntitySpawnContext(position=(float(x), float(y))), SEED) for i, (x, y) in placed.items()}
     orc = bodies[ATTACKER]
     bodies[ATTACKER] = dataclasses.replace(orc, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": SHOPKEEPER}))
-    return dataclasses.replace(state, entities=bodies, blocked_tiles=state.blocked_tiles | walls, tick=1, world_time=1200, groups={}, camps={}, home_storage={}, town_entity_ids=set(placed),
+    halls_gone = {i: b for i, b in state.buildings.items() if b.kind != "town_hall"}  # a hall offers a body work, and the far guard would walk into earshot for it
+    return dataclasses.replace(state, buildings=halls_gone, entities=bodies, blocked_tiles=state.blocked_tiles | walls, tick=1, world_time=1200, groups={}, camps={}, home_storage={}, town_entity_ids=set(placed),
                                pending_information_responses=[], pending_self_model_information_events=[], _spatial_grid_cache=None,
                                _readonly_cache=None, _readonly_entities_cache=None, _region_list_cache=None, _occupancy_map_cache=None)
 

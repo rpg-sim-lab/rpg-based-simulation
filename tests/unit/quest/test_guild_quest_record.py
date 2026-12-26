@@ -16,7 +16,13 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
 from src.core.quests import QuestKind, QuestState, QuestStatus
 from src.core.state import AuthoritativeState
-from src.core.strategic import ProjectKind, ProjectStatus, StrategicComponent, has_project_capacity
+from src.core.strategic import (
+    GoalKind,
+    ProjectKind,
+    ProjectStatus,
+    StrategicComponent,
+    has_project_capacity,
+)
 from src.core.updates import EntityUpdate, QuestUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.checkpoint import CanonicalStateHasher
@@ -40,7 +46,7 @@ def _apply(projects, quest_status, current: str | None = None):
 def test_a_generated_guild_quest_has_a_typed_kind():
     quest = QuestGenerator.generate(7, 1, 100)
     assert quest is not None
-    assert isinstance(quest.kind, ProjectKind) and quest.kind == ProjectKind.QUEST
+    assert isinstance(quest.kind, GoalKind) and quest.kind == GoalKind.QUEST  # the goal that pursues it
 
 
 def test_quest_to_project_builds_a_typed_kind():

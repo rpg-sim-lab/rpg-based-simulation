@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD
-phase: open
+phase: done
 date: 2026-12-08
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Bodies pursue the quests they hold
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ feature
 
 ## Priority
 P1
+
+## Route
+R3
+
+## Estimate
+files 40; src 200-400; layers 3
 
 ## Request Summary
 Quests are created but nobody ever pursues one. The goal-variety baseline (#1045 7505307378; 3 gate worlds, s42, 5000 ticks on main 64a9bd5e4) shows quests created vs ever current at 15/0, 17/0 and 8/0, and an ambition share of 0.6-1.3%.
@@ -100,11 +106,17 @@ Bodies hold quests they never pursue, so the ambition share stays near zero.
 rpg-designer's design (sha a374c283), built after M1 inside the cognition milestone.
 
 ## Revert Path
-The new goal is behind its own flag, or reverted by commit.
+Revert the PR's commits; there is no off switch (#1093 8024911069).
 
 ## Implementation Notes
 PR 1 (plan in stored_artifacts, approved at 40132849a): templates and numbers in the catalog, offer rules in `src/town/quest_offer.py`, the visited hall pays, an objective per offered quest. Old saves: a slime cull or an objective-less quest keeps its slot until PR 2.
 Design-fit: not triggered, because no new durable field, no shared mechanism and no cross-domain seam.
+
+Project kind types: `ProjectState.kind` is `ProjectKind | GoalKind | Literal["detour"]`.
+- `intelligence.py` opens a detour as the plain string "detour", which no kind comparison by class matches: it is scored on the goal scale and printed as written. Kept, because making it a member would change its scale and its printed name.
+- `events.py` used the plain string "exploration" and now uses `ProjectKind.EXPLORATION`. Nothing calls `interpret_scar_detection` in play; its score, trauma x 50, is on the wrong scale for whoever wires it up.
+
+The free-place rule (#1438) asks `same_kind_record` whether a goal needs a new place. It is right for a quest: the quest goal bids only for a record the body already holds and that is live, and a held quest is its own record, so a quest goal never needs a new place. A SUSPENDED quest picked because a higher goal was left out contests the current project through the switch check and walks to its own place when it wins.
 
 ## Test Summary
 Changed rows (old, new, why):
@@ -118,8 +130,31 @@ Changed rows (old, new, why):
 - guild pipeline quest rows: a hero in an unowned world -> a human at a held hall with a treasury. A quest needs a coin keeper and a payer.
 - guild need scorer world: gains a held region and a treasury, same assertions.
 - feature flag propagation: the patched visit passes the hall id through.
-- tuning literal rows (3, architecture allowlist and baseline): removed, the values are catalog data now.
+- tuning literal rows: the frozen baseline was left as it was.
+
+PR 2 changed rows (old, new, why):
+- hunt objective DEFEAT_ENEMY naming the species -> REACH_LOCATION. The goal walks to the sighting; the fight is the engage goal's.
+- guild quest record kind `ProjectKind.QUEST` -> `GoalKind.QUEST` ("quest_pursuit"). The kind is the goal that pursues it.
+- join 26, flat visit 25 -> join 31, visit worth the best quest (base 25). `visit_utility` is removed; the catalog check is join above `quest_bid_base`.
+- scene "a quest record that is not current moves nobody": removed. Pursuit makes it current.
+- scene "walk staged, then paid": the body walks on its own, for human and elf, control with the pursuit bid off.
+
+PR 2 plan rows and their tests (`tests/unit/quest/test_quest_pursuit.py`):
+- another goal wins on the expiry tick and stays current: `test_a_goal_that_wins_on_the_deadline_tick_stays_current`.
+- two held quests, the other left alone: `test_the_better_of_two_held_quests_is_bid_and_the_other_is_left_alone`.
+- give-up of a closed way ends a current quest: the existing `DESTINATION_GIVEN_UP` rule for the current project; no new test.
+
+Limits (design-fit notes not done here):
+- `GoalScore.target_id` carries both record and place; a duty to a moving body or a multi-step plan needs a separate record id (not saved).
+- The deadline is a guild setting, not on the record; promises need their own deadline. `TIME_SPENT` nearly duplicates `EXPIRED`.
+- Two held quests may flip between each other; settle before `quest_hold_max` exceeds 1.
+- `quest_gated` vetoes instead of competing; not a pattern for duties.
+- A reward still unpayable at the quest deadline is never paid.
 
 ## Files Changed
+Pursuit: `src/ai/goals/quest_scorer.py`, `live_record_route.py`, `src/quests/quest_value.py`, `src/economy/coin_want.py`, `src/core/strategic.py`, `src/engine/pipeline_phases/quests.py`, `src/town/quest_offer.py`, `guild.py`, `data/content/strategy/guild_settings.yaml`, tests and docs.
 
 ## Completion Summary
+A body takes a quest by its worth, walks to it, is paid, and drops it after its expiry. Watch: quests current, completed and expired; wrong if holders walk while starving, one quest shows as two records, or nobody pursues.
+Known gap: the acceptance rows on the three gate worlds (quests current and completed above 0, no rise in hunger rows) were not measured; a behaviour PR runs no full world (#1093 8024911069).
+Known gap: no separate "3 path failures" or "target extinct" abandonment; the approved plan uses expiry and the existing rejection backoff.

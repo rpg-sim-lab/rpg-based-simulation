@@ -1,0 +1,12 @@
+# data/content/strategy/coin_settings.yaml
+# The coin a body wants to hold, and how much it wants coin while short of it. One number for every offer that weighs a body's purse (quests; gear buying reads the
+# reserve). A one-record catalog family, so the values are part of the catalog fingerprint; read by src/content/coin_settings.py. All first values, none measured.
+#
+# coin_reserve_meals: the reserve, in inn meals. coin wanted = shortfall of the reserve (0 to 1) x (coin_want_base + coin_want_per_drive x wealth drive).
+- id: "coin_settings"
+  display_name: "Coin settings"
+  description: "The coin a body keeps back and how much it wants coin"
+  schema_version: "coinsettings.v1"
+  coin_reserve_meals: 4
+  coin_want_base: 0.5
+  coin_want_per_drive: 0.5

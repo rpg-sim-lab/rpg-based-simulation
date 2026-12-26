@@ -111,8 +111,8 @@ def _alone(body_id: int, *, profile=None):
 
 
 def _building(number: int):
-    """A copy of the world's first building, put at site ``number``."""
-    template = _compiled().buildings[min(_compiled().buildings)]
+    """A copy of the world's first building that is no town hall, put at site ``number``: a hall offers a body work, and the scene is about looking."""
+    template = next(b for _, b in sorted(_compiled().buildings.items()) if b.kind != "town_hall")
     return replace(template, id=SITE_IDS[number - 1], position=_sites()[number])
 
 

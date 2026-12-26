@@ -4,7 +4,7 @@
 from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
-from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING, TypeGuard
+from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Literal, Protocol, Tuple, TYPE_CHECKING, TypeGuard
 from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
 
@@ -64,6 +64,7 @@ class ProjectEnd(str, Enum):
     DEATH = "DEATH"
     GOAL_RETIRED = "GOAL_RETIRED"
     ARRIVED = "ARRIVED"
+    EXPIRED = "EXPIRED"  # ABANDONED: the record passed its own deadline
     PLACE_GONE = "PLACE_GONE"
     REFUSED = "REFUSED"
 
@@ -188,6 +189,7 @@ class GoalKind(str, Enum):
     COMBAT_RETREAT = "combat_retreat"
     OWN_LAND = "own_land"  # a territorial body's rounds of its own land
     CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
+    QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"
@@ -477,9 +479,9 @@ def gives_direction(objective: ObjectiveState) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class ProjectState:
-    """A bounded strategic effort with objectives."""
+    """A bounded strategic effort with objectives. ``kind`` is the class it was opened as: a route or contract ``ProjectKind``, or the ``GoalKind`` of the goal that pursues it (``same_kind``)."""
     id: str
-    kind: ProjectKind
+    kind: ProjectKind | GoalKind | Literal["detour"]  # a detour is opened as neither: its scale and printed name depend on that
     status: ProjectStatus = ProjectStatus.ACTIVE
     score: float = 0.0  # Current evaluation score
     lock_until_tick: int = 0  # Prevents switching before this tick
@@ -509,6 +511,16 @@ class ProjectState:
         if self.ended_tick is not None:
             extra["ended_tick"] = self.ended_tick
         return extra
+
+    @property
+    def runs_own_clock(self) -> bool:
+        """True while a deadline of the record's own will end it, so the suspension clock leaves it alone."""
+        return False
+
+    @property
+    def identity_target(self) -> Optional[str]:
+        """The target id that names this very record, for a record with an identity of its own; None for one told apart by its objective's target."""
+        return None
 
     def canonical_objectives(self) -> List[Dict[str, Any]]:
         """The objectives for the canonical dict: every field, `target_entity_id` and `errand_act` omitted while None."""
@@ -557,7 +569,9 @@ def same_kind_record(projects: Mapping[str, ProjectState], kind: Any, current_pr
 
 def project_target_matches(project: ProjectState, target_id: Any, target_entity_id: Optional[int], errand_act: Optional[str] = None) -> bool:
     """True when the project's typed target equals the candidate's: ``target_entity_id`` when either side has one, else ``target_id``; both None is a match, so a kind with no
-    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active). A second act on the same place is another target."""
+    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active). A second act on the same place is another target. A record with an identity of its own matches only it."""
+    if project.identity_target is not None:
+        return str(target_id) == project.identity_target
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None) or (project.objectives[0] if project.objectives else None)
     record_target, record_entity = (objective.target, objective.target_entity_id) if objective is not None else (None, None)
     if (None if objective is None else objective.errand_act) != errand_act:
@@ -612,7 +626,7 @@ def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[Pr
         if project.kind in RETIRED_PROJECT_KINDS and is_live_project(project) and project.ended_by is None:
             out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.GOAL_RETIRED, tick))
             continue
-        if project.status != ProjectStatus.SUSPENDED:
+        if project.status != ProjectStatus.SUSPENDED or project.runs_own_clock:
             continue
         if project.suspended_since is None:
             out.append(dataclasses.replace(project, suspended_since=tick))

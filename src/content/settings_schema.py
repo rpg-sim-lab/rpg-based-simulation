@@ -82,3 +82,10 @@ class ErrandSettingsDefinition(CatalogBaseDefinition):
     bid_per_pull: float = Field(..., ge=0.0, description="added per unit of drive times dullness")
     bid_cap: float = Field(..., ge=0.0, description="the most the curiosity goal bids")
     options: List[ErrandOptionRow] = Field(..., min_length=1)
+
+
+class CoinSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the coin a body keeps back and how much it wants coin: a one-record family."""
+    coin_reserve_meals: int = Field(..., ge=0, strict=True, description="coin a body wants to hold, in inn meals")
+    coin_want_base: float = Field(..., ge=0.0, description="share of the shortfall wanted with no wealth drive")
+    coin_want_per_drive: float = Field(..., ge=0.0, description="added per unit of wealth drive")

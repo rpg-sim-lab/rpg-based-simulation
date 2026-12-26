@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import List, Optional
 from src.content.occupation_roles import role_of
+from src.core.quests import QuestState
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ConcernState
 from src.core.enums import ReasonCode
@@ -83,7 +84,7 @@ class RoutineService:
         # 2. Reward Pending (Quests)
         from src.core.quests import QuestStatus
         for p in entity.strategic.projects.values():
-            if p.kind == "quest" and hasattr(p, "quest_status"):
+            if isinstance(p, QuestState):
                  if p.quest_status == QuestStatus.COMPLETED:
                       concerns.append(ConcernState(
                           id=f"concern_reward_{p.id}",

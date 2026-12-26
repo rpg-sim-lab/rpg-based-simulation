@@ -398,13 +398,13 @@ class GuildNeedScorer(GoalScorer):
     is not drawn to it, and a nearer hostile hall is passed over for a serving one.
 
     Utility signal mirrors GuildAction.visit()'s own existing precondition: spare project
-    capacity. Moderate, non-urgent magnitude — Tier 4 (Economic) per
-    docs/mechanics/04_strategic_cognition.md's own goal hierarchy, comparable to harvesting. The
-    value is `visit_utility` in data/content/strategy/guild_settings.yaml; the join's is above it
-    there (checked when a catalog is installed), so when neither is under way the join wins,
-    before the score modifiers: one that lowers only the join can undo that. A visit already
-    running is finished first, and a pending committed GUILD intention also goes first. If a body
-    held a suspended join to the same hall while a visit ran, the join would be resumed at once."""
+    capacity. Tier 4 (Economic) per docs/mechanics/04_strategic_cognition.md's own goal hierarchy. The
+    utility is the best quest bid the hall has for this body (src/town/quest_offer.py), or
+    `quest_bid_base` for a visit for vein leads alone. The join's `join_utility` is above that base
+    (checked when a catalog is installed), so a body that has its coin joins before it takes work and a
+    poor one works first. A visit already running is finished first, and a pending committed GUILD
+    intention also goes first. If a body held a suspended join to the same hall while a visit ran, the
+    join would be resumed at once."""
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         flags = getattr(state, "feature_flags", None) or {}
         if flags.get("ENABLE_GUILD_QUEST_GENERATION", "OFF") != "ON":
@@ -418,8 +418,11 @@ class GuildNeedScorer(GoalScorer):
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall",
                                                         accept=lambda hall: hall.functional and serves(state, entity, hall))
         from src.town.guild import GuildAction
-        if not best_bldg or not GuildAction.has_anything_for(entity, state, best_bldg.id):
+        from src.town.quest_offer import quest_offer_bid
+        offer = quest_offer_bid(state, entity, best_bldg.id) if best_bldg else 0.0
+        if not best_bldg or not (offer or GuildAction.has_leads_for(entity, state)):
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
-        return GoalScore(kind=GoalKind.GUILD, utility=guild_settings().visit_utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        utility = offer or guild_settings().quest_bid_base  # no quest here: the visit is for vein leads
+        return GoalScore(kind=GoalKind.GUILD, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
 
