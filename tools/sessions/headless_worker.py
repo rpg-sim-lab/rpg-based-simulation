@@ -35,7 +35,8 @@ WORKER_RULES = """## Worker rules
 - Change files only with Edit and Write, never with an inline Python or heredoc script: a long one is refused and
   ends your run.
 <check_rules>
-- One refused part refuses the whole compound command: run each check alone, with no `&&`, `;` or pipe.
+- One plain command per call, searches too: no `&&`, `;`, pipe, loop or output to a file. One refused part refuses
+  the whole command and ends your run.
 - Do not quote refused commands (pytest, headless_cli end) word for word in the report, describe them: the report
   call can be refused.
 - Run git in your own directory: `git -C` and `git -c` are refused.

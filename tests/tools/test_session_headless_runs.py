@@ -489,6 +489,7 @@ def test_the_pack_says_a_worker_stops_after_any_refused_command_and_carries_the_
                          check_rules="- run `<worktree>/check.sh`\n")
     flat = " ".join(pack.split())
     assert "Change files only with Edit and Write" in flat
+    assert "One plain command per call, searches too" in flat
     assert ("After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat "
             "it in another form and do not finish the same work with another tool.") in flat
     assert "may be repeated" not in flat and "<check_rules>" not in pack
