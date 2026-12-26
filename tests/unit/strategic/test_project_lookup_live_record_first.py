@@ -41,7 +41,7 @@ def _entity(projects, current=None, max_projects=3, sleep_debt=90.0):
     entity = replace(entity, biological=replace(entity.biological, sleep_debt=sleep_debt), inventory=replace(entity.inventory, gold=REST_PRICE_GOLD))  # [TAG A FUND] holds the bed's price: the tests are about project lookup, not payment (decision 73) (a coin-keeping kind: D43, 2.224)
     strategic = replace(entity.strategic, projects={p.id: p for p in projects}, current_project_id=current,
                         current_objective_id=(projects[0].active_objective_id if current and projects else None))
-    return with_known_places(replace(entity, strategic=strategic), [_building_place(INN_BUILDING, 500, perception_settings())], 8)   # told of the inn
+    return with_known_places(replace(entity, strategic=strategic), [_building_place(AuthoritativeState(tick=500, seed=1, buildings={7: INN_BUILDING}), INN_BUILDING, 500,perception_settings())], 8)   # told of the inn
 
 
 def _state(entity):

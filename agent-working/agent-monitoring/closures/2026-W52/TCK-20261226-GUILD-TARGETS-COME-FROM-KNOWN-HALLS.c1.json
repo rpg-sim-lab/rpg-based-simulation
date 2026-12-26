@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "cfcbfa1328e32c014d4f8b1bc9f03fde75f029e3",
+  "close_ts": "2026-12-26T14:37:15Z",
+  "closure_id": "TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS",
+    "claude-TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS-1798295833518"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9359a0f3-d068-4719-aa92-44486669d907": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "9359a0f3-d068-4719-aa92-44486669d907"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS",
+  "tier": "standard",
+  "writer": "hand"
+}

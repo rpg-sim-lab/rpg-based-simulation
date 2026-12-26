@@ -4374,3 +4374,24 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
 - **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.
+
+### 2.304 A Guild Offers Only A Quest That Can Be Done And That Is Paid By The Town (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID)
+- **Legacy Behavior**: a hall visit offered any template of the level band, under a placeholder building, so no holder paid its coin and the reward paid experience only. Slime cull, gather, bounty and liberate quests could never be completed. Quests carried no objective, and a body could hold several.
+- **New Behavior**: only survey (levels 1 to 8) and wolf cull (6 to 12) are offered, each with its objective, only to a body that keeps coin, one at a time, and only while the holder's treasury covers the gold. The visited hall's holder pays. Every quest pays 33 experience. A body with nothing to get from a hall does not walk there. An explore quest now ends when the body is at its place when the rewards phase reads the tick's movement, which is before occupancy resolution (a last step refused there for occupancy still counts): before this, arrival was only read on a path nothing called, so no explore quest could end in a running game.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: levels 13 and above are offered nothing. Nothing pursues or expires a quest yet.
+- **Verification**: `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/unit/quest/test_quest_offer.py`.
+
+### 2.312 Children And Elders Start Fewer Fights, And Children Are More Curious (ch04, "One comparison"; TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST)
+- **Legacy Behavior**: the life-stage goal table named `exploration` and `combat`, which match no goal, so a child's exploration was not raised and neither children nor elders were held back from fights.
+- **New Behavior**: the wish to start a fight is multiplied by the body's life stage (child 0.2, adult 1, elder 0.5), for the engage goal and the chosen strike alike. A child's curiosity goal is multiplied by 1.5 (what "exploration" meant); the adventure route is not raised, as its score already reaches 100 and would then beat every need. The factor also applies to a fight the body chose and is already in, so a child or an elder breaks off such a fight earlier; a body hit by one it did not choose weighs flight and strike as before, and a walled-in body still strikes. An answer to a danger report does not read the factor (it has its own), so for a child or an elder it may outscore a seen target.
+- **Rationale**: **Bug Fix**.
+- **Limits**: a child still strikes a clearly weaker chosen enemy close by (near-danger share about 7.5 plus motive 16, at bravery 0.5 and full stamina, is above the floor of 20). A very brave child still starts a fight with an equal (from about bravery 0.9 at safety 0.5, about 0.6 at safety 0). A hunt for food is unchanged.
+- **Verification**: `tests/mechanic_scenarios/test_a_child_starts_fewer_fights_through_kernel.py`, `tests/unit/engine/decision/test_strike_candidates.py`, `tests/unit/ai/test_life_stage_goal_multipliers.py`, `tests/unit/engine/test_danger_reports.py`.
+
+### 2.313 A Body Sets Out To Join A Guild Only For A Hall It Remembers (ch04 §5; ch07 §7; TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS)
+- **Legacy Behavior**: the join goal picked the nearest hall on the world's map, and whoever arrived joined.
+- **New Behavior**: the goal picks among the halls the body remembers, skipping one whose remembered holder is hostile or that refused it lately; a hall that does not serve the body at the door gives no join, the project ends way-closed and the refusal is remembered.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
+- **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.

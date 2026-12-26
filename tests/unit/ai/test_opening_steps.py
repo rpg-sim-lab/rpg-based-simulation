@@ -53,7 +53,7 @@ def _knowing(entity, state, inn=False):
     settings = perception_settings()
     places = [KnownPlace(f"node:{n.id}", n.kind, n.position, int(state.tick), node_sign(n, settings)) for n in state.resource_nodes.values()]
     if inn:
-        places += [KnownPlace(f"building:{b.id}", b.kind, b.position, int(state.tick), building_sign(b, settings)) for b in state.buildings.values()]
+        places += [KnownPlace(f"building:{b.id}", b.kind, b.position, int(state.tick), building_sign(state, b, settings)) for b in state.buildings.values()]
     return with_known_places(entity, places, 8)
 
 

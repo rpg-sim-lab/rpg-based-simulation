@@ -98,3 +98,9 @@ def guild_memberships_of(guilds: Mapping[str, GuildState], entity_id: int, *, op
     """Every membership of one person, sorted by guild id then joined tick (ruling (c), #634 7738824590): all of them, never the first match."""
     found = [(gid, m) for gid, g in guilds.items() for m in g.memberships if m.entity_id == entity_id and (m.is_open or not open_only)]
     return tuple(sorted(found, key=lambda gm: (gm[0], gm[1].joined_tick)))
+
+
+def is_guild_hall(state: Any, building: Any) -> bool:
+    """True when `building` is a hall of the guild its kind names. It says nothing about who is a member."""
+    guild = state.guilds.get(building.kind)
+    return guild is not None and building.id in guild.building_ids

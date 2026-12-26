@@ -191,12 +191,12 @@ rows:
   reason: 'disclosed per #1093 7836541049: company count: the power judgement compares two bodies'' faction verdicts under one relation context (item 2 PR1 added it, PR2 gave it its production caller; the call moved from faction_hostile to faction_hostile_in)'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/serves.py
-  symbol: held_against
+  symbol: _hostile_holder
   callee: is_hostile_compat
   kind: call
   count: 1
   pair: false
-  reason: 'disclosed per #1093 7836541049: a place''s controller faction against a subject; NOT a body pair (moved out of serves() so the town return reads the same verdict, TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN; planner pin decision)'
+  reason: 'disclosed per #1093 7836541049: a place''s controller faction against a subject; NOT a body pair (moved out of serves() so the town return reads the same verdict, TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN; planner pin decision; moved out of held_against into _hostile_holder, which a remembered sign also asks, TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS, rpg-planner-ubuntu)'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/tactical_avoid.py
   symbol: classify_neighbours

@@ -85,7 +85,7 @@ def test_a_person_targets_the_same_inn():
     # (S1's _person_places gate property; the scene builds no region, so the helper itself cannot run): the record is built by S1's own constructor. Nothing else changes.
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, with_known_places
-    person = with_known_places(person, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
+    person = with_known_places(person, [_building_place(state, b,int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
     score = EatScorer().score(replace(person, inventory=replace(person.inventory, gold=5)), state)  # [TAG A FUND] holds the price: the test is about range, not payment
     assert score.target_pos == (90.0, 50.0) and not score.no_open_step
 
