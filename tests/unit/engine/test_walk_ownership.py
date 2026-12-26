@@ -5,12 +5,26 @@ from dataclasses import replace
 
 import pytest
 
+from src.content_semantics.faction import are_entities_hostile
 from src.core.builder import V2EntityBuilder
+from src.core.enums import Faction
 from src.core.held_intent import HeldAction, HeldIntent
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose
 from src.core.state import AuthoritativeState, TaskComponent
-from src.core.strategic import GoalKind, ProjectEnd, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus, end_record, supersede_record, suspend_record
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectKind,
+    ProjectState,
+    ProjectStatus,
+    end_record,
+    supersede_record,
+    suspend_record,
+)
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, TaskUpdate
 from src.engine.cadence import SystemCadence
 from src.engine.pipeline_phases.movement import MovementPhase
@@ -134,6 +148,27 @@ def test_a_walk_cleared_this_tick_offers_no_swap_step(cleared):
     staged = {1: EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_clear=True))} if cleared else {}
     step = MovementPhase._desired_next_step_for_swap(AuthoritativeState(tick=7, seed=42, entities={1: body}), StateUpdate(entity_updates=staged), body)
     assert (step is None) == cleared
+
+
+def test_a_clear_on_a_walk_whose_goal_is_held_keeps_its_swap_step():
+    body = _body(projects=[_project(GoalKind.HUNGER)])
+    staged = {1: EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_clear=True))}
+    assert MovementPhase._desired_next_step_for_swap(AuthoritativeState(tick=7, seed=42, entities={1: body}), StateUpdate(entity_updates=staged), body) is not None
+
+
+def test_two_hostile_bodies_that_both_stop_still_trade_places():
+    """Today's behaviour, not a wish: a decision to stop (hold, attack) clears the walk, and the swap still takes the stored target's step."""
+    def fighter(eid, faction, at, target):
+        body = V2EntityBuilder(eid).kind("human").identity(faction=faction).location(*at).combat(hp=100, max_hp=100, alive=True).lifecycle(active=True).build()
+        return replace(body, navigation=replace(body.navigation, target=target, target_purpose=TargetPurpose("combat_engage", MovementMode.PURSUE.value), movement_mode=MovementMode.PURSUE),
+                       strategic=replace(body.strategic, projects={"p": _project(GoalKind.COMBAT_ENGAGE)}))
+
+    a, b = fighter(1, Faction.HERO_GUILD, AT, FAR), fighter(2, Faction.MONSTER_HORDE, (11.0, 10.0), (0.0, 10.0))
+    state = AuthoritativeState(tick=7, seed=42, entities={1: a, 2: b})
+    assert are_entities_hostile(a, b, state)
+    stop = {eid: EntityUpdate(entity_id=eid, navigation=NavigationUpdate(target_clear=True)) for eid in (1, 2)}
+    out = MovementPhase.resolve_position_swaps(state, StateUpdate(entity_updates=stop)).entity_updates
+    assert (out[1].new_position, out[2].new_position) == (b.navigation.position, a.navigation.position)
 
 
 def _adopted(filed, goal=ProjectKind.TRAVEL):
