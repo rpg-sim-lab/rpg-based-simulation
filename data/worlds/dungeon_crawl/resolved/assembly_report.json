@@ -658,6 +658,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -778,6 +784,36 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Item 'hide' is active but never consumed by any downstream component",
+      "target": "hide"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'bone' is active but never consumed by any downstream component",
+      "target": "bone"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'silk' is active but never consumed by any downstream component",
+      "target": "silk"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'scale' is active but never consumed by any downstream component",
+      "target": "scale"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'slime_gel' is active but never consumed by any downstream component",
+      "target": "slime_gel"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Ecology 'dragon_cult_volcanic_ecology' is active but never consumed by any downstream component",
       "target": "dragon_cult_volcanic_ecology"
     },
@@ -868,7 +904,7 @@
   "summary": {
     "status": "SUCCESS",
     "blocking_errors_count": 0,
-    "warnings_count": 137
+    "warnings_count": 143
   },
   "blocking_errors": [],
   "warnings": [
@@ -1505,6 +1541,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -1625,6 +1667,36 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Item 'hide' is active but never consumed by any downstream component",
+      "target": "hide"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'bone' is active but never consumed by any downstream component",
+      "target": "bone"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'silk' is active but never consumed by any downstream component",
+      "target": "silk"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'scale' is active but never consumed by any downstream component",
+      "target": "scale"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'slime_gel' is active but never consumed by any downstream component",
+      "target": "slime_gel"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Ecology 'dragon_cult_volcanic_ecology' is active but never consumed by any downstream component",
       "target": "dragon_cult_volcanic_ecology"
     },
@@ -1706,10 +1778,10 @@
     }
   ],
   "fingerprints": {
-    "catalog": "8504a9263b589394f9b4043f73d501b3ff4ef06d4640ae7d5fab4d25e2d7bc56",
+    "catalog": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
     "modules": {
       "ruins_mystery_quest": "f3f207173e20af140fa99f881e6c39a94e60a1849f66cd33ad68ea6b6805cf71",
-      "scalable_bandit_camp": "985d793ef85fcf7da5e4a3d6f5009e08863617ebcd9839bc065a89b337867185"
+      "scalable_bandit_camp": "3dcd7622c6ee4ea3f96d09365086ad123ef43511abafa3a151dcbbe13c8dc270"
     }
   }
 }

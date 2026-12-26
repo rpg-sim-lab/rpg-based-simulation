@@ -27,6 +27,8 @@ factions: ["bandit_company"]
 population_recipes:
   - role: "scout"
     species_id: "human"
+    archetype_id: "bandit_scout"
+    archetype_label_only: true
     count: "{danger_scale} * 3"
     faction: "bandit_company"
     spawn_region: "bandit_road"

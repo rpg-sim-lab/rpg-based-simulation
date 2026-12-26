@@ -7,6 +7,8 @@ production actually loads.
 """
 from pathlib import Path
 
+import json
+
 import pytest
 import yaml
 
@@ -57,6 +59,24 @@ def test_committed_snapshot_equals_fresh_resolve(world_id, repos):
     assert snapshot.read_text(encoding="utf-8") == _fresh_resolve(world_id, repos), (
         f"{world_id}: committed resolved/ snapshot is stale; run `make world-resolve WORLD={world_id}`"
     )
+
+
+def _differences(committed, fresh, path: str = "") -> list:
+    if isinstance(committed, dict) and isinstance(fresh, dict):
+        return [difference for key in sorted(committed.keys() | fresh.keys())
+                for difference in _differences(committed.get(key, "<absent>"), fresh.get(key, "<absent>"), f"{path}.{key}")]
+    return [] if committed == fresh else [(path[1:], committed, fresh)]
+
+
+@pytest.mark.parametrize("world_id", _composition_world_ids())
+def test_committed_compile_context_equals_fresh_resolve(world_id, repos):
+    """The classic build and the spawner read `compile_context.json`, and `world.resolved.yaml` holds none of its fields (role_id among them).
+    Every key is compared: the serialized context carries no timestamp or provenance, so nothing is ignored."""
+    cat, mod = repos
+    bundle, _ = resolve_composition(load_composition_spec(WORLDS_DIR / world_id / "world.yaml"), cat, mod)
+    committed = json.loads((WORLDS_DIR / world_id / "resolved" / "compile_context.json").read_text(encoding="utf-8"))
+    stale = _differences(committed, json.loads(json.dumps(bundle.compile_context.to_dict())))
+    assert not stale, f"{world_id}: committed compile_context.json is stale (path, committed, fresh): {stale[:20]}; run `make world-resolve WORLD={world_id}`"
 
 
 def test_fresh_resolve_is_byte_deterministic(repos):

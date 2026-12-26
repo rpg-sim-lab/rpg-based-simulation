@@ -633,6 +633,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -749,6 +755,36 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Item 'ancient_core' is active but never consumed by any downstream component",
       "target": "ancient_core"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'hide' is active but never consumed by any downstream component",
+      "target": "hide"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'bone' is active but never consumed by any downstream component",
+      "target": "bone"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'silk' is active but never consumed by any downstream component",
+      "target": "silk"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'scale' is active but never consumed by any downstream component",
+      "target": "scale"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'slime_gel' is active but never consumed by any downstream component",
+      "target": "slime_gel"
     },
     {
       "severity": "WARNING",

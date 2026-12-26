@@ -189,26 +189,24 @@ def test_every_shipped_breeding_archetype_declares_a_newborn_role_and_a_non_bree
     repo = CatalogRepository("data/content")
     repo.load_all()
     breeding = [a for a in repo.entity_archetypes.values() if repo.species[a.species].reproduction_profile is not None]
-    assert len(breeding) == 27 and all(a.newborn_role in ("MONSTER", "CITIZEN") for a in breeding)
+    # 27 -> 28: the town_hero row (human), named by the hero recipes
+    assert len(breeding) == 28 and all(a.newborn_role in ("MONSTER", "CITIZEN") for a in breeding)
     assert all(a.newborn_role is None for a in repo.entity_archetypes.values() if repo.species[a.species].reproduction_profile is None)
 
 
-def test_no_shipped_population_without_an_archetype_spawns_monsters_of_a_breeding_species():
+def test_every_shipped_population_names_an_archetype():
     import glob
-    from src.content_semantics.role import RoleSemanticsService
-    from src.core.enums import EntityRole
-    repo = CatalogRepository("data/content")
-    repo.load_all()
-    roles = RoleSemanticsService(repo)
     paths = glob.glob("data/worlds/*/resolved/world.resolved.yaml") + glob.glob("data/content/world_modules/*.yaml") + glob.glob("data/world_modules/populations/*.yaml")
-    seen = 0
-    for path in paths:
+    total, unnamed = 0, []
+    for path in sorted(paths):
         doc = yaml.safe_load(open(path)) or {}
-        for entry in (doc.get("entities") or doc.get("populations") or []):
-            if isinstance(entry, dict) and not entry.get("archetype_id"):
-                seen += 1
-                assert roles.get_legacy_entity_role(entry["role"]) != EntityRole.MONSTER, (path, entry.get("id"))
-    assert seen > 0
+        for entry in (doc.get("entities") or doc.get("populations") or doc.get("population_recipes") or []):
+            if isinstance(entry, dict):
+                total += 1
+                if not entry.get("archetype_id"):
+                    unnamed.append((path, entry.get("id") or entry.get("role")))
+    assert total > 0
+    assert not unnamed, f"shipped populations naming no archetype: {unnamed}"
 
 
 def test_the_spawn_refuses_an_archetype_less_population_that_spawns_monsters_of_a_breeding_species_and_allows_the_rest():
@@ -216,8 +214,9 @@ def test_the_spawn_refuses_an_archetype_less_population_that_spawns_monsters_of_
     from src.core.enums import EntityRole
     from src.worldassembly.entity_spawner import WorldEntitySpawner
     from src.worldassembly.models import ResolvedEntityProfile
-    profile = lambda role, species: ResolvedEntityProfile(legacy_role=int(role), legacy_faction=0, hp=1, max_hp=1, atk=1, **{"def": 1}, attack_range=1, readiness=1.0, species_id=species)
+    profile = lambda role, species, **more: ResolvedEntityProfile(legacy_role=int(role), legacy_faction=0, hp=1, max_hp=1, atk=1, **{"def": 1}, attack_range=1, readiness=1.0, species_id=species, **more)
     with pytest.raises(ReproductionProfileError, match="newborn_role"):
         WorldEntitySpawner._refuse_monster_breeder(1, profile(EntityRole.MONSTER, "wolf"), "pop_x")
     WorldEntitySpawner._refuse_monster_breeder(1, profile(EntityRole.WORKER, "wolf"), "pop_x")  # not MONSTER: the no-archetype default (CITIZEN) is today's outcome
     WorldEntitySpawner._refuse_monster_breeder(1, profile(EntityRole.MONSTER, "undead"), "pop_x")  # a species that does not breed
+    WorldEntitySpawner._refuse_monster_breeder(1, profile(EntityRole.MONSTER, "wolf", archetype_id="labelled_row", archetype_label_only=True), "pop_x")  # it has an id

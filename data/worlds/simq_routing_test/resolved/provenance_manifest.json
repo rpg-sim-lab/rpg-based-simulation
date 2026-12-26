@@ -1,19 +1,19 @@
 {
-  "manifest_id": "prov_ee81dad8b6587b6d",
+  "manifest_id": "prov_64e44697caccb01e",
   "world_id": "simq_routing_test",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "8504a9263b589394f9b4043f73d501b3ff4ef06d4640ae7d5fab4d25e2d7bc56",
+  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
-    "hero_adventurers": "503b573ddd611eb2f17e3444c00548d5bab5eab7f249e5ff9963b9ed679fc288",
+    "hero_adventurers": "8927aa148c70760d578194c0387b6262b5dcba7551a029f8a3f3de8ddc5cd977",
     "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2"
   },
   "composition_fingerprint": "8d1c517e34b3f2f1325f4ecc921a5ea9c10427e7d7c91846e5c0d915a1be16ad",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "ee81dad8b6587b6da59d117d13f573b1024162d2ac1c682ec6b2526b9a488a5b",
-  "created_at": "2026-12-23T08:19:30.076879Z",
+  "content_fingerprint": "64e44697caccb01e75cacc8a6cab9885f54cdd739948d7180b6a3c14ca5ab45f",
+  "created_at": "2026-12-26T01:57:05.671328Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
