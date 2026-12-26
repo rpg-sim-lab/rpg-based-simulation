@@ -2,7 +2,7 @@
 # Compliance IDs: PROG-085, SUB-007
 from __future__ import annotations
 
-from dataclasses import fields, is_dataclass
+from dataclasses import fields, is_dataclass, replace
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 from src.core.state import (
@@ -49,6 +49,7 @@ from src.core.strategic import (
 from src.core.enums import EntityRole, Faction, PassiveDeathCause
 from src.core.movement_modes import MovementMode
 from src.core.self_model import SelfModelBundle
+from src.core.life_span import LifeStart
 from src.core.cognition import CognitionModel
 from src.core.updates import EntityUpdate, SocialUpdate, SocialBondUpdate
 from src.systems.lifecycle_systems.genetics import GeneticsSystem, GeneticProfile
@@ -93,6 +94,17 @@ def _combined_genetics(
     if world_seed is not None:
         combo_seed += world_seed * _WORLD_SEED_COMBO_STRIDE
     return GeneticsSystem.combine_profiles(a_profile, b_profile, seed=combo_seed)
+
+
+def _with_residual_base_terms(combat: CombatComponent, attributes: AttributeComponent) -> CombatComponent:
+    """``combat`` with the base terms that, with ``attributes``, give its combat values back.
+
+    Profile-driven spawn is the sole writer of the combat-stat base terms. A stat profile declares FINAL spawned values (not base terms), so when the
+    spawn path opted in via .spawn_combat_stats_are_final() the residual against the entity's own attributes is recorded. Without the opt-in (tests,
+    scenarios, generators) the combat values are base terms and the CombatComponent's generic baseline stays."""
+    from src.core.derived_stats import residual_base_terms
+    b_hp, b_atk, b_def, b_eva = residual_base_terms(combat, attributes)
+    return replace(combat, base_hp=b_hp, base_atk=b_atk, base_def=b_def, base_evasion=b_eva)
 
 
 class V2EntityBuilder:
@@ -156,19 +168,9 @@ class V2EntityBuilder:
         return self
 
     def build(self) -> EntityState:
-        # Profile-driven spawn is the sole writer of the combat-stat base terms. A stat profile
-        # declares FINAL spawned values (not base terms), so when the spawn path opted in via
-        # .spawn_combat_stats_are_final() record the residual against this entity's own
-        # attributes. Done here, not in .combat(), so it is independent of call order. Without the
-        # opt-in (tests, scenarios, generators) the combat values are base terms and the
-        # CombatComponent's generic baseline stays, exactly as before.
+        # Done here, not in .combat(), so it is independent of call order.
         if self._spawn_combat_stats_are_final:
-            from dataclasses import replace as _replace
-            from src.core.derived_stats import residual_base_terms
-            b_hp, b_atk, b_def, b_eva = residual_base_terms(self._combat, self._attributes)
-            self._combat = _replace(
-                self._combat, base_hp=b_hp, base_atk=b_atk, base_def=b_def, base_evasion=b_eva
-            )
+            self._combat = _with_residual_base_terms(self._combat, self._attributes)
         navigation = _component(
             NavigationComponent,
             **{
@@ -659,6 +661,12 @@ class V2EntityBuilder:
                 current[key] = value
 
         self._lifecycle = _component(LifecycleComponent, **current)
+        return self
+
+    def life(self, start: LifeStart) -> V2EntityBuilder:
+        """Stamp what a new body starts life with (src/core/life_span.py)."""
+        self.identity(life_stage=start.life_stage)
+        self._lifecycle = replace(self._lifecycle, age_ticks=start.age_ticks, max_age_ticks=start.max_age_ticks)
         return self
 
     def birth_record(

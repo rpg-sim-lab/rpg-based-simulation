@@ -191,7 +191,7 @@ class ApplyPath:
                     changes["lifecycle"] = replace(life,
                         age_ticks=new_age,
                         active=(life.active or (
-                            new_hp > 0 and new_age < life.max_age_ticks
+                            new_hp > 0 and (life.max_age_ticks is None or new_age < life.max_age_ticks)
                             and life.death_reason is None and not life.is_permadeath
                         )),
                         passive_death_cause=passive_cause,
@@ -763,7 +763,7 @@ class ApplyPath:
         object.__setattr__(res, "chase_ticks", nav.chase_ticks)
         object.__setattr__(res, "max_chase_ticks", nav.max_chase_ticks)
         object.__setattr__(res, "returning_home", nav.returning_home)
-        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
+        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals", "home_fed_tick"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
             object.__setattr__(res, name, getattr(nav, name))
         return res
 

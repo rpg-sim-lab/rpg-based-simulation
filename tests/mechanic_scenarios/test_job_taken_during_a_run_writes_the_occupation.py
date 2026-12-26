@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import pytest
 
-from src.ai.life_stage import LifeStageService
+from src.content.life_stages import life_stages
+from src.core.life_span import stage_for
 from src.content.open_job import open_job_of
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
@@ -25,7 +26,7 @@ from src.systems.social_systems.party_composition import (
 from tests.helpers.scenario import run_scenario
 
 BODY, HOLDER = 1, 2
-ADULT_AGE = 3_456_000
+ADULT_AGE = life_stages("human").adult_ticks
 JOBS = (EntityRole.SHOPKEEPER, EntityRole.WORKER, EntityRole.GUARD)
 PARTY_ROLE = {EntityRole.WORKER: PartyRole.SUPPORT, EntityRole.GUARD: PartyRole.TANK}
 FLAGS = {"no_frame_pacing": True, "no_replay": True}
@@ -77,7 +78,7 @@ def test_a_newborn_with_no_occupation_yet_may_take_an_open_job():
 def test_a_child_that_comes_of_age_is_given_the_role_and_the_label_of_its_first_job_in_that_tick():
     child = (_person(BODY, EntityRole.CITIZEN, None).identity(life_stage=LifeStage.CHILD)
              .lifecycle(active=True, age_ticks=ADULT_AGE - 2, parent_a_entity_id=8, parent_b_entity_id=9).build())
-    assert LifeStageService.get_stage_for_age(child.lifecycle.age_ticks) == LifeStage.CHILD, "staged below adult age"
+    assert stage_for(child.lifecycle.age_ticks, life_stages("human")) == LifeStage.CHILD, "staged below adult age"
     run = run_scenario(_town(child), ticks=6, observe=_work, flags=FLAGS,
                        trace=lambda s: (s.entities[BODY].identity.life_stage, *_work(s)), until=lambda s: s.entities[BODY].identity.life_stage == LifeStage.ADULT)
     assert run.first_tick is not None and run.ticks > 1, "it was a child for at least one whole tick, then came of age"

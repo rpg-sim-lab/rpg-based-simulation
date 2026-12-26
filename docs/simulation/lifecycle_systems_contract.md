@@ -35,11 +35,14 @@ An inactive entity (`active=False`) is removed from tick processing. Death is pe
 
 | Trigger | Condition | death_reason |
 |---|---|---|
-| Old age | `age_ticks >= max_age_ticks` | "OLD_AGE" |
+| Old age | `max_age_ticks` set and `age_ticks >= max_age_ticks` (stamped at creation from the species' declared `death` age; unset: no death of age) | "OLD_AGE" |
 | Combat death | EntityUpdate with `combat.outcome_kind == "KILL"` | "COMBAT" |
 | Terminal defeat | EntityUpdate with `combat.outcome_kind == "DEFEAT"` (non-lethal zeroing) | "DEFEAT" |
 | Hazard death | EntityUpdate with `combat.outcome_kind == "HAZARD"` and `combat.alive_set is False` (regional hazard drain itself took HP to 0, no terminal combat outcome already held the slot) | "HAZARD" |
 | Passive biological death | persisted `lifecycle.passive_death_cause` (written by the passive drain on the tick HP reached zero) | `"STARVATION"` / `"SLEEP_DEPRIVATION"` |
+
+Limit: three paths do not refuse a kind that has no species row, the `EntityGenerator` spawns, `species_builder` and a world compile of a population that content declares no species for. Such a body declares no life stages (it
+never changes stage and never dies of age), and `species_builder` and the compile (once per population) say so in a warning (TCK-20261220-WORLD-BOSS-AND-MAGICAL-DEMONIC-KINDS-BECOME-SPECIES-IN-CONTENT).
 
 Same-tick attribution (Mechanics Bible 01 §4): the first cause in phase order whose own effect reached 0 HP
 wins -- `WorldDynamicsSystem` never overwrites a terminal combat outcome (`TERMINAL_COMBAT_OUTCOME_KINDS`) and
@@ -78,7 +81,7 @@ observed and no lineage consequence ever dispatched.
 **Resolution rule: `resolve_lifecycle` is the sole declared authority for old-age AND HP-death
 deactivation** (the HP half completed by TCK-20261001-PASSIVE-BIOLOGICAL-DEATH-CAUSE-RECORDED-AT-WRITER,
 `intentional_divergences.md` §2.61). The passive branch's formula is now
-`active=(life.active or (new_hp > 0 and new_age < life.max_age_ticks and no death record))` — it never
+`active=(life.active or (new_hp > 0 and (no maximum set or new_age < life.max_age_ticks) and no death record))` — it never
 deactivates; its only `active` write is the construction-time `initial_active=False` spawn
 reactivation, which must exclude zero-HP and already-dead entities (a bare
 `life.active or new_age < max_age` is True for every dead young entity and would resurrect each

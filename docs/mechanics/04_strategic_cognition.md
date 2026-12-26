@@ -2067,10 +2067,11 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 
 **Limits of the shipped numbers** (arithmetic, not measured):
 
-- A `defend_weight` of 0.1 peaks at 10, under the winner floor of 20, so workers, merchants and healers never answer.
+- A `defend_weight` of 0.133 or less never reaches the winner floor of 20 (0.1 peaks at 15, the motive running from 40 to 150), so workers, merchants and healers never answer.
 - A guard answers a merchant only within about 6-7 tiles.
-- No relationship row means no answer: `town_council` has none to `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` none to `arcane_circle` or `dwarven_mine_clan`.
-- Only `frontier_guard` (1.0), `adventurer_hero` (0.8), `village_blacksmith` (0.3), `village_worker`, `traveling_merchant` and `town_healer` (0.1) have a weight. Every other archetype is at 0 and never answers: the wolves, goblins, `cave_spider`, `swamp_troll`, `wild_small_plant_eater`, `apprentice_mage`, `arcane_mage`, `forest_ranger`, `forest_druid`, `bandit_scout`, `bandit_cutpurse`, `orc_brute`, `orc_warchief`, `undead_sentinel`, `spirit_guardian`, `dragon_cult_champion`, the lizardfolk, `moon_cult_sorcerer` and `dwarven_hunter` (TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK). These bodies never set out toward a report, but they do fight an attacker of their own side that comes near while they know of it.
+- No relationship row means no answer: `town_council` has none to `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` has none to any faction. `goblin_warband`, `bandit_company`, `orc_clan`, `moon_cult`, `dragon_cult` and `undead_remnants` have no row with hostility none and any trust toward another people, so they answer for their own faction only.
+- Every entity archetype declares a `defend_weight`, and a load without one is refused. `cave_spider`, `swamp_troll` and `wild_small_plant_eater` are at 0.0: they never set out toward a report, but they do fight an attacker of their own side that comes near while they know of it.
+- A body with no `archetype_id` has weight 0 and never answers: the monsters and heroes the entity generator spawns during play (calamity, boss and territory replenishment) and the populations a compile context gives no archetype (TCK-20261119-LAIR-SPAWNED-COPIES-LOSE-THE-PARENTS-CATALOG-FACTION, TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE).
 
 **Limits of the report itself:**
 
@@ -2083,3 +2084,15 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 **Not in step A:** nobody flees because of a cry, no guard duty or patrol, no occlusion, no reports passed on by talking.
 
 **Source:** `src/engine/danger_reports.py`, `src/engine/side_defence.py`, `src/engine/hostility.py`, `src/core/cognition.py` (`DangerReport`), `src/ai/goals/scorers.py` (`CombatEngageScorer`), `src/ai/goals/live_record_route.py` (`repoint_report_to_seen`).
+
+## 15. A Territorial Body's Own Land
+
+A body with a home, a territory drive above zero and a species size word has a land around that home. No kind or role is named: all three are data. Numbers: `data/content/living/own_land.yaml` (radius by size word, rounds, bid, leave-after time).
+
+- **Rounds.** The goal `OWN_LAND` walks to one of the fixed points on a ring around the home, one point per period, worked out from the tick, the body's id and its home; nothing is stored or drawn. A point the body cannot stand on, or has given up on, is skipped. It bids `bid_base + bid_per_territory_drive x drive` while the body has not reached this period's point, and is weighed like any other goal: a need or a danger can outbid it, and it takes the time-of-day factor and the boredom tax. Arriving ends it (`ProjectEnd.ARRIVED`), and that point is done until the next period, on the land or off it: a body that walks off for food is not called back before then, so it may be out for up to one period (`point_period_ticks`) after its last point.
+- **Feeding.** An accepted meal eaten on the land records the tick on the body.
+- **Moving home.** A meal eaten off the land moves the home to that place once the land has not fed the body for the leave-after time, unless the place is in a settlement. The run records a `HOME_MOVED` event with the old and new place.
+
+**Limits.** A compiled body reads its territory drive from its archetype's profile, and its drive-based caution does not. A night animal's rounds are weak by day. Bodies born or placed with a home count their land as feeding them from that tick; a saved world from before this rule counts from tick 0. Intruders are not noticed and nobody else reads a body's land.
+
+**Source:** `src/engine/own_land.py`, `src/ai/goals/own_land_scorer.py`, `src/engine/economy.py` (the meal write).
