@@ -107,7 +107,7 @@ from src.core.strategic import (
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
     CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, live_current_score, LiveScore
 )
-from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
+from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -593,18 +593,6 @@ class StrategicIntelligenceSystem:
         if refined_entity_updates == update.entity_updates:
             return update
         return replace(update, entity_updates=refined_entity_updates)
-
-    @staticmethod
-    def resolve_blockers(
-        state: AuthoritativeState,
-        update: StateUpdate,
-        cadence: SystemCadence = None
-    ) -> StateUpdate:
-        """Resolve strategic blockers satisfied by the current or pending inventory state (body in `blocker_lifecycle.resolve_blockers`)."""
-        cadence = cadence or SystemCadence()
-        return resolve_blockers(state, update, cadence)
-
-
 
     @staticmethod
     def evaluate_all_concerns(

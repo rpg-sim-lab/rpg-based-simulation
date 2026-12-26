@@ -1,10 +1,8 @@
 
-import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, EntityState, NavigationComponent, CombatComponent, StrategicComponent, IdentityComponent, InteractionComponent
+from src.core.state import AuthoritativeState
 from src.core.updates import StateUpdate, EntityUpdate
 from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus, LeadState, LeadCertainty, BlockerState
-from src.engine.domain_logic import SimulationDomainLogic
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.core.builder import V2EntityBuilder
 from src.core.enums import ReasonCode
@@ -92,13 +90,10 @@ def test_access_blocker_resolution():
     entity = replace(entity, navigation=replace(entity.navigation, position=(10, 10)))
     state = AuthoritativeState(entities={1: entity}, tick=100, seed=1)
     
-    # 3. Execute Brain - resolve_blockers is called in domain_logic?
-    # Wait, SimulationDomainLogic.execute_brain doesn't call resolve_blockers yet!
-    # The Kernel calls it in Phase 4 (Resolution).
-    
-    # Let's check StrategicIntelligenceSystem.resolve_blockers directly
-    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1)})
-    resolved_up = StrategicIntelligenceSystem.resolve_blockers(state, update)
+    # 3. The strategic pass resolves it
+    from src.engine.pipeline import AuthoritativeApplyPipeline
+    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1)}, force_full_scan=True)
+    resolved_up = AuthoritativeApplyPipeline.refine(state, update)
     
     ent_up = resolved_up.entity_updates[1]
     assert any(b.id == "b_acc" and b.resolved for b in ent_up.strategic.blockers_add_or_update)
