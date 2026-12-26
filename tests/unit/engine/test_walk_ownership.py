@@ -141,8 +141,8 @@ def _adopted(filed, goal=ProjectKind.TRAVEL):
     objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=FAR)
     project = ProjectState(id="p1", kind=goal, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
     body = _body(filed, projects=[project])
-    body = replace(body, strategic=replace(body.strategic, current_project_id="p1"))
-    out = StrategicIntelligenceSystem.fused_strategic_pass(AuthoritativeState(tick=5, seed=1, entities={1: body}), StateUpdate(),
+    body = replace(body, combat=replace(body.combat, hp=100), strategic=replace(body.strategic, current_project_id="p1"))   # unhurt: no retreat competes
+    out = StrategicIntelligenceSystem.fused_strategic_pass(AuthoritativeState(tick=5, seed=1, entities={1: body}), StateUpdate(force_full_scan=True),
                                                            cadence=SystemCadence(strategic_intelligence=1))
     nav = out.entity_updates[1].navigation if 1 in out.entity_updates else None
     return None if nav is None else nav.target_purpose_set
