@@ -6,7 +6,6 @@ from typing import Any, Optional, Protocol, Tuple
 from src.core.enums import EntityRole
 from src.core.state import (
     GeneticProfile,
-    LifeStage,
     EntityState,
     IdentityComponent,
     CombatComponent,
@@ -186,20 +185,7 @@ class ArchetypeEntityFactory:
 
         entity = builder.build()
 
-        # Replace inventory with populated items and gold
-        if items or contract.starting_gold > 0:
-            from dataclasses import replace
-            inv = InventoryComponent(
-                items=items,
-                gold=int(contract.starting_gold),
-            )
-            entity = _replace_inventory(entity, inv)
-
-        # Apply lifecycle active flag
-        if not spawn.initial_active:
-            entity = _replace_lifecycle(entity, active=False)
-
-        return entity
+        return _with_spawn_state(entity, items, contract, spawn)
 
     def build_risen(self, entity_id: int, contract: ResolvedEntityRuntimeContract, position: tuple[float, float], tick: int, seed: int) -> EntityState:
         """A risen subject (M1 risen origin, STR-02): the species' risen archetype built as an ADULT with no occupation and no parents. Nothing of the dead
@@ -274,6 +260,15 @@ def _newborn_properties(contract: ResolvedEntityRuntimeContract, mother: EntityS
         if value is not None:
             properties[key] = value
     return properties
+
+
+def _with_spawn_state(entity: EntityState, items: list, contract: ResolvedEntityRuntimeContract, spawn: EntitySpawnContext) -> EntityState:
+    """The built body with its starting items and gold, and inactive when the spawn asks for that."""
+    if items or contract.starting_gold > 0:
+        entity = _replace_inventory(entity, InventoryComponent(items=items, gold=int(contract.starting_gold)))
+    if not spawn.initial_active:
+        entity = _replace_lifecycle(entity, active=False)
+    return entity
 
 
 def _replace_inventory(entity: EntityState, inv: InventoryComponent) -> EntityState:

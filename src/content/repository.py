@@ -261,6 +261,13 @@ def check_life_stages(repo: "CatalogRepository") -> None:
             raise LifeStagesError(f"species {species_id!r}: pregnancy ({gestation} ticks) is not shorter than childhood ({stages.adult} days)")
 
 
+def check_species_declarations(repo: "CatalogRepository") -> None:
+    """The cross-file refusals on what a species declares, in load order."""
+    check_reproduction_profiles(repo)
+    check_life_stages(repo)
+    check_risen_profiles(repo)
+
+
 def check_risen_profiles(repo: "CatalogRepository") -> None:
     """Risen is for kinds that do not eat or breed: refuse, typed, a profile that is missing, names an undeclared source species or archetype, sits on a kind that has hunger or a reproduction profile, or whose archetype belongs to another species."""
     for species_id, species in repo.species.items():
@@ -562,9 +569,7 @@ class CatalogRepository(ProfileLookups):
             if schema_errors:
                 raise ValueError(f"Schema validation errors found: {schema_errors}")
 
-        check_reproduction_profiles(self)
-        check_life_stages(self)
-        check_risen_profiles(self)
+        check_species_declarations(self)
 
         # Detect ignored files
         ignored_files = self._find_ignored_files()

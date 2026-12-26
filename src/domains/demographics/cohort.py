@@ -7,10 +7,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, List, Tuple
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, AttributeComponent, RegionState
+    from src.core.state import AttributeComponent, AuthoritativeState, RegionState
     from src.core.updates import EntityUpdate, StateUpdate, WorldUpdate
 
 

@@ -1,14 +1,20 @@
 """The declared life stages of each species (``life_stages`` in ``data/content/living/species.yaml``), read from the warmed catalog and bound once per catalog object.
 
 A species without the block has no stages. World compile, the catalog spawner, birth and rising refuse a living kind with no species row (``require_species_row``);
-the generator does not (tests pin it spawning camp labels with no row)."""
+the generator and ``species_builder`` do not (tests pin them spawning camp labels with no row); ``species_builder`` says so in a warning."""
 from __future__ import annotations
 
 from typing import Any, Dict, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.core.calendar import TICKS_PER_DAY
-from src.core.life_span import LifeOrigin, LifeStages, LifeStagesError, LifeStart, start_of_life
+from src.core.life_span import (
+    LifeOrigin,
+    LifeStages,
+    LifeStagesError,
+    LifeStart,
+    start_of_life,
+)
 from src.core.species import NON_LIVING_KIND_ALLOWLIST
 
 SPECIES_FILE = "data/content/living/species.yaml"
@@ -41,10 +47,14 @@ def declared_life_stages(catalog: Optional[Any] = None) -> Dict[str, LifeStages]
     return dict(_declared(catalog)[1])
 
 
+def has_species_row(kind: str, catalog: Optional[Any] = None) -> bool:
+    """Whether a kind is a species in content or is on the non-living allowlist."""
+    return kind in _declared(catalog)[0].species or kind in NON_LIVING_KIND_ALLOWLIST
+
+
 def require_species_row(kind: str, where: str, catalog: Optional[Any] = None) -> None:
     """Refuse a kind that is neither a species in content nor on the non-living allowlist."""
-    cat = _declared(catalog)[0]
-    if kind not in cat.species and kind not in NON_LIVING_KIND_ALLOWLIST:
+    if not has_species_row(kind, catalog):
         raise LifeStagesError(f"{where}: {kind!r} is not a species in {SPECIES_FILE}; a living body needs one")
 
 
@@ -52,3 +62,9 @@ def start_of(kind: str, origin: LifeOrigin, where: str, catalog: Optional[Any] =
     """The start of life of a body of ``kind`` being created at ``where``, refusing a living kind with no species row."""
     require_species_row(kind, where, catalog)
     return start_of_life(life_stages(kind, catalog), origin)
+
+
+def stamp_founder_life(builder: Any, context: Optional[Any], kind: str, where: str) -> None:
+    """Stamp a compiled founder. A compile with no context is the legacy path: its kind is a role label, which is no species and declares no life stages."""
+    if context is not None:
+        builder.life(start_of(kind, LifeOrigin.FOUNDER, where))

@@ -13,6 +13,8 @@ class LifeStagesError(ValueError):
 
 
 class LifeOrigin(str, Enum):
+    """How a new body came into the world."""
+
     FOUNDER = "founder"  # also any body generated later as an adult
     NEWBORN = "newborn"
     RISEN = "risen"
@@ -29,6 +31,8 @@ class LifeStages:
 
 @dataclass(frozen=True, slots=True)
 class LifeStart:
+    """The age, death age and stage a new body is stamped with."""
+
     age_ticks: int
     max_age_ticks: Optional[int]  # None: this body does not die of age
     life_stage: LifeStage
