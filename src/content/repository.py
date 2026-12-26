@@ -79,7 +79,6 @@ from src.content.schema import (
     InterruptionSettingsDefinition,
     NavigationExperienceSettingsDefinition,
     OwnLandSettingsDefinition,
-    ErrandSettingsDefinition,
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
@@ -95,7 +94,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
-from src.content.settings_schema import BodyStateDefinition, UpkeepSettingsDefinition
+from src.content.settings_schema import BodyStateDefinition, ErrandSettingsDefinition, UpkeepSettingsDefinition
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 

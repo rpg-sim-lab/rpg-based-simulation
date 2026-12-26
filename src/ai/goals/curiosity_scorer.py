@@ -7,7 +7,7 @@ from typing import List, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer
 from src.content.errand_settings import errand_settings
-from src.content.schema import ErrandOptionRow, ErrandSettingsDefinition
+from src.content.settings_schema import ErrandOptionRow, ErrandSettingsDefinition
 from src.core.arrival import has_arrived
 from src.core.cognition import KnownPlace, known_places_of
 from src.core.state import AuthoritativeState, EntityState
@@ -60,7 +60,8 @@ def _candidates(entity: EntityState, option: ErrandOptionRow, tick: int) -> List
     return found
 
 
-def _bid(entity: EntityState, settings: ErrandSettingsDefinition, option: ErrandOptionRow, tick: int, place_id: str, position: Position) -> GoalScore:
+def _bid(entity: EntityState, settings: ErrandSettingsDefinition, option: ErrandOptionRow, tick: int, target: Tuple[str, Position]) -> GoalScore:
+    place_id, position = target
     utility = min(settings.bid_cap, settings.bid_base + settings.bid_per_pull * drive_of(entity, option.drive) * _dullness(entity, option, tick))
     return GoalScore(kind=GoalKind.CURIOSITY, utility=utility, target_id=place_id, target_pos=position, errand_act=option.act.value,
                      metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
@@ -73,7 +74,7 @@ def _held_bid(entity: EntityState, settings: ErrandSettingsDefinition, tick: int
     if objective is None or objective.target is None or objective.target_position is None:
         return None
     option = next((o for o in settings.options if o.act.value == objective.errand_act and objective.target.partition(":")[0] in o.places), None)
-    return None if option is None else _bid(entity, settings, option, tick, objective.target, objective.target_position)
+    return None if option is None else _bid(entity, settings, option, tick, (objective.target, objective.target_position))
 
 
 class CuriosityScorer(GoalScorer):
@@ -89,4 +90,4 @@ class CuriosityScorer(GoalScorer):
         if not found:
             return GoalScore(kind=GoalKind.CURIOSITY, utility=0.0)
         option, place = min(found, key=lambda c: c[:3])[3:]
-        return _bid(entity, settings, option, state.tick, place.place_id, place.position)
+        return _bid(entity, settings, option, state.tick, (place.place_id, place.position))

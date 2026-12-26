@@ -1,11 +1,12 @@
 """Schemas of one-record settings families, beside ``src.content.schema`` (which is at its module length limit)."""
 from __future__ import annotations
 
-from typing import Literal
+from typing import List, Literal
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.content.schema import CatalogBaseDefinition
+from src.core.strategic import ErrandAct
 
 
 class UpkeepSettingsDefinition(CatalogBaseDefinition):
@@ -28,3 +29,28 @@ class BodyStateDefinition(CatalogBaseDefinition):
         if low > high:
             raise ValueError("leave must not be worse than enter")
         return self
+
+
+class ErrandOptionRow(BaseModel):
+    """One thing a goal may go to a known place for."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(..., min_length=1)
+    drive: str = Field(..., min_length=1, description="the drive profile word that pulls the body to it")
+    act: ErrandAct = Field(..., description="what is done there")
+    places: List[Literal["building", "node"]] = Field(..., min_length=1, description="the known-place classes it may go to")
+    stale_ticks: int = Field(..., ge=1, strict=True, description="a place seen this long ago or longer is worth going to")
+    reach_base: float = Field(..., ge=0.0, description="tiles the body will go before the drive")
+    reach_per_drive: float = Field(..., ge=0.0, description="tiles added per unit of drive")
+    nearby_tiles: float = Field(..., ge=0.0, description="the reach of 'how little is new nearby'")
+    fear_tiles: float = Field(..., ge=0.0, description="a held danger report this near a place makes it cost more")
+    fear_cost: float = Field(..., ge=0.0, description="tiles added to the cost of a feared place")
+
+
+class ErrandSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the errands: a one-record family, so the values are part of the catalog fingerprint."""
+    look_ticks: int = Field(..., ge=1, strict=True, description="ticks a body stands at a place before a look is done")
+    rest_ticks: int = Field(..., ge=1, strict=True, description="ticks an ended errand's place is left alone")
+    bid_base: float = Field(..., ge=0.0, description="the curiosity bid before the pull")
+    bid_per_pull: float = Field(..., ge=0.0, description="added per unit of drive times dullness")
+    bid_cap: float = Field(..., ge=0.0, description="the most the curiosity goal bids")
+    options: List[ErrandOptionRow] = Field(..., min_length=1)

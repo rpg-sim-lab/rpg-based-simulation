@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from src.content.common_knowledge_seed import warmed_catalog
-from src.content.schema import ErrandSettingsDefinition
+from src.content.settings_schema import ErrandSettingsDefinition
 
 ERRAND_SETTINGS_FILE = "data/content/strategy/errand_settings.yaml"
 ERRAND_SETTINGS_ID = "errand_settings"

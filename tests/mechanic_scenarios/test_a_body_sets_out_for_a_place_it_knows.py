@@ -13,7 +13,7 @@ import pytest
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.perception_settings import perception_settings
-from src.content.schema import ErrandOptionRow
+from src.content.settings_schema import ErrandOptionRow
 from src.core.arrival import has_arrived
 from src.core.cognition import KnownPlace
 from src.core.items import food_hunger_recovery
