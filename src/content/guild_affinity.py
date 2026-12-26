@@ -23,6 +23,12 @@ class GuildSettings:
     join_utility: float
     visit_utility: float
     join_reach: float
+    quest_reward_xp: int
+    quest_hold_max: int
+    explore_min_distance: float
+    explore_max_distance: float
+    explore_target_snap_tiles: int
+    quest_pressure_weight_scale: float
 
 
 def guild_settings(catalog: Optional[Any] = None) -> GuildSettings:
@@ -35,7 +41,8 @@ def guild_settings(catalog: Optional[Any] = None) -> GuildSettings:
         raise GuildSettingsError(f"{GUILD_SETTINGS_FILE}: no record with id {GUILD_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")
     if record.join_utility <= record.visit_utility:
         raise GuildSettingsError(f"{GUILD_SETTINGS_FILE}: join_utility {record.join_utility} must be above visit_utility {record.visit_utility}, or a body drawn to a guild keeps visiting and never joins")
-    return GuildSettings(float(record.join_utility), float(record.visit_utility), float(record.join_reach))
+    return GuildSettings(float(record.join_utility), float(record.visit_utility), float(record.join_reach), record.quest_reward_xp, record.quest_hold_max,
+                         float(record.explore_min_distance), float(record.explore_max_distance), record.explore_target_snap_tiles, float(record.quest_pressure_weight_scale))
 
 
 def guild_affinity_of(occupation: Optional[str], catalog: Optional[Any] = None) -> Optional[str]:

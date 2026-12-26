@@ -26,6 +26,7 @@ from src.domains.combat_engagement.phase import (
 )
 from src.engine import behavior_consumers
 from src.engine.appraisal import Relation
+from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.hostility import relation
 from src.engine.spatial_query import SpatialQueryService
@@ -124,6 +125,19 @@ def test_a_recent_hit_still_gives_the_victim_a_posture_toward_the_wolf() -> None
 
     assert target == wolf.id
     assert posture is not None
+
+
+@pytest.mark.parametrize("past_the_hold, is_attack_target", [(0, True), (1, False)], ids=["on_the_last_tick", "one_tick_after"])
+def test_a_wild_creature_that_hit_stays_a_candidate_for_the_engagement_hold(past_the_hold: int, is_attack_target: bool) -> None:
+    """The fed wolf is no attack target by appraisal; after the hold it is only the danger it was before the hit."""
+    wolf = _wolf()
+    hit_tick = TICK - engagement_hold_ticks() - past_the_hold
+    human = _human()
+    human = replace(human, combat=replace(human.combat, last_hit_tick=hit_tick, last_hit_attackers=(wolf.id,)))
+
+    chosen, attack = select_engagement_candidate(human, [wolf], state=clock(False, TICK))
+
+    assert (chosen.id if chosen else None, attack) == (wolf.id, is_attack_target)
 
 
 def test_a_real_enemy_keeps_the_posture_when_a_nearer_wolf_has_just_bitten() -> None:

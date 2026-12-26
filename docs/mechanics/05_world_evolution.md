@@ -174,7 +174,7 @@ The world automatically replenishes consumed resources and removes corpses after
 *   **Chests**: Once looted, chests enter a long cooldown before they can be searched again.
 
 ### Decay Laws
-*   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed; the coin and items left on the body stay on the ground where it lay (ch. 03 section 4).
+*   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed; the coin and items left on the body stay on the ground where it lay (ch. 03 section 4), except its meat and the resources of the body itself, which leave the world with it (ch. 03 sections 3.2 and 3.3).
 *   **Ground Items**: Items on the ground do not decay. They stay until somebody takes them, because goods never vanish without a declared sink (EXCH-02, RES-02).
 
 ### Derived Scarcity Ratio (Consumer-Facing)
@@ -297,12 +297,14 @@ auto-registration (a newborn automatically becoming a parent's dependent via
 ### Migration Law
 When `scarcity(region) > cohort.migration_threshold` (default 0.7), **30%** of that cohort (min 1) emigrates to the lowest-scarcity adjacent region. Adjacency requires a shared boundary edge with non-degenerate overlap on the other axis.
 
-### Age Bracket Thresholds (Entity-Level)
-| `age_ticks` range | Bracket | Modifier |
+### Age Stages (Entity-Level)
+Each species declares its ages as `life_stages` (days) in `data/content/living/species.yaml`; today all declare 1440 / 7200 / 8400.
+
+| Age | Stage | Modifier on entering |
 |---|---|---|
-| < 3000 | young | none |
-| 3000–6999 | adult | none |
-| ≥ 7000 | elder | STR/AGI −30%, VIT/END −50%, WIS/CHA +30% |
+| below the species' `adult` age | CHILD | none |
+| `adult` up to `old` | ADULT | none |
+| from `old` | ELDER | STR/AGI −30%, VIT/END −50%, WIS/CHA +30% |
 
 ### Population Density Demand Signal (E52D)
 High-population regions amplify resource demand pressure in `RegionalPressureModel`:
@@ -414,9 +416,8 @@ and `age_ticks = 3000 - CAMP_SPAWN_INTERVAL` (2970) pre-seeded, rather than `age
 existing, role-agnostic per-tick `age_ticks += 1` increment and `LifecycleSystem`'s forward-only
 `life_stage_set` transition then carry the entity to `ADULT` after exactly one more
 `CAMP_SPAWN_INTERVAL` (30 ticks) — the entity's own next spawn-cadence cycle. This explicitly does
-**not** touch `LifeStageService.get_stage_for_age()`'s global 3000/7000-tick thresholds documented
-in §5's "Age Bracket Thresholds" table above — those remain shared, unmodified, and apply exactly
-as before to every entity in the simulation.
+**not** touch the life-stage ages each species declares (`life_stages` in
+`data/content/living/species.yaml`), which apply to every entity of that species.
 
 **Population-pressure suppression gate:** reuses §5's Migration Law verbatim — spawn is suppressed
 when `compute_regional_scarcity(region.id, state)` exceeds the camp's region's `young`-bracket
@@ -604,6 +605,8 @@ play), so the marriage arm is never reached and the sentiment arm decides. This 
 the birth region's `young`-bracket count by `+1` via `WorldUpdate.population_young_births_delta` —
 see "Individual-Birth Population-Pressure Nudge" below
 (`TCK-20260902-REPRODUCTION-POPULATION-PRESSURE-CLOSURE`).
+
+**Newborn archetype id:** a body born through the species births check carries the id of its species' newborn archetype, not its mother's. It brings no job, gear, role or occupation.
 
 ---
 

@@ -65,3 +65,6 @@ None.
 ## Test Summary
 ## Files Changed
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON: an area attack wears no weapon; record the repro and, if it repeats, fix it with the same ruling.

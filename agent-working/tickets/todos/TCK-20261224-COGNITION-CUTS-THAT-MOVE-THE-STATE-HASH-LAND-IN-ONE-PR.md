@@ -48,6 +48,8 @@ Each cut also removes its tests, its checkpoint fields, its row in the feature f
 - The seven reworks.
 - Any behaviour from the scored brain's first slice.
 
+- The boredom field and its raises, fade and tax on goal scores: left alone here. Weariness reuses the field, and removing the old uses is a behaviour PR of its own (cognition amended build order, 2026-12-25).
+
 ## Acceptance Criteria
 - A name search finds no reader, writer, profile key, world setting or test left for any item in Scope.
 - The PR names each cut that moves the hash. Before the merge, one real-kernel scenario with default flags gives equal hashes after the removed fields are projected out of the old state, so nothing but the fields moved.
@@ -97,3 +99,6 @@ Revert the squash commit. The hash moves back.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE: item P22: the canonical dict must not check its own class name as an attribute; round-trip test passes, and any moved hash or pinned fixture is an owner ask.

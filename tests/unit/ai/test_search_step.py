@@ -12,7 +12,7 @@ from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEEK_WORK_CLOSED, TOO
 from src.ai.goals.scorers import EatScorer
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
-from src.core.cognition import KnownPlace, PlaceSign
+from src.core.cognition import KnownPlace, PlaceSign, RefusalPurpose
 from src.core.state import AuthoritativeState, RegionState, ResourceNodeState
 from src.engine.known_places import with_known_places
 from src.engine.need_pull import HUNGER_LINE
@@ -192,7 +192,7 @@ def test_search_does_not_open_when_a_known_way_to_earn_is_blocked_only_by_a_pres
     hall = _hall()
     state = _earn_state(worker, hall)
     # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the finders read the subject's KNOWN places, so the worker knows the hall it could reach, with S1's own record constructor (the S2a known-inn device). Nothing else changes.
-    worker = with_known_places(worker, [_building_place(hall, int(state.tick), perception_settings())], 8)
+    worker = with_known_places(worker, [_building_place(state, hall,int(state.tick), perception_settings())], 8)
     state = _earn_state(worker, hall)
     monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)   # the shift is not takeable now: only the threat blocks it
     blocked = _search(worker, state)
@@ -457,6 +457,6 @@ def test_a_workplace_the_door_refused_is_not_a_known_way_that_only_a_threat_bloc
     monkeypatch.setattr(steps_mod.work_shift, "held_work_is_threatened", lambda entity, state: True)
     monkeypatch.setattr(steps_mod.work_shift, "shift_survivable", lambda entity, state, pos: True)
     body = V2EntityBuilder(1).kind("human").location(5.0, 5.0).build()
-    place = KnownPlace("building:7", "smithy", (8.0, 5.0), 1, PlaceSign(open=True, work_offered=True), refused_tick=refused_tick)
+    place = KnownPlace("building:7", "smithy", (8.0, 5.0), 1, PlaceSign(open=True, work_offered=True)).with_refusal(RefusalPurpose.TRADE_OR_WORK, refused_tick)
     body = with_known_places(body, [place], 8)
     assert (steps_mod._search_blocker(body, _state(body)) is not None) is blocked

@@ -122,6 +122,15 @@ Grid (frame-based K, single run per config, `4311e7fc5`):
 - Nothing pins the perceived count: line 298 is a `> 0` precondition, line 439 a `>= 1` unit check (inspected).
 - The root question, why the episode makes so few deliberate attacks, stays open for the cognition plan. Evidence: `/mnt/data2/rpg-measure/perc02b_merge/k_runs.log`, `probe_k.py`.
 
+**2026-12-25, unexpected pass on main, marker goes with scored brain PR 2** (rpg-planner's decision, relayed by codebase-planner). Counted at main `4551cca038aeb3b1b85676710dbbe49b0923db12` with the test file's own `_run_episode`, 70 ticks, audit mode, governor pinned NORMAL. "In reach" is not given by the instrument.
+
+| seed | decisions | decisions that perceived a hostile | deliberate attacks | router dispatches of offensive kinds / all |
+|---|---|---|---|---|
+| 42 | 404 | 111 | 5 | 21 / 23 |
+| 43 | 396 | 101 | 6 | 22 / 24 |
+| 44 | 381 | 93 | 5 | 19 / 44 |
+
+No test, comment or docs change; the strict marker stays and this ticket stays open. Which merge changed the count was not looked for.
 
 ## Test Summary
 (not started)

@@ -1,4 +1,4 @@
-"""The arithmetic of the scored brain: danger, the two answers to it, the carry-on bid and the one comparison. Not yet called by any decision.
+"""The arithmetic of the scored brain: danger, the two answers to it, the carry-on bid and the one comparison. Called by ``src.engine.decision``.
 
 Plain numbers and ids in, plain numbers out: no entity, state, catalog or clock. Every number is in ``BidRules``, loaded from data by ``src.content.decision_settings``
 (core cannot import content). ``band_gap`` is always my power band minus the other's, so a positive gap means I am the stronger."""
@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional, Sequence, Tuple
+from typing import Mapping, Optional, Sequence, Tuple
 
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject
 from src.core.strategic import ProjectKind
@@ -46,6 +46,7 @@ class BidRules:
     engage_motive_base: float
     engage_motive_bravery_weight: float
     engage_motive_stamina_weight: float
+    engage_motive_life_stage_factor: Mapping[str, float]
     score_scale_goal: float
     score_scale_adventure: float
 
@@ -84,7 +85,8 @@ class BodyInputs:
 @dataclass(frozen=True, slots=True)
 class StrikeInputs:
     """The one body it could strike. ``motive`` is the bid of a fight it chose (0 for none); ``grudge`` is the stored grudge and ``taken_share`` the
-    damage this opponent dealt in the open fight as a share of max hp."""
+    damage this opponent dealt in the open fight as a share of max hp. ``one_blow_from_death`` is True when the last felt blow of the bodies now acting
+    on the deciding body, or of this target, is at least its hp: the chance to win is then that against a foe two bands stronger."""
 
     target_id: int
     standing: ThreatStanding
@@ -92,6 +94,7 @@ class StrikeInputs:
     motive: float = 0.0
     grudge: float = 0.0
     taken_share: float = 0.0
+    one_blow_from_death: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,12 +148,14 @@ def _harm_step(band_gap: int, rules: BidRules) -> float:
     return rules.harm_two_stronger
 
 
-def _win_chance(band_gap: int, rules: BidRules) -> float:
-    if band_gap > 0:
+def _win_chance(strike: StrikeInputs, rules: BidRules) -> float:
+    if strike.one_blow_from_death:
+        return rules.win_two_weaker
+    if strike.band_gap > 0:
         return rules.win_stronger
-    if band_gap == 0:
+    if strike.band_gap == 0:
         return rules.win_equal
-    if band_gap == -1:
+    if strike.band_gap == -1:
         return rules.win_one_weaker
     return rules.win_two_weaker
 
@@ -196,7 +201,7 @@ def answer_bids(danger_value: float, body: BodyInputs, strike: Optional[StrikeIn
     if not body.way_out or body.lethal_free_swing:
         chance = 0.0
     flee_weight = _caution(body.safety, body.dread, rules) * chance
-    win = 0.0 if strike is None else _win_chance(strike.band_gap, rules)
+    win = 0.0 if strike is None else _win_chance(strike, rules)
     strike_weight = 0.0 if strike is None else _resolve(body.bravery, body.stamina_share, rules) * win
     larger = max(flee_weight, strike_weight)
     flee = danger_value * flee_weight / larger if larger > 0 else 0.0
@@ -210,7 +215,8 @@ def answer_bids(danger_value: float, body: BodyInputs, strike: Optional[StrikeIn
 
 def motive_for_engaging(bravery: float, stamina_share: float, rules: BidRules) -> float:
     """How much a body wants a fight it picks."""
-    return max(0.0, rules.engage_motive_base + rules.engage_motive_bravery_weight * bravery + rules.engage_motive_stamina_weight * stamina_share)
+    wish = rules.engage_motive_base + rules.engage_motive_bravery_weight * bravery + rules.engage_motive_stamina_weight * stamina_share
+    return max(0.0, wish)
 
 
 def score_scale_max(kind: object, rules: BidRules) -> float:

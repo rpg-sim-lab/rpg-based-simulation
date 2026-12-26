@@ -1,0 +1,84 @@
+"""Schemas of one-record settings families, beside ``src.content.schema`` (which is at its module length limit)."""
+from __future__ import annotations
+
+from typing import List, Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+
+from src.content.schema import CatalogBaseDefinition
+from src.core.cognition import CLASS_BUILDING, CLASS_NODE
+from src.core.strategic import ErrandAct
+
+
+class UpkeepSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the period of a town's debts and building upkeep: a one-record family, so the value is part of the catalog fingerprint."""
+    period_ticks: int = Field(..., ge=1, strict=True, description="Ticks of game time between two upkeep passes")
+
+
+class BodyStateDefinition(CatalogBaseDefinition):
+    """Schema for one body state: entered and left by a measure of the body, with its effect on the pace. The rows are part of the catalog fingerprint."""
+    measure: Literal["health_share"] = Field(..., description="What is read on the body")
+    worse_when: Literal["below", "above"] = Field(..., description="Which side of the thresholds is worse")
+    enter: float = Field(..., ge=0.0, le=1.0, description="Held once the measure is strictly worse than this")
+    leave: float = Field(..., ge=0.0, le=1.0, description="Left once the measure is this good or better")
+    pace: float = Field(..., ge=1.0, description="A step takes this many times as long")
+
+    @model_validator(mode="after")
+    def validate_thresholds(self) -> "BodyStateDefinition":
+        """Reject a leave threshold on the worse side of the enter threshold."""
+        low, high = (self.enter, self.leave) if self.worse_when == "below" else (self.leave, self.enter)
+        if low > high:
+            raise ValueError("leave must not be worse than enter")
+        return self
+
+
+class AskSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the values of asking somebody for help: a one-record family like `blocker_settings`."""
+    wait_days: int = Field(..., ge=1, strict=True, description="Days of game time before the same body is asked again")
+    max_entries: int = Field(..., ge=1, strict=True, description="Safety cap on one asker's ask memory; a drop is counted")
+    helpers_per_task: int = Field(..., ge=1, strict=True, description="Live agreements for one task at which the asker stops asking for it")
+
+
+# The known-place classes an errand may go to: keys of ``core.cognition.PLACE_ID_PREFIX``.
+ERRAND_PLACE_CLASSES = (CLASS_BUILDING, CLASS_NODE)
+
+
+class ErrandOptionRow(BaseModel):
+    """One thing a goal may go to a known place for."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(..., min_length=1)
+    drive: str = Field(..., min_length=1, description="the drive profile word that pulls the body to it")
+    act: ErrandAct = Field(..., description="what is done there")
+    places: List[str] = Field(..., min_length=1, description="the known-place classes it may go to")
+    stale_ticks: int = Field(..., ge=1, strict=True, description="a place seen this long ago or longer is worth going to")
+    reach_base: float = Field(..., ge=0.0, description="tiles the body will go before the drive")
+    reach_per_drive: float = Field(..., ge=0.0, description="tiles added per unit of drive")
+    nearby_tiles: float = Field(..., ge=0.0, description="the reach of 'how little is new nearby'")
+    fear_tiles: float = Field(..., ge=0.0, description="a held danger report this near a place makes it cost more")
+    fear_cost: float = Field(..., ge=0.0, description="tiles added to the cost of a feared place")
+
+    @field_validator("places")
+    @classmethod
+    def validate_places(cls, places: List[str], info: ValidationInfo) -> List[str]:
+        """Reject a class an errand cannot go to, naming the row and the class."""
+        for place_class in places:
+            if place_class not in ERRAND_PLACE_CLASSES:
+                raise ValueError(f"errand option {info.data.get('id')!r}: unknown place class {place_class!r} (known: {', '.join(ERRAND_PLACE_CLASSES)})")
+        return places
+
+
+class ErrandSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the errands: a one-record family, so the values are part of the catalog fingerprint."""
+    look_ticks: int = Field(..., ge=1, strict=True, description="ticks a body stands at a place before a look is done")
+    rest_ticks: int = Field(..., ge=1, strict=True, description="ticks an ended errand's place is left alone")
+    bid_base: float = Field(..., ge=0.0, description="the curiosity bid before the pull")
+    bid_per_pull: float = Field(..., ge=0.0, description="added per unit of drive times dullness")
+    bid_cap: float = Field(..., ge=0.0, description="the most the curiosity goal bids")
+    options: List[ErrandOptionRow] = Field(..., min_length=1)

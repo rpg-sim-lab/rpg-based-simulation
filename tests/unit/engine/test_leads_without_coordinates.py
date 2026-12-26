@@ -12,7 +12,15 @@ import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import WayKind, true_ways_in_reach, ways_in_reach
 from src.content.perception_settings import perception_settings
-from src.core.cognition import AreaSearch, KnownPlace, PlaceSign, SearchIntentKind, area_search_key
+from src.core.cognition import (
+    AreaSearch,
+    KnownPlace,
+    PlaceRefusal,
+    PlaceSign,
+    RefusalPurpose,
+    SearchIntentKind,
+    area_search_key,
+)
 from src.core.state import ResourceNodeState
 from src.core.strategic import BlockerState, LeadCertainty, LeadState
 from src.domains.information.lead_location import (
@@ -379,7 +387,7 @@ def test_the_true_column_holds_no_subject_memory_changes_no_state_and_draws_no_r
     body = _miner(45, 5)
     node = ResourceNodeState(id=1, kind="berry_bush", position=(46.0, 5.0), yields_item="wild_berries", remaining_charges=5, max_charges=5, required_ticks=2)
     state = _world(body, nodes=[node])
-    refused = with_known_places(body, [KnownPlace("node:1", "berry_bush", node.position, 1, PlaceSign(open=False), refused_tick=99)], 8)
+    refused = with_known_places(body, [KnownPlace("node:1", "berry_bush", node.position, 1, PlaceSign(open=False), refusals=(PlaceRefusal(RefusalPurpose.TRADE_OR_WORK, 99),))], 8)
     before = (refused.cognition.memory.spatial.to_canonical_dict(), state.entities[1])
     for name in [n for n in vars(DeterministicRNG) if not n.startswith("_")]:
         monkeypatch.setattr(DeterministicRNG, name, _drew)

@@ -271,6 +271,14 @@ on `generated_frontier_3_42`, seed 42, `PROD_SMALL`, recording every death with 
   is *killed*). What the composition does is let the isolated population starve with no effect on the region.
 - No code, content or test change was made.
 
+### 2026-12-26 — the claim that nobody can die in `moon_cave` is disproved (recorded by `TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT`)
+
+- "Spatially isolated" is no longer the exit claim for `moon_cave`: bodies can walk there and die there (seen: two raiders, by its hazard). A death in a fight there has not been seen; one CI run ended with trauma 0.87 in it, which a violent death adds (so does a violent building destruction; no building is known there), so a death is inferred.
+- Not seen in the reproducible run (`generated_frontier_3_42`, seed 42, audit_mode, 5,000 ticks, identical for two hash seeds): 3 deaths, none in `moon_cave`, its trauma 0.0.
+- With the governor held at CONSTRAINED, two `orc_clan` raiders died in `moon_cave` at ticks 1092 and 1097 by the cave's own `ARCANE_CORRUPTION` hazard. A hazard death adds no trauma; trauma also decays.
+- Machine speed: without audit_mode the governor changed mode 310 times in one 5,000-tick run on the dev host.
+- `tests/integration/world/test_lair_region_trauma_reachability.py` now stages the fight (a violent death in the cave raises trauma; outside it does not) in place of the 5,000-tick zero assertion. This ticket stays open.
+
 ## Test Summary
 _(not started)_
 
@@ -289,3 +297,6 @@ and we don't know why." See `docs/plans/world_composition_precondition_gap_findi
 durable record of this finding alongside its two sibling instances.
 
 **Verdict as of 2026-09-30: `CONDITION` — world-content (spatial isolation), not run length** (from PR #258, recorded not re-investigated); see Implementation Notes. Still `OPEN`.
+
+## Ruling 2026-12-25
+No extra enemies near the lair; it wakes by its own maturity and by somebody coming close. First step is read-only. Late. (rpg-designer, shown to the owner without objection, #1093 8067514804.)

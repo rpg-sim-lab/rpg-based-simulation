@@ -437,8 +437,18 @@ class Comparison:
     records_gone: bool  # there is an earlier batch and none of its cause records could be read
 
 
-def _day(side: Cells, records: Records, scores: Mapping[str, Score], keys: Mapping[str, List[Cell]], counted: Sequence[str],
-         land: bool, left: Set[str]) -> Day:
+@dataclass(frozen=True)
+class _Scored:
+    """One day's cells and records with each world's score and the runs it was read over."""
+
+    side: Cells
+    records: Records
+    scores: Mapping[str, Score]
+    keys: Mapping[str, List[Cell]]
+
+
+def _day(mine_of: _Scored, counted: Sequence[str], land: bool, left: Set[str]) -> Day:
+    side, records, scores, keys = mine_of.side, mine_of.records, mine_of.scores, mine_of.keys
     shown = {world: score if land and world not in left else replace(score, score=score.life) for world, score in scores.items()}
     mine = [world for world in counted if world in shown]
     summed = total(shown, mine)
@@ -470,6 +480,6 @@ def compare_days(now: Cells, now_records: Records, ref: Optional[Cells], ref_rec
     elif not has[0]:
         missing_count = len(lacking[0]) if len(lacking[0]) < len(usable) else 0  # all of them: not recorded at all
     counted = [w for w in usable if w not in left]
-    today = _day(now, now_records, now_scores, now_keys, counted, has[0], left)
-    last = None if ref is None or gone else _day(ref, ref_records, ref_scores, ref_keys, counted, has[1], left)
+    today = _day(_Scored(now, now_records, now_scores, now_keys), counted, has[0], left)
+    last = None if ref is None or gone else _day(_Scored(ref, ref_records, ref_scores, ref_keys), counted, has[1], left)
     return Comparison(today, last, counted, no_record, sorted(left), missing_count, gone)

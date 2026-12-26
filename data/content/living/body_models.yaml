@@ -4,7 +4,10 @@
   traits: ["humanoid", "tool_user"]
   movement_modes: ["walk"]
   equipment_slots: ["weapon", "armor", "tool", "trinket"]
+  wear_min_gain: 0
+  wear_reach_loss: 6
   size: "medium"
+  yields: ["bone"]
   diet: ["plant", "meat", "prepared"]
   edible_as: ["meat"]
   meat_yield: 5
@@ -15,7 +18,10 @@
   traits: ["humanoid", "tool_user", "small_body"]
   movement_modes: ["walk", "scramble"]
   equipment_slots: ["weapon", "armor", "tool", "trinket"]
+  wear_min_gain: 0
+  wear_reach_loss: 6
   size: "small"
+  yields: ["bone"]
   diet: ["plant", "meat", "prepared"]
   edible_as: ["meat"]
   meat_yield: 2
@@ -27,6 +33,7 @@
   movement_modes: ["walk", "run", "pounce"]
   equipment_slots: []
   size: "medium"
+  yields: ["hide", "bone"]
   diet: ["meat"]
   edible_as: ["meat"]
   meat_yield: 5
@@ -38,6 +45,7 @@
   movement_modes: ["crawl", "climb"]
   equipment_slots: []
   size: "small"
+  yields: ["silk"]
   diet: ["meat"]
   edible_as: ["meat"]
   meat_yield: 2
@@ -48,7 +56,10 @@
   traits: ["humanoid", "large_body", "tool_user"]
   movement_modes: ["walk"]
   equipment_slots: ["weapon", "armor", "tool"]
+  wear_min_gain: 0
+  wear_reach_loss: 6
   size: "large"
+  yields: ["bone"]
   diet: ["plant", "meat", "prepared"]
   edible_as: ["meat"]
   meat_yield: 12
@@ -72,6 +83,7 @@
   movement_modes: ["slither"]
   equipment_slots: []
   size: "small"
+  yields: ["slime_gel"]
   diet: []
   edible_as: []
 
@@ -82,6 +94,7 @@
   movement_modes: ["walk", "fly"]
   equipment_slots: ["trinket"]
   size: "large"
+  yields: ["scale", "bone"]
   diet: ["meat"]
   edible_as: ["meat"]
   meat_yield: 15
@@ -93,6 +106,7 @@
   movement_modes: ["walk", "run"]
   equipment_slots: []
   size: "small"
+  yields: ["hide", "bone"]
   diet: ["plant", "graze"]
   edible_as: ["meat"]
   meat_yield: 2

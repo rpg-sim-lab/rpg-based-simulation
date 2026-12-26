@@ -13,9 +13,16 @@ import tempfile
 import pytest
 
 from src.ai.goals.base import GoalScore
+from src.core.active_goal_choice_trace import (
+    NotTaken,
+    get_active_goal_choice_writer,
+    set_active_goal_choice_writer,
+)
 from src.core.strategic import GoalKind
-from src.core.active_goal_choice_trace import get_active_goal_choice_writer, set_active_goal_choice_writer
-from src.observability.cognition.goal_choice_trace import GoalChoiceOutcome, build_record
+from src.observability.cognition.goal_choice_trace import (
+    GoalChoiceOutcome,
+    build_record,
+)
 from src.observability.cognition.goal_choice_trace_writer import (
     SUMMARY_FILE_NAME,
     TRACE_FILE_NAME,
@@ -142,6 +149,18 @@ def test_flag_turns_on_by_programmatic_override():
     assert ObservabilityConfig.is_goal_choice_trace_enabled() is True
 
 
+def test_a_left_out_candidate_over_the_floor_with_a_target_reads_no_free_place():
+    base, final = _competition()
+    left_out = [s for s in final if s is not final[-1]]
+    plain = {c.rank: c.outcome for c in build_record(1, 1, (base, final), None).candidates}
+    for row in build_record(1, 1, (base, final), None, NotTaken(left_out)).candidates:
+        expected = plain[row.rank]
+        if expected is GoalChoiceOutcome.LOWER_RANK and final[row.rank - 1] in left_out:
+            expected = GoalChoiceOutcome.NO_FREE_PLACE
+        assert row.outcome is expected
+    assert GoalChoiceOutcome.NO_FREE_PLACE in {c.outcome for c in build_record(1, 1, (base, final), None, NotTaken(final)).candidates}
+
+
 # --- the hook helper ----------------------------------------------------------------------------------------------------------------
 
 def test_hook_helper_does_nothing_with_an_empty_slot():
@@ -159,7 +178,7 @@ def test_hook_helper_hands_the_competition_and_the_competitions_floor_to_the_wri
     set_active_goal_choice_writer(_Fake())
     base, final = _competition()
     intelligence._trace_goal_choice(5, 9, (base, final), final[0])
-    assert calls == [(5, 9, (base, final), final[0])]
+    assert calls == [(5, 9, (base, final), final[0], NotTaken())]
     assert intelligence.TIER5_WINNER_UTILITY_FLOOR == 20.0 == FLOOR
 
 

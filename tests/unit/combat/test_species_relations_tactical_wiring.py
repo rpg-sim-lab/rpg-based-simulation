@@ -8,6 +8,7 @@ which this ticket does not touch -- see test_capability_driven_targeting.py).
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState
 from src.engine.tactical import TacticalDecisionSystem
+from src.engine.decision.danger_reading import read_danger
 
 
 def _make_entity(eid: int, faction_id: str, species_id: str, pos=(0.0, 0.0)):
@@ -25,15 +26,12 @@ def _make_entity(eid: int, faction_id: str, species_id: str, pos=(0.0, 0.0)):
 def test_tactical_hostile_scan_species_hostility_affects_target_pool():
     """swamp_tribe (goblin) vs forest_wardens (elf): no perspective/relationship label,
     but an authored goblin_to_elf species_relations entry (hostility: high) escalates the
-    pair to hostile, so the target is selected as the hostiles-list combat target."""
+    pair to hostile, so the elf is in the goblin's hostile pool: its danger reading lists it. No attack is asserted: an idle equal elf is not struck on sight."""
     attacker = _make_entity(1, "swamp_tribe", "goblin", (0.0, 0.0))
     enemy = _make_entity(2, "forest_wardens", "elf", (1.0, 0.0))
 
     state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: enemy})
-    result = TacticalDecisionSystem.evaluate_entity_intent(state, attacker, neighbors=[enemy])
-
-    assert result.task is not None
-    assert result.task.payload_set.get("target_id") == 2
+    assert [t.body.id for t in read_danger(attacker, state).threats] == [2]
 
 
 def test_tactical_hostile_scan_no_species_entry_stays_non_hostile():
@@ -44,6 +42,7 @@ def test_tactical_hostile_scan_no_species_entry_stays_non_hostile():
     other = _make_entity(2, "forest_wardens", "spirit", (1.0, 0.0))
 
     state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: other})
+    assert not read_danger(attacker, state).threats
     result = TacticalDecisionSystem.evaluate_entity_intent(state, attacker, neighbors=[other])
 
     payload = result.task.payload_set if result.task else {}

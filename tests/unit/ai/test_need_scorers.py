@@ -44,7 +44,7 @@ def _knows_inn(hero, state, hand=False):
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, arrival_places, perceive_places, with_known_places
     if hand:
-        places = [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values()]
+        places = [_building_place(state, b,int(state.tick), perception_settings()) for b in state.buildings.values()]
     else:
         places = list(perceive_places(state, hero).places) + list(arrival_places(state, hero).places)
     return with_known_places(hero, places, 8)
@@ -66,7 +66,8 @@ def test_a_pressing_hunger_outranks_the_highest_ordinary_goal_before_the_line():
 
 def test_a_pressing_sleep_debt_outranks_the_highest_ordinary_goal_before_the_line():
     sleep_debt = 0.925 * SLEEP_LINE  # sleep's own, later onset
-    assert SleepScorer().score(_hero(sleep_debt=sleep_debt), _state((5.0, 0.0))).utility > BLOCKER_CEILING
+    state = _state((5.0, 0.0))
+    assert SleepScorer().score(_knows_inn(_hero(sleep_debt=sleep_debt), state, hand=True), state).utility > BLOCKER_CEILING
 
 
 def test_a_far_inn_escalates_the_pull_earlier_than_a_near_one():

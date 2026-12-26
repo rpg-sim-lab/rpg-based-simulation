@@ -12,6 +12,7 @@ from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, Rejecti
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.engine.carcass import RAW_MEAT_ITEM
+from src.engine.own_land import after_meal
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 
 if TYPE_CHECKING:
@@ -37,6 +38,14 @@ class _WorldRecords:
         replaced, never mutated in place. `entities` is shared too, because no transfer writes it."""
         written = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "entities"}
         return replace(self, **{name: type(v)(v) for name, v in written.items()})
+
+
+def _units_held(corpse: Any) -> Dict[str, int]:
+    """The units of each item the corpse still holds."""
+    held: Dict[str, int] = {}
+    for stack in corpse.items:
+        held[stack.item_id] = held.get(stack.item_id, 0) + stack.quantity
+    return held
 
 
 def _note_xp_credit(ent_upd: EntityUpdate, result: Any, intent: ResourceTransferIntent) -> EntityUpdate:
@@ -143,7 +152,7 @@ class ResourceTransactionSystem:
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent)
+                            ent_upd = ResourceTransactionSystem._note_meal(state, entity, _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent), intent, world_events)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -202,7 +211,7 @@ class ResourceTransactionSystem:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent)
+                            ent_upd = ResourceTransactionSystem._note_meal(state, entity, _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent), intent, world_events)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
@@ -287,19 +296,34 @@ class ResourceTransactionSystem:
         )
 
     @staticmethod
+    def _note_meal(state: AuthoritativeState, entity: EntityState, ent_upd: EntityUpdate, intent: ResourceTransferIntent, events: list) -> EntityUpdate:
+        """What an accepted meal writes beyond the food itself: own land's rule (src/engine/own_land.py), judged where the body stood when the meal was checked. Once a tick: a second meal adds nothing."""
+        if intent.transfer_kind != "EAT" or (ent_upd.navigation and ent_upd.navigation.home_fed_tick_set is not None):
+            return ent_upd
+        written = after_meal(state, entity, entity.navigation.position)
+        if written is None:
+            return ent_upd
+        navigation, event = written
+        if event is not None:
+            events.append(event)
+        return replace(ent_upd, navigation=ent_upd.navigation.merge(navigation) if ent_upd.navigation else navigation)
+
+    @staticmethod
     def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], shrunk: List[CorpseState]) -> list:
-        """MEAT_DECAYED is a record of meat that left the world by decay (decision 44). The world-dynamics step writes it before the transfers resolve, so it
+        """MEAT_DECAYED and RESOURCE_DECAYED are records of what left the world by decay (decision 44). The world-dynamics step writes it before the transfers resolve, so it
         is brought to the applied outcome: a body an accepted loot took whole gets no record (the looter received the meat), and a body a meal or a part
         loot shrank on its decay tick is recorded with the meat it still holds, none when that is nothing."""
         taken_whole = {str(corpse_id) for corpse_id in removed_by_transfer}
-        meat_left = {str(c.id): float(sum(s.quantity for s in c.items if s.item_id == RAW_MEAT_ITEM)) for c in shrunk}
+        held = {str(c.id): _units_held(c) for c in shrunk}
         recorded = []
         for event in events:
-            if event.category == WorldEventCategory.MEAT_DECAYED:
-                if event.subject in taken_whole or meat_left.get(event.subject) == 0:
+            if event.category in (WorldEventCategory.MEAT_DECAYED, WorldEventCategory.RESOURCE_DECAYED):
+                left = held.get(event.subject)
+                units = None if left is None else left.get(event.payload.get("item_id", RAW_MEAT_ITEM), 0)
+                if event.subject in taken_whole or units == 0:
                     continue
-                if event.subject in meat_left:
-                    event = replace(event, payload={**event.payload, "quantity": meat_left[event.subject]})
+                if units is not None:
+                    event = replace(event, payload={**event.payload, "quantity": float(units)})
             recorded.append(event)
         return recorded
 

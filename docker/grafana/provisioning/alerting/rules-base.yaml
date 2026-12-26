@@ -191,6 +191,8 @@ groups:
           runbook_url: docs/runbooks/disk-space.md
         labels:
           severity: warning
+      # Guarded by free space below 25 percent (TCK-20261020-DISK-FILL-ALERT-TUNING): above it the query returns no series, which is Normal (noDataState OK).
+      # The stack runs for minutes at a time here, so the 6h slope often comes from a short pull or build.
       - uid: base-disk-will-fill
         title: DiskWillFillIn24h
         condition: C
@@ -202,7 +204,7 @@ groups:
             datasourceUid: prometheus
             model:
               refId: A
-              expr: 'predict_linear(node_filesystem_avail_bytes{mountpoint=~"^(/|/data)$"}[6h], 86400)'
+              expr: 'predict_linear(node_filesystem_avail_bytes{mountpoint=~"^(/|/data)$"}[6h], 86400) and (100 * node_filesystem_avail_bytes{mountpoint=~"^(/|/data)$"} / node_filesystem_size_bytes{mountpoint=~"^(/|/data)$"} < 25)'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200

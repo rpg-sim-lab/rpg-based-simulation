@@ -51,7 +51,7 @@ Independent, any time:
 
 Filing only, all P3 and behind RPG (#715 6911759453). Dispatch is a separate owner go. Order:
 1. TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY and TCK-20261116-DOC-CLASSIFICATION-LIST have no prerequisite.
-2. In rpg's lane, filed by rpg-planner-ubuntu: TCK-20261116-THREE-PARITY-ROWS-CITE-A-TEST-THAT-DOES-NOT-EXIST, then TCK-20261116-PARITY-TEST-PATH-BECOMES-A-LIST (also gated on rpg-planner (u24)'s yes on the schema shape); and TCK-20261116-BRAINSTORM-DOCUMENTS-WITHOUT-A-STATUS-GET-ONE, after the classification list.
+2. In rpg's lane, filed by rpg-planner-ubuntu: TCK-20261116-THREE-PARITY-ROWS-CITE-A-TEST-THAT-DOES-NOT-EXIST, then TCK-20261116-PARITY-TEST-PATH-BECOMES-A-LIST (closed without a build 2026-12-25, #1093 8069345604); and TCK-20261116-BRAINSTORM-DOCUMENTS-WITHOUT-A-STATUS-GET-ONE, after the classification list.
 3. TCK-20261116-PARITY-NEW-ROW-TEST-PATH-RATCHET-REPORT-ONLY, after TCK-20261116-PARITY-TEST-PATH-BECOMES-A-LIST.
 4. TCK-20261116-CHANGED-CODE-CHECK-REPORT-ONLY-WITH-PROOF-ESCAPE and TCK-20261116-FRESHNESS-STAMPS-REPORT-ONLY, after the resolver has run clean.
 
@@ -68,6 +68,15 @@ Filing only, all P3 and behind RPG. Dispatch is a separate owner go.
 
 - Phase 4: OD-5 is decided (#715 6911091662): option A with both conditions. TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS is filed BLOCKED. Its gate: the close check has run 2 weeks carrying the test-scope floor line and the architecture-verdict line (the clock starts on the first day it carries both), Phase 3 has landed, and the R0 tags cover the files. Dispatch then needs an owner go.
 - R1 stays deferred.
+
+## Closed without being built, 2026-12-25 (owner, #1093 8067514804)
+
+The lists above are history for these tickets; each one gives its reason in tickets/done/.
+- The machine account group, deferred since 2026-11-15: TCK-20261031-SDLC-MACHINE-USER-AND-OWNER-CREDENTIAL-REMOVAL, TCK-20261031-SDLC-E6B-THROWAWAY-REPO-GITHUB-BEHAVIOURS, TCK-20261031-SDLC-RULESET-M1-AND-TAG-PROTECTION.
+- Not worth their cost: TCK-20261116-CHANGED-CODE-CHECK-REPORT-ONLY-WITH-PROOF-ESCAPE, TCK-20261116-FRESHNESS-STAMPS-REPORT-ONLY, TCK-20261116-PARITY-NEW-ROW-TEST-PATH-RATCHET-REPORT-ONLY, TCK-20261116-READ-COUNTER-FOR-PROCESS-DOCUMENTS, TCK-20261116-SDLC-ATTRIBUTION-FIELDS-AND-COORDINATION-METRICS, TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY, TCK-20261116-WORKAROUND-FLAG-REPORT-ONLY.
+- Done another way: TCK-20261116-SDLC-WORK-CLOSE-CLI.
+
+Still open: TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY, TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES, TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS.
 
 ## Rules
 

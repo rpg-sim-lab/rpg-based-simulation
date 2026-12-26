@@ -1,3 +1,14 @@
+---
+status: historical
+layer: testing
+authority: P2
+audience: agent
+ticket_id: TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
+artifact_type: investigation
+date: 2026-11-17
+tags: []
+---
+
 # M1-base record scripts (u24 copies, rpg-designer approved)
 
 These are the exact scripts that record M1-base on u24 (owner #715 6912633288; method recorded by lead-planner-u24). They are byte-identical to the approved copies on u24 (`*_approved` in /mnt/data2/rpg-measure). Another host copies them unchanged, then edits ONLY the host-local lines below. Its adapted copies get their own shas, and rpg-designer reviews them with a line diff against these.

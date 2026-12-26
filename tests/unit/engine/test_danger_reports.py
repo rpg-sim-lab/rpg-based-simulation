@@ -14,10 +14,12 @@ from src.content.danger_settings import danger_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.danger_report_objective import has_new_report
 from src.core.movement_modes import MovementMode
+from src.core.state import LifeStage
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.update_models.combat import CombatUpdate, FightBlow
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine import danger_reports as dr
+from src.engine.decision.motive import engage_motive
 from tests.helpers.entities import make_entity, make_state
 
 MIDDAY = 1200
@@ -258,6 +260,76 @@ def test_a_report_ends_for_a_named_cause(guard_x, report, cause):
     assert update.metric_counters[f"danger_report_end_{cause}"] == 1
 
 
+# --- renewal: a landed hit between the holder and the named source ---------------------------------------------------------------------
+
+HOLDER = 3
+
+
+def _asleep(body):
+    return dataclasses.replace(body, task=dataclasses.replace(body.task, work_kind="ENTITY_ACT", payload={"action": "SLEEP"}))
+
+
+def _after_tick(update_of, *, report, holder=None, tick=100):
+    """The holder's report about the far victim after one tick with ``update_of(state)``, or None when it is gone."""
+    guard = _with(holder or _guard(HOLDER, 5), report)
+    state = _state(_bandit(), _victim(), guard, _body(9, "bandit_company", 6, "bandit_cutpurse"), tick=tick)
+    update = dr.DangerReportPhase.apply(state, update_of(state))
+    bundle = update.entity_updates.get(HOLDER)
+    reports = state.entities[HOLDER].cognition.memory.dangers if bundle is None or bundle.cognition_bundle_set is None else bundle.cognition_bundle_set.memory.dangers
+    return next((r for r in reports if r.first_tick == report.first_tick and r.affected_id == report.affected_id), None)
+
+
+GONE_VICTIM = 50  # nobody hits it this tick, so only renewal can touch its report
+
+
+def _old_report(source=BANDIT, tick=90):
+    return _report(affected=GONE_VICTIM, place=(40.0, 0.0), source=source, tick=tick, sense=DangerSense.SEEN)
+
+
+@pytest.mark.parametrize("attacker,victim", [(HOLDER, BANDIT), (BANDIT, HOLDER)], ids=["own_hit", "felt_hit"])
+@pytest.mark.parametrize("holder", [None, _asleep(_guard(HOLDER, 5))], ids=["awake", "asleep"])
+def test_a_landed_hit_between_the_holder_and_the_source_renews_the_report(attacker, victim, holder):
+    held = _old_report()
+    renewed = _after_tick(lambda s: _hit(s, attacker=attacker, victim=victim), report=held, holder=holder)
+    assert renewed == dataclasses.replace(held, last_tick=100)
+
+
+@pytest.mark.parametrize("combat", [CombatUpdate(attacker_id=HOLDER, outcome_kind="REJECTED"), CombatUpdate(attacker_id=HOLDER)], ids=["refused", "no_hit"])
+def test_a_miss_renews_nothing(combat):
+    held = _old_report()
+    assert _after_tick(lambda s: StateUpdate(entity_updates={BANDIT: EntityUpdate(entity_id=BANDIT, combat=combat)}), report=held) == held
+
+
+@pytest.mark.parametrize("attacker,victim", [(9, BANDIT), (HOLDER, 9), (9, HOLDER)], ids=["another_hits_the_source", "holder_hits_another", "another_hits_the_holder"])
+def test_a_hit_with_another_body_renews_nothing(attacker, victim):
+    held = _old_report()
+    assert _after_tick(lambda s: _hit(s, attacker=attacker, victim=victim), report=held) == held
+
+
+def test_a_report_with_no_source_is_not_renewed():
+    held = _old_report(source=None)
+    assert _after_tick(lambda s: _hit(s, attacker=HOLDER, victim=BANDIT), report=held) == held
+
+
+def test_a_hit_on_the_tick_a_report_would_be_forgotten_keeps_it():
+    held = _old_report(tick=1)
+    tick = 1 + danger_settings().danger_report_forget_ticks + 1
+    assert _after_tick(lambda s: StateUpdate(), report=held, tick=tick) is None
+    assert _after_tick(lambda s: _hit(s, attacker=HOLDER, victim=BANDIT), report=held, tick=tick) == dataclasses.replace(held, last_tick=tick)
+
+
+@pytest.mark.parametrize("attacker,victim", [(HOLDER, BANDIT), (BANDIT, HOLDER), (None, None)], ids=["own_hit", "felt_hit", "no_hit"])
+def test_the_memory_counts_from_the_last_hit(attacker, victim):
+    forget, hit_at = danger_settings().danger_report_forget_ticks, 250
+    held = _old_report(tick=1)
+    update_of = (lambda s: StateUpdate()) if attacker is None else (lambda s: _hit(s, attacker=attacker, victim=victim))
+    after_hit = _after_tick(update_of, report=held, tick=hit_at)
+    last = 1 if attacker is None else hit_at
+    assert after_hit == dataclasses.replace(held, last_tick=last)
+    assert _after_tick(lambda s: StateUpdate(), report=after_hit, tick=last + forget) == after_hit
+    assert _after_tick(lambda s: StateUpdate(), report=after_hit, tick=last + forget + 1) is None
+
+
 # --- the scoring reads ------------------------------------------------------------------------------------------------------------------
 
 def test_a_guard_that_heard_proposes_an_engage_step_to_the_place():
@@ -282,6 +354,37 @@ def test_the_answer_follows_the_archetype_weight_and_the_relation_to_the_victim(
     assert factor(_body(3, "bandit_company", 15, "frontier_guard")) == 0.0
     assert factor(_body(3, "town_council", 15)) == 0.0
     assert factor(_guard(3, 5)) > factor(_guard(3, 15))
+
+
+def test_a_child_does_not_answer_a_report_and_an_elder_answers_as_an_adult(monkeypatch):
+    victim = _victim()
+
+    def factors(stage):
+        guard = _guard(3, 15)
+        guard = _with(dataclasses.replace(guard, identity=dataclasses.replace(guard.identity, life_stage=stage)), _report())
+        return [a.factor for a in dr.reported_dangers(guard, _state(victim, guard))]
+
+    assert factors(LifeStage.CHILD) == []
+    assert factors(LifeStage.ADULT) == factors(LifeStage.ELDER) != []
+    open_to_children = dataclasses.replace(danger_settings(), life_stage_answer_factor={"CHILD": 1.0, "ADULT": 1.0, "ELDER": 1.0})
+    monkeypatch.setattr(dr, "danger_settings", lambda: open_to_children)
+    assert factors(LifeStage.CHILD) == factors(LifeStage.ADULT)  # the rule is the data's
+
+
+def test_an_elders_reported_answer_scores_as_an_adults_and_a_child_answers_no_report():
+    victim = _victim()
+
+    def answer(stage):
+        guard = _guard(3, 15)
+        guard = _with(dataclasses.replace(guard, identity=dataclasses.replace(guard.identity, life_stage=stage)), _report())
+        state = _state(victim, guard)
+        return guard, state, CombatEngageScorer().score(guard, state).utility
+
+    guard, state, adult = answer(LifeStage.ADULT)
+    (reported,) = dr.reported_dangers(guard, state)
+    assert adult == pytest.approx(engage_motive(guard) * reported.factor) and adult > 0  # an adult's score is what it was
+    assert answer(LifeStage.ELDER)[2] == pytest.approx(adult)  # the engage motive's own stage factor is not applied a second time
+    assert answer(LifeStage.CHILD)[2] == 0.0
 
 
 @pytest.mark.parametrize("holder_faction, victim_faction, expected", [

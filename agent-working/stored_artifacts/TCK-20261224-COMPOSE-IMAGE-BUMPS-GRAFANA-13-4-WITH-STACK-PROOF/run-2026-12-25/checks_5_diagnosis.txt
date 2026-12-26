@@ -1,0 +1,16 @@
+== 2026-12-25T08:56:26Z check 5 diagnosis (read-only)
+labels: {"status":"success","data":["container","job","service_name"]}
+level values: {"status":"success"}
+component values: {"status":"success"}
+platform-ai_worker-1 entries 17 lines starting with { 0
+platform-backend-1 entries 92 lines starting with { 0
+platform-docker-socket-proxy-1 entries 117 lines starting with { 0
+platform-grafana-1 entries 416 lines starting with { 0
+platform-node-exporter-1 entries 8 lines starting with { 0
+platform-ntfy-1 entries 7 lines starting with { 0
+platform-prometheus-1 entries 45 lines starting with { 0
+platform-redis-1 entries 96 lines starting with { 0
+platform-redis-exporter-1 entries 3 lines starting with { 0
+platform-tempo-1 entries 79 lines starting with { 0
+-- alloy log, warn/error
+(end)

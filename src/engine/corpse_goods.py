@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
-from src.core.state import GroundItemState
+from src.core.items import rots_with_corpse
+from src.core.state import GroundItemState, ItemStack
+from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.carcass import RAW_MEAT_ITEM
 
 if TYPE_CHECKING:
@@ -18,19 +20,20 @@ _CORPSE_SOURCES = ("CORPSE", "CORPSE_FOOD")
 
 @dataclass(frozen=True)
 class CorpseRemains:
-    """The goods of one corpse as records: the purse, the ground items, the raw meat that goes out through the typed sink, and the next free item id."""
+    """The goods of one corpse as records: the purse, the ground items, the raw meat and the stacks that rot with the body (both go out through typed sinks), and the next free item id."""
 
     purse: Optional[GroundItemState]
     ground_items: tuple[GroundItemState, ...]
     meat_left: float
     next_item_id: int
+    rotted: tuple[ItemStack, ...] = ()
 
 
 def corpse_remains(corpse: CorpseState, tick: int, next_item_id: int) -> CorpseRemains:
     """The remains of `corpse` leaving at `tick`: nothing is lost.
 
     Coin becomes a purse that takes the corpse's id (the body is gone, so its id is free) and carries whose body it fell from and when; raw meat is
-    returned as `meat_left` for the caller to send out through the MEAT_DECAYED sink; every other stack becomes a ground item at the corpse tile with ids
+    returned as `meat_left` for the caller to send out through the MEAT_DECAYED sink, and a stack of an item that rots with the corpse as `rotted`, for the RESOURCE_DECAYED one; every other stack becomes a ground item at the corpse tile with ids
     from `next_item_id` on. Pure: it reads the corpse and changes nothing, and it must only be called for a corpse that leaves by the APPLIED outcome of
     the tick (never at world_dynamics time, where a loot or meal may still undo the decay)."""
     dropped_tick = tick + 1
@@ -40,15 +43,29 @@ def corpse_remains(corpse: CorpseState, tick: int, next_item_id: int) -> CorpseR
                                 source_entity_id=corpse.original_entity_id, dropped_tick=dropped_tick)
     items: List[GroundItemState] = []
     meat = 0.0
+    rotted: List[ItemStack] = []
     item_id = next_item_id
     for stack in sorted(corpse.items, key=lambda s: s.item_id):
         if stack.item_id == RAW_MEAT_ITEM:
             meat += stack.quantity
+        elif stack.quantity > 0 and rots_with_corpse(stack.item_id):
+            rotted.append(stack)
         elif stack.quantity > 0:
             items.append(GroundItemState(id=item_id, item_id=stack.item_id, quantity=stack.quantity, position=corpse.position,
                                          source_entity_id=corpse.original_entity_id, dropped_tick=dropped_tick))
             item_id += 1
-    return CorpseRemains(purse=purse, ground_items=tuple(items), meat_left=float(meat), next_item_id=item_id)
+    return CorpseRemains(purse=purse, ground_items=tuple(items), meat_left=float(meat), next_item_id=item_id, rotted=tuple(rotted))
+
+
+def rotted_events(corpse_id: int, stacks: Any, tick: int, cause: str) -> List[WorldEvent]:
+    """One RESOURCE_DECAYED record per item of ``stacks`` that rots with the corpse, the units summed: they leave the world through this sink."""
+    totals: Dict[str, int] = {}
+    for stack in stacks:
+        if stack.quantity > 0 and rots_with_corpse(stack.item_id):
+            totals[stack.item_id] = totals.get(stack.item_id, 0) + stack.quantity
+    return [WorldEvent(category=WorldEventCategory.RESOURCE_DECAYED, tick=tick, subject=str(corpse_id),
+                       payload={"item_id": item_id, "quantity": float(quantity), "cause": cause})
+            for item_id, quantity in sorted(totals.items())]
 
 
 def decays_this_tick(corpse: CorpseState, tick: int) -> bool:

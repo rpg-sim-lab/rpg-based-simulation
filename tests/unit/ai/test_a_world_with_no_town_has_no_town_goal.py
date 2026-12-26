@@ -14,7 +14,7 @@ from src.ai.goals.scorers import (
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.models.inventory import ItemStack
-from src.core.state import AuthoritativeState, BuildingState
+from src.core.state import AuthoritativeState, BuildingState, RegionState
 from src.core.strategic import REST_HERE_TARGET_ID, BlockerState
 from src.core.updates import StateUpdate
 from src.engine.cadence import SystemCadence
@@ -63,9 +63,14 @@ def test_the_town_goal_scores_zero_without_a_town_and_aims_at_the_town_with_one(
 
 def test_the_retreat_goal_scores_zero_without_a_town_and_aims_at_the_town_with_one():
     body, foe = _body(hp=10), _foe()
-    none = CombatRetreatScorer().score(body, _state(body, foe))
+    open_ground = {"open": RegionState(id="open", name="Open", bounds=(0, 0, 100, 100))}  # a way out, so that a flight can be bid
+    idle = CombatRetreatScorer().score(body, replace(_state(body, foe, town_center=TOWN), regions=open_ground))
+    assert (idle.utility, idle.target_pos) == (0.0, None)  # an idle foe starts no retreat
+    struck = replace(body, combat=replace(body.combat, last_attacker_id=2, last_hit_tick=99, last_hit_damage=1, last_hit_attackers=(2,), last_hit_damages=(1,)))
+    none = CombatRetreatScorer().score(struck, replace(_state(struck, foe), regions=open_ground))
     assert (none.utility, none.target_pos) == (0.0, None)
-    assert CombatRetreatScorer().score(body, _state(body, foe, town_center=TOWN)).target_pos == TOWN
+    with_town = CombatRetreatScorer().score(struck, replace(_state(struck, foe, town_center=TOWN), regions=open_ground))
+    assert with_town.utility > 0 and with_town.target_pos == TOWN
 
 
 def test_an_explicit_origin_is_still_a_town_centre_as_an_old_checkpoint_holds_it():
@@ -80,9 +85,10 @@ def test_the_blocker_goal_takes_the_first_blocker_that_has_a_place():
     score = ResolveBlockerScorer().score(body, _state(body))
     assert (score.utility, score.target_id, score.target_pos) == (80.0, "b2", (3.0, 4.0))
     with_town = ResolveBlockerScorer().score(body, _state(body, town_center=TOWN))
-    assert (with_town.target_id, with_town.target_pos) == ("b1", TOWN)
+    assert (with_town.target_id, with_town.target_pos) == ("b2", (3.0, 4.0))  # a town changes nothing
     alone = _body(blockers=[nowhere])
     assert ResolveBlockerScorer().score(alone, _state(alone)).utility == 0.0
+    assert ResolveBlockerScorer().score(alone, _state(alone, town_center=TOWN)).utility == 0.0
 
 
 @pytest.mark.parametrize("hp", [30, 45])
@@ -96,15 +102,19 @@ def test_no_bed_and_a_threat_beside_the_body_means_no_rest(hp, town_center):
 def test_an_inn_in_reach_stays_a_way_to_recover_beside_a_threat():
     body = replace(_body(), inventory=replace(_body().inventory, gold=10))
     inn = BuildingState(id=10, kind="inn", position=(AT[0] + 3, AT[1]))
-    assert RecoverScorer().score(body, _state(body, _foe(), buildings={10: inn})).target_id == "10"
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    state = _state(body, _foe(), buildings={10: inn})
+    body = with_known_places(body, [_building_place(state, inn,int(state.tick), perception_settings())], 8)
+    assert RecoverScorer().score(body, state).target_id == "10"
 
 
-@pytest.mark.parametrize("town_center,regroup", [(None, None), (TOWN, TOWN)])
-def test_a_loaded_body_is_sent_to_regroup_only_where_there_is_a_town(town_center, regroup):
+@pytest.mark.parametrize("town_center", [None, TOWN])
+def test_a_loaded_body_with_no_goal_gets_no_walk_target_with_or_without_a_town(town_center):
     body = _body(hp=100, loaded=True)
     update = StrategicRedirectionSystem.enforce(_state(body, town_center=town_center), StateUpdate(), SystemCadence(strategic_intelligence=1))
     navigation = getattr(update.entity_updates.get(1), "navigation", None)
-    assert (navigation.target_set if navigation else None) == regroup
+    assert (navigation.target_set if navigation else None) is None
 
 
 def test_the_town_helpers_name_no_place_without_a_town():

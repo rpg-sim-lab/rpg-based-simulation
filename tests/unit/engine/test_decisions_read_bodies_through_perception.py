@@ -54,7 +54,6 @@ ALLOWED: Dict[str, Allowed] = {
     "src/systems/strategic_systems/intelligence.py": Allowed("A8", "own-entity passes over candidate ids (`state.entities[e_id]` is the subject, not another body)"),
     "src/systems/strategic_systems/belief.py": Allowed("A8", "own-entity pass"),
     "src/systems/strategic_systems/work_queue.py": Allowed("A8", "own-entity scheduling pass"),
-    "src/systems/strategic_systems/blocker_lifecycle.py": Allowed("A8", "own-entity pass"),
     "src/systems/strategic_systems/redirection.py": Allowed("A8", "own-entity pass"),
     "src/systems/strategic_systems/entity_target_objective.py": Allowed("D21", "reads the held target only to ask `perceives` about it"),
     "src/domains/combat_engagement/phase.py": Allowed("D22/K4", "DEFERRED K-row (designer ruling b): the risk-belief scan sits below the engine layer; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES (D22 first); witnesses stay (K4, limits line)"),

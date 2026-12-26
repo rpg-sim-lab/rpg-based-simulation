@@ -67,3 +67,7 @@ Found by rpg-implementer-3 during N10 (TCK-20261020-SUSPENDED-PROJECTS-ARE-NEVER
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261117-INTELLIGENCE-RAW-TIME-PATHS-ARE-UNCALLED: remove the uncalled raw-time paths in `intelligence.py`, hash-equal on the three gate worlds at seed 42.
+- Carries TCK-20261126-STRATEGIC-REDIRECTION-SYSTEM-IS-NEVER-CALLED-YET-DIVERGENCE-2-5-DESCRIBES-IT: make divergence 2.5 and the parity ledger cite the code that runs, and remove the uncalled redirection class (or track it) with the run hash equal.

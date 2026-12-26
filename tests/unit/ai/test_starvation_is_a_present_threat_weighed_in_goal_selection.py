@@ -30,7 +30,7 @@ def _scene(hunger, hp=10, merchant_at=(41.0, 31.0), hunter_at=(41.0, 30.0)):
     # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the merchant finds the inn it stands beside from its KNOWN places, so it knows inn 20003 (S1's record constructor, the S2a known-inn device). Nothing else about the scene or any assertion changes.
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, with_known_places
-    m = with_known_places(m, [_building_place(state.buildings[20003], int(state.tick), perception_settings())], 8)
+    m = with_known_places(m, [_building_place(state, state.buildings[20003],int(state.tick), perception_settings())], 8)
     # The v4 read (s2b_reads_v2, base vs head): on base the escalated pull of this scene came from the SEEK_WORK step (open, to the true town centre); with SEEK_WORK closed for good a wounded, broke merchant that knows only
     # buildings has no open step at all (the earn step is closed: the shift cannot finish before the starvation line; SEARCH is blocked by the present threat), so no pull exists to be kept or dropped. The scene now gives it a way that
     # is a step the threat gate has to weigh: a berry thicket 3 tiles away that it knows (the S2a known-node device). The claim under test (a present threat does not drop the escalated pull of a starving subject that has a way) is unchanged.
@@ -81,14 +81,14 @@ def test_a_subject_whose_hunger_is_not_past_its_line_keeps_the_pull_beside_a_hun
     assert EatScorer().score(merchant, state).utility > 80.0  # wounded, adjacent, outmatched: states, not acts
 
 
-def test_a_wounded_subject_below_its_line_still_flees_the_predator_beside_it():
+def test_a_wounded_subject_below_its_line_still_keeps_away_from_the_predator_beside_it():
     state, merchant = _scene(hunger=80.0, merchant_at=(30.0, 30.0), hunter_at=(30.0, 29.0))  # inside the hometown: a real retreat destination exists
     update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
-    assert (update.task.payload_set or {}).get("reason") == "PANIC_RETREAT"
+    assert (update.task.payload_set or {}).get("reason") == "KEEP_DISTANCE"
 
 
 def test_a_subject_in_the_desperation_band_with_a_hunter_really_attacking_does_not_stand_and_eat():
-    """Weighed, not overridden: the tactical order puts a real tactical hostile (engagement, panic) before any survival branch, hunger project or not."""
+    """Weighed, not overridden: a hitter in reach outbids the meal, hunger project or not; with no way out the body strikes it."""
     from src.core.builder import V2EntityBuilder
     from src.core.enums import Faction
     from src.core.state import AuthoritativeState, BuildingState
@@ -111,7 +111,7 @@ def test_a_subject_in_the_desperation_band_with_a_hunter_really_attacking_does_n
     state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}, buildings={20003: inn}, blocked_tiles={(40, 31)}, building_tiles={}, terrain={})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)
     assert (update.task.payload_set or {}).get("action") != "EAT"
-    assert (update.task.payload_set or {}).get("reason") == "PANIC_RETREAT"
+    assert (update.task.payload_set or {}).get("action") == "ATTACK" and update.task.payload_set.get("target_id") == 2
 
 
 def test_the_starving_pull_exceeds_the_retreat_ceiling_so_the_weighing_is_by_immediacy_not_score_magnitude():

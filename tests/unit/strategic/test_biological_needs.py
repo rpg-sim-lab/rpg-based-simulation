@@ -4,6 +4,7 @@ Biological needs and routine strategic integration tests.
 """
 import pytest
 from dataclasses import replace
+from src.content.life_stages import life_stages
 from src.core.state import EntityState, BiologicalComponent, AuthoritativeState
 from src.core.updates import StateUpdate, EntityUpdate
 from src.systems.routine import RoutineService
@@ -61,6 +62,7 @@ def test_routine_utility_boost():
     ent = (V2EntityBuilder(1)
         .kind("human")
         .location(0.0, 0.0)
+        .lifecycle(max_age_ticks=life_stages("human").death_ticks)
         .biological(hunger=50.0, sleep_debt=40.0)
         .build())
 

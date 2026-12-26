@@ -53,15 +53,17 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("information_propagation", "src.engine.faction_decision:InformationPropagationService.compute_propagation_events", ('factions', 'tick'), ('su:world_events_add',), "feasibility_review_s2", False)),
     _d(("military_conflict", "src.engine.military_conflict:MilitaryConflictPhase.execute", ('factions', 'regions', 'tick'), ('su:faction_updates', 'su:world_events_add'), "feasibility_review_s2", False)),
     _d(("action_routing", "src.engine.pipeline_phases.actions:ActionRoutingPhase.route", ('entities', 'tick'), ('eu:new_position', 'eu:moved_this_tick', 'eu:combat', 'eu:interaction', 'eu:task', 'eu:navigation', 'eu:strategic'), "phase_graph", True)),
+    _d(("walk_ownership", "src.engine.walk_ownership:clear_orphaned_walks", ('entities',), ('eu:navigation', 'eu:task'), "phase_graph", True)),
     _d(("position_swaps", "src.engine.pipeline_phases.movement:MovementPhase.resolve_position_swaps", ('entities',), ('eu:new_position', 'eu:moved_this_tick'), "phase_graph", True)),
     _d(("movement_routing", "src.engine.pipeline_phases.movement:MovementPhase.route_movement_intent", ('entities',), ('eu:new_position', 'eu:moved_this_tick', 'eu:navigation'), "phase_graph", True)),
     # world_time still read via select_candidate(state=) -> appraisal is_night; outside the entry-only scan
     _d(("combat_engagement", "src.domains.combat_engagement.phase:CombatEngagementPhase.apply", ('entities', 'tick'), ('eu:combat', 'eu:strategic', 'eu:cognition_bundle_set', 'eu:property_updates'), "feasibility_review_s2", False)),
     _d(("danger_reports", "src.engine.danger_reports:DangerReportPhase.apply", ('entities',), ('eu:cognition_bundle_set',), "first_pass", True)),
-    _d(("interaction_routing", "src.engine.pipeline_phases.interactions:InteractionPhase.route_interaction_intent", ('entities',), ('eu:interaction',), "phase_graph", True)),
+    _d(("interaction_routing", "src.engine.pipeline_phases.interactions:InteractionPhase.route_interaction_intent", ('entities', 'resource_nodes'), ('eu:interaction',), "phase_graph", True)),
     _d(("interaction_enforcement", "src.engine.interaction:InteractionSystem.enforce", ('chests', 'corpses', 'entities', 'ground_items', 'resource_nodes', 'tick'), ('eu:inventory', 'eu:social', 'su:resource_updates', 'su:node_updates'), "phase_graph", True)),
     _d(("building_sabotage", "src.engine.sabotage:BuildingSabotageSystem.resolve", ('entities',), ('su:building_updates', 'eu:social'), "phase_graph", False)),
-    _d(("town_resolution", "src.engine.town_resolution:TownResolutionSystem.resolve", ('buildings', 'entities', 'global_resources', 'owed', 'recent_world_events', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:social', 'eu:inventory'), "phase_graph", True)),
+    _d(("town_resolution", "src.engine.town_resolution:TownResolutionSystem.resolve", ('entities', 'recent_world_events', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:social', 'eu:inventory'), "phase_graph", True)),
+    _d(("town_upkeep", "src.engine.town_upkeep:TownUpkeepSystem.resolve", ('buildings', 'entities', 'global_resources', 'owed', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:inventory'), "phase_graph", True)),
     _d(("world_dynamics", "src.engine.world_dynamics:WorldDynamicsSystem.resolve_dynamics", ('chests', 'entities', 'feature_flags', 'next_entity_id', 'regions', 'tick'), ('su:*',), "phase_graph", True)),
     _d(("world_emergence", "src.domains.world_emergence.phase:WorldEmergencePhase.execute", ('entities', 'seed', 'tick'), ('su:*',), "phase_graph", False)),
     _d(("quest_rewards", "src.engine.pipeline_phases.quests:QuestRewardPhase.resolve", (), ('eu:reward', 'eu:identity', 'eu:inventory', 'eu:resource_transfers'), "phase_graph", True)),
@@ -75,7 +77,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("progression_conversion", "src.domains.progression.phase:ProgressionConversionPhase.execute", ('entities', 'progression_conversion_enabled'), ('eu:attributes',), "phase_graph", True)),
     # PIN update (TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION, PERC-02b K3): `_has_hostiles_or_dead_cache` left this tuple because the whole-world scan that gated the salience concerns was removed from intelligence.py; salience now reads the perceived neighbours.
     # world_time: fused_strategic_pass passes state.world_time to RoutineService (one night path, TCK-20261115-THE-NIGHT-CHECK-READS-RAW-WORLD-TIME-SO-EVERY-TICK-AFTER-1800-IS-NIGHT; it was state.tick % 2400)
-    _d(("strategic_intelligence", "src.systems.strategic_systems.intelligence:StrategicIntelligenceSystem.fused_strategic_pass", ('entities', 'tick', 'town_center', 'town_tiles', 'world_time'), ('eu:strategic', 'eu:task', 'eu:navigation', 'eu:identity'), "feasibility_review_s2", False)),
+    _d(("strategic_intelligence", "src.systems.strategic_systems.intelligence:StrategicIntelligenceSystem.fused_strategic_pass", ('entities', 'tick', 'world_time'), ('eu:strategic', 'eu:task', 'eu:navigation', 'eu:identity'), "feasibility_review_s2", False)),
     _d(("belief_staleness_decay", "src.systems.strategic_systems.belief:BeliefCycleSystem.resolve_lead_staleness", ('entities', 'tick'), ('eu:strategic',), "feasibility_review_s2", False)),
     _d(("lead_contradiction", "src.engine.pipeline_phases.lead_contradiction:LeadContradictionSystem.enforce", ('entities', 'information_providers', 'tick'), ('eu:strategic',), "feasibility_review_s2", True)),
     _d(("near_death_hardening", "src.engine.pipeline_phases.hardening:NearDeathHardeningPhase.apply", ('entities', 'tick'), ('eu:combat', 'eu:attributes'), "phase_graph", True)),
