@@ -31,6 +31,7 @@
     curiosity: {active: 1.0, rest: 0.2}
     quest_pursuit: {active: 1.0, rest: 0.2}
     better_gear: {active: 1.0, rest: 0.2}
+    strength: {active: 1.0, rest: 0.2}
     hunger: {active: 1.0, rest: 1.0}
     combat_engage: {active: 1.0, rest: 1.0}
     combat_retreat: {active: 1.0, rest: 1.0}

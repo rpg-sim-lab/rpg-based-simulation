@@ -224,6 +224,7 @@ class GoalKind(str, Enum):
     CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
     QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
     GEAR = "better_gear"  # an errand that gets a better piece of gear; the ways are data (gear settings)
+    STRENGTH = "strength"  # an errand that makes the body stronger; the ways are data (strength settings)
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"
