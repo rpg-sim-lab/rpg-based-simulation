@@ -192,7 +192,7 @@ def test_search_does_not_open_when_a_known_way_to_earn_is_blocked_only_by_a_pres
     hall = _hall()
     state = _earn_state(worker, hall)
     # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the finders read the subject's KNOWN places, so the worker knows the hall it could reach, with S1's own record constructor (the S2a known-inn device). Nothing else changes.
-    worker = with_known_places(worker, [_building_place(hall, int(state.tick), perception_settings())], 8)
+    worker = with_known_places(worker, [_building_place(state, hall,int(state.tick), perception_settings())], 8)
     state = _earn_state(worker, hall)
     monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)   # the shift is not takeable now: only the threat blocks it
     blocked = _search(worker, state)

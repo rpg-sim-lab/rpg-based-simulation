@@ -65,7 +65,7 @@ def _knows_inns(entity, state, hand=False):
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, arrival_places, perceive_places, with_known_places
     if hand:
-        places = [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"]
+        places = [_building_place(state, b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"]
     else:
         places = list(perceive_places(state, entity).places) + list(arrival_places(state, entity).places)
     return with_known_places(entity, places, 8)
@@ -76,7 +76,7 @@ def _knows_inns(entity, state, hand=False):
 def _knows_work(entity, state):
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, with_known_places
-    return with_known_places(entity, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind != "inn"], 8)
+    return with_known_places(entity, [_building_place(state, b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind != "inn"], 8)
 
 
 def _hp(entity, hp, max_hp=100):
