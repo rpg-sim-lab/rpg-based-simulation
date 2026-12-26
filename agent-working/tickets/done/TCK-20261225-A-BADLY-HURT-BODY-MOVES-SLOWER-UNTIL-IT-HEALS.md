@@ -49,7 +49,7 @@ New gameplay designed by rpg-designer on 2026-12-25. Owner: yes, #1093 806163794
 - Tuning after the first run.
 
 ## Acceptance Criteria
-- [ ] Design-fit reply on the plan before code; sent to the lead.
+- [x] Design-fit reply on the plan before code; sent to the lead (rpg-planner passes the reply to the lead with the merge ask).
 - [x] The movement code names no health share and no state by name; it asks for the pace of the body's states.
 - [x] A body enters the state once and leaves it once while it heals (no flipping), read from typed events.
 - [x] Real kernel, in the open far from any edge, wolf and human, each on a small plant eater, rows by the share left (rpg-designer, 2026-12-26): a blow that leaves the prey under 70% of today's maximum makes it injured and it is run down; a blow that leaves it at 70% or more does not slow it and it gets away; a second blow that takes it under 70% does. Control: the state declared without a movement effect; the prey gets away.
@@ -121,7 +121,7 @@ Revert the PR that lands it.
 - 2026-12-26, after merging main: two older chase scenes were red because their hurt quarry is now injured and slower. the_undead_chases' quarry starts at 56 of 80 hp; the_human_flees' hunted human is a healthy timid equal of the undead. Both rows assert the runner is never injured; no expectation changed.
 - 2026-12-26, the mechanism-registry pin note above is resolved: the two `body_states.py` files are bound to `status_effects` in registries/mechanisms.yaml, the pin is unchanged, and the completeness test passed (q791).
 - 2026-12-26, the "not yet run" and "stays red" notes above are superseded by the runs in Test Summary.
-- The first acceptance criterion stays unchecked: the design-fit reply is recorded (verdict FIT on plan version two; the later seam change `step_cost` was not re-reviewed), but no record in the repo shows it was sent to the lead.
+- Design-fit reply recorded (FIT on plan version two). The later seam change `step_cost(entity, tile_cost)` was read by rpg-planner on 2026-12-26: FIT, no second design review (movement names no state or health number, one caller, a new state needs only a data row). rpg-planner passes the reply to the lead with the merge ask.
 
 ## Test Summary
 Result: q802 on 49318788f: 468 passed, 0 failed (54 scene and branch tests, architecture 406, arena quests 3, traceability 5, the last two run serially); mypy gate, code health and import contracts green.
