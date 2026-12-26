@@ -18,7 +18,8 @@ from tools.sessions.host_queue.identity import Approver, Refusal, role_for_insta
 from tools.sessions.roster import Role, Roster
 
 RPG_PLANNER = "rpg-planner"
-SEAT_COL, KIT_COL, SHA_COL, STATUS_COL = 1, 2, 3, 6  # zero-based
+SEAT_COL, KIT_COL, SHA_COL, ENV_COL, STATUS_COL = 1, 2, 3, 5, 6  # zero-based
+MEASURE_VALUE = "MEASURE_WANT="  # the value that makes worker_check_kit.sh run a measurement script
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,14 @@ def _kit_text(path: str) -> str | None:
         return None
 
 
+def _analyze_job(row: list[str], text: str, cfg: Config, repo_root: Path) -> classify.Analysis:
+    """What the kit runs, plus what the job's own values make it run: the kit's text alone does not show a measurement."""
+    analysis = classify.analyze(text, cfg, repo_root)
+    asked = [v for v in row[ENV_COL].split() if v.startswith(MEASURE_VALUE) and v != MEASURE_VALUE]
+    analysis.rpg_reasons.extend(f"asked with {v}" for v in asked)
+    return analysis
+
+
 def measure_active(root: Path, cfg: Config, repo_root: Path, roster: Roster, skip: str) -> str | None:
     """The id of a job asked, approved or running that is (or may be) a measure job; None when there is none."""
     table = ext.ext_table(root)
@@ -61,7 +70,7 @@ def measure_active(root: Path, cfg: Config, repo_root: Path, roster: Roster, ski
             return row[0]  # approved or running without an ext row: only rpg-planner approves those, so it is measure
         asker = role_for_instance(roster, row[1])
         text = _kit_text(row[2])
-        if asker is None or asker.domain == "rpg" or text is None or not classify.analyze(text, cfg, repo_root).planner_ok:
+        if asker is None or asker.domain == "rpg" or text is None or not _analyze_job(row, text, cfg, repo_root).planner_ok:
             return row[0]
     return None
 
@@ -122,7 +131,7 @@ def approve(  # noqa: PLR0913 - the public seam names every input the v5 approve
         if not kit.is_file() or sha256_file(kit) != row[SHA_COL]:
             raise Refusal("ledger", f"kit is gone or changed since it was asked: {kit}")
         asker = role_for_instance(roster, row[SEAT_COL])
-        analysis = classify.analyze(kit.read_text(encoding="utf-8"), cfg, repo_root)
+        analysis = _analyze_job(row, kit.read_text(encoding="utf-8"), cfg, repo_root)
         is_rpg = approver.role == RPG_PLANNER
         if not is_rpg:
             _planner_path_checks(root, job_id, approver, asker, analysis, cfg, repo_root, roster)
