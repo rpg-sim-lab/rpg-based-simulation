@@ -695,7 +695,7 @@ class ApplyPath:
                 base_atk=new_com.base_atk,
                 base_def=new_com.base_def,
                 base_evasion=new_com.base_evasion,
-                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus,
+                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
             )
             
             new_com = replace(new_com,
