@@ -6,6 +6,20 @@ from typing import Dict
 from src.content.matrix_entry import ContentFamilyMatrixEntry
 
 RULE_SETTINGS_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
+    "strategy/ask_settings": ContentFamilyMatrixEntry(
+        file_path="strategy/ask_settings.yaml",
+        schema_class="AskSettingsDefinition",
+        repository_index="ask_settings",
+        validator_coverage="None (the schema validates integers >= 1)",
+        resolver_component="None (read through the warmed catalog by src.content.ask_settings)",
+        compile_runtime_consumer="CooperationIntentBridge.map_decision (the ask memory written with a recruitment offer)",
+        test_coverage="tests/unit/content/test_ask_settings.py",
+        evidence_tests="tests/unit/content/test_ask_settings.py::test_changing_the_wait_changes_the_catalog_fingerprint",
+        resolver_evidence="None",
+        runtime_consumer_evidence="map_decision stamps ask_again_at with wait_days and drops the oldest entry over max_entries; PartnerCandidateProvider leaves out a body not yet due",
+        implementation_state="RESOLVED_PARTIALLY",
+        content_maturity="REDESIGNED-CORE",
+    ),
     "strategy/blocker_settings": ContentFamilyMatrixEntry(
         file_path="strategy/blocker_settings.yaml",
         schema_class="BlockerSettingsDefinition",

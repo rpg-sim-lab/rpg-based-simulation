@@ -85,9 +85,10 @@ def test_the_blocker_goal_takes_the_first_blocker_that_has_a_place():
     score = ResolveBlockerScorer().score(body, _state(body))
     assert (score.utility, score.target_id, score.target_pos) == (80.0, "b2", (3.0, 4.0))
     with_town = ResolveBlockerScorer().score(body, _state(body, town_center=TOWN))
-    assert (with_town.target_id, with_town.target_pos) == ("b1", TOWN)
+    assert (with_town.target_id, with_town.target_pos) == ("b2", (3.0, 4.0))  # a town changes nothing
     alone = _body(blockers=[nowhere])
     assert ResolveBlockerScorer().score(alone, _state(alone)).utility == 0.0
+    assert ResolveBlockerScorer().score(alone, _state(alone, town_center=TOWN)).utility == 0.0
 
 
 @pytest.mark.parametrize("hp", [30, 45])

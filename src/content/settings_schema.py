@@ -39,6 +39,13 @@ class BodyStateDefinition(CatalogBaseDefinition):
         return self
 
 
+class AskSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the values of asking somebody for help: a one-record family like `blocker_settings`."""
+    wait_days: int = Field(..., ge=1, strict=True, description="Days of game time before the same body is asked again")
+    max_entries: int = Field(..., ge=1, strict=True, description="Safety cap on one asker's ask memory; a drop is counted")
+    helpers_per_task: int = Field(..., ge=1, strict=True, description="Live agreements for one task at which the asker stops asking for it")
+
+
 # The known-place classes an errand may go to: keys of ``core.cognition.PLACE_ID_PREFIX``.
 ERRAND_PLACE_CLASSES = (CLASS_BUILDING, CLASS_NODE)
 

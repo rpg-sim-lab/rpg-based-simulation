@@ -11,7 +11,39 @@ from src.domains.cooperation.evaluators import HelpNeed, PartnerFitReport
 from src.domains.cooperation.providers import PartnerCandidate
 from src.domains.cooperation.services import CooperationDecisionService
 from src.domains.cooperation.postures import CooperationPosture
-from src.core.strategic import ContractState, ContractKind, ContractStatus
+from dataclasses import replace
+
+from src.core.strategic import (ContractKind, ContractState, ContractStatus, ContractTask, ObjectiveKind, ObjectiveState, ProjectKind,
+                                ProjectState)
+
+
+def _project(target="7"):
+    """A project whose active objective is the task a helper is asked for."""
+    objective = ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=target)
+    return ProjectState(id="p", kind=ProjectKind.COMBAT, objectives=[objective], active_objective_id="o")
+
+
+def _decide(contracts, *, target="7", helper_alive=True, tick=20, with_project=True):
+    """One body with the given contracts and one good, not yet asked neighbour (id 2); body 9 is the earlier helper."""
+    builder = V2EntityBuilder(1).kind("HERO").location(0.0, 0.0)
+    strategic = {"contracts": {c.id: c for c in contracts}}
+    if with_project:
+        strategic.update(projects={"p": _project(target)}, current_project_id="p")
+    req = builder.strategic(**strategic).build()
+    cand = V2EntityBuilder(2).kind("HERO").location(0.0, 0.0).build()
+    helper = V2EntityBuilder(9).kind("HERO").location(0.0, 0.0).build()
+    if not helper_alive:
+        helper = replace(helper, combat=replace(helper.combat, alive=False))
+    state = AuthoritativeState(entities={1: req, 2: cand, 9: helper}, tick=tick, seed=123)
+    record = PartnerCandidate(entity_id=2, relationship_score=0.5, trust_score=0.8, role_fit_score=0.8, availability_score=0.9, cost_gold=0)
+    fit = PartnerFitReport(candidate_id=2, fit_score=0.8, trust_score=0.8, capability_match=0.8, objective_alignment=0.5, risk=0.1, reasons=())
+    need = HelpNeed("combat_support_needed", 0.8, "Risky target")
+    return CooperationDecisionService.select(req, (need,), (record,), (fit,), state)
+
+
+def _agreement(status=ContractStatus.ACTIVE, target="7"):
+    return ContractState(id="cnt_recruit_1_9_0", kind=ContractKind.RECRUITMENT, source_id=1, target_id=9, status=status,
+                         created_tick=0, expiry_tick=10, task=ContractTask(ObjectiveKind.REACH_LOCATION.value, target))
 
 
 def test_easy_objective_selects_solo():
@@ -24,7 +56,8 @@ def test_easy_objective_selects_solo():
 
 
 def test_risky_objective_selects_request_help_when_good_partner_exists():
-    req = (V2EntityBuilder(1).kind("HERO").location(0.0, 0.0).build())
+    req = (V2EntityBuilder(1).kind("HERO").location(0.0, 0.0)
+           .strategic(projects={"p": _project()}, current_project_id="p").build())
     cand = (V2EntityBuilder(2).kind("HERO").location(0.0, 0.0).build())
     state = AuthoritativeState(entities={1: req, 2: cand}, tick=1, seed=123)
     
@@ -47,70 +80,6 @@ def test_risky_objective_selects_request_help_when_good_partner_exists():
         reasons=()
     )
     
-    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), state)
-    assert decision.selected_posture == CooperationPosture.REQUEST_HELP
-    assert decision.selected_partner_id == 2
-
-
-def test_cooperation_offer_retry_blocked_within_cooldown_window():
-    # Cooldown ready_tick (6) is still in the future relative to state.tick (1):
-    # the good-partner branch must be gated off, falling through to the
-    # existing SOLO/DEFER_NO_PARTNER fallback logic.
-    req = (V2EntityBuilder(1).kind("HERO").location(0.0, 0.0)
-           .identity(cooldowns={"cooperation_offer_retry": 6}).build())
-    cand = (V2EntityBuilder(2).kind("HERO").location(0.0, 0.0).build())
-    state = AuthoritativeState(entities={1: req, 2: cand}, tick=1, seed=123)
-
-    need = HelpNeed("combat_support_needed", 0.8, "Risky target")
-    candidate_record = PartnerCandidate(
-        entity_id=2,
-        relationship_score=0.5,
-        trust_score=0.8,
-        role_fit_score=0.8,
-        availability_score=0.9,
-        cost_gold=0
-    )
-    fit_rep = PartnerFitReport(
-        candidate_id=2,
-        fit_score=0.8,
-        trust_score=0.8,
-        capability_match=0.8,
-        objective_alignment=0.5,
-        risk=0.1,
-        reasons=()
-    )
-
-    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), state)
-    assert decision.selected_posture in (CooperationPosture.SOLO, CooperationPosture.DEFER_NO_PARTNER)
-
-
-def test_cooperation_offer_retry_allowed_after_cooldown_expires():
-    # Cooldown ready_tick (1) is not in the future relative to state.tick (1):
-    # the good-partner branch must proceed exactly as it does with no cooldown set.
-    req = (V2EntityBuilder(1).kind("HERO").location(0.0, 0.0)
-           .identity(cooldowns={"cooperation_offer_retry": 1}).build())
-    cand = (V2EntityBuilder(2).kind("HERO").location(0.0, 0.0).build())
-    state = AuthoritativeState(entities={1: req, 2: cand}, tick=1, seed=123)
-
-    need = HelpNeed("combat_support_needed", 0.8, "Risky target")
-    candidate_record = PartnerCandidate(
-        entity_id=2,
-        relationship_score=0.5,
-        trust_score=0.8,
-        role_fit_score=0.8,
-        availability_score=0.9,
-        cost_gold=0
-    )
-    fit_rep = PartnerFitReport(
-        candidate_id=2,
-        fit_score=0.8,
-        trust_score=0.8,
-        capability_match=0.8,
-        objective_alignment=0.5,
-        risk=0.1,
-        reasons=()
-    )
-
     decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), state)
     assert decision.selected_posture == CooperationPosture.REQUEST_HELP
     assert decision.selected_partner_id == 2
@@ -119,7 +88,7 @@ def test_cooperation_offer_retry_allowed_after_cooldown_expires():
 def test_cooperation_offer_creation_blocked_while_pending_offer_unexpired():
     # TCK-20260830-COOPERATION-OFFER-CONCURRENT-DUPLICATE-BURST: entity already has a pending
     # (OFFERED, unexpired) RECRUITMENT contract out — creating a second simultaneous offer must
-    # be gated, same as the on-cooldown branch, falling through to SOLO/DEFER_NO_PARTNER.
+    # be gated: the body waits (SOLO with a reason), and is not recorded as having no partner.
     pending = ContractState(
         id="cnt_recruit_1_9_0",
         kind=ContractKind.RECRUITMENT,
@@ -154,7 +123,8 @@ def test_cooperation_offer_creation_blocked_while_pending_offer_unexpired():
     )
 
     decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), state)
-    assert decision.selected_posture in (CooperationPosture.SOLO, CooperationPosture.DEFER_NO_PARTNER)
+    assert decision.selected_posture == CooperationPosture.SOLO
+    assert decision.trace["reason"] == "Waiting for an offer already made."
 
 
 def test_cooperation_offer_creation_allowed_once_pending_offer_expired():
@@ -170,7 +140,7 @@ def test_cooperation_offer_creation_allowed_once_pending_offer_expired():
         expiry_tick=10,
     )
     req = (V2EntityBuilder(1).kind("HERO").location(0.0, 0.0)
-           .strategic(contracts={pending.id: pending}).build())
+           .strategic(contracts={pending.id: pending}, projects={"p": _project()}, current_project_id="p").build())
     cand = (V2EntityBuilder(2).kind("HERO").location(0.0, 0.0).build())
     state = AuthoritativeState(entities={1: req, 2: cand}, tick=11, seed=123)
 
@@ -307,3 +277,24 @@ def test_select_returns_join_party_when_pending_offer_exists_even_with_no_help_n
     assert decision.selected_posture == CooperationPosture.JOIN_PARTY
     assert decision.selected_partner_id == 1
     assert decision.trace["accepted_contract_id"] == contract.id
+
+
+def test_one_live_agreement_for_a_task_is_enough():
+    decision = _decide([_agreement()])
+
+    assert decision.selected_posture == CooperationPosture.SOLO
+    assert decision.selected_partner_id is None
+
+
+@pytest.mark.parametrize("contracts, kwargs", [
+    ([_agreement(ContractStatus.COMPLETED)], {}),       # the agreement ended
+    ([_agreement(ContractStatus.OFFERED)], {}),         # the offer ran out (tick 20, due at 10)
+    ([_agreement()], {"helper_alive": False}),          # the helper died
+    ([_agreement()], {"target": "8"}),                  # a different task
+])
+def test_the_next_body_is_asked_when_no_agreement_serves_the_task(contracts, kwargs):
+    assert _decide(contracts, **kwargs).selected_partner_id == 2
+
+
+def test_a_body_with_no_task_asks_nobody():
+    assert _decide([], with_project=False).selected_posture == CooperationPosture.SOLO

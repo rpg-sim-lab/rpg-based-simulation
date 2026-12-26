@@ -7,8 +7,10 @@ Phase 7 — Partner Candidate Provider.
 from __future__ import annotations
 from dataclasses import dataclass
 from math import floor
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+from src.core.ask_memory import ask_key
 from src.core.state import EntityState, AuthoritativeState
+from src.core.strategic import ContractKind
 from src.domains.cooperation.evaluators import HelpNeed
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -73,6 +75,13 @@ class PartnerCandidateIndex:
         return sorted(ids, key=self.rank.__getitem__)
 
 
+def _due_candidate_ids(candidate_ids: Iterable[int], asked: Mapping[str, int], tick: int) -> Iterable[int]:
+    """``candidate_ids`` without the bodies ``asked`` says may not be asked again yet at ``tick``."""
+    if not asked:
+        return candidate_ids
+    return (c for c in candidate_ids if asked.get(ask_key(ContractKind.RECRUITMENT, c), 0) <= tick)
+
+
 class PartnerCandidateProvider:
     @staticmethod
     def build_index(state: AuthoritativeState, budget: CandidateBudget = CandidateBudget()) -> PartnerCandidateIndex:
@@ -92,7 +101,8 @@ class PartnerCandidateProvider:
         candidates = []
         my_pos = entity.navigation.position
 
-        for cand_id in index.candidate_ids(entity):
+        # A body asked and not yet due is left out before the cap, so the next body in range is considered.
+        for cand_id in _due_candidate_ids(index.candidate_ids(entity), entity.strategic.ask_again_at, state.tick):
             cand = index.entities[cand_id]
 
             # Keep if nearby or highly trusted (checked before hostility: hostility only removes, so the order of
