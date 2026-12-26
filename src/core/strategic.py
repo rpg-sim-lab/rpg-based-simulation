@@ -469,9 +469,9 @@ def gives_direction(objective: ObjectiveState) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class ProjectState:
-    """A bounded strategic effort with objectives."""
+    """A bounded strategic effort with objectives. ``kind`` is the class it was opened as: a route or contract ``ProjectKind``, or the ``GoalKind`` of the goal that pursues it (``same_kind``)."""
     id: str
-    kind: ProjectKind
+    kind: ProjectKind | GoalKind
     status: ProjectStatus = ProjectStatus.ACTIVE
     score: float = 0.0  # Current evaluation score
     lock_until_tick: int = 0  # Prevents switching before this tick
