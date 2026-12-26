@@ -16,11 +16,13 @@ import sys
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import yaml
 
 from tools.agent_working_paths import AGENT_MONITORING
+from tools.sessions import headless_end_output as ho
 from tools.sessions import headless_runs as hr
 from tools.sessions import state as st
 from tools.sessions.roster import AUTHORITY_REL_PATH, load_roster
@@ -36,7 +38,7 @@ _OWNER_COMMENT = re.compile(r"#\d+ \d{6,}")
 SHARDS = (AGENT_MONITORING / "data").as_posix() + "/"
 # Ignored files that removing a worktree may take with it: caches, generated copies and session-hook state.
 CACHE_DIRS = frozenset({"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".complexipy_cache",
-                        ".hypothesis"})
+                        ".hypothesis", ".import_linter_cache"})
 GENERATED = ("docs/REGISTRY.yaml", "agent-working/.index/", ".claude/tool_starts/", ".claude/current_batch",
              ".claude/current_run.*", ".claude/.current_session_id", ".claude/.disk_warn.*",
              ".claude/.epic_staleness_state.json", ".claude/.retro_nudge_state.json")
@@ -51,6 +53,7 @@ class Ended:
     pr: int
     saved_rows: int
     saved_to: tuple[str, ...]
+    output: ho.Output  # test output that went with the worktree
 
 
 def _refuse(check: str, why: str) -> hr.RunRefused:
@@ -105,8 +108,12 @@ def _shared_worktrees(repo: Path, main: Path) -> set[Path]:
     return {(main / ".claude" / "worktrees" / name).resolve() for name in names}
 
 
+def _main_checkout(repo: Path) -> Path:
+    return Path(_git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()).parent.resolve()
+
+
 def _check_worktree(repo: Path, caller_tree: Path, wt: Path, branch: str) -> None:
-    main = Path(_git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()).parent.resolve()
+    main = _main_checkout(repo)
     listed = {Path(line[len("worktree "):]).resolve()
               for line in _git(repo, "worktree", "list", "--porcelain").splitlines() if line.startswith("worktree ")}
     if wt == main:
@@ -170,11 +177,23 @@ def _removable_ignored(wt: Path, path: str) -> bool:
                for g in GENERATED)
 
 
-def _check_ignored(wt: Path) -> None:
+def _check_ignored(repo: Path, state_root: Path, run: hr.RunRecord, wt: Path, number: int) -> ho.Output:
+    """The test output that may go with the worktree; anything else that is ignored and no known cache refuses."""
     listed = _git(wt, "status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=all").split("\0")
-    unknown = [e[3:] for e in listed if e.startswith("!! ") and not _removable_ignored(wt, e[3:])]
+    entries = [e[3:] for e in listed if e.startswith("!! ") and not _removable_ignored(wt, e[3:])]
+    runs = [r for r in hr.all_runs(state_root) if r.ticket_id == run.ticket_id or r.worktree == run.worktree]
+    output, unknown = ho.judge(wt, entries, min(datetime.fromisoformat(r.started_at) for r in runs))
     if unknown:
-        raise _refuse("ignored", f"ignored files that are not known caches: {', '.join(unknown[:10])}")
+        raise _refuse("ignored", f"ignored files that are no known cache or test output: {', '.join(unknown[:10])}")
+    folders = [hr.run_dir(state_root, r.ticket_id, r.run_id) for r in runs]
+    try:
+        found = ho.cited(repo, wt, number, output.runs, [*folders, _main_checkout(repo) / ".claude" / "handover"])
+    except ho.CitationsUnreadableError as exc:
+        raise _refuse("ignored", f"cannot tell whether a run in {ho.RUNS} is cited: {exc}") from exc
+    if found:
+        raise _refuse("ignored", f"runs in {ho.RUNS} that a ticket, a doc, the PR, a note or a report cites: "
+                      f"{', '.join(found[:10])}")
+    return output
 
 
 # ---- carrying the rows out -----------------------------------------------------------------------
@@ -249,7 +268,7 @@ def end(repo: Path, state_root: Path, ticket_id: str, cwd: Path,
     _check_lease(state_root, wt)
     number = _merged_pr(wt, run.branch)
     dirty = _dirty_shards(wt)
-    _check_ignored(wt)
+    output = _check_ignored(repo, state_root, run, wt, number)
     shards = _plan_shards(wt, caller_tree, dirty)
     for shard in shards:
         _save(shard)
@@ -260,4 +279,4 @@ def end(repo: Path, state_root: Path, ticket_id: str, cwd: Path,
         raise hr.RunRefused(f"status: still not empty after saving the rows, the worktree is kept: {left[:300]}")
     _git(repo, "worktree", "remove", str(wt))
     saved = tuple(sorted({s.target.relative_to(caller_tree).as_posix() for s in shards if s.rows}))
-    return Ended(str(wt), run.branch, number, sum(len(s.rows) for s in shards), saved)
+    return Ended(str(wt), run.branch, number, sum(len(s.rows) for s in shards), saved, output)
