@@ -78,4 +78,6 @@ def test_a_living_contract_counterparty_is_not_a_place_that_is_gone():
         return [p.ended_by for p in written]
 
     assert ends((subject, partner)) == []
+    dead = replace(partner, combat=replace(partner.combat, hp=0, alive=False))
+    assert ends((subject, dead)) == [ProjectEnd.WAY_CLOSED]  # a dead counterparty still in the world is not waited for
     assert ends((subject,)) == [ProjectEnd.WAY_CLOSED]  # control: nobody of that id stands

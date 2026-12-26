@@ -83,7 +83,8 @@ def _place_is_gone(state: "AuthoritativeState", entity: "EntityState", obj: "Obj
         place = int(obj.target)
     except ValueError:
         return False
-    if place in state.entities and any(c.source_id == place for c in entity.strategic.contracts.values()):
+    partner = state.entities.get(place)
+    if partner is not None and partner.combat.alive and any(c.source_id == place for c in entity.strategic.contracts.values()):
         return False
     return place not in state.corpses
 

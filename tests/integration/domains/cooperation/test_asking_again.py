@@ -1,6 +1,6 @@
 """Real kernel, default flags: a body that asked somebody does not ask the same one again within a day, and finding nobody stores nothing.
 
-The need is staged before every tick (the asker is kept badly wounded); the asked bodies are already in a group, so no offer is
+The need is staged before every tick (the asker is kept badly wounded). In the first two scenes the asked bodies are already in a group, so no offer is
 accepted and every offer runs out."""
 from dataclasses import replace
 
@@ -10,6 +10,7 @@ from src.config.profiles import PROD_SMALL
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
 from src.core.state import AuthoritativeState
+from src.core.strategic import ContractStatus
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 
@@ -76,5 +77,31 @@ def test_a_body_with_nobody_to_ask_stores_no_blocker(kind):
         strategic = kernel._state.entities[ASKER].strategic
         assert [b.id for b in strategic.blockers.values() if b.subject == "suitable_partner"] == []
         assert strategic.ask_again_at == {}
+    finally:
+        kernel.shutdown()
+
+
+@pytest.mark.parametrize("kind", ["HERO", "wolf"])
+def test_one_helper_serves_a_task_and_the_next_body_is_asked_when_the_agreement_ends(kind):
+    """Nobody is in a group here, so the asked body accepts; the agreement runs out by itself."""
+    kernel = _kernel([_body(ASKER, kind, 5), _body(FIRST, kind, 6), _body(NEWCOMER, kind, 4)])
+
+    def agreements():
+        return [(c.target_id, c.status) for _, c in sorted(kernel._state.entities[ASKER].strategic.contracts.items())]
+
+    try:
+        assert [target for target, _ in _run(kernel, 60)] == [FIRST]  # two willing neighbours, one is asked
+        assert agreements() == [(FIRST, ContractStatus.ACTIVE)]
+
+        offers = []
+        for _ in range(100):
+            offers += _run(kernel, 1)
+            if agreements()[0][1] != ContractStatus.ACTIVE:
+                break
+            assert offers == []  # while the agreement lives, nobody else is asked for the task
+        assert agreements()[0] == (FIRST, ContractStatus.FULFILLED)
+
+        offers += _run(kernel, 5)
+        assert [target for target, _ in offers] == [NEWCOMER]
     finally:
         kernel.shutdown()
