@@ -208,7 +208,7 @@ branch is kept. It refuses, names the check and changes nothing unless all of th
 
 - the caller's `SESSION_ROLE` has `end_headless_worktree`, with an owner comment id as its source, in
   `registries/session_authority.yaml` **on `origin/main`** (a grant on a branch does not count);
-- every run of the ticket and of that worktree is closed;
+- every run of the ticket and of that worktree is closed and has the caller as its planner;
 - the worktree is not the main checkout, a shared worktree of the roster or the one you are in, is on the run's branch
   and has no live writer lease;
 - `gh` shows that branch's PR merged at the worktree's HEAD, and no open PR;
