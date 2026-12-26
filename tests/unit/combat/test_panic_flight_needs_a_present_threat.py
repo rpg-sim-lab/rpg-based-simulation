@@ -20,7 +20,7 @@ def _reason(update):
 
 def test_a_wounded_subject_with_nothing_in_sight_does_not_flee():
     me = _entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0))
-    assert AppraisalSystem.evaluate_emotional_state(me, []).is_fleeing  # the panic itself is unchanged: it is high
+    assert AppraisalSystem.evaluate_emotional_state(me, [], tick=1).is_fleeing  # the panic itself is unchanged: it is high
     assert _reason(TacticalDecisionSystem.evaluate_entity_intent(_state(me), me)) not in ("FLEE_THREAT", "KEEP_DISTANCE")
 
 
@@ -33,7 +33,7 @@ def test_the_same_subject_with_a_hostile_in_sight_still_keeps_away():
 def test_regional_dread_alone_gives_no_flight_even_when_it_trips_the_panic_line():
     me = _entity(1, Faction.HERO_GUILD, hp=20, pos=(20.0, 20.0))  # 20% hp: +0.2 panic, below the line on its own
     trauma = HAZARD_GROWTH_TRAUMA_THRESHOLD * 10
-    assert AppraisalSystem.evaluate_emotional_state(me, [], trauma).is_fleeing  # dread (+0.3) and the hp term (+0.2) trip the line
+    assert AppraisalSystem.evaluate_emotional_state(me, [], trauma, tick=1).is_fleeing  # dread (+0.3) and the hp term (+0.2) trip the line
     update = TacticalDecisionSystem.evaluate_entity_intent(_state(me), me, [], trauma)
     assert _reason(update) not in ("FLEE_THREAT", "KEEP_DISTANCE")
 

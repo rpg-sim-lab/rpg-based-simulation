@@ -65,12 +65,8 @@ def test_one_shared_hostility_helper_is_imported_by_module_level_consumers():
     from src.engine import cognition
     from src.systems.world_systems import intake
 
-    from src.engine import body_verdicts
-
-    for module in (scorers, providers, cognition, body_verdicts, intelligence):
+    for module in (scorers, providers, cognition, intake, intelligence):
         assert module.are_entities_hostile is faction_module.are_entities_hostile
-    for module in (cognition, intake, intelligence):  # the noticing sites ask the one shared read
-        assert module.noticed_as_hostile is body_verdicts.noticed_as_hostile
 
 
 class TestSplashFriendlyFire:
@@ -135,8 +131,8 @@ class TestCognitionInputs:
         orcs = [ent(i, (i, 0), "orc_clan") for i in (2, 3, 4)]
         hero = ent(10, (0, 0), "hero_guild")
         councillors = [ent(i, (i - 7, 0), "town_council") for i in (11, 12, 13)]
-        panic_vs_hostile_same_bucket = AppraisalSystem.evaluate_emotional_state(goblin, orcs).panic_level
-        panic_vs_friendly_other_bucket = AppraisalSystem.evaluate_emotional_state(hero, councillors).panic_level
+        panic_vs_hostile_same_bucket = AppraisalSystem.evaluate_emotional_state(goblin, orcs, tick=1).panic_level
+        panic_vs_friendly_other_bucket = AppraisalSystem.evaluate_emotional_state(hero, councillors, tick=1).panic_level
         assert panic_vs_hostile_same_bucket > panic_vs_friendly_other_bucket
 
 

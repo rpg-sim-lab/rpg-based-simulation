@@ -10,7 +10,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, FrozenSet, Optional, Set, Tuple
 
 from src.content_semantics.faction import (
-    are_entities_hostile,
     get_faction_id_str,
     get_faction_semantics_service,
 )
@@ -209,12 +208,12 @@ def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] 
     return coming_for(other, entity, tick)
 
 
-def noticed_as_hostile(entity: "EntityState", other: "EntityState", *, distance: float, tick: int) -> bool:
-    """Whether ``entity`` counts ``other`` when it only notices a danger (ch04, "Whom a body goes to fight"; divergence 2.293). Asked as if a fight were
-    on, so a hostile and a contextual threat count as far as the site looks. An intruder label speaks of ground, not danger: it counts only in a real
-    fight (``is_engaged``). The five noticing sites ask here, so they keep one answer."""
+def noticing_context(entity: "EntityState", other: "EntityState", *, distance: float, tick: int) -> RelationContext:
+    """The relation context of a site that only notices a danger (ch04, "Whom a body goes to fight"; divergence 2.293). Asked as if a fight were on, so
+    a hostile and a contextual threat count as far as the site looks. An intruder label speaks of ground, not danger: it counts only in a real fight
+    (``is_engaged``). The six noticing sites ask ``are_entities_hostile`` with this context, so they keep one answer."""
     intruding = None if is_engaged(entity, other, tick) else False
-    return are_entities_hostile(entity, other, RelationContext(distance=distance, combat_engaged=True, intruding=intruding))
+    return RelationContext(distance=distance, combat_engaged=True, intruding=intruding)
 
 
 def is_wild_creature(entity: "EntityState") -> bool:

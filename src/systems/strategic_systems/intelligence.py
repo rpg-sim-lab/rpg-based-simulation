@@ -18,7 +18,7 @@ from typing import Dict, List, Optional, Any, Tuple, TYPE_CHECKING
 import ast
 from functools import partial
 import logging
-from src.engine.body_verdicts import noticed_as_hostile
+from src.engine.body_verdicts import noticing_context
 from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
@@ -185,10 +185,10 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     if hp_ratio <= 0.8:
         return False
     has_hostile = any(
-        noticed_as_hostile(
+        are_entities_hostile(hero, e, noticing_context(
             hero, e, tick=state.tick,
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
-        )
+        ))
         for e in perceived_nearby(hero, state, 10.0)
     )
     return not has_hostile
@@ -721,7 +721,9 @@ class StrategicIntelligenceSystem:
         entity: EntityState,
         world_time: int,
         projects: List[ProjectState],
-        neighbors: List[EntityState] = []
+        neighbors: List[EntityState] = [],
+        *,
+        tick: int,
     ) -> List[ProjectState]:
         from src.systems.routine import RoutineService
         from src.systems.learning import StrategicLearningService
@@ -735,7 +737,7 @@ class StrategicIntelligenceSystem:
         
         # 3. Emotional Appraisal (Short-term) Biasing
         # We need neighbors for full appraisal, but can use defaults if empty
-        emotion = AppraisalSystem.evaluate_emotional_state(entity, neighbors)
+        emotion = AppraisalSystem.evaluate_emotional_state(entity, neighbors, tick=tick)
         
         biased_projects = []
         for p in projects:

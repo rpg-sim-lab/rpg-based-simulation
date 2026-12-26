@@ -14,7 +14,7 @@ def test_near_death_panic_progression():
         .kind("HERO")
         .combat(hp=80, max_hp=100)
         .build())
-    profile_healthy = AppraisalSystem.evaluate_emotional_state(ent_healthy, [])
+    profile_healthy = AppraisalSystem.evaluate_emotional_state(ent_healthy, [], tick=1)
     assert profile_healthy.panic_level == 0.0
     assert not profile_healthy.is_fleeing
 
@@ -23,7 +23,7 @@ def test_near_death_panic_progression():
         .kind("HERO")
         .combat(hp=35, max_hp=100)
         .build())
-    profile_35 = AppraisalSystem.evaluate_emotional_state(ent_35, [])
+    profile_35 = AppraisalSystem.evaluate_emotional_state(ent_35, [], tick=1)
     assert profile_35.panic_level == pytest.approx(0.2)
     assert not profile_35.is_fleeing
 
@@ -32,7 +32,7 @@ def test_near_death_panic_progression():
         .kind("HERO")
         .combat(hp=15, max_hp=100)
         .build())
-    profile_15 = AppraisalSystem.evaluate_emotional_state(ent_15, [])
+    profile_15 = AppraisalSystem.evaluate_emotional_state(ent_15, [], tick=1)
     assert profile_15.panic_level == pytest.approx(0.5)
     assert profile_15.is_fleeing  # Panic 0.5 > 0.4 threshold triggers fleeing
 
@@ -41,7 +41,7 @@ def test_near_death_panic_progression():
         .kind("HERO")
         .combat(hp=5, max_hp=100)
         .build())
-    profile_5 = AppraisalSystem.evaluate_emotional_state(ent_5, [])
+    profile_5 = AppraisalSystem.evaluate_emotional_state(ent_5, [], tick=1)
     assert profile_5.panic_level == pytest.approx(0.8)
     assert profile_5.is_fleeing
 
@@ -63,8 +63,8 @@ def test_bravery_dampens_panic_and_raises_flee_threshold():
     brave = (V2EntityBuilder(2).kind("HERO").combat(hp=15, max_hp=100)
              .identity(personality=PersonalityComponent(bravery=1.0)).build())
 
-    profile_coward = AppraisalSystem.evaluate_emotional_state(coward, [])
-    profile_brave = AppraisalSystem.evaluate_emotional_state(brave, [])
+    profile_coward = AppraisalSystem.evaluate_emotional_state(coward, [], tick=1)
+    profile_brave = AppraisalSystem.evaluate_emotional_state(brave, [], tick=1)
 
     assert profile_coward.panic_level == pytest.approx(0.5)
     assert profile_coward.is_fleeing

@@ -55,7 +55,8 @@ class CognitionDomain:
             entity, 
             salient_neighbors, 
             region_trauma=trauma,
-            social_context=entity.social
+            social_context=entity.social,
+            tick=readonly_state.tick,
         )
              
         info_update = InformationNeedDetector.detect_and_generate(entity, state.tick)

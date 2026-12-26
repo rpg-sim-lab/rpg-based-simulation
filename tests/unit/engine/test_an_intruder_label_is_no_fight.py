@@ -4,9 +4,10 @@ from dataclasses import replace
 
 import pytest
 
+from src.content_semantics.faction import are_entities_hostile
 from src.core.state import NavigationComponent
-from src.engine.body_verdicts import noticed_as_hostile
-from src.engine.cognition import SensoryFilter
+from src.engine.body_verdicts import noticing_context
+from src.engine.cognition import AppraisalSystem, SensoryFilter
 from src.engine.perceived_neighbours import perceived_hostiles
 from src.engine.tactical_threat import perceived_threats
 from src.systems.strategic_systems import intelligence
@@ -60,7 +61,7 @@ def test_the_five_noticing_sites_give_one_answer(observer, stranger):
         state = _state(me, other)
         friend = _body(3, observer, (20.0, 22.0))
         ranked = SensoryFilter.filter_saliency(me, [(2, other), (3, friend)], max_targets=2, tick=state.tick)
-        salient = noticed_as_hostile(me, other, distance=gap, tick=state.tick)
+        salient = are_entities_hostile(me, other, noticing_context(me, other, distance=gap, tick=state.tick))
         concern = any(c.kind == "danger" for c in ConcernIntakeSystem.evaluate_salience(me, [(2, other)], state))
         assert [b.id for b in ranked] == ([2, 3] if expected else [3, 2])  # the hostility term puts it before the nearer friend
         assert salient is expected
@@ -74,3 +75,11 @@ def test_a_threat_row_counts_beyond_five_tiles_as_before():
     other = _body(2, "wild_beast_pack", (20.0, 28.0))
     assert _listed(me, other) == ([2], [2])
     assert not intelligence._threat_resolved(me, _state(me, other))
+
+
+@pytest.mark.parametrize("stranger,adds", [("merchant_league", False), ("goblin_warband", True)])
+def test_an_idle_intruder_adds_no_panic_when_outnumbering_and_a_real_enemy_does(stranger, adds):
+    me = _body(1, "swamp_tribe" if not adds else "town_council", (20.0, 20.0))
+    others = [_body(i, stranger, (20.0, 24.0 + i)) for i in (2, 3, 4)]
+    alone = AppraisalSystem.evaluate_emotional_state(me, [], tick=1).panic_level
+    assert (AppraisalSystem.evaluate_emotional_state(me, others, tick=1).panic_level > alone) is adds
