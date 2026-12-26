@@ -1,0 +1,88 @@
+"""TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO: which stored walks the step before movement routing clears, and which it leaves."""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.core.builder import V2EntityBuilder
+from src.core.held_intent import HeldAction, HeldIntent
+from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import TargetPurpose
+from src.core.state import AuthoritativeState, TaskComponent
+from src.core.strategic import ProjectKind, ProjectState, ProjectStatus
+from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, TaskUpdate
+from src.engine.walk_ownership import WalkEndedWithItsGoal, clear_orphaned_walks
+
+pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("unit")]
+
+AT, FAR, OTHER = (10.0, 10.0), (20.0, 10.0), (30.0, 10.0)
+
+
+def _body(kind="hunger", projects=(), intent=None, move=False, mode=MovementMode.WANDER):
+    body = V2EntityBuilder(1).kind("human").location(*AT).combat(hp=20, max_hp=100, alive=True).lifecycle(active=True).build()
+    purpose = None if kind is None else TargetPurpose(kind, mode.value)
+    task = TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": FAR}) if move else body.task
+    return replace(body, navigation=replace(body.navigation, target=FAR, target_purpose=purpose, movement_mode=mode),
+                   strategic=replace(body.strategic, projects={p.id: p for p in projects}), task=replace(task, held_intent=intent))
+
+
+def _project(kind, status=ProjectStatus.ACTIVE):
+    return ProjectState(id=f"p_{kind.value}", kind=kind, status=status)
+
+
+def _run(body, staged=None):
+    update = StateUpdate(entity_updates={} if staged is None else {body.id: staged})
+    return clear_orphaned_walks(AuthoritativeState(tick=7, seed=42, entities={body.id: body}), update).entity_updates.get(body.id)
+
+
+def _clears(out):
+    return out is not None and out.navigation is not None and bool(out.navigation.target_clear)
+
+
+@pytest.mark.parametrize("mode", [MovementMode.WANDER, MovementMode.RETREAT, MovementMode.REGROUP])
+@pytest.mark.parametrize("kind", ["hunger", "harvesting"])
+def test_a_walk_whose_goal_is_not_held_is_cleared_in_any_mode(kind, mode):
+    assert _clears(_run(_body(kind, mode=mode)))
+
+
+@pytest.mark.parametrize("status", [ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED])
+def test_a_held_project_of_the_kind_keeps_its_walk(status):
+    assert _run(_body(projects=[_project(ProjectKind.HUNGER, status)])) is None
+
+
+@pytest.mark.parametrize("status", [ProjectStatus.COMPLETED, ProjectStatus.ABANDONED])
+def test_an_ended_project_keeps_nothing_and_another_kind_neither(status):
+    assert _clears(_run(_body(projects=[_project(ProjectKind.HUNGER, status), _project(ProjectKind.TRAVEL)])))
+
+
+@pytest.mark.parametrize("action", list(HeldAction))
+def test_any_held_intent_keeps_the_walk(action):
+    assert _run(_body(intent=HeldIntent(action, None, 1))) is None
+
+
+def test_the_intent_the_tick_sets_or_clears_is_the_one_judged():
+    held = _body(intent=HeldIntent(HeldAction.FLEE, None, 1))
+    cleared = EntityUpdate(entity_id=1, task=TaskUpdate(held_intent_clear=True))
+    assert _clears(_run(held, cleared))
+    chosen = EntityUpdate(entity_id=1, task=TaskUpdate(held_intent_set=HeldIntent(HeldAction.FLEE, None, 7)))
+    assert not _clears(_run(_body(), chosen))
+
+
+@pytest.mark.parametrize("kind", [None, "none"])
+def test_a_walk_with_no_project_is_left_alone(kind):
+    assert _run(_body(kind)) is None
+
+
+def test_a_new_walk_of_the_tick_is_kept_and_a_re_emission_is_not():
+    new = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=OTHER, target_purpose_set=TargetPurpose("travel", "WANDER")))
+    assert _run(_body(), new) == new
+    again = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=FAR, target_purpose_set=TargetPurpose("hunger", "WANDER")))
+    out = _run(_body(), again)
+    assert _clears(out) and out.navigation.target_set is None
+
+
+def test_a_held_move_ends_with_its_walk():
+    out = _run(_body(move=True))
+    assert isinstance(out, WalkEndedWithItsGoal) and _clears(out)
+    assert (out.task.work_kind_set, dict(out.task.payload_set)) == ("ENTITY_ACT", {})
