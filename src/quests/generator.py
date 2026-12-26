@@ -4,13 +4,19 @@ import math
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Set
 
-from src.core.quests import QuestState, QuestKind, QuestStatus, RewardState
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.guild_affinity import guild_settings
 from src.content.guild_schema import QuestTemplateDefinition
 from src.core.enums import Domain
-from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind
+from src.core.quests import QuestKind, QuestState, QuestStatus, RewardState
+from src.core.strategic import (
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectKind,
+)
 from src.platform.rng import DeterministicRNG
+
 
 @dataclass(frozen=True, slots=True)
 class QuestPressureProfile:
@@ -122,15 +128,8 @@ class QuestGenerator:
         """
         Generate a level-appropriate quest deterministically.
 
-        `max_gold` drops templates the giver cannot pay. `is_open` moves an EXPLORE target to an open tile; with none within reach, nothing is offered.
-
-        `origin_pos` (TCK-20260807-QUEST-EVALUATOR-GATHER-BOUNTY-LIBERATE-GAP): the requesting
-        entity's current position, used ONLY to compute a deterministic EXPLORE-kind target
-        position (metadata["target_pos"], read by QuestResolutionSystem.evaluate_explore()).
-        None for a non-EXPLORE quest, or when the caller has no position to offer (e.g.
-        pre-existing callers not threading this new parameter) -- EXPLORE quests generated
-        without an origin_pos simply carry no target_pos, same as before this fix (a real,
-        disclosed limitation, not silently masked).
+        `max_gold` drops templates the giver cannot pay. `origin_pos` is where an EXPLORE place is measured from; without it the quest names no place
+        and carries no objective. `is_open` moves that place to an open tile; with none within reach, nothing is offered.
         """
         # 1. Filter by level band
         candidates = level_candidates(level)

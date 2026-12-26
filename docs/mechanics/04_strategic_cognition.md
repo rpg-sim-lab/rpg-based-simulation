@@ -309,7 +309,7 @@ must use `metadata["raw_score"]` to avoid the 2.9-ceiling `ProjectKind` scale.
 **A town draws only the bodies it has a use for.** The guild visit goes only to a town hall that serves the body: the body keeps coin and trades,
 and the faction holding the hall's region is not hostile to it. A nearer hostile hall is passed over for a serving one. The return to town is scored
 only for a body that keeps coin or whose home lies in a settlement region, and only while the town is not held against it. Limits: the holder is
-known only by the old faction bucket, a region nobody holds serves any coin keeper, and the hall and the town centre are still read from the true map.
+known only by the old faction bucket, a region nobody holds serves any coin keeper, and the hall and the town centre are still read from the true map. The same holds for a guild quest: the body knows from afar whether the hall's holder can pay it, as it knows an employer's purse when it starts a shift.
 
 **Objective kind of a generic winner.** The kind of the single objective a generic (non-bespoke) tier-5
 winner materializes is decided by its scorer, not by the consumer. A scorer may publish

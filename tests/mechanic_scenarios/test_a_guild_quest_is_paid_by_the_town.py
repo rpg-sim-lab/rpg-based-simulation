@@ -19,9 +19,11 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
 )
-from src.core.treasury import total_coin, treasury_key
+from src.core.treasury import balance, total_coin, treasury_key
+from src.engine.place_tax import reward_payer
+from src.town.quest_offer import can_take_quest
 from tests.helpers.entities import make_entity, make_state
-from tests.helpers.scenario import run_scenario, run_with_control
+from tests.helpers.scenario import compile_world, run_scenario, run_with_control
 
 pytestmark = [pytest.mark.domain("quest"), pytest.mark.level("mechanic_scenario")]
 
@@ -67,6 +69,24 @@ def test_a_survey_is_paid_from_the_holders_treasury(kind):
     assert paid.entities[BODY].inventory.gold == near.entities[BODY].inventory.gold + quest.reward.gold
     assert total_coin(paid) == total_coin(near)
     assert paid.entities[BODY].identity.evolution_points == near.entities[BODY].identity.evolution_points + 33
+
+
+def test_a_body_is_offered_a_quest_at_the_town_hall_of_a_compiled_world():
+    state = compile_world("frontier_living_world", SEED)
+    hall = next(b for b in state.buildings.values() if b.kind == "town_hall" and b.functional)
+    holder = reward_payer(state, hall.id)
+    body = next(e for _, e in sorted(state.entities.items()) if can_take_quest(e) and e.identity.faction == holder)
+    body = replace(body, navigation=replace(body.navigation, position=hall.position, target=None))
+    alone = replace(state, entities={body.id: body})  # no other body: a fight would take it away from the hall
+
+    def quest(now):
+        return next((p for p in now.entities[body.id].strategic.projects.values() if p.kind == "quest"), None)
+
+    offered = run_scenario(alone, ticks=60, seed=SEED, flags=FLAGS, observe=quest, until=lambda s: quest(s) is not None).observed
+
+    assert offered is not None, f"treasury {balance(state.global_resources, holder)} of {holder}, level {body.identity.evolution_level}"
+    assert offered.source_building_id == hall.id
+    assert offered.reward.gold <= balance(state.global_resources, holder)
 
 
 @pytest.mark.parametrize("kind", ["human", "elf"])
