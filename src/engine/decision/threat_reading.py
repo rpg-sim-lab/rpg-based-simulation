@@ -103,7 +103,8 @@ def _is_closing(entity: EntityState, hostile: EntityState, distance_now: float) 
 
 def _outmatched(entity: EntityState, near: Sequence[EntityState], state: "JudgementContext") -> bool:
     """The near hostiles together outweigh the subject. Each one weighs ``band_step`` to (its base band + its visible condition - the subject's band), read through the power seam; the company
-    term is left out because the sum already counts the group. One equal hostile weighs 1, two weigh 2."""
+    term is left out because the sum already counts the group. One equal hostile weighs 1, two weigh 2.
+    The sum counts the foes; the observer's own company still lowers each."""
     if not near:
         return False
     rules = power_settings()
