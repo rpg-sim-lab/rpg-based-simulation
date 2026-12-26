@@ -292,6 +292,18 @@ def _fund_reward(result: TransactionResult, intent: ResourceTransferIntent, stat
     return replace(result, inventory_update=unpaid, owed=owed)
 
 
+def _lesson_result(intent: ResourceTransferIntent, inventory: InventoryComponent) -> TransactionResult:
+    """A lesson: the student pays the teacher and gains the experience the intent carries, or nothing happens. The amount was fixed when the lesson was planned."""
+    if inventory.gold < intent.gold_cost:
+        return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_GOLD)
+    # A positive gold_delta CREDITS the teacher: `_apply_source_debits` passes its negation to `InventoryUpdate.taking`.
+    return TransactionResult(
+        accepted=True,
+        inventory_update=InventoryUpdate(gold_delta=-intent.gold_cost),
+        source_debit=SourceDebit(entity_id=int(intent.source_id), inventory_update=InventoryUpdate(gold_delta=intent.gold_cost)),
+        reward_update=intent.reward_upd)
+
+
 def _shop_sell_result(state: Any, intent: ResourceTransferIntent, target_inventory: InventoryComponent,
                       building_pending: Optional[Dict[int, Any]] = None) -> TransactionResult:
     """A sale at a shop (RPG-ECON-201): the shop pays the full price out of its own purse; the seller receives it minus the place holder's share."""
@@ -527,6 +539,9 @@ class ResourceTransactionResolver:
 
         elif intent.source_kind == "WAGE":
             return _wage_result(state, intent, treasury_pending, building_pending)
+
+        elif intent.source_kind == "LESSON":
+            return _lesson_result(intent, target_inventory)
 
         elif intent.source_kind == "INHERIT":
             return _inherit_result(state, intent, target_inventory, entity, entity_pending)

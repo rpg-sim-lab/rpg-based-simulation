@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Literal, Protocol, Tuple, TYPE_CHECKING, TypeGuard
 from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
+from src.core.calendar import TICKS_PER_DAY
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -97,6 +98,12 @@ def body_target(entity_id: int) -> str:
 def body_target_id(target: str) -> int:
     """The body an errand target names."""
     return int(target.removeprefix(BODY_TARGET_PREFIX))
+
+
+def lesson_transaction_id(student_id: int, tick: int) -> str:
+    """The id of this student's one lesson of this day. An accepted transfer leaves it in ``processed_transaction_ids``, so it is the durable record of the day of the last lesson; any future pruning
+    of that list must keep the current day's ids."""
+    return f"lesson:{int(student_id)}:{int(tick) // TICKS_PER_DAY}"
 
 
 class ObjectiveStatus(str, Enum):
