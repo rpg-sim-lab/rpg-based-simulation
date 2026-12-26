@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-WORKER-CHECKS-IN-ANY-FOLDER-AND-A-FIX-RUN-ON-A-CLOSED-TICKET
-phase: open
+phase: done
 date: 2026-12-26
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 Workers get the checks they need, a fix run may start on a closed ticket with an open PR, and any refused command stops the run
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,13 +27,13 @@ feature
 P1
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 9; src 0; layers 1
 
 ## Request Summary
-Owner #1093 8084093300: three worker fixes, then a two-day trial with one worker per domain on both hosts. This ticket is fixes (a) and (c), the refused-command rule (8066747749) and a start guide for planners.
+Owner #1093 8084093300: three worker fixes, then a trial (one day, 8084210641) with one worker per domain on both hosts. This ticket is fixes (a) and (c), the refused-command rule (8066747749) and a start guide for planners.
 
 ## Scope
 1. One ready queue kit that runs ruff, mypy, pytest paths or one committed measurement script at an exact sha.
@@ -92,19 +92,30 @@ Revert the commit.
 - Rules: common lines in `WORKER_RULES`, host lines from `limits.yaml` `check_rules`. The "do not quote refused
   commands" line stays, reworded: the report call still matches the deny rules.
 - Closed ticket: `build_pack` reads `done/` for phase `fix`; `headless_cli start` requires an open PR (`gh`).
+- **Review change:** approval read only the kit's text, so any planner could have approved a `MEASURE_WANT` job. `approve.py`
+  now counts such a job as a measurement (#1093 7921008571): rpg-planner approves it, and plain jobs wait for it.
+- The new start grants made two planner role cards exceed the card budget; repeated words in the shared planner card text were
+  shortened, with no change of meaning and no budget raise.
 - A missing shared writable path refuses the start (`require_host_paths`), except a `.lock` file that is created.
 
 ## Test Summary
 Light script, this worktree: kit, reader, headless runs/worker/sandbox/end and path-guard tests passed (184 and 154,
-overlapping); host queue, session, settings-rule and doc-drift files 834 passed, 1 skipped. Not run: ruff, mypy, a real
-queue job, a real worker run, the remaining test files that only mention a changed name, `make knowledge-index-update`.
+overlapping); host queue, session, settings-rule and doc-drift files 834 passed, 1 skipped. After the review change below, the 30
+related test files gave 1,191 passed, 1 skipped. ruff has no new finding in the tools files; test files keep the usual
+missing-annotation findings. mypy not run. **The kit has not run on the live queue**: main's approval code cannot read
+it until this is merged; the planner installs it and runs one job before the first trial worker.
 
 ## Files Changed
 - `tools/sessions/host_queue/worker_check_kit.sh`, `tools/sessions/worker_tests.sh` (new)
-- `tools/sessions/host_queue/classify.py`
+- `tools/sessions/host_queue/classify.py`, `approve.py`
+- `registries/headless/` (four permission files, `limits.yaml`), `registries/session_authority.yaml`
+- `docs/guidelines/session_roles/functions/planner.md` and the generated planner cards
 - `tools/sessions/headless_worker.py`, `headless_supervisor.py`, `headless_sandbox.py`, `headless_cli.py`
 - `docs/guides/cross_session_messages.md`, `docs/guides/host_queue.md`
-- `tests/tools/test_worker_check_kit.py` (new), `test_host_queue_classify.py`, `test_session_headless_runs.py`,
+- `tests/tools/test_worker_check_kit.py` (new), `test_host_queue_approve.py`, `test_host_queue_classify.py`, `test_session_headless_runs.py`,
   `test_session_headless_worker.py`, `test_session_headless_sandbox.py`
 
 ## Completion Summary
+Workers have an allowed form for ruff, and on u24 a queue kit for other test folders, mypy and one measurement; ubuntu has its
+own test script. A fix run may start on a closed ticket with an open PR, any refused command ends the run, and the start guide
+names who may stop the trial, what is critical and the stop command.

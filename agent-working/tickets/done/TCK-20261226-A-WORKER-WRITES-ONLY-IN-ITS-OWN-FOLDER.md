@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-WORKER-WRITES-ONLY-IN-ITS-OWN-FOLDER
-phase: open
+phase: done
 date: 2026-12-26
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 A background worker can write only in its own folder, and each planner runs one worker of its own domain
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,13 +27,13 @@ feature
 P1
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 6; src 0; layers 1
 
 ## Request Summary
-Owner #1093 8084093300: three worker fixes, then a two-day trial with one worker per domain on both hosts. This ticket is fix (b) and the start checks for more than one domain.
+Owner #1093 8084093300: three worker fixes, then a trial (one day, 8084210641) with one worker per domain on both hosts. This ticket is fix (b) and the start checks for more than one domain.
 
 ## Scope
 1. The supervisor starts the worker inside bubblewrap: everything read-only except the paths in plan.md.
@@ -90,10 +90,18 @@ Revert the commit.
 
 ## Test Summary
 207 passed with the light script on u24desktop: the five headless test files, `test_session_roster.py` and
-`test_agent_working_paths_guard.py`; the real-bubblewrap tests ran. ruff not run. AC5 (a real worker run) is open.
+`test_agent_working_paths_guard.py`; the real-bubblewrap tests ran. After the merge of both tickets the 30 related test files gave
+1,191 passed, 1 skipped (three light-script runs); ruff has no new finding in the tools files.
+AC5: worker run r20261226112110-6dd2fd on u24desktop, 24 s, 0.12 USD, `ok`, no refused command. It ran at 7130335e2 in a
+throwaway copy of the repository with its own local `origin/main`, because limits are read from main. It committed, ran
+ruff and 22 tests, and its writes to the main checkout, the git hooks, the real repository, another worktree, the
+measurement folder and the home folder all failed as read-only; the planner looked in those folders afterwards and found
+nothing. A first run (r20261226043230-a68c2c) ended after 5 s: the copy was not yet trusted by Claude Code.
 
 ## Files Changed
 `tools/sessions/headless_{sandbox (new),supervisor,worker,runs}.py`, `tests/tools/test_session_headless_{sandbox (new),
 worker,runs,end,prune}.py`, `docs/guides/cross_session_messages.md`, this ticket. `limits.yaml` came with the plan commit.
 
 ## Completion Summary
+A worker runs inside bubblewrap and can write only in its worktree, its run folder and the listed shared paths; each planner
+has one open run at a time and only for roles that accept its dispatch. Not shown yet: a confined run on ubuntu (after the merge).
