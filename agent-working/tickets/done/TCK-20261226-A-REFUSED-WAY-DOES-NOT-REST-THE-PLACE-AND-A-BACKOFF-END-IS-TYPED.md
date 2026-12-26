@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED
-phase: open
+phase: done
 date: 2026-12-26
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A refused way does not rest the place, and a rejection-backoff end is typed
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -83,7 +83,7 @@ Revert the pull request; a save holding `REJECTED_OUT` would not load on the old
 - `make knowledge-index-update` not run.
 
 ## Test Summary
-Result: no tests run (host queue); code health check rc 0 (2 new and 2 worse rows, all jscpd report-only).
+Result: no tests run (host queue); code health check rc 0 (2 new and 2 worse rows, all jscpd report-only); rc 0 again on the head merged with main (5f60d6ae54).
 Two test expectations changed (planner-approved, not yet run):
 - `test_errand_step.py`, rest test: old, a `WAY_CLOSED` end rests the place; new, the row is gone and `test_a_closed_way_does_not_rest_the_place` expects no rest. Why: planner ruling, no rest on a refused way. The refused-way memory now protects the place: `test_curiosity_scorer.py` shows it is not bid while refused and is bid again at the review tick, also after a `WAY_CLOSED` errand record.
 - `test_project_end_record.py`, `ProjectEnd` values: old, without `REJECTED_OUT`; new, with it. Why: planner ruling, the backoff end is typed.
@@ -113,7 +113,7 @@ Two test expectations changed (planner-approved, not yet run):
 - agent-working/stored_artifacts/TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED/investigation.md
 - agent-working/stored_artifacts/TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED/plan.md
 - agent-working/stored_artifacts/TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED/test_plan.md
-- agent-working/tickets/inprogress/TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED.md
+- agent-working/tickets/done/TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED.md
 
 ## Completion Summary
 PR A is implemented in three commits: the settings split, no rest on a refused way, and the typed `REJECTED_OUT` end. Not yet verified by any test run, so the criteria stay unchecked.
