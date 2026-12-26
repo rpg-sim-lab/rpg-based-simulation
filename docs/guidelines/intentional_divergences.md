@@ -4367,3 +4367,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
 - **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.
+
+### 2.307 A Rejection-Backoff Abandon Is A Typed End (STRAT-234; TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED)
+- **Legacy Behavior**: a project abandoned after the backoff limit of consecutive rejected ticks carried no `ended_by` and no end tick.
+- **New Behavior**: it ends `ABANDONED` with `ended_by` `REJECTED_OUT` at its tick, for every project kind, so an errand's place rests after it. World hashes may move wherever the backoff fires.
+- **Rationale**: **Bug Fix**.
+- **Limits**: a `resolve_blocker` ended this way stamps no blocker yet, as before.
+- **Verification**: `tests/unit/strategic/test_rejection_backoff.py`.

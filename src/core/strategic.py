@@ -53,6 +53,7 @@ class ProjectEnd(str, Enum):
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
       `PLACE_GONE` (ABANDONED): the errand's place is no longer in the body's known places.
       `REFUSED` (ABANDONED): the errand's act said no at its place.
+      `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -66,6 +67,7 @@ class ProjectEnd(str, Enum):
     ARRIVED = "ARRIVED"
     PLACE_GONE = "PLACE_GONE"
     REFUSED = "REFUSED"
+    REJECTED_OUT = "REJECTED_OUT"
 
 
 class ErrandAct(str, Enum):
@@ -336,6 +338,7 @@ class BlockerState:
     last_seen_tick: Optional[int] = None
     # The tick the latest resolve_blocker project naming this blocker ended (any typed end), written by the SAME update that ends it (`ended_blocker_stamps`), so the quiet spell still holds
     # when the capacity trim drops the ended record in its end tick. None until a project naming it ends. Appended LAST; omitted from the canonical dict while None.
+    # A `REJECTED_OUT` end does not write it yet (TCK-20261226-A-BACKOFF-END-STAMPS-NO-BLOCKER-AND-A-SHOPPING-ABANDON-IS-UNTYPED).
     last_project_end_tick: Optional[int] = None
 
     def canonical_dict(self) -> Dict[str, Any]:
