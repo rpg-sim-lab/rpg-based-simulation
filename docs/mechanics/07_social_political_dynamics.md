@@ -438,6 +438,19 @@ When a body is hit in the open, those who see or hear it may come. The rule is i
 
 ---
 
+## 12. A Helper Takes On The Asker's Task
+
+A body that agrees to help works on the asker's task. It is not sent to the asker (world rule SOC-05: a helper joins the requester's task).
+
+- **Who can be told.** A helper can be told, and told again, only while both are active, alive and awake and the helper perceives the asker by the ordinary sight rules. Trust does not widen this, and there is no speech range. An offer whose helper cannot be told when it would accept is not accepted and lapses.
+- **The told place.** The place is decided before a partner is chosen. It comes from the asker's own objective (a target body where the asker perceives it, else where the objective recorded it), else from the need itself. It is never the helper's reading of the asker's position. With no place there is no offer; neither resting where one is nor waiting out a crowd names a place. No offer comes from a task that was itself agreed to, or from an asker already in a band.
+- **The helper's own entry.** The agreement stays on the asker and alone settles. The helper holds only what it was told: who asked, the task and its place, and until when. With several, it works for the oldest.
+- **The walk.** The walk to the told place is an ordinary goal, weighed with the helper's other goals, scored from data and rising with the helper's trust in the asker. It names no body, also when the task is to defeat one. Arriving gives no duty to fight: the helper's own judgement decides there. A moved place reaches the walk under way when the asker can tell it again.
+- **The ends.** The entry ends when the helper dies, when the agreement would have run out, when an awake helper perceives the dead asker, when the helper reaches the told place, or when the asker can tell it that the task is over. The walk ends with its entry.
+- **A death.** An agreement with a dead or missing party is CANCELLED on the next tick, before expiry is checked, and the cancellation itself carries no consequences.
+
+---
+
 ## Related Contracts
 
 Cross-episode and narrative-adjacent social behavior is documented separately, not duplicated here:

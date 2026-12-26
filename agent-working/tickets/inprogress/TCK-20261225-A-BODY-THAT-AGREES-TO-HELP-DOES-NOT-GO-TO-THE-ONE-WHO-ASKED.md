@@ -104,8 +104,16 @@ Revert the PR that lands it.
 ## Implementation Notes
 2026-12-25: rpg-implementer-ubuntu writes the plan. Two PRs, both after scored brain PR 2: A, the agreement known to both sides, no repeated offer, and the contract goal; B, what is still missing for the helper to do the task, decided on what is seen after A. Tunable numbers in data. Design-fit review before code.
 
+2026-12-27, step 3, first part: the goal `agreed_task` (`src/ai/goals/agreed_task.py`), its end read from the helper's entry, the re-pointing of a moved place, the two bid numbers in the ask settings, chapter 04 section 17 and chapter 07 section 12. Not in this part: `SocialContractGoalScorer`, `apply_leadership_influence`, the trust loss of a dead leader's band, `docs/performance`, the close.
+
+Seen in the scenes: a meal carried in the bag is eaten without a goal of its own, so a starving helper with food takes up the walk on the same goal pass as a fed one. A starving wolf with an empty bag takes up its hunger instead of the walk. A starving human with an empty bag walks on: on the bare land of the scene it takes up no hunger goal even with no agreed task.
+
 ## Test Summary
 
+New: `tests/unit/ai/goals/test_agreed_task_scorer.py`, `tests/unit/strategic/test_agreed_task_walk.py`, additions in `tests/unit/content/test_ask_settings.py`, and the real-kernel scenes `tests/mechanic_scenarios/test_a_helper_walks_to_the_told_place.py` (sequential and worker routes, two kinds). The pin of unbound files moved from 296 to 297.
+
 ## Files Changed
+
+`src/ai/goals/agreed_task.py`, `src/ai/goals/__init__.py`, `src/ai/goals/live_record_route.py`, `src/systems/strategic_systems/entity_target_objective.py`, `src/core/strategic.py`, `src/content/{ask_settings,settings_schema,matrix_settings}.py`, `data/content/strategy/{ask_settings,activity_settings}.yaml`, `docs/mechanics/{04_strategic_cognition,07_social_political_dynamics,content_usage_matrix}.md`, the tests above and `tests/unit/tools/test_mechanism_registry_completeness_check.py`.
 
 ## Completion Summary

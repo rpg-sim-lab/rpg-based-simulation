@@ -2079,3 +2079,13 @@ An errand is a walk to a place a body remembers, to do one act there. It is an o
 - **Leaving it be.** A place whose errand ended in one of these ways, or in a given-up walk, is not chosen again for that act for `rest_ticks`. A superseded or expired errand does not rest the place. The ended project record is the memory; an errand trimmed for capacity while still live leaves none.
 
 **Limits.** Only known places are read, so a place only heard of is not yet a destination. A body with no curiosity drive never sets out; no drive profile is given one by this rule. A visit changes nothing but what the body sees on the way.
+
+## 17. Walking To An Agreed Task
+
+A body that agreed to help holds the task it was told (chapter 07 section 12). The goal `agreed_task` is the walk to that task's told place: an ordinary project with one `REACH_LOCATION` objective that names the agreement and no body.
+
+- **The bid.** `help_bid_base + help_bid_per_trust x trust`, where trust in the asker is the bond's sentiment mapped to 0..1, else the trust history, else one half. Both numbers are data: the ask settings record. It is weighed like any other goal and follows the time of day like other social errands.
+- **No bid.** With no task held, a task whose time is up, the body already there, or a walk to that place the body has given up on.
+- **The ends.** The project completes when the body no longer holds the task. A new told place moves the same project.
+
+**Limits.** A need wins over the walk only when the body has a way to meet it; a hungry body with no way to any meal walks on. A meal carried in the bag is eaten without taking up a goal.
