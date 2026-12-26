@@ -81,6 +81,10 @@ if [ -n "${MYPY_WANT:-}" ]; then
     --setenv TMPDIR /tmp --setenv PYTHONPATH "$tree" --setenv PATH "${PY%/*}:/usr/bin:/bin" --chdir "$tree" -- \
     python3 -B -m mypy --cache-dir "$work/mypy_cache" --explicit-package-bases --no-error-summary "${mypy_paths[@]}" >"$job/mypy.log" 2>&1
   mypy_rc=$?
+  # a missing module ends with 1 too: without an error line nothing was checked
+  if [ "$mypy_rc" = 1 ]; then
+    grep -q ': error:' "$job/mypy.log" || mypy_rc=2
+  fi
   # 0 and 1 mean mypy checked: the CI gate's filter then decides. Any other code is kept and never read as a pass.
   if [ "$mypy_rc" = 0 ] || [ "$mypy_rc" = 1 ]; then
     rpg_host_gate || exit 9

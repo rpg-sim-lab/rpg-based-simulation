@@ -203,6 +203,22 @@ def test_mypy_that_cannot_check_is_never_a_pass_and_is_not_filtered(job: Job) ->
     assert "tools/pkg/broken.py" in done.stdout and not (folder / "mypy_new.log").exists()
 
 
+@needs_bwrap
+def test_a_missing_mypy_is_never_a_pass(job: Job) -> None:
+    """mypy missing ends with rc 1 like found errors, but with no error line: nothing was checked."""
+    run, folder = job
+    repo = folder.parent / "repo"
+    # found before any installed mypy, since the tree leads sys.path: the same output and code as a missing module
+    (repo / "mypy.py").write_text(
+        "import sys\n\nprint('python3: No module named mypy', file=sys.stderr)\nsys.exit(1)\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "no mypy")
+    done = run(MYPY_WANT="tools/pkg/clean.py", HEAD_WANT=_git(repo, "rev-parse", "HEAD"))
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert done.stdout.splitlines()[-1] == "VERDICT: ruff=- mypy=2 tests=- measure=-"
+    assert "No module named mypy" in done.stdout and not (folder / "mypy_new.log").exists()
+
+
 def test_the_planner_path_reader_accepts_the_kit():
     analysis = classify.analyze(KIT.read_text(encoding="utf-8"), CFG, REPO)
     assert analysis.refusals == [] and analysis.rpg_reasons == []

@@ -21,6 +21,7 @@ Checked by the planner before writing: `--explicit-package-bases` gives `tools.s
 5. Respect the kit's header rules: no command substitution, no helper functions, no arrays of options.
 6. If the commit has no `codebase/gates/mypy_gate.py`, the filter fails with a code other than 0. That is wanted; add no fallback.
 7. Added at build: the filter step also binds `$job/mypy.log` read-only, because a job folder under `/tmp` is hidden by the private `/tmp`.
+8. Added by ruling 7: mypy code 1 with no `: error:` line in `mypy.log` (a missing module) becomes 2 and goes through step 3. Tested with a committed stand-in `mypy.py` in the scratch repository.
 
 ## 2. `tests/tools/test_worker_check_kit.py`
 In the scratch repository of the `job` fixture or a second small fixture:
