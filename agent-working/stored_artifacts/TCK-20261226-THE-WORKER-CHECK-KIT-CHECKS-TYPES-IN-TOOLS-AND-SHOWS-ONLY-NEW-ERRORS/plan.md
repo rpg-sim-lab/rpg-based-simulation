@@ -20,6 +20,7 @@ Checked by the planner before writing: `--explicit-package-bases` gives `tools.s
 4. Print the tail of the log that decided the code, and say in the `--- mypy` line that known errors of the baseline are left out when the filter ran.
 5. Respect the kit's header rules: no command substitution, no helper functions, no arrays of options.
 6. If the commit has no `codebase/gates/mypy_gate.py`, the filter fails with a code other than 0. That is wanted; add no fallback.
+7. Added at build: the filter step also binds `$job/mypy.log` read-only, because a job folder under `/tmp` is hidden by the private `/tmp`.
 
 ## 2. `tests/tools/test_worker_check_kit.py`
 In the scratch repository of the `job` fixture or a second small fixture:

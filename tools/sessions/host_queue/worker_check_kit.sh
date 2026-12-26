@@ -79,9 +79,22 @@ if [ -n "${MYPY_WANT:-}" ]; then
   systemd-run --user --scope --quiet --collect -p MemoryMax=2G -p MemorySwapMax=0 -- \
     bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --die-with-parent --bind "$work/tmp" /tmp --bind "$work" "$work" \
     --setenv TMPDIR /tmp --setenv PYTHONPATH "$tree" --setenv PATH "${PY%/*}:/usr/bin:/bin" --chdir "$tree" -- \
-    python3 -B -m mypy --cache-dir "$work/mypy_cache" "${mypy_paths[@]}" >"$job/mypy.log" 2>&1
+    python3 -B -m mypy --cache-dir "$work/mypy_cache" --explicit-package-bases --no-error-summary "${mypy_paths[@]}" >"$job/mypy.log" 2>&1
   mypy_rc=$?
-  echo "--- mypy rc=$mypy_rc"; tail -n 40 "$job/mypy.log"
+  # 0 and 1 mean mypy checked: the CI gate's filter then decides. Any other code is kept and never read as a pass.
+  if [ "$mypy_rc" = 0 ] || [ "$mypy_rc" = 1 ]; then
+    rpg_host_gate || exit 9
+    # the log is bound again: a job folder under /tmp is hidden by the private /tmp
+    systemd-run --user --scope --quiet --collect -p MemoryMax=2G -p MemorySwapMax=0 -- \
+      bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --die-with-parent --bind "$work/tmp" /tmp --bind "$work" "$work" \
+      --ro-bind "$job/mypy.log" "$job/mypy.log" \
+      --setenv TMPDIR /tmp --setenv PYTHONPATH "$tree" --setenv PATH "${PY%/*}:/usr/bin:/bin" --chdir "$tree" -- \
+      python3 -B -m codebase.gates.mypy_gate --mypy-output "$job/mypy.log" >"$job/mypy_new.log" 2>&1
+    mypy_rc=$?
+    echo "--- mypy rc=$mypy_rc (known errors of the baseline are left out)"; tail -n 40 "$job/mypy_new.log"
+  else
+    echo "--- mypy rc=$mypy_rc"; tail -n 40 "$job/mypy.log"
+  fi
 fi
 
 if [ -n "${TESTS_WANT:-}" ]; then

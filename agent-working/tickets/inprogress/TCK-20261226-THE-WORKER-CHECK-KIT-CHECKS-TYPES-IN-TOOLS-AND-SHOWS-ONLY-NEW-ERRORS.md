@@ -77,9 +77,21 @@ Pass `--explicit-package-bases` to mypy, then filter its output with the CI gate
 Revert the commit and reinstall the earlier kit beside the queue scripts.
 
 ## Implementation Notes
+- The kit's mypy part runs with `--explicit-package-bases --no-error-summary`. On mypy rc 0 or 1 a second sandboxed step runs `codebase.gates.mypy_gate --mypy-output` and its code becomes `mypy=`; any other code is kept and the tail of `mypy.log` is printed.
+- One change to the plan: the filter step also binds `mypy.log` read-only, because a job folder under `/tmp` (the tests) is hidden by the private `/tmp`.
+- Limit: `python3 -m` ends with rc 1 when a module is missing. With no `mypy` in `PY`'s environment the filter would see no error line and give `mypy=0`. The CI gate accepts the same codes; not handled here.
 
 ## Test Summary
+- Old kit, new tests: 3 failed ("Source file found twice under different module names", mypy rc 2), 31 passed. The fourth new test (mypy cannot check) already passed there.
+- New kit, `test_worker_check_kit.py`, `test_host_queue_classify.py`, `test_host_queue_approve.py`, `test_host_queue_vendored.py`: 190 passed, 1 skipped.
+- ruff on the test file: 31 findings, all on functions that were there before; none on the new ones.
+- mypy and a live queue job: not run (the planner's step).
 
 ## Files Changed
+- `tools/sessions/host_queue/worker_check_kit.sh`
+- `tests/tools/test_worker_check_kit.py`
+- `docs/guides/host_queue.md`
+- this ticket and its `stored_artifacts` plan and test plan
 
 ## Completion Summary
+Built and tested locally. The planner runs the live queue job and closes the ticket.
