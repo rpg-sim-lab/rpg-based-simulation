@@ -16,3 +16,10 @@ tags: [testing]
 - Record states (`test_nightly_batch_record.py`): no summary for a record that is not whole; none in the cell when the record stops before the end.
 - Second count (`test_nightly_batch_metrics.py`, short real run): living ticks per species and row and tiles per species from the live state at every
   tick equal the summary from the record. It shares only the name-to-row list with the code under test.
+
+## Proof Plan
+Level: unit, plus one short real-kernel run.
+Proof kind: built records; a second count from the live state.
+Oracle source: the ticket's acceptance criteria and the live state at every tick.
+Expected effect: the table's numbers equal the second count; a record that is not whole reads "not measured".
+Selected commands: pytest on `tests/unit/tools/test_nightly_batch_*.py` and `test_daily_report*.py`.

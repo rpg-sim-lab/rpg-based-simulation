@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-SPEND-THEIR-TIME-ON
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily report shows time per goal, time without a goal, distance moved and different goals per creature
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -65,7 +65,7 @@ The accepted draft lists these numbers under "Not measured yet". The review reco
 - `docs/testing/nightly_batch_runbook.md`
 
 ## Related Stored Artifacts
-None yet.
+- `agent-working/stored_artifacts/TCK-20261225-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-SPEND-THEIR-TIME-ON/`
 
 ## Related Code Areas
 - `tools/test_architecture/nightly_batch_record.py`
@@ -98,11 +98,18 @@ Rulings of testing-planner on the plan (2026-12-25):
 - Cost on that batch: 5.7 s CPU to sum all 24 runs, about 0.24 s per run; a recount of living ticks differs from the batch's by under 0.05%.
 - AC3 decided (testing-planner, 2026-12-26): keep uploading the full review records beside the summary, 14 days as now. A whole batch is only
   6.2 MB, and the full records answer what the summary cannot (whether fights end, who stands idle beside an enemy).
+- Size on batch 51892200015: the activity block is 36 kB for all 24 runs; the full review records are 6.2 MB.
 - Plan and code order: code starts when the shared non-game PR (review record) is merged, on a branch from main.
 
 
 ## Test Summary
+q796 on 0554bdc8 (report, nightly-batch, doc-reader tests): 977 passed, 2 failed, both wrong expectations in new tests; corrected afterwards, not rerun on the
+host (testing-planner): the PR's CI is their first green run. The real-kernel test of the second count passed in that run.
 
 ## Files Changed
+- New: `nightly_batch_activity.py`, `daily_report_activity.py`, `nightly_batch/daily_report_activity.yaml`, `test_nightly_batch_activity.py`.
+- Changed: the record, runs, report section and text modules, their tests, `docs/testing/nightly_batch_runbook.md`.
 
 ## Completion Summary
+The daily report has a "What creatures do" table: time per goal, distance walked and different goals, per kind and overall. Built once on the real
+records of batch 51892200015. Left open for the first batch with the block: testing-planner reads the first report.

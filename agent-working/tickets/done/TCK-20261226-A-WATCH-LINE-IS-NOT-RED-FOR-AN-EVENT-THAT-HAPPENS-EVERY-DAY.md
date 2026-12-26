@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-WATCH-LINE-IS-NOT-RED-FOR-AN-EVENT-THAT-HAPPENS-EVERY-DAY
-phase: inprogress
+phase: done
 date: 2026-12-26
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A watch line is not red for an event that happens every day
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -51,7 +51,8 @@ The report on issue 1355 for batch 51853933233 said that #1345 "went wrong". Its
 
 ## Acceptance Criteria
 1. Tests with built batches: the event is new (red), it was in the last good batch too (not red, read by hand), there is no last good batch, and its counts cannot be read.
-2. The saved data of batch 51853933233 with 51674504298 as the last good batch: the line of #1345 is not red, and the lines of #1357, #1370 and #1378 read as before.
+2. The saved data of batch 51853933233 with 51674504298 as the last good batch: the line of #1345 is not red (it reads "cannot be judged": that older batch holds
+   no event counts, so they cannot be read), and the lines of #1357, #1370 and #1378 read as before.
 3. A line with an event that should never happen (`InvariantViolation`) still turns red when it is planted.
 4. Two batches of one date can be told apart in the History table.
 5. The guide and the runbook carry the sentence, and no example uses an everyday event.
@@ -90,9 +91,17 @@ Compare the event with the last good batch before a line may turn red, and say i
 Revert the commit. Watch lines are judged as before.
 
 ## Implementation Notes
+`unjudged` in `nightly_batch_watch.py` holds a line back when this batch has the `wrong` name and the last good batch has it too, is missing or cannot be
+read. The History table adds the run id to rows that share a date. agent-working-planner-u24 was sent the guide sentence.
 
 ## Test Summary
+q796 on 0554bdc8 (report, nightly-batch, doc-reader tests): 977 passed, 2 failed, both wrong expectations in new tests; corrected afterwards, not rerun on the
+host (testing-planner): the PR's CI is their first green run. The real-kernel test of the second count passed in that run.
 
 ## Files Changed
+- `tools/test_architecture/nightly_batch_watch.py`, `nightly_batch_runs.py`, `daily_report_sections.py`.
+- `tests/unit/tools/test_nightly_batch_watch.py`, `test_daily_report_score.py`, `tests/fixtures/watch_lines/`.
+- `docs/guides/delivery_process.md`, `docs/testing/nightly_batch_runbook.md`.
 
 ## Completion Summary
+A watch line turns red only for an event the last good batch did not have. testing-planner reads the first report.

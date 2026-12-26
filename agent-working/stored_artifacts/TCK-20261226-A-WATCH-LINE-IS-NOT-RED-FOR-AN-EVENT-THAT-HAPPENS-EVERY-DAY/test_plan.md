@@ -12,6 +12,9 @@ tags: [testing]
 # Test plan
 
 ## Proof Plan
+Level: unit, on built cells and saved batch counts.
+Proof kind: example tests with a planted wrong event.
+Oracle source: the ticket's acceptance criteria.
 Expected effect: a line whose `wrong` event is also in the last good batch is never red; a new event still is.
 Selected commands: pytest on `tests/unit/tools/test_nightly_batch_watch.py` and `test_daily_report_score.py`; ruff and mypy on the changed tools files.
 
