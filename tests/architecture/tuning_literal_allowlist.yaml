@@ -17,8 +17,6 @@ rows:
 - {file: src/ai/goals/opening_steps.py, symbol: SCAVENGE_RADIUS, value: 20.0, count: 1, class: unruled}
 - {file: src/ai/goals/scorers.py, symbol: EatScorer.score, value: 20.0, count: 1, class: unruled}
 - {file: src/ai/goals/scorers.py, symbol: RecoverScorer.score, value: 0.9, count: 2, class: unruled}
-- {file: src/ai/life_stage.py, symbol: LifeStageService.get_stage_for_age, value: 17280000, count: 1, class: unruled}
-- {file: src/ai/life_stage.py, symbol: LifeStageService.get_stage_for_age, value: 3456000, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 0.2, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 0.25, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 50.0, count: 1, class: unruled}

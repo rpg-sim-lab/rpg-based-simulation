@@ -6,7 +6,6 @@ from typing import Any, Optional, Protocol, Tuple
 from src.core.enums import EntityRole
 from src.core.state import (
     GeneticProfile,
-    LifeStage,
     EntityState,
     IdentityComponent,
     CombatComponent,
@@ -22,6 +21,8 @@ from src.entities.runtime_contract import ResolvedEntityRuntimeContract
 from src.content.common_knowledge_seed import default_self_model
 from src.content.schema import EntityArchetypeDefinition
 from src.content.species_senses import require_species_sense_profile
+from src.content.life_stages import start_of
+from src.core.life_span import LifeOrigin
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,8 @@ class ArchetypeEntityFactory:
         contract: ResolvedEntityRuntimeContract,
         spawn: EntitySpawnContext,
         seed: int = 42,
+        *,
+        origin: LifeOrigin = LifeOrigin.FOUNDER,
     ) -> EntityState:
         # Metadata carried into properties for traceability
         properties: dict = {
@@ -178,29 +181,17 @@ class ArchetypeEntityFactory:
                 action_style=get_action_style_for_bravery(personality.bravery),
             )
             .spawn_combat_stats_are_final().replace_self_model(default_self_model())
+            .life(start_of(contract.kind, origin, f"spawn of entity {entity_id}"))
         )
 
         entity = with_home_given(builder.build(), spawn.current_tick)
 
-        # Replace inventory with populated items and gold
-        if items or contract.starting_gold > 0:
-            from dataclasses import replace
-            inv = InventoryComponent(
-                items=items,
-                gold=int(contract.starting_gold),
-            )
-            entity = _replace_inventory(entity, inv)
-
-        # Apply lifecycle active flag
-        if not spawn.initial_active:
-            entity = _replace_lifecycle(entity, active=False)
-
-        return entity
+        return _with_spawn_state(entity, items, contract, spawn)
 
     def build_risen(self, entity_id: int, contract: ResolvedEntityRuntimeContract, position: tuple[float, float], tick: int, seed: int) -> EntityState:
         """A risen subject (M1 risen origin, STR-02): the species' risen archetype built as an ADULT with no occupation and no parents. Nothing of the dead
         body passes on; its faction is the archetype's. `birth_tick` holds the arrival tick (SpawnSource RISEN tells it apart from a birth)."""
-        body = self.build_entity(entity_id, contract, EntitySpawnContext(position=position, current_tick=tick), seed)
+        body = self.build_entity(entity_id, contract, EntitySpawnContext(position=position, current_tick=tick), seed, origin=LifeOrigin.RISEN)
         return dc_replace(body, identity=dc_replace(body.identity, occupation=None), lifecycle=dc_replace(body.lifecycle, birth_tick=tick))
 
     def build_newborn(
@@ -232,7 +223,7 @@ class ArchetypeEntityFactory:
             .location(*birth.position)
             .identity(
                 role=role, faction=mother.identity.faction, traits=set(contract.species_trait_ids), properties=properties,
-                personality=personality, life_stage=LifeStage.CHILD, occupation=None,
+                personality=personality, occupation=None,
             )
             .combat(
                 hp=contract.hp, max_hp=contract.max_hp, atk=contract.atk, def_stat=contract.def_stat,
@@ -248,6 +239,7 @@ class ArchetypeEntityFactory:
             )
             .spawn_combat_stats_are_final()
             .replace_self_model(default_self_model())
+            .life(start_of(contract.kind, LifeOrigin.NEWBORN, f"birth of entity {entity_id}"))
             .build()
         )
         return with_home_given(newborn, birth.tick)
@@ -270,6 +262,15 @@ def _newborn_properties(contract: ResolvedEntityRuntimeContract, mother: EntityS
         if value is not None:
             properties[key] = value
     return properties
+
+
+def _with_spawn_state(entity: EntityState, items: list, contract: ResolvedEntityRuntimeContract, spawn: EntitySpawnContext) -> EntityState:
+    """The built body with its starting items and gold, and inactive when the spawn asks for that."""
+    if items or contract.starting_gold > 0:
+        entity = _replace_inventory(entity, InventoryComponent(items=items, gold=int(contract.starting_gold)))
+    if not spawn.initial_active:
+        entity = _replace_lifecycle(entity, active=False)
+    return entity
 
 
 def _replace_inventory(entity: EntityState, inv: InventoryComponent) -> EntityState:

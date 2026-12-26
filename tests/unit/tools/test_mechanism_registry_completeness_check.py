@@ -322,7 +322,10 @@ def test_wider_scope_numbers_pinned():
     # 284 -> 283 on 2026-12-25: the deleted src/ai/goals/region_stabilization_scorer.py was cited by no mechanism (from the check's own output).
     # 284 on the same merge, from the check's own output.
     # 284 -> 283 on 2026-12-26 (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND): src/core/arrival.py is now cited by `own_land` (own_land_walk_ended), from the check's own output.
-    assert wider["unbound_files"] == 283
+    # 284 -> 287 on 2026-12-26 (TCK-20261127): +src/content/life_stages.py, src/core/life_span.py and src/worldbuilding/founder_content.py, unbound
+    # helpers (a reader of declared values, pure functions and a compile helper; no mechanism of their own).
+        # 287 -> 286 on the merge of the two (both of the above), from the check's own output.
+    assert wider["unbound_files"] == 286
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

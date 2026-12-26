@@ -8,6 +8,8 @@ import hashlib
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Any, Type, TypeVar, Union
 from pydantic import BaseModel
+from src.core.calendar import TICKS_PER_DAY
+from src.core.life_span import LifeStagesError
 
 
 class RisenProfileError(ValueError):
@@ -244,6 +246,28 @@ def _check_newborn_roles(repo: "CatalogRepository") -> None:
         if species is not None and species.reproduction_profile is not None and archetype.newborn_role is None:
             raise ReproductionProfileError(
                 f"archetype {archetype_id!r} has species {archetype.species!r}, which breeds, but declares no newborn_role (MONSTER or CITIZEN)")
+
+
+def check_life_stages(repo: "CatalogRepository") -> None:
+    """Refuse, typed: stages out of order (adult < old < death), a species with a reproduction profile and no life stages, or a pregnancy not shorter than its childhood."""
+    for species_id, species in repo.species.items():
+        stages = species.life_stages
+        if stages is not None and not stages.adult < stages.old < stages.death:
+            raise LifeStagesError(f"species {species_id!r} life_stages need adult < old < death, not {stages.adult}, {stages.old}, {stages.death}")
+        if species.reproduction_profile is None:
+            continue
+        if stages is None:
+            raise LifeStagesError(f"species {species_id!r} has births but declares no life_stages")
+        gestation = repo.reproduction_profiles[species.reproduction_profile].gestation_ticks
+        if gestation >= stages.adult * TICKS_PER_DAY:
+            raise LifeStagesError(f"species {species_id!r}: pregnancy ({gestation} ticks) is not shorter than childhood ({stages.adult} days)")
+
+
+def check_species_declarations(repo: "CatalogRepository") -> None:
+    """The cross-file refusals on what a species declares, in load order."""
+    check_reproduction_profiles(repo)
+    check_life_stages(repo)
+    check_risen_profiles(repo)
 
 
 def check_risen_profiles(repo: "CatalogRepository") -> None:
@@ -548,8 +572,7 @@ class CatalogRepository(ProfileLookups):
             if schema_errors:
                 raise ValueError(f"Schema validation errors found: {schema_errors}")
 
-        check_reproduction_profiles(self)
-        check_risen_profiles(self)
+        check_species_declarations(self)
 
         # Detect ignored files
         ignored_files = self._find_ignored_files()

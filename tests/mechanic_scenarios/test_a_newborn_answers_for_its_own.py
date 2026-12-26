@@ -6,12 +6,11 @@ A townsperson and a wolf. Each newborn comes out of the real births check; the s
 
 The fight is already on: the victim hit the orc the tick before. A body starts no fight without a reason, and this hit is the orc's."""
 import dataclasses
-from functools import lru_cache
 
 import pytest
 
-from src.ai.life_stage import LifeStageService
 from src.cognition.common_knowledge import recognised_species
+from src.content.life_stages import life_stages
 from src.content.resolver import EntityArchetypeResolver
 from src.content.warmup import ContentWarmupService
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
@@ -53,16 +52,9 @@ def weighted_newborn_archetypes(monkeypatch):
     monkeypatch.setattr(ContentWarmupService, "warmup", staticmethod(warmup_then_weigh))
 
 
-@lru_cache(maxsize=None)
-def _adult_age() -> int:
-    """The first age the life-stage service calls ADULT, found by bisection so no boundary value is written here."""
-    low, high = 0, 1
-    while LifeStageService.get_stage_for_age(high) == LifeStage.CHILD:
-        high *= 2
-    while high - low > 1:
-        middle = (low + high) // 2
-        low, high = (middle, high) if LifeStageService.get_stage_for_age(middle) == LifeStage.CHILD else (low, middle)
-    return high
+def _adult_age(who: str) -> int:
+    """The declared adult age of the newborn's species."""
+    return life_stages(KINDS[who][0]).adult_ticks
 
 
 def _compiled(entity_id, archetype, position):
@@ -133,7 +125,7 @@ def test_a_grown_body_born_in_the_world_answers_as_a_compiled_one_does(who):
     assert born.identity.properties["archetype_id"] == KINDS[who][2] and born.identity.life_stage == LifeStage.CHILD
 
     compiled_answering, compiled_heard, _ = _run(who, _compiled(HOLDER, KINDS[who][2], HOLDER_AT))
-    grown_answering, grown_heard, _ = _run(who, _placed(born, who, age_ticks=_adult_age(), stage=LifeStage.ADULT))
+    grown_answering, grown_heard, _ = _run(who, _placed(born, who, age_ticks=_adult_age(who), stage=LifeStage.ADULT))
 
     assert compiled_heard and compiled_answering, "the compiled body must answer, or this scenario shows nothing"
     assert grown_heard and grown_answering
@@ -141,7 +133,7 @@ def test_a_grown_body_born_in_the_world_answers_as_a_compiled_one_does(who):
 
 @pytest.mark.parametrize("who", sorted(KINDS))
 def test_control_the_same_grown_body_without_the_id_hears_and_does_not_answer(who):
-    answering, heard, _ = _run(who, _placed(_born(who), who, age_ticks=_adult_age(), stage=LifeStage.ADULT, keep_id=False))
+    answering, heard, _ = _run(who, _placed(_born(who), who, age_ticks=_adult_age(who), stage=LifeStage.ADULT, keep_id=False))
     assert heard and not answering
 
 
@@ -165,7 +157,7 @@ def _round_going_to(body, point):
 
 
 def _young_wolf():
-    return _placed(_born("wolf"), "wolf", age_ticks=_adult_age() - 15, stage=LifeStage.CHILD)
+    return _placed(_born("wolf"), "wolf", age_ticks=_adult_age("wolf") - 15, stage=LifeStage.CHILD)
 
 
 def _sees_the_attacker(state):
