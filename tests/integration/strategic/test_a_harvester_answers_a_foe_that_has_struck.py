@@ -1,8 +1,8 @@
-"""Real kernel, default flags: a harvester walking to its second node answers an enemy as a body on another walk does.
+"""Real kernel, default flags: a harvester walking to its second node answers a foe that HAS STRUCK as a body on another walk does.
 
-TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS. A harvest step files no blocker, so a later walk to a node takes the
-strategic pass's worker short cut. The answer to the enemy must not depend on that. Control: the same enemy, the same stage, a body walking
-to the place an access blocker names."""
+TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS. The foe's hit wakes the body by its own route, so this says nothing about a
+foe that is only seen: that is test_a_harvester_weighs_its_goals_on_its_way. Control: the same foe and stage, a body walking to the place an
+access blocker names."""
 from dataclasses import replace
 
 import pytest
@@ -31,7 +31,7 @@ def _project(body):
 
 
 def _staged_threat(kernel, kind):
-    """A stronger foe two tiles south that has just hit the body and means to go on; the body is hurt and knows the danger."""
+    """A stronger foe two tiles south that has just struck the body and means to go on; the body is hurt and knows the danger."""
     body = kernel._state.entities[1]
     x, y = body.navigation.position
     foe = (V2EntityBuilder(2).kind(FOE_OF[kind]).location(x, y + 2).combat(hp=1000, max_hp=1000).lifecycle(active=True).build())
@@ -80,7 +80,7 @@ def _answer(kind, *, harvesting):
 
 
 @pytest.mark.parametrize("kind", ["human", "wolf"])
-def test_a_harvester_on_its_second_walk_answers_a_threat_as_another_walker_does(kind):
+def test_a_harvester_on_its_second_walk_answers_a_foe_that_has_struck_as_another_walker_does(kind):
     control = _answer(kind, harvesting=False)
     assert None not in control
     harvester = _answer(kind, harvesting=True)

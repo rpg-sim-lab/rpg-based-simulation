@@ -42,3 +42,7 @@ A failed-harvest give-up record (its own design); a failed-buy memory; why craft
 
 ## Checked before commit 1
 The worker short cut (no blockers, walking to an open node, low needs) returns before the strategic pass weighs anything. With an enemy that has just struck, a harvester on its second walk turns on it and strikes no later than a body on another walk (tests/integration/strategic/test_a_harvester_on_its_second_walk_answers_a_threat.py, human and wolf). The answer comes from the tactical pass.
+
+## Added: delete the worker short cut
+
+Own commit. Delete the harvesting early return in `_evaluate_strategic_intent`, its test and its wording; lower the tuning-literal row. No replacement check.

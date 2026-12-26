@@ -25,3 +25,8 @@ tags: []
 
 ## Then
 Changed tests, tests/mechanic_scenarios (the fed-wolf scene), tests/unit/{strategic,engine,tools}, tests/architecture, mypy gate, code health.
+
+## Added: the short cut deletion
+
+- `test_a_harvester_weighs_its_goals_on_its_way.py`: wolf and seen prey (two offsets) with a no-prey control; hurt human breaks off to recover. Fails with the short cut restored.
+- `test_a_harvester_answers_a_foe_that_has_struck.py`: renamed; a struck body only.

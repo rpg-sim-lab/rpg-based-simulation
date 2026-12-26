@@ -83,6 +83,10 @@ As ruled above; the stored plan's "Material" part, re-read against current sourc
 Revert the change commit.
 
 ## Implementation Notes
+
+**Second behaviour (planner ruling): the worker short cut is deleted.** `_evaluate_strategic_intent` returned an empty update for a harvester with a walk target,
+low hunger and sleep debt and no blocker, so it weighed nothing between cadence passes. It was meant to save work but it decided. No replacement check. A harvester now weighs its goals like any other body, first walks included.
+Scenes: a wolf takes up a hunt it sees within one strategic cadence (two offsets, control with no deer); a human hurt on the way breaks off to recover. The earlier threat scene covers a foe that has struck, and is named so.
 - `infer_blockers` files only what something can end: access, congestion, inventory, refused service. The node, out-of-stock and liquidity records are gone. No clean-up at runtime: an old save keeps them (rpg-planner).
 - A resolve_blocker objective now names its blocker in `blocker_ids`. Without it the resolver never saw the blocker clear, which is why the project outlived it.
 - The second resolver, called only by tests, is deleted.
