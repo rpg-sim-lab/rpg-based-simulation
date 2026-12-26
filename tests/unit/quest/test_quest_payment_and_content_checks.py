@@ -4,11 +4,13 @@ is refused when the catalog loads.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
 
+from src.content.common_knowledge_seed import warmed_catalog
 from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.repository import QuestTemplateError, check_hunt_targets
 from src.core.enums import Faction
@@ -38,9 +40,9 @@ def _finish(state, entity_id: int):
 
 
 def test_two_bodies_holding_the_same_quest_are_each_paid_once():
-    quest = QuestGenerator.generate(TAKEN, 1, HALL, origin_pos=(10.0, 10.0))
-    bodies = [make_entity(i, kind="human", pos=(10.0, 10.0 + 20 * i), faction=Faction.TOWN_COUNCIL,
-                          strategic=StrategicComponent(projects={quest.id: quest})) for i in (1, 2)]
+    quest = QuestGenerator.generate(TAKEN, 1, TAKEN, origin_pos=(10.0, 10.0)).replace(source_building_id=HALL)
+    bodies = [replace(make_entity(i, kind="human", pos=(10.0, 10.0 + 20 * i), faction=Faction.TOWN_COUNCIL),
+                      strategic=StrategicComponent(projects={quest.id: quest})) for i in (1, 2)]
     hall = BuildingState(id=HALL, kind="town_hall", position=(10.0, 11.0), hp=500, max_hp=500, functional=True)
     region = RegionState(id="hometown", name="hometown", kind="town", bounds=(0, 0, 100, 100), owner_faction_id=Faction.TOWN_COUNCIL)
     state = make_state(entities=bodies, buildings=[hall], regions={region.id: region}, tick=TAKEN + 10,
@@ -62,8 +64,8 @@ def test_a_level_band_and_an_explore_range_must_be_ordered():
     QuestTemplateDefinition(**_template())
     with pytest.raises(ValidationError, match="min_level"):
         QuestTemplateDefinition(**_template(min_level=6))
-    settings = dict(id="guild_settings", display_name="G", description="G", join_utility=2.0, visit_utility=1.0, join_reach=1.0, quest_reward_xp=1,
-                    quest_hold_max=1, explore_min_distance=9.0, explore_max_distance=5.0, explore_target_snap_tiles=1, quest_pressure_weight_scale=0.0)
+    shipped = warmed_catalog().guild_settings["guild_settings"].model_dump()
+    settings = shipped | {"explore_min_distance": 9.0, "explore_max_distance": 5.0}
     with pytest.raises(ValidationError, match="explore_min_distance"):
         GuildSettingsDefinition(**settings)
 

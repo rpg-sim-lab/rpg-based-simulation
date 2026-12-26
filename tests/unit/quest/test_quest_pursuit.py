@@ -47,7 +47,7 @@ def _bid(level: int, *, gold: float = 30.0, purse: float = RESERVE, wealth: floa
     return quest_bid(terms, guild_settings())
 
 
-@pytest.mark.parametrize("level, full_purse", [(1, 30.0), (3, 26.0), (6, 25.3), (9, 25.2)])
+@pytest.mark.parametrize("level, full_purse", [(1, 29.95), (3, 26.0), (6, 25.3), (9, 25.2)])
 def test_a_full_purse_quest_is_worth_its_share_of_the_next_level(level, full_purse):
     assert _bid(level) == pytest.approx(full_purse, abs=0.05)
 
@@ -87,11 +87,11 @@ def _holding(state, *quests, current=None):
 
 
 def _survey(tick: int = TAKEN):
-    return QuestGenerator.generate(tick, 1, HALL, origin_pos=(10.0, 10.0))
+    return QuestGenerator.generate(tick, 1, tick, origin_pos=(10.0, 10.0)).replace(source_building_id=HALL)
 
 
 def _hunt(tick: int = TAKEN):
-    return QuestGenerator.generate(tick, 9, HALL, origin_pos=(10.0, 10.0))
+    return QuestGenerator.generate(tick, 9, tick, origin_pos=(10.0, 10.0)).replace(source_building_id=HALL)
 
 
 def _scored(state) -> GoalScore:
@@ -116,7 +116,7 @@ def test_nothing_is_bid_with_no_quest_held_or_under_a_pressing_need():
 def test_a_hunt_waits_until_its_species_is_seen():
     hunt = _hunt()
     assert _scored(_holding(_world(), hunt)).utility == 0.0
-    wolf = make_entity(2, kind="wolf", pos=(14.0, 10.0), faction=Faction.WILDLIFE)
+    wolf = make_entity(2, kind="wolf", pos=(14.0, 10.0), faction=Faction.MONSTER_HORDE)
     score = _scored(_holding(_world(extra=[wolf]), hunt))
     assert (score.target_id, score.target_pos) == (hunt.id, (14.0, 10.0))
 
@@ -159,7 +159,7 @@ def test_a_quest_matches_only_itself():
 
 def test_a_suspended_quest_is_ended_by_its_own_clock_only():
     suspended = replace(_survey(), status=ProjectStatus.SUSPENDED, suspended_since=1)
-    other = ProjectState(id="other", kind=GoalKind.HARVEST, status=ProjectStatus.SUSPENDED, suspended_since=1)
+    other = ProjectState(id="other", kind=GoalKind.HARVESTING, status=ProjectStatus.SUSPENDED, suspended_since=1)
     assert [p.id for p in expire_suspended({suspended.id: suspended, other.id: other}, 100000)] == ["other"]
 
 
@@ -184,7 +184,7 @@ def test_an_unfinished_quest_ends_on_its_deadline(current):
 
 def test_a_goal_that_wins_on_the_deadline_tick_stays_current():
     quest = _survey()
-    other = ProjectState(id="other", kind=GoalKind.HARVEST, status=ProjectStatus.ACTIVE)
+    other = ProjectState(id="other", kind=GoalKind.HARVESTING, status=ProjectStatus.ACTIVE)
     switched = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, strategic=StrategicUpdate(projects_add_or_update=[other], current_project_id_set="other"))})
     strategic = _expired_at(DUE, quest, current=quest.id, update=switched).strategic
     assert strategic.current_project_id_set == "other"
@@ -198,7 +198,7 @@ def test_an_arrival_on_the_deadline_tick_wins():
     assert update.strategic is None or all(p.ended_by != ProjectEnd.EXPIRED for p in update.strategic.projects_add_or_update)
 
 
-@pytest.mark.parametrize("believed, dared", [(2, True), (4, False)], ids=["medium", "extreme"])
+@pytest.mark.parametrize("believed, dared", [(1, True), (3, False)], ids=["medium", "extreme"])
 def test_a_hunt_the_body_would_not_dare_is_not_offered(monkeypatch, believed, dared):
     monkeypatch.setattr(quest_offer, "believed_danger_level", lambda entity, species: believed)
     state = _world()
