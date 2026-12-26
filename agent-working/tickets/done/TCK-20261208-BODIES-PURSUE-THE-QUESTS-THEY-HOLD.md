@@ -143,7 +143,7 @@ Limits (design-fit notes not done here):
 - The deadline is a guild setting, not on the record; promises need their own deadline. `TIME_SPENT` nearly duplicates `EXPIRED`.
 - Two held quests may flip between each other; settle before `quest_hold_max` exceeds 1.
 - `quest_gated` vetoes instead of competing; not a pattern for duties.
-- A quest whose payment was refused is not retried: an active one stays until another goal suspends it, then ends unpaid.
+- A reward still unpayable at the quest deadline is never paid.
 
 ## Files Changed
 Pursuit: `src/ai/goals/quest_scorer.py`, `live_record_route.py`, `src/quests/quest_value.py`, `src/economy/coin_want.py`, `src/core/strategic.py`, `src/engine/pipeline_phases/quests.py`, `src/town/quest_offer.py`, `guild.py`, `data/content/strategy/guild_settings.yaml`, tests and docs.

@@ -54,8 +54,8 @@ class QuestState(ProjectState):
 
     @property
     def runs_own_clock(self) -> bool:
-        """Only an unfinished quest reaches its deadline (`QuestRewardPhase`); one whose payment was refused has none."""
-        return self.quest_status == QuestStatus.ACTIVE
+        """An unfinished or unpaid quest reaches its deadline (`QuestRewardPhase`)."""
+        return self.quest_status in (QuestStatus.ACTIVE, QuestStatus.REWARD_PENDING)
 
     @property
     def identity_target(self) -> Optional[str]:

@@ -23,10 +23,13 @@ from src.core.strategic import (
 from src.core.treasury import treasury_key
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
 from src.economy.coin_want import coin_wanted
+from src.engine.apply import ApplyPath
 from src.engine.pipeline_phases.quests import QuestRewardPhase
+from src.engine.pipeline_phases.resources import ResourceTransactionPhase
 from src.progression.leveling import LevelingService
 from src.quests.generator import QuestGenerator, level_candidates
 from src.quests.quest_value import QuestTerms, quest_bid
+from src.systems.world_systems.generator import EntityGenerator
 from src.town import quest_offer
 from src.town.quest_offer import dares, quest_offer_bid
 from tests.helpers.entities import make_entity, make_state
@@ -160,13 +163,6 @@ def test_a_suspended_quest_is_ended_by_its_own_clock_only():
     assert [p.id for p in expire_suspended({suspended.id: suspended, other.id: other}, 100000)] == ["other"]
 
 
-def test_a_suspended_quest_with_a_refused_payment_does_not_hold_the_slot_for_good():
-    """A refused payment leaves the quest REWARD_PENDING: nothing retries it and the deadline ends unfinished quests only."""
-    unpaid = replace(_survey(), status=ProjectStatus.SUSPENDED, suspended_since=1, quest_status=QuestStatus.REWARD_PENDING)
-    ended = expire_suspended({unpaid.id: unpaid}, 100000)
-    assert [(p.id, p.status, p.ended_by) for p in ended] == [(unpaid.id, ProjectStatus.ABANDONED, ProjectEnd.SUSPENSION_EXPIRED)]
-
-
 def _expired_at(tick: int, *quests, current=None, update=None, pos=(10.0, 10.0)):
     state = _holding(_world(tick=tick, pos=pos), *quests, current=current)
     out = QuestRewardPhase.resolve(state, update or StateUpdate())
@@ -211,3 +207,39 @@ def test_a_hunt_the_body_would_not_dare_is_not_offered(monkeypatch, believed, da
     (template,) = [t for t in level_candidates(9) if t.quest_kind == "HUNT"]
     assert dares(body, template) is dared
     assert (quest_offer_bid(replace(state, entities={1: body}), body, HALL) > 0.0) is dared
+
+
+def _unpaid(status: ProjectStatus) -> tuple:
+    """A body holding a finished quest its town could not pay, and that quest."""
+    quest = replace(_survey(), status=status, suspended_since=TAKEN if status == ProjectStatus.SUSPENDED else None, quest_status=QuestStatus.REWARD_PENDING)
+    state = _holding(_world(tick=TAKEN + 100), quest)
+    return replace(state, global_resources={treasury_key(Faction.TOWN_COUNCIL): 0.0}), quest
+
+
+def _step(state):
+    """The reward phase, then the transfer phase, then apply."""
+    return ApplyPath.apply_generation(state, ResourceTransactionPhase.resolve(state, QuestRewardPhase.resolve(state, StateUpdate()), generator_for_state=EntityGenerator.for_state))
+
+
+@pytest.mark.parametrize("status", [ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED])
+def test_an_unpaid_quest_is_paid_once_when_the_town_has_the_coin(status):
+    state, quest = _unpaid(status)
+    purse = state.entities[1].inventory.gold
+
+    broke = QuestRewardPhase.resolve(state, StateUpdate()).entity_updates.get(1)
+    assert broke is None or (broke.quest is None and not broke.resource_transfers), "no try while it cannot be paid"
+
+    funded = replace(state, global_resources={treasury_key(Faction.TOWN_COUNCIL): 100.0})
+    paid = _step(funded)
+    record = paid.entities[1].strategic.projects[quest.id]
+    assert (record.quest_status, record.status) == (QuestStatus.REWARDED, ProjectStatus.COMPLETED)
+    assert paid.entities[1].inventory.gold == purse + quest.reward.gold
+    assert _step(paid).entities[1].inventory.gold == purse + quest.reward.gold
+
+
+@pytest.mark.parametrize("status", [ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED])
+def test_an_unpaid_quest_of_a_town_that_never_has_the_coin_ends_at_its_deadline(status):
+    state, quest = _unpaid(status)
+    assert expire_suspended({quest.id: quest}, 100000) == []
+    ended = _step(replace(state, tick=DUE)).entities[1].strategic.projects[quest.id]
+    assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.EXPIRED)
