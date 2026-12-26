@@ -19,7 +19,7 @@ from src.content.settings_schema import ErrandOptionRow
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.arrival import has_arrived
-from src.core.cognition import KnownPlace
+from src.core.cognition import CLASS_NODE, KnownPlace
 from src.core.held_intent import HeldAction
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
@@ -34,6 +34,8 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
 )
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.schema import OpponentModel
 from src.engine import known_places
 from src.engine.appraisal import can_eat_item, can_overcome
 from src.engine.body_drives import drive_of
@@ -265,7 +267,7 @@ def test_a_second_option_row_sends_the_body_to_a_node_and_it_harvests_nothing(ki
     assert _errands(without.observed.entities[body_id]) == []
 
     record = errand_settings()
-    row = record.options[0].model_dump() | {"id": "visit_node", "places": ["node"]}
+    row = record.options[0].model_dump() | {"id": "visit_node", "places": [CLASS_NODE]}
     extended = record.model_copy(update={"options": [*record.options, ErrandOptionRow(**row)]})
     # Patched where it is read: Kernel warmup reloads the catalog, so a row put into the catalog is lost.
     for module in ("src.ai.goals.curiosity_scorer", "src.strategy.errand"):
@@ -336,8 +338,16 @@ def _foe_spot() -> Tuple[float, float]:
     return next(p for p in ((x + FOE_ALONG, y + dy) for dy in FOE_ASIDE) if LegalityServiceV2.is_statically_open(p, _compiled()))
 
 
-def _with_a_stronger_foe(body_id: int):
-    """A rested, ready goblin near the way, far stronger than the body, that has chosen to fight it."""
+def _remembering_the_foe(body):
+    """``body`` with memory of a fight with the foe: it reads the foe's real strength before seeing it, not the kind's believed one."""
+    key = opponent_subject_key(_foe_id())
+    met = OpponentModel(subject_key=key, estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=("FLED",))
+    combat = replace(body.cognition.memory.combat, opponent_stats={key: met})
+    return replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, combat=combat)))
+
+
+def _with_a_stronger_foe(body_id: int, *, remembered: bool = False):
+    """A rested, ready goblin near the way, far stronger than the body, that has chosen to fight it. ``remembered``: the body has fought it before."""
     def apply(state):
         body, foe = state.entities[body_id], _compiled().entities[_foe_id()]
         hp = body.combat.max_hp * 5
@@ -350,6 +360,8 @@ def _with_a_stronger_foe(body_id: int):
                       combat=replace(foe.combat, hp=hp, max_hp=hp, atk=body.combat.atk * 4, readiness=100.0))
         foe = choosing(foe, body_id)
         entities = {**state.entities, foe.id: foe}
+        if remembered:
+            entities[body_id] = _remembering_the_foe(body)
         return at(foe.id, _foe_spot())(replace(state, entities=entities))
 
     return apply
@@ -392,7 +404,7 @@ def test_a_stronger_foe_that_comes_for_it_breaks_the_visit_off_before_the_arriva
                 seen, None if foe is None else foe.navigation.position, broke(state))
 
     result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=lambda s: ended(s) or broke(s), trace=read,
-                              observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _with_a_stronger_foe(body_id)),
+                              observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _with_a_stronger_foe(body_id, remembered=kind == "worker")),
                               stage_control=scene)
 
     assert _errands(result.control.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
