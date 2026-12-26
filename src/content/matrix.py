@@ -1,31 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, Dict, FrozenSet
-
-class ContentFamilyMatrixEntry(BaseModel):
-    """
-    Represents the status of a content family.
-    POLICY NOTE: YAML comments (e.g. # STATE: ...) are planning notes only.
-    They must never be parsed by validators or the engine. Implementation status
-    is tracked solely by implementation_state at the family level.
-    """
-    model_config = ConfigDict(frozen=True)
-
-    file_path: str = Field(..., description="File path relative to data/content/")
-    schema_class: Optional[str] = Field(None, description="Pydantic schema class name")
-    repository_index: Optional[str] = Field(None, description="Target field in CatalogRepository or WorldModuleRepository")
-    validator_coverage: Optional[str] = Field(None, description="Validator checks covering this family")
-    resolver_component: Optional[str] = Field(None, description="Component resolving this family")
-    compile_runtime_consumer: Optional[str] = Field(None, description="Runtime or compile consumer component")
-    test_coverage: str = Field(..., description="Key test file path/pattern targeting this family")
-    evidence_tests: Optional[str] = Field(None, description="Test cases demonstrating actual executable flow for states above VALIDATED_ONLY")
-    resolver_evidence: Optional[str] = Field(None, description="Resolver evidence text or None")
-    runtime_consumer_evidence: Optional[str] = Field(None, description="Runtime consumer evidence text or None")
-    implementation_state: str = Field(..., description="Standardized usage state")
-    content_maturity: str = Field(..., description="YAML comment content maturity classification")
-
+from src.content.matrix_entry import ContentFamilyMatrixEntry
+from typing import Dict, FrozenSet
 
 CONTENT_USAGE_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
     # 1. Foundation
@@ -680,6 +657,20 @@ CONTENT_USAGE_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
         evidence_tests="tests/unit/content/test_wayround_settings.py::test_changing_a_value_changes_the_catalog_fingerprint",
         resolver_evidence="None",
         runtime_consumer_evidence="wayround_after_event reads the quiet window and the replan the step limit (2.213)",
+        implementation_state="RESOLVED_PARTIALLY",
+        content_maturity="REDESIGNED-CORE",
+    ),
+    "world/upkeep_settings": ContentFamilyMatrixEntry(
+        file_path="world/upkeep_settings.yaml",
+        schema_class="UpkeepSettingsDefinition",
+        repository_index="upkeep_settings",
+        validator_coverage="None (the schema validates: one integer of at least 1)",
+        resolver_component="None (read through the warmed catalog by src.engine.upkeep_settings)",
+        compile_runtime_consumer="TownUpkeepSystem.resolve (src.engine.town_upkeep)",
+        test_coverage="tests/unit/content/test_upkeep_settings.py",
+        evidence_tests="tests/unit/content/test_upkeep_settings.py::test_changing_the_value_changes_the_catalog_fingerprint",
+        resolver_evidence="None",
+        runtime_consumer_evidence="debts and upkeep run on the ticks divisible by the value",
         implementation_state="RESOLVED_PARTIALLY",
         content_maturity="REDESIGNED-CORE",
     ),
