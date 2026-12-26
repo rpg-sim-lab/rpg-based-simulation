@@ -226,11 +226,11 @@ def test_a_hook_refusal_is_not_ours():
     assert not hs.is_own_limit(hs.Denial("Bash", "ls", "r", "hook"), _settings_deny(), _ask_rules())
 
 
-def test_the_settings_file_keeps_the_four_edit_guards_and_the_three_queue_allows():
+def test_the_settings_file_keeps_the_four_edit_guards_and_allows_only_the_queue_scripts_and_ruff_check():
     settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
     assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)",
             "Bash(git -C *)", "Bash(git -c *)", "Bash(python3 *headless_cli stop*)"} <= set(settings["deny"])
-    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)"]
+    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)", "ruff check *)"]
 
 
 def test_every_script_and_report_flag_the_worker_rules_name_is_one_the_worker_may_use():
