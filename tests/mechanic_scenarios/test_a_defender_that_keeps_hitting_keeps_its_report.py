@@ -1,7 +1,8 @@
 """A defender takes the fight up again when the attacker comes back after its report would have ended (CONFLICT-03, defending one's own side; owner #1093 8067514804).
 
 Real kernel, default flags. The defender and the attacker stand side by side inside a ring of walls from the first tick, and the defender holds its report from that tick.
-The attacker never strikes: its readiness is put back to 0 before each tick (no fresh task or strategy, no restored hp or needs).
+The attacker never strikes: it is staged with readiness 0 and readiness speed 0. A change in the middle of a run is made between two runs of the shared runner: one
+run's final state is staged and run on.
 
 The attacker comes back: its own state gives no cheap way to leave and return (it cannot act), so it is placed by hand, once away (at ``LEAVE``, into a second ring of walls
 far off) and once back (at ``RETURN``, its old tile). The control is the same scene with the renewal of a report by a landed hit switched off.
@@ -15,11 +16,10 @@ defeat the attacker does not end with the report."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Callable, Optional, Tuple
+from typing import Callable, Mapping, Optional, Tuple
 
 import pytest
 
-from src.config.profiles import PROD_SMALL
 from src.content.danger_settings import danger_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.held_intent import HeldAction
@@ -27,14 +27,10 @@ from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.engine import danger_reports
 from src.engine.body_verdicts import can_eat
 from src.engine.engagement_hold import engagement_hold_ticks
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
 from src.engine.power_judgement import judge_power
-from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
-from tests.helpers.scenario import DEFAULT_FLAGS
+from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
 
@@ -84,6 +80,7 @@ def _told(attacker: EntityState, victim: EntityState, holder: EntityState) -> Au
     """The holder starts with one report naming the attacker, about a place it cannot walk to."""
     report = DangerReport(kind=DangerKind.ATTACK, affected_id=VICTIM, place=FAR_PLACE, first_tick=1, last_tick=1, sense=DangerSense.SEEN, source_id=ATTACKER)
     memory = replace(holder.cognition.memory, dangers=(report,))
+    attacker = _cannot_strike(attacker)
     holder = replace(holder, cognition=replace(holder.cognition, memory=memory))
     state = make_state(entities=(attacker, victim, holder), tick=1, seed=42, world_time=DAY_WORLD_TIME)
     return replace(state, blocked_tiles=set(WALLS), regions={OPEN_GROUND.id: OPEN_GROUND})
@@ -95,7 +92,7 @@ def _put(state: AuthoritativeState, bodies, **changes) -> AuthoritativeState:
 
 
 def _cannot_strike(attacker: EntityState) -> EntityState:
-    return replace(attacker, combat=replace(attacker.combat, readiness=0.0))
+    return replace(attacker, combat=replace(attacker.combat, readiness=0.0, readiness_speed=0.0))
 
 
 @dataclass(frozen=True)
@@ -118,28 +115,22 @@ def _look(state: AuthoritativeState) -> _Tick:
                  attacker.combat.alive, held is not None and held.action is HeldAction.FLEE)
 
 
-Stage = Callable[[AuthoritativeState], Optional[AuthoritativeState]]
+Stage = Callable[[AuthoritativeState], AuthoritativeState]
 
 
-def _run(world: AuthoritativeState, *, ticks: int, stage: Stage) -> Tuple[_Tick, ...]:
-    """Tick the real kernel; ``stage(state)`` is what is changed before a tick, None for nothing."""
-    kernel = Kernel(profile=PROD_SMALL, state=world, rng=DeterministicRNG(42), flags=dict(DEFAULT_FLAGS), executor=LocalSequentialExecutor(),
-                    governor=PinnedNormalGovernor())
-    trace = []
-    try:
-        for _ in range(ticks):
-            staged = stage(kernel._state)
-            if staged is not None:
-                kernel._state = staged
-            kernel.tick_once()
-            trace.append(_look(kernel._state))
-    finally:
-        kernel.shutdown()
-    return tuple(trace)
-
-
-def _hold_the_attacker(state: AuthoritativeState) -> AuthoritativeState:
-    return _put(state, {ATTACKER: _cannot_strike(state.entities[ATTACKER])})
+def _run(world: AuthoritativeState, *, ticks: int, at: Optional[Mapping[int, Stage]] = None, until: Optional[Callable[[AuthoritativeState], bool]] = None,
+         mend: Optional[Stage] = None) -> Tuple[_Tick, ...]:
+    """Run ``ticks`` ticks in pieces and join the traces. A piece ends before each tick named in ``at``, and after a tick on which ``until`` holds; the next
+    one starts from its final state, staged by ``at[tick]`` or else by ``mend``."""
+    at = at or {}
+    end = world.tick + ticks
+    state, stage, trace = world, None, ()
+    while state.tick < end:
+        stop = min([tick for tick in at if tick > state.tick] + [end])
+        piece = run_scenario(state, ticks=stop - state.tick, stage=stage, observe=lambda _: None, trace=_look, until=until)
+        state, trace = piece.final_state, trace + piece.trace
+        stage = at.get(state.tick, mend)
+    return trace
 
 
 END = 480  # still day throughout: the run starts at DAY_WORLD_TIME, 600 ticks before night
@@ -153,12 +144,12 @@ def _blows(trace) -> Tuple[int, ...]:
     return tuple(t.tick - 1 for t in trace if t.hit_by_holder)
 
 
-def _leave_and_return(state: AuthoritativeState) -> AuthoritativeState:
-    attacker = _cannot_strike(state.entities[ATTACKER])
-    moved = {LEAVE: AWAY, RETURN: BESIDE}.get(state.tick)
-    if moved is not None:
-        attacker = replace(attacker, navigation=replace(attacker.navigation, position=moved))
-    return _put(state, {ATTACKER: attacker})
+def _place(at) -> Stage:
+    def stage(state: AuthoritativeState) -> AuthoritativeState:
+        attacker = state.entities[ATTACKER]
+        return _put(state, {ATTACKER: replace(attacker, navigation=replace(attacker.navigation, position=at))})
+
+    return stage
 
 
 @pytest.mark.parametrize("bodies", RETURNS.values(), ids=RETURNS)
@@ -168,10 +159,11 @@ def test_a_defender_takes_the_fight_up_again_when_the_attacker_comes_back(bodies
     attacker, _, holder = bodies
     assert not can_eat(attacker, holder) and not can_eat(holder, attacker), "predation would permit the blows without any report"
 
-    renewed = _run(_told(*bodies), ticks=BACK_END, stage=_leave_and_return)
+    moves = {LEAVE: _place(AWAY), RETURN: _place(BESIDE)}
+    renewed = _run(_told(*bodies), ticks=BACK_END, at=moves)
     with monkeypatch.context() as patched:
         patched.setattr(danger_reports, "_hit_between", lambda *_: False)
-        unrenewed = _run(_told(*bodies), ticks=BACK_END, stage=_leave_and_return)
+        unrenewed = _run(_told(*bodies), ticks=BACK_END, at=moves)
 
     for trace in (renewed, unrenewed):
         assert trace[-1].attacker_alive and not any(t.hit_holder for t in trace), "the attacker struck nobody"
@@ -194,7 +186,8 @@ def test_an_unbroken_fight_lasts_past_the_life_of_an_unrenewed_report(bodies):
     forget, hold = danger_settings().danger_report_forget_ticks, engagement_hold_ticks()
     assert 1 + forget + hold < AFTER_THE_REPORT < END, "the run is laid out for the shipped memory length"
 
-    fought = _run(_told(*bodies), ticks=END, stage=_hold_the_attacker)
+    assert _run(_told(*bodies), ticks=40) == _run(_told(*bodies), ticks=40, at={21: lambda state: state}), "a cut alone changes the trace"
+    fought = _run(_told(*bodies), ticks=END)
 
     assert fought[-1].attacker_alive and not any(t.hit_holder for t in fought), "only the defender's own blows count here"
     blows = _blows(fought)
@@ -216,19 +209,24 @@ def test_a_defender_under_half_health_flees_though_its_hits_kept_the_report(hp_s
     hurt = replace(guard, combat=replace(guard.combat, hp=40))
     assert judge_power(guard, wolf, world).can_overcome and not judge_power(hurt, wolf, world).can_overcome
 
-    def stage(state: AuthoritativeState) -> AuthoritativeState:
+    def mend(state: AuthoritativeState) -> AuthoritativeState:
+        attacker = state.entities[ATTACKER]
+        return _put(state, {ATTACKER: replace(attacker, combat=replace(attacker.combat, hp=attacker.combat.max_hp, alive=True))})
+
+    def bitten(state: AuthoritativeState) -> AuthoritativeState:
         """At ``LOW_AT`` the walls go, the guard has this much health and one bite is written into its hit record."""
-        attacker = _cannot_strike(state.entities[ATTACKER])
-        attacker = replace(attacker, combat=replace(attacker.combat, hp=attacker.combat.max_hp, alive=True))
-        if state.tick != LOW_AT:
-            return _put(state, {ATTACKER: attacker})
+        state = mend(state)
         holder = state.entities[HOLDER]
         combat = replace(holder.combat, hp=int(holder.combat.max_hp * hp_share), readiness=100.0, last_attacker_id=ATTACKER,
                          last_hit_tick=state.tick, last_hit_damage=6, last_hit_attackers=(ATTACKER,), last_hit_damages=(6,))
         holder = replace(holder, combat=combat, task=guard.task, strategic=guard.strategic)
-        return _put(state, {ATTACKER: attacker, HOLDER: holder}, blocked_tiles=set())
+        return _put(state, {HOLDER: holder}, blocked_tiles=set())
 
-    trace = _run(world, ticks=LOW_AT + 20, stage=stage)
+    def wolf_hurt(state: AuthoritativeState) -> bool:
+        combat = state.entities[ATTACKER].combat
+        return combat.hp < combat.max_hp or not combat.alive
+
+    trace = _run(world, ticks=LOW_AT + 20, at={LOW_AT: bitten}, until=wolf_hurt, mend=mend)
     before = [t for t in trace if t.tick <= LOW_AT]
 
     assert before[-1].reported, "300 ticks after the report was made it is still held"
