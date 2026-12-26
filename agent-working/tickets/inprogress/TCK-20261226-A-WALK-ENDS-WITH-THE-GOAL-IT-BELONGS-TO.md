@@ -39,7 +39,7 @@ A body keeps its walk target after the goal that wrote it has ended. An idle bod
 One rule in the walk layer: a stored walk whose goal the body no longer holds is cleared.
 
 ## Out of Scope
-Arrival completion for goals that have none. Flight targets.
+Arrival completion for goals that have none. Group walk ownership.
 
 ## Acceptance Criteria
 - Two kinds and two goals: after the goal ends the body holds no target and stays where it is, also when pushed off; the control without the rule walks back.
@@ -60,6 +60,7 @@ agent-working/stored_artifacts/TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS
 `src/engine/walk_ownership.py`, `src/engine/pipeline.py`, `src/systems/strategic_systems/intelligence.py`
 
 ## Assumptions / Open Questions
+Open: a follower with no project walks to the group target with purpose "none", so that walk never ends by this rule. The group's walk should belong to the group.
 
 ## Durable state, lifecycle and clocks
 No new saved field. The stored target and its purpose are cleared earlier than before.

@@ -12,6 +12,8 @@ tags: [cognition]
 # test_plan: TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO
 
 - Real kernel: two kinds, two goals (hunger and rest): after the goal ends the body holds no target and stays, also pushed off; control without the rule walks back.
-- A suspended goal keeps its walk; a new goal in the same tick keeps its walk; a flight keeps its walk; a held move ends.
+- A suspended goal keeps its walk; a new goal in the same tick keeps its walk, also at the same tile; another clear (rest, hold) is not undone; a held move ends.
+- Real kernel, two kinds: a body in flight whose suspended project runs out (200 ticks) mid-flight keeps fleeing: at most one tick without a step and no turn back toward the attacker. A longer gap goes to the planner; the exemption does not come back without that.
+- A group follower whose own project ends still keeps up with its group (a scene row or a read line).
 - `tests/mechanic_scenarios/test_a_body_with_goods_and_no_goal_stays_where_it_is.py` stays green.
 - Whole unit, scenario and named integration trees (movement changes).
