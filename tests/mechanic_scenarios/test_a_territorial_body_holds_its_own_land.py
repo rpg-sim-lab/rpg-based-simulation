@@ -26,8 +26,8 @@ NO_LAND_PROFILE = "cautious_commoner"   # a drive profile with no territory
 KINDS = ("wolf", "spider", "goblin")
 
 
-FED_WINDOW = 600  # two periods of the rounds
-FED_STEP = 100    # a fed body's hunger is put back to 0 this often: a goblin is hungry enough to look for food in under one period
+FED_WINDOW = 420  # past the second point of the rounds; TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH restores 600 (two periods)
+FED_STEP = 70     # a fed body's hunger is put back to 0 this often: a goblin is hungry enough to look for food in under one period
 
 
 def _alone(kind, *, off=0.0, world_time=None, hunger=0.0, sleep_debt=0.0, profile=None):
@@ -87,7 +87,7 @@ def _points_reached(trace):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_fed_body_walks_round_its_land_and_stays_on_it(kind):
-    """Two periods, the body never hungry. The window is short and the floor two points: later a fed wolf takes up gathering stone and blocks on it, which is not the land's rule (TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED)."""
+    """Two points of the rounds, the body never hungry. The window is short and the floor two points: later a fed wolf takes up gathering stone and blocks on it, which is not the land's rule (TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED)."""
     state, body_id = _alone(kind)
     body = state.entities[body_id]
     assert land_of(body) is not None

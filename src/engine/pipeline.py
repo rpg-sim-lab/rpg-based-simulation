@@ -526,7 +526,7 @@ class AuthoritativeApplyPipeline:
     @staticmethod
     def _route_interaction_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
         from src.engine.pipeline_phases.interactions import InteractionPhase
-        return InteractionPhase.route_interaction_intent(state, update)
+        return InteractionPhase.advance_held_gathering(state, InteractionPhase.route_interaction_intent(state, update))
 
     @staticmethod
     def _route_action_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
