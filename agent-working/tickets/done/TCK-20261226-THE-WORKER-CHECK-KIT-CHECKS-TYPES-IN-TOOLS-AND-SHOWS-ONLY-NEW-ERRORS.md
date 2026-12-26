@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-THE-WORKER-CHECK-KIT-CHECKS-TYPES-IN-TOOLS-AND-SHOWS-ONLY-NEW-ERRORS
-phase: open
+phase: done
 date: 2026-12-26
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 The worker check kit type-checks tools files and shows only new errors
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -89,7 +89,8 @@ Revert the commit and reinstall the earlier kit beside the queue scripts.
 - Missing-mypy test (a committed stand-in `mypy.py` that ends like a missing module): red before the guard (`mypy=0`), green after.
 - ruff on the test file: 31 findings, all on functions that were there before; none on the new ones.
 - Live queue job q877 at 444bf6798, two `tools/` and two game files: `mypy=0` in 10 s. Both logs were empty, so its cache was read: mypy had checked all four files under their full module names. None of the four has a baseline error.
-- Live queue job q880, two game files with baseline errors: PENDING.
+- Live queue job q880, `src/core/state.py` and `src/core/dirty.py`: 41 errors in `mypy.log`, none new, `mypy=0` in 8 s.
+- Planner's rerun at the closing head, the four files above plus the two headless worker files and the paths guard: 297 passed, 1 skipped.
 
 ## Files Changed
 - `tools/sessions/host_queue/worker_check_kit.sh`
@@ -98,4 +99,4 @@ Revert the commit and reinstall the earlier kit beside the queue scripts.
 - this ticket and its `stored_artifacts` plan and test plan
 
 ## Completion Summary
-Built and tested locally. The planner runs the live queue job and closes the ticket.
+The kit type-checks `tools/` files and reports only errors that are not in main's baseline; proven by tests and two live queue jobs. After the merge the planner reinstalls the kit beside the queue scripts.
