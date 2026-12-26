@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES
-phase: open
+phase: done
 date: 2026-12-26
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A body puts on the better thing it carries
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -46,8 +46,12 @@ Buying gear. Looting rules. Item values. Making the errand step (TCK-20261225-A-
 
 ## Acceptance Criteria
 - [ ] Real kernel, default flags, two kinds or more: a body with a better weapon in its bag wears it and hits harder; a body with a worse one does not change; in a fight it does not change clothes.
-- [ ] Item count before and after is equal.
-- [ ] A change for an item the body does not hold is refused.
+- [x] Item count before and after is equal.
+- [x] A change for an item the body does not hold is refused.
+
+Where the proof stands (q829): wearing and not wearing run in the real kernel on a guard and a goblin. The fight case is the one part not run
+in the kernel: it goes through the tactical decision pass in `test_wear.py` (struck from a distance, and a wolf beside a hurt body), so the
+first box stays open. The refusal holds for wearing (`EquipmentUpdate.wear`); plain `slot_updates` stay unchecked, as ruled (below).
 
 ## Related Tickets
 - TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED (gives bodies something to wear)
@@ -110,8 +114,9 @@ the body's own earns nothing, which role start gear (archers with a basic bow) n
 with no declared body model wears nothing; a spawned body's step cost is 10.0 until its first recompute, and 10 - agility/10 after taking all off.
 
 ## Test Summary
-Result: not run (no host slot). Static only: code health no new or worse blocking row, import contracts 17 kept, mypy 0 new, mechanism checks OK.
-Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/wear_gear_kit_v2.sh
+Result: q829 passed on 2245a2792: wear unit and scene 54 passed; tests/unit/engine 3028 passed, 3 skipped; tests/architecture 406 passed; mypy 0 new; code health OK; import contracts 17 kept.
+q824 (earlier head): 3026 passed, 1 red, a fight row whose wolf shared the body's faction and so was no threat; the scene was fixed, the assertion kept.
+Known gap: the fight case is not run through the real kernel.
 
 ## Files Changed
 - data/content/living/body_models.yaml
@@ -140,5 +145,5 @@ Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/wear_gear_kit_v2.sh
 - agent-working/tickets/inprogress/TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES.md (moved from todos)
 
 ## Completion Summary
-A body with nothing to compare now puts on the best thing it carries, one item per turn, and a worn slot clears when its item leaves the bag.
-Written and statically checked; the tests have not run, so the acceptance boxes stay open.
+A body with nothing to compare now puts on the best thing it carries, one item per turn; a worn slot clears when its item leaves the bag, and a
+weapon shorter than the body's own reach is weighed down. It does not do so in a fight. Not proven in a kernel run: the fight case.
