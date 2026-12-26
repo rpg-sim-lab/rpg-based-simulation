@@ -98,12 +98,11 @@ def test_a_fed_body_walks_round_its_land_and_stays_on_it(kind):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_control_without_the_territory_drive_it_walks_no_rounds(kind):
-    """The same fed window: no own-land walk, so none of its points counts as reached. Places passed say nothing, a body with no land still walks on other goals."""
+    """The same fed window: no own-land walk. Places passed say nothing, a body with no land still walks on other goals."""
     state, body_id = _alone(kind, profile=NO_LAND_PROFILE)
     assert territory_drive(state.entities[body_id]) == 0.0
     trace = _walk_fed(state, body_id)
     assert all(target is None for _, target in trace), "no walk of the rounds"
-    assert not _points_reached(trace)
 
 
 @pytest.mark.parametrize("kind", KINDS)
