@@ -29,6 +29,7 @@ from src.worldassembly.schema import (
     ProvenanceRecord,
 )
 from src.worldassembly.context import CompileContext
+from src.worldassembly.recipe_inventory import recipe_purse
 from src.worldassembly.spawn_position import resolve_spawn_position
 from src.content.resolver import (
     BiomeResolver,
@@ -1002,8 +1003,6 @@ class CompileProfileResolver:
         # 2. Resolve Populations (Entities)
         for pop_idx, pop_spec in enumerate(getattr(spec, "entities", [])):
             key = getattr(pop_spec, "id", f"pop_{pop_idx}")
-            
-            # Resolve combat properties
             pop_recipe = population_recipes.get(key) if population_recipes else None
             stats_profile_id = getattr(pop_recipe, "stats_profile", None) if pop_recipe else None
             inventory_seed = getattr(pop_recipe, "inventory_profile", None) if pop_recipe else getattr(pop_spec, "inventory_profile", None)
@@ -1100,6 +1099,7 @@ class CompileProfileResolver:
                     count=declared_count,
                     spawn_positions=spawn_positions,
                     species_id=getattr(pop_recipe, "species_id", None),  # a recipe with no archetype names its body's species (diet slice of SURV-05)
+                    **recipe_purse(self.repo, key, pop_recipe),
                     role_id=pop_spec.role,  # the population's role is the body's occupation, as the classic compiler writes it
                 )
             ctx.register_entity(key, resolved_entity)

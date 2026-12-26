@@ -13,6 +13,7 @@ from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnCo
 from src.entities.contract_builder import resolved_archetype_to_contract
 from src.worldassembly.context import CompileContext
 from src.worldassembly.models import ResolvedEntityProfile
+from src.worldbuilding.founder_content import with_profile_inventory
 
 
 class WorldEntitySpawner:
@@ -142,7 +143,7 @@ class WorldEntitySpawner:
         require_species_sense_profile(profile.species_id, f"spawn of entity {entity_id}")
         self._refuse_monster_breeder(entity_id, profile, spawn.population_id)
         personality = build_personality_for_entity(entity_id, profile.faction_id, seed)
-        return (
+        builder = (
             V2EntityBuilder(entity_id)
             .kind(profile.species_id)
             .location(*spawn.position)
@@ -172,5 +173,6 @@ class WorldEntitySpawner:
             .spawn_combat_stats_are_final()
             .replace_self_model(default_self_model())
             .life(start_of(profile.species_id, LifeOrigin.FOUNDER, f"spawn of entity {entity_id}"))
-            .build()
         )
+        entity: EntityState = with_profile_inventory(builder, profile).build()
+        return entity
