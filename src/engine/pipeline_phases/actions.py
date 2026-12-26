@@ -38,11 +38,12 @@ _ENDS_HELD_ATTACK_REASONS = frozenset({
     ReasonCode.OUT_OF_RANGE.value,
 })
 
-# Failure reasons that end a held INTERACT: the resource node it works on is gone or out of charges, so no further tick can
-# gather anything. Only a fresh decision (another node, or the node once it regrows) can change that.
+# Failure reasons that end a held INTERACT: the resource node it works on is gone, out of charges or yields what this body
+# cannot gather, so no further tick can gather anything. Only a fresh decision (another node, or the node once it regrows) can change that.
 _ENDS_HELD_INTERACT_REASONS = frozenset({
     ReasonCode.SOURCE_MISSING.value,
     ReasonCode.SOURCE_DEPLETED.value,
+    ReasonCode.CANNOT_GATHER.value,
 })
 
 # Failure reasons that end a held REST: no bed was free at its first execution (F3, divergence 2.155); the rest does not run there and the subject re-decides.

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
 
 from src.core.arrival import has_arrived
 from src.core.calendar import is_night
+from src.core.enums import ReasonCode
 from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.lodging_rules import SLEEP_ACTIONS
 from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, TargetPurpose, purpose_of
@@ -41,6 +42,7 @@ from src.domains.adventure.resolver import ObjectiveIntentResolver
 from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
+from src.engine.domain.core_actions import interact_target_unavailable
 from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge
@@ -87,6 +89,16 @@ def _place_is_gone(state: "AuthoritativeState", obj: "ObjectiveState") -> bool:
     return place not in state.corpses
 
 
+def _way_closed(entity: "EntityState", project: "ProjectState", tick: int) -> EntityUpdate:
+    """Arrived, and there is nothing to do here for this body: the project ends with the typed way-closed end."""
+    return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, tick)],
+                                                                       current_project_id_set="", current_objective_id_set=""))
+
+
+def _cannot_gather(state: "AuthoritativeState", entity: "EntityState", node_id: int) -> bool:
+    return interact_target_unavailable(state, entity, node_id) is ReasonCode.CANNOT_GATHER
+
+
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
     target_pos, node_id, building_id = resolve(state, obj)
     if is_rest_here(obj):
@@ -99,6 +111,8 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
             return ObjectiveDestinationSuppressed(entity_id=entity.id)
         return _walk_to(entity, target_pos, purpose)
     if node_id is not None:
+        if _cannot_gather(state, entity, node_id):
+            return _way_closed(entity, project, state.tick)
         return EntityUpdate(
             entity_id=entity.id,
             task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": node_id}),
@@ -110,15 +124,17 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
     if seeking_work or _place_is_gone(state, obj):
         # Arrived, and the way is closed: at the SEEK_WORK target, the town centre (decision 73, divergence 2.218: the next tick re-decides, so `earn_then_buy` can open here), or at the remembered
         # spot of a place that no longer stands. The project ends with the typed way-closed end, as a fatigue project that finds no bed does (`building_arrival`).
-        return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)],
-                                                                          current_project_id_set="", current_objective_id_set=""))
+        return _way_closed(entity, project, state.tick)
     # Arrived at a carcass the hunger goal pointed at (decision 44): eat where it lies.
     return eat_at_hunger_corpse(entity, state, project, obj) or EntityUpdate(entity_id=entity.id)
 
 
-def _harvest_at_node(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", node_id: int, neighbors: Optional[List["EntityState"]]) -> EntityUpdate:
+def _harvest_at_node(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", node_id: int,
+                     neighbors: Optional[List["EntityState"]]) -> EntityUpdate:
     """Arrived at the resource node: transition to a harvest action instead of falling through to ObjectiveIntentResolver's REACH_RESOURCE -> MOVE_TO mapping,
     which would re-issue navigation forever."""
+    if _cannot_gather(state, entity, node_id):
+        return _way_closed(entity, project, state.tick)
     harvest_intent = ActionIntent(
         kind="HARVEST_RESOURCE",
         actor_id=entity.id,
@@ -130,7 +146,7 @@ def _harvest_at_node(state: "AuthoritativeState", entity: "EntityState", obj: "O
     return updates.get(entity.id, EntityUpdate(entity_id=entity.id))
 
 
-def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", neighbors: Optional[List["EntityState"]], resolve: Resolver) -> EntityUpdate:
+def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", neighbors: Optional[List["EntityState"]], resolve: Resolver) -> EntityUpdate:
     """Every other ObjectiveKind System A/B can produce reaches real execution via ObjectiveIntentResolver + ActionIntentAdapter, not just REACH_LOCATION."""
     target_pos, node_id = None, None
     if obj.target:
@@ -142,7 +158,7 @@ def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", ob
                 return ObjectiveDestinationSuppressed(entity_id=entity.id)
             return _walk_to(entity, target_pos, purpose)
         if obj.kind == ObjectiveKind.REACH_RESOURCE and node_id is not None:
-            return _harvest_at_node(state, entity, obj, node_id, neighbors)
+            return _harvest_at_node(state, entity, project, obj, node_id, neighbors)
     intent = ObjectiveIntentResolver.resolve(entity.id, obj, payload={"position": target_pos} if target_pos else {})
     updates = ActionIntentAdapter.execute(entity, intent, current_tick=state.tick, neighbor_view=neighbors, context=state)
     return updates.get(entity.id, EntityUpdate(entity_id=entity.id))
@@ -209,7 +225,7 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
             return EntityUpdate(entity_id=entity.id)
         return _end_held_sleep(entity, state.tick, obj, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
-        return _end_held_sleep(entity, state.tick, obj, _other_objective_step(state, entity, obj, neighbors, resolve))
+        return _end_held_sleep(entity, state.tick, obj, _other_objective_step(state, entity, project, obj, neighbors, resolve))
     return None
 
 

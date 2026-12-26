@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 from src.core.state import EntityState
+from src.engine.appraisal import can_gather_item
 from src.world.providers.requirements import Requirement, PerformanceBudgets
 from src.core.registries import ResourceRegistry, ItemRegistry
 
@@ -52,7 +53,7 @@ class ResourceOpportunityProvider:
 
         for node_id, node in nodes.items():
             # Only consider active resource nodes with charge remaining
-            if node.remaining_charges <= 0:
+            if node.remaining_charges <= 0 or not can_gather_item(entity, node.yields_item):
                 continue
 
             # Check if this node is in the entity's current region bounds or tags

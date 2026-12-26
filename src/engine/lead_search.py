@@ -30,6 +30,7 @@ from src.core.cognition import (
     known_places_of,
 )
 from src.core.strategic import LeadCertainty, LeadState
+from src.engine.appraisal import can_gather_item
 from src.engine.legality import LegalityServiceV2
 from src.engine.search_cells import next_cell_in_region
 from src.engine.spatial_query import SpatialQueryService
@@ -143,7 +144,10 @@ def _places(state: Any, entity: Any, material: str) -> Iterator[Tuple[LeadState,
 
 def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[LeadState, Position]]:
     """The lead that places ``material`` now, with its destination, or None: the first in lead order, except that a region being sought keeps the
-    selection over every other region until it is searched or given up. A lead naming no place (no coordinate, no region) hides none."""
+    selection over every other region until it is searched or given up. A lead naming no place (no coordinate, no region) hides none.
+    A material the body cannot gather places nothing."""
+    if not can_gather_item(entity, material):
+        return None
     picks = _places(state, entity, material)
     first = next(picks, None)
     if first is None or first[0].area_region_id is None:
@@ -156,7 +160,7 @@ def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[Lead
 
 def _material_wanted(state: Any, entity: Any) -> Iterator[Tuple[str, str]]:
     """(material, region) for each region lead that answers an unresolved material blocker."""
-    materials = {b.subject for b in entity.strategic.blockers.values() if b.kind == "material" and not b.resolved}
+    materials = {b.subject for b in entity.strategic.blockers.values() if b.kind == "material" and not b.resolved and can_gather_item(entity, b.subject)}
     if not materials:
         return
     for l in entity.strategic.leads.values():

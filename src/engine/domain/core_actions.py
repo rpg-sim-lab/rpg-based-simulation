@@ -7,7 +7,7 @@ from src.core.enums import ReasonCode
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
-from src.engine.appraisal import can_eat_item, refuses_body_kind
+from src.engine.appraisal import can_eat_item, can_gather_item, refuses_body_kind
 from src.engine.repair import repair_update
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate, 
@@ -22,8 +22,9 @@ if TYPE_CHECKING:
 # a bed only improves recovery (the inn's town service adds its own on top).
 
 
-def interact_target_unavailable(state: Any, target_id: Any) -> Optional[ReasonCode]:
-    """Why an INTERACT with resource node `target_id` can never gather anything now, or None: the node is gone or has no charges left.
+def interact_target_unavailable(state: Any, entity: EntityState, target_id: Any) -> Optional[ReasonCode]:
+    """Why an INTERACT with resource node `target_id` can never gather anything for `entity` now, or None: the node is gone, its item is not for
+    this body to gather, or it has no charges left.
 
     Assumes every INTERACT target is a resource node, which is true today (the only INTERACT dispatches are the tactical pass,
     tactical.py, and the objective intent resolver, action_intent.py). An INTERACT with another kind of target would need its own check."""
@@ -32,13 +33,15 @@ def interact_target_unavailable(state: Any, target_id: Any) -> Optional[ReasonCo
     node = state.resource_nodes.get(target_id)
     if node is None:
         return ReasonCode.SOURCE_MISSING
+    if not can_gather_item(entity, node.yields_item):
+        return ReasonCode.CANNOT_GATHER
     return ReasonCode.SOURCE_DEPLETED if node.remaining_charges <= 0 else None
 
 
 def interact_released(entity: EntityState, state: Any, target_id: Any) -> Optional[Dict[int, EntityUpdate]]:
     """The update for an INTERACT whose node cannot yield: nothing is spent or gathered, and the typed reason ends the held task so the
     brain re-decides (pipeline_phases/actions.py) instead of the entity re-sending a no-op for hundreds of ticks. None when it can yield."""
-    reason = interact_target_unavailable(state, target_id)
+    reason = interact_target_unavailable(state, entity, target_id)
     if reason is None:
         return None
     return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=reason))}

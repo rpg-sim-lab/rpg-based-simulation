@@ -18,10 +18,9 @@ from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
-from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import REST_HERE_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
-from src.engine.appraisal import can_eat_item
+from src.engine.appraisal import can_gather_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
@@ -72,22 +71,16 @@ class HarvestScorer(GoalScorer):
         if held is not None:
             return held
 
-        # M1 item 4 S2a: the harvest target is CHOSEN among the nodes THIS subject knows (never the whole-map scan): nearest by its own position, the one gate the diet (decision 44, below).
-        known = known_place_of(state, entity, CLASS_NODE, food_only=False)
+        # M1 item 4 S2a: the harvest target is CHOSEN among the nodes THIS subject knows (never the whole-map scan): nearest by its own position, the one gate what the body may gather.
+        known = known_place_of(state, entity, CLASS_NODE, food_only=False, accept=lambda p: (
+            (node := state.resource_nodes.get(int(p.place_id.split(":", 1)[1]))) is None or can_gather_item(entity, node.yields_item)))
         best_node = state.resource_nodes.get(int(known.place_id.split(":", 1)[1])) if known is not None else None
-        if best_node and not _may_gather(entity, best_node.yields_item):
-            return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)  # decision 44: a diet that cannot eat the food does not gather it
         if best_node:
             dist = max(1.0, abs(best_node.position[0] - entity.navigation.position[0]) + abs(best_node.position[1] - entity.navigation.position[1]))
             best_score = 50.0 / dist
             return GoalScore(kind=GoalKind.HARVESTING, utility=best_score, target_id=str(best_node.id), target_pos=best_node.position)
         
         return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)
-
-def _may_gather(entity: EntityState, item_id: str) -> bool:
-    """False for a food item the subject's diet cannot eat (a meat-only kind does not gather berries); anything that is not food is gathered as before."""
-    return food_hunger_recovery(item_id) <= 0.0 or can_eat_item(entity, item_id)
-
 
 def _travel_tiles(entity: EntityState, target_pos: Tuple[float, float]) -> float:
     """Manhattan walk, in tiles, from the entity to `target_pos` (positions are whole tiles, MOV-07)."""

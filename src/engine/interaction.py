@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
 from src.core.updates import InteractionUpdate, RejectionEvent, ResourceNodeUpdate, IdentityUpdate
+from src.engine.appraisal import can_gather_item
 from src.engine.carcass import corpse_offer, corpse_take
 from src.engine.killed_this_tick import killed_this_tick
 
@@ -19,6 +20,8 @@ if TYPE_CHECKING:
 # Key in `rejections_delta` / `AuthoritativeState.rejection_registry` counting interactions
 # rejected because the target would yield an item id `ItemRegistry` does not know.
 UNKNOWN_ITEM_REJECTION_KEY = "INTERACTION_UNKNOWN_ITEM"
+# The same, for an interaction with a node whose item the body may not gather.
+CANNOT_GATHER_REJECTION_KEY = "INTERACTION_CANNOT_GATHER"
 
 
 def _interrupted(entity: EntityState, ent_upd: EntityUpdate) -> bool:
@@ -39,6 +42,13 @@ def _note_unknown_item(update: StateUpdate, tick: int, actor_id: int, target_id:
         rejections_delta={**update.rejections_delta, UNKNOWN_ITEM_REJECTION_KEY: update.rejections_delta.get(UNKNOWN_ITEM_REJECTION_KEY, 0) + 1},
         rejection_events=[*update.rejection_events, RejectionEvent(tick=tick, actor_id=actor_id, action_kind="interact", reason=ReasonCode.UNKNOWN_ITEM, target_id=target_id)],
     )
+
+
+def _note_cannot_gather(update: StateUpdate, entity: EntityState, node: Optional[ResourceNodeState]) -> StateUpdate:
+    """`update` with a cannot-gather rejection counted when `node` yields what this body may not gather."""
+    if node is None or can_gather_item(entity, node.yields_item):
+        return update
+    return replace(update, rejections_delta={**update.rejections_delta, CANNOT_GATHER_REJECTION_KEY: update.rejections_delta.get(CANNOT_GATHER_REJECTION_KEY, 0) + 1})
 
 
 def _settles(ent_upd: EntityUpdate, offered: Optional[List[ItemStack]], finished: bool) -> bool:
@@ -92,8 +102,8 @@ class InteractionSystem:
     @staticmethod
     def _offered_items(state: AuthoritativeState, entity: EntityState, node: Optional[ResourceNodeState], ground_item: Optional[GroundItemState],
                        corpse: Optional[CorpseState]) -> Optional[List[ItemStack]]:
-        """As `_proposed_items`, and None for a node with no charge left."""
-        if node and node.remaining_charges <= 0:
+        """As `_proposed_items`, and None for a node with no charge left or whose item the body may not gather."""
+        if node and (node.remaining_charges <= 0 or not can_gather_item(entity, node.yields_item)):
             return None
         return InteractionSystem._proposed_items(state, entity, node, ground_item, corpse)
 
@@ -174,6 +184,7 @@ class InteractionSystem:
                 proposed_items = list(chest.items) if chest else InteractionSystem._offered_items(state, entity, node, ground_item, corpse)
                 update = _note_unknown_corpse_item(update, state, entity, corpse, _settles(ent_upd, proposed_items, new_progress >= required_ticks))
                 if proposed_items is None:
+                    update = _note_cannot_gather(update, entity, node)
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     continue
 
