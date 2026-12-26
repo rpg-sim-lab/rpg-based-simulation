@@ -303,7 +303,6 @@ class AuthoritativeApplyPipeline:
         # --- Enhanced RPG Phase 8e: Military Conflict Phase (E53Ca) ---
         t_start = time.perf_counter_ns()
         from src.engine.military_conflict import MilitaryConflictPhase
-        from src.core.updates import StateUpdate as _SU_mc
         update = run_phase(
             "military_conflict", update,
             lambda u: u.merge(MilitaryConflictPhase.execute(state)),
