@@ -15,6 +15,7 @@ from src.engine.domain.core_actions import CoreActions, eat_at_corpse_update
 from src.engine.domain.skill_actions import SkillActions
 from src.engine.legality import LegalityServiceV2
 from src.engine.service_admission import refusal_reason
+from src.engine.lesson import plan_lesson
 from src.engine.shop_purchase import plan_purchase
 from src.engine.work_shift import work_update
 
@@ -55,8 +56,20 @@ def _purchase(entity: EntityState, payload: Dict[str, Any], context: Any) -> Dic
     return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0, resource_transfers=[replace(intent, transaction_id=payload.get("transaction_id"))])}
 
 
+def _lesson(entity: EntityState, payload: Dict[str, Any], context: Any) -> Dict[int, EntityUpdate]:
+    """One lesson from the body the task names, or the typed reason why not."""
+    if context is None:
+        return ActionRouter._reported_no_op(entity, ReasonCode.SOURCE_MISSING)
+    intent = plan_lesson(context, entity, int(payload.get("target_id", -1)))
+    if isinstance(intent, ReasonCode):
+        return ActionRouter._reported_no_op(entity, intent)
+    return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0, resource_transfers=[intent])}
+
+
 def _ungated_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
-    """An action that needs no combat readiness: a purchase, else a survival action."""
+    """An action that needs no combat readiness: a purchase, a lesson, else a survival action."""
+    if action == "LESSON":
+        return _lesson(entity, payload or {}, context)
     return _purchase(entity, payload or {}, context) if action == "BUY" else _survival_action(entity, action, payload, current_tick, context)
 
 
@@ -87,7 +100,7 @@ class ActionRouter:
         action = payload.get("action") if payload else None
 
         # Survival actions (biological necessities) bypass combat readiness.
-        if action in ("SLEEP", "EAT", "REST", REST_AWAKE, "SELL", "EQUIP", "BUY"):
+        if action in ("SLEEP", "EAT", "REST", REST_AWAKE, "SELL", "EQUIP", "BUY", "LESSON"):
             # A building service (bed, meal, sale) lands with its action, whichever tick the decision was made on (building_services.py).
             return _ungated_action(entity, action, payload, current_tick, context)
 

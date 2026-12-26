@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Callable, FrozenSet, Mapping, Optional, Tuple
 
 from src.content.errand_settings import errand_settings
 from src.core.arrival import has_arrived
+from src.core.calendar import TICKS_PER_DAY
 from src.core.cognition import known_place, known_places_of
 from src.core.navigation_purpose import TargetPurpose, objective_walk_purpose
 from src.core.strategic import (
@@ -23,6 +24,7 @@ from src.core.strategic import (
     ProjectStatus,
     body_target_id,
     end_record,
+    lesson_transaction_id,
 )
 from src.strategy.destination_suppression import propose_target
 
@@ -118,7 +120,7 @@ def found_gone(body: "EntityState") -> FrozenSet[str]:
 
 def _teller_here(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> bool:
     if world is None or objective.target is None:
-        raise ValueError(f"project {project.id}: an ask needs the engine's reads to say whether the body can be asked")
+        raise ValueError(f"project {project.id}: an errand to a body needs the engine's reads to say whether it can be asked")
     return world.can_ask(state, body, body_target_id(objective.target))
 
 
@@ -146,10 +148,19 @@ def _bought(state: "AuthoritativeState", body: "EntityState", project: ProjectSt
     return ProjectEnd.ARRIVED if buy_transaction_id(body.id, project.id) in state.processed_transaction_ids else None
 
 
-def _buy(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
-    """At the place: go on while there is something to buy (the objective step issues the purchase), else refused. The act issues nothing."""
+def _taught(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
+    """Done once a lesson was accepted on any day from the errand's set-out to now (the pass may run after midnight); else spent at ``until_tick``. A record with no brief has no bound, so it is spent."""
+    for day in range(project.created_tick // TICKS_PER_DAY, state.tick // TICKS_PER_DAY + 1):
+        if lesson_transaction_id(body.id, day * TICKS_PER_DAY) in state.processed_transaction_ids:
+            return ProjectEnd.ARRIVED
+    brief = objective.errand_search
+    return ProjectEnd.TIME_SPENT if brief is None or state.tick >= brief.until_tick else None
+
+
+def _offered(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
+    """At the place: go on while the way has something to do (the objective step issues it), else refused. The act issues nothing."""
     if world is None or world.offer is None:
-        raise ValueError(f"project {project.id}: a buy errand needs the engine's offer to say whether there is something to buy")
+        raise ValueError(f"project {project.id}: this errand needs the engine's offer to say whether there is something to do")
     return None if world.offer(state, body, project, objective) else ProjectEnd.REFUSED
 
 
@@ -158,7 +169,9 @@ ERRAND_ACTS: Mapping[str, ErrandActSpec] = MappingProxyType({
     ErrandAct.LOOK.value: ErrandActSpec(present=_place_known, at_place=_look, on_the_way=_not_yet),
     ErrandAct.EXPLORE.value: ErrandActSpec(present=_ground_left, at_place=_not_yet, on_the_way=_explore, moving=True, marks_cells=True),
     ErrandAct.ASK.value: ErrandActSpec(present=_teller_here, at_place=_not_yet, on_the_way=_ask, moving=True, rests_the_act=frozenset({ProjectEnd.REFUSED})),
-    ErrandAct.BUY.value: ErrandActSpec(present=_place_known, at_place=_buy, on_the_way=_bought),
+    ErrandAct.BUY.value: ErrandActSpec(present=_place_known, at_place=_offered, on_the_way=_bought),
+    ErrandAct.LESSON.value: ErrandActSpec(present=_teller_here, at_place=_offered, on_the_way=_taught, moving=True,
+                                          rests_the_act=frozenset({ProjectEnd.REFUSED, ProjectEnd.ARRIVED})),
 })
 
 
