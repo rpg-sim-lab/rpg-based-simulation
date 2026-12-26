@@ -99,7 +99,7 @@ def test_guild_visit_quests():
     assert upd is not None
     strat_upd = upd.entity_updates[99].strategic
     assert len(strat_upd.projects_add_or_update) == 1
-    assert strat_upd.projects_add_or_update[0].kind == "quest"
+    assert strat_upd.projects_add_or_update[0].kind == "quest_pursuit"
     
     # 3. Apply
     state = ApplyPath.apply_generation(state, upd)
@@ -146,4 +146,4 @@ def test_guild_visit_quest_reflects_region_pressure():
     assert upd is not None
     strat_upd = upd.entity_updates[99].strategic
     assert len(strat_upd.projects_add_or_update) == 1
-    assert strat_upd.projects_add_or_update[0].kind == "quest"
+    assert strat_upd.projects_add_or_update[0].kind == "quest_pursuit"

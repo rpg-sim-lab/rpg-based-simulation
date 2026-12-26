@@ -4367,3 +4367,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: levels 13 and above are offered nothing. Nothing pursues or expires a quest yet.
 - **Verification**: `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/unit/quest/test_quest_offer.py`.
+
+### 2.306 A Held Quest Is Pursued, Weighed By What It Is Worth, And Expires (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD)
+- **Legacy Behavior**: a held quest was never made current and never ended unless its progress happened by chance. A hall visit bid a flat 25 and a join 26.
+- **New Behavior**: a quest goal walks the body to the survey place or to the seen quarry; the hall visit and the pursuit bid the same value (reward against next level and coin short, less danger and distance, floor to 40). An unfinished quest ends after 4800 ticks, compiled worlds' quests included. A join bids 31.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: no creature sighting is remembered, so an unseen quarry is not looked for.
+- **Verification**: `tests/unit/quest/test_quest_pursuit.py`, `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`.

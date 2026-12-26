@@ -118,7 +118,19 @@ Changed rows (old, new, why):
 - guild pipeline quest rows: a hero in an unowned world -> a human at a held hall with a treasury. A quest needs a coin keeper and a payer.
 - guild need scorer world: gains a held region and a treasury, same assertions.
 - feature flag propagation: the patched visit passes the hall id through.
-- tuning literal rows (3, architecture allowlist and baseline): removed, the values are catalog data now.
+- tuning literal rows: the frozen baseline was left as it was.
+
+PR 2 changed rows (old, new, why):
+- hunt objective DEFEAT_ENEMY naming the species -> REACH_LOCATION. The goal walks to the sighting; the fight is the engage goal's.
+- guild quest record kind `ProjectKind.QUEST` -> `GoalKind.QUEST` ("quest_pursuit"). The kind is the goal that pursues it.
+- join 26, flat visit 25 -> join 31, visit worth the best quest (base 25). `visit_utility` is removed; the catalog check is join above `quest_bid_base`.
+- scene "a quest record that is not current moves nobody": removed. Pursuit makes it current.
+- scene "walk staged, then paid": the body walks on its own, for human and elf, control with the pursuit bid off.
+
+PR 2 plan rows and their tests (`tests/unit/quest/test_quest_pursuit.py`):
+- another goal wins on the expiry tick and stays current: `test_a_goal_that_wins_on_the_deadline_tick_stays_current`.
+- two held quests, the other left alone: `test_the_better_of_two_held_quests_is_bid_and_the_other_is_left_alone`.
+- give-up of a closed way ends a current quest: the existing `DESTINATION_GIVEN_UP` rule for the current project; no new test.
 
 ## Files Changed
 

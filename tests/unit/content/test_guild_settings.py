@@ -1,4 +1,4 @@
-"""Item 8 JOIN (ORG-05): the guild goals' tuning values are a one-record catalog family, not code constants, and the join is above the visit."""
+"""Item 8 JOIN (ORG-05): the guild goals' tuning values are a one-record catalog family, not code constants, and the join is above a quest's base bid."""
 from copy import copy
 from types import SimpleNamespace
 
@@ -19,7 +19,9 @@ from src.engine.behavior_consumers import (
 
 def test_the_shipped_values():
     values = guild_settings(warmed_catalog())
-    assert (values.join_utility, values.visit_utility, values.join_reach) == (26.0, 25.0, 1.0)
+    assert (values.join_utility, values.join_reach) == (31.0, 1.0)
+    assert (values.quest_bid_base, values.quest_bid_per_value, values.quest_bid_cap, values.quest_bid_penalty) == (25.0, 15.0, 40.0, 20.0)
+    assert (values.quest_reserve_meals, values.quest_far_tiles, values.quest_far_weight, values.quest_risk_weight, values.quest_expiry_ticks) == (4, 60.0, 0.2, 0.6, 4800)
 
 
 def test_a_catalog_with_no_record_is_refused_by_name():
@@ -29,41 +31,42 @@ def test_a_catalog_with_no_record_is_refused_by_name():
 
 def _values(**changed):
     """A whole valid record with `changed` applied."""
-    values = {"join_utility": 26.0, "visit_utility": 25.0, "join_reach": 1.0, "quest_reward_xp": 33, "quest_hold_max": 1,
+    values = {"join_utility": 31.0, "join_reach": 1.0, "quest_bid_base": 25.0, "quest_bid_per_value": 15.0, "quest_bid_cap": 40.0,
+              "quest_bid_penalty": 20.0, "quest_reserve_meals": 4, "quest_far_tiles": 60.0, "quest_far_weight": 0.2, "quest_risk_weight": 0.6, "quest_expiry_ticks": 4800, "quest_reward_xp": 33, "quest_hold_max": 1,
               "explore_min_distance": 15.0, "explore_max_distance": 40.0, "explore_target_snap_tiles": 3, "quest_pressure_weight_scale": 2.0}
     return {**values, **changed}
 
 
-@pytest.mark.parametrize("bad", [{"join_utility": 0.0}, {"visit_utility": 0.0}, {"join_reach": -1.0}, {"quest_hold_max": 0}, {"quest_reward_xp": -1}])
+@pytest.mark.parametrize("bad", [{"join_utility": 0.0}, {"quest_bid_base": 0.0}, {"quest_expiry_ticks": 0}, {"join_reach": -1.0}, {"quest_hold_max": 0}, {"quest_reward_xp": -1}])
 def test_a_bad_value_is_refused_by_the_schema(bad):
     with pytest.raises(ValueError):
         GuildSettingsDefinition(id="guild_settings", **_values(**bad))
 
 
-@pytest.mark.parametrize("missing", ["join_reach", "visit_utility", "quest_reward_xp"])
+@pytest.mark.parametrize("missing", ["join_reach", "quest_bid_base", "quest_reward_xp"])
 def test_a_missing_value_is_refused_by_the_schema(missing):
     with pytest.raises(ValueError):
         GuildSettingsDefinition(id="guild_settings", **{k: v for k, v in _values().items() if k != missing})
 
 
-def _catalog_with(join: float, visit: float):
+def _catalog_with(join: float, base: float):
     """The shipped catalog with another pair of utilities in its guild record."""
     catalog = copy(warmed_catalog())
-    catalog.guild_settings = {"guild_settings": GuildSettingsDefinition(id="guild_settings", **_values(join_utility=join, visit_utility=visit))}
+    catalog.guild_settings = {"guild_settings": GuildSettingsDefinition(id="guild_settings", **_values(join_utility=join, quest_bid_base=base))}
     return catalog
 
 
 @pytest.mark.parametrize("join", [25.0, 24.0])
-def test_a_join_that_is_not_above_the_visit_is_refused_naming_the_file_and_both_values(join):
-    with pytest.raises(GuildSettingsError, match=rf"strategy/guild_settings\.yaml: join_utility {join} must be above visit_utility 25\.0"):
+def test_a_join_that_is_not_above_the_quest_bid_base_is_refused_naming_the_file_and_both_values(join):
+    with pytest.raises(GuildSettingsError, match=rf"strategy/guild_settings\.yaml: join_utility {join} must be above quest_bid_base 25\.0"):
         guild_settings(_catalog_with(join, 25.0))
 
 
 def test_the_check_runs_when_a_catalog_is_installed():
     """At the install, not at the first score. The kernel's content warmup installs its catalog through this call; what a kernel does after a refusal is in tests/integration/content/test_kernel_with_a_refused_catalog.py."""
-    bad, good = _catalog_with(25.0, 25.0), _catalog_with(26.0, 25.0)
+    bad, good = _catalog_with(25.0, 25.0), _catalog_with(31.0, 25.0)
     try:
-        with pytest.raises(GuildSettingsError, match="must be above visit_utility"):
+        with pytest.raises(GuildSettingsError, match="must be above quest_bid_base"):
             configure_behavior_consumers(bad)
         configure_behavior_consumers(good)
     finally:
@@ -71,7 +74,7 @@ def test_the_check_runs_when_a_catalog_is_installed():
 
 
 def test_a_refused_catalog_leaves_the_installed_one_in_place():
-    good = _catalog_with(26.0, 25.0)
+    good = _catalog_with(31.0, 25.0)
     try:
         configure_behavior_consumers(good)
         gate, resolver = get_perception_gate(), get_pressure_resolver()

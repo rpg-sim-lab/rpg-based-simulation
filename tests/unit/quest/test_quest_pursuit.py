@@ -1,0 +1,205 @@
+"""TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD: what a held quest is worth, the goal that walks to it, the one record it continues, and its deadline."""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.ai.goals.base import GoalScore
+from src.ai.goals.live_record_route import route_live_record
+from src.ai.goals.quest_scorer import QuestGoalScorer
+from src.content.guild_affinity import guild_settings
+from src.core.enums import Faction
+from src.core.state import BuildingState, RegionState
+from src.core.strategic import (
+    GoalKind,
+    ProjectEnd,
+    ProjectState,
+    ProjectStatus,
+    expire_suspended,
+    project_target_matches,
+)
+from src.core.treasury import treasury_key
+from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
+from src.economy.coin_want import coin_wanted
+from src.engine.pipeline_phases.quests import QuestRewardPhase
+from src.progression.leveling import LevelingService
+from src.quests.generator import QuestGenerator, level_candidates
+from src.quests.quest_value import QuestTerms, quest_bid
+from src.town import quest_offer
+from src.town.quest_offer import dares, quest_offer_bid
+from tests.helpers.entities import make_entity, make_state
+
+pytestmark = [pytest.mark.domain("quest"), pytest.mark.level("unit")]
+
+HALL = 100
+TAKEN = 7
+RESERVE = 20.0
+
+
+def _bid(level: int, *, gold: float = 30.0, purse: float = RESERVE, wealth: float = 0.0, danger: float = 0.0, tiles: float = 0.0) -> float:
+    terms = QuestTerms(xp=33, xp_needed=LevelingService.get_xp_required(level), gold=gold, reserve=RESERVE,
+                       coin_want=coin_wanted(purse, RESERVE, wealth), danger=danger, tiles=tiles)
+    return quest_bid(terms, guild_settings())
+
+
+@pytest.mark.parametrize("level, full_purse", [(1, 30.0), (3, 26.0), (6, 25.3), (9, 25.2)])
+def test_a_full_purse_quest_is_worth_its_share_of_the_next_level(level, full_purse):
+    assert _bid(level) == pytest.approx(full_purse, abs=0.05)
+
+
+@pytest.mark.parametrize("wealth, bid", [(0.0, 32.5), (0.3, 34.75), (0.6, 37.0), (0.9, 39.25)])
+@pytest.mark.parametrize("level", [1, 9])
+def test_an_empty_purse_weighs_the_pay_by_the_wealth_drive(level, wealth, bid):
+    assert _bid(level, purse=0.0, wealth=wealth) == pytest.approx(max(bid, _bid(level)))
+
+
+def test_a_far_survey_still_clears_the_floor():
+    assert _bid(8, tiles=40.0) == pytest.approx(22.6, abs=0.05)
+
+
+@pytest.mark.parametrize("danger, bid", [(0.25, 22.2), (0.5, 19.2), (0.75, 16.2), (1.0, 13.2)])
+def test_believed_danger_lowers_the_bid(danger, bid):
+    assert _bid(9, danger=danger) == pytest.approx(bid, abs=0.05)
+
+
+def test_a_body_with_its_coin_joins_before_it_takes_a_quest_and_a_poor_one_works_first():
+    assert _bid(1, purse=0.0) > guild_settings().join_utility > _bid(1)
+
+
+def _world(*, pos=(10.0, 10.0), extra=(), tick: int = 1):
+    body = make_entity(1, kind="human", pos=pos, faction=Faction.TOWN_COUNCIL)
+    hall = BuildingState(id=HALL, kind="town_hall", position=(10.0, 11.0), hp=500, max_hp=500, functional=True)
+    region = RegionState(id="hometown", name="hometown", kind="town", bounds=(0, 0, 100, 100), owner_faction_id=Faction.TOWN_COUNCIL)
+    return make_state(entities=[body, *extra], buildings=[hall], regions={region.id: region}, tick=tick,
+                      global_resources={treasury_key(Faction.TOWN_COUNCIL): 100.0})
+
+
+def _holding(state, *quests, current=None):
+    body = state.entities[1]
+    strategic = replace(body.strategic, projects={q.id: q for q in quests}, current_project_id=current,
+                        current_objective_id=None if current is None else next(q.active_objective_id for q in quests if q.id == current))
+    return replace(state, entities={**state.entities, 1: replace(body, strategic=strategic)})
+
+
+def _survey(tick: int = TAKEN):
+    return QuestGenerator.generate(tick, 1, HALL, origin_pos=(10.0, 10.0))
+
+
+def _hunt(tick: int = TAKEN):
+    return QuestGenerator.generate(tick, 9, HALL, origin_pos=(10.0, 10.0))
+
+
+def _scored(state) -> GoalScore:
+    return QuestGoalScorer().score(state.entities[1], state)
+
+
+def test_the_goal_walks_to_the_survey_place():
+    quest = _survey()
+    score = _scored(_holding(_world(), quest))
+    assert (score.kind, score.target_id, score.target_pos) == (GoalKind.QUEST, quest.id, quest.metadata["target_pos"])
+    assert score.utility > 0.0
+
+
+def test_nothing_is_bid_with_no_quest_held_or_under_a_pressing_need():
+    assert _scored(_world()).utility == 0.0
+    state = _holding(_world(), _survey())
+    body = state.entities[1]
+    starving = replace(body, biological=replace(body.biological, hunger=99.0))
+    assert _scored(replace(state, entities={1: starving})).utility == 0.0
+
+
+def test_a_hunt_waits_until_its_species_is_seen():
+    hunt = _hunt()
+    assert _scored(_holding(_world(), hunt)).utility == 0.0
+    wolf = make_entity(2, kind="wolf", pos=(14.0, 10.0), faction=Faction.WILDLIFE)
+    score = _scored(_holding(_world(extra=[wolf]), hunt))
+    assert (score.target_id, score.target_pos) == (hunt.id, (14.0, 10.0))
+
+
+def test_the_better_of_two_held_quests_is_bid_and_the_other_is_left_alone():
+    near, far = _survey(7), _survey(8)
+    far = replace(far, metadata={"target_pos": (70.0, 10.0)})
+    state = _holding(_world(), near, far)
+    assert _scored(state).target_id == near.id
+    assert state.entities[1].strategic.projects[far.id] == far
+
+
+def _candidate(quest, place=(30.0, 12.0)) -> GoalScore:
+    return GoalScore(kind=GoalKind.QUEST, utility=30.0, target_id=quest.id, target_pos=place)
+
+
+@pytest.mark.parametrize("case", ["current", "suspended", "not_current"])
+def test_the_held_record_is_continued_and_walks_to_the_named_place_with_no_second_record(case):
+    hunt = _hunt()
+    if case == "suspended":
+        hunt = replace(hunt, status=ProjectStatus.SUSPENDED, suspended_since=TAKEN)
+    state = _holding(_world(), hunt, current=hunt.id if case == "current" else None)
+
+    def resume(entity, project_id):
+        record = replace(entity.strategic.projects[project_id], status=ProjectStatus.ACTIVE)
+        return StrategicUpdate(projects_add_or_update=[record], current_project_id_set=project_id)
+
+    route = route_live_record(state.entities[1], _candidate(hunt), resume, state)
+
+    assert route.target_matches and route.existing.id == hunt.id
+    written = route.update.projects_add_or_update
+    assert [p.id for p in written] == [hunt.id]
+    assert written[0].objectives[0].target_position == (30.0, 12.0)
+
+
+def test_a_quest_matches_only_itself():
+    first, second = _survey(7), _survey(8)
+    assert project_target_matches(first, first.id, None) and not project_target_matches(first, second.id, None)
+
+
+def test_a_suspended_quest_is_ended_by_its_own_clock_only():
+    suspended = replace(_survey(), status=ProjectStatus.SUSPENDED, suspended_since=1)
+    other = ProjectState(id="other", kind=GoalKind.HARVEST, status=ProjectStatus.SUSPENDED, suspended_since=1)
+    assert [p.id for p in expire_suspended({suspended.id: suspended, other.id: other}, 100000)] == ["other"]
+
+
+def _expired_at(tick: int, *quests, current=None, update=None, pos=(10.0, 10.0)):
+    state = _holding(_world(tick=tick, pos=pos), *quests, current=current)
+    out = QuestRewardPhase.resolve(state, update or StateUpdate())
+    return out.entity_updates.get(1)
+
+
+DUE = TAKEN + 4800
+
+
+@pytest.mark.parametrize("current", [True, False])
+def test_an_unfinished_quest_ends_on_its_deadline(current):
+    quest = _survey()
+    assert _expired_at(DUE - 1, quest) is None
+    strategic = _expired_at(DUE, quest, current=quest.id if current else None).strategic
+    (record,) = strategic.projects_add_or_update
+    assert (record.status, record.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.EXPIRED)
+    assert strategic.current_project_id_set == ("" if current else None)
+
+
+def test_a_goal_that_wins_on_the_deadline_tick_stays_current():
+    quest = _survey()
+    other = ProjectState(id="other", kind=GoalKind.HARVEST, status=ProjectStatus.ACTIVE)
+    switched = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, strategic=StrategicUpdate(projects_add_or_update=[other], current_project_id_set="other"))})
+    strategic = _expired_at(DUE, quest, current=quest.id, update=switched).strategic
+    assert strategic.current_project_id_set == "other"
+    assert {p.id: p.status for p in strategic.projects_add_or_update} == {"other": ProjectStatus.ACTIVE, quest.id: ProjectStatus.ABANDONED}
+
+
+def test_an_arrival_on_the_deadline_tick_wins():
+    quest = _survey()
+    update = _expired_at(DUE, quest, pos=quest.metadata["target_pos"])
+    assert update.quest.quest_id == quest.id
+    assert update.strategic is None or all(p.ended_by != ProjectEnd.EXPIRED for p in update.strategic.projects_add_or_update)
+
+
+@pytest.mark.parametrize("believed, dared", [(2, True), (4, False)], ids=["medium", "extreme"])
+def test_a_hunt_the_body_would_not_dare_is_not_offered(monkeypatch, believed, dared):
+    monkeypatch.setattr(quest_offer, "believed_danger_level", lambda entity, species: believed)
+    state = _world()
+    body = state.entities[1]
+    body = replace(body, inventory=replace(body.inventory, gold=20), identity=replace(body.identity, evolution_level=9))
+    (template,) = [t for t in level_candidates(9) if t.quest_kind == "HUNT"]
+    assert dares(body, template) is dared
+    assert (quest_offer_bid(replace(state, entities={1: body}), body, HALL) > 0.0) is dared

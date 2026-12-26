@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Optional
 from src.core.state import AuthoritativeState, EntityState
 from src.quests.generator import QuestGenerator, QuestPressureProfile
-from src.town.quest_offer import dares, has_quest_to_offer, quest_budget
+from src.town.quest_offer import dares, quest_budget
 from src.core.registries import ResourceRegistry
 from src.core.strategic import LeadState, LeadCertainty
 from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate
@@ -50,9 +50,9 @@ class GuildAction:
     """Action to visit the Guild for quests and world intelligence."""
 
     @staticmethod
-    def has_anything_for(entity: EntityState, state: AuthoritativeState, building_id: int) -> bool:
-        """True when a visit to this hall could give the body a quest or a vein lead it does not hold."""
-        return has_quest_to_offer(state, entity, building_id) or bool(_vein_region_leads(entity, state))
+    def has_leads_for(entity: EntityState, state: AuthoritativeState) -> bool:
+        """True when a visit could give the body a vein lead it does not hold."""
+        return bool(_vein_region_leads(entity, state))
 
     @staticmethod
     def visit(entity: EntityState, state: AuthoritativeState, building_id: Optional[int] = None) -> Optional[StateUpdate]:

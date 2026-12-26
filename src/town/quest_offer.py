@@ -56,12 +56,12 @@ def dares(entity: Any, template: Any) -> bool:
 
 
 def quest_budget(state: Any, entity: Any, building_id: Optional[int]) -> Optional[float]:
-    """The coin the hall's holder can pay this body now, or None when no quest may be offered: the body keeps no coin, a need presses or
-    a hostile acts, it has no room for a project or holds as many quests as it may, or the hall has no holder."""
-    if not can_take_quest(entity) or quest_gated(entity, state) or not has_project_capacity(entity.strategic.projects, entity.strategic.profile.max_active_projects):
+    """The coin the hall's holder can pay this body now, or None when no quest may be offered: the body keeps no coin, has no room for a
+    project or holds as many quests as it may, a need presses or a hostile acts, or the hall has no holder."""
+    if not can_take_quest(entity) or not has_project_capacity(entity.strategic.projects, entity.strategic.profile.max_active_projects):
         return None
     held = sum(1 for p in entity.strategic.projects.values() if isinstance(p, QuestState) and is_live_project(p))
-    if held >= guild_settings().quest_hold_max:
+    if held >= guild_settings().quest_hold_max or quest_gated(entity, state):  # the gate reads the neighbours: after the checks on the body alone
         return None
     payer = reward_payer(state, building_id)
     return None if payer is None else balance(state.global_resources, payer)

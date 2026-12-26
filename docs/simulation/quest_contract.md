@@ -52,9 +52,9 @@ tags: [quests, lifecycle, rewards, contract, progression]
 
 **Reward terminal rule:** `REWARDED` is terminal — no further status transitions are permitted. `mark_rewarded()` is a no-op if the quest is already `REWARDED`.
 
-**Project record:** a quest is a `ProjectState`. At `REWARDED` its record ends `COMPLETED` and frees its live-project slot (`QuestService.close_rewarded`, ch04, divergence 2.264). No goal pursues a held quest yet (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD).
+**Project record:** a quest is a `ProjectState`. At `REWARDED` its record ends `COMPLETED` and frees its live-project slot (`QuestService.close_rewarded`, ch04, divergence 2.264). A guild quest's record kind is the goal that pursues it (`GoalKind.QUEST`, below).
 
-**No expiry:** The quest system does not implement time-based expiry. Quests remain `ACTIVE` until completed, rewarded, or explicitly removed from the entity's quest list.
+**Expiry:** an unfinished quest ends `ABANDONED` / `EXPIRED` `quest_expiry_ticks` (4800) after it was taken, current or not, and frees its slot. Progress made on the deadline tick wins. The general suspension expiry does not apply to it.
 
 ---
 
@@ -111,7 +111,7 @@ All methods are `@staticmethod` and return a new `QuestState` — they do not mu
 
 **Rewards:** gold and goal grow 10% and 5% per level above `min_level`; experience is one number for every quest and level (`guild_settings.quest_reward_xp`, 33).
 
-**Objective:** every offered quest carries one objective, set as its `active_objective_id`: `REACH_LOCATION` at `target_pos` (EXPLORE) or `DEFEAT_ENEMY` naming the species (HUNT). Nothing pursues it yet: no goal makes a quest project current, so it advances only through what the body does anyway.
+**Objective:** every offered quest carries one objective, set as its `active_objective_id`: `REACH_LOCATION`, at `target_pos` (EXPLORE) or, for a HUNT, wherever the named species is seen. The fight is the engage goal's; a kill counts wherever it happens.
 
 **Explore arrival:** `QuestRewardPhase`, after movement, progresses every live body's active explore quest when the body is within 2 tiles (Manhattan) of the place, whether it walked there this tick or already stands there.
 
@@ -146,12 +146,18 @@ A body of level 13 or more is offered nothing.
 - it has room for a project and holds fewer than `quest_hold_max` (1) live quests;
 - the hall has a holder (`reward_payer`: the owner of the hall's ground) and the holder's treasury covers the reward gold at that moment. No coin is reserved.
 
-The posting hall is the quest's `source_building_id`, so its holder pays. `GuildNeedScorer` bids for a hall visit only when the hall can give a quest or a vein lead the body does not hold.
+The posting hall is the quest's `source_building_id`, so its holder pays. `GuildNeedScorer` bids for a hall visit only when the hall can give a quest or a vein lead the body does not hold; the visit is worth the best quest the hall can give, and `quest_bid_base` for leads alone. A quest the body would not pursue even next to it (bid under the winner floor) is not drawn.
+
+## What a held quest is worth, and who pursues it
+
+`QuestGoalScorer` bids for the best held quest: `min(cap, base + per_value x value - penalty x (risk + distance))`, values in `guild_settings.yaml`. Value is the better of the reward's share of the XP to the next level and the share of the wanted coin reserve the gold covers (`coin_wanted`: short purse, scaled by the wealth drive). Risk is the believed danger of a hunted species. Nothing is bid under a pressing need or while a hostile acts on the body. The winning goal continues the record the body holds; it never builds a second one. A way that stays closed ends it `DESTINATION_GIVEN_UP`.
 
 Limits:
 
 - A treasury that offers quests has less for wages. A treasury short at payment records an owed debt.
-- Nothing pursues or expires a quest, so a body that holds one is offered no other and visits the hall for veins only.
+- A hunt is pursued only while a body of its species is perceived. No sighting is remembered, so an unseen one waits.
+- A medium-danger hunt taken at the hall may stay under the winner floor when its quarry is far off, until it expires.
+- A compiled world's quests expire like any other.
 - A quest in an old save with no objective, or the removed slime cull, keeps its one slot.
 
 ---

@@ -416,10 +416,11 @@ class GuildNeedScorer(GoalScorer):
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall",
                                                         accept=lambda hall: hall.functional and serves(state, entity, hall))
         from src.town.guild import GuildAction
-        if not best_bldg or not GuildAction.has_anything_for(entity, state, best_bldg.id):
+        from src.town.quest_offer import quest_offer_bid
+        offer = quest_offer_bid(state, entity, best_bldg.id) if best_bldg else 0.0
+        if not best_bldg or not (offer or GuildAction.has_leads_for(entity, state)):
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
-        from src.town.quest_offer import quest_offer_bid
-        utility = quest_offer_bid(state, entity, best_bldg.id) or guild_settings().quest_bid_base  # no quest here: the visit is for vein leads
+        utility = offer or guild_settings().quest_bid_base  # no quest here: the visit is for vein leads
         return GoalScore(kind=GoalKind.GUILD, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
 
