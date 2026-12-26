@@ -25,7 +25,7 @@ def world(monkeypatch):
     ctx = SimpleNamespace(unseen=set(), calls=[], view=[])
     subject = _body(100, 0)
     ctx.subject = subject
-    ctx.state = SimpleNamespace(world_time=0, tick=7)
+    ctx.state = SimpleNamespace(world_time=0, tick=7, entities={})
 
     def fake_view(state, subj, radius=10.0):
         ctx.view_radius = radius
