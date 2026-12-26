@@ -11,9 +11,10 @@ ASK_SETTINGS_FILE = "data/content/strategy/ask_settings.yaml"
 
 @dataclass(frozen=True)
 class AskSettings:
-    """``wait_days`` before the same body is asked again; ``max_entries`` of one asker's ask memory."""
+    """``wait_days`` before the same body is asked again; ``max_entries`` of one asker's ask memory; ``helpers_per_task`` live agreements per task."""
     wait_days: int
     max_entries: int
+    helpers_per_task: int
 
 
 def ask_settings(catalog: Optional[Any] = None) -> AskSettings:
@@ -21,4 +22,4 @@ def ask_settings(catalog: Optional[Any] = None) -> AskSettings:
     record = getattr(warmed_catalog() if catalog is None else catalog, "ask_settings", {}).get("ask_settings")
     if record is None:
         raise ValueError(f"{ASK_SETTINGS_FILE}: no record with id 'ask_settings'; the catalog did not load it or it failed its schema")
-    return AskSettings(int(record.wait_days), int(record.max_entries))
+    return AskSettings(int(record.wait_days), int(record.max_entries), int(record.helpers_per_task))

@@ -6,12 +6,17 @@ from __future__ import annotations
 
 from typing import Dict, Mapping, Tuple
 
-from src.core.strategic import ContractKind
+from src.core.strategic import ContractKind, ContractTask
 
 
 def ask_key(kind: ContractKind, target_id: int) -> str:
     """The key of one kind of ask of one body."""
     return f"{kind.value}:{target_id}"
+
+
+def task_key(task: ContractTask) -> Tuple[str, str]:
+    """What makes two tasks the same one: never record equality, so a later field cannot change it."""
+    return (task.kind, task.target)
 
 
 def merged_ask_memory(current: Dict[str, int], add: Mapping[str, int], remove: Tuple[str, ...]) -> Dict[str, int]:

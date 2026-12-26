@@ -380,6 +380,10 @@ again on its next cooperation pass.
   and the drop is counted.
 - **While an offer of its own is open** the body waits: it makes no second offer, and waiting is not recorded as finding nobody.
   An offer whose expiry tick has been reached no longer counts, the same boundary the reaper uses.
+- **One helper for one task**: an offer names the task, the asker's active objective and its target. While the asker's live
+  agreements for that task (offered and not due, or active, with a living helper) have reached the limit (world data, one), no
+  further offer is made for it. A body with no objective asks nobody. A node and a building can share one bare id under a
+  generic goal, so one ask may be missed while that agreement lives.
 
 ---
 

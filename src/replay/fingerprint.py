@@ -7,7 +7,7 @@ from src.core.state import GROUP_ID_BASE, AuthoritativeState
 
 if TYPE_CHECKING:
     from src.core.state import NavigationComponent
-    from src.core.strategic import BlockerState, StrategicComponent
+    from src.core.strategic import BlockerState, ContractState, StrategicComponent
 
 
 def _navigation_tail(nav: "NavigationComponent") -> str:
@@ -30,6 +30,11 @@ def _blocker_ident(blockers: "Dict[str, BlockerState]") -> str:
         f"{blocker.resolved}"
         for blocker_id, blocker in sorted(blockers.items())
     )
+
+
+def _task_ident(contract: ContractState) -> str:
+    """Empty while the contract names no task, so older fingerprints stay as they were."""
+    return "" if contract.task is None else f":{contract.task.kind}:{contract.task.target}"
 
 
 def _memory_ident(strategic: StrategicComponent) -> str:
@@ -236,6 +241,7 @@ class StateFingerprinter:
             f"{contract.kind}:"
             f"{contract.status}:"
             f"{contract.target_id}"
+            f"{_task_ident(contract)}"
             for contract_id, contract in sorted(strategic.contracts.items())
         )
 

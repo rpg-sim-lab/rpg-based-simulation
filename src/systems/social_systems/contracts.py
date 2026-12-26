@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import Dict, Any, List, Optional, Tuple, TYPE_CHECKING
 from dataclasses import replace
-from src.core.strategic import ContractState, ContractKind, ContractStatus, RiskLevel, DirectiveKind, DirectivePriority
+from src.core.strategic import ContractState, ContractKind, ContractStatus, RiskLevel, DirectiveKind, DirectivePriority, ContractTask
 from src.core.strategic import contract_is_due, contract_is_live  # noqa: F401  (re-exported: callers import the contract rules from here)
 from src.core.updates import StrategicUpdate, SocialBondUpdate, EntityUpdate, StateUpdate, SocialUpdate
 
@@ -117,10 +117,12 @@ class ContractService:
         daily_pay: int = 10,
         duration_ticks: int = 100,
         risk_level: RiskLevel = RiskLevel.NORMAL,
-        tick: int = 0
+        tick: int = 0,
+        task: Optional[ContractTask] = None
     ) -> ContractState:
         return ContractState(
             id=contract_id,
+            task=task,
             kind=ContractKind.RECRUITMENT,
             source_id=source_id,
             target_id=target_id,

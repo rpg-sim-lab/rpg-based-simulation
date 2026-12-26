@@ -12,6 +12,14 @@ if TYPE_CHECKING:
     from src.core.strategic import StrategicComponent
 
 
+def _contract_dict(contract: Any) -> Dict[str, Any]:
+    """One contract, with ``task`` omitted while None, so a contract without one hashes as before."""
+    data = {**asdict(contract), "kind": str(contract.kind), "status": str(contract.status)}
+    if contract.task is None:
+        del data["task"]
+    return data
+
+
 def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
     """The canonical dict of an entity's strategic stratum (moved verbatim out of `EntityState.to_canonical_dict`, TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK; the same value, so the digest is unchanged)."""
     canonical: Dict[str, Any] = {
@@ -37,8 +45,7 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
         "candidate_zones": {k: asdict(v) for k, v in sorted(strategic.candidate_zones.items())},
         "hypotheses": {k: asdict(v) for k, v in sorted(strategic.hypotheses.items())},
         "source_trust": {str(k): asdict(v) for k, v in sorted(strategic.source_trust.items())},
-        "contracts": {k: {**asdict(v), "kind": str(v.kind), "status": str(v.status)}
-                      for k, v in sorted(strategic.contracts.items())},
+        "contracts": {k: _contract_dict(v) for k, v in sorted(strategic.contracts.items())},
         "turning_points": [{**asdict(tp), "kind": str(tp.kind)} for tp in strategic.turning_points],
         "committed_intentions": [asdict(ci) for ci in strategic.committed_intentions],
         "boredom": dict(sorted(strategic.boredom.items())),
