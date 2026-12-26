@@ -35,6 +35,9 @@ files 3; src small; layers 1
 ## Request Summary
 Found by the review of PR #1330 (read in the code, not run). Filed for rpg-planner; no fix in that PR.
 
+Seen in the real kernel on 2026-12-26 (jobs q833 and q835 of TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO), between two enemies. A worker at (29, 15) and a lizardfolk at (30, 15) chase each other. On tick 112 both stop to fight, both walks are cleared, and the pass still reads the stored targets: they trade places. The worker is then on the far side and flees that way; it has been let past the body that blocked it. A spider and its fleeing prey do the same on tick 117.
+Two old scenes pass only because of this: the least brave council worker (row `a_way_out`) and the hungry hunter off its land (row `spider`). When a cleared walk no longer swaps, the worker fights as well as flees and the spider goes unfed. The change that fixes this ticket must look at both scenes again and say which result is right.
+
 ## Scope
 `MovementPhase._desired_next_step_for_swap` (src/engine/pipeline_phases/movement.py) and the swap pass that calls it.
 
@@ -44,9 +47,12 @@ Normal movement routing, which already takes no step for a body holding an actio
 ## Acceptance Criteria
 - A body holding an action (`ENTITY_ACT` with a payload, for example REST) is not moved by a swap because of its stored navigation target; a target cleared this tick is not read either.
 - One scene that fails today: body B rests at (11, 10), holding REST, with a stored target (5, 10). Body A stands at (10, 10), idle, with a target (15, 10). The wanted steps cross, so the pass swaps them and B leaves its tile. Expected: B stays.
+- Two bodies that fight each other never trade places. Control: two friends in a corridor still do.
 
 ## Related Tickets
 - TCK-20261224-A-BODY-RESTING-WHERE-IT-STANDS-STILL-WALKS
+
+- TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO (keeps today's behaviour, except for a walk that lost its goal)
 
 ## Related Docs
 - docs/mechanics/04_strategic_cognition.md
