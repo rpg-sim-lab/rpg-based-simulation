@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from src.ai.goals.guild_join_scorer import GuildJoinScorer
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceRefusal, PlaceSign, RefusalPurpose
 from src.core.enums import Faction
@@ -64,6 +65,25 @@ def test_the_door_refuses_and_the_project_ends_in_the_tick_the_refusal_is_writte
     assert update.guild_updates == []
     assert (ended.status, ended.ended_by, ended.ended_tick) == (ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, 7)
     assert arrival_refusals(state, body)[("building:20000", RefusalPurpose.MEMBERSHIP)] == 7
+
+
+def _scored(*places: KnownPlace):
+    body = with_known_places(_body(), list(places), 8)
+    return GuildJoinScorer().score(body, _state(body, Faction.HERO_GUILD))
+
+
+def _known(**sign):
+    return KnownPlace("building:20000", "guild_hall", (60.0, 50.0), 1, PlaceSign(**sign))
+
+
+def test_the_scorer_sets_out_for_the_remembered_hall_and_position():
+    score = _scored(_known(holder="hero_guild"))
+    assert (score.target_id, score.target_pos) == ("20000", (60.0, 50.0)) and score.utility > 0
+
+
+@pytest.mark.parametrize("places", [(), (_known(holder="monster_horde"),), (_known().with_refusal(RefusalPurpose.MEMBERSHIP, 6),)])
+def test_no_known_hall_that_would_take_the_body_scores_zero(places):
+    assert _scored(*places).utility == 0.0
 
 
 def test_a_served_arrival_clears_the_membership_refusal_and_keeps_the_other_purposes():
