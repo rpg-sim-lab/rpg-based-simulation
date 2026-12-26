@@ -1,4 +1,4 @@
-"""Scorer for the curiosity goal: an errand to a known place the body has not seen for a while. What it may go for is data (``errand_settings.options``); no kind or role is named.
+"""Scorer for the curiosity goal: an errand to a known place the body has not seen for a while. What it may go for is data (``curiosity_settings.options``); no kind or role is named.
 
 Places come only from the body's own known places, never from the world."""
 from __future__ import annotations
@@ -6,8 +6,8 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer
-from src.content.errand_settings import errand_settings
-from src.content.settings_schema import ErrandOptionRow, ErrandSettingsDefinition
+from src.content.curiosity_settings import curiosity_settings
+from src.content.settings_schema import CuriosityOptionRow, CuriositySettingsDefinition
 from src.core.arrival import has_arrived
 from src.core.cognition import PLACE_ID_PREFIX, KnownPlace, known_places_of
 from src.core.state import AuthoritativeState, EntityState
@@ -19,21 +19,21 @@ from src.engine.tile_distance import manhattan_tile_distance
 from src.strategy.errand import errand_objective, resting
 
 Position = Tuple[float, float]
-_Candidate = Tuple[float, int, str, ErrandOptionRow, KnownPlace]  # cost, then the place id in its total order, then what and where
+_Candidate = Tuple[float, int, str, CuriosityOptionRow, KnownPlace]  # cost, then the place id in its total order, then what and where
 
 
-def _worth_by_age(entity: EntityState, place: KnownPlace, option: ErrandOptionRow, tick: int) -> bool:
+def _worth_by_age(entity: EntityState, place: KnownPlace, option: CuriosityOptionRow, tick: int) -> bool:
     """Not seen for ``stale_ticks``, or known from the start only (never seen) and beyond sight."""
     if tick - place.last_seen_tick >= option.stale_ticks:
         return True
     return place.last_seen_tick == 0 and manhattan_tile_distance(entity.navigation.position, place.position) > DEFAULT_RADIUS
 
 
-def _places(entity: EntityState, option: ErrandOptionRow) -> List[KnownPlace]:
+def _places(entity: EntityState, option: CuriosityOptionRow) -> List[KnownPlace]:
     return [place for place_class in option.places for place in known_places_of(entity, place_class)]
 
 
-def _dullness(entity: EntityState, option: ErrandOptionRow, tick: int) -> float:
+def _dullness(entity: EntityState, option: CuriosityOptionRow, tick: int) -> float:
     """The share of the known places nearby that are not worth going to by age; 1.0 when none is known."""
     near = [p for p in _places(entity, option) if manhattan_tile_distance(entity.navigation.position, p.position) <= option.nearby_tiles]
     if not near:
@@ -41,7 +41,7 @@ def _dullness(entity: EntityState, option: ErrandOptionRow, tick: int) -> float:
     return sum(not _worth_by_age(entity, p, option, tick) for p in near) / len(near)
 
 
-def _candidates(entity: EntityState, option: ErrandOptionRow, tick: int) -> List[_Candidate]:
+def _candidates(entity: EntityState, option: CuriosityOptionRow, tick: int) -> List[_Candidate]:
     """The places within reach the body may set out for now. A feared place costs more tiles, so it is chosen later and reached less."""
     drive = drive_of(entity, option.drive)
     if drive <= 0.0:
@@ -60,14 +60,14 @@ def _candidates(entity: EntityState, option: ErrandOptionRow, tick: int) -> List
     return found
 
 
-def _bid(entity: EntityState, settings: ErrandSettingsDefinition, option: ErrandOptionRow, tick: int, target: Tuple[str, Position]) -> GoalScore:
+def _bid(entity: EntityState, settings: CuriositySettingsDefinition, option: CuriosityOptionRow, tick: int, target: Tuple[str, Position]) -> GoalScore:
     place_id, position = target
     utility = min(settings.bid_cap, settings.bid_base + settings.bid_per_pull * drive_of(entity, option.drive) * _dullness(entity, option, tick))
     return GoalScore(kind=GoalKind.CURIOSITY, utility=utility, target_id=place_id, target_pos=position, errand_act=option.act.value,
                      metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
 
 
-def _held_bid(entity: EntityState, settings: ErrandSettingsDefinition, tick: int) -> Optional[GoalScore]:
+def _held_bid(entity: EntityState, settings: CuriositySettingsDefinition, tick: int) -> Optional[GoalScore]:
     """The bid for the errand the body is already on (a live record): its own place, so it does not change between near places."""
     record = same_kind_record(entity.strategic.projects, GoalKind.CURIOSITY, entity.strategic.current_project_id)
     objective = None if record is None else errand_objective(record)
@@ -83,7 +83,7 @@ class CuriosityScorer(GoalScorer):
 
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         """The errand the body is on, else the best new one."""
-        settings = errand_settings()
+        settings = curiosity_settings()
         held = _held_bid(entity, settings, state.tick)
         if held is not None:
             return held

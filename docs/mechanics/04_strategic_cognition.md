@@ -2106,7 +2106,7 @@ A body with a home, a territory drive above zero and a species size word has a l
 
 ## 16. Setting Out For A Known Place (Errands)
 
-An errand is a walk to a place a body remembers, to do one act there. It is an ordinary project with one `REACH_LOCATION` objective that names the place and the act (`errand_act`). Numbers and option rows are data: the errand settings record.
+An errand is a walk to a place a body remembers, to do one act there. It is an ordinary project with one `REACH_LOCATION` objective that names the place and the act (`errand_act`). Numbers and option rows are data: the step's numbers are the errand settings record, the bid numbers and option rows the curiosity settings record.
 
 - **The option row.** A row names the drive that wants the act, the act, the classes of known place it can be done at (building, resource_node), how long a place stays unvisited before it is worth a walk, how far the body will go, how near counts as nearby, and what a remembered danger near a place costs. The first user is the goal `CURIOSITY`: visit a building and look at it.
 - **Which place.** Only the body's known places are read. A place the body stands at is left out. A place is worth the walk when it has not been seen for `stale_ticks`, or when it is known from the start and lies beyond sight. Its cost is the distance, plus `fear_cost` when a held danger report lies within `fear_tiles` of it. The cost must be at most `reach_base + reach_per_drive x drive`. The cheapest place wins; a tie falls to the lower place id. The errand under way keeps its place.

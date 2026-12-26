@@ -43,8 +43,8 @@ class BodyStateDefinition(CatalogBaseDefinition):
 ERRAND_PLACE_CLASSES = (CLASS_BUILDING, CLASS_NODE)
 
 
-class ErrandOptionRow(BaseModel):
-    """One thing a goal may go to a known place for."""
+class CuriosityOptionRow(BaseModel):
+    """One thing the curiosity goal may go to a known place for."""
     model_config = ConfigDict(extra="forbid")
     id: str = Field(..., min_length=1)
     drive: str = Field(..., min_length=1, description="the drive profile word that pulls the body to it")
@@ -68,10 +68,14 @@ class ErrandOptionRow(BaseModel):
 
 
 class ErrandSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the errands: a one-record family, so the values are part of the catalog fingerprint."""
+    """Schema for the errand step's numbers: a one-record family, so the values are part of the catalog fingerprint."""
     look_ticks: int = Field(..., ge=1, strict=True, description="ticks a body stands at a place before a look is done")
     rest_ticks: int = Field(..., ge=1, strict=True, description="ticks an ended errand's place is left alone")
+
+
+class CuriositySettingsDefinition(CatalogBaseDefinition):
+    """Schema for what the curiosity goal bids and goes for: a one-record family, so the values are part of the catalog fingerprint."""
     bid_base: float = Field(..., ge=0.0, description="the curiosity bid before the pull")
     bid_per_pull: float = Field(..., ge=0.0, description="added per unit of drive times dullness")
     bid_cap: float = Field(..., ge=0.0, description="the most the curiosity goal bids")
-    options: List[ErrandOptionRow] = Field(..., min_length=1)
+    options: List[CuriosityOptionRow] = Field(..., min_length=1)

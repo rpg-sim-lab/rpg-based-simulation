@@ -94,7 +94,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
-from src.content.settings_schema import BodyStateDefinition, ErrandSettingsDefinition, UpkeepSettingsDefinition
+from src.content.settings_schema import BodyStateDefinition, CuriositySettingsDefinition, ErrandSettingsDefinition, UpkeepSettingsDefinition
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
@@ -184,6 +184,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.engagement_settings", "strategy/engagement_settings.yaml", EngagementSettingsDefinition, "engagement_settings", required=False),  # PERC-02b: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.errand_settings", "strategy/errand_settings.yaml", ErrandSettingsDefinition, "errand_settings", required=False),  # one record, in the catalog fingerprint
+    ContentFamilySpec("strategy.curiosity_settings", "strategy/curiosity_settings.yaml", CuriositySettingsDefinition, "curiosity_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
@@ -425,6 +426,7 @@ class CatalogRepository(ProfileLookups):
         self.interruption_settings: Dict[str, InterruptionSettingsDefinition] = {}
         self.own_land_settings: Dict[str, OwnLandSettingsDefinition] = {}
         self.errand_settings: Dict[str, ErrandSettingsDefinition] = {}
+        self.curiosity_settings: Dict[str, CuriositySettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
@@ -767,6 +769,7 @@ class CatalogRepository(ProfileLookups):
             "interruption_settings": self.interruption_settings,
             "own_land_settings": self.own_land_settings,
             "errand_settings": self.errand_settings,
+            "curiosity_settings": self.curiosity_settings,
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,
