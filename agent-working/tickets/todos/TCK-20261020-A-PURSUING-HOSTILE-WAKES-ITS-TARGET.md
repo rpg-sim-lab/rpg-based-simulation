@@ -27,6 +27,8 @@ feature
 P2
 
 ## Request Summary
+DEFERRED by the owner on 2026-12-26 (answered to rpg-planner): both ways are good; if the faster reaction needs significant effort or computation, defer it, because a slightly late reaction is still fine and realistic. The cost of asking on every tick is not measured, so it waits. Take it up only if deaths on walks turn out to be common, or if the wake can be had almost for free.
+
 OWNER-CONFIRM ITEM: this extends owner decision D32. The designer ruled on 2026-10-20 that it comes after v1, as its own measured step, and will put it to the owner.
 
 Lane A's real-kernel probe on rpg-v3-starvation-threat 70402779d (/mnt/data/scratch-rpg-implementer/v3_close2.py) set this up:
