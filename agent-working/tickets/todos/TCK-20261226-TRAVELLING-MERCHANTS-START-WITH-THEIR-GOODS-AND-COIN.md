@@ -26,6 +26,12 @@ feature
 ## Priority
 P3
 
+## Route
+R2
+
+## Estimate
+files 4; src S; layers 1
+
 ## Request Summary
 The traveling_merchant archetype declares a pack (250 gold, potions, rations, a repair kit), but the travelling merchants placed by the trading company module start with nothing. TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE gives them the archetype and keeps today's empty start on purpose (rpg-designer, 2026-12-26), so that one change is measured at a time. This ticket ends that exception.
 

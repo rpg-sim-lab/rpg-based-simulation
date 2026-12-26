@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P2
+P1
 
 ## Request Summary
 Quests are created but nobody ever pursues one. The goal-variety baseline (#1045 7505307378; 3 gate worlds, s42, 5000 ticks on main 64a9bd5e4) shows quests created vs ever current at 15/0, 17/0 and 8/0, and an ambition share of 0.6-1.3%.
@@ -46,6 +46,10 @@ Build quest pursuit as rpg-designer's design sets it out: `.claude/handover/draf
 4. A new QUEST goal and scorer continues THAT quest record (same id). It weighs value to the next level, progress, urgency, believed risk and distance. It is 0 under an act-now need or threat. Quest records are exempt from SUSPENSION_TTL.
 5. An objective per quest kind (EXPLORE reach; HUNT defeat, or the last seen place; GATHER a known open place, plus a harvest progress rule). No hand-in walk.
 6. Abandon (ABANDONED with a typed ProjectEnd) after 2 days, 3 path failures, or when the target is extinct.
+
+Added by rpg-planner, 2026-12-26 (owner #1093 8086210617; two pull requests):
+- PR 1, quests that can be done and are paid. Read on b62a4b05f: quests carry no objectives, the slime cull can never be completed, and a dummy building id means no payer, so no coin is ever paid. The reward coin comes from a payer with a purse; no payer, no offer. Experience is one plain number in data, about a third of a level for a level 1 quest (owner, 2026-12-26: "use simple, soon, we will rework the leveling system"); today one survey pays 80 of the 100 points level 2 needs.
+- PR 2, pursuit. The bid goes up to 40; its value is the larger of the experience as a share of the next level and the coin as a share of coin wanted. Taking an offer uses the same function and the guild's flat 25 goes away.
 
 ## Out of Scope
 - The two defects (the typed kind, and COMPLETED on REWARDED): the guild-quest ticket above.
