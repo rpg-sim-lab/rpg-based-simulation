@@ -96,6 +96,8 @@ Rulings of testing-planner on the plan (2026-12-25):
 - AC4 met (testing-planner, 2026-12-26): rpg-planner saw the first table (batch 51892200015) and asked for one row, "Stuck, looking for a way"
   (`resolve_blocker`), above "Other"; 12 rows now. The record holds no kind of blocker, so none is named.
 - Cost on that batch: 5.7 s CPU to sum all 24 runs, about 0.24 s per run; a recount of living ticks differs from the batch's by under 0.05%.
+- AC3 decided (testing-planner, 2026-12-26): keep uploading the full review records beside the summary, 14 days as now. A whole batch is only
+  6.2 MB, and the full records answer what the summary cannot (whether fights end, who stands idle beside an enemy).
 - Plan and code order: code starts when the shared non-game PR (review record) is merged, on a branch from main.
 
 

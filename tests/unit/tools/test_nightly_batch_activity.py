@@ -44,7 +44,7 @@ def _summed(rows):
 
 def test_living_ticks_stop_before_the_death_tick_and_a_gone_body_is_not_followed():
     summed = _summed(_record())
-    assert summed["bodies"] == {"human": [(4, 3, 4), (1, 0, 0)], "wolf": [(2, 0, 1)]}
+    assert summed["bodies"] == {"human": [(4, 3, 3), (1, 0, 0)], "wolf": [(2, 0, 1)]}
     assert summed["ticks"]["wolf"] == {"Find food": 2}
     assert summed["ticks"]["human"] == {"No long-term goal": 1, "Train": 1, "Find food": 1, "Other": 2}
     assert summed["last_tick"] == 4

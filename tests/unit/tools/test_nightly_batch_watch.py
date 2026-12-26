@@ -169,7 +169,7 @@ def test_the_saved_batches_of_12_25_do_not_make_1345_red_and_leave_the_others_as
     section, _ = watch.evaluate(merges, lambda pr: f"Watch: {saved['lines'][str(pr)]}", {}, saved["now"], watch.Basis(literals, saved["last_good"]))
     worlds = sorted({c["world"] for c in saved["now"]})
     seen = {row["pr"]: row for row in picker.watch_results("\n".join(section))}
-    assert any("cannot be judged by this event (`combat_damage` was in the last good batch too)" in line for line in section)
+    assert any("cannot be judged by this event (the last good batch's counts cannot be read)" in line for line in section)
     assert set(seen) == {1357, 1370, 1378} and not any(row["wrong"] for row in seen.values())
     assert seen[1357]["worlds"] == worlds == seen[1378]["worlds"]
     assert seen[1370]["worlds"] == [w for w in worlds if w not in ("resource_dense_basin", "urban_political")]

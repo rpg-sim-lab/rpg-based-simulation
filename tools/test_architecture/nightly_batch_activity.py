@@ -68,6 +68,7 @@ class Activity:
         self.last_tick = 0
 
     def feed(self, row: Mapping[str, Any]) -> None:
+        """Add one row of the record."""
         kind = row["type"]
         if kind == "body":
             self.species[row["id"]] = row["kind"]
@@ -110,6 +111,7 @@ class Activity:
         self.ticks[(species, row)] += 1
 
     def summary(self) -> Dict[str, Any]:
+        """The block the module docstring describes."""
         ticks: Dict[str, Dict[str, int]] = {}
         for (species, row), count in sorted(self.ticks.items()):
             ticks.setdefault(species, {})[row] = count
