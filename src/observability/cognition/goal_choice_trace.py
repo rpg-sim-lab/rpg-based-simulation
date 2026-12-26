@@ -29,8 +29,8 @@ class GoalChoiceOutcome(str, Enum):
     LOWER_RANK = "lower_rank"  # passes the floor and has a target, but a candidate above it won
     BELOW_FLOOR = "below_floor"  # utility under the floor
     NO_TARGET = "no_target"  # at or over the floor, but no target id and no target position
-    NO_FREE_PLACE = "no_free_place"
-    SERVED_BY_CURRENT = "served_by_current"  # would qualify, but it needs a new project place and none is free: left out before the pick
+    NO_FREE_PLACE = "no_free_place"  # would qualify, but it needs a new project place and none is free: left out before the pick
+    SERVED_BY_CURRENT = "served_by_current"  # the live current project already serves it, so that project goes on
 
 
 @dataclass(frozen=True)
