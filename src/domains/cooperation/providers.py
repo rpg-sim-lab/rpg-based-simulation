@@ -10,10 +10,11 @@ from math import floor
 from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 from src.core.ask_memory import ask_key
 from src.core.state import EntityState, AuthoritativeState
-from src.core.strategic import ContractKind
+from src.core.strategic import ContractKind, ContractStatus, contract_is_due, contract_is_live
 from src.domains.cooperation.evaluators import HelpNeed
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
+from src.engine.agreed_task_phase import can_be_told
 
 @dataclass(frozen=True, slots=True)
 class PartnerCandidate:
@@ -82,6 +83,15 @@ def _due_candidate_ids(candidate_ids: Iterable[int], asked: Mapping[str, int], t
     return (c for c in candidate_ids if asked.get(ask_key(ContractKind.RECRUITMENT, c), 0) <= tick)
 
 
+def _holds_live_record(holder: EntityState, other_id: int, tick: int) -> bool:
+    """True when ``holder`` keeps an open offer to ``other_id``, or a recruitment agreement with it that still holds."""
+    return any(
+        c.kind == ContractKind.RECRUITMENT and c.target_id == other_id
+        and (contract_is_live(c, tick) or (c.status == ContractStatus.OFFERED and not contract_is_due(c, tick)))
+        for c in holder.strategic.contracts.values()
+    )
+
+
 class PartnerCandidateProvider:
     @staticmethod
     def build_index(state: AuthoritativeState, budget: CandidateBudget = CandidateBudget()) -> PartnerCandidateIndex:
@@ -116,9 +126,17 @@ class PartnerCandidateProvider:
                 continue
             familiarity = entity.social.familiarity_history.get(cand_id, 0.0)
 
+            # One open record between the two, in either direction, is enough.
+            if _holds_live_record(entity, cand_id, state.tick) or _holds_live_record(cand, entity.id, state.tick):
+                continue
+
             # Exclude hostiles
             manhattan = abs(dx) + abs(dy)
             if are_entities_hostile(entity, cand, RelationContext(distance=float(manhattan), combat_engaged=True)):
+                continue
+
+            # Last, the dearest: only a body that can be told is worth asking.
+            if not can_be_told(state, entity, cand):
                 continue
 
             # Score compatibility components
@@ -126,7 +144,7 @@ class PartnerCandidateProvider:
             availability = max(0.1, min(availability, 1.0))
 
             # Check active contract load
-            if cand.strategic.contracts:
+            if cand.strategic.contracts or cand.strategic.agreed_tasks:
                 availability = max(0.05, availability - 0.3)
 
             role_fit = 0.5

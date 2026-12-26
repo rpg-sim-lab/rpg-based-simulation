@@ -24,6 +24,12 @@ FACTIONS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _everybody_can_be_told(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The differential is about which bodies the index enumerates; the provider's last filter (can this body be told) has its own tests."""
+    monkeypatch.setattr("src.domains.cooperation.providers.can_be_told", lambda state, asker, other: True)
+
+
 def _legacy_get_candidates(entity, state, budget):
     candidates = []
     my_pos = entity.navigation.position

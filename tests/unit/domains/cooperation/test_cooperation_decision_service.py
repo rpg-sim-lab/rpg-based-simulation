@@ -19,7 +19,7 @@ from src.core.strategic import (ContractKind, ContractState, ContractStatus, Con
 
 def _project(target="7"):
     """A project whose active objective is the task a helper is asked for."""
-    objective = ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=target)
+    objective = ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=target, target_position=(9.0, 0.0))
     return ProjectState(id="p", kind=ProjectKind.COMBAT, objectives=[objective], active_objective_id="o")
 
 

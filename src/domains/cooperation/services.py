@@ -8,11 +8,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Tuple, Dict, Any, List, Optional, Mapping
 from src.content.ask_settings import ask_settings
+from src.core.agreed_task import is_agreed_task_objective
 from src.core.ask_memory import AskDropCounts, ask_key, task_key
 from src.core.calendar import TICKS_PER_DAY
 from src.core.state import EntityState, AuthoritativeState
 from src.core.updates import EntityUpdate, StrategicUpdate, SocialUpdate, SocialBondUpdate
-from src.core.strategic import ContractState, ContractKind, ContractStatus, ContractTask, RiskLevel, contract_is_due
+from src.core.strategic import (CONGESTION_BLOCKER_ID, ContractState, ContractKind, ContractStatus, ContractTask, ObjectiveState, RiskLevel,
+                                contract_is_due, is_rest_here)
+from src.engine.agreed_task_phase import objective_place
 from src.domains.cooperation.postures import CooperationPosture
 from src.domains.cooperation.evaluators import HelpNeed, PartnerFitReport
 from src.domains.cooperation.providers import PartnerCandidate
@@ -25,6 +28,7 @@ class CooperationDecisionResult:
     fit_score: float
     rejected_partners: Dict[int, str]
     trace: Dict[str, Any]
+    task: Optional[ContractTask] = None  # what an offer asks for, with its told place; None on every other decision
 
 PendingOfferIndex = Mapping[int, Tuple[int, str]]
 
@@ -63,13 +67,40 @@ def build_pending_offer_index(state: AuthoritativeState) -> PendingOfferIndex:
     return index
 
 
-def current_task(entity: EntityState) -> Optional[ContractTask]:
-    """What the body is doing now, as a helper would be asked for it: its current project's active objective; None with none."""
+def _active_objective(entity: EntityState) -> Optional[ObjectiveState]:
+    """The active objective of the body's current project, or None."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
     if project is None:
         return None
-    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    return next((o for o in project.objectives if o.id == project.active_objective_id), None)
+
+
+def current_task(entity: EntityState) -> Optional[ContractTask]:
+    """What the body is doing now, as a helper would be asked for it: its current project's active objective; None with none."""
+    objective = _active_objective(entity)
     return None if objective is None else ContractTask(kind=objective.kind.value, target=objective.target or "")
+
+
+def _told_place(entity: EntityState, help_needs: Tuple[HelpNeed, ...], state: AuthoritativeState) -> Optional[Tuple[float, float]]:
+    """Where a helper would be told to go: the objective's place, else the first need's own. None for a body in a band, one working an agreed task itself, and a
+    step that rests where the body is or waits out a crowd."""
+    if entity.identity.group_id is not None:
+        return None
+    objective = _active_objective(entity)
+    if objective is not None:
+        if is_agreed_task_objective(objective) or is_rest_here(objective) or objective.target == CONGESTION_BLOCKER_ID:
+            return None
+        place = objective_place(state, entity, objective)
+        if place is not None:
+            return place
+    return next((need.place for need in help_needs if need.place is not None), None)
+
+
+def _task_to_tell(entity: EntityState, help_needs: Tuple[HelpNeed, ...], state: AuthoritativeState) -> Optional[ContractTask]:
+    """The task with the place a helper would be told; None when the body has no task or no place to tell of."""
+    task = current_task(entity)
+    place = None if task is None else _told_place(entity, help_needs, state)
+    return None if task is None or place is None else replace(task, place=place)
 
 
 def _helpers_at_work(entity: EntityState, task: ContractTask, state: AuthoritativeState) -> int:
@@ -86,9 +117,8 @@ def _helpers_at_work(entity: EntityState, task: ContractTask, state: Authoritati
 
 
 def _offer_result(entity: EntityState, candidate: PartnerCandidate, report: PartnerFitReport, state: AuthoritativeState,
-                  trace: Dict[str, Any]) -> CooperationDecisionResult:
-    """A good partner is preferred: ask it, unless there is no task to name or enough help is agreed for it."""
-    task = current_task(entity)
+                  trace: Dict[str, Any], task: Optional[ContractTask]) -> CooperationDecisionResult:
+    """A good partner is preferred: ask it, unless there is no task and place to tell or enough help is agreed for it."""
     if task is not None and _helpers_at_work(entity, task, state) < ask_settings().helpers_per_task:
         return CooperationDecisionResult(
             entity_id=entity.id,
@@ -96,9 +126,13 @@ def _offer_result(entity: EntityState, candidate: PartnerCandidate, report: Part
             selected_partner_id=report.candidate_id,
             fit_score=report.fit_score,
             rejected_partners={},  # the caller sets it
-            trace=trace
+            trace=trace,
+            task=task
         )
-    trace["reason"] = "No task to ask for." if task is None else "Enough help is agreed for this task."
+    if task is not None:
+        trace["reason"] = "Enough help is agreed for this task."
+    else:
+        trace["reason"] = "No task to ask for." if current_task(entity) is None else "No place to tell of."
     return CooperationDecisionResult(
         entity_id=entity.id,
         selected_posture=CooperationPosture.SOLO,
@@ -271,6 +305,9 @@ class CooperationDecisionService:
         if CooperationDecisionService._has_live_recruitment_offer(entity, state.tick):
             return CooperationDecisionService._waiting_result(entity.id, trace)
 
+        # What there is to tell is settled before any partner is looked at.
+        task = _task_to_tell(entity, help_needs, state)
+
         # Find best partner by fit report
         best_report, rejected = CooperationDecisionService._best_partner_report(entity, candidates, fit_reports)
 
@@ -280,7 +317,7 @@ class CooperationDecisionService:
             trace["partner_fit_score"] = best_report.fit_score
             if coop_score + best_report.fit_score * 0.5 > solo_score:
                 best_cand = next(c for c in candidates if c.entity_id == best_report.candidate_id)
-                return replace(_offer_result(entity, best_cand, best_report, state, trace), rejected_partners=rejected)
+                return replace(_offer_result(entity, best_cand, best_report, state, trace, task), rejected_partners=rejected)
 
         # No suitable partner or solo preferred. A need too severe to solo with no partner defers.
         return CooperationDecisionResult(
@@ -333,7 +370,7 @@ class CooperationIntentBridge:
                 duration_ticks=100,
                 risk_level=RiskLevel.NORMAL,
                 tick=state.tick,
-                task=current_task(entity)
+                task=decision.task
             )
             
             # The offer and the memory of having asked are one update.

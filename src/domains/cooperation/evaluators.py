@@ -18,6 +18,7 @@ class HelpNeed:
     reason: str
     required_support_tags: Tuple[str, ...] = field(default_factory=tuple)
     acceptable_postures: Tuple[str, ...] = field(default_factory=tuple)
+    place: Optional[Tuple[float, float]] = None  # where the need itself points, when it points somewhere
 
 class HelpNeedEvaluator:
     @staticmethod
@@ -99,7 +100,8 @@ class HelpNeedEvaluator:
                 severity=0.5,
                 reason="Target lies in unexplored region",
                 required_support_tags=("guide", "scout"),
-                acceptable_postures=(CooperationPosture.REQUEST_HELP, CooperationPosture.HIRE_SUPPORT)
+                acceptable_postures=(CooperationPosture.REQUEST_HELP, CooperationPosture.HIRE_SUPPORT),
+                place=nav_target
             ))
             
         # 4. Heavy load creates carry support need

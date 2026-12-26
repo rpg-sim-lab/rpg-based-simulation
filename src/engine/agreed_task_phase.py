@@ -10,7 +10,13 @@ from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 from src.core.arrival import has_arrived
 from src.core.ask_memory import task_key
 from src.core.calendar import is_night
-from src.core.strategic import CONGESTION_BLOCKER_ID, ContractStatus, ContractTask, is_live_project, is_rest_here
+from src.core.strategic import (
+    CONGESTION_BLOCKER_ID,
+    ContractStatus,
+    ContractTask,
+    is_live_project,
+    is_rest_here,
+)
 from src.core.updates import EntityUpdate, StrategicUpdate
 from src.engine.body_verdicts import perceives
 from src.engine.sleep_debt import is_asleep

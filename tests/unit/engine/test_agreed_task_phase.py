@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import dataclasses
+from typing import List, Optional, Tuple
 
 import pytest
 
 import src.core.registries  # noqa: F401
+from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     CONGESTION_BLOCKER_ID,
     REST_HERE_TARGET_ID,
@@ -21,7 +23,12 @@ from src.core.strategic import (
     ProjectStatus,
 )
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
-from src.engine.agreed_task_phase import AgreedTaskPhase, can_be_told, objective_place, task_as_told
+from src.engine.agreed_task_phase import (
+    AgreedTaskPhase,
+    can_be_told,
+    objective_place,
+    task_as_told,
+)
 from tests.helpers.entities import make_entity, make_state
 
 MIDDAY = 1200
@@ -32,27 +39,28 @@ NEW_PLACE = (30.0, 0.0)
 TASK = ContractTask(ObjectiveKind.REACH_LOCATION.value, "goal", PLACE)
 
 
-def _body(i, x):
-    return make_entity(i, kind="human", pos=(float(x), 0.0), properties={"faction_id": "town_council"})
+def _body(entity_id: int, x: float) -> EntityState:
+    return make_entity(entity_id, kind="human", pos=(float(x), 0.0), properties={"faction_id": "town_council"})
 
 
-def _asleep(body):
+def _asleep(body: EntityState) -> EntityState:
     return dataclasses.replace(body, task=dataclasses.replace(body.task, work_kind="ENTITY_ACT", payload={"action": "SLEEP"}))
 
 
-def _dead(body):
+def _dead(body: EntityState) -> EntityState:
     return dataclasses.replace(body, combat=dataclasses.replace(body.combat, alive=False))
 
 
-def _objective(target="goal", position=PLACE, entity_id=None):
+def _objective(target: Optional[str] = "goal", position: Optional[Tuple[float, float]] = PLACE, entity_id: Optional[int] = None) -> ObjectiveState:
     return ObjectiveState(id="obj", kind=ObjectiveKind.REACH_LOCATION, target=target, target_position=position, target_entity_id=entity_id)
 
 
-def _project(objective, pid="p", status=ProjectStatus.ACTIVE):
+def _project(objective: ObjectiveState, pid: str = "p", status: ProjectStatus = ProjectStatus.ACTIVE) -> ProjectState:
     return ProjectState(id=pid, kind=ProjectKind.COMBAT, status=status, objectives=[objective], active_objective_id=objective.id)
 
 
-def _asker(x=1, *, projects=None, current="p", status=ContractStatus.ACTIVE):
+def _asker(x: float = 1, *, projects: Optional[List[ProjectState]] = None, current: str = "p",
+           status: Optional[ContractStatus] = ContractStatus.ACTIVE) -> EntityState:
     body = _body(ASKER, x)
     held = [_project(_objective())] if projects is None else projects
     contracts = {} if status is None else {
@@ -61,17 +69,17 @@ def _asker(x=1, *, projects=None, current="p", status=ContractStatus.ACTIVE):
         body.strategic, projects={p.id: p for p in held}, current_project_id=current, contracts=contracts))
 
 
-def _helper(x=0, until=200):
+def _helper(x: float = 0, until: int = 200) -> EntityState:
     body = _body(HELPER, x)
     entry = AgreedTask(AGREEMENT, ASKER, TASK, 90, until)
     return dataclasses.replace(body, strategic=dataclasses.replace(body.strategic, agreed_tasks={AGREEMENT: entry}))
 
 
-def _state(*bodies, tick=100):
+def _state(*bodies: EntityState, tick: int = 100) -> AuthoritativeState:
     return make_state(entities=bodies, tick=tick, world_time=MIDDAY)
 
 
-def _staged(update):
+def _staged(update: StateUpdate) -> StrategicUpdate:
     entity_update = update.entity_updates.get(HELPER)
     return StrategicUpdate() if entity_update is None else entity_update.strategic
 
@@ -85,7 +93,8 @@ def _staged(update):
     (_helper(), _asker(status=ContractStatus.CANCELLED), "task_over"),
     (_helper(), _asker(projects=[]), "task_over"),
 ])
-def test_an_entry_ends_with_its_counted_cause(helper, asker, cause):
+def test_an_entry_ends_with_its_counted_cause(helper: EntityState, asker: EntityState, cause: str) -> None:
+    """Each end removes the entry and is counted once under its own cause."""
     update = AgreedTaskPhase.apply(_state(helper, asker), StateUpdate())
     assert _staged(update).agreed_tasks_remove == (AGREEMENT,)
     assert update.metric_counters == {f"agreed_task_end_{cause}": 1}
@@ -99,12 +108,14 @@ def test_an_entry_ends_with_its_counted_cause(helper, asker, cause):
     (_helper(), _asker(x=500, projects=[])),                 # out of sight: cannot be told it is over
     (_helper(), _asleep(_asker(projects=[]))),               # a sleeping asker tells nothing
 ])
-def test_nothing_to_do_returns_the_same_update(helper, asker):
+def test_nothing_to_do_returns_the_same_update(helper: EntityState, asker: EntityState) -> None:
+    """A tick that ends and moves nothing hands the update back untouched."""
     update = StateUpdate()
     assert AgreedTaskPhase.apply(_state(helper, asker), update) is update
 
 
-def test_a_new_place_is_written_again_and_a_staged_update_is_kept():
+def test_a_new_place_is_written_again_and_a_staged_update_is_kept() -> None:
+    """A moved place rewrites the entry without losing anything already staged for the helper."""
     moved = _asker(projects=[_project(_objective(position=NEW_PLACE))])
     staged = StateUpdate(entity_updates={HELPER: EntityUpdate(entity_id=HELPER, readiness_delta=2.0, strategic=StrategicUpdate(leads_remove=["lead"]))})
     update = AgreedTaskPhase.apply(_state(_helper(), moved), staged)
@@ -123,16 +134,19 @@ def test_a_new_place_is_written_again_and_a_staged_update_is_kept():
     (_dead(_body(HELPER, 0)), _body(ASKER, 1), False),
     (_body(HELPER, 0), _dead(_body(ASKER, 1)), False),
 ])
-def test_only_an_awake_living_body_that_perceives_the_asker_can_be_told(helper, asker, told):
+def test_only_an_awake_living_body_that_perceives_the_asker_can_be_told(helper: EntityState, asker: EntityState, told: bool) -> None:
+    """Both alive and awake, and the helper perceives the asker."""
     assert can_be_told(_state(helper, asker), asker, helper) is told
 
 
-def test_task_as_told_takes_the_present_place_of_the_current_project():
+def test_task_as_told_takes_the_present_place_of_the_current_project() -> None:
+    """The current project's place replaces the told one."""
     asker = _asker(projects=[_project(_objective(position=NEW_PLACE))])
     assert task_as_told(_state(asker), asker, TASK) == dataclasses.replace(TASK, place=NEW_PLACE)
 
 
-def test_a_paused_project_keeps_the_told_place():
+def test_a_paused_project_keeps_the_told_place() -> None:
+    """A project that is not current still holds the task, at the place already told."""
     paused = _project(_objective(position=NEW_PLACE), status=ProjectStatus.SUSPENDED)
     other = _project(_objective(target="meal", position=(3.0, 0.0)), pid="q")
     asker = _asker(projects=[paused, other], current="q")
@@ -144,7 +158,8 @@ def test_a_paused_project_keeps_the_told_place():
     [_project(_objective(target="meal"))],
     [_project(_objective(), status=ProjectStatus.COMPLETED)],
 ])
-def test_a_task_no_live_project_holds_is_over(projects):
+def test_a_task_no_live_project_holds_is_over(projects: List[ProjectState]) -> None:
+    """Without a live project on the same key there is nothing to tell."""
     asker = _asker(projects=projects)
     assert task_as_told(_state(asker), asker, TASK) is None
 
@@ -157,12 +172,14 @@ def test_a_task_no_live_project_holds_is_over(projects):
     (_objective(target="(7.0, 8.0)", position=None), (7.0, 8.0)),
     (_objective(target=None), PLACE),
 ])
-def test_the_place_of_an_objective(objective, place):
+def test_the_place_of_an_objective(objective: ObjectiveState, place: Optional[Tuple[float, float]]) -> None:
+    """Resting and waiting out a crowd name no place; a bare name with no position names none either."""
     asker = _asker()
     assert objective_place(_state(asker), asker, objective) == place
 
 
 @pytest.mark.parametrize("x, place", [(4, (4.0, 0.0)), (500, PLACE)])
-def test_a_target_body_is_placed_where_the_asker_perceives_it(x, place):
+def test_a_target_body_is_placed_where_the_asker_perceives_it(x: float, place: Tuple[float, float]) -> None:
+    """A target body in sight is named where it is, out of sight where the objective recorded it."""
     asker, target = _asker(), _body(3, x)
     assert objective_place(_state(asker, target), asker, _objective(target="3", entity_id=3)) == place
