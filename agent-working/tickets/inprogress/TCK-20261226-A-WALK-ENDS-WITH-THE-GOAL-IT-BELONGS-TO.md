@@ -36,7 +36,7 @@ files 5; src S; layers 2
 A body keeps its walk target after the goal that wrote it has ended. An idle body then walks to it, and back to it when moved off it.
 
 ## Scope
-One rule in the strategic pass: a stored walk whose goal the body no longer holds is cleared.
+One rule in the walk layer: a stored walk whose goal the body no longer holds is cleared.
 
 ## Out of Scope
 Arrival completion for goals that have none. Flight targets.
@@ -57,7 +57,7 @@ Arrival completion for goals that have none. Flight targets.
 agent-working/stored_artifacts/TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO/
 
 ## Related Code Areas
-`src/systems/strategic_systems/intelligence.py`, `src/core/navigation_purpose.py`
+`src/engine/walk_ownership.py`, `src/engine/pipeline.py`, `src/systems/strategic_systems/intelligence.py`
 
 ## Assumptions / Open Questions
 
@@ -68,7 +68,7 @@ No new saved field. The stored target and its purpose are cleared earlier than b
 Nothing clears a walk when its goal ends.
 
 ## Approach
-In the strategic pass, clear a stored target whose purpose names a project kind the body no longer holds.
+A pipeline step before position swaps and movement routing clears a stored target whose purpose names a project kind the body no longer holds.
 
 ## Revert Path
 Revert the merge commit.
