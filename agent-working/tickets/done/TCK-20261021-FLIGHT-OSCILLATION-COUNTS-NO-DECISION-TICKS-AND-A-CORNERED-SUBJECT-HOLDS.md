@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261021-FLIGHT-OSCILLATION-COUNTS-NO-DECISION-TICKS-AND-A-CORNERED-SUBJECT-HOLDS
-phase: open
+phase: done
 date: 2026-10-21
 tags: []
 ---
@@ -15,7 +15,17 @@ tags: []
 The flight-oscillation measure counts no-decision cadence ticks as "non-flee", and a cornered subject with no flight destination holds in place for about 190 ticks
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The oscillation measure was a v1 probe and has no reader in src, tools or tests today, so there is no definition left to correct. The cornered body is ruled: with no way out its chance to get away is zero and it strikes a body in reach that is engaged with it. A body that only could eat it is struck back once it has taken health.
+
+Shown by the walled-in scenario through the real kernel and by the lethal-blow table's row with no chance to get away; the rule stands in the Mechanics Bible, chapter 4. The multi-seed and v1-comparison criteria are dropped: #1093 8024911069 moved whole-run evidence to the daily batch on main.
+
+Owner approval to close with the scored brain: #1093 8067514804 (2026-12-25). Checked by rpg-planner against main 19770e06f by reading source and tests; nothing was run for this check.
 
 ## Tier
 standard
@@ -83,8 +93,10 @@ Open before v1, tracked elsewhere: whether the hold is a hole in the pre-v1 (b) 
 ## Test Summary
 
 ## Files Changed
+none of its own (built by PR #1394).
 
 ## Completion Summary
+Closed as superseded by TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (PR #1394), 2026-12-26; see Disposition Rationale.
 
 ## Closes With
 Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
