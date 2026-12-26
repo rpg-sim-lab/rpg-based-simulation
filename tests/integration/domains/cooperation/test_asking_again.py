@@ -1,0 +1,80 @@
+"""Real kernel, default flags: a body that asked somebody does not ask the same one again within a day, and finding nobody stores nothing.
+
+The need is staged before every tick (the asker is kept badly wounded); the asked bodies are already in a group, so no offer is
+accepted and every offer runs out."""
+from dataclasses import replace
+
+import pytest
+
+from src.config.profiles import PROD_SMALL
+from src.core.builder import V2EntityBuilder
+from src.core.calendar import TICKS_PER_DAY
+from src.core.state import AuthoritativeState
+from src.engine.kernel import Kernel
+from src.platform.rng import DeterministicRNG
+
+SEED = 42
+ASKER, FIRST, NEWCOMER = 1, 2, 3
+
+
+def _body(entity_id, kind, x, **identity):
+    builder = V2EntityBuilder(entity_id).kind(kind).location(float(x), 5.0).combat(hp=100, max_hp=100).lifecycle(active=True)
+    return (builder.identity(**identity) if identity else builder).build()
+
+
+def _stage(kernel, *, tick=None):
+    """Keep the asker badly wounded and everybody where it started; optionally move the clock."""
+    state = kernel._state
+    homes = {ASKER: (5.0, 5.0), FIRST: (6.0, 5.0), NEWCOMER: (4.0, 5.0)}
+    entities = dict(state.entities)
+    for entity_id, entity in list(entities.items()):
+        combat = replace(entity.combat, hp=20 if entity_id == ASKER else 100)
+        navigation = replace(entity.navigation, position=homes[entity_id], target=None)
+        entities[entity_id] = replace(entity, combat=combat, navigation=navigation)
+    object.__setattr__(state, "entities", entities)
+    if tick is not None:
+        object.__setattr__(state, "tick", tick)
+
+
+def _run(kernel, ticks):
+    """Run ``ticks`` ticks; return the (target id, tick) of every offer the asker newly holds."""
+    offers = []
+    for _ in range(ticks):
+        _stage(kernel)
+        before = set(kernel._state.entities[ASKER].strategic.contracts)
+        kernel.tick_once()
+        contracts = kernel._state.entities[ASKER].strategic.contracts
+        offers += [(contracts[c].target_id, contracts[c].created_tick) for c in sorted(set(contracts) - before)]
+    return offers
+
+
+def _kernel(entities):
+    state = AuthoritativeState(entities={e.id: e for e in entities}, tick=1, seed=SEED)
+    return Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True})
+
+
+@pytest.mark.parametrize("kind", ["HERO", "wolf"])
+def test_the_same_body_is_asked_once_a_day_and_a_newcomer_is_asked(kind):
+    kernel = _kernel([_body(ASKER, kind, 5), _body(FIRST, kind, 6, group_id=9)])
+    try:
+        assert [target for target, _ in _run(kernel, 60)] == [FIRST]
+
+        object.__setattr__(kernel._state, "entities", {**kernel._state.entities, NEWCOMER: _body(NEWCOMER, kind, 4, group_id=9)})
+        assert [target for target, _ in _run(kernel, 60)] == [NEWCOMER]
+
+        _stage(kernel, tick=kernel._state.tick + TICKS_PER_DAY)
+        assert FIRST in [target for target, _ in _run(kernel, 60)]
+    finally:
+        kernel.shutdown()
+
+
+@pytest.mark.parametrize("kind", ["HERO", "wolf"])
+def test_a_body_with_nobody_to_ask_stores_no_blocker(kind):
+    kernel = _kernel([_body(ASKER, kind, 5)])
+    try:
+        assert _run(kernel, 500) == []
+        strategic = kernel._state.entities[ASKER].strategic
+        assert [b.id for b in strategic.blockers.values() if b.subject == "suitable_partner"] == []
+        assert strategic.ask_again_at == {}
+    finally:
+        kernel.shutdown()

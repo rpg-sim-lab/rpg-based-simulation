@@ -7,7 +7,7 @@ from src.core.state import GROUP_ID_BASE, AuthoritativeState
 
 if TYPE_CHECKING:
     from src.core.state import NavigationComponent
-    from src.core.strategic import BlockerState
+    from src.core.strategic import BlockerState, StrategicComponent
 
 
 def _navigation_tail(nav: "NavigationComponent") -> str:
@@ -30,6 +30,13 @@ def _blocker_ident(blockers: "Dict[str, BlockerState]") -> str:
         f"{blocker.resolved}"
         for blocker_id, blocker in sorted(blockers.items())
     )
+
+
+def _memory_ident(strategic: StrategicComponent) -> str:
+    """The boredom map, then the ask memory only while it holds something (older fingerprints stay as they were)."""
+    boredom = "|".join(f"{kind}:{value:.3f}" for kind, value in sorted(strategic.boredom.items()))
+    asked = "|".join(f"{key}:{tick}" for key, tick in sorted(strategic.ask_again_at.items()))
+    return f"boredom=[{boredom}]" + (f";ask_again_at=[{asked}]" if asked else "")
 
 
 class StateFingerprinter:
@@ -232,11 +239,6 @@ class StateFingerprinter:
             for contract_id, contract in sorted(strategic.contracts.items())
         )
 
-        boredom_ident = "|".join(
-            f"{kind}:{value:.3f}"
-            for kind, value in sorted(strategic.boredom.items())
-        )
-
         marriage_ident = "|".join(
             f"{marriage_id}:{m.status}:{m.target_entity_id}"
             for marriage_id, m in sorted(strategic.marriages.items())
@@ -260,7 +262,7 @@ class StateFingerprinter:
             f"concerns=[{concern_ident}];"
             f"contracts=[{contract_ident}];"
             f"marriages=[{marriage_ident}];"
-            f"boredom=[{boredom_ident}]"
+            f"{_memory_ident(strategic)}"
         )
 
     @staticmethod

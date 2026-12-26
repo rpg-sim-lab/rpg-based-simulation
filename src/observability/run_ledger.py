@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional
 
 from src.ai.goals.kind_group import eats_outside_its_diet, is_person, kind_group
 from src.ai.goals.scorers_support import perceived_hostiles
+from src.core.ask_memory import AskDropCounts
 from src.core.conservation import PayeeMissingCounts
 from src.core.giveup_records import GiveUpDropCounts, HeldTargetAtAnchorCounts
 from src.core.movement_modes import MovementMode
@@ -111,6 +112,7 @@ class RunLedger:
         cls._attacks = {}
         PayeeMissingCounts.reset()
         GiveUpDropCounts.reset()
+        AskDropCounts.reset()
         HeldTargetAtAnchorCounts.reset()
         cls._behaviour = {}
         cls._perception_samples = 0
@@ -478,7 +480,7 @@ class RunLedger:
             "transfers": dict(sorted(cls._transfers.items())), "hunger_drops": dict(sorted(cls._hunger_drops.items())), "diet_breaches": dict(sorted(cls._diet_breaches.items())),
             "deaths": dict(sorted(cls._deaths.items())), "adds": dict(sorted(cls._adds.items())),
             "world_events": dict(sorted(cls._world_events.items())), "meat": dict(sorted(cls._meat.items())),
-            "attacks": dict(sorted(cls._attacks.items())), "behaviour": dict(sorted(cls._behaviour.items())), "payee_missing": PayeeMissingCounts.counts(), "giveup_records_dropped": GiveUpDropCounts.dropped(), "held_target_at_consumed_anchor": HeldTargetAtAnchorCounts.held(), "perception_samples": cls._perception_samples, "out_of_world": dict(sorted(cls._out_of_world.items())), "out_of_world_examples": list(cls._out_of_world_examples), "unsourced_examples": list(cls._unsourced_examples),
+            "attacks": dict(sorted(cls._attacks.items())), "behaviour": dict(sorted(cls._behaviour.items())), "payee_missing": PayeeMissingCounts.counts(), "giveup_records_dropped": GiveUpDropCounts.dropped(), "ask_entries_dropped": AskDropCounts.dropped(), "held_target_at_consumed_anchor": HeldTargetAtAnchorCounts.held(), "perception_samples": cls._perception_samples, "out_of_world": dict(sorted(cls._out_of_world.items())), "out_of_world_examples": list(cls._out_of_world_examples), "unsourced_examples": list(cls._unsourced_examples),
         }
         if cls._watch is not None:
             stuck = sorted(cls._episodes, key=lambda r: (-int(r.get("ticks", 0)), int(r["entity_id"]), int(r["since"])))

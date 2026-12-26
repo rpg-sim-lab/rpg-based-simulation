@@ -368,71 +368,18 @@ head is ever read), and (c) a bounded retry count for a permanently-unresolvable
 retries forever, harmlessly, since nothing in this ticket's scope can ever produce one in
 production).
 
-### Cooperation Offer Retry Cooldown (TCK-20260830-COOPERATION-OFFER-RETRY-COOLDOWN-MISSING)
-Unlike Committed Intentions' deliberately unbounded retry-forever pattern above, a cooperation
-offer that expires unaccepted is throttled with a genuine bounded cooldown before the proposing
-entity may propose again — this prevents the same entity from re-proposing a cooperation offer
-to any target on the tick(s) immediately following a prior offer's expiry.
+### Asking for Help (TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH)
+A body that finds nobody to ask stores nothing: no blocker and no property. The other goals decide what it does, and it looks
+again on its next cooperation pass.
 
-- **Key**: `"cooperation_offer_retry"`, a fixed, namespaced string entry in the same
-  `IdentityComponent.cooldowns: Dict[str, int]` map used for skill cooldowns
-  (`src/core/state.py`) — reused rather than adding a new `EntityState` field. It never collides
-  with a real `skill_id`.
-- **Scope**: per-entity blanket, not per-(entity, partner) pair — the cooldown blocks proposing to
-  *any* target for its duration, not just the partner whose offer just expired.
-- **Set point**: `ContractService.reap_expired_offers()` (`src/systems/social_systems/contracts.py`).
-  When a reaped `OFFERED` contract has `kind == ContractKind.RECRUITMENT` (i.e. a cooperation
-  offer, not a `LOAN` or other contract kind), the entity's `EntityUpdate.identity` is merged with
-  `IdentityUpdate(cooldown_updates={"cooperation_offer_retry": current_tick + COOPERATION_OFFER_COOLDOWN_TICKS})`,
-  alongside the existing `strategic.contracts_remove` write, in the same authoritative
-  `StateUpdate` — going through the same authoritative apply path as skill cooldowns.
-- **Constant**: `COOPERATION_OFFER_COOLDOWN_TICKS = 15` (module-level constant,
-  `src/systems/social_systems/contracts.py`). Offer duration is 10 ticks, so a 15-tick post-expiry
-  cooldown puts the next allowed proposal roughly 25 ticks after the failed attempt's creation.
-- **Check point**: `CooperationDecisionService.select()` (`src/domains/cooperation/services.py`).
-  Near the top of the method: `on_offer_cooldown = state.tick < entity.identity.cooldowns.get("cooperation_offer_retry", 0)`.
-  This is read-only — decision logic reads state, it does not mutate it (Core Boundaries rule).
-  The "good partner exists" branch is gated with `if best_report and not on_offer_cooldown:`, so a
-  cooldown-gated entity falls through unchanged to the existing `solo_score >= 0.5` /
-  `DEFER_NO_PARTNER` fallback logic — the same fallback path already used when no suitable partner
-  exists. `CooperationIntentBridge.map_decision()` is unchanged: while on cooldown it never
-  receives a `REQUEST_HELP`/`HIRE_SUPPORT` decision, so no new contract is created.
-- **Not a Committed-Intentions-style retry**: this is a genuinely different, bounded-cooldown
-  mechanic. Committed Intentions' Retry-on-loss (above) is deliberately retry-forever with no
-  cooldown; the cooperation-offer-retry cooldown here is a fixed 15-tick durable suppression
-  window applied specifically to cooperation-offer proposal, not multi-step project arbitration.
-
-### Cooperation Offer Pending-Duplicate Gate (TCK-20260830-COOPERATION-OFFER-CONCURRENT-DUPLICATE-BURST)
-The retry cooldown above only throttles re-proposing *after* a prior offer has expired. It does
-not stop the same entity from creating several simultaneous un-expired offers on consecutive
-ticks *before* the first one ever expires — real corpus evidence
-(`highland_traverse_seed42_200t`) showed an entity creating a new `RECRUITMENT` offer on every
-single tick a decision persisted (up to 11-13 simultaneous pending offers) until the first one
-finally expired and set the retry cooldown. This gate closes that gap by checking for an
-already-pending offer at decision time, not just a post-expiry cooldown.
-
-- **Check point**: `CooperationDecisionService.select()` (`src/domains/cooperation/services.py`).
-  Immediately after the existing `on_offer_cooldown` read: `has_pending_recruitment_offer = any(c.kind
-  == ContractKind.RECRUITMENT and c.status == ContractStatus.OFFERED and (c.expiry_tick <= 0 or
-  c.expiry_tick > state.tick) for c in entity.strategic.contracts.values())` — read-only, scans the
-  entity's own already-materialized `strategic.contracts` map (never mutates it).
-- **Scope**: per-entity blanket, mirroring the retry cooldown's own scope — any pending
-  `RECRUITMENT` offer blocks a new one regardless of target, not just a pending offer to the same
-  candidate.
-- **Boundary semantics**: `c.expiry_tick > state.tick` (strict, not `>=`) intentionally matches
-  `ContractService.reap_expired_offers()`'s own reap condition (`0 < contract.expiry_tick <=
-  current_tick`) — a contract at its exact expiry tick is treated as already-expired by both, so
-  this gate never disagrees with the reaper about when an offer stops counting as pending.
-- **Gate site**: the same "good partner exists" branch the retry cooldown gates:
-  `if best_report and not on_offer_cooldown and not has_pending_recruitment_offer:`. While gated,
-  execution falls through unchanged to the existing `solo_score >= 0.5` / `DEFER_NO_PARTNER`
-  fallback — identical fallback behavior to the retry-cooldown case.
-- **Verified**: real A/B corpus trial (`tools/evaluate_simq.py --scenario
-  highland_traverse_seed42_200t`, deterministic seed 42) confirmed the fix. Pre-fix, every one of 8
-  offer-creating entities showed a consecutive per-tick creation burst (84 total burst instances,
-  e.g. entity 7 created 11 offers on ticks 19-29 with no gaps); post-fix, zero burst instances
-  across all entities and every offer is spaced by a full 10-tick offer lifetime or more. SOCIAL
-  pillar `normalized_score` improved from 5.636 to 6.020 (grade stayed `S`, anchor unchanged).
+- **Ask memory**: a body remembers whom it asked and the tick from which it may ask that body again. It is written with the offer,
+  in the same update, and only when an offer is made. The wait is one day of game time (world data).
+- **Partner choice**: a body not yet due is left out before the candidate cap, so the next body in range is considered. A newcomer
+  may be asked at once.
+- **Bound**: expired entries are dropped whenever the memory is written. A safety cap (world data) drops the oldest live entry,
+  and the drop is counted.
+- **While an offer of its own is open** the body waits: it makes no second offer, and waiting is not recorded as finding nobody.
+  An offer whose expiry tick has been reached no longer counts, the same boundary the reaper uses.
 
 ---
 

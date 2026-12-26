@@ -530,6 +530,12 @@ class DefaultCompileProfile(CatalogBaseDefinition):
     default_town_owner: str = Field(..., min_length=1, description="Catalog faction that holds a town region declaring no controlling_faction, and a region with no town when it is liberated")
 
 
+class AskSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the values of asking somebody for help: a one-record family like `blocker_settings`."""
+    wait_days: int = Field(..., ge=1, strict=True, description="Days of game time before the same body is asked again")
+    max_entries: int = Field(..., ge=1, strict=True, description="Safety cap on one asker's ask memory; a drop is counted")
+
+
 class BlockerSettingsDefinition(CatalogBaseDefinition):
     """Schema for the blocker settings that are balance values, not law (F2, divergence 2.220): a one-record family like `defaults`, so the value is part of the catalog fingerprint (the run's identity)."""
     access_giveup_limit: int = Field(..., ge=1, strict=True, description="Give-ups of one place for one purpose within one project (the navigation experience's project_giveups) that end that project; an integer >= 1")

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 
 from src.core.approach_memory import approach_after
+from src.core.ask_memory import merged_ask_memory
 from src.core.health_rule import settle_health
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
@@ -611,12 +612,15 @@ class StrategicPatch(ComponentPatch):
 
             nci = merge_committed_intentions(new_strat.committed_intentions, u_strat.committed_intentions_add_or_update, u_strat.committed_intentions_remove)
 
+            nask = merged_ask_memory(new_strat.ask_again_at, u_strat.ask_again_at_add, u_strat.ask_again_at_remove)
+
             new_strat = replace(new_strat,
                 blockers=shallow_freeze(nb), leads=shallow_freeze(nl), directives=shallow_freeze(nd),
                 projects=shallow_freeze(np), concerns=shallow_freeze(nc), candidate_zones=shallow_freeze(ncz),
                 hypotheses=shallow_freeze(nh), contracts=shallow_freeze(ncon), marriages=shallow_freeze(nmar), turning_points=tuple(ntp),
                 boredom=shallow_freeze(nbor), source_trust=shallow_freeze(ntrust), beliefs=shallow_freeze(nbel),
                 committed_intentions=nci,
+                ask_again_at=shallow_freeze(nask),
                 current_project_id=u_strat.current_project_id_set if u_strat.current_project_id_set is not None else new_strat.current_project_id,
                 current_objective_id=u_strat.current_objective_id_set if u_strat.current_objective_id_set is not None else new_strat.current_objective_id,
                 # Idea 59/65: intentionally the REVERSE of every other _set field above -- an

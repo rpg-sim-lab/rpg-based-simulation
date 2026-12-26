@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
     """The canonical dict of an entity's strategic stratum (moved verbatim out of `EntityState.to_canonical_dict`, TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK; the same value, so the digest is unchanged)."""
-    return {
+    canonical: Dict[str, Any] = {
         "current_project_id": strategic.current_project_id,
         "current_objective_id": strategic.current_objective_id,
         "home_region_id": strategic.home_region_id,
@@ -45,6 +45,9 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
         "beliefs": {k: asdict(v) for k, v in sorted(strategic.beliefs.items())},
         "marriages": {k: asdict(v) for k, v in sorted(strategic.marriages.items())}
     }
+    if strategic.ask_again_at:  # omitted while empty, so a state that never asked hashes as before
+        canonical["ask_again_at"] = dict(sorted(strategic.ask_again_at.items()))
+    return canonical
 
 
 def social_canonical_dict(social: "SocialComponent") -> Dict[str, Any]:

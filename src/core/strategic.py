@@ -816,3 +816,6 @@ class StrategicComponent:
 
     # Boredom (PH5 M2)
     boredom: Dict[str, float] = field(default_factory=dict) # GoalKind -> score
+
+    # Whom this body asked, and the tick from which it may ask again (src/core/ask_memory.py). LAST field: its FIELD_RULES row fills {}.
+    ask_again_at: Dict[str, int] = field(default_factory=dict)

@@ -1,0 +1,12 @@
+# data/content/strategy/ask_settings.yaml
+# Asking somebody for help (TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH). A one-record catalog family like
+# blocker_settings.yaml, so the values are part of the catalog fingerprint; read through the warmed catalog by src/content/ask_settings.py.
+#
+# wait_days: days of game time before the same body is asked again (rpg-designer 2026-12-25: one day).
+# max_entries: a safety cap on the asker's ask memory, set well above the bodies one asker meets in a day; a drop is counted.
+- id: "ask_settings"
+  display_name: "Ask settings"
+  description: "How long a body waits before it asks the same body again"
+  schema_version: "asksettings.v1"
+  wait_days: 1
+  max_entries: 64
