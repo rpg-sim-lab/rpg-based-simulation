@@ -73,7 +73,7 @@ def _stands_out(now: int, last: int, earlier: Sequence[int]) -> bool:
     return change >= MIN_SHARE * max(last, 1)
 
 
-def count_items(now: Mapping[Cell, Any], ref: Mapping[Cell, Any], history: Sequence[Mapping[Cell, Any]]) -> List[Dict[str, Any]]:
+def count_items(now: Mapping[Cell, Any], ref: Mapping[Cell, Any], history: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
     shared = sorted(set(now) & set(ref))
     new, old = totals(now, shared), totals(ref, shared)
     known = [(totals(cells(s), shared), s.get("cols")) for s in history if set(shared) <= set(cells(s))]

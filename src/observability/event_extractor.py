@@ -215,7 +215,7 @@ def _building_sabotaged_events(ctx: ExtractContext) -> list[SimulationEvent]:
     current_state = ctx.current_state
     _push_shapers_phase2_active = ctx.push_shapers_phase2_active
     # World: building_sabotaged — building took sabotage damage (hp_delta < 0 discriminates
-    # BuildingSabotageSystem.resolve() from town_resolution.py's insolvency writes, which only
+    # BuildingSabotageSystem.resolve() from town_upkeep.py's insolvency writes, which only
     # ever set functional_set=False with no hp_delta). Flag-gated
     # (TCK-20260806-PUSH-CUTOVER-PHASE2), same rollback pattern.
     for b_id, b_upd in ([] if _push_shapers_phase2_active else (getattr(update, "building_updates", None) or {}).items()):

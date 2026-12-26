@@ -1,0 +1,25 @@
+# data/content/living/own_land.yaml
+# A territorial body's own land (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND; design: docs/plans/systemic_world/own_land_goal_design.md). Who has a land is not here: a body with a
+# home whose drive profile has a territory drive. A one-record catalog family, so the values are part of the catalog fingerprint (the run's identity); read through the warmed catalog by
+# src/content/own_land_settings.py.
+#
+# radius_tiles: the land's radius (tiles from home) by the species' home_range word.
+# rounds_points: fixed points of the rounds around the home. point_period_ticks: how long each is the aim.
+# ring_share_numerator / ring_share_denominator: the ring of the points, as a share of the radius.
+# leave_after_days: a meal OFF the land moves the home once the land has not fed the body for this many days.
+# bid_base + bid_per_territory_drive x drive: what the rounds bid.
+- id: "own_land_settings"
+  display_name: "Own land settings"
+  description: "The radius of a territorial body's land, its rounds, its bid and when it is left"
+  schema_version: "ownlandsettings.v1"
+  radius_tiles:
+    small: 8
+    medium: 15
+    large: 25
+  rounds_points: 8
+  point_period_ticks: 300
+  ring_share_numerator: 2
+  ring_share_denominator: 3
+  leave_after_days: 2
+  bid_base: 20.0
+  bid_per_territory_drive: 15.0

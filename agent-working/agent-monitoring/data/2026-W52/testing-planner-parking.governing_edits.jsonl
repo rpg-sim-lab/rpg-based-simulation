@@ -7,3 +7,7 @@
 {"ts":"2026-12-24T13:56:50.490855Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-25T01:42:13.308443Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-25T02:13:05.584024Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/nightly-batch.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-25T05:45:35.284713Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/nightly-batch.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-25T06:36:55.817231Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/nightly-batch.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-25T12:57:00.941449Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/","basis":"mention","attempt":true}
+{"ts":"2026-12-25T14:01:49.369410Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/slow-regression.yml","basis":"mention","attempt":true}

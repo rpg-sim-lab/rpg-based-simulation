@@ -104,7 +104,7 @@ def _with_residual_base_terms(combat: CombatComponent, attributes: AttributeComp
     scenarios, generators) the combat values are base terms and the CombatComponent's generic baseline stays."""
     from src.core.derived_stats import residual_base_terms
     b_hp, b_atk, b_def, b_eva = residual_base_terms(combat, attributes)
-    return replace(combat, base_hp=b_hp, base_atk=b_atk, base_def=b_def, base_evasion=b_eva)
+    return replace(combat, base_hp=b_hp, base_atk=b_atk, base_def=b_def, base_evasion=b_eva, base_range=combat.range)
 
 
 class V2EntityBuilder:

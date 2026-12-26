@@ -69,7 +69,7 @@ class ActionRouter:
         action = payload.get("action") if payload else None
 
         # Survival actions (biological necessities) bypass combat readiness.
-        if action in ("SLEEP", "EAT", "REST", "SELL"):
+        if action in ("SLEEP", "EAT", "REST", "SELL", "EQUIP"):
             # A building service (bed, meal, sale) lands with its action, whichever tick the decision was made on (building_services.py).
             return _survival_action(entity, action, payload, current_tick, context)
 

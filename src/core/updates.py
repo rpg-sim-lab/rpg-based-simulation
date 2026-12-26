@@ -104,6 +104,8 @@ class NavigationUpdate:
     target_clear_anchors: Tuple[Tuple[int, int], ...] = ()  # F2 v2.2a A'': the anchor tiles of suppressions, written by the strategic pass only: with ``target_clear`` when it refused the stored target at an anchor, and alone when it filed or extended a suppression; merged as the sorted, de-duplicated union; a transient update field, never stored or serialised
     target_purpose_set: Optional[TargetPurpose] = None  # the #996 rework: what a NEW target_set was chosen for, written WITH it by the writer (the same bound name as the gate's purpose argument); the patch stores it only with the target it keeps
     arrived_this_attempt_set: bool = False  # the #996 rework (ruling 476631fe): movement measured the body within `has_arrived` of its target (from the PRE-step position); the patch stores the flag only with the target it keeps; merged as "True wins"
+    home_position_set: Optional[Tuple[float, float]] = None  # own land: a moved home (written by the transfer resolution only, from own_land.after_meal)
+    home_fed_tick_set: Optional[int] = None  # own land: the land fed the body on this tick
     target_gated_set: Optional[bool] = None  # the #996 rework: True when the target_set position passed a gate call, False for a by-value own-tile write that skipped it; None = not stated (a re-emission keeps the stored flag)
 
     def __post_init__(self) -> None:
@@ -121,12 +123,12 @@ class NavigationUpdate:
                 self.wait_count_delta == 0 and self.oscillation_count_delta == 0 and 
                 self.last_position_set is None and self.region_id_set is None and self.lodged_in_set is None and not self.lodged_in_clear and self.last_moved_tick_set is None and
                 self.wayround_count_set is None and self.wayround_best_distance_set is None and self.wayround_anchor_set is None and
-                self.wayround_last_tick_set is None and not self.wayround_clear and self.giveup_record_add is None and not self.giveup_records_clear and self.service_refusal_add is None and self.service_refusal_clear is None and not self.target_clear_anchors and self.target_purpose_set is None and self.target_gated_set is None and not self.arrived_this_attempt_set)
+                self.wayround_last_tick_set is None and not self.wayround_clear and self.giveup_record_add is None and not self.giveup_records_clear and self.service_refusal_add is None and self.service_refusal_clear is None and not self.target_clear_anchors and self.target_purpose_set is None and self.target_gated_set is None and not self.arrived_this_attempt_set and self.home_position_set is None and self.home_fed_tick_set is None)
 
     def merge(self, other: NavigationUpdate) -> NavigationUpdate:
         if not other or other.is_noop():
             return self
-        optional_sets = ("target_set", "path_set", "moved_recently_set", "movement_mode_set", "last_position_set", "region_id_set", "step_ready_tick_set", "last_moved_tick_set")      # taken from the later update whenever it names them
+        optional_sets = ("target_set", "path_set", "moved_recently_set", "movement_mode_set", "last_position_set", "region_id_set", "step_ready_tick_set", "last_moved_tick_set", "home_position_set", "home_fed_tick_set")      # taken from the later update whenever it names them
         changes: Dict[str, Any] = {name: getattr(other, name) for name in optional_sets if getattr(other, name) is not None}
         changes.update({name: True for name in ("target_clear", "clear_target", "clear_path") if getattr(other, name)})
         changes.update(other._failure_changes())  # the code if set, and the clear flag (failure_reason_clear)

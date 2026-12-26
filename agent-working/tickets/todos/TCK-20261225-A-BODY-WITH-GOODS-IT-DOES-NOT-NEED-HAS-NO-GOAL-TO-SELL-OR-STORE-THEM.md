@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P2
+P1
 
 ## Route
 R2
@@ -43,6 +43,11 @@ DESIGN FIRST: rpg-designer writes it, with the ambitions work. No code before th
 4. It ends when the goods are gone, or when the buyer refuses or has no coin.
 5. It asks nothing about kind: a goblin with a buyer of its own people may use it.
 6. TownScorer's bag term moves into it, so the wish is not counted twice.
+
+Added by rpg-planner, 2026-12-26 (owner #1093 8086210617; rpg-designer's page of three ways per aim):
+7. The design is ready, so code may start after the shared errand step. The pull is the worth of the goods and the fullness of the bag, raised by "coin wanted", at most 40; a small load stays under 20. Storing is not in the first version.
+8. "Coin wanted" is ONE function, built here: the price of the best thing the body knows, wants and cannot pay, plus a reserve of a few meals, less its purse; from 0 to 1, times (0.5 + 0.5 x wealth drive). Selling, crafting and quests read it; nobody else counts it.
+9. A shop's purse is refilled only by its own sales. A refused sale ends the errand.
 
 ## Out of Scope
 Prices, shop purses, and the retirement of the town fallback.

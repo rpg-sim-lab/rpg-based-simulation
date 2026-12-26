@@ -1,0 +1,34 @@
+# What creatures do all day, in the daily report (tools/test_architecture/nightly_batch_activity.py and daily_report_activity.py;
+# TCK-20261225-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-SPEND-THEIR-TIME-ON). The goal names were read by rpg-planner (2026-12-25).
+
+# Activity rows, in the order shown: row -> goal names. A name in no row counts as "Other" and is listed with its count.
+rows:
+  Find food: [hunger]
+  Rest and heal: [fatigue, recover, recovery, rest]
+  Fight: [combat, combat_engage, defeat_enemy]
+  Flee: [combat_retreat]
+  Work, gather and trade: [harvesting, harvest_resource, reach_resource, crafting, request_craft, preparation, buy_item, acquire_item,
+                           reach_service, career_change, change_occupation]
+  Train: [training]
+  Guild and quests: [guild, guild_join, quest, accept_quest]
+  Travel and explore: [travel, town_return, return_town, exploration, reach_location, investigate, z_adventure_route]
+  "Talk, learn and help": [social, social_engage, social_contract, information, information_seeking, ask_information]
+  "Stuck, looking for a way": [resolve_blocker]
+  Other: [stabilize, region_stabilization, detour]
+other_row: Other
+no_goal_row: No long-term goal
+
+# The project kind names the activity. The objective kind does only when the project name is missing or one of these.
+generic_project_kinds: [travel]
+
+# The table's kind columns: column -> species (bandits are humans). Every other species is in the last column.
+columns:
+  Humans: [human]
+  Goblins: [goblin]
+  Orcs: [orc]
+  Wolves: [wolf]
+other_column: Other kinds
+
+fewest_creatures: 3           # a column with fewer creatures shows "–" for distance and different goals
+name_other_above_percent: 5   # "Other" above this share of all living time names its largest raw names
+names_shown: 2

@@ -28,6 +28,8 @@ def _kept(tmp_path: Path, lines, seed: int = 42):
 def test_a_whole_record_is_packed_byte_for_byte_under_its_world_and_seed(tmp_path):
     status = _kept(tmp_path, ROWS)
     packed = tmp_path / "out" / "w__s42.review_record.jsonl.gz"
+    summed = status.pop("activity")
+    assert summed["last_tick"] == 40 and summed["ticks"]["human"]
     assert status == {"state": "whole", "bytes": FIXTURE.stat().st_size, "packed_bytes": packed.stat().st_size}
     assert gzip.decompress(packed.read_bytes()) == FIXTURE.read_bytes()
 
@@ -45,7 +47,7 @@ def _footer(**change):
 ])
 def test_a_record_that_is_not_whole_says_why(tmp_path, lines, state):
     status = _kept(tmp_path, lines)
-    assert status["state"] == state and status["detail"]
+    assert status["state"] == state and status["detail"] and "activity" not in status
 
 
 def test_a_lost_tick_with_an_unbroken_seq_is_a_gap(tmp_path):
@@ -102,3 +104,12 @@ def test_the_workflows_command_packs_every_seed_of_a_shard(tmp_path):
     assert runs.main(["keep-records", "--world", "w", "--seeds", "42 43", "--runs", str(tmp_path / "runs"),
                       "--out", str(tmp_path / "out"), "--docs", str(tmp_path / "docs")]) == 0
     assert [record.status_of(tmp_path / "docs", "w", seed)["state"] for seed in (42, 43)] == ["missing", "whole"]
+
+
+@pytest.mark.parametrize("ticks, measured", [(40, True), (41, False)])
+def test_the_cell_carries_the_activity_only_when_the_record_reaches_the_runs_end(tmp_path, ticks, measured):
+    _kept(tmp_path, ROWS)
+    doc = {"sha": "s", "status": "ok", "metrics": [{"ticks": ticks}]}
+    (tmp_path / "docs" / "w__s42.json").write_text(json.dumps(doc), encoding="utf-8")
+    cell = runs.cell_of(tmp_path / "docs", "w", 42, "s")
+    assert ("activity" in cell) is measured and "activity" not in cell["review_record"]

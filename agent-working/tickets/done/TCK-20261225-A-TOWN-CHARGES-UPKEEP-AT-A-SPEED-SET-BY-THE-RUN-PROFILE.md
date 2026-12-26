@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE
-phase: open
+phase: done
 date: 2026-12-25
 tags: [determinism]
 ---
@@ -15,7 +15,7 @@ tags: [determinism]
 A town charges upkeep at a speed set by the run profile
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -58,7 +58,7 @@ The town phase pays debts, meets building upkeep and resets the count of mainten
 - docs/mechanics/03_economic_laws.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE/
 
 ## Related Code Areas
 - src/engine/town_resolution.py, src/engine/cadence.py, src/config/profiles.py, src/config/loader.py
@@ -79,9 +79,18 @@ Plan first, with a design-fit check if a new world setting is added. Own PR.
 Revert the PR; no stored state changes.
 
 ## Implementation Notes
+Upkeep moved from town_resolution into its own pipeline step, town_upkeep, on every tick. The town heal keeps its cadence expression.
 
 ## Test Summary
+- Related set on the merged tree, then the parts the later edits touch, including the two-profile integration test.
+- Live-signal golden re-recorded: one more step per tick (`phase_runs` +1, `run_town_upkeep`); no pressure signal or mode moved.
+- Real kernel, one town staged at tick 1, town_resolution 1/3/10: this branch identical on all 60 ticks (first upkeep lands in the tick after 20); main 19770e06f lands it at 3, 7 and 21.
+- PROD_SMALL state hash equal to main 19770e06f: sandbox_world 708a0804e2ca, crowded_frontier d24581ff7813 (200 ticks).
+- mypy gate and code health pass.
 
 ## Files Changed
+- src: engine/town_upkeep.py and engine/upkeep_settings.py (new), engine/town_resolution.py, engine/pipeline.py, engine/phase_graph.py, engine/access_audit/declarations.py, content (schema, repository, matrix), observability/event_extractor.py (comment).
+- data/content/world/upkeep_settings.yaml (new); docs: mechanics 03, content usage matrix, authoritative pipeline; tests.
 
 ## Completion Summary
+Debts, the shift-count reset and the treasury top-ups now run every 20 ticks of game time (world data) in every run profile. The town-tile heal keeps its passes. Left for rpg-planner: binding TownUpkeepSystem and the two new files in the mechanism registry (pins raised meanwhile).

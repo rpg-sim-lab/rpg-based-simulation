@@ -32,6 +32,7 @@ from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
 from src.engine.sleep_debt import is_rested_enough
+from src.engine.wear import wear_choice
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -106,13 +107,20 @@ def food_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Mea
     carried = tuple(sorted({stack.item_id for stack in entity.inventory.items
                             if stack.quantity > 0 and food_hunger_recovery(stack.item_id) > 0.0 and can_eat_item(entity, stack.item_id)}))
     if carried:
-        return IntentSubject(SubjectKind.ITEM, carried), _meal_update(entity, {"action": "EAT", "reason": "EAT_CARRIED"})
+        return IntentSubject(SubjectKind.ITEM, carried), _act_here_update(entity, {"action": "EAT", "reason": "EAT_CARRIED"})
     if (corpse_id := _carcass_beside(state, entity)) is None:
         return None
-    return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _meal_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
+    return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _act_here_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
 
 
-def _meal_update(entity: EntityState, payload: Dict[str, Any]) -> EntityUpdate:
+def gear_at_hand(entity: EntityState) -> Optional[EntityUpdate]:
+    """The EQUIP task of a body that carries something better than what it wears, or None. No goal bids on it: it costs one turn where the body stands."""
+    if wear_choice(entity) is None:
+        return None
+    return _act_here_update(entity, {"action": "EQUIP", "reason": "EQUIP_CARRIED"})
+
+
+def _act_here_update(entity: EntityState, payload: Dict[str, Any]) -> EntityUpdate:
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True),
                         task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
 

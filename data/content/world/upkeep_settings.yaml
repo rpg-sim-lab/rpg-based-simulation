@@ -1,0 +1,5 @@
+# How often a town pays its debts and its buildings' upkeep (src/engine/town_upkeep.py, Bible ch03). One record; no code default.
+- id: "upkeep_settings"
+  display_name: "Upkeep settings"
+  schema_version: "upkeepsettings.v1"
+  period_ticks: 20   # ticks of game time; the same in every run profile

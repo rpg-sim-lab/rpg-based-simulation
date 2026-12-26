@@ -25,7 +25,7 @@ from src.engine.decision.strike_candidates import chosen_target
 from src.engine.tactical_destinations import wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
 from src.engine.tactical_threat import attacked_me_recently
-from src.engine.tactical_rest import Meal, food_at_hand, rest_in_place_update
+from src.engine.tactical_rest import Meal, food_at_hand, gear_at_hand, rest_in_place_update
 from src.engine.sleep_debt import COLLAPSE_LINE, SLEEP_DEBT, collapse_update, must_collapse
 from src.engine.tactical_approach import await_quarry_update, remember_approach
 from src.engine.tactical_hold import held_swing_update, leash_return_update, stalemate_break_update
@@ -152,6 +152,16 @@ def _eat(state: "AuthoritativeState", entity: "EntityState", meal: Meal) -> Enti
     return _leave(entity, noted, state.tick, HeldAction.EAT_HERE, subject)
 
 
+def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optional[Meal]) -> Optional[EntityUpdate]:
+    """What a body with nothing to compare does with what it has on it: eat first, else put on carried gear."""
+    if meal is not None:
+        return _eat(state, entity, meal)
+    wear = gear_at_hand(entity)
+    if wear is None:
+        return None
+    return _leave(entity, note_reflex(state, entity, ReflexId.EQUIP_CARRIED, (), wear), state.tick)
+
+
 def _holds_act_task(entity: "EntityState", state: "AuthoritativeState") -> bool:
     """A shift still running, or a gathering: carry on leaves it as it is."""
     return entity.task.work_kind == "ENTITY_ACT" and (entity.task.payload.get("action") == "INTERACT" or shift_held(entity, state))
@@ -241,8 +251,8 @@ class TacticalDecisionSystem:
             return _leave(entity, note_reflex(state, entity, ReflexId.LEASH_RETURN, (), leash), state.tick)
         due = comparison_due(entity, reading)
         at_hand = food_at_hand(state, entity)
-        if not due and at_hand is not None:
-            return _eat(state, entity, at_hand)
+        if not due and (done := _act_at_hand(state, entity, at_hand)) is not None:
+            return done
 
         from src.engine.behavior_consumers import get_pressure_resolver
         from src.world.motivation.pressure_resolver import MotivationPressureSet

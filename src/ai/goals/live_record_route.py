@@ -7,6 +7,7 @@ carries the returned `StrategicUpdate` through the authoritative apply path.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Any, Callable, Mapping, Optional
 
 from src.ai.goals.base import OpeningStepKind
@@ -14,6 +15,7 @@ from src.core.danger_report_objective import is_report_objective
 from src.core.state import EntityState
 from src.core.strategic import (
     NEED_PROJECT_KINDS,
+    OWN_LAND_TARGET_ID,
     REST_HERE_TARGET_ID,
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
@@ -136,15 +138,21 @@ def repoint_report_to_seen(entity: EntityState, existing: ProjectState, best_can
     return StrategicUpdate(projects_add_or_update=[repointed], current_objective_id_set=fresh.id)
 
 
+# Objectives whose ``target_id`` stays the same while their position moves, by project kind, so the record follows the position instead of counting as a new goal.
+_MOVING_TARGET_IDS: Mapping[str, frozenset[str]] = MappingProxyType({
+    # a need's search walks to the next unswept cell, seek-work to a known settlement place, and a rest-here step follows the body
+    **{kind: frozenset({SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID, REST_HERE_TARGET_ID}) for kind in NEED_PROJECT_KINDS},
+    "recover": frozenset({REST_HERE_TARGET_ID}),  # a recover project rests where the body stands
+    "own_land": frozenset({OWN_LAND_TARGET_ID}),  # the rounds' point changes by the period, and a given-up point is skipped
+})
+
+
 def _target_position_moves(existing: ProjectState, active: Any) -> bool:
-    """True for a step whose ``target_id`` is constant while its position moves: a need project's search, seek-work or rest-here step, a recover project's rest-here step, or a reported answer's place."""
+    """True for a step whose ``target_id`` is constant while its position moves: a reported answer's place, or one of ``_MOVING_TARGET_IDS``."""
     if is_report_objective(existing, active):
         return True
     kind = str(getattr(existing.kind, "value", existing.kind))
-    target = getattr(active, "target", None)
-    if kind in NEED_PROJECT_KINDS:
-        return target in (SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID, REST_HERE_TARGET_ID)
-    return kind == "recover" and target == REST_HERE_TARGET_ID
+    return getattr(active, "target", None) in _MOVING_TARGET_IDS.get(kind, frozenset())
 
 
 def retarget_search_objective(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:

@@ -115,15 +115,16 @@ from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
 from src.strategy.resting_in_place import end_walk, staged_current_step, walk_left_over
-from src.core.navigation_purpose import purpose_of, stored_purpose
+from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry, escalated_need_wins
-from src.ai.goals.perceived_view import perceived_nearby, perceived_nearby_with_ids
+from src.ai.goals.perceived_view import noticing_context_for, perceived_nearby, perceived_nearby_with_ids
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
+from src.core.arrival import own_land_walk_ended
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
@@ -184,9 +185,9 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     if hp_ratio <= 0.8:
         return False
     has_hostile = any(
-        are_entities_hostile(hero, e, RelationContext(
+        are_entities_hostile(hero, e, noticing_context_for(
+            hero, e, state,
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
-            combat_engaged=True,
         ))
         for e in perceived_nearby(hero, state, 10.0)
     )
@@ -195,6 +196,25 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
 
 # What the ordinary switch decision reads from this module (project_switch_rules imports nothing from here).
 _SWITCH_ENV = SwitchEnv(_score_scale_max, _GOAL_UTILITY_SCORE_MAX, _INTERRUPTION_URGENCY_FLOOR_PCT, _threat_resolved)
+
+
+def _purpose_is_met(entity: EntityState, project: ProjectState) -> bool:
+    """True when an active project's purpose can be read as met: hunger gone, rested enough, a job taken (career_change: without this the finished
+    project would hold the project budget for good), or the own-land walk arrived."""
+    if project.kind == "hunger":
+        return entity.biological.hunger < 20.0
+    if project.kind == "fatigue":
+        return is_rested_enough(entity.biological.sleep_debt)
+    if project.kind == ProjectKind.CAREER_CHANGE:
+        return not may_take_open_job(entity.identity)
+    return own_land_walk_ended(entity, project)
+
+
+def _completed(project: ProjectState, tick: int) -> ProjectState:
+    """The completion record of a met purpose: an own-land walk ends through `end_record` (``ARRIVED``, with its tick: the rounds read it), any other kind as before."""
+    if project.kind == GoalKind.OWN_LAND:
+        return end_record(project, ProjectStatus.COMPLETED, ProjectEnd.ARRIVED, tick)
+    return replace(project, status=ProjectStatus.COMPLETED)
 
 
 class StrategicIntelligenceSystem:
@@ -542,7 +562,8 @@ class StrategicIntelligenceSystem:
                 if getattr(active_obj, 'target_entity_id', None) is None and not is_rest_here(active_obj):  # a rest-here step also names no point
                     target_pos = getattr(active_obj, 'target_position', None)
                     purpose = purpose_of(entity, _staged())
-                    if target_pos and entity.navigation.target != target_pos and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
+                    filed = stored_purpose(entity)  # a walk filed with no purpose is left as it is: it has no owner to hand over
+                    if target_pos and (entity.navigation.target != target_pos or filed not in (None, purpose) or walk_is_orphaned(entity)) and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
                         ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
             
             # Finalize entity update - only if changed
@@ -720,7 +741,9 @@ class StrategicIntelligenceSystem:
         entity: EntityState,
         world_time: int,
         projects: List[ProjectState],
-        neighbors: List[EntityState] = []
+        neighbors: List[EntityState] = [],
+        *,
+        context: AuthoritativeState,
     ) -> List[ProjectState]:
         from src.systems.routine import RoutineService
         from src.systems.learning import StrategicLearningService
@@ -734,7 +757,7 @@ class StrategicIntelligenceSystem:
         
         # 3. Emotional Appraisal (Short-term) Biasing
         # We need neighbors for full appraisal, but can use defaults if empty
-        emotion = AppraisalSystem.evaluate_emotional_state(entity, neighbors)
+        emotion = AppraisalSystem.evaluate_emotional_state(entity, neighbors, context=context)
         
         biased_projects = []
         for p in projects:
@@ -1151,33 +1174,10 @@ class StrategicIntelligenceSystem:
                     except ValueError:
                         pass
                 
-                # Hunger/fatigue: complete project when biological need is satisfied
-                if project.kind == "hunger" and entity.biological.hunger < 20.0:
+                # The kinds whose purpose can be read as met: a fed or rested body, a job taken, a point of the rounds reached
+                if _purpose_is_met(entity, project):
                     return StrategicUpdate(
-                        projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
-                        current_project_id_set="",
-                        current_objective_id_set="",
-                        boredom_delta=boredom_upd,
-                        leads_add_or_update=memory_upd.leads_add_or_update,
-                        leads_remove=memory_upd.leads_remove
-                    )
-                if project.kind == "fatigue" and is_rested_enough(entity.biological.sleep_debt):
-                    return StrategicUpdate(
-                        projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
-                        current_project_id_set="",
-                        current_objective_id_set="",
-                        boredom_delta=boredom_upd,
-                        leads_add_or_update=memory_upd.leads_add_or_update,
-                        leads_remove=memory_upd.leads_remove
-                    )
-
-                # career_change: complete once the body may no longer take a job (it has one) -- a
-                # discrete, verifiable, one-shot transition. Without this check the project
-                # would permanently occupy the entity's max_active_projects budget after a
-                # successful transition.
-                if project.kind == ProjectKind.CAREER_CHANGE and not may_take_open_job(entity.identity):
-                    return StrategicUpdate(
-                        projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
+                        projects_add_or_update=[_completed(project, current_tick)],
                         current_project_id_set="",
                         current_objective_id_set="",
                         boredom_delta=boredom_upd,

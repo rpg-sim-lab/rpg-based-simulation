@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "19770e06fb101dd77f0aa3ed4a1ede046b5a29e8",
+  "close_ts": "2026-12-26T03:17:06Z",
+  "closure_id": "TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING",
+    "claude-TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING-1798255020646"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a7900e13-8848-40e4-abe7-819d7167e0b1": "rpg-implementer-3"
+  },
+  "session_ids": [
+    "a7900e13-8848-40e4-abe7-819d7167e0b1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING",
+  "tier": "standard",
+  "writer": "hand"
+}

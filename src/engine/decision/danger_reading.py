@@ -9,13 +9,14 @@ import math
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, List, Tuple
 
+from src.content.body_states import wounded_health_share
 from src.content.decision_settings import decision_settings
 from src.content.power_settings import power_settings
 from src.core.decision_bids import BidRules, ThreatInput, ThreatStanding, danger
 from src.core.held_intent import HeldAction, SubjectKind
 from src.core.state import EntityState
 from src.engine.body_verdicts import source_identity
-from src.engine.decision.threat_reading import ADJACENT_DISTANCE, WOUNDED_HP_RATIO
+from src.engine.decision.threat_reading import ADJACENT_DISTANCE
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.observed_acts import (
     THREAT_RANGE,
@@ -104,7 +105,7 @@ def _listed_ids(entity: EntityState, perceived: UncappedPerceived, state: "Judge
     """The ids the catalog or the relation makes a threat, through the two lists the tactical pass already builds (no new faction verdict site)."""
     living = [body for body in perceived if body.combat.alive]
     hood = classify_neighbours(entity, living, source_identity(entity), state, perceived)
-    listed = [*perceived_threats(entity, living), *hood.hostiles, *hood.threatening, *hood.wary]
+    listed = [*perceived_threats(entity, living, state), *hood.hostiles, *hood.threatening, *hood.wary]
     return frozenset(body.id for body in listed)
 
 
@@ -124,9 +125,14 @@ def _flight_holds(entity: EntityState, threat: DangerThreat, tick: int) -> bool:
     return threat.distance <= THREAT_RANGE and (threat.adjacent or coming_for(threat.body, entity, tick) or threat.band_gap < 0)
 
 
+def within_engaged_reach(spot: Tuple[float, float], attacker: EntityState, rules: BidRules) -> bool:
+    """A body on ``spot`` stays engaged by a blow of ``attacker``: the engaged distance, or the attacker's own range when longer."""
+    return distance_to(attacker, spot) <= max(rules.engaged_distance_tiles, attacker.combat.range)
+
+
 def _in_reach(entity: EntityState, other: EntityState, rules: BidRules) -> bool:
-    """Close enough for a blow it struck to keep it engaged: the engaged distance, or its own range when longer."""
-    return distance_to(entity, other.navigation.position) <= max(rules.engaged_distance_tiles, other.combat.range)
+    """Close enough for a blow it struck to keep it engaged."""
+    return within_engaged_reach(entity.navigation.position, other, rules)
 
 
 def _read_threat(entity: EntityState, other: EntityState, state: "JudgementContext", perceived: UncappedPerceived, struck: bool) -> DangerThreat:
@@ -148,5 +154,5 @@ def _read_threat(entity: EntityState, other: EntityState, state: "JudgementConte
 
 def _is_near(entity: EntityState, other: EntityState, tick: int, *, adjacent: bool, stronger_near: bool) -> bool:
     """A near term about this body, or the subject's own wound, which makes every threat in view near."""
-    wounded = entity.combat.hp / max(1, entity.combat.max_hp) < WOUNDED_HP_RATIO
+    wounded = entity.combat.hp / max(1, entity.combat.max_hp) < wounded_health_share()
     return wounded or adjacent or stronger_near or coming_for(other, entity, tick)

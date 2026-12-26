@@ -78,6 +78,7 @@ from src.content.schema import (
     ActivitySettingsDefinition,
     InterruptionSettingsDefinition,
     NavigationExperienceSettingsDefinition,
+    OwnLandSettingsDefinition,
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
@@ -93,6 +94,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
+from src.content.settings_schema import BodyStateDefinition, UpkeepSettingsDefinition
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
@@ -170,8 +172,10 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("defaults", "defaults.yaml", DefaultCompileProfile, "defaults", required=False),
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("combat.body_states", "combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.hazard_settings", "world/hazard_settings.yaml", HazardSettingsDefinition, "hazard_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
+    ContentFamilySpec("world.upkeep_settings", "world/upkeep_settings.yaml", UpkeepSettingsDefinition, "upkeep_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("perception.danger_settings", "perception/danger_settings.yaml", DangerSettingsDefinition, "danger_settings", required=False),  # town defence step A: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.decision_settings", "strategy/decision_settings.yaml", DecisionSettingsDefinition, "decision_settings", required=False),  # scored brain slice 1: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
@@ -179,6 +183,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.engagement_settings", "strategy/engagement_settings.yaml", EngagementSettingsDefinition, "engagement_settings", required=False),  # PERC-02b: a one-record family, so its value is in the catalog fingerprint
+    ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
@@ -417,12 +422,15 @@ class CatalogRepository(ProfileLookups):
         self.engagement_settings: Dict[str, EngagementSettingsDefinition] = {}
         self.activity_settings: Dict[str, ActivitySettingsDefinition] = {}
         self.interruption_settings: Dict[str, InterruptionSettingsDefinition] = {}
+        self.own_land_settings: Dict[str, OwnLandSettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
+        self.body_states: Dict[str, BodyStateDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
         self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
+        self.upkeep_settings: Dict[str, UpkeepSettingsDefinition] = {}
         self.danger_settings: Dict[str, DangerSettingsDefinition] = {}
         self.decision_settings: Dict[str, DecisionSettingsDefinition] = {}
 
@@ -755,12 +763,15 @@ class CatalogRepository(ProfileLookups):
             "engagement_settings": self.engagement_settings,
             "activity_settings": self.activity_settings,
             "interruption_settings": self.interruption_settings,
+            "own_land_settings": self.own_land_settings,
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
+            "body_states": self.body_states,
             "power_settings": self.power_settings,
             "hazard_settings": self.hazard_settings,
+            "upkeep_settings": self.upkeep_settings,
             "danger_settings": self.danger_settings,
             "decision_settings": self.decision_settings,
             "legacy_enemy_projection": self.legacy_enemy_projections,

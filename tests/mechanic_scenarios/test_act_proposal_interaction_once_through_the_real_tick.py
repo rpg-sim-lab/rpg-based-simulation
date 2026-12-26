@@ -5,8 +5,7 @@ V1  a gatherer's held INTERACT adds +1 progress in one tick (main: +2, the propo
 I1  a STUNNED gatherer (tuple wounds/scars): the status is still there after, progress 3 -> 0, one GLOBAL_PROPOSAL rejection, and the act did not run.
 I2  a gatherer HIT for >= 10 in the tick: progress 3 -> 0 and INTERACTION_RESET counted (Law 159, interaction.py).
 P6  interaction progress +1 at most per body and tick for an ENTITY_ACT work item.
-MUTANTS (each is a replacement of `trust.strip_act_proposal` the kernel looks up at call time; the named row must go RED): (a) interaction None fails I1, (b) an EMPTY InteractionUpdate() fails I1,
-(c) keeping progress_delta fails V1, (d) the strip off (identity) fails V1.
+The held-work pass (`InteractionPhase.advance_held_gathering`) is the one adder, so V1 and I1 hold whatever the strip leaves; the strip still has to drop the proposal's target.
 Real tick, local executor and worker route.
 """
 from __future__ import annotations
@@ -15,7 +14,7 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.updates import InteractionUpdate
+from src.core.state import InteractionComponent
 from src.engine.pipeline_phases import trust
 from tests.helpers import act_proposal_scenes as S
 
@@ -61,7 +60,7 @@ def test_I2_a_gatherer_hit_for_ten_or_more_is_reset(route, monkeypatch):
     assert rec.interaction_resets >= 1
 
 
-# ---- mutants: the named row must go RED when the strip is replaced by the mutant ----
+# ---- mutants: what each replacement of the strip can and cannot break ----
 
 
 def _install(monkeypatch, make):
@@ -69,29 +68,28 @@ def _install(monkeypatch, make):
     monkeypatch.setattr(trust, "strip_act_proposal", lambda update: make(real(update), update))
 
 
-def _stunned_progress_after(monkeypatch, make):
-    _install(monkeypatch, make)
-    _rec, _gid, after = _run_gatherer("local", monkeypatch, is_stunned=True)
-    return after.interaction.progress
+@pytest.mark.parametrize("mutant", [lambda s, o: replace(s, interaction=None), lambda s, o: replace(s, interaction=o.interaction), lambda s, o: o],
+                         ids=["interaction-none", "progress-kept", "strip-off"])
+def test_the_one_adder_holds_whatever_the_strip_leaves(mutant, monkeypatch):
+    """The held-work pass sets the point and resets a blocked gatherer, so no strip mutant adds a second point or saves a stunned one."""
+    _install(monkeypatch, mutant)
+    assert _run_gatherer("local", monkeypatch, progress=0)[2].interaction.progress == 1
+    assert _run_gatherer("local", monkeypatch, is_stunned=True)[2].interaction.progress == 0
 
 
-def _healthy_progress_after(monkeypatch, make):
-    _install(monkeypatch, make)
-    _rec, _gid, after = _run_gatherer("local", monkeypatch, progress=0)
-    return after.interaction.progress
+def _readiness_after_starting(route):
+    state, g, _pos = S.gatherer(progress=0)
+    g = replace(g, interaction=InteractionComponent())  # holds the task, nothing started yet
+    after = S.tick(replace(state, entities={g.id: g}), route)._state.entities[g.id]
+    assert after.interaction.target_node_id == 10000, "NOT PRODUCED: the work did not start"
+    return after.combat.readiness
 
 
-def test_mutant_a_interaction_none_fails_I1(monkeypatch):
-    assert _stunned_progress_after(monkeypatch, lambda stripped, original: replace(stripped, interaction=None)) == 3, "None lets a stunned gatherer keep its progress"
+@pytest.mark.parametrize("route", S.ROUTES)
+def test_starting_a_work_is_paid(route):
+    assert _readiness_after_starting(route) == 0
 
 
-def test_mutant_b_an_empty_interaction_update_fails_I1(monkeypatch):
-    assert _stunned_progress_after(monkeypatch, lambda stripped, original: replace(stripped, interaction=InteractionUpdate())) == 3, "the compactor prunes the empty update to None"
-
-
-def test_mutant_c_keeping_progress_delta_fails_V1(monkeypatch):
-    assert _healthy_progress_after(monkeypatch, lambda stripped, original: replace(stripped, interaction=original.interaction)) == 2
-
-
-def test_mutant_d_the_strip_off_fails_V1(monkeypatch):
-    assert _healthy_progress_after(monkeypatch, lambda stripped, original: original) == 2
+def test_mutant_keeping_the_proposals_target_starts_work_for_free(monkeypatch):
+    _install(monkeypatch, lambda stripped, original: replace(stripped, interaction=original.interaction))
+    assert _readiness_after_starting("local") == 100

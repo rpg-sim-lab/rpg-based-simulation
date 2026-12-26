@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import math
 
+from src.content.body_states import wounded_health_share
 from src.core.state import EntityState
 
 # D-11 (docs/plans/deferred_tuning_decisions_register.md): first-pass, evidence-backed coefficients.
@@ -28,7 +29,6 @@ TRUE_POWER_MAX_HP_WEIGHT = 0.1
 # own pre-existing hp_ratio adjustment (perception.py), just named and extracted per Sec 13.2.
 _APPARENT_POWER_CRITICAL_HP_RATIO = 0.3
 _APPARENT_POWER_CRITICAL_MULTIPLIER = 0.6
-_APPARENT_POWER_WOUNDED_HP_RATIO = 0.7
 _APPARENT_POWER_WOUNDED_MULTIPLIER = 0.85
 
 # gap_uncertainty()'s curve constants -- a first pass on shape, not a tuned final answer (matches
@@ -67,7 +67,7 @@ def apparent_power(entity: EntityState) -> float:
 
     if hp_ratio < _APPARENT_POWER_CRITICAL_HP_RATIO:
         return tp * _APPARENT_POWER_CRITICAL_MULTIPLIER
-    if hp_ratio < _APPARENT_POWER_WOUNDED_HP_RATIO:
+    if hp_ratio < wounded_health_share():
         return tp * _APPARENT_POWER_WOUNDED_MULTIPLIER
     return tp
 

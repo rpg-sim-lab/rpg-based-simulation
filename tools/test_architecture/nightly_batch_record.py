@@ -1,7 +1,8 @@
 """The nightly batch keeps each cell's review record (docs/observability/review_record.md): pack it out of the run folder and say if it is whole.
 
 The shard keeps its run folders and this runs after the harness, so a crashed or timed-out cell's record is kept too. Nothing here fails a cell:
-a record that is missing, cut or unreadable, or a copy that fails, is a state that the report lists.
+a record that is missing, cut or unreadable, or a copy that fails, is a state that the report lists. The same read sums what each creature did
+(``nightly_batch_activity``), so the report job does not have to download the records; that sum is kept only for a whole record.
 """
 from __future__ import annotations
 
@@ -9,6 +10,8 @@ import gzip
 import json
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional
+
+from tools.test_architecture import nightly_batch_activity as activity
 
 RECORD_NAME = "review_record.jsonl"
 SCHEMA = 1
@@ -26,7 +29,8 @@ def status_name(world: str, seed: int) -> str:
 class _Reader:
     """The record's reader rule over its lines: a missing ``seq`` or tick is a gap; a missing footer or a cut line is a cut record."""
 
-    def __init__(self) -> None:
+    def __init__(self, sum_of: Optional[activity.Activity] = None) -> None:
+        self.activity = sum_of  # None once a row cannot be summed: that run then reads "not measured"
         self.rows = 0
         self.tick: Optional[int] = None
         self.hole: Optional[str] = None
@@ -51,6 +55,15 @@ class _Reader:
         if kind == "footer":
             self.footer = row
         self.rows = seq + 1
+        self._sum(row)
+
+    def _sum(self, row: Mapping[str, Any]) -> None:
+        if self.activity is None or self.hole or self.cut:
+            return
+        try:
+            self.activity.feed(row)
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+            self.activity = None
 
     def state(self) -> Dict[str, Any]:
         footer = self.footer or {}
@@ -65,15 +78,25 @@ class _Reader:
         return {"state": WHOLE}
 
 
+def _new_sum() -> Optional[activity.Activity]:
+    try:
+        return activity.Activity(activity.load_settings())
+    except Exception:  # noqa: BLE001 - a bad settings file must not lose the record
+        return None
+
+
 def _pack(source: Path, target: Path) -> Dict[str, Any]:
-    reader, raw = _Reader(), 0
+    reader, raw = _Reader(_new_sum()), 0
     target.parent.mkdir(parents=True, exist_ok=True)
     with source.open("rb") as lines, gzip.open(target, "wb") as packed:
         for line in lines:
             packed.write(line)
             raw += len(line)
             reader.read(line)
-    return {**reader.state(), "bytes": raw, "packed_bytes": target.stat().st_size}
+    state = reader.state()
+    if state["state"] == WHOLE and reader.activity is not None:
+        state["activity"] = reader.activity.summary()
+    return {**state, "bytes": raw, "packed_bytes": target.stat().st_size}
 
 
 def _source_of(runs: Path, world: str, seed: int) -> Optional[Path]:
