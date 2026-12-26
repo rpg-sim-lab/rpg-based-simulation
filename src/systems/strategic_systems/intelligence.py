@@ -869,7 +869,7 @@ class StrategicIntelligenceSystem:
 
         from src.core.strategic import TurningPointState
         tps = []
-        boredom_delta = {}
+        boredom_delta: dict[str, float] = {}
 
         if outcome == ProjectStatus.COMPLETED:
             # Record Victory
