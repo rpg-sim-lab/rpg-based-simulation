@@ -94,7 +94,7 @@ Revert the merge commit.
 - A data row naming an unknown place class fails at load.
 - The bid for an errand under way finds its option by the place id's prefix, so a node errand keeps its held bid.
 - With a node row, a body that cannot use the node ends the visit arrived; one that can is outbid and harvests it.
-- Docs: ch04 section 16, divergence 2.302, content usage matrix, `errand_step` in `registries/mechanisms.yaml`.
+- Docs: ch04 section 16, divergence 2.303, content usage matrix, `errand_step` in `registries/mechanisms.yaml`.
 
 Limits:
 - A walking body (errand or any walk) rethinks every 10 ticks and nothing wakes it when a hostile closes in (probe 2026-12-26: a hunger walk does the same). TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET covers the wake.
