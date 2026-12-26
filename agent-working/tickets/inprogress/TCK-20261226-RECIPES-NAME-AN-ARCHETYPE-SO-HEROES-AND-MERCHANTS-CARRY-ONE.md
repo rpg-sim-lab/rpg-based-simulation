@@ -91,21 +91,25 @@ Revert the merge commit.
 - `PopulationRecipeSpec.archetype_id` / `.archetype_label_only` (validator: the flag needs an id); `ResolvedEntityProfile.archetype_label_only`, left out of compile_context.json when False.
 - New `src/worldassembly/recipe_checks.py` (`require_recipe_content`: role, faction, species, archetype), called in the v1 recipe merge; per-individual placement moved to `spawn_position.resolve_spawn_positions`; `CompileProfileResolver.resolve` sends a label-only population to the recipe-built branch; `WorldEntitySpawner` uses the legacy guard for it.
 - `resolver.py` writes one field per line and is under its ceilings because the two pieces above moved out.
-- The q773 body diff's occupation and role_id change is not from this change: main's committed `compile_context.json` files hold `role_id: null` for these populations (not regenerated since `role_id=pop_spec.role` landed, #1314), while the branch side was freshly resolved. Applying a regenerated `compile_context.json` would still give spawner-built bodies that occupation; decide that before applying `regen.patch`.
-- Not done: the resolved worlds and the reachability baseline are not regenerated (it needs `src` imported, and this run could not). The kit writes them as `regen.patch`; apply and commit it before review.
+- The q773 body diff's occupation and role_id change came from the stale snapshots; q777, comparing fresh base against fresh head, shows only `archetype_id` on 51 bodies on both build paths.
+- The branch's first commit regenerates main's stale resolved snapshots (35 `role_id` entries, plus report and provenance drift); the label changes to the generated files are their own commit.
+- `data/world_modules/populations/standard_villagers.yaml` names `town_hero` (label only) and `village_worker` (by its row). The may-only-shrink list reads `data/content/world_modules` only, so it does not count this one.
 - What each reader of `properties.archetype_id` changes for the labelled bodies (read from source, not run):
   - `danger_reports._defend_weight`: the weight was 0.0 (no id). It is now 0.8 for `town_hero`, 0.1 for `traveling_merchant`, and stays 0.0 for `bandit_scout` (none declared), so heroes and merchants now weigh held reports (designer-ruled that heroes help; the scenario expects the merchant not to set out).
   - Birth path: a newborn's archetype comes from its species (`newborn_archetype`), not from the mother's id. The mother's id decides only the newborn's role (`declared_newborn_role`); all three rows declare CITIZEN, the same role as the no-id default, so only the recorded source changes (`NO_ARCHETYPE_DEFAULT` to `ARCHETYPE`).
   - `quests.py`: the victim's id is matched against a HUNT quest's `target_archetype_id` before the faction match. No code in `src/` and no file in `data/` writes `target_archetype_id`, so shipped quests are unaffected.
 - `recipe_checks.py` is bound under `world_composition_assembly` in `registries/mechanisms.yaml` (planner-approved); `unbound_files` reads 284.
-- `test_every_shipped_population_names_an_archetype` is red on `data/world_modules/populations/standard_villagers.yaml` (its `hero` and `worker` populations name none); reported to rpg-planner, not worked around.
 
 ## Test Summary
-Result: no pytest run (0 passed, 0 failed, all unrun). Run here: ast.parse, lint-imports (17 kept, 0 broken), codebase.health check (exit 0; 2 new and 2 worse, all report-only duplicate blocks outside the changed files), mypy gate (exit 0).
+Result: q777 had 3 failures (test_behavioral_5k_regression, red on base; test_every_shipped_population_names_an_archetype; test_shipped_worlds_with_labelled_recipes_are_found). Scenarios, architecture, slow, mypy, code health and import contracts passed.
 
-The q773 kit run predates the latest commit; it was red on two tests in test_reproduction_profiles.py, the mechanism-registry unbound_files pin (285 against 284) and the base-red behavioral 5k. Unrun, and until `regen.patch` is applied the snapshot freshness test fails and the new scenario finds no id. Kit (written, not queued): `/mnt/data2/rpg-measure/goal-sweep/help_values/archetype_pr1_kit_v1.sh`. It regenerates, diffs the resolved fields and every body on both build paths against the base (the field diff proof), then runs the tests.
+The last two are changed since and unrun. `archetype_pr1_kit_v3.sh` runs them with the module tests, and searches `urban_political` for the first tick that differs.
 
 ## Files Changed
+- data/worlds/*/resolved/ (regenerated), tests/fixtures/world_grammar_reachability_baseline.json
+- data/world_modules/populations/standard_villagers.yaml
+- registries/mechanisms.yaml
+- tests/integration/worldassembly/test_resolved_snapshot_freshness.py, tests/unit/content/test_reproduction_profiles.py
 - data/content/entities/entity_archetypes.yaml
 - data/content/world_modules/hero_adventurers.yaml
 - data/content/world_modules/trading_company_hub.yaml
@@ -120,4 +124,4 @@ The q773 kit run predates the latest commit; it was red on two tests in test_rep
 - agent-working/stored_artifacts/TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE/plan.md (exit rule line, Deviations)
 
 ## Completion Summary
-Code, data and tests for PR 1 are written: heroes, travelling merchants and bandit scouts are named on their recipes, label only, so only the archetype id reaches the body on both build paths. Not complete: regeneration, the body diff and every test are unrun.
+Heroes, travelling merchants and bandit scouts are named on their recipes, label only, and the resolved worlds are regenerated. Open: the two changed tests are unrun and the behavioral 5k difference is not yet explained.
