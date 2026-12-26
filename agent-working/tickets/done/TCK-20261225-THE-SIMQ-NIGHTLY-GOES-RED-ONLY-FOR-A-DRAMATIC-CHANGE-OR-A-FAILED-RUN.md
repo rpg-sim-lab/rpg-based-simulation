@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-SIMQ-NIGHTLY-GOES-RED-ONLY-FOR-A-DRAMATIC-CHANGE-OR-A-FAILED-RUN
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The SimQ nightly goes red only for a dramatic change, a failed run or a missing night to compare with
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -102,7 +102,13 @@ no longer tracked, so a green night closes it. The demo takes the data of the pi
 Host job q535 at b756e6eb6: the three SimQ nightly test files, 70 passed. Saved nights (AC4): the `rows-0.json` to `rows-3.json` of the four scheduled main
 runs 50841465212 (12-21), 51083178143 (12-22), 51353340206 (12-23) and 51602940666 (12-24), all six pairs: the rule fired on none (891 rows and no
 failed run in each later night; 24 to 226 new moves). Made from 12-24 (AC5): COMBAT with no data is red (45 of 45 runs), SOCIAL one grade lower is
-red (69 of 69). AC6 (dispatch) is not done: it needs the branch pushed.
+red (69 of 69). AC6 is below.
+
+AC6: the dispatch without the fault is 51713712271 (c2407d2ca): green under the rule, with 82 new moves, 25 status flips and 159 known moves, all only
+listed; the old rule would have been red. No second dispatch was made (testing-planner): host job q550 ran the compare step of that run again at
+c2407d2ca on its shard rows, with run 51602940666 as the earlier night. Without `--inject-fixture` the result equals the run's own `result.json`; with
+it the night is red for the rule only (NARRATIVE data-lost, 72 of 72 runs; no run failure) and the report starts with that reason. So the red side of
+AC6 is shown on the run's data on this host, not by a GitHub dispatch.
 
 ## Files Changed
 - `tools/rpg_measure/simq_nightly.py`
@@ -111,3 +117,4 @@ red (69 of 69). AC6 (dispatch) is not done: it needs the branch pushed.
 - `docs/simulation_quality/audit_workflow.md`
 
 ## Completion Summary
+The SimQ nightly is red only for a dramatic change per pillar, a failed pinned run, or no earlier night to compare with; moves are listed only.

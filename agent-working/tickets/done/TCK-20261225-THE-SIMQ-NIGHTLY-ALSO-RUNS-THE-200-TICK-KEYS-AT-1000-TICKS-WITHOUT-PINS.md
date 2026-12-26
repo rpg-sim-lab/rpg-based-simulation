@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-SIMQ-NIGHTLY-ALSO-RUNS-THE-200-TICK-KEYS-AT-1000-TICKS-WITHOUT-PINS
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The SimQ nightly also runs the 200-tick keys at 1,000 ticks, as rows without a pin that raise no alarm
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -91,7 +91,25 @@ still says it runs every anchored key; that is left to whoever edits the file ne
 
 ## Test Summary
 Host job q528 at 5ca97ba4f: `tests/tools/test_simq_nightly.py`, `test_simq_nightly_issue.py` and `test_ci_simq_nightly_workflow_shape.py`, 48 passed.
-AC1 to AC3 are covered by fixture rows. AC4 (one dispatch with all keys) is not done: it needs the branch pushed.
+AC1 to AC3 are covered by fixture rows. AC4 is below.
+
+Dispatch 51713712271 (branch head c2407d2ca, PR #1344, 2026-12-25, success) against scheduled run 51602940666 (3bafb548b). 81 pinned keys and 45 without
+a pin ran. The four shard jobs took 2,349 s of runner time against 1,143 s; all jobs 2,437 s (40.6 min) against 1,217 s (20.3 min). Longest shard 629 s
+against 356 s. Wall time: 13.1 min by the tool's report, 13.7 min from run creation to last update (8.8 min before). Job times read with `gh run view`.
+
+| pillar | scored at 1,000 ticks (of 45) | scored at 200 ticks (of 51) |
+|---|---|---|
+| AGENCY | 13 | 15 |
+| COGNITION | 11 | 9 |
+| COMBAT | 25 | 21 |
+| ECONOMY | 42 | 28 |
+| FACTION | 15 | 0 |
+| INFORMATION | 27 | 29 |
+| NARRATIVE | 39 | 44 |
+| PROGRESSION | 45 | 20 |
+| SOCIAL | 36 | 37 |
+| SURVIVAL | 40 | 0 |
+| WORLD | 45 | 42 |
 
 ## Files Changed
 - `tools/rpg_measure/simq_nightly.py`
@@ -99,3 +117,4 @@ AC1 to AC3 are covered by fixture rows. AC4 (one dispatch with all keys) is not 
 - `docs/simulation_quality/audit_workflow.md`
 
 ## Completion Summary
+The SimQ nightly also runs the 45 keys that had only 200-tick data at 1,000 ticks, without pins; their rows are listed and never make a night red.
