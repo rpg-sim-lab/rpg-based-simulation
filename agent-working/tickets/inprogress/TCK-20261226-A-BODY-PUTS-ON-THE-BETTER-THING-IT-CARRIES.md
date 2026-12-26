@@ -89,6 +89,9 @@ Merges after the own-reach PR (TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH, br
 - Ownership: the handler picks only from the bag, and `EquipmentUpdate.wear` (a transient update field) is dropped at apply when the item is
   not in the post-update bag. Plain `slot_updates` stay unchecked (rpg-planner read of b94598ef1): three existing tests and the flag-off
   progression resolver set a slot with no bag item.
+- Progression `EQUIP_ITEM` (`domains/progression/resolver.py`) puts `iron_sword` on any body with no ownership or reach check. Default flags do
+  not reach it: its only caller is the progression conversion phase, gated by `ENABLE_PROGRESSION_EVOLUTION` (OFF, no profile turns it on), so
+  it is left as it is. It must ask `wear_choice` before that flag is turned on.
 - Reach weight (#1093 7651336050, not a ban): `EquipmentService._wear_score` takes `wear_reach_loss` (6, body model) off a weapon per tile it
   is short of `base_range`, carried and worn alike. `get_gear_score` is unchanged, so shops and bosses do not move.
 - The two body model fields are in `content/wear_fields.py`; `content/schema.py` is at its module-length ceiling.
