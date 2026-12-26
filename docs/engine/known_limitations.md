@@ -136,6 +136,10 @@ Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
   - Executed: `/mnt/data2/rpg-measure/caravanguards/chain_road_moves_read.log` sha256 bd8c96e4 (S9 #1045 7416705302).
   - They are known reds expiring 2026-12-31 (owner #1045 7417469589), re-measured and re-anchored by `TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED`.
 
+### 1.9 Full project places
+- **Adventure route, social contract and occupation change are left out at full places** unless the current project is one of theirs: their records are stored under another kind type, so they always need a new place (`TCK-20261028-MAPPED-GOAL-KINDS-NEVER-MATCH-THEIR-OWN-PROJECT-RECORDS`). The stored project does not say which of them made it, so a contract goal can keep an adventure project going.
+- **A weak goal can take over from an adventure, contract or occupation project**: the unlocked switch check compares raw scores across two score scales (`TCK-20261226-THE-SWITCH-CHECK-COMPARES-RAW-SCORES-ACROSS-TWO-SCORE-SCALES`).
+
 ## 2. Runtime / Performance Constraints
 
 ### 2.1 Execution Modes

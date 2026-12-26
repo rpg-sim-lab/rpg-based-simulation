@@ -116,6 +116,8 @@ Project kind types: `ProjectState.kind` is `ProjectKind | GoalKind | Literal["de
 - `intelligence.py` opens a detour as the plain string "detour", which no kind comparison by class matches: it is scored on the goal scale and printed as written. Kept, because making it a member would change its scale and its printed name.
 - `events.py` used the plain string "exploration" and now uses `ProjectKind.EXPLORATION`. Nothing calls `interpret_scar_detection` in play; its score, trauma x 50, is on the wrong scale for whoever wires it up.
 
+The free-place rule (#1438) asks `same_kind_record` whether a goal needs a new place. It is right for a quest: the quest goal bids only for a record the body already holds and that is live, and a held quest is its own record, so a quest goal never needs a new place. A SUSPENDED quest picked because a higher goal was left out contests the current project through the switch check and walks to its own place when it wins.
+
 ## Test Summary
 Changed rows (old, new, why):
 - tier 1 names: slime or woods -> survey only. Slime cull is removed (no such species).

@@ -14,6 +14,9 @@ from src.core.quests import QuestStatus
 from src.core.state import BuildingState, RegionState
 from src.core.strategic import (
     GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
     ProjectEnd,
     ProjectState,
     ProjectStatus,
@@ -29,6 +32,7 @@ from src.engine.pipeline_phases.resources import ResourceTransactionPhase
 from src.progression.leveling import LevelingService
 from src.quests.generator import QuestGenerator, level_candidates
 from src.quests.quest_value import QuestTerms, quest_bid
+from src.systems.strategic_systems import intelligence
 from src.systems.world_systems.generator import EntityGenerator
 from src.town import quest_offer
 from src.town.quest_offer import dares, quest_offer_bid
@@ -150,6 +154,28 @@ def test_the_held_record_is_continued_and_walks_to_the_named_place_with_no_secon
     written = route.update.projects_add_or_update
     assert [p.id for p in written] == [hunt.id]
     assert written[0].objectives[0].target_position == (30.0, 12.0)
+
+
+@pytest.mark.parametrize("current_score, wins", [(5.0, True), (95.0, False)])
+def test_a_held_quest_picked_for_want_of_a_place_contests_and_walks_to_its_own_place(monkeypatch, current_score, wins):
+    quest = replace(_survey(), status=ProjectStatus.SUSPENDED, suspended_since=TAKEN)
+    field = ProjectState(id="field", kind=GoalKind.HARVESTING, status=ProjectStatus.ACTIVE, score=current_score, active_objective_id="o",
+                         objectives=[ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target="far", target_position=(80.0, 80.0), status=ObjectiveStatus.ACTIVE)])
+    state = _holding(_world(), quest, field, current=field.id)
+    body = state.entities[1]
+    full = replace(body.strategic, profile=replace(body.strategic.profile, max_active_projects=2))
+    state = replace(state, entities={**state.entities, 1: replace(body, strategic=full)})
+    place = (30.0, 12.0)
+    needs_a_place = GoalScore(kind=GoalKind.SOCIAL, utility=90.0, target_id="someone", target_pos=(5.0, 5.0))
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: [needs_a_place, replace(_candidate(quest, place), utility=60.0)])
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent(state, state.entities[1], force=True)
+
+    assert (update.current_project_id_set == quest.id) is wins
+    if wins:
+        (record,) = [p for p in update.projects_add_or_update if p.id == quest.id]
+        assert record.status == ProjectStatus.ACTIVE
+        assert [o.target_position for o in record.objectives if o.id == record.active_objective_id] == [place]
 
 
 def test_a_quest_matches_only_itself():

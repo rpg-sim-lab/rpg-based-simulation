@@ -9,6 +9,7 @@ from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.enums import ReasonCode
 from src.core.food_taboos import validate_taboos
 from src.content.wear_fields import WearFields
+from src.content.life_stage_factors import LifeStageFactors
 
 
 class CatalogBaseDefinition(BaseModel):
@@ -862,6 +863,7 @@ class DecisionSettingsDefinition(CatalogBaseDefinition):
     engage_motive_base: float = Field(..., ge=0.0)
     engage_motive_bravery_weight: float = Field(..., ge=0.0)
     engage_motive_stamina_weight: float = Field(..., ge=0.0)
+    engage_motive_life_stage_factor: LifeStageFactors
     score_scale_goal: float = Field(..., gt=0.0)
     score_scale_adventure: float = Field(..., gt=0.0)
 
@@ -876,15 +878,13 @@ class DangerSettingsDefinition(CatalogBaseDefinition):
     defend_far_factor: float = Field(..., ge=0.0, le=1.0, description="Closeness factor at the hearing edge")
     relation_factor: Dict[str, float] = Field(..., description="Factor by how the holder stands to the victim: same_faction, trusted, other, hostile; each in [0, 1]")
     cannot_win_factor: float = Field(..., ge=0.0, le=1.0, description="Factor when the attacker is known and judged impossible to overcome")
-    life_stage_answer_factor: Dict[str, float] = Field(..., description="Factor on the answer by the hearer's life stage: CHILD, ADULT, ELDER; each in [0, 1]")
+    life_stage_answer_factor: LifeStageFactors = Field(..., description="Factor on the answer by the hearer's life stage: CHILD, ADULT, ELDER; each in [0, 1]")
 
     @model_validator(mode="after")
     def validate_values(self) -> "DangerSettingsDefinition":
         """Keep every factor in [0, 1] (so a reported target never outscores a seen one), the noise level on the ladder and the cry reaching at least as far as sight."""
         if set(self.relation_factor) != {"same_faction", "trusted", "other", "hostile"} or not all(0.0 <= v <= 1.0 for v in self.relation_factor.values()):
             raise ValueError("relation_factor needs exactly same_faction, trusted, other and hostile, each in [0, 1]")
-        if set(self.life_stage_answer_factor) != {"CHILD", "ADULT", "ELDER"} or not all(0.0 <= v <= 1.0 for v in self.life_stage_answer_factor.values()):
-            raise ValueError("life_stage_answer_factor needs exactly CHILD, ADULT and ELDER, each in [0, 1]")
         if self.cry_noise_level not in SIGNAL_LEVELS:
             raise ValueError(f"cry_noise_level must be one of {SIGNAL_LEVELS}")
         if self.alarm_hear_radius_tiles < ENTITY_TARGET_PERCEPTION_RADIUS:
