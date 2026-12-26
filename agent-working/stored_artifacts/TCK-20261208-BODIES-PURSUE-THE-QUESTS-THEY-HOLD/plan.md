@@ -3,6 +3,7 @@ status: active
 layer: strategy
 authority: P1
 audience: agent
+artifact_type: plan
 ticket_id: TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD
 phase: open
 date: 2026-12-26
@@ -69,3 +70,76 @@ An old save keeps its dummy-id quests (XP only, as today), its quests without ob
 
 ## Revert
 Plain commit revert. `ENABLE_GUILD_QUEST_GENERATION` off still turns the visit off.
+
+## Plan v4, PR 2: bodies pursue the quests they hold
+
+Ticket TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD. Stands on PR 1 only (branch `quests-can-be-done-and-paid`, head 4379a2d88). No errand step, no #1424. Design: rpg-designer draft a374c283 rules 4-6, as changed by rpg-planner's rulings of 2026-12-26 (both rounds). Code facts were read on the PR 1 head; nothing was run.
+
+### Record
+- A held quest stays a `QuestState`, but its `kind` becomes `GoalKind.QUEST` (value `quest_pursuit`): the record is driven by the quest goal, so it lives on the utility scale like every goal record. `same_kind_record`, `live_current_score`, `orphan_switch_candidate` and `evaluate_project_switch` then work unchanged, with no quest branch in them. Builders changed: `quests/generator.py`, `worldbuilding/compiler.py`.
+- Old saves' `ProjectKind.QUEST` records get no pursuit bid and expire.
+- Identity: the quest id. Life: taken, current or suspended, then completed, expired, given up, abandoned by the existing rejection backoff (kept; it is every project's "cannot act" rule, no quest counter is added) or ended by death.
+- `routine.py` reads `kind == "quest"`; it becomes `isinstance(p, QuestState)`.
+
+### Route
+- `project_target_matches`: a record with an identity of its own is matched by it. `ProjectState.identity_target` is None; `QuestState` returns its id. The scorer's candidate has `target_id` = that id. The route looks up the live record of the kind by the candidate's identity first, and only then by kind, so it does not depend on `quest_hold_max` being 1: no second record is built, and a bid for one held quest never supersedes another.
+- The scorer bids only for an existing live record, so the capacity gate never sees a new quest.
+- The walk is set on the record on all three route paths (current, suspended resume, made current or contested) by `walk_at`, applied to any record with an `identity_target` (no quest branch in the router). A suspended quest resumes through `resume_project` as every record does (no lock or margin check; unchanged behaviour).
+
+### Objective
+- One objective kind, `REACH_LOCATION`, with no `target_entity_id`, so the entity-target close and the engagement close never touch a quest.
+- Survey: `target_pos`; the end is PR 1's arrival reading.
+- Hunt: the position of the nearest perceived body of the species; else the last typed sighting; else no position and no bid (dormant, the clock runs). Never a body the holder does not know of.
+- **Limit:** the fight is left to the existing engage goal. If it declines, the quest expires.
+
+### Bid
+- **Gate first:** under `need_is_pressing` or an acting threat the scorer and the hall return no bid (utility 0). The formula is not applied.
+- `utility = min(40, 25 + 15 x value - 20 x (risk + distance))`.
+- `value = max(min(1, xp / xp_needed), coin_wanted x min(1, gold / reserve))`.
+- `distance = 0.2 x min(1, tiles / 60)`; `risk` (hunt only) `= 0.6 x believed_danger_level(species) / 3`.
+- Base, pull, cap, floor use, reserve and weights are data. Floor 20.
+- **At the hall** there is no distance. A hunt the body would not dare (its bid under the floor) is left out of the templates drawn for that body, The offer bid is the best bid among the templates left; none left, no bid.
+
+| Level | XP share | Full purse | Empty purse, wealth none / low / medium / high |
+|---|---|---|---|
+| 1 | 0.33 | 30.0 | 32.5 / 34.8 / 37.0 / 39.3 |
+| 3 | 0.064 | 26.0 | 32.5 / 34.8 / 37.0 / 39.3 |
+| 6 | 0.022 | 25.3 | 32.5 / 34.8 / 37.0 / 39.3 |
+| 9 (hunt) | 0.012 | 25.2 | 32.5 / 34.8 / 37.0 / 39.3 |
+
+Before distance and risk. Required row: survey, 40 tiles, level 8, full purse, no wealth drive = 22.6, not under the floor. Hunt, full purse: believed danger low or medium goes (25.2, 21.2), high or extreme does not (17.2, 13.2).
+
+- **Known effect:** an idle bid of 25 to 30 outbids mild needs under that.
+- **Join before visit:** `visit_utility` goes. `join_utility` moves from 26 to 31; the catalog check becomes `join_utility > quest bid base`. A body with its coin joins before it takes a quest (31 > 30); a poor body (32.5 and more) works first. Row: level 1, full purse, not a member: joins first, then takes the quest.
+
+### Ends and suspension
+- Way closed: the existing `DESTINATION_GIVEN_UP`.
+- `ProjectEnd.EXPIRED` (neutral name, for any record with a deadline) at `quest_expiry_days` 2, checked in `QuestRewardPhase` for every live quest after arrivals (a same-tick arrival wins). One typed update ends the record through `end_record` and, when it is or was about to become current, clears the current project and objective. It replaces a copy of the record the strategic pass staged this tick.
+- `SELF_CLOCKED_PROJECT_KINDS = {GoalKind.QUEST}`: `expire_suspended` skips them.
+
+### Seam list (every function or field added or changed that another module calls)
+| Seam | Signature | Caller |
+|---|---|---|
+| `ProjectState.identity_target` | `-> Optional[str]` | `project_target_matches` |
+| `coin_wanted` (new module `src/economy/coin_want.py`) | `(purse: float, reserve: float, wealth_drive: float) -> float` | quest value; later selling and buying, with their own reserve |
+| `quest_bid` (new module `src/quests/quest_value.py`) | `(xp: int, xp_needed: int, gold: float, coin_want: float, danger: float, tiles: float, settings) -> float` | quest scorer, hall offer |
+| `dared_templates` | `(templates, entity) -> list[QuestTemplateDefinition]` | `quest_offer`, `QuestGenerator` |
+| `QuestGoalScorer.score` | `(entity, state) -> GoalScore` | goal registry |
+| `walk_at` | `(record: ProjectState, target_pos) -> ProjectState` | `route_live_record` |
+| `expire_quests` | `(state, update) -> StateUpdate` | `QuestRewardPhase` |
+| `SELF_CLOCKED_PROJECT_KINDS` | set | `expire_suspended` |
+| `ProjectEnd.EXPIRED`, `GoalKind.QUEST` | enum values | as above |
+
+The hunt's "last typed sighting" uses an existing memory reader; which one is read first in code. If there is none, the hunt is dormant when unseen, and no new durable field is added.
+
+### Changed existing expectations (ticket: old, new, why)
+Quest record kind (`test_guild_quest_record.py`), hunt objective kind (`test_quest_generation.py`), the guild's flat 25 and `visit_utility` rows.
+
+### Tests
+Unit: identity match and no second record on all three paths; the table rows and the required row; no bid under a pressing need or acting threat; a hunt not dared is not drawn; hunt seen / remembered / dormant; two held quests, where the bid for one leaves the other as it is; expiry of a current and a non-current quest; a quest expiring on the tick another goal wins, where that goal stays current; arrival on the expiry tick wins; suspension exemption; give-up ends a current quest. Real kernel with control (`run_with_control`): a survey taken at a hall is walked to and paid with nothing staged but the town; control: bid cap 0.
+
+### Docs
+`docs/simulation/quest_contract.md` (with the limit: a medium-danger hunt far away, taken at the hall, may stay under the floor and be held until it expires), chapter 04 (quest goal), one divergence entry.
+
+### Watch / wrong if
+Quests current, completed, expired, given up; hunger and sleep not worse. Wrong if holders walk to places while starving, if one quest appears as two records, or if nobody ever pursues.
