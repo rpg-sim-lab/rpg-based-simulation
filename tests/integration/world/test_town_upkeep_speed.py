@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.builders import V2StateBuilder
+from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent, OwedRecord, RegionState
 from src.core.treasury import treasury_key
@@ -18,10 +18,10 @@ KEY = treasury_key(HOLDER)
 
 
 def _town() -> AuthoritativeState:
-    region = RegionState(id="town", bounds=(0, 0, 20, 20), owner_faction_id=HOLDER)
+    region = RegionState(id="town", name="Town", bounds=(0, 0, 20, 20), kind="TOWN", owner_faction_id=HOLDER)
     inn = BuildingState(id=1, kind="inn", position=(5, 5), functional=True, inventory=InventoryComponent(gold=0), maintenance_shifts_needed=1, maintenance_shifts_done=1)
     hall = BuildingState(id=2, kind="town_hall", position=(8, 8), functional=True, inventory=InventoryComponent(gold=0), maintenance_shifts_needed=3)
-    creditor = V2StateBuilder().entity(7).faction(HOLDER).position(2, 2).build()
+    creditor = V2EntityBuilder(7).kind("peasant").location(2.0, 2.0).combat(alive=True, hp=10).inventory(gold=0).build()
     return AuthoritativeState(tick=1, seed=1, regions={"town": region}, buildings={1: inn, 2: hall}, entities={7: creditor},
                               global_resources={KEY: 20.0}, owed={"a": OwedRecord("a", 7, HOLDER, 5, 1)})
 

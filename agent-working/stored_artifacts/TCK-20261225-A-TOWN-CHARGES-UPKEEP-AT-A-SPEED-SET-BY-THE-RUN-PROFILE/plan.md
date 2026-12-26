@@ -36,3 +36,6 @@ Tests that drive upkeep through `resolve` move to the new system; the same expec
 - `town_upkeep` is declared `must_run_every_tick=True`.
 - `docs/engine/authoritative_pipeline.md` lists the phase.
 - The upkeep-only reads and writes (`owed`, `global_resources`) move to the new access declaration.
+
+## Changed while coding
+- The new step adds one clock read per tick, which moves the Live pressure signals pinned by the live-signal golden; the golden is re-recorded (rpg-planner-ubuntu, 2026-12-26).

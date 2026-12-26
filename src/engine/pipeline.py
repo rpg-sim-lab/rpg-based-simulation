@@ -8,6 +8,7 @@ from dataclasses import replace
 import logging
 
 if TYPE_CHECKING:
+    from src.core.dirty import DirtySetBuilder
     from src.core.state import AuthoritativeState
     from src.core.updates import StateUpdate, EntityUpdate
     from src.engine.cadence import SystemCadence
@@ -341,11 +342,7 @@ class AuthoritativeApplyPipeline:
         # --- Phase 4: Interaction & World Effects ---
         t_start = time.perf_counter_ns()
         # InteractionSystem and TownResolution need an accurate dirty set
-        dirty_builder.mark_from_update(state, update)
-        built_dirty = dirty_builder.build()
-        update = update.replace(dirty_set=built_dirty)
-        if getattr(state, "movement_cache", None) is not None:
-            state.movement_cache.invalidate_for_dirty(built_dirty)
+        update = _publish_dirty_set(state, update, dirty_builder)
         
         update = run_phase("interaction_routing", update, lambda u: AuthoritativeApplyPipeline._route_interaction_intent(state, u))
         update = run_phase("interaction_enforcement", update, lambda u: InteractionSystem.enforce(state, u))
@@ -587,6 +584,15 @@ class AuthoritativeApplyPipeline:
     ) -> StateUpdate:
         from src.engine.pipeline_phases.occupancy import OccupancyPhase
         return OccupancyPhase.resolve(state, place_leavers(state, update))  # F3: lodgers whose rest is over step out first, through the same position update a move uses, vetted by resolve
+
+
+def _publish_dirty_set(state: AuthoritativeState, update: StateUpdate, dirty_builder: DirtySetBuilder) -> StateUpdate:
+    """``update`` carrying the dirty set as of now; the movement cache drops what became dirty."""
+    dirty_builder.mark_from_update(state, update)
+    built_dirty = dirty_builder.build()
+    if getattr(state, "movement_cache", None) is not None:
+        state.movement_cache.invalidate_for_dirty(built_dirty)
+    return update.replace(dirty_set=built_dirty)
 
 
 def _resolve_death_transfers(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
