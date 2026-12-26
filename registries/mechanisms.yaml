@@ -3993,6 +3993,10 @@ mechanisms:
       - src/engine/gear_ways.py::way_of
       - src/content/gear_settings.py::gear_settings
       - src/engine/coin_reserve.py::coin_reserve
+      - src/ai/goals/strength_scorer.py::StrengthScorer
+      - src/engine/lesson.py::find_teacher
+      - src/engine/lesson.py::plan_lesson
+      - src/content/strength_settings.py::strength_settings
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)

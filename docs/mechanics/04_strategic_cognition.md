@@ -2075,3 +2075,15 @@ The goal `GEAR` ("better_gear") is an errand (section 16) to a known place where
 - **Limits.** The reserve is the quests' one (`engine.coin_reserve`): a body with no more coin than that bids nothing. An item no shop stocks can draw a walk that ends refused. No memory of stock: a sold-out shop is visited again after its rest. Shops restock only by what bodies sell them.
 
 **Events.** `gear_errand_started` when the errand becomes live and `gear_errand_ended` when it stops, with `arrived`, `died` (`DEATH`) or `given_up`, the errand's act and the typed end; on changes only. A buy's `shop_transaction` names the item and the coin paid, from the accepted purchase; `item_equipped` names what it replaced.
+
+## 19. Getting Stronger: A Lesson
+
+The goal `STRENGTH` ("strength") is an errand (section 16) toward a way of becoming stronger. The ways are option rows of the strength settings record. The one way now is **lesson**: take a lesson from a stronger body.
+
+- **The teacher.** A body the student perceives now that can be asked (section 16: awake, not lodged, in no fight, not hostile, the two understand each other) and stands at least one level above. No trainer role and no memory of teachers; willing means not hostile and the price paid. A level is known through speech: it is read only for these bodies. The nearest is chosen (ties: the higher level, then the id).
+- **The bid.** `min(bid_cap, max(duty, aggression) x (bid_base + bid_per_gain x (levels above - 1)))`. It is weighed like any other goal, under the same winner floor.
+- **The amount.** At most the lesson's `xp`, and so that after the rested multiplier (chapter 01 section 5) the student stays at least one point short of the teacher's level. Fixed when the lesson is planned; 0 means no lesson, no walk and no coin. A level reached through a fight's experience in the same tick is accepted.
+- **The transfer.** Within `talk_tiles` the student issues one `LESSON`: one conserving transfer of `price` coin from the student to the teacher with the experience, or nothing. The student pays only from coin above the kept-back reserve. The teacher decides nothing and spends no time; any number of students may pay it.
+- **One a day.** The transfer's id is `lesson:{student}:{tick // TICKS_PER_DAY}`; an id in `processed_transaction_ids` refuses a second.
+- **The ends.** `ARRIVED` once a lesson id of any day from set-out to now is processed; `REFUSED` at the teacher with no lesson to take; `PLACE_GONE` when the teacher can no longer be asked; `TIME_SPENT` after `give_up_ticks`. `ARRIVED` and `REFUSED` rest every lesson for `rest_ticks`.
+- **Limits.** No lesson until fights raise someone a level; teachers only in sight; no skills. With the first values the winner floor (20) is above the bid for a one-level teacher of any drive below the highest, so such a lesson is not taken up.
