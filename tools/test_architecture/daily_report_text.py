@@ -266,7 +266,8 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
            said: Optional[Mapping[str, Mapping[str, Any]]] = None, problems: Sequence[str] = (), ref_day: str = "",
            minutes: Optional[int] = None) -> str:
     """The five sections. ``history`` holds the earlier batches' counts, ``rows`` their history rows, ``said`` the owner's replies."""
-    facts = sections.facts(summary, reference, records or {}, ref_records or {}, date)
+    before = None if reference is None else sections.Batch(reference, ref_records or {})
+    facts = sections.facts(sections.Batch(summary, records or {}), before, date)
     hard = any(i["kind"] == "hard" for i in items)
     lines = [MARKER, f"# Daily world review: {date}", "", sections.in_short(facts, hard), "", "## 1. What changed", ""]
     if not items and reference is not None:
@@ -285,7 +286,7 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
     lines += sections.glance_section(facts, ref_day or str((previous or {}).get("day", ""))) + [""]
     lines += sections.history_section(sections.history_rows(rows, facts.history)) + [""]
     batches = len({s.get("run_id") for s in history} | ({reference["run_id"]} if reference else set())) + 1
-    lines += sections.trust_section(facts, hard, repo, merges, harmless(why, 200), minutes, batches, problems)
+    lines += sections.trust_section(facts, hard, sections.Trust(repo, merges, harmless(why, 200), minutes, batches, problems))
     lines += ["", "<details><summary>Key numbers</summary>", "",
               columns_line(columns(summary, reference)), "", "```json",
               json.dumps(key_numbers(summary, items, merges, reference, facts.history), sort_keys=True, separators=(",", ":")), "```", "</details>", ""]
@@ -296,7 +297,8 @@ def _summary(batch: Path) -> Dict[str, Any]:
     found = sorted(batch.glob("**/summary.json"))
     if not found:
         raise SystemExit(f"no summary.json under {batch}")
-    return json.loads(found[0].read_text(encoding="utf-8"))
+    summary: Dict[str, Any] = json.loads(found[0].read_text(encoding="utf-8"))
+    return summary
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P2
+P1
 
 ## Route
 R2
@@ -39,6 +39,11 @@ Slice 4, second PR: no goal takes a body to a place just to be there. Seeing the
 1. One step with a target from the body's own memory or leads, never the true map.
 2. It ends on arrival, when the way is closed, or when the place is seen gone.
 3. The same step serves every kind; who uses it is data.
+
+Added by rpg-planner, 2026-12-26 (owner #1093 8086210617: actions before ambitions). This is the shared errand step every new way uses, so it comes first:
+4. Shape: walk to a place the body knows, do one act there (the act is named by the goal), end with a typed result (done, refused, gone, way closed), then leave that target alone for a day (number in data). The walk of the own-land rounds is the pattern; own land moves onto this step if that is a small change, else the plan says why not.
+5. The first user is in this ticket: a curiosity scorer (drive x how little is new nearby) with the option "visit": a known place it has not been to, or not for some days; nearer and less feared is better; a short look around refreshes what it knows. Searching and asking for news are later options of the same scorer.
+6. A brief design review of the plan before code; the later ways do not repeat it.
 
 ## Out of Scope
 Plans and ambitions (slices 5 and 6). Learning places from others (C4). Searching for an unknown building.

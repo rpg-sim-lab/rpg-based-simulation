@@ -28,7 +28,8 @@ def test_layered_catalog_validation_errors():
                 "inventory_profile": "missing_inventory",
                 "skill_profile": "missing_skill",
                 "traits": ["missing_trait"],
-                "themes": ["missing_theme"]
+                "themes": ["missing_theme"],
+                "defend_weight": 0.0
             }
         ]
         with open(os.path.join(tmp_dir, "entities", "entity_archetypes.yaml"), "w") as f:
@@ -226,7 +227,7 @@ def test_phase23_reference_graph_and_dead_active_data():
             "cognition_profile": "practical_human",
             "drive_profile": "human_drives",
             "inventory_profile": "guard_inv",
-            "traits": [], "themes": []
+            "traits": [], "themes": [], "defend_weight": 0.0
         }]
         with open(os.path.join(tmp_dir, "entities", "entity_archetypes.yaml"), "w") as f:
             yaml.dump(archetypes_data, f)

@@ -1,0 +1,105 @@
+---
+status: active
+layer: strategy
+authority: P2
+audience: agent
+ticket_id: TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE
+phase: open
+date: 2026-12-26
+tags: [cognition]
+---
+
+# TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE
+
+## Title
+The help value scales the wish to fight when the only reason is that the body struck one's own side
+
+## Status
+BLOCKED
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Route
+R3
+
+## Estimate
+files 5; src 50-200; layers 2
+
+## Request Summary
+Split by rpg-planner's order from TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK (2026-12-26), which landed the values first. rpg-designer ruled on 2026-12-26 (AGENCY-07, read on d715f98ac, bids by hand, nothing run) that a help value also scales the wish to fight a seen body whose only offence is that it struck the holder's own side.
+
+## Scope
+The designer's rule:
+- The engage motive is multiplied by the help value, both in the goal that picks the seen attacker and in the motive of the strike bid.
+- Not when the other is also an enemy, prey, or has hit the holder: those reasons keep their full motive. Self-defence is untouched.
+- Multiply once per number: a report's goal score already carries the value.
+- It holds at every strength: 0 never stands for its side, even against a weaker attacker. Relation and permission stay as they are. No condition by kind or size.
+
+rpg-planner's design-fit reply (FIT, against main 19770e06f) sets the conditions, held in agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/design_fit_reply.md:
+1. One function in hostility.py (side_is_only_reason); faction verdict and predation are asked through the same calls relation() makes. It reads the reason only.
+2. No double scaling: weight x life-stage factor sits behind one function in danger_reports, read by the report factor and both new places.
+3. A wild pair is never a faction enemy. The bid keeps the danger share and the grudge. The PR says so, and that the change concerns wild attackers only.
+4. The goal picks the seen body with the highest motive, ties by nearest; a motive of 0 is not offered. Row: scaled side attacker near, faction enemy farther, so the enemy is chosen; at help value 1.0 the nearest is.
+5. Weight x stage factor (a child does not get the full weight).
+6. 0 for a body with no archetype_id, no fallback. First show by reading that compiler, births and arrivals all give one; a path that does not goes to the planner. Test stubs get an archetype (no default in src); list them as changed stagings.
+7. Scenes: wolf for its packmate at the real wolf value, the row says what happens; two kinds, a control, the final result. The Bible sentence on archetypes at 0 changes in the same PR.
+
+## Out of Scope
+- The tie rule for fights (held by the designer until help values are on main and one tie fight has the attacker hitting back).
+- Changing any defend_weight value. Spawn paths (see Related Tickets).
+
+## Acceptance Criteria
+- [ ] A help value of 0 does not stand for its side at a tie or when stronger; the same body struck itself weighs as before.
+- [ ] An attacker that is also an enemy, prey, or has hit the holder is not scaled.
+- [ ] The design-fit conditions above hold.
+- [ ] The Bible sentence that archetypes at 0 fight a nearby attacker of their own side is corrected.
+
+## Related Tickets
+- TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK (the values; done)
+- TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS (comes first)
+- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE (comes first)
+- TCK-20261119-LAIR-SPAWNED-COPIES-LOSE-THE-PARENTS-CATALOG-FACTION (lair copies carry no archetype id)
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/design_fit_reply.md
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/plan.md
+
+## Related Code Areas
+- src/engine/hostility.py, src/engine/danger_reports.py, src/ai/goals/scorers.py, src/engine/decision/decide.py
+
+## Assumptions / Open Questions
+- Waits for every body having an archetype_id. Without one the rule gives 0, and these bodies would stop defending their own kind: the entity generator's spawn_hero, spawn_monster (territory, boss, calamity), spawn_goblin and spawn_magical_demonic_entity; compiled populations whose compile context gives no archetype (pop_*, trading_pop_0); the classic compile with no context.
+
+## Durable state, lifecycle and clocks
+None new: it reads the archetype's defend_weight.
+
+## Problem
+A seen attacker of one's own side is fought at the full engage motive whatever the body's help value, so a worker stands against a wild attacker as readily as a fighter.
+
+## Approach
+As in Scope; not started.
+
+## Revert Path
+Revert the PR.
+
+## Implementation Notes
+- Not started. Stopped on design-fit condition 6 in TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.
+
+## Test Summary
+Result: none; no code.
+
+## Files Changed
+- None.
+
+## Completion Summary
+- Open.
