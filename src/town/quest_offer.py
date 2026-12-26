@@ -13,11 +13,11 @@ from src.core.strategic import has_project_capacity, is_live_project
 from src.core.treasury import balance
 from src.economy.coin_want import coin_wanted
 from src.engine.body_drives import drive_of
+from src.engine.coin_reserve import coin_reserve
 from src.engine.need_pull import need_is_pressing
 from src.engine.perceived_neighbours import perceived_hostiles
 from src.engine.place_tax import reward_payer
 from src.engine.serves import keeps_coin
-from src.engine.service_prices import EAT_PRICE_GOLD
 from src.engine.tactical_threat import need_yields
 from src.progression.leveling import LevelingService
 from src.quests.generator import level_candidates, reward_gold
@@ -38,7 +38,7 @@ def quest_gated(entity: Any, state: Any) -> bool:
 def body_quest_bid(entity: Any, xp: int, gold: float, species: Optional[str], tiles: float) -> float:
     """The goal utility of a quest paying ``xp`` and ``gold`` to this body, ``tiles`` away; ``species`` is what it hunts, or None."""
     settings = guild_settings()
-    reserve = float(settings.quest_reserve_meals * EAT_PRICE_GOLD)
+    reserve = float(coin_reserve() or 0)
     danger = 0.0 if species is None else believed_danger_level(entity, species) / (len(COMMON_KNOWLEDGE_DANGER_LEVELS) - 1)
     terms = QuestTerms(xp=xp, xp_needed=LevelingService.get_xp_required(entity.identity.evolution_level), gold=gold, reserve=reserve,
                        coin_want=coin_wanted(entity.inventory.gold, reserve, drive_of(entity, "wealth")), danger=danger, tiles=tiles)

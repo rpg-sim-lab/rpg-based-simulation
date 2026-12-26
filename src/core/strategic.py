@@ -503,6 +503,11 @@ class ProjectState:
         return extra
 
     @property
+    def runs_own_clock(self) -> bool:
+        """True while a deadline of the record's own will end it, so the suspension clock leaves it alone."""
+        return False
+
+    @property
     def identity_target(self) -> Optional[str]:
         """The target id that names this very record, for a record with an identity of its own; None for one told apart by its objective's target."""
         return None
@@ -603,10 +608,6 @@ def suspend_record(project: ProjectState, tick: int) -> ProjectState:
     return dataclasses.replace(project, status=ProjectStatus.SUSPENDED, suspended_since=tick)
 
 
-# Kinds whose records end by a deadline of their own, so the suspension clock does not apply to them.
-SELF_CLOCKED_PROJECT_KINDS = frozenset({GoalKind.QUEST})
-
-
 def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[ProjectState]:
     """The records the expiry pass writes for ``projects`` at ``tick``: every live record of a retired kind ends ABANDONED / `GOAL_RETIRED`; and, for the SUSPENDED ones (N10), a SUSPENDED record with no clock (an old checkpoint) is stamped ``tick``; one suspended for at least
     `SUSPENSION_TTL_TICKS` ends ABANDONED / `SUSPENSION_EXPIRED` through `end_record`. Any other record, and a younger SUSPENDED one, yields nothing. Reads only; the caller writes."""
@@ -615,7 +616,7 @@ def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[Pr
         if project.kind in RETIRED_PROJECT_KINDS and is_live_project(project) and project.ended_by is None:
             out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.GOAL_RETIRED, tick))
             continue
-        if project.status != ProjectStatus.SUSPENDED or project.kind in SELF_CLOCKED_PROJECT_KINDS:
+        if project.status != ProjectStatus.SUSPENDED or project.runs_own_clock:
             continue
         if project.suspended_since is None:
             out.append(dataclasses.replace(project, suspended_since=tick))

@@ -143,3 +143,24 @@ Unit: identity match and no second record on all three paths; the table rows and
 
 ### Watch / wrong if
 Quests current, completed, expired, given up; hunger and sleep not worse. Wrong if holders walk to places while starving, if one quest appears as two records, or if nobody ever pursues.
+
+## Design-fit review: TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD (plan v4), at 68e57e13c
+
+Made on 2026-12-26 after the code, by the architecture-reviewer agent for rpg-planner. Read from source; no test was run.
+Read: plan v4, design principles, the src and data diff, routing and quest reward code, both errand.py versions, coin_reserve.py, gear_ways.py, the epic scope. Not read: the ticket, investigation.md, the mechanisms registry, the mechanics docs diff.
+
+**Verdict: FITS WITH NOTES.** Record identity (quest id), `identity_target`, `ProjectEnd.EXPIRED` and `coin_wanted` are neutral. No later fix was found that needs a save migration.
+
+### Before merge
+1. The coin reserve belongs to quests: `quest_reserve_meals` (guild_settings.yaml:26) is multiplied out inside `body_quest_bid` (src/town/quest_offer.py:41). Gear and lessons need the same number. Rename it `coin_reserve_meals` and expose one `coin_reserve()` that the bid calls.
+2. The suspension exemption is wider than the quest clock: `SELF_CLOCKED_PROJECT_KINDS` exempts by kind (src/core/strategic.py:607,618), expiry ends only ACTIVE quests (pipeline_phases/quests.py:45). A suspended REWARD_PENDING quest has no clock and retries only if it gets a quest update, so a refused payment could hold the only quest slot for good. Inspected, not reproduced. Exempt only unfinished quests, or prove by a test that a refused reward ends.
+
+### Later
+3. `target_id` carries both record and place: an identity match returns before the entity and `errand_act` checks (strategic.py:558). Duties to a moving body or multi-step plans need a separate record id on `GoalScore` (not saved).
+4. The deadline is a guild setting, not on the record (quests.py:53,71). Promises need their own `deadline_tick`, additive. `TIME_SPENT` nearly duplicates `EXPIRED`: define the difference when merging.
+5. Two held quests: a suspended sibling resumes with no margin or lock (live_record_route.py:248), so they may flip. Settle before `quest_hold_max` exceeds 1.
+6. `quest_gated` vetoes instead of competing (quest_offer.py:32). Do not copy it to duties.
+7. `0.5 + 0.5 x drive` is tuning in code (coin_want.py:10).
+
+### Errand act?
+Not now. The quest stays the record; its walk can become an errand act later. `LOOK` needs a known place and a survey tile is none, and `errand_closed` would complete the record without the reward. No migration later: old quests expire in 2 days.

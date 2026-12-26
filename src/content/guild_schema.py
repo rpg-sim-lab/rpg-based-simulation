@@ -23,7 +23,6 @@ class GuildSettingsDefinition(CatalogBaseDefinition):
     quest_bid_per_value: float = Field(..., ge=0.0, description="Utility added at value 1")
     quest_bid_cap: float = Field(..., gt=0.0, description="Largest quest bid")
     quest_bid_penalty: float = Field(..., ge=0.0, description="Utility taken per unit of risk plus distance")
-    quest_reserve_meals: int = Field(..., ge=0, strict=True, description="Coin a body wants to hold, in inn meals")
     quest_far_tiles: float = Field(..., gt=0.0, description="Distance at which the distance penalty is largest")
     quest_far_weight: float = Field(..., ge=0.0, description="Distance term at or past quest_far_tiles")
     quest_risk_weight: float = Field(..., ge=0.0, description="Risk term at the highest believed danger")

@@ -10,6 +10,7 @@ from src.ai.goals.live_record_route import route_live_record
 from src.ai.goals.quest_scorer import QuestGoalScorer
 from src.content.guild_affinity import guild_settings
 from src.core.enums import Faction
+from src.core.quests import QuestStatus
 from src.core.state import BuildingState, RegionState
 from src.core.strategic import (
     GoalKind,
@@ -157,6 +158,13 @@ def test_a_suspended_quest_is_ended_by_its_own_clock_only():
     suspended = replace(_survey(), status=ProjectStatus.SUSPENDED, suspended_since=1)
     other = ProjectState(id="other", kind=GoalKind.HARVEST, status=ProjectStatus.SUSPENDED, suspended_since=1)
     assert [p.id for p in expire_suspended({suspended.id: suspended, other.id: other}, 100000)] == ["other"]
+
+
+def test_a_suspended_quest_with_a_refused_payment_does_not_hold_the_slot_for_good():
+    """A refused payment leaves the quest REWARD_PENDING: nothing retries it and the deadline ends unfinished quests only."""
+    unpaid = replace(_survey(), status=ProjectStatus.SUSPENDED, suspended_since=1, quest_status=QuestStatus.REWARD_PENDING)
+    ended = expire_suspended({unpaid.id: unpaid}, 100000)
+    assert [(p.id, p.status, p.ended_by) for p in ended] == [(unpaid.id, ProjectStatus.ABANDONED, ProjectEnd.SUSPENSION_EXPIRED)]
 
 
 def _expired_at(tick: int, *quests, current=None, update=None, pos=(10.0, 10.0)):

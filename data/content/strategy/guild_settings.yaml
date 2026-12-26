@@ -17,13 +17,12 @@
   explore_target_snap_tiles: 3
   quest_pressure_weight_scale: 2.0
   # What a quest is worth as a goal utility, at the hall and while pursuing it (src/quests/quest_value.py): base + per_value x value - penalty x (risk + distance), at most cap.
-  # value: the better of the XP share of the next level and the wanted coin the pay covers. Wanted coin: the shortfall of a reserve of quest_reserve_meals inn meals.
+  # value: the better of the XP share of the next level and the wanted coin the pay covers. Wanted coin: the shortfall of the coin a body keeps back (coin_settings.yaml).
   # distance: far_weight x min(1, tiles / far_tiles). risk: risk_weight x believed danger of a hunted species (0 to 1). A hall visit for vein leads alone bids quest_bid_base.
   quest_bid_base: 25.0
   quest_bid_per_value: 15.0
   quest_bid_cap: 40.0
   quest_bid_penalty: 20.0
-  quest_reserve_meals: 4
   quest_far_tiles: 60.0
   quest_far_weight: 0.2
   quest_risk_weight: 0.6

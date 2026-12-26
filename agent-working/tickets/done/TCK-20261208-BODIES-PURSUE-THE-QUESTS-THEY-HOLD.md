@@ -138,6 +138,13 @@ PR 2 plan rows and their tests (`tests/unit/quest/test_quest_pursuit.py`):
 - two held quests, the other left alone: `test_the_better_of_two_held_quests_is_bid_and_the_other_is_left_alone`.
 - give-up of a closed way ends a current quest: the existing `DESTINATION_GIVEN_UP` rule for the current project; no new test.
 
+Limits (design-fit notes not done here):
+- `GoalScore.target_id` carries both record and place; a duty to a moving body or a multi-step plan needs a separate record id (not saved).
+- The deadline is a guild setting, not on the record; promises need their own deadline. `TIME_SPENT` nearly duplicates `EXPIRED`.
+- Two held quests may flip between each other; settle before `quest_hold_max` exceeds 1.
+- `quest_gated` vetoes instead of competing; not a pattern for duties.
+- A quest whose payment was refused is not retried: an active one stays until another goal suspends it, then ends unpaid.
+
 ## Files Changed
 Pursuit: `src/ai/goals/quest_scorer.py`, `live_record_route.py`, `src/quests/quest_value.py`, `src/economy/coin_want.py`, `src/core/strategic.py`, `src/engine/pipeline_phases/quests.py`, `src/town/quest_offer.py`, `guild.py`, `data/content/strategy/guild_settings.yaml`, tests and docs.
 

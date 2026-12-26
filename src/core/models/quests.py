@@ -53,6 +53,11 @@ class QuestState(ProjectState):
         return replace(self, **kwargs)
 
     @property
+    def runs_own_clock(self) -> bool:
+        """Only an unfinished quest reaches its deadline (`QuestRewardPhase`); one whose payment was refused has none."""
+        return self.quest_status == QuestStatus.ACTIVE
+
+    @property
     def identity_target(self) -> Optional[str]:
         """A quest is its own target: two quests are never one effort."""
         return self.id

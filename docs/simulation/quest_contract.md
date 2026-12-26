@@ -54,7 +54,7 @@ tags: [quests, lifecycle, rewards, contract, progression]
 
 **Project record:** a quest is a `ProjectState`. At `REWARDED` its record ends `COMPLETED` and frees its live-project slot (`QuestService.close_rewarded`, ch04, divergence 2.264). A guild quest's record kind is the goal that pursues it (`GoalKind.QUEST`, below).
 
-**Expiry:** an unfinished quest ends `ABANDONED` / `EXPIRED` `quest_expiry_ticks` (4800) after it was taken, current or not, and frees its slot. Progress made on the deadline tick wins. The general suspension expiry does not apply to it.
+**Expiry:** an unfinished quest ends `ABANDONED` / `EXPIRED` `quest_expiry_ticks` (4800) after it was taken, current or not, and frees its slot. Progress made on the deadline tick wins. The general suspension expiry does not apply while it is unfinished.
 
 ---
 
@@ -150,7 +150,7 @@ The posting hall is the quest's `source_building_id`, so its holder pays. `Guild
 
 ## What a held quest is worth, and who pursues it
 
-`QuestGoalScorer` bids for the best held quest: `min(cap, base + per_value x value - penalty x (risk + distance))`, values in `guild_settings.yaml`. Value is the better of the reward's share of the XP to the next level and the share of the wanted coin reserve the gold covers (`coin_wanted`: short purse, scaled by the wealth drive). Risk is the believed danger of a hunted species. Nothing is bid under a pressing need or while a hostile acts on the body. The winning goal continues the record the body holds; it never builds a second one. A way that stays closed ends it `DESTINATION_GIVEN_UP`.
+`QuestGoalScorer` bids for the best held quest: `min(cap, base + per_value x value - penalty x (risk + distance))`, values in `guild_settings.yaml`. Value is the better of the reward's share of the XP to the next level and the share of the wanted coin reserve the gold covers (`coin_wanted`: short purse, scaled by the wealth drive; the reserve and the drive's share are a body's numbers, in `coin_settings.yaml`, not the guild's). A quest whose payment was refused is not retried and has no deadline: once suspended it ends by the suspension clock, unpaid. Risk is the believed danger of a hunted species. Nothing is bid under a pressing need or while a hostile acts on the body. The winning goal continues the record the body holds; it never builds a second one. A way that stays closed ends it `DESTINATION_GIVEN_UP`.
 
 Limits:
 
