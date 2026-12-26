@@ -249,6 +249,14 @@ def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monke
         assert all(any(fnmatch.fnmatch(c, rule) for rule in allowed) for c in commands), (role, commands)
 
 
+def test_every_repository_script_in_the_check_rules_is_executable() -> None:
+    """A worker calls it by its full path, so without the mode bit it gets "Permission denied" (rc 126)."""
+    limits = (_REPO_ROOT / hw.HEADLESS_DIR / "limits.yaml").read_text(encoding="utf-8")
+    scripts = {_REPO_ROOT / rest for rest in re.findall(r"/rpg-based-simulation/(tools/[^\s`]+)", limits)}
+    assert _REPO_ROOT / "tools/sessions/worker_tests.sh" in scripts
+    assert [str(s) for s in scripts if not os.access(s, os.X_OK)] == []
+
+
 def test_every_report_flag_the_worker_rules_name_is_one_report_takes():
     for flag in set(re.findall(r"`(--[a-z-]+)`", hw.WORKER_RULES)) - {"--summary"}:
         value = "ok" if flag == "--status" else "x"

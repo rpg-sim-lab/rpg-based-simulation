@@ -164,8 +164,8 @@ def ubuntu(tmp_path):
     env = {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "PY": sys.executable, "WORKER_TEST_TMP": str(tmp_root)}
 
     def run(*paths: str, **changes: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["bash", str(SCRIPT), str(tree), *paths], env={**env, **changes}, capture_output=True,
-                              text=True, timeout=60)
+        return subprocess.run([str(SCRIPT), str(tree), *paths], env={**env, **changes}, capture_output=True,
+                              text=True, timeout=60)  # by its path, as the worker calls it
 
     return run, ran, tmp_root
 
