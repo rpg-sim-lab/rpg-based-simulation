@@ -192,7 +192,7 @@ class ApplyPath:
                     changes["lifecycle"] = replace(life,
                         age_ticks=new_age,
                         active=(life.active or (
-                            new_hp > 0 and new_age < life.max_age_ticks
+                            new_hp > 0 and (life.max_age_ticks is None or new_age < life.max_age_ticks)
                             and life.death_reason is None and not life.is_permadeath
                         )),
                         passive_death_cause=passive_cause,
