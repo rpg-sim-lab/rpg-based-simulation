@@ -85,7 +85,7 @@ On main 1937b1fd5:
 Natural healing gives a body of 100 HP 1 HP per 96 ticks awake. So a hurt attacker in a town recovers up to ten times faster than outside in measured worlds, up to about a hundred times faster in the live server, and a body that fights there heals faster than one that rests there: between upkeep passes only bodies that changed on that tick are looked at (src/engine/town_resolution.py:90).
 
 ## Approach
-Order: #1394, then TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES in its own PR, then this in its own small PR; the last two not in one daily run. The owner is told before the merge.
+Order: #1394, then TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES in its own PR, then this in its own small PR; the last two not in one daily run. The owner agreed to the removal, once resting works properly (#1093 8071951008).
 
 ## Revert Path
 Revert the PR; no stored state changes.

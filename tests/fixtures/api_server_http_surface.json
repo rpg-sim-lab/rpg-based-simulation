@@ -2167,6 +2167,83 @@
       "summary": "Get Run Report"
      }
     },
+    "/api/v1/observability/history/runs/{run_id}/review-record": {
+     "get": {
+      "description": "The run's review record from a byte offset: the file's own bytes, whole JSON lines only, while the run goes or after it.\n\nHeaders: X-Next-Offset (ask from here next), X-File-Size (when this answer was read), X-Record-State (open or closed), X-Close-Reason (when closed:\nshutdown or size_cap), X-Idle-Seconds (since the file last changed; a killed run stays open and only grows idle), X-Later-Files (true when the run folder\nalso holds a second record, which this route does not serve). Stop asking when the state is closed AND X-Next-Offset equals X-File-Size. A half-written\nlast line gives no bytes and the same offset back. A first line longer than max_bytes is sent alone.",
+      "operationId": "get_run_review_record_api_v1_observability_history_runs__run_id__review_record_get",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "run_id",
+        "required": true,
+        "schema": {
+         "title": "Run Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "query",
+        "name": "offset",
+        "required": false,
+        "schema": {
+         "default": 0,
+         "minimum": 0,
+         "title": "Offset",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "query",
+        "name": "max_bytes",
+        "required": false,
+        "schema": {
+         "default": 262144,
+         "maximum": 1048576,
+         "minimum": 1,
+         "title": "Max Bytes",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "header",
+        "name": "X-API-Key",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "X-Api-Key"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "422": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/HTTPValidationError"
+          }
+         }
+        },
+        "description": "Validation Error"
+       }
+      },
+      "summary": "Get Run Review Record"
+     }
+    },
     "/api/v1/observability/history/sweeps": {
      "get": {
       "description": "Retrieve a paginated, sorted list of metadata for multi-run sweeps.",
@@ -5311,6 +5388,22 @@
     ],
     "name": "get_run_report",
     "path": "/api/v1/observability/history/runs/{run_id}/report",
+    "response_class": "starlette.responses.JSONResponse",
+    "response_model": null
+   },
+   {
+    "dependencies": [
+     "src.api.admission_control.require_admission",
+     "src.api.auth.require_api_key"
+    ],
+    "endpoint": "get_run_review_record",
+    "include_in_schema": true,
+    "kind": "http",
+    "methods": [
+     "GET"
+    ],
+    "name": "get_run_review_record",
+    "path": "/api/v1/observability/history/runs/{run_id}/review-record",
     "response_class": "starlette.responses.JSONResponse",
     "response_model": null
    },
@@ -8883,6 +8976,83 @@
       "summary": "Get Run Report"
      }
     },
+    "/api/v1/observability/history/runs/{run_id}/review-record": {
+     "get": {
+      "description": "The run's review record from a byte offset: the file's own bytes, whole JSON lines only, while the run goes or after it.\n\nHeaders: X-Next-Offset (ask from here next), X-File-Size (when this answer was read), X-Record-State (open or closed), X-Close-Reason (when closed:\nshutdown or size_cap), X-Idle-Seconds (since the file last changed; a killed run stays open and only grows idle), X-Later-Files (true when the run folder\nalso holds a second record, which this route does not serve). Stop asking when the state is closed AND X-Next-Offset equals X-File-Size. A half-written\nlast line gives no bytes and the same offset back. A first line longer than max_bytes is sent alone.",
+      "operationId": "get_run_review_record_api_v1_observability_history_runs__run_id__review_record_get",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "run_id",
+        "required": true,
+        "schema": {
+         "title": "Run Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "query",
+        "name": "offset",
+        "required": false,
+        "schema": {
+         "default": 0,
+         "minimum": 0,
+         "title": "Offset",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "query",
+        "name": "max_bytes",
+        "required": false,
+        "schema": {
+         "default": 262144,
+         "maximum": 1048576,
+         "minimum": 1,
+         "title": "Max Bytes",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "header",
+        "name": "X-API-Key",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "X-Api-Key"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "422": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/HTTPValidationError"
+          }
+         }
+        },
+        "description": "Validation Error"
+       }
+      },
+      "summary": "Get Run Review Record"
+     }
+    },
     "/api/v1/observability/history/sweeps": {
      "get": {
       "description": "Retrieve a paginated, sorted list of metadata for multi-run sweeps.",
@@ -12203,6 +12373,22 @@
     ],
     "name": "get_run_report",
     "path": "/api/v1/observability/history/runs/{run_id}/report",
+    "response_class": "starlette.responses.JSONResponse",
+    "response_model": null
+   },
+   {
+    "dependencies": [
+     "src.api.admission_control.require_admission",
+     "src.api.auth.require_api_key"
+    ],
+    "endpoint": "get_run_review_record",
+    "include_in_schema": true,
+    "kind": "http",
+    "methods": [
+     "GET"
+    ],
+    "name": "get_run_review_record",
+    "path": "/api/v1/observability/history/runs/{run_id}/review-record",
     "response_class": "starlette.responses.JSONResponse",
     "response_model": null
    },
