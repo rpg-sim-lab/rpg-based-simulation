@@ -55,7 +55,9 @@ A wolf with little hp keeps away from, or lets its food wait for, a townsperson 
 Revert the commit.
 ## Implementation Notes
 - `evaluate_emotional_state` and `filter_saliency` take a required keyword `tick`: a caller without it fails loudly. All callers in `src/` and `tools/` were searched: `perceived_neighbours`, `domain/cognition.py`, and `apply_routine_biasing` (which has no caller itself); none in `tools/`.
+- After review, the same PR: an intruder also counts when a live danger report the body holds names it as attacking the body's own side. `noticing_context` moved to `side_defence` and takes the bodies; `is_engaged` and strike permission are unchanged.
 ## Test Summary
+- On 90843ed50 (main eb7b9d669 merged): mechanic scenarios 708 passed, 4 xfailed; architecture 411; touched unit files 149; new rows 21; mypy gate, import contracts, code health OK. The bystander scene's two striking rows fail on 1b2458954 (before the fix) and pass with it.
 - `tests/unit/engine/test_an_intruder_label_is_no_fight.py`: 11 passed on b0307b0a2.
 - `tests/mechanic_scenarios/test_an_idle_intruder_is_no_danger.py`: 6 passed on cdb93240b (same `src/`); the four idle rows fail on main.
 - On cdb93240b: architecture 406, strategic unit 1211, touched unit files 88, named integration files 26 (1 xfailed), mypy gate 0, import contracts and code health OK.
@@ -63,8 +65,9 @@ Revert the commit.
 - Known gap: the full integration set was not finished before merge (stopped at the kit's time limit near 95%, no failure shown); CI runs it.
 
 ## Files Changed
-- `src/engine/body_verdicts.py` (`noticing_context`), `src/ai/goals/perceived_view.py`, and the six noticing sites
+- `src/engine/side_defence.py` (`noticing_context`), `src/engine/body_verdicts.py`, `src/ai/goals/perceived_view.py`, and the six noticing sites
 - `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md` (2.293)
+- `tests/mechanic_scenarios/test_a_bystander_notices_who_strikes_its_fellow.py`
 - Tests: the two new files above and the stubs and rows that follow the new keyword
 
 ## Completion Summary
