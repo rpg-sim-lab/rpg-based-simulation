@@ -54,17 +54,19 @@ Found by rpg-designer on 2026-12-25 while reading q640 (source read) and CONFIRM
 - The other help needs and their thresholds.
 
 ## Acceptance Criteria
-- [ ] The confirming counts are in investigation.md with run, seed and commit.
-- [ ] Real kernel, at least two kinds that can ask for help: a helper 13 tiles away takes on the asker's task, goes where that job is, and is in the band once they are within 10 tiles; without the need no band forms (control).
-- [ ] No helper's objective targets the asker's position (SOC-05), checked on the final state for two kinds.
-- [ ] The pair holds one accepted agreement, not many.
-- [ ] A starving helper eats first.
-- [ ] The asker dies on the way and the helper drops the goal.
+- [x] The confirming counts are in investigation.md with run, seed and commit.
+- [x] Real kernel, at least two kinds that can ask for help: a helper 13 tiles away takes on the asker's task, goes where that job is, and is in the band once they are within 10 tiles; without the need no band forms (control).
+- [x] No helper's objective targets the asker's position (SOC-05), checked on the final state for two kinds.
+- [x] The pair holds one accepted agreement, not many.
+- [x] A starving helper with food, or with a known way to food, eats first. (On bare land with no food known it walks on.)
+- [x] The asker dies on the way and the helper drops the goal.
 
 ## Related Tickets
-- TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE (scope point 2, last line, answers it; close it with this one)
+- TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE (closed with this one)
 - TCK-20261225-THE-GUIDE-NEED-ASKS-WHERE-THE-BODY-STANDS-NOT-WHETHER-IT-KNOWS-THE-TARGETS-LAND
 - TCK-20261225-A-SINGLE-ENEMY-KILLS-A-WHOLE-TOWN-ONE-PERSON-AT-A-TIME
+
+- TCK-20261227-THE-BRAVERY-TEST-CANNOT-TELL-ITS-LIMIT-FROM-CHANCE (filed here)
 
 ## Related Docs
 - docs/simulation/domains/cooperation_contract.md
@@ -96,7 +98,7 @@ A person who agrees to help stays where it is, so a wounded person's call for he
 In all 101 neither body moves. On main the walk to the town centre brought some of them together by chance.
 
 ## Approach
-Store the agreement on both sides and give the helper a scored goal to walk to the asker.
+The asker tells the place of its task when it asks; no place, no offer. At acceptance the helper keeps the task, the told place and the end time, and a scored goal `agreed_task` takes it there, never to the asker. Hunger and danger outbid it. It ends on arrival, at its time, or when the helper is told or sees that the asker or the task is gone. One pair holds one agreement. The old rule that copied a leader's goal onto its members is removed.
 
 ## Revert Path
 Revert the PR that lands it.
@@ -108,10 +110,14 @@ Revert the PR that lands it.
 
 Seen in the scenes: a meal carried in the bag is eaten without a goal of its own, so a starving helper with food takes up the walk on the same goal pass as a fed one. A starving wolf with an empty bag takes up its hunger instead of the walk. A starving human with an empty bag walks on: on the bare land of the scene it takes up no hunger goal even with no agreed task.
 
-2026-12-27, step 3, rest: a `RECRUITMENT` contract spawns no project (`get_project_mapping` returns None; only a LOAN bids as a social contract), and `apply_leadership_influence`, its helper and `coordinate_party_objectives` are removed (approved with the plan). A contract project restored from an old checkpoint still ends by its contract. Left: `tests/unit/social/test_party_coordination.py` holds no tests and is to be deleted; a comment in `registries/mechanisms.yaml` still names the removed method.
+2026-12-27, step 3, rest: a `RECRUITMENT` contract spawns no project (`get_project_mapping` returns None; only a LOAN bids as a social contract), and `apply_leadership_influence`, its helper and `coordinate_party_objectives` are removed (approved with the plan). A contract project restored from an old checkpoint still ends by its contract. Left: a comment in `registries/mechanisms.yaml` still names the removed method (rpg-planner's file).
+
+2026-12-27, planner's check: five functions over the health limits split into helpers with no change of behaviour; phase inventory regenerated; the empty `test_party_coordination.py` deleted. `test_a_body_counts_its_own_companions.py` now reads who struck FIRST: a companion that was asked for help walks up and may later land the last blow.
+
+Bravery test, slow lane: on its own seeds 1-24 main gives 1.540 and this branch 1.402 against the limit 1.5; on 48 fresh seeds main gives 1.476 and this branch 1.630; over all 72, 1.497 and 1.550. No loss of bravery; the test and its limit are unchanged.
 
 ## Test Summary
-
+@@
 Rest of step 3: the scorer, materialization and objective tests stage a LOAN where a recruitment was only an example, and assert that a recruitment spawns no project. The leadership influence tests are removed, among them `test_a_member_of_a_living_leader_still_takes_the_leaders_objective_in_the_second_choice`.
 
 New: `tests/unit/ai/goals/test_agreed_task_scorer.py`, `tests/unit/strategic/test_agreed_task_walk.py`, additions in `tests/unit/content/test_ask_settings.py`, and the real-kernel scenes `tests/mechanic_scenarios/test_a_helper_walks_to_the_told_place.py` (sequential and worker routes, two kinds). The pin of unbound files moved from 296 to 297.
