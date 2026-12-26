@@ -112,6 +112,10 @@ Revert the PR's commits; there is no off switch (#1093 8024911069).
 PR 1 (plan in stored_artifacts, approved at 40132849a): templates and numbers in the catalog, offer rules in `src/town/quest_offer.py`, the visited hall pays, an objective per offered quest. Old saves: a slime cull or an objective-less quest keeps its slot until PR 2.
 Design-fit: not triggered, because no new durable field, no shared mechanism and no cross-domain seam.
 
+Project kind types: `ProjectState.kind` is `ProjectKind | GoalKind | Literal["detour"]`.
+- `intelligence.py` opens a detour as the plain string "detour", which no kind comparison by class matches: it is scored on the goal scale and printed as written. Kept, because making it a member would change its scale and its printed name.
+- `events.py` used the plain string "exploration" and now uses `ProjectKind.EXPLORATION`. Nothing calls `interpret_scar_detection` in play; its score, trauma x 50, is on the wrong scale for whoever wires it up.
+
 ## Test Summary
 Changed rows (old, new, why):
 - tier 1 names: slime or woods -> survey only. Slime cull is removed (no such species).

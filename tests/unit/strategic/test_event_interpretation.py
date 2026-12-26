@@ -8,7 +8,7 @@ Covers:
 """
 from src.core.state import RegionState
 from src.core.strategic import (
-    ProjectState, ProjectStatus, DirectiveState, DirectivePriority
+    ProjectState, ProjectStatus, DirectiveState, DirectivePriority, ProjectKind
 )
 from src.systems.event_interpreter import EventInterpreter
 
@@ -43,6 +43,13 @@ class TestScarDetection:
         region = RegionState(id="plains", name="Plains", bounds=(0, 0, 10, 10), trauma_score=0.3)
         result = EventInterpreter.interpret_scar_detection(entity, region, current_tick=10)
         assert result is None
+
+    def test_the_scar_project_carries_a_project_kind(self):
+        region = RegionState(id="scarred", name="Scarred", bounds=(0, 0, 10, 10), trauma_score=5.0)
+        result = EventInterpreter.interpret_scar_detection(_make_entity(), region, current_tick=10)
+        assert result is not None
+        assert [p.kind for p in result.projects_add] == [ProjectKind.EXPLORATION]
+        assert isinstance(result.projects_add[0].kind, ProjectKind)
 
     def test_investigation_generated_on_high_trauma(self):
         entity = _make_entity()

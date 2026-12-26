@@ -4,7 +4,7 @@
 from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
-from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING, TypeGuard
+from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Literal, Protocol, Tuple, TYPE_CHECKING, TypeGuard
 from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
 
@@ -481,7 +481,7 @@ def gives_direction(objective: ObjectiveState) -> bool:
 class ProjectState:
     """A bounded strategic effort with objectives. ``kind`` is the class it was opened as: a route or contract ``ProjectKind``, or the ``GoalKind`` of the goal that pursues it (``same_kind``)."""
     id: str
-    kind: ProjectKind | GoalKind
+    kind: ProjectKind | GoalKind | Literal["detour"]  # a detour is opened as neither: its scale and printed name depend on that
     status: ProjectStatus = ProjectStatus.ACTIVE
     score: float = 0.0  # Current evaluation score
     lock_until_tick: int = 0  # Prevents switching before this tick

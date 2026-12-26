@@ -20,7 +20,7 @@ from src.core.state import EntityState, RegionState
 from src.core.strategic import (
     DirectiveState, DirectivePriority, ConcernState,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, suspend_record
+    CognitionProfile, suspend_record, ProjectKind
 )
 from src.core.updates import StrategicUpdate
 
@@ -49,7 +49,7 @@ class EventInterpreter:
         # Generate an investigation objective
         investigate_project = ProjectState(
             id=f"project_investigate_scar_{region.id}",
-            kind="exploration",
+            kind=ProjectKind.EXPLORATION,
             status=ProjectStatus.ACTIVE,
             score=region.trauma_score * 50,
             objectives=[
