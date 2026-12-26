@@ -93,12 +93,17 @@ Approved test edit: the last assert of `tests/unit/ai/test_hunt_steps.py::test_a
 - New: that score is `== 0.0`, and beside it a person on the same node scores `> 0.0`.
 - Why: planner ruling, materials are gated by `tool_user`.
 
+Test reds found after close, fixed on rpg-planner's rulings (not re-run):
+- `tests/unit/content/test_kind_properties.py::test_no_behaviour_module_reads_a_label_list`: the test is unchanged. `appraisal.py` no longer reads `natural_traits`; `body_verdicts.kind_facts` reads `tool_user` into `BodyFacts.tool_user` and `can_gather_item` asks it.
+- `tests/unit/engine/test_tactical_objective_arrival_rule.py`: the `has_arrived` call count goes from 4 to 5, with the fifth site (`_closed_node_end`) named in a comment. Why: the new site uses the shared arrival rule.
+- `tests/unit/engine/test_leads_without_coordinates.py` (11 reds) and `tests/mechanic_scenarios/test_region_lead_is_walked_and_searched_through_kernel.py` (2 reds): neither test changed. The body without `kind` was not a test stand-in (the ruling's assumption) but the production view in `lead_search.with_area_searches`, which now carries `kind=entity.kind`.
+
 Limits: a non-gatherer holding a material blocker still walks to the town centre.
 
 ## Files Changed
 - src/engine/appraisal.py, src/engine/interaction.py, src/engine/lead_search.py, src/engine/tactical_objective.py, src/engine/domain/core_actions.py, src/engine/pipeline_phases/actions.py
-- src/ai/goals/scorers.py, src/world/providers/resources.py, src/core/enums.py
-- tests/unit/engine/test_gather_capability.py, tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py
+- src/ai/goals/scorers.py, src/world/providers/resources.py, src/core/enums.py, src/core/food_taboos.py, src/engine/body_verdicts.py
+- tests/unit/engine/test_gather_capability.py, tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py, tests/unit/ai/test_hunt_steps.py, tests/unit/engine/test_tactical_objective_arrival_rule.py
 - docs/mechanics/03_economic_laws.md, docs/guidelines/intentional_divergences.md (2.305)
 - agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/investigation.md, plan.md, test_plan.md
 

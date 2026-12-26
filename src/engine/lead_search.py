@@ -264,7 +264,7 @@ def with_area_searches(state: Any, entity: Any, spatial: SpatialMemory, cognitio
         return spatial
 
     def holding(memory_spatial: SpatialMemory) -> Any:
-        return SimpleNamespace(cognition=replace(cognition, memory=replace(cognition.memory, spatial=memory_spatial)),
+        return SimpleNamespace(kind=entity.kind, cognition=replace(cognition, memory=replace(cognition.memory, spatial=memory_spatial)),
                                navigation=entity.navigation, strategic=entity.strategic)
 
     holder = holding(spatial)
