@@ -4361,6 +4361,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py`, `tests/unit/engine/test_danger_reports.py`.
 
+### 2.302 A Body Puts On The Better Thing It Carries (ch01 §2; TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES)
+- **Legacy Behavior**: nothing in play started wearing carried gear, so a guard carried a sword and leather and fought bare.
+- **New Behavior**: with nothing to compare and no meal at hand, a body wears the best carried item, one per turn; a slot clears when its item leaves the bag.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: worn weight slows steps. The first stat recompute also replaces a spawned body's default step cost 10.0 with the formula's value, so taking everything off gives 10 - agility/10, not 10.0. A weapon shorter than the body's own reach loses 6 score per tile (a weight, not a ban, #1093 7651336050); a longer reach earns nothing, which role start gear (archers with a basic bow) needs looked at. Plain `slot_updates` are not ownership-checked.
+- **Verification**: `tests/unit/engine/test_wear.py`, `tests/mechanic_scenarios/test_a_body_puts_on_the_better_thing_it_carries.py`.
+
 ### 2.304 A Guild Offers Only A Quest That Can Be Done And That Is Paid By The Town (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD)
 - **Legacy Behavior**: a hall visit offered any template of the level band, under a placeholder building, so no holder paid its coin and the reward paid experience only. Slime cull, gather, bounty and liberate quests could never be completed. Quests carried no objective, and a body could hold several.
 - **New Behavior**: only survey (levels 1 to 8) and wolf cull (6 to 12) are offered, each with its objective, only to a body that keeps coin, one at a time, and only while the holder's treasury covers the gold. The visited hall's holder pays. Every quest pays 33 experience. A body with nothing to get from a hall does not walk there. An explore quest now ends when the body is at its place after the tick's movement: before this, arrival was only read on a path nothing called, so no explore quest could end in a running game.
