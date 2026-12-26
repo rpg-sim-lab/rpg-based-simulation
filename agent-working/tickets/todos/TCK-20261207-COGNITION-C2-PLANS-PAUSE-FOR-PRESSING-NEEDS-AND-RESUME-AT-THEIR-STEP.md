@@ -89,6 +89,7 @@ Plans pause and resume.
 Revert the PR.
 
 ## Implementation Notes
+- 2026-12-27 (rpg-planner): design review of the ambition, plan and weariness records done, verdict FITS WITH NOTES (design_fit_review.md in this ticket's artifacts). It settles where brief, design and tickets disagree: a step's project does not expire while its plan is paused; weariness is its own record, not the boredom field; a minimal ambition from a data row comes with this slice, not slice 6; a paused plan has a limit. Order of the slice: (1) TCK-20261227-A-GOAL-NAMES-THE-RECORD-IT-PURSUES; (2) a wolf keeps a plan to hold its land; (3) one errand per step, and gather and sell; (4) a step can fail for four reasons. Tickets for 2 to 4 are filed when the one before is merged.
 
 ## Test Summary
 
