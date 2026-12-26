@@ -171,6 +171,8 @@ Start, wait and review:
 - read `report.json` and `run.json` in the run folder, then the diff of the worker's commits. Nothing it says is
   checked for you.
 
+On both hosts the worker runs `ruff`, the CI code health check and the CI import check itself, in its worktree.
+
 Tests, two routes (u24desktop): the light script for `tests/tools` and `tests/static`; for other folders, mypy and one
 committed measurement script, the queue kit `worker_check_kit.sh` on a commit. **You approve** that job; one with a measurement is
 rpg-planner's to approve (#1093 7921008571). On ubuntu the worker runs `tools/sessions/worker_tests.sh` and,
