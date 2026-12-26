@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from src.content_semantics.faction import are_entities_hostile
+from src.content_semantics.faction import are_entities_hostile, get_faction_semantics_service
 from src.core.state import NavigationComponent
 from src.engine.body_verdicts import noticing_context
 from src.engine.cognition import AppraisalSystem, SensoryFilter
@@ -19,7 +19,8 @@ PAIRS = [("wild_beast_pack", "town_council"), ("swamp_tribe", "merchant_league")
 
 
 def _body(eid, faction, pos):
-    body = _entity(eid, pos=pos)
+    bucket = get_faction_semantics_service().get_legacy_faction_bucket(faction)
+    body = _entity(eid, bucket, pos=pos)
     return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": faction}))
 
 
