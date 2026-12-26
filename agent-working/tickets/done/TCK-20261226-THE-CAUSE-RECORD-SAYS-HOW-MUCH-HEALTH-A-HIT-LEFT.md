@@ -17,6 +17,12 @@ The cause record says how much health a hit left
 ## Status
 DONE
 
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The review record that every batch run keeps (docs/observability/review_record.md:43, on main since 6d3ffce65c7f7fb47745b1e262cccbcc320be921 or earlier) holds each body's `hp`, `max_hp` and `level` per tick and a fight mark per hit victim, so the question behind this ticket is answered without a new field. The ticket itself said to close it in that case.
+
 ## Tier
 hotfix
 
