@@ -303,7 +303,7 @@ def test_a_second_option_row_ends_the_visit_arrived_for_a_body_that_cannot_use_t
 
     assert _errands(with_row.entities[body_id]) == [(place.place_id, ProjectEnd.ARRIVED)]
     assert with_row.resource_nodes[node.id].remaining_charges == node.remaining_charges
-    assert with_row.entities[body_id].inventory.items == bag.items
+    assert list(with_row.entities[body_id].inventory.items) == list(bag.items)
 
 
 @pytest.mark.parametrize("kind", ("merchant", "worker"))    # not the wolf: what it may gather is TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-...
@@ -312,11 +312,13 @@ def test_a_body_that_can_use_the_node_harvests_it_on_the_visit(kind, monkeypatch
     node, place, scene = _by_the_node(body_id, profile)
 
     _visiting_nodes(monkeypatch)
-    after = _until_the_visit_ends(scene, body_id)
+    # read at the first harvest: by the time the outbid visit's record ends, the node has grown its charge back
+    took = lambda s: node.yields_item in {i.item_id for i in s.entities[body_id].inventory.items}
+    after = run_scenario(scene, ticks=WALK, seed=SEED, until=took, observe=lambda s: s).observed
 
     body = after.entities[body_id]
-    assert [target for target, _ in _errands(body)] == [place.place_id], "the body set out for the node"
-    assert node.yields_item in {i.item_id for i in body.inventory.items}
+    assert any(o.errand_act and o.target == place.place_id for p in body.strategic.projects.values() for o in p.objectives), "the body set out for the node"
+    assert took(after)
     assert after.resource_nodes[node.id].remaining_charges < node.remaining_charges
 
 
