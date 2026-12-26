@@ -26,4 +26,4 @@ New `tests/unit/tools/test_daily_report_danger.py` (built cells):
 In `tests/unit/tools/test_daily_report_score.py`:
 9. The page has the column and the sentence; the scores, the order of worlds and the history row are equal with and without the `danger` block.
 
-Command: the queue kit `worker_check_kit.sh` with `TESTS_WANT=tests/unit/tools/test_nightly_batch_activity.py:tests/unit/tools/test_daily_report_danger.py:tests/unit/tools/test_daily_report_score.py:tests/unit/tools/test_nightly_batch_metrics.py`. No mypy on `tools/` files on this host ("not run"); CI decides.
+Command: the queue kit `worker_check_kit.sh` with `TESTS_WANT=tests/unit/tools/test_nightly_batch_activity.py:tests/unit/tools/test_daily_report_danger.py:tests/unit/tools/test_daily_report_score.py:tests/unit/tools/test_nightly_batch_metrics.py`. mypy runs in the same job on the three changed tools files.
