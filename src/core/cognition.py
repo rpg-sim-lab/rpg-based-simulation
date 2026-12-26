@@ -310,6 +310,7 @@ class RefusalPurpose(str, Enum):
     """What an arrival refused a place for. A later purpose is a new value here, not a new field."""
     TRADE_OR_WORK = "trade_or_work"
     BED = "bed"
+    MEMBERSHIP = "membership"
 
 
 @dataclass(frozen=True, slots=True)

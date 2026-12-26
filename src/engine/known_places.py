@@ -60,7 +60,7 @@ from src.engine.search_cells import (
     marks_for,
     with_marks,
 )
-from src.engine.serves import controlling_faction, keeps_coin
+from src.engine.serves import controlling_faction, keeps_coin, serves
 from src.engine.service_admission import no_bed_for
 from src.engine.spatial_query import SpatialQueryService
 
@@ -632,7 +632,6 @@ def _refused_at_the_door(state: Any, subject: Any, building: Any) -> bool:
     """True when ARRIVING at ``building`` shows it cannot hire or buy from ``subject``'s KIND now (M1 item 4 S2b-i; spec 6, "the purse and pay are read only on arrival"): it does not serve the subject (owner decision 43), or it neither buys (a
     functional shop whose purse holds a coin) nor pays a wage (``shift_payable``). The verdict judges the BUILDING and the subject's kind, never the goods the subject holds at that moment: a body that has just sold everything must not
     mark the shop refused for the whole window (the gatherer's sale loop). A building that is neither (an inn for a meal, a bed) is never refused here: its own admission rules run at its own arrival action."""
-    from src.engine.serves import serves  # noqa: PLC0415  # lazy: work_shift (which imports this module) is imported below for the same reason
     from src.engine.work_shift import shift_payable  # noqa: PLC0415
     if not serves(state, subject, building):
         return True
@@ -671,8 +670,12 @@ def _earn_door(state: Any, subject: Any) -> Optional[Any]:
 
 def arrival_refusals(state: Any, subject: Any) -> Dict[Tuple[str, RefusalPurpose], Optional[int]]:
     """The verdict of the ONE building the subject has arrived at on its errand: ``(place_id, purpose) -> tick`` when the door refused it, ``-> None`` when it did not (this clears an older refusal). TRADE_OR_WORK is judged
-    on the earn errand (``_earn_door``), BED on a fatigue or recover project's arrival (``no_bed_for``, the arrival's own predicate). A subject only passing a building, and one whose project is not walking to it, get no verdict.
+    on the earn errand (``_earn_door``), BED on a fatigue or recover project's arrival (``no_bed_for``, the arrival's own predicate), MEMBERSHIP on a guild_join project's arrival at a guild hall (``serves``, the door's own
+    predicate). A subject only passing a building, and one whose project is not walking to it, get no verdict.
     Read-only, no RNG, indexed lookups."""
+    hall = _errand_building(state, subject, "guild_join")
+    if hall is not None and hall.id in getattr(state.guilds.get(hall.kind), "building_ids", ()):
+        return {(f"building:{hall.id}", RefusalPurpose.MEMBERSHIP): None if serves(state, subject, hall) else int(state.tick)}
     shop = _earn_door(state, subject)
     if shop is not None:
         return {(f"building:{shop.id}", RefusalPurpose.TRADE_OR_WORK): int(state.tick) if _refused_at_the_door(state, subject, shop) else None}

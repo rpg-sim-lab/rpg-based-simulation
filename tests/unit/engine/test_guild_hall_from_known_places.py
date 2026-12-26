@@ -5,8 +5,11 @@ from __future__ import annotations
 import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.cognition import PlaceSign
+from src.core.cognition import KnownPlace, PlaceRefusal, PlaceSign, RefusalPurpose
 from src.core.enums import Faction
+from src.core.state import AuthoritativeState, BuildingState, GuildState, RegionState
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.known_places import arrival_refusals, with_known_places, with_refusals
 from src.engine.serves import sign_serves
 
 
@@ -23,3 +26,39 @@ def test_the_same_sign_serves_a_person_and_not_a_wolf():
     sign = PlaceSign(holder=None)
     assert sign_serves(_body("human"), sign)
     assert not sign_serves(_body("wolf"), sign)
+
+
+HALL = BuildingState(id=20000, kind="guild_hall", position=(50.0, 50.0), hp=800, max_hp=800, functional=True)
+
+
+def _join_project() -> ProjectState:
+    objective = ObjectiveState(id="join_obj", kind=ObjectiveKind.REACH_LOCATION, target="20000", target_position=HALL.position, status=ObjectiveStatus.ACTIVE)
+    return ProjectState(id="proj_join", kind=GoalKind.GUILD_JOIN, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="join_obj", score=25.0)
+
+
+def _state(body, holder: Faction):
+    region = RegionState(id="r", name="r", bounds=(0, 0, 100, 100), owner_faction_id=int(holder))
+    guilds = {"guild_hall": GuildState(guild_id="guild_hall", building_ids=(HALL.id,))}
+    return AuthoritativeState(tick=7, seed=1, entities={body.id: body}, buildings={HALL.id: HALL}, regions={region.id: region}, guilds=guilds)
+
+
+def _arrived():
+    project = _join_project()
+    body = V2EntityBuilder(1).kind("human").identity(occupation="hero", faction=Faction.HERO_GUILD).location(50.0, 50.0).strategic(
+        projects={project.id: project}, current_project_id=project.id, current_objective_id="join_obj").build()
+    return body
+
+
+def test_arriving_at_a_hall_that_does_not_serve_the_body_is_a_membership_refusal():
+    body = _arrived()
+    assert arrival_refusals(_state(body, Faction.MONSTER_HORDE), body) == {("building:20000", RefusalPurpose.MEMBERSHIP): 7}
+
+
+def test_a_served_arrival_clears_the_membership_refusal_and_keeps_the_other_purposes():
+    body = _arrived()
+    state = _state(body, Faction.HERO_GUILD)
+    place = KnownPlace("building:20000", "guild_hall", HALL.position, 1, PlaceSign(), refusals=(
+        PlaceRefusal(RefusalPurpose.BED, 3), PlaceRefusal(RefusalPurpose.MEMBERSHIP, 4), PlaceRefusal(RefusalPurpose.TRADE_OR_WORK, 5)))
+    known = with_known_places(body, [place], 8)
+    after = with_refusals(known.cognition.memory.spatial, arrival_refusals(state, body)).known_places["building:20000"]
+    assert [(r.purpose, r.tick) for r in after.refusals] == [(RefusalPurpose.BED, 3), (RefusalPurpose.TRADE_OR_WORK, 5)]
