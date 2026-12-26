@@ -1,7 +1,7 @@
 """A stranger whose only mark is the "intruder" label, and who only stands there, is no danger: a badly hurt body carries on (ch04, "Whom a body goes to fight").
 
 Real kernel ticks, default flags, two bodies alone on open ground by day; the stranger is staged so that it never gets to act.
-MAIN    a hungry hurt lizardfolk 7 tiles from a merchant eats the meat it carries; neither it nor a hurt, unhungry wolf 7 tiles from a townsperson ever keeps
+MAIN    a hungry hurt lizardfolk 7 (and 3) tiles from a merchant eats the meat it carries; neither it nor a hurt, unhungry wolf 7 tiles from a townsperson ever keeps
         away or flees. Before the change both kept away from the idle stranger.
 CONTROL the same pair just after the stranger struck: the observer flees, keeps away or strikes back.
 """
@@ -69,9 +69,10 @@ def _run(observer, stranger, *, tiles=7, struck=False):
         kernel.shutdown()
 
 
+@pytest.mark.parametrize("tiles", [7, 3])  # 3 is the control's distance: what draws a reaction there is the blow, not nearness
 @pytest.mark.parametrize("observer,stranger", SCENES)
-def test_a_hurt_body_carries_on_beside_an_idle_intruder(observer, stranger):
-    held, hunger = _run(observer, stranger)
+def test_a_hurt_body_carries_on_beside_an_idle_intruder(observer, stranger, tiles):
+    held, hunger = _run(observer, stranger, tiles=tiles)
     assert not held & REACTIONS, f"an idle stranger was treated as a danger: {held}"
     if observer["food"]:
         assert hunger < observer["hunger"], f"it did not eat what it carries: hunger {hunger}"
