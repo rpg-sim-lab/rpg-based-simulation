@@ -4354,3 +4354,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: the comparison has no option of taking cover from an archer. Flight goes straight away from the attacker, or home; a body near the edge does not slip sideways, so it fights where a clever one would slip past. A cornered child may strike, as before. Inferred, not run: across water or a gap, which stop a step and not sight, the body holds a strike it cannot deliver and may stand there.
 - **Verification**: `tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py`.
+
+### 2.301 A Danger Report Is Renewed By Hits Between Its Holder And Its Named Source (ch04 §14; TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT)
+- **Legacy Behavior**: only attacks on other bodies refreshed a report, so a defender did not take the fight up again when the attacker came back 300 ticks after the last attack on another body.
+- **New Behavior**: a damaging hit either way between the holder and the report's named source counts as the last known strike (owner #1093 8067514804).
+- **Rationale**: **Intentional Gameplay Change**.
+- **Verification**: `tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py`, `tests/unit/engine/test_danger_reports.py`.
