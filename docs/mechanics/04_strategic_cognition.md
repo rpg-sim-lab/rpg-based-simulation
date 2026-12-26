@@ -2104,6 +2104,6 @@ A body with a home, a territory drive above zero and a species size word has a l
 
 **Who has one today.** The profiles with a territory drive are the territorial predator's, the opportunistic raider's (goblins and orc brutes; a human bandit has the drive and no size word, so no land) and the warband leader's (the orc warchief).
 
-**Limits.** A compiled body reads its territory drive from its archetype's profile, and its drive-based caution does not. A night animal's rounds are weak by day. Bodies born or placed with a home count their land as feeding them from that tick; a saved world from before this rule counts from tick 0. Intruders are not noticed and nobody else reads a body's land.
+**Limits.** A compiled body with an archetype carries that row's drive and need profile ids, so its drive-based caution reads them; a body with no archetype (the hand-written populations) carries none and reads 0. A night animal's rounds are weak by day. Bodies born or placed with a home count their land as feeding them from that tick; a saved world from before this rule counts from tick 0. Intruders are not noticed and nobody else reads a body's land.
 
 **Source:** `src/engine/own_land.py`, `src/ai/goals/own_land_scorer.py`, `src/engine/economy.py` (the meal write).
