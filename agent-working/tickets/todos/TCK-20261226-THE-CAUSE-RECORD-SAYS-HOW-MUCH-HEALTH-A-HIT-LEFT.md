@@ -60,6 +60,8 @@ None.
 - src/observability/cause_record.py
 
 ## Assumptions / Open Questions
+
+- 2026-12-26 (testing-planner): once TCK-20261225-THE-DAILY-BATCH-KEEPS-THE-REVIEW-RECORD-OF-ITS-RUNS is merged, each batch run keeps `nightly-batch-review-records-<world>` (14 days; fields in docs/observability/review_record.md): position, hp, goal and work of every body per tick, and fight and death marks. The victim's health at the end of a hit's tick can be read there. Before building this ticket, check whether that is enough (several hits in one tick, a level-up in the same tick); if so, close it without a build.
 - Several hits in one tick: one health for the tick is enough.
 
 ## Durable state, lifecycle and clocks
