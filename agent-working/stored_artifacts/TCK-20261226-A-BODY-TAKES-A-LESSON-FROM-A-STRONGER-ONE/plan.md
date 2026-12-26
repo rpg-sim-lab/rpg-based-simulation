@@ -78,7 +78,8 @@ Limits: no lesson until fights raise someone a level; teachers only in sight; a 
 - `bid_per_level` of this plan is `bid_per_gain` (the task note).
 - `keeps_coin` is not checked: a lesson spends coin only.
 - Static checks found the walk step, the resolver and the scorer's signature over limits: `_walk_or_use` and `_paid_work_result` extracted.
-- A `strength` row in the day-rhythm table, and the `better_gear` row the base lacks (own commit).
-- Open: with the first values a teacher one level up bids 18 for duty "high" (0.9 x 20), under the winner floor 20. The scene keeps this plan's "one and two levels up"; its one-level case is expected to fail until the planner rules on the values.
+- A `strength` row in the day-rhythm table.
+- rpg-planner ruling: `bid_base` 20 to 40, `bid_cap` 40 to 45 (the planned values left a one-level teacher at 18, under the winner floor 20). A unit row pins the floor; the scene keeps one and two levels up.
+- The `better_gear` day-rhythm row and the `gear_settings` matrix row now come from the gear branch (merged in).
 - `compile_context.json` files are not regenerated here (the kit does it; the catalog fingerprint moves).
 

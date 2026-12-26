@@ -88,7 +88,7 @@ Revert the pull request; no migration.
 
 
 ## Test Summary
-Result: 0 tests run (no host slot); 0 failures observed; 1 expected failure (scene, teacher one level up: bid 18 under floor 20).
+Result: 0 tests run (no host slot); 0 failures observed.
 Static: mypy gate 0 new errors; import contracts 17 kept; code health no new or worse blocking rows (2 new and 2 worse report-only jscpd rows in files not touched); mechanism registry valid and complete; state caller check has no row for this change.
 
 
@@ -128,4 +128,4 @@ Static: mypy gate 0 new errors; import contracts 17 kept; code health no new or 
 
 
 ## Completion Summary
-The lesson errand is implemented on branch `rpg-lesson`, stacked on the gear-buying branch, with unit and kernel scene tests written. Nothing is run or pushed; it waits for the kept-back coin and a host slot, and the one-level bid needs a ruling.
+The lesson errand is implemented on branch `rpg-lesson`, stacked on the gear-buying branch, with unit and kernel scene tests written. Nothing is run or pushed; it waits for the kept-back coin and a host slot, with bid values ruled by rpg-planner (40 base, 45 cap), unmeasured.

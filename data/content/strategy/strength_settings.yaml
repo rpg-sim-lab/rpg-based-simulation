@@ -13,9 +13,9 @@
   options:
     - id: lesson
       act: lesson
-      bid_base: 20.0
+      bid_base: 40.0
       bid_per_gain: 10.0
-      bid_cap: 40.0
+      bid_cap: 45.0
       give_up_ticks: 200
   acts:
     lesson:

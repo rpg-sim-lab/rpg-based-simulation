@@ -11,6 +11,7 @@ from src.ai.goals.live_record_route import errand_record_closed
 from src.ai.goals.strength_scorer import StrengthScorer
 from src.content.errand_settings import errand_settings
 from src.content.strength_settings import strength_settings
+from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
 from src.core.conservation import ResourceTransactionResolver
@@ -173,6 +174,12 @@ def test_the_bid_is_the_pull_times_the_base_and_gain_and_nothing_at_the_ceiling(
     assert bid.utility == pytest.approx(min(option.bid_cap, 0.9 * (option.bid_base + option.bid_per_gain)))
     for blocked in (_student(points=99), _student(gold=RESERVE), _student(profile="cautious_forager")):
         assert StrengthScorer().score(blocked, _state(blocked, _teacher(x=14.0, level=2))).utility == 0.0
+
+
+def test_a_high_drive_clears_the_winner_floor_one_level_below():
+    student = _student()
+
+    assert StrengthScorer().score(student, _state(student, _teacher(x=14.0, level=2))).utility >= TIER5_WINNER_UTILITY_FLOOR
 
 
 def test_an_accepted_lesson_ends_it_arrived_also_seen_after_midnight():

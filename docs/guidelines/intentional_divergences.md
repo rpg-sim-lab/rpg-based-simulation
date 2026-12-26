@@ -4454,7 +4454,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: a TRAIN action taught a recipe and no goal started it; a body gained experience only from fights and quests.
 - **New Behavior**: a body with duty or aggression that sees a stronger one it can talk to may walk there, pay it and gain a plain amount of experience, once a day, never reaching the teacher's level.
 - **Rationale**: **Intentional Gameplay Change** (owner #1093 8086210617).
-- **Limits**: a lesson is paid only out of coin above the kept-back reserve; teachers only in sight; the teacher spends no time; with the first values a one-level teacher bids under the winner floor. World hashes and the catalog fingerprint move.
+- **Limits**: a lesson is paid only out of coin above the kept-back reserve; teachers only in sight; the teacher spends no time; the bid values are first values, unmeasured (a weak drive stays under the winner floor). World hashes and the catalog fingerprint move.
 - **Verification**: `tests/unit/engine/test_lesson.py`, `tests/unit/content/test_strength_settings.py`, `tests/mechanic_scenarios/test_a_body_takes_a_lesson.py`.
 
 ### 2.312 Children And Elders Start Fewer Fights, And Children Are More Curious (ch04, "One comparison"; TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST)
