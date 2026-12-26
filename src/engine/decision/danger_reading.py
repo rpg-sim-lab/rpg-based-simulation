@@ -105,7 +105,7 @@ def _listed_ids(entity: EntityState, perceived: UncappedPerceived, state: "Judge
     """The ids the catalog or the relation makes a threat, through the two lists the tactical pass already builds (no new faction verdict site)."""
     living = [body for body in perceived if body.combat.alive]
     hood = classify_neighbours(entity, living, source_identity(entity), state, perceived)
-    listed = [*perceived_threats(entity, living, state.tick, state.entities), *hood.hostiles, *hood.threatening, *hood.wary]
+    listed = [*perceived_threats(entity, living, state), *hood.hostiles, *hood.threatening, *hood.wary]
     return frozenset(body.id for body in listed)
 
 

@@ -7,9 +7,10 @@ import pytest
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.content_semantics.faction import are_entities_hostile, get_faction_semantics_service
 from src.core.state import AuthoritativeState, NavigationComponent
-from src.engine.cognition import AppraisalSystem, SensoryFilter
+from src.engine.cognition import AppraisalSystem
 from src.engine.danger_reports import _end_cause, danger_settings
 from src.engine.perceived_neighbours import perceived_hostiles
+from src.engine.perceived_neighbours import SensoryFilter
 from src.engine.side_defence import noticing_context
 from src.engine.tactical_threat import perceived_threats
 from src.systems.strategic_systems import intelligence
@@ -28,7 +29,7 @@ def _body(eid, faction, pos):
 
 def _listed(me, other):
     state = _state(me, other)
-    return ([b.id for b in perceived_threats(me, [other], state.tick, state.entities)], [b.id for b in perceived_hostiles(me, state)])
+    return ([b.id for b in perceived_threats(me, [other], state)], [b.id for b in perceived_hostiles(me, state)])
 
 
 @pytest.mark.parametrize("observer,stranger", PAIRS)
@@ -102,7 +103,7 @@ def test_an_intruder_reported_as_attacking_a_fellow_is_listed_and_one_reported_f
     for victim, expected in ((fellow, True), (outsider, False)):
         me = _told(_body(1, observer, (20.0, 20.0)), victim.id, sense, 0)
         state = _state(me, other, victim)
-        assert perceived_threats(me, [other], state.tick, state.entities) == ([other] if expected else [])
+        assert perceived_threats(me, [other], state) == ([other] if expected else [])
         assert (2 in [b.id for b in perceived_hostiles(me, state)]) is expected
 
 

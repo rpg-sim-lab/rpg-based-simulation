@@ -15,7 +15,8 @@ from src.core.enums import Faction
 from src.core.state import AuthoritativeState
 from src.domains.cooperation.providers import CandidateBudget, PartnerCandidateProvider
 from src.domains.cooperation.evaluators import HelpNeed
-from src.engine.cognition import AppraisalSystem, SensoryFilter
+from src.engine.cognition import AppraisalSystem
+from src.engine.perceived_neighbours import SensoryFilter
 from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
 from src.systems.strategic_systems import intelligence

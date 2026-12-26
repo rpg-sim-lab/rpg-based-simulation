@@ -65,6 +65,7 @@ Revert the commit.
 - Known gap: the full integration set was not finished before merge (stopped at the kit's time limit near 95%, no failure shown); CI runs it.
 
 ## Files Changed
+- `SensoryFilter` moved unchanged from `src/engine/cognition.py` to `src/engine/perceived_neighbours.py`; the noticing sites share `noticing_context_for` there, so no decision file passes the bodies table.
 - `src/engine/side_defence.py` (`noticing_context`), `src/engine/body_verdicts.py`, `src/ai/goals/perceived_view.py`, and the six noticing sites
 - `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md` (2.293)
 - `tests/mechanic_scenarios/test_a_bystander_notices_who_strikes_its_fellow.py`

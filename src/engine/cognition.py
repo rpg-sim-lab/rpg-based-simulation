@@ -2,8 +2,8 @@
 # src/engine/cognition.py
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, List, Mapping, Tuple, Dict
-from src.engine.side_defence import noticing_context
+from typing import TYPE_CHECKING, List, Dict
+from src.engine.perceived_neighbours import noticing_context_for
 from src.content_semantics.faction import are_entities_allied, are_entities_hostile
 from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
 
@@ -16,62 +16,6 @@ class EmotionalProfile:
     panic_level: float = 0.0  # 0.0 to 1.0
     aggression_mod: float = 1.0
     is_fleeing: bool = False
-
-class SensoryFilter:
-    """
-    Pillar 1.2: Selective Attention.
-    Filters the viewport based on saliency to simulate cognitive limits.
-    """
-    
-    @staticmethod
-    def filter_saliency(
-        subject: EntityState,
-        neighbors: List[Tuple[int, EntityState]],
-        max_targets: int = 5,
-        *,
-        tick: int,
-        bodies: Mapping[int, EntityState],
-    ) -> List[EntityState]:
-        """
-        Scores neighbors and returns the most salient ones.
-        """
-        scored: List[Tuple[float, EntityState]] = []
-        sx, sy = subject.navigation.position
-        
-        current_target_id = subject.task.payload.get("target_id")
-        
-        for _, ent in neighbors:
-            score = 0.0
-            
-            # 1. Proximity (Inverse Distance)
-            dist = max(1.0, abs(ent.navigation.position[0] - sx) + abs(ent.navigation.position[1] - sy))
-            score += 100.0 / dist
-            
-            # 2. Hostility
-            if ent.combat.alive and are_entities_hostile(subject, ent, noticing_context(subject, ent, distance=dist, tick=tick, bodies=bodies)):
-                score += 200.0
-                # Nemesis modifier (Domain 4)
-                if ent.id in subject.social.nemesis_ids:
-                    score += 500.0
-                
-                # Grudge modifier (if damaged by them recently)
-                grudge = subject.social.grudge_history.get(ent.id, 0.0)
-                score += grudge * 50.0
-            
-            # 3. Focus (Current Target)
-            if ent.id == current_target_id:
-                score += 300.0
-                
-            # 4. State
-            if not ent.combat.alive:
-                score *= 0.1 # Corpses are low saliency
-            
-            scored.append((score, ent))
-            
-        # Sort by score descending
-        scored.sort(key=lambda x: x[0], reverse=True)
-        
-        return [ent for _, ent in scored[:max_targets]]
 
 FLEE_PANIC_THRESHOLD = 0.4
 # Fullest regional dread, reached at the instability threshold. AGENCY-06 requires it to stay strictly
@@ -146,8 +90,8 @@ class AppraisalSystem:
         for ent in neighbors:
             if are_entities_allied(subject, ent):
                 allies += 1
-            elif are_entities_hostile(subject, ent, noticing_context(
-                subject, ent, distance=abs(ent.navigation.position[0] - sx) + abs(ent.navigation.position[1] - sy), tick=context.tick, bodies=context.entities,
+            elif are_entities_hostile(subject, ent, noticing_context_for(
+                subject, ent, context, distance=abs(ent.navigation.position[0] - sx) + abs(ent.navigation.position[1] - sy),
             )):
                 hostiles += 1
                 
