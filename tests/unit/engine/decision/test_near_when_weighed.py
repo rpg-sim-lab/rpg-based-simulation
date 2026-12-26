@@ -206,6 +206,9 @@ def _first_sight(world, templates, *, foe_atk):
     foe = fighter(templates, FOE, 29)
     foe = replace(foe, identity=goblin.identity, combat=replace(foe.combat, atk=foe_atk, readiness=0.0, readiness_speed=0.0))
     me, foe = _of(me, "town_council"), _of(foe, "goblin_warband")
+    # the scene asks what the belief does, so it gives no other reason to walk east
+    memory = me.cognition.memory
+    me = replace(me, cognition=replace(me.cognition, memory=replace(memory, spatial=replace(memory.spatial, known_places={}))))
     state = AuthoritativeState(tick=START, seed=42, entities={ME: me, FOE: foe}, world_time=DAY_WORLD_TIME,
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
     judged = judge_power(me, foe, state)

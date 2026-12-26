@@ -33,7 +33,6 @@ from src.core.strategic import (
 )
 from src.core.updates import (
     EntityUpdate,
-    InteractionUpdate,
     NavigationUpdate,
     StrategicUpdate,
     TaskUpdate,
@@ -43,7 +42,7 @@ from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
 from src.engine.domain.core_actions import interact_target_unavailable
-from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
+from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge
 from src.engine.tactical_avoid import eat_at_hunger_corpse
@@ -113,11 +112,7 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
     if node_id is not None:
         if _cannot_gather(state, entity, node_id):
             return _way_closed(entity, project, state.tick)
-        return EntityUpdate(
-            entity_id=entity.id,
-            task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": node_id}),
-            interaction=InteractionUpdate(target_node_id=node_id, progress_delta=1),
-        )
+        return _hold_gathering(entity, node_id)
     if building_id is not None:
         return building_arrival_update(state, entity, project, building_id)
     seeking_work = obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger"
@@ -139,19 +134,9 @@ def _closed_node_end(state: "AuthoritativeState", entity: "EntityState", project
     return _way_closed(entity, project, state.tick)
 
 
-def _harvest_at_node(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", node_id: int,
-                     neighbors: Optional[List["EntityState"]]) -> EntityUpdate:
-    """Arrived at the resource node: transition to a harvest action instead of falling through to ObjectiveIntentResolver's REACH_RESOURCE -> MOVE_TO mapping,
-    which would re-issue navigation forever."""
-    harvest_intent = ActionIntent(
-        kind="HARVEST_RESOURCE",
-        actor_id=entity.id,
-        target_id=node_id,
-        source_opportunity_id=obj.id,
-        reason=f"Arrived at resource node {node_id} for objective {obj.id}",
-    )
-    updates = ActionIntentAdapter.execute(entity, harvest_intent, current_tick=state.tick, neighbor_view=neighbors, context=state)
-    return updates.get(entity.id, EntityUpdate(entity_id=entity.id))
+def _hold_gathering(entity: "EntityState", node_id: int) -> EntityUpdate:
+    """Arrived at a resource node: hold the work. The held act starts it and pays; the interaction phase advances it."""
+    return EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": node_id}))
 
 
 def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", neighbors: Optional[List["EntityState"]], resolve: Resolver) -> EntityUpdate:
@@ -166,7 +151,7 @@ def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", ob
                 return ObjectiveDestinationSuppressed(entity_id=entity.id)
             return _walk_to(entity, target_pos, purpose)
         if obj.kind == ObjectiveKind.REACH_RESOURCE and node_id is not None:
-            return _harvest_at_node(state, entity, obj, node_id, neighbors)
+            return _hold_gathering(entity, node_id)
     intent = ObjectiveIntentResolver.resolve(entity.id, obj, payload={"position": target_pos} if target_pos else {})
     updates = ActionIntentAdapter.execute(entity, intent, current_tick=state.tick, neighbor_view=neighbors, context=state)
     return updates.get(entity.id, EntityUpdate(entity_id=entity.id))

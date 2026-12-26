@@ -203,7 +203,7 @@ def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable
     open consume way (`repoint_earn_to_consume`; `state` is required: a default would silently disable the re-point)."""
     strat = entity.strategic
     existing = same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
-    matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id)
+    matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id, best_candidate.errand_act)
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)
                   or repoint_rest_here_to_bed(entity, existing, best_candidate) or repoint_report_to_seen(entity, existing, best_candidate))

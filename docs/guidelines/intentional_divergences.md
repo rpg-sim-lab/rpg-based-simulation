@@ -4361,6 +4361,20 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py`, `tests/unit/engine/test_danger_reports.py`.
 
+### 2.302 A Body Puts On The Better Thing It Carries (ch01 §2; TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES)
+- **Legacy Behavior**: nothing in play started wearing carried gear, so a guard carried a sword and leather and fought bare.
+- **New Behavior**: with nothing to compare and no meal at hand, a body wears the best carried item, one per turn; a slot clears when its item leaves the bag.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: worn weight slows steps. The first stat recompute also replaces a spawned body's default step cost 10.0 with the formula's value, so taking everything off gives 10 - agility/10, not 10.0. A weapon shorter than the body's own reach loses 6 score per tile (a weight, not a ban, #1093 7651336050); a longer reach earns nothing, which role start gear (archers with a basic bow) needs looked at. Plain `slot_updates` are not ownership-checked.
+- **Verification**: `tests/unit/engine/test_wear.py`, `tests/mechanic_scenarios/test_a_body_puts_on_the_better_thing_it_carries.py`.
+
+### 2.303 A Curious Body Sets Out For A Place It Knows (ch04 §16; TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF)
+- **Legacy Behavior**: no goal led a body to a place it knew for the sake of the place; with no need pressing, it had no reason to leave.
+- **New Behavior**: a body with a curiosity drive walks to a known building it has not seen for long, or knows from the start and cannot see, looks at it, and leaves it alone for a while.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
+- **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.
+
 ### 2.305 Only A Tool User Takes A Material From A Node (ch03 §3; TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED)
 - **Legacy Behavior**: only food was gated, by diet; every body could take wood, ore or herbs from a node.
 - **New Behavior**: a food item follows the diet as before; any other item needs the species trait `tool_user`. An unknown species is not gated.

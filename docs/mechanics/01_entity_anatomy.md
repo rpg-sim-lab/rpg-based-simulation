@@ -55,6 +55,15 @@ profile declares; 1 for a body built without one) and never mutated afterwards. 
 range replaces it only while worn; taking it off, or the weapon breaking, gives the own reach back. It is left
 out of the canonical dict when it is 1. A state restored from before the field reads 1.
 
+**Putting on carried gear.** A worn slot is a reference to an item in the bag, so wearing adds and removes no item. A body with nothing to
+compare (no danger, no chosen fight in view) and no meal at hand puts on the one carried weapon or armour that gains most over what is worn
+there, one item per turn, at the cost of a turn (reflex `EQUIP_CARRIED`; no goal bids on it). Who can is the body model's `equipment_slots`;
+the gain must exceed its `wear_min_gain` (`data/content/living/body_models.yaml`). An empty slot scores 0, so equal items never trade places.
+A broken slot takes nothing, because durability belongs to the slot. The change is applied only if the item is in the bag at apply, and a slot
+is cleared when the last unit of its item leaves the bag. A weapon whose reach is shorter than the body's own reach loses the body model's
+`wear_reach_loss` in score per tile lost, carried or worn alike: at 6, a reach-3 body leaves a sword worth 12 or less in the bag. A longer
+reach than the body's own earns nothing.
+
 `base_hp`, `base_atk`, `base_def` and `base_evasion` are per-entity durable state on the combat
 component, written once at spawn and never mutated afterwards. A stat profile declares the FINAL
 spawned stat, so for a profile-spawned entity each base is the residual `spawned stat - attribute

@@ -15,7 +15,9 @@ from typing import Any, Optional
 
 from src.core.hold_mode import effective_movement_mode, hold_reset_kwargs
 from src.core.movement_modes import MovementMode
+from src.core.strategic import ProjectStatus
 
+_HOLDS = (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED)
 NO_PROJECT_KIND = "none"  # the project kind of a purpose when the subject has no current project
 OBJECTIVE_WALK_MODE = MovementMode.WANDER  # the mode every walk to a project objective's place is stored with
 
@@ -84,3 +86,11 @@ def stored_purpose(entity: Any) -> Optional[TargetPurpose]:
     """The purpose stored with the entity's target (None for a target restored from an old checkpoint, or when no target is held). A re-emission carries it unchanged."""
     purpose: Optional[TargetPurpose] = entity.navigation.target_purpose
     return purpose
+
+
+def walk_is_orphaned(entity: Any) -> bool:
+    """Whether the stored walk names a project kind the body no longer holds, at tick start. The held intent is judged by the caller."""
+    purpose = stored_purpose(entity)
+    if entity.navigation.target is None or purpose is None or purpose.project_kind == NO_PROJECT_KIND:
+        return False
+    return not any(p.status in _HOLDS and str(getattr(p.kind, "value", p.kind)) == purpose.project_kind for p in entity.strategic.projects.values())

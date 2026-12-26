@@ -123,6 +123,12 @@ def _projects(state: Any) -> Iterable[Any]:
             yield (f"project {project.id} of entity {e.id}", project)
 
 
+def _objectives(state: Any) -> Iterable[Any]:
+    for label, project in _projects(state):
+        for objective in project.objectives:
+            yield (f"{label} {objective.id}", objective)
+
+
 def _blockers(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         for blocker in ((getattr(getattr(e, "strategic", None), "blockers", None)) or {}).values():
@@ -188,6 +194,8 @@ FIELD_RULES: List[FieldRule] = [
     # N10 (2.212): a state that predates the suspension clock stamped none; `expire_suspended` stamps a SUSPENDED record on first sight.
     FieldRule("ended_tick", _projects, "ended_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, churn: a project that ended before the field kept no end tick", record="ProjectState"),
     FieldRule("suspended_since", _projects, "suspended_since", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-16, N10: a state that predates the suspension clock had none", record="ProjectState"),
+    # A state that predates errands held none: None is exactly that state. After the project rows, which fill the records that hold the objectives.
+    FieldRule("errand_act", _objectives, "errand_act", fill=lambda state, owner: None, ruling="TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF: a state that predates errands had no errand", record="ObjectiveState"),
     # 2.214: a state that predates the blocker lifecycle never timed a blocker out and never stamped when one was last inferred.
     FieldRule("failure_count", _blockers, "failure_count", fill=lambda state, owner: 0, ruling="rpg-designer 2026-11-17, blocker churn: a state that predates the blocker lifecycle had no timeouts", record="BlockerState"),
     FieldRule("last_project_end_tick", _blockers, "last_project_end_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, churn: a blocker that predates the field had no project end recorded", record="BlockerState"),

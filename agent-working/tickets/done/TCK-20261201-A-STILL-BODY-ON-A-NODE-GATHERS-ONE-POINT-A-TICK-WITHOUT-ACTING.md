@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING
-phase: open
+phase: done
 date: 2026-12-01
 tags: [economy]
 ---
@@ -15,7 +15,7 @@ tags: [economy]
 A still body whose navigation target is a node gathers one point a tick without acting, about ten times the act's rate, and may gain a point from a tile away
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ bug
 
 ## Priority
 P2
+
+## Route
+R3
+
+## Estimate
+files 8; src medium; layers 2
 
 ## Request Summary
 Filed by rpg-planner on 2026-12-01 from rpg-designer's read of gather_distance_diag (run by lane C, S9 #715 7302855394; out_base/diag.txt 09752884, out_fix/diag.txt 6bf1c93d, /mnt/data2/rpg-measure/act_strip/gdiag_gd1). Post-M1. Pre-existing: executed on main 86cf9178 and on the strip head 2bebc51e, frontier_living_world, seed 42, 300 ticks. The strip doesn't change it.
@@ -101,9 +107,25 @@ To disclose in the PR: gathering by acts becomes up to about 11 times faster, no
 Revert the fix commit.
 
 ## Implementation Notes
+- Rpg-planner ruling A (2026-12-26): nodes only. Ground items and corpses keep the walk-target path, pinned by tests; nothing chooses to loot them, filed as TCK-20261226-NOTHING-CHOOSES-TO-LOOT-A-GROUND-ITEM-OR-A-CORPSE. Point 5 of the designer's ruling lands there.
+- One act starts the work and pays once; `InteractionPhase.advance_held_gathering` is the one adder for nodes. The interaction phases also run on a tick that marks nobody dirty while a gather is held.
+- The act refuses before paying when out of reach or when the bag cannot take the yield. On main a full bag paid readiness every 11 ticks and gathered nothing.
+- The strip of an ENTITY_ACT proposal now drops the interaction target: kept, a work starts with no readiness paid.
+- The adventure HARVEST_RESOURCE path holds no task; nothing in src produces that objective kind, so it is left alone.
+- Wolf rounds scenario: window 600 to 420 (rpg-planner choice). The ecology system seeds a stone outcrop on tick 1, the wolf now gathers it fast and follows a material blocker with no place to the town centre at about tick 440. TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH restores 600.
+- Open, not part of this change: the harvest stamina cost question above.
 
 ## Test Summary
+- New: tests/integration/kernel/test_a_node_is_gathered_by_one_held_work.py (both routes); 28 of its 30 rows fail on main.
+- On 36191dd23df0: tests/unit, tests/mechanic_scenarios, tests/architecture, integration kernel, optimization and adventure 16432 passed; executor equivalence 5 passed alone; code health OK; mypy 0.
+- Moved: tests that counted progress with no held task now hold it; arrival stages the task only; the walk target no longer takes a node; strip mutants rewritten around the one adder; forage asserts gold never falls (the worker sells spare wood); near-forest scenario gives the task at the node.
+- Meal scene, 80 ticks: meals at ticks 40, 50, 60 before and 40, 60 after. Before, the body kept collecting with no task because its walk target stayed on the node.
+- wilderness_survival, seed 42, 600 ticks: gathers 25 before, 93 after; 17 alive both.
 
 ## Files Changed
+- src/engine: interactions, actor_validity, actions and trust pipeline phases, pipeline, phase_graph, core_actions, tactical_objective, access_audit declarations.
+- docs/mechanics/03_economic_laws.md section 3.
+- tests as above; the loot follow-up ticket; one scope line in the blocker ticket.
 
 ## Completion Summary
+A node is gathered by one held work at one point a tick: 15 required ticks means 15 ticks. Standing on a node, or walking to it, gathers nothing.
