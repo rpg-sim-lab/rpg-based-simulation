@@ -11,7 +11,7 @@ from typing import Tuple
 
 import pytest
 
-from src.content.common_knowledge_seed import warmed_catalog
+from src.content.errand_settings import errand_settings
 from src.content.perception_settings import perception_settings
 from src.content.settings_schema import ErrandOptionRow
 from src.core.arrival import has_arrived
@@ -176,7 +176,8 @@ def test_a_curious_body_walks_to_a_known_place_beyond_sight_and_one_that_does_no
     assert _errands(result.treatment.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
     assert has_arrived(result.treatment.observed.navigation.position, place.position)
     assert _errands(result.control.observed) == []
-    assert not any(has_arrived(position, place.position) for position, _, _ in result.control.trace)
+    assert result.control.trace
+    assert not any(target == place.place_id for _, errands, _ in result.control.trace for target, _ in errands)
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -249,10 +250,12 @@ def test_a_second_option_row_sends_the_body_to_a_node_and_it_harvests_nothing(ki
     without = go()
     assert _errands(without.observed.entities[body_id]) == []
 
-    records = warmed_catalog().errand_settings
-    record = records["errand_settings"]
+    record = errand_settings()
     row = record.options[0].model_dump() | {"id": "visit_node", "places": ["node"]}
-    monkeypatch.setitem(records, "errand_settings", record.model_copy(update={"options": [*record.options, ErrandOptionRow(**row)]}))
+    extended = record.model_copy(update={"options": [*record.options, ErrandOptionRow(**row)]})
+    # Patched where it is read: Kernel warmup reloads the catalog, so a row put into the catalog is lost.
+    for module in ("src.ai.goals.curiosity_scorer", "src.strategy.errand"):
+        monkeypatch.setattr(f"{module}.errand_settings", lambda catalog=None: extended)
     with_row = go().observed
 
     assert _errands(with_row.entities[body_id]) == [(place.place_id, ProjectEnd.ARRIVED)]
