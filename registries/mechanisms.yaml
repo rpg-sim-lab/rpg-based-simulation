@@ -201,7 +201,7 @@ mechanisms:
 
   - id: tactical_decision
     layer: entity
-    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. With danger, or a chosen fight in view, the tactical pass compares flight or keeping away, the strike, eating here and carrying on once (the scored decision); the winner is carried out and no later step picks another action. Each firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267). A creature neither hunts nor fears a body it will not eat: its declared food taboos, and for a people culture any person (divergence 2.278)."
+    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. It starts no fight without a reason: a chosen target, a hit it took, or danger. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. With danger, or a chosen fight in view, the tactical pass compares flight or keeping away, the strike, eating here and carrying on once (the scored decision); the winner is carried out and no later step picks another action. Each firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267). A creature neither hunts nor fears a body it will not eat: its declared food taboos, and for a people culture any person (divergence 2.278)."
     systems: [combat]
     depends_on: []
     state: done
@@ -384,7 +384,7 @@ mechanisms:
         TCK-20261008-A-SUBJECT-NOTICES-AN-UNENGAGED-HOSTILE-COMING-ADJACENT-AND-DECIDES-DECISION-32.
   - id: movement
     layer: entity
-    summary: "Moves creatures across the map tile by tile. A creature standing next to an enemy cannot simply wander off: walking away gives that enemy a free swing. A step that fails records why; the next successful step clears that record, so strategy never acts on an old failure."
+    summary: "Moves creatures across the map tile by tile. A creature standing next to an enemy cannot simply wander off: walking away gives that enemy a free swing. A step that fails records why; the next successful step clears that record, so strategy never acts on an old failure. A blocked creature may step aside, swap places or take another way; swapping places or being moved aside gives no free swing. A chaser that steps aside does not count its quarry as a body to keep away from."
     systems: [combat, world]
     depends_on: []
     state: done
@@ -2478,6 +2478,14 @@ mechanisms:
         (audit_mode, seed 42, 10,000 ticks) frontier_living_world trauma is 0 in every region (peak
         4.42). The ratified "wounded-then-drained still counts" clause is NOT yet implemented: the
         engine keeps no record of recent attacker damage (see Bible 05 section 2). Its point-to-region attribution follows LOC-08.
+        **Revised 2026-12-26** (TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT):
+        the Lair region is no longer "spatially isolated" as an exit claim, and "no combat occurs in
+        that region" above is superseded. Bodies can walk there and die there (seen: two raiders, by its hazard). A death in a fight there has not been seen; one CI run ended with trauma 0.87 in it, which a violent death adds (so does a violent building destruction; no building is known there), so a death is inferred.
+        A violent death there adds trauma (tests/integration/world/
+        test_lair_region_trauma_reachability.py, staged fight). No such death was seen in the
+        reproducible 5,000-tick run (generated_frontier_3_42, seed 42, audit_mode: 3 deaths, none in
+        `moon_cave`). In a run with the governor held at CONSTRAINED two orc_clan raiders died in
+        `moon_cave` by its own ARCANE_CORRUPTION hazard, which adds no trauma.
   - id: regional_sovereignty
     layer: region
     summary: "Regions are held by factions, and a region's owner can change hands over time."
@@ -3810,7 +3818,7 @@ mechanisms:
 
   - id: corpse_goods_conservation
     layer: world
-    summary: "A dead body's goods are never lost: its coin becomes a purse, its meat leaves through decay, and every other item is left on the ground where it lies."
+    summary: "A dead body's goods are never lost: its coin becomes a purse, its meat and the items that rot with a body leave through decay or when the corpse rises, and every other item is left on the ground where it lies."
     systems: [economy]
     depends_on: [inventory_trade_conservation]
     state: partial
@@ -3904,6 +3912,7 @@ mechanisms:
       - src/engine/known_places.py::KnownPlacesPhase
       - src/engine/known_places.py::known_work_place
       - src/engine/known_places.py::known_sale_place
+      - src/engine/known_places.py::known_building_of_kind
       - src/engine/known_places.py::remembered_places_of
       - src/engine/known_places.py::arrival_refusals
       - src/engine/known_places.py::with_refusals
@@ -3926,6 +3935,28 @@ mechanisms:
         Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done. **Reader S2a, 2026-12-09** (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the food choice (opening_steps, scorers, live_record_route), the inn choice (work_shift.nearest_inn), the gather project's node check (intelligence.py) and the food-opportunity concern (intake.py) read the subject's own known places, never the world's live nodes. The SEARCH step (src/engine/search_cells.py, still unbound and counted in the owner-approved 279 pin) sweeps world-anchored cells near before far (search_look_wait_cells 3, owner-approved). **Reader S2b-i, 2026-12-11** (TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES): the earn step finds its workplace or shop among the subject's own known places by the sign (known_work_place: work offered; known_sale_place: serves SELL; nearest by Manhattan, ties by place id; open; not refused within place_recheck_ticks, data 600), never the world's map; work_shift.nearest_work and shop_sale.nearest_sale no longer exist. The purse, the pay and whether the faction is served are read at the DOOR: arrival_refusals writes KnownPlace.refused_tick (with_refusals keeps the first tick while the same door refuses again inside the window, and a clearing verdict removes it), and a refused place is not chosen again until the window has passed. SEEK_WORK stays in the step list closed for good (owner Q1(a) #1045 7580116693). SEARCH carries a typed purpose (food or earn). The SEARCH blocker counts a known workplace only if work_shift.shift_survivable holds. Evidence: tests/unit/engine/test_hiring_and_shop_places_are_known_places.py and test_true_map_place_lookups_have_an_allowlist.py (F1: no decision-path true-map place lookup outside world build and arrival, apart from the 15 S2B_II sites); the S2b-i measure arms (F2 = 0 on head). Still partial: S2b-ii (sleep, guild, adventure and town-centre reads) is to come. Known hold recorded in the ticket: orcs at a stronghold with no food within 80 tiles hold at hunger 100 through the night (a design item). **Desperation and night, 2026-12-12** (TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT): the SEARCH area takes more rings of regions as hunger rises (a ring with nothing in reach takes the nearest region), and from the starving line a body may search in the dark with short-lived marks when its own senses reach every searchable class at search_night_reach_tiles (no kind's sight changes; today only small_plant_eater qualifies).
         **Leads told by others (S3, 2026-12-16)** (TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES): a VAGUE or APPROXIMATE lead carries the region only, never a coordinate; a guild visit tells every vein by its region only. A material blocker with such a lead walks to the told region and looks there; only ticks inside the region and headed where the search says count (lead_search_ticks 200 mark it searched; lead_search_give_up_ticks 800 as the destination without them gives it up, unsearched; lead_search_recheck_ticks 600, data), recorded as a typed searched mark (AreaSearch, keyed intent kind, subject, region; fixed things only) in spatial memory. The lifecycle does not know why the body searches: a policy per intent kind (material only) supplies wanted, found and selection. A lead about a fixed place never ends on age; a searched or given-up region only pauses it for the recheck window, and no search sets it EXHAUSTED. S2b-ii is still to come.
         **Observer reader, 2026-12-21** (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES): remembered_places_of lists every remembered place of a class, usable or not, for the cause record; it is an observer read, never a decision read.
+        **Bed reader, 2026-12-26** (TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES): sleep, recover and the adventure recover route choose the inn among the subject's known places (ways.known_bed, known_building_of_kind); a fatigue or recover arrival with no bed writes the bed entry of KnownPlace.refusals, which the choice skips for place_recheck_ticks. Evidence: tests/mechanic_scenarios/test_a_tired_body_walks_only_to_a_bed_it_knows_of.py (real kernel; q755 on 1aa8031ee, its two full-inn rows fixed and passed in q761 on 50979617c).
+
+  # own_land has no atlas card.
+  - id: own_land
+    layer: entity
+    summary: "A body with a home and a territory drive walks rounds of its land, comes home when off it, and moves its home to where it ate once the land stops feeding it."
+    systems: [cognition, world]
+    depends_on: [goal_hierarchy]
+    state: partial
+    implemented_by:
+      - src/engine/own_land.py::land_of
+      - src/engine/own_land.py::after_meal
+      - src/core/arrival.py::own_land_walk_ended
+      - src/ai/goals/own_land_scorer.py::OwnLandScorer
+      - src/content/own_land_settings.py::own_land_settings
+    verified:
+      instrument: scenario
+      verdict: observed
+      date: "2026-12-26"
+      note: >-
+        Kernel scenarios on the compiled frontier world with controls: a wolf walks its rounds, a fed body off its land walks back, and wolves and cave
+        spiders move their home to where they ate once the land has stopped feeding them.
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)

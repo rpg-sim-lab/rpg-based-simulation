@@ -101,7 +101,8 @@ class RoutineService:
         Returns a utility boost for routine-related projects.
         VERIFIED v2: routine_goal_biasing
         """
-        is_young = entity.lifecycle.age_ticks < entity.lifecycle.max_age_ticks * 0.2
+        max_age = entity.lifecycle.max_age_ticks
+        is_young = max_age is not None and entity.lifecycle.age_ticks < max_age * 0.2
 
         if project_kind == "exploration" and is_young:
             return 5.0 # Young entities are curious

@@ -8,11 +8,15 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from tools.test_architecture import nightly_batch_checks, nightly_batch_logic
+from tools.test_architecture import (
+    nightly_batch_checks,
+    nightly_batch_logic,
+    nightly_batch_record,
+)
 
 SCHEMA = "nightly-batch/v1"
 REMOVED = "REMOVED"
-NOT_COMPARED = ("wall_seconds", "compute_seconds", "events_lost")  # how long the runner took and how far its queue fell behind, not what the simulation did
+NOT_COMPARED = ("wall_seconds", "compute_seconds", "events_lost", "review_record")  # the runner's time, queue and kept file (its size holds the run id), not what the simulation did
 
 Side = Sequence[Mapping[str, Any]]
 
@@ -219,6 +223,7 @@ def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = 
     lines += checks.lines
     last = next(iter(references.values()), None)
     lines += nightly_batch_logic.report_lines(cells_of_all(new), None if last is None else cells_of_all(last))
+    lines += nightly_batch_record.report_lines(cells_of_all(new))
     lines += ["### This batch"] + side_facts(new)
     for name, ref in references.items():
         lines += detail_lines(new, name, ref)

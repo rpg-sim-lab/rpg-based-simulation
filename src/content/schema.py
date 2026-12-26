@@ -237,6 +237,15 @@ class CommonKnowledgeDefinition(BaseModel):
         return v
 
 
+class LifeStagesDefinition(BaseModel):
+    """The ages of a kind, in days; the order is checked at load (check_life_stages)."""
+    model_config = ConfigDict(extra="forbid")
+
+    adult: int = Field(..., ge=1, strict=True, description="Age in days at which a child becomes an adult")
+    old: int = Field(..., ge=1, strict=True, description="Age in days at which an adult becomes an elder")
+    death: int = Field(..., ge=1, strict=True, description="Age in days at which the body dies of age")
+
+
 class SpeciesDefinition(CatalogBaseDefinition):
     """Schema for dynamic species definition (TCK-20260904-SPECIES-CORE-SCHEMA-RENAME:
     renamed from RaceDefinition, part of the race->species terminology migration)."""
@@ -246,6 +255,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
     reproduction_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced ReproductionProfileDefinition ID; absent means the kind has no births and the species loads exactly as before. A species that sets it must also set newborn_archetype, and its need profile must declare hunger")
     risen_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced RisenProfileDefinition ID; absent means no corpse rises as this kind")
     newborn_archetype: Optional[str] = Field(None, min_length=1, description="Optional, and applies only to a species with a reproduction_profile. Referenced EntityArchetypeDefinition ID whose body (stats, attributes, body model) a newborn of this species takes, with no role, occupation, equipment, inventory or job traits. Required when reproduction_profile is set, refused when it is not; absent otherwise. The archetype must belong to this species")
+    life_stages: Optional[LifeStagesDefinition] = Field(None, description="Optional. The ages of the kind; absent means it has no stages and does not die of age. A species with a reproduction_profile must declare it")
     sense_profile: str = Field(..., description="Referenced SenseProfileDefinition ID")
     active_peak_hour: int = Field(..., ge=0, le=23, strict=True, description="The hour of the day at which this kind is most active (SURV-08); read through src.core.activity")
     rhythm_strength: float = Field(..., ge=0.0, le=1.0, description="How much time of day moves this kind's goal scores; 0 = not at all")
@@ -420,7 +430,7 @@ class EntityArchetypeDefinition(CatalogBaseDefinition):
     skill_profile: Optional[str] = Field(None, description="Referenced SkillProfileDefinition ID")
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
-    defend_weight: float = Field(0.0, ge=0.0, le=1.0, description="How strongly a body of this archetype answers a reported attack (0 = it does not)")
+    defend_weight: float = Field(..., ge=0.0, le=1.0, description="How strongly a body of this archetype answers a reported attack (0 = it does not)")
     newborn_role: Optional[Literal["MONSTER", "CITIZEN"]] = Field(
         None,
         description="M1 births: the role a child of a mother built from this archetype is born with (a child has no job, so a job role is refused here). Required when the species has a reproduction profile (checked at load); absent otherwise",
@@ -599,11 +609,12 @@ class GoalRhythm(BaseModel):
 
 
 class SleepNumbers(BaseModel):
-    """When a sleep ends and where its pull escalates."""
+    """When a sleep ends, where its pull escalates and how far a body walks for a bed."""
     model_config = ConfigDict(extra="forbid")
     rested_debt: float = Field(..., ge=0.0, le=100.0, description="sleep debt below which a sleeper is rested and its sleep ends")
     pull_onset: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation starts")
     pull_full: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation is full")
+    bed_reach_tiles: float = Field(..., gt=0.0, description="tiles (Manhattan) a body walks for a bed it remembers; a farther one is not a way")
 
     @model_validator(mode="after")
     def onset_below_full(self) -> "SleepNumbers":
@@ -618,6 +629,32 @@ class ActivitySettingsDefinition(CatalogBaseDefinition):
     twilight_ticks: int = Field(..., ge=1, le=600, strict=True, description="ticks each side of a crossing (a quarter day from the peak) over which a kind's activity changes")
     goals: Dict[str, GoalRhythm] = Field(..., description="goal kind -> its multipliers")
     sleep: SleepNumbers = Field(..., description="when a sleep ends and where its pull escalates")
+
+
+class OwnLandSettingsDefinition(CatalogBaseDefinition):
+    """Schema for a territorial body's own land (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND): a one-record family, so the values are part of the catalog fingerprint."""
+    radius_tiles: Dict[str, int] = Field(..., description="The land's radius in tiles by the species' home_range word; each word a kind declares needs a row")
+    rounds_points: int = Field(..., ge=1, strict=True, description="Fixed points of the rounds around the home")
+    point_period_ticks: int = Field(..., ge=1, strict=True, description="How long each point is the aim")
+    ring_share_numerator: int = Field(..., ge=0, strict=True, description="The ring of the points as a share of the radius: numerator")
+    ring_share_denominator: int = Field(..., ge=1, strict=True, description="The ring share's denominator")
+    leave_after_days: int = Field(..., ge=1, strict=True, description="A meal off the land moves the home once the land has not fed the body for this many days")
+    bid_base: float = Field(..., ge=0.0, description="The rounds' bid before the drive")
+    bid_per_territory_drive: float = Field(..., ge=0.0, description="Added per unit of territory drive (0 to 1)")
+
+    @field_validator("radius_tiles")
+    @classmethod
+    def _radii(cls, value: Dict[str, int]) -> Dict[str, int]:
+        missing = {"small", "medium", "large"} - set(value)
+        if missing or any(v < 0 for v in value.values()):
+            raise ValueError(f"radius_tiles needs small, medium and large, none negative; missing {sorted(missing)}, got {value}")
+        return value
+
+    @model_validator(mode="after")
+    def _ring_inside_the_land(self) -> "OwnLandSettingsDefinition":
+        if self.ring_share_numerator > self.ring_share_denominator:
+            raise ValueError("the ring share must be at most 1: the points lie on the land")
+        return self
 
 
 class PerceptionSettingsDefinition(CatalogBaseDefinition):
@@ -649,7 +686,7 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     search_night_reach_tiles: float = Field(..., gt=0, description="the distance at which every searchable class must be perceived at night for that reduced search; at most search_cell_tiles + search_mark_tiles (checked at gate construction)")
     search_night_utility_factor: float = Field(..., gt=0, le=1.0, description="a night search scores raw hunger + this x (escalated pull - raw hunger), so rest can beat it while it still beats ordinary goals")
     search_night_mark_forget_ticks: int = Field(..., ge=1, strict=True, description="a mark written under a night search expires after this many ticks; checked against search_cell_forget_ticks at gate construction")
-    place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival found it unable to hire or buy (KnownPlace.refused_tick) is not chosen again for this many ticks; must be at least twice known_place_refresh_ticks")
+    place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival refused it (no hire or sale, or no bed; KnownPlace.refusals) is not chosen again for that purpose for this many ticks; must be at least twice known_place_refresh_ticks")
     lead_search_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: the ticks, counted only inside the told region and headed where the search says, that mark it searched")
     lead_search_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a searched mark stands before that lead is taken up again")
     lead_search_give_up_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a told region stays the destination before it is given up, not searched")
@@ -868,8 +905,8 @@ class PowerSettingsDefinition(CatalogBaseDefinition):
     band_step: float = Field(..., gt=1.0, description="Factor per band of difference for posture scaling; above 1")
     basis_confidence: Dict[str, float] = Field(..., description="Confidence of a judgement per basis: observed, fought, kind_belief")
     condition_fraction: float = Field(..., gt=0.0, le=1.0, description="A body under this fraction of its max hp counts one band lower")
-    company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance from the other body within which a companion counts")
-    company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count the other one band higher")
+    company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance within which a companion counts: from the other body for its company, from the observer for its own")
+    company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count that side one band higher")
     outmatch_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="Summed weight of the near hostiles (band_step to the band difference each) at which the subject counts itself outmatched")
     avoid_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="A refused fight reads AVOID when the other's scaled power exceeds the actor's own times this")
 

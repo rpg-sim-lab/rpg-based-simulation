@@ -11,8 +11,7 @@ destination role.
 Uses a small hand-built world (mirrors test_hunger_satiation.py's own pattern) rather than
 sandbox_world: a lone CITIZEN entity in a region with no competing SHOPKEEPER/WORKER/GUARD
 headcount is a deterministic, reliably-reachable scenario, unlike sandbox_world's variable
-population/terrain (which the sibling test_recipe_learned_fires_through_real_kernel_tick_once
-documents as not force-reachable within a fixed budget for that reason).
+population and terrain.
 """
 from __future__ import annotations
 
