@@ -95,6 +95,8 @@ Static: code health OK (only report-only duplicate rows), mypy 0 new, import con
 Mechanism completeness pin 291 left for search B to re-pin; the check reads 290 on dcd7a8d1c9 alone and 290 with this change on top.
 
 ## Files Changed
+- data/content/strategy/activity_settings.yaml
+- docs/mechanics/content_usage_matrix.md
 - tools/rpg_measure/goal_classes.json
 - tests/unit/engine/test_known_places_writer.py
 - tests/unit/worldbuilding/test_first_coin_is_declared_content.py

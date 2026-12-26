@@ -123,7 +123,7 @@ Trading with shops (Buildings) is governed by liquidity and stock availability.
 *   **Cost**: `Price = Item_Base_Value * Market_Multiplier`.
     *   **Pressure term removed (`TCK-20261003-SALIENCE-WALL-CLOCK-PRICE-COUPLING`)**: `DynamicPriceService.calculate_buy_price(base_value)` returns `max(1, int(base_value))`. The former `min(3.0, 1 + global_salience)` multiplier is gone, so a buy price never depends on host timing or on a pressure signal. `Market_Multiplier` is only what `MarketSystem` derives from region and building modifiers. Recorded in `docs/guidelines/intentional_divergences.md` §2.75.
 *   **Outcome**: Gold is transferred from Entity to Building; Item is transferred from Building to Entity.
-*   **Who buys gear**: buying is a chosen act (the `BUY` task of a gear errand, ch04 §17), at the shop the body stands at and that serves it. A shop's start stock holds a few weapons and pieces of armour beside its staples; nothing restocks them but what bodies sell.
+*   **Who buys gear**: buying is a chosen act (the `BUY` task of a gear errand, ch04 §18), at the shop the body stands at and that serves it. A shop's start stock holds a few weapons and pieces of armour beside its staples; nothing restocks them but what bodies sell.
 
 #### §4.1 Reputation Discount
 
