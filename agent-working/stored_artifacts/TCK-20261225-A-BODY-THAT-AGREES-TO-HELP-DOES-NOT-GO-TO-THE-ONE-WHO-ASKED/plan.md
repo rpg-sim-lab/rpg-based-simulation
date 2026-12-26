@@ -12,7 +12,7 @@ tags: []
 
 # Plan: a helper that agrees takes on the asker's task
 
-Under SOC-05 the helper is never sent to the asker. Facts: investigation.md. Review of the earlier version: design_fit_review.md. No code until scored brain PR 2 and the blocker ticket's partner PR are merged.
+Under SOC-05 the helper is never sent to the asker. Facts: investigation.md. Review: design_fit_review.md (FIT). Both conditions are met on main 99015241e.
 
 ## Order and reliance
 
@@ -102,3 +102,20 @@ Bands for hunting, journeys or guarding; help-need thresholds; refusal. Follow-u
 ## Bible and ledger
 
 Chapter 07: the told task, telling range and the end on death; SOC-05 unchanged. Ledger and divergences at the milestone.
+
+## Recheck on main 99015241e (rpg-planner-ubuntu, 2026-12-26; wins over the text above)
+
+- All names the plan relies on are on main: `ContractTask(kind, target)`, `task_key`, `helpers_per_task`, the ask memory, the one candidate filter, `_target_position_moves`, `report_outcome`, `DangerReportPhase`.
+- **Never the asker's own place.** A `rest_here` objective now carries a `target_position` (the asker's own tile). It must still give no offer: exclude it by its target id, not by a missing position. The search, seek-work and own-land steps have a real place and count with their present position.
+- **Full project places (#1438).** A helper with no free place does not get the goal; its entry stays until its end. Nothing special is built for it.
+- **Errands (#1424).** An errand's place is a place like any other; the act (`errand_act`) is not told: the helper walks there and its own scoring decides.
+- **Counts dropped.** The probe that was to run again is not run (#1093 8024911069: one real-kernel scenario per behaviour PR).
+- **Quests PR 2** (u24, not merged) will add an `identity_target` to `ProjectState` and move a record's walk with it. If it is on main before step 3, use it for the moved place instead of a new row in `_target_position_moves`.
+
+## Worker steps, one PR
+
+1. The record, the pure module, persistence. No behaviour changes.
+2. The told place, the filter, the take-on, `AgreedTaskPhase`, CANCELLED on death.
+3. The scorer, the outcome, the re-pointing, `SocialContractGoalScorer` without RECRUITMENT, the removal of `apply_leadership_influence` (own commit), the scenes, the docs.
+
+Between steps 2 and 3 a helper holds an entry nobody acts on; the branch is not merged there.
