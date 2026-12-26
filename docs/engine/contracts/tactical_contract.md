@@ -112,7 +112,7 @@ branch (`evaluate_entity_intent`). Resolution order:
    objective's own `target_position` field (set at objective-creation time from the winning
    `GoalScore.target_pos` — see `evaluate_strategic_intent()`'s `ObjectiveState(...)`
    construction). This exists because some scorers (`TownScorer`, `RecoverScorer`'s rest-where-you-stand
-   case, `ResolveBlockerScorer`'s non-coordinate blocker-id case) set `target_id` to a value
+   case, `ResolveBlockerScorer`'s blocker-id case) set `target_id` to a value
    that never parses under (1) or (2) — e.g. `TownScorer`'s literal `"town_center"` — even though
    the real target position was already known and carried on `target_position` all along.
    Mirrors `StrategicIntelligenceSystem._resolve_active_objective()`'s own "detour" case, which

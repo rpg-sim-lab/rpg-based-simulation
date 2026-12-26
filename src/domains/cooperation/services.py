@@ -7,9 +7,12 @@ Phase 7 — Cooperation Decision, Intent Bridge, Alignment/Cohesion and Learning
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Tuple, Dict, Any, List, Optional, Mapping
+from src.content.ask_settings import ask_settings
+from src.core.ask_memory import AskDropCounts, ask_key, task_key
+from src.core.calendar import TICKS_PER_DAY
 from src.core.state import EntityState, AuthoritativeState
 from src.core.updates import EntityUpdate, StrategicUpdate, SocialUpdate, SocialBondUpdate
-from src.core.strategic import ContractState, ContractKind, ContractStatus, RiskLevel
+from src.core.strategic import ContractState, ContractKind, ContractStatus, ContractTask, RiskLevel, contract_is_due
 from src.domains.cooperation.postures import CooperationPosture
 from src.domains.cooperation.evaluators import HelpNeed, PartnerFitReport
 from src.domains.cooperation.providers import PartnerCandidate
@@ -58,6 +61,52 @@ def build_pending_offer_index(state: AuthoritativeState) -> PendingOfferIndex:
             ):
                 index[contract.target_id] = (offerer_id, c_id)
     return index
+
+
+def current_task(entity: EntityState) -> Optional[ContractTask]:
+    """What the body is doing now, as a helper would be asked for it: its current project's active objective; None with none."""
+    project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
+    if project is None:
+        return None
+    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    return None if objective is None else ContractTask(kind=objective.kind.value, target=objective.target or "")
+
+
+def _helpers_at_work(entity: EntityState, task: ContractTask, state: AuthoritativeState) -> int:
+    """The body's open recruitment agreements for ``task`` (offered and not due, or active) whose helper is alive."""
+    wanted, count = task_key(task), 0
+    for contract in entity.strategic.contracts.values():
+        if contract.kind != ContractKind.RECRUITMENT or contract.task is None or task_key(contract.task) != wanted:
+            continue
+        open_offer = contract.status == ContractStatus.OFFERED and not contract_is_due(contract, state.tick)
+        helper = state.entities.get(contract.target_id)
+        if (open_offer or contract.status == ContractStatus.ACTIVE) and helper is not None and helper.combat.alive:
+            count += 1
+    return count
+
+
+def _offer_result(entity: EntityState, candidate: PartnerCandidate, report: PartnerFitReport, state: AuthoritativeState,
+                  trace: Dict[str, Any]) -> CooperationDecisionResult:
+    """A good partner is preferred: ask it, unless there is no task to name or enough help is agreed for it."""
+    task = current_task(entity)
+    if task is not None and _helpers_at_work(entity, task, state) < ask_settings().helpers_per_task:
+        return CooperationDecisionResult(
+            entity_id=entity.id,
+            selected_posture=CooperationPosture.HIRE_SUPPORT if candidate.cost_gold > 0 else CooperationPosture.REQUEST_HELP,
+            selected_partner_id=report.candidate_id,
+            fit_score=report.fit_score,
+            rejected_partners={},  # the caller sets it
+            trace=trace
+        )
+    trace["reason"] = "No task to ask for." if task is None else "Enough help is agreed for this task."
+    return CooperationDecisionResult(
+        entity_id=entity.id,
+        selected_posture=CooperationPosture.SOLO,
+        selected_partner_id=None,
+        fit_score=0.0,
+        rejected_partners={},  # the caller sets it
+        trace=trace
+    )
 
 
 class CooperationDecisionService:
@@ -157,13 +206,26 @@ class CooperationDecisionService:
         TCK-20260830-COOPERATION-OFFER-CONCURRENT-DUPLICATE-BURST: gate offer creation itself
         on an already-pending, unexpired RECRUITMENT offer — without this, the same entity can
         create several simultaneous duplicate offers on consecutive ticks before the first one
-        ever expires (the retry cooldown only throttles re-offering *after* an expiry).
+        ever expires.
         """
         return any(
             c.kind == ContractKind.RECRUITMENT
             and c.status == ContractStatus.OFFERED
             and (c.expiry_tick <= 0 or c.expiry_tick > tick)
             for c in entity.strategic.contracts.values()
+        )
+
+    @staticmethod
+    def _waiting_result(entity_id: int, trace: Dict[str, Any]) -> CooperationDecisionResult:
+        """An offer of its own is still open: the body waits. No new offer, and not "no partner"."""
+        trace["reason"] = "Waiting for an offer already made."
+        return CooperationDecisionResult(
+            entity_id=entity_id,
+            selected_posture=CooperationPosture.SOLO,
+            selected_partner_id=None,
+            fit_score=0.0,
+            rejected_partners={},
+            trace=trace
         )
 
     @staticmethod
@@ -188,10 +250,6 @@ class CooperationDecisionService:
                 trace={"reason": "No help needs detected."}
             )
 
-        on_offer_cooldown = state.tick < entity.identity.cooldowns.get("cooperation_offer_retry", 0)
-
-        has_pending_recruitment_offer = CooperationDecisionService._has_live_recruitment_offer(entity, state.tick)
-
         # personality effects
         pers = entity.identity.personality
         sociability = pers.sociability
@@ -210,30 +268,19 @@ class CooperationDecisionService:
         trace["solo_score_base"] = solo_score
         trace["coop_score_base"] = coop_score
 
+        if CooperationDecisionService._has_live_recruitment_offer(entity, state.tick):
+            return CooperationDecisionService._waiting_result(entity.id, trace)
+
         # Find best partner by fit report
         best_report, rejected = CooperationDecisionService._best_partner_report(entity, candidates, fit_reports)
 
-        # 3. Select posture based on scores
-        if best_report and not on_offer_cooldown and not has_pending_recruitment_offer:
-            # Good partner exists
-            best_cand = next(c for c in candidates if c.entity_id == best_report.candidate_id)
+        # 3. Select posture based on scores (weighted decision comparison)
+        if best_report:
             trace["best_partner"] = best_report.candidate_id
             trace["partner_fit_score"] = best_report.fit_score
-
-            # Weighted decision comparison
-            final_coop_score = coop_score + best_report.fit_score * 0.5
-            if final_coop_score > solo_score:
-                # Hire vs Request depending on partner cost and role
-                return CooperationDecisionResult(
-                    entity_id=entity.id,
-                    selected_posture=(
-                        CooperationPosture.HIRE_SUPPORT if best_cand.cost_gold > 0 else CooperationPosture.REQUEST_HELP
-                    ),
-                    selected_partner_id=best_report.candidate_id,
-                    fit_score=best_report.fit_score,
-                    rejected_partners=rejected,
-                    trace=trace
-                )
+            if coop_score + best_report.fit_score * 0.5 > solo_score:
+                best_cand = next(c for c in candidates if c.entity_id == best_report.candidate_id)
+                return replace(_offer_result(entity, best_cand, best_report, state, trace), rejected_partners=rejected)
 
         # No suitable partner or solo preferred. A need too severe to solo with no partner defers.
         return CooperationDecisionResult(
@@ -248,35 +295,32 @@ class CooperationDecisionService:
 
 class CooperationIntentBridge:
     @staticmethod
+    def _ask_memory_changes(entity: EntityState, partner_id: int, tick: int) -> Tuple[Dict[str, int], Tuple[str, ...]]:
+        """The ask memory after asking ``partner_id``: expired entries go; over the data cap the oldest live one goes too."""
+        settings = ask_settings()
+        key = ask_key(ContractKind.RECRUITMENT, partner_id)
+        current = entity.strategic.ask_again_at
+        expired = [k for k, due in current.items() if due <= tick]
+        live = sorted((due, k) for k, due in current.items() if due > tick and k != key)
+        dropped = [k for _, k in live[:max(0, len(live) - settings.max_entries + 1)]]
+        for _ in dropped:
+            AskDropCounts.note()
+        return {key: tick + settings.wait_days * TICKS_PER_DAY}, tuple(sorted(expired + dropped))
+
+    @staticmethod
     def map_decision(
         entity: EntityState,
         decision: CooperationDecisionResult,
         state: AuthoritativeState,
     ) -> EntityUpdate:
-        from src.core.strategic import BlockerState, BlockerKind, ContractState, ContractKind, ContractStatus, ProjectState, ProjectKind, ProjectStatus, ObjectiveState, ObjectiveKind, ObjectiveStatus
-        
         prop_upd = {}
         strat_upd = StrategicUpdate()
         
         posture = decision.selected_posture
         partner_id = decision.selected_partner_id
         
-        # 1. Map Defer to BlockerState
-        if posture == CooperationPosture.DEFER_NO_PARTNER:
-            blocker = BlockerState(
-                id=f"block_no_partner_{entity.id}_{state.tick}",
-                kind=BlockerKind.SOCIAL,
-                subject="suitable_partner",
-                severity=decision.trace.get("need_severity", 0.7),
-                resolved=False
-            )
-            strat_upd = StrategicUpdate(
-                blockers_add_or_update=[blocker]
-            )
-            prop_upd["cooperation_blocker"] = blocker.id
-            
-        # 2. Map REQUEST_HELP or HIRE_SUPPORT to recruitment ContractState offer
-        elif posture in (CooperationPosture.REQUEST_HELP, CooperationPosture.HIRE_SUPPORT) and partner_id:
+        # 2. Map REQUEST_HELP or HIRE_SUPPORT to recruitment ContractState offer. DEFER_NO_PARTNER stores nothing.
+        if posture in (CooperationPosture.REQUEST_HELP, CooperationPosture.HIRE_SUPPORT) and partner_id:
             c_id = f"cnt_recruit_{entity.id}_{partner_id}_{state.tick}"
             cost = 20 if posture == CooperationPosture.HIRE_SUPPORT else 0
             
@@ -288,12 +332,16 @@ class CooperationIntentBridge:
                 daily_pay=cost,
                 duration_ticks=100,
                 risk_level=RiskLevel.NORMAL,
-                tick=state.tick
+                tick=state.tick,
+                task=current_task(entity)
             )
             
-            # Bridge through strategic contracts add
+            # The offer and the memory of having asked are one update.
+            ask_add, ask_remove = CooperationIntentBridge._ask_memory_changes(entity, partner_id, state.tick)
             strat_upd = StrategicUpdate(
-                contracts_add_or_update=[contract]
+                contracts_add_or_update=[contract],
+                ask_again_at_add=ask_add,
+                ask_again_at_remove=ask_remove,
             )
             prop_upd["proposed_cooperation_contract"] = c_id
 
