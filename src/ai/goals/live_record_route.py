@@ -248,6 +248,26 @@ def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable
     return _walking(_route(entity, best_candidate, resume, state, contest_suspended), best_candidate.target_pos)
 
 
+def _named_or_kind_record(entity: EntityState, best_candidate: Any) -> Optional[ProjectState]:
+    """The live record the candidate names by its own identity, else the kind's (`same_kind_record`)."""
+    strat = entity.strategic
+    own = next((p for p in strat.projects.values() if p.identity_target is not None and p.identity_target == str(best_candidate.target_id)
+                and same_kind(p, best_candidate.kind) and is_live_project(p)), None)
+    return own or same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
+
+
+def _resumed_route(entity: EntityState, existing: ProjectState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]],
+                   contest_suspended: bool) -> LiveRecordRoute:
+    """The route for a SUSPENDED record at the matching target: resumed outright, or put through the switch check."""
+    strat = entity.strategic
+    resumed = _resumed_at_candidate(resume(entity, existing.id), existing.id, best_candidate)
+    # A direct resume asks no margin over the current project; a goal that is here only because a higher one had no place must pass one. This condition goes away if every resume
+    # comes to contest the current project (TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE).
+    if contest_suspended and strat.current_project_id in live_projects(strat.projects):
+        return LiveRecordRoute(existing, True, None, resumed.projects_add_or_update[0])
+    return LiveRecordRoute(existing, True, resumed)
+
+
 def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any,
            contest_suspended: bool) -> LiveRecordRoute:
     """The live record a goal of `best_candidate.kind` continues, resumes, makes current or contests the current project with (see the module docstring).
@@ -259,9 +279,7 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
     open consume way (`repoint_earn_to_consume`; `state` is required: a default would silently disable the re-point). `contest_suspended` is set for a goal picked because a higher one was left
     out for want of a place: its SUSPENDED record then contests a live current project through the switch check instead of resuming outright."""
     strat = entity.strategic
-    own = next((p for p in strat.projects.values() if p.identity_target is not None and p.identity_target == str(best_candidate.target_id)
-                and same_kind(p, best_candidate.kind) and is_live_project(p)), None)  # the record the candidate names, before the kind's
-    existing = own or same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
+    existing = _named_or_kind_record(entity, best_candidate)
     matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id, best_candidate.errand_act)
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)
@@ -272,12 +290,7 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
     if existing.id == strat.current_project_id:
         return LiveRecordRoute(existing, matches, retarget_search_objective(entity, existing, best_candidate) or StrategicUpdate())
     if existing.status == ProjectStatus.SUSPENDED:
-        resumed = _resumed_at_candidate(resume(entity, existing.id), existing.id, best_candidate)
-        # A direct resume asks no margin over the current project; a goal that is here only because a higher one had no place must pass one. This condition goes away if every resume
-        # comes to contest the current project (TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE).
-        if contest_suspended and strat.current_project_id in live_projects(strat.projects):
-            return LiveRecordRoute(existing, matches, None, resumed.projects_add_or_update[0])
-        return LiveRecordRoute(existing, matches, resumed)
+        return _resumed_route(entity, existing, best_candidate, resume, contest_suspended)
     if strat.current_project_id and strat.current_project_id in live_projects(strat.projects):
         return LiveRecordRoute(existing, matches, None, _rest_here_at_candidate(existing, best_candidate))
     moved = _rest_here_at_candidate(existing, best_candidate)
