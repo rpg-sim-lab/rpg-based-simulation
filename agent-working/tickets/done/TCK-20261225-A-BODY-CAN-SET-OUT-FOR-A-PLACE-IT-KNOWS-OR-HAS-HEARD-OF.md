@@ -101,11 +101,19 @@ Limits:
 - A foe only seen does not weigh on the choice of a visit; only held danger reports do.
 - Adventurers do not visit until their drive rows exist.
 - A visit broken off on the spot within 50 ticks may be made again.
+- Any refusal of the way, even a passing crowd, ends the errand `WAY_CLOSED` and rests the place for 2400 ticks.
+- An errand under way does not react to new danger reports (a danger the body perceives itself still stops it).
+- An errand abandoned by the rejection backoff sets no `ended_by`, so the place does not rest.
+
+Follow-ups for the second user of the step:
+- Settle `WAY_CLOSED` on any refusal.
+- Settle the backoff abandon that rests nothing.
+- Split the step's settings from curiosity's bid and options (first commit, no behaviour change).
 
 ## Test Summary
-Result: scene file 22 passed on 402e1f08b (host q842); 3779 unit passed on 56f9da11a (host q834); CI runs all.
+Result: scene file 22 passed on 402e1f08b (host q842); 3779 passed in tests/unit/{ai,engine,content} on 56f9da11a (host q834); CI runs all.
 
-- q834, on 56f9da11a: 3779 unit, mechanism caller 11, architecture 406, phase inventory match, mypy 0, code health, import contracts 17 kept.
+- q834, on 56f9da11a: 3779 in tests/unit/{ai,engine,content}, mechanism caller 11, architecture 406, phase inventory match, mypy 0, code health, import contracts 17 kept.
 - q842, on 402e1f08b: scene file 22 passed.
 - The q834 set was not rerun after the later merge of main (07afb600b, which changes src) and the two test-only commits.
 - Not run here: integration, tools, @slow, SimQ sample (planner ruling on the plan).
