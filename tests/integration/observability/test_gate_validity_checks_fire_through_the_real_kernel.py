@@ -102,7 +102,7 @@ def _stage_hungry_worker_beside_an_inn(kernel, know_food_node: bool) -> int:
         worker, navigation=replace(worker.navigation, position=(inn.position[0] + 1.0, inn.position[1])),
         biological=replace(worker.biological, hunger=100.0), combat=replace(worker.combat, hp=2), inventory=replace(worker.inventory, items=[], gold=0))
     settings = perception_settings()
-    places = [KnownPlace(f"building:{inn.id}", inn.kind, (float(inn.position[0]), float(inn.position[1])), int(state.tick), building_sign(inn, settings))]
+    places = [KnownPlace(f"building:{inn.id}", inn.kind, (float(inn.position[0]), float(inn.position[1])), int(state.tick), building_sign(state, inn, settings))]
     if know_food_node:
         node = ResourceNodeState(id=FOOD_NODE_ID, kind="berry_thicket", position=(float(inn.position[0]) + 4.0, float(inn.position[1])), yields_item="wild_berries",
                                  remaining_charges=8, max_charges=8, required_ticks=8, cooldown_remaining=0)

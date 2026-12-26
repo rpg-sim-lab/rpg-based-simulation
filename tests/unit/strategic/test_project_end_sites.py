@@ -42,6 +42,7 @@ def test_the_files_that_end_a_project_are_the_known_ones():
         "systems/strategic_systems/entity_target_objective.py", "systems/strategic_systems/intelligence.py", "systems/strategic_systems/blocker_lifecycle.py",
         "strategy/errand.py",
         "engine/pipeline_phases/quests.py",  # a quest at its deadline (EXPIRED); not a resolve_blocker
+        "engine/pipeline_phases/guild_join.py",  # a guild_join project refused at the hall's door (WAY_CLOSED); never a resolve_blocker project
     }
 
 

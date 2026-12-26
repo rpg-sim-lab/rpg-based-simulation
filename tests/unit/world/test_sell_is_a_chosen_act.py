@@ -83,7 +83,7 @@ def test_the_sell_step_opens_only_for_a_subject_with_goods_a_funded_shop_would_b
     from src.core.cognition import RefusalPurpose
     from src.engine.known_places import _building_place, arrival_refusals, with_known_places, with_refusals
     state, ent, shop = _world([ItemStack("wood", 4)])
-    ent = with_known_places(ent, [_building_place(shop, int(state.tick), perception_settings())], 8)
+    ent = with_known_places(ent, [_building_place(state, shop,int(state.tick), perception_settings())], 8)
     state = replace(state, entities={ent.id: ent})
     step = next(s for s in opening_steps(ent, state) if s.kind is OpeningStepKind.EARN_THEN_BUY)
     assert step.available and step.target_id == "10" and step.target_pos == (5.0, 5.0)
