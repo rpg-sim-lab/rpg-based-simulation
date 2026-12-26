@@ -25,6 +25,8 @@ class WorldEventCategory(str, Enum):
     PREGNANCY_ENDED = "PREGNANCY_ENDED"
     # M1 reproduction: a newborn of a litter found no free tile and was not born (subject = the mother id; payload litter_slot).
     NEWBORN_UNPLACED = "NEWBORN_UNPLACED"
+    # Own land: a territorial body whose land stopped feeding it took the place of its meal as home (subject = body id; payload old_x, old_y, new_x, new_y, reason).
+    HOME_MOVED = "HOME_MOVED"
     # Decision 48: a kill to eat (subject = victim id; payload killer, victim, corpse ids). Joins the eat of that carcass by corpse id.
     FEEDING_KILL = "FEEDING_KILL"
     QUEST_COMPLETED = "QUEST_COMPLETED"

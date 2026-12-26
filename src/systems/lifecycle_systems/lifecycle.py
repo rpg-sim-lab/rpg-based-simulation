@@ -8,6 +8,8 @@ from src.core.update_models.combat import CombatUpdate
 from src.core.update_models.strategic import StrategicUpdate
 from src.core.strategic import end_live_on_death, ended_blocker_stamps
 from src.core.inventory import InventoryService
+from src.content.life_stages import life_stages
+from src.core.life_span import stage_for
 from src.core.state import LifeStage
 from src.core.death_cause import DeathCause, DeathRecord, death_cause_of
 from src.core.region_resolution import resolve_region_among
@@ -288,21 +290,18 @@ class LifecycleSystem:
             ent_upd = refined_entity_updates.get(e_id)
 
             # Age-based life-stage transition (TCK-20260824-LIFE-STAGE-TRANSITIONS). Monotonic
-            # forward-only: every world-generated entity starts at age_ticks=0 with life_stage=ADULT
-            # already correct (construction default, not a "just born" fact) -- an unconditional
-            # recompute-and-overwrite would misclassify every entity as CHILD at tick 1.
-            target_stage = LifeStageService.get_stage_for_age(entity.lifecycle.age_ticks)
+            # forward-only: every founder starts at age_ticks=0 with life_stage=ADULT, so an
+            # unconditional recompute-and-overwrite would misclassify it as CHILD at tick 1.
+            # A kind that declares no life stages never changes stage.
+            stages = life_stages(entity.kind)
+            target_stage = stage_for(entity.lifecycle.age_ticks, stages) if stages is not None else entity.identity.life_stage
             if LifeStageService.is_forward_transition(entity.identity.life_stage, target_stage):
                 ent_upd = ent_upd or EntityUpdate(entity_id=e_id)
                 existing_identity = ent_upd.identity or IdentityUpdate()
                 ent_upd = replace(ent_upd, identity=replace(existing_identity, life_stage_set=target_stage))
 
                 if target_stage == LifeStage.ELDER:
-                    elder_update = compute_elder_attribute_update(
-                        e_id, entity.attributes, entity.lifecycle.age_ticks
-                    )
-                    if elder_update is not None:
-                        ent_upd = ent_upd.merge(elder_update)
+                    ent_upd = ent_upd.merge(compute_elder_attribute_update(e_id, entity.attributes))
 
                 # Coming of Age archetype-choice roll (TCK-20260902-COMING-OF-AGE-ARCHETYPE-
                 # CHOICE, idea 34). may_take_open_job is required, not optional: without it this
@@ -324,7 +323,7 @@ class LifecycleSystem:
             is_dead = False
             death_reason = None
             
-            if entity.lifecycle.age_ticks >= entity.lifecycle.max_age_ticks:
+            if entity.lifecycle.max_age_ticks is not None and entity.lifecycle.age_ticks >= entity.lifecycle.max_age_ticks:
                 is_dead = True
                 death_reason = "OLD_AGE"
             
