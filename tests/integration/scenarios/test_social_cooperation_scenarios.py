@@ -31,7 +31,7 @@ def test_scenario_7_1_risky_objective_creates_help_request():
          .build())
          
     # A has wolf target objective
-    obj = ObjectiveState(id="obj_wolf", kind=ObjectiveKind.DEFEAT_ENEMY)
+    obj = ObjectiveState(id="obj_wolf", kind=ObjectiveKind.DEFEAT_ENEMY, target_position=(12.0, 0.0))
     proj = ProjectState(id="proj_wolf", kind=ProjectKind.COMBAT, objectives=[obj], active_objective_id="obj_wolf")
     
     # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN: real BeliefEntry (death_risk 0.6 -> HIGH)
