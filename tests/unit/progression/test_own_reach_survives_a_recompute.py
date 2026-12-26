@@ -7,11 +7,15 @@ from dataclasses import fields
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.enums import EntityRole
 from src.core.models.inventory import EquipSlot
 from src.core.state import AuthoritativeState, EntityState
 from src.core.updates import EntityUpdate, EquipmentUpdate, IdentityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.checkpoint_fields import fill_missing_fields
+from src.entities.archetype_factory import ArchetypeEntityFactory, NewbornBirth
+from src.systems.lifecycle_systems.genetics import GeneticsSystem
+from tests.unit.entities.test_archetype_entity_factory import _contract, _spawn
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -41,6 +45,20 @@ def _wear(body: EntityState, item: str | None, durability: float = 100.0) -> Ent
 def test_a_spawned_body_records_its_own_reach() -> None:
     assert _body(OWN).combat.base_range == OWN
     assert _body(OWN, spawned=False).combat.base_range == 1  # no spawn opt-in: the generic baseline, like the other base terms
+
+
+@pytest.mark.parametrize("path", ["live_spawn", "newborn"])
+def test_a_body_built_outside_the_compiler_keeps_its_reach_after_a_recompute(path: str) -> None:
+    factory, contract = ArchetypeEntityFactory(), _contract(attack_range=OWN)
+    body = factory.build_entity(BODY, contract, _spawn())
+    if path == "newborn":
+        profile = GeneticsSystem.generate_profile_from_seed(1)
+        body = factory.build_newborn(BODY, contract, NewbornBirth(body, body, (3.0, 4.0), 1, 42, profile, profile, "r1", EntityRole.CITIZEN))
+
+    after = _level_up(body)
+
+    assert after.identity.evolution_level > body.identity.evolution_level
+    assert (body.combat.base_range, after.combat.range) == (OWN, OWN)
 
 
 def test_a_level_change_keeps_the_own_reach() -> None:

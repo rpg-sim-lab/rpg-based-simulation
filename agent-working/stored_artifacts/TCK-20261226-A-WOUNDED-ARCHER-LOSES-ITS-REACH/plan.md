@@ -19,4 +19,4 @@ tags: [combat]
 5. Docs: mechanics 01 and 02, core state.
 
 ## Deviations
-Three existing shape pins need an edit; left unedited pending rpg-planner (see the ticket).
+Three existing shape pins were edited to name the new field, approved by rpg-planner (2026-12-26).
