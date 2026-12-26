@@ -63,6 +63,12 @@ def test_an_unlisted_name_counts_as_other_and_is_named_apart_from_the_listed_oth
     assert summed["unlisted"] == {"moon_gazing": 1}
 
 
+def test_a_body_that_cannot_get_what_its_goal_needs_is_in_its_own_row_just_above_other():
+    rows = [_body(1, "human"), _row(0, {1: _state()}, "key"), _row(1, {1: {"goal": _goal("resolve_blocker")}})]
+    assert activity.of_rows(rows, SETTINGS)["ticks"] == {"human": {"Stuck, looking for a way": 1}}
+    assert list(SETTINGS.rows)[-2:] == ["Stuck, looking for a way", SETTINGS.other_row]
+
+
 def test_a_key_row_drops_a_body_it_does_not_hold():
     rows = [_body(1, "human"), _body(2, "human"), _row(0, {1: _state(), 2: _state()}, "key"), _row(1, {}), _row(2, {1: _state()}, "key"), _row(3, {})]
     assert activity.of_rows(rows, SETTINGS)["bodies"] == {"human": [(3, 0, 0), (1, 0, 0)]}
@@ -101,8 +107,8 @@ def test_no_measured_run_reads_not_measured():
     assert any("not measured" in line for line in report.lines({("a", 1): {"ticks_per_day": 10}}, None, SETTINGS))
 
 
-@pytest.mark.parametrize("name", ["training", "stabilize", "combat_retreat"])
+@pytest.mark.parametrize("name", ["training", "stabilize", "combat_retreat", "resolve_blocker"])
 def test_every_settings_name_is_in_exactly_one_row(name):
     assert sum(name in names for names in SETTINGS.rows.values()) == 1
     listed = [n for names in SETTINGS.rows.values() for n in names]
-    assert len(listed) == len(set(listed)) and SETTINGS.other_row in SETTINGS.rows and len(SETTINGS.rows) + 1 == 11
+    assert len(listed) == len(set(listed)) and SETTINGS.other_row in SETTINGS.rows and len(SETTINGS.rows) + 1 == 12

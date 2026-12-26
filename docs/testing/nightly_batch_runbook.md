@@ -167,6 +167,7 @@ not download the records. Goal names, the rows they fall in and the kind columns
 
 - **Living time** is every tick from tick 1 in which a body is alive; the death tick is not counted. A row's share is its part of the living ticks of
   that column. "No long-term goal" is a row of its own and is not the same as idle: such a body can still eat, flee or fight.
+- "Stuck, looking for a way" is a body that cannot get what its goal needs: a material, a partner or a free path.
 - The project's kind names what a body is doing; its objective's kind does only when the project name is missing or generic. A party follower's
   project can carry its leader's objective kind, so a follower reads as doing what the leader does.
 - **Tiles walked** is each body's steps (along the two axes) per living day; the column shows the median body. **Different goals** counts the rows

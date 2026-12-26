@@ -13,7 +13,8 @@ rows:
   Guild and quests: [guild, guild_join, quest, accept_quest]
   Travel and explore: [travel, town_return, return_town, exploration, reach_location, investigate, z_adventure_route]
   "Talk, learn and help": [social, social_engage, social_contract, information, information_seeking, ask_information]
-  Other: [stabilize, region_stabilization, resolve_blocker, detour]
+  "Stuck, looking for a way": [resolve_blocker]
+  Other: [stabilize, region_stabilization, detour]
 other_row: Other
 no_goal_row: No long-term goal
 

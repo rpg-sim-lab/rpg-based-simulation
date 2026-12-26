@@ -93,6 +93,9 @@ Rulings of testing-planner on the plan (2026-12-25):
   cell come from the first batch that has the record. If the slice of ticks has too few goals, this ticket says so.
 - `project_kind` names the activity; `objective_kind` only when the project is missing or generic. Rule and list are in a settings file.
 - "Train" has its own row (11 rows); "Other" over 5% of living time names its two largest raw names; "No goal" is not one of the different goals.
+- AC4 met (testing-planner, 2026-12-26): rpg-planner saw the first table (batch 51892200015) and asked for one row, "Stuck, looking for a way"
+  (`resolve_blocker`), above "Other"; 12 rows now. The record holds no kind of blocker, so none is named.
+- Cost on that batch: 5.7 s CPU to sum all 24 runs, about 0.24 s per run; a recount of living ticks differs from the batch's by under 0.05%.
 - Plan and code order: code starts when the shared non-game PR (review record) is merged, on a branch from main.
 
 
