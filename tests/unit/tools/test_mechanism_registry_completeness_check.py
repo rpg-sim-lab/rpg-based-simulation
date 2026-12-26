@@ -332,7 +332,8 @@ def test_wider_scope_numbers_pinned():
     # the module length limit (rpg-planner-ubuntu names; no behaviour).
     # 290 -> 291 (rpg-planner 2026-12-26): +src/content/matrix_settings.py, a table of file rows split from matrix.py; no mechanism, unbound like matrix.py.
     # 291 -> 291 on 2026-12-26 (TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID): +src/content/guild_schema.py, an unbound schema helper; -src/engine/domain/movement_actions.py, deleted. quest_offer.py is bound under `guilds`.
-    assert wider["unbound_files"] == 291
+    # 291 -> 293 on 2026-12-26 (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD): +src/economy/coin_want.py, a shared helper; +src/engine/body_drives.py, bound with its mechanism by #1424. quest_value.py and quest_scorer.py are bound under `guilds`.
+    assert wider["unbound_files"] == 293
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

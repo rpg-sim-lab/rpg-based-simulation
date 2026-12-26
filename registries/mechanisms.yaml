@@ -2196,7 +2196,9 @@ mechanisms:
     implemented_by:
       - src/town/guild.py::GuildAction
       - src/quests/generator.py::QuestGenerator
-      - src/town/quest_offer.py::has_quest_to_offer
+      - src/town/quest_offer.py::quest_offer_bid
+      - src/quests/quest_value.py::quest_bid
+      - src/ai/goals/quest_scorer.py::QuestGoalScorer
     verified:
       instrument: code_trace
       verdict: observed

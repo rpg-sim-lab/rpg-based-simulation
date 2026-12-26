@@ -74,8 +74,3 @@ def quest_offer_bid(state: Any, entity: Any, building_id: Optional[int]) -> floa
         return 0.0
     level = entity.identity.evolution_level
     return max((_offer_bid_for(entity, t) for t in level_candidates(level) if reward_gold(t, level) <= budget and dares(entity, t)), default=0.0)
-
-
-def has_quest_to_offer(state: Any, entity: Any, building_id: Optional[int]) -> bool:
-    """True when the hall has a quest for this body's level that its holder can pay and the body dares."""
-    return quest_offer_bid(state, entity, building_id) > 0.0
