@@ -11,7 +11,7 @@ tags: [simulation-quality]
 
 # plan: slice 1, a placed body carries its archetype's need and drive profile ids
 
-Ruling: rpg-designer 2026-12-26, "caution reaches every placed body". Waits for the two archetype PRs, #1405 and the renewal PR; its own daily run.
+Ruling: rpg-designer 2026-12-26, "caution reaches every placed body". Waits for the three archetype PRs (the third stamps an archetype on boss, lair and calamity bodies), #1405 and the renewal PR; its own daily run.
 
 ## Rule
 Every body built from a row writes `need_profile_id` and `drive_profile_id` as resolved for that row, as the factory already does for born and spawned bodies. Explicit only: no default, no computation, no new field, no provenance field in this slice.
@@ -19,7 +19,7 @@ Every body built from a row writes `need_profile_id` and `drive_profile_id` as r
 ## Writers
 1. Classic compile (`worldbuilding/compiler.py` `_population_properties_and_species`): from the compile context profile, next to `archetype_id`.
 2. Label-only recipes (hero, merchant, scout): resolution puts the two ids of the named row on the profile, and both build paths write them. Nothing else from the row: no gear, stats, gold or faction.
-3. Boss, lair and calamity bodies (generator): their rows name a drive profile. Open: which row each generator kind reads; settled before code.
+3. Boss, lair and calamity bodies (generator): no row is chosen here. The third archetype PR stamps their archetype; this PR only reads that row's two ids, as for every other body.
 
 ## Effect (the ruling's section 3)
 - Caution base stays; `disciplined_protector` safety medium -> low in the same PR: guard, ranger, druid, dwarven hunter, hero, orc warchief 0.60; goblins and orc brute 0.75; commoners 0.90; spiders and wolves 0.60; undead 0.30.
