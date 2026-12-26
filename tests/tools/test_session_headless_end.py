@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -62,7 +63,7 @@ class World:
         origin, self.main = tmp / "origin.git", (tmp / "main").resolve()
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
         subprocess.run(["git", "init", "-q", "-b", "main", str(self.main)], check=True)
-        _write(self.main, ".gitignore", "__pycache__/\ntmp/\n.claude/worktrees/\n")
+        _write(self.main, ".gitignore", "__pycache__/\ntmp/*\nreports/*\ndata/runs/\n.claude/worktrees/\n")
         (self.main / "registries").mkdir()
         shutil.copy(_REPO_ROOT / ROLES_FILE, self.main / ROLES_FILE)
         _write(self.main, AUTHORITY_REL_PATH, grant)
@@ -197,7 +198,89 @@ def test_an_unknown_ignored_file_is_refused(make):
     world = make()
     world.run()
     _write(world.wt, "tmp/keep-me", "x")
-    assert "tmp/" in world.refused("ignored")
+    assert "tmp/keep-me" in world.refused("ignored")
+
+
+RUN = "run_1798293360_5169_2365419_ae3b6b20"
+RESTORED = "restored_f2_roundtrip_2419395_6da52da0"
+
+
+def _with_run(make, run_id: str = RUN) -> World:
+    world = make()
+    world.run()
+    _write(world.wt, f"data/runs/{run_id}/manifest.json", "{}")
+    return world
+
+
+def test_test_output_and_uncited_runs_go_with_the_worktree_and_are_named(make):
+    world = _with_run(make)
+    for rel in (f"data/runs/{RESTORED}/m.json", "reports/certification/release_report.md", "tmp/test_run/t.jsonl",
+                "tmp/reports/phase1/scenario1_growth_scorecard.json"):
+        _write(world.wt, rel, "xx")
+    done = world.end()
+    assert (done.output.files, done.output.size, done.output.runs) == (5, 10, (RESTORED, RUN))
+    assert not world.wt.exists()
+
+
+@pytest.mark.parametrize("rel,named", [
+    ("reports/my_study/table.md", "reports/my_study/"), ("tmp/reports/notes.md", "tmp/reports/"),
+    ("data/runs/loose.json", "data/runs/loose.json"),
+    ("data/runs/nightly-batch-s42-f92df882/m.json", "data/runs/nightly-batch-s42-f92df882 (not"),
+    ("data/runs/run_baseline/m.json", "data/runs/run_baseline (not")])
+def test_output_nobody_listed_is_refused_beside_output_that_is(make, rel, named):
+    world = _with_run(make)
+    _write(world.wt, rel, "x")
+    why = world.refused("ignored")
+    assert named in why and RUN not in why
+
+
+def test_a_link_in_a_listed_folder_is_removed_without_what_it_points_to(make, tmp_path):
+    world = _with_run(make)
+    _write(tmp_path, "elsewhere/result.md", "keep")
+    (world.wt / "data/runs" / RUN / "link").symlink_to(tmp_path / "elsewhere")
+    world.end()
+    assert (tmp_path / "elsewhere/result.md").read_text() == "keep"
+
+
+def test_a_run_older_than_the_workers_first_run_is_refused(make):
+    world = _with_run(make)
+    started = datetime.fromisoformat(hr.find_run(world.state, "r1").started_at).timestamp()
+    os.utime(world.wt / "data/runs" / RUN / "manifest.json", (started - 1, started - 1))
+    assert f"{RUN} (older" in world.refused("ignored")
+
+
+@pytest.mark.parametrize("run_id,text", [(RUN, "see run_1798293360"), (RESTORED, RESTORED)])
+@pytest.mark.parametrize("place", ["main", "open branch", "pr", "report", "handover"])
+def test_a_cited_run_is_refused(make, monkeypatch, run_id, text, place):
+    world = _with_run(make, run_id)
+    ticket = "agent-working/tickets/done/TCK-9.md"
+    if place == "main":
+        _write(world.main, ticket, text)
+        _commit(world.main, "cite")
+        _git(world.main, "push", "-q", "origin", "main")
+        _git(world.main, "reset", "-q", "--hard", "HEAD~1")
+    elif place == "open branch":
+        _write(world.caller, ticket, text)
+        _commit(world.caller, "cite")
+    elif place == "pr":
+        rows = json.loads(os.environ["GH_JSON"])
+        monkeypatch.setenv("GH_JSON", json.dumps([{**rows[0], "body": text}]))
+    elif place == "report":
+        _write(hr.run_dir(world.state, "TCK-1", "r1"), "report.json", json.dumps({"evidence": [text]}))
+    else:
+        _write(world.main, ".claude/handover/planner.md", text)
+    assert run_id in world.refused("ignored")
+
+
+@pytest.mark.parametrize("broken", ["_checked_out", "_pr_text"])
+def test_a_place_that_cannot_be_searched_refuses(make, monkeypatch, broken):
+    world = _with_run(make)
+
+    def fail(*_):
+        raise he.ho.CitationsUnreadableError("unreadable")
+
+    monkeypatch.setattr(he.ho, broken, fail)
+    assert "cannot tell whether" in world.refused("ignored")
 
 
 def test_the_main_checkout_a_shared_worktree_and_a_live_lease_are_refused(make):
