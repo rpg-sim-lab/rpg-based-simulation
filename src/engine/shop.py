@@ -18,6 +18,11 @@ def shop_price(state: Any, shop: Any, item_id: str, is_buy: bool) -> int:
     return MarketSystem.calculate_price(state, shop, item_id, is_buy=is_buy)
 
 
+def purchase_total(unit_price: int, quantity: int, reputation: float) -> int:
+    """What ``quantity`` units cost a buyer of this public reputation."""
+    return apply_reputation_discount(unit_price * quantity, reputation)
+
+
 class ShopSystem:
     """
     Authoritative handler for explicit shop interactions.

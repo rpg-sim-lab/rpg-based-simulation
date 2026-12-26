@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List, Optional
 
-from src.core.inventory import InventoryService
+from src.core.enums import ReasonCode
 from src.core.items import ItemRegistry
 from src.core.state import AuthoritativeState, BuildingState, EntityState, ItemStack
 from src.core.updates import EntityUpdate, InventoryUpdate, StateUpdate
+from src.engine.shop_purchase import plan_purchase
 from src.systems.economy_systems.market import MarketSystem
-from src.systems.economy_systems.reputation_discount import apply_reputation_discount
 
 
 def shop_at(entity: EntityState, buildings: Iterable[BuildingState]) -> Optional[BuildingState]:
@@ -37,43 +37,11 @@ class ShopService:
         if not shop:
             return None
             
-        # 2. Check Cost
-        item_def = ItemRegistry.get(item_id)
-        if not item_def:
+        # 2. Price, gold and capacity checks, and the intent (engine/shop_purchase.py)
+        intent = plan_purchase(state, entity, shop, item_id, quantity)
+        if isinstance(intent, ReasonCode):
             return None
-            
-        # Bible 03 section 4: Price = Item_Base_Value * Market_Multiplier, and the multiplier is only what MarketSystem derives from
-        # region and building modifiers (with the buy factor), so the shop prices a purchase with MarketSystem.calculate_price, the
-        # same path ShopSystem.enforce uses as the legal floor.
-        unit_price = MarketSystem.calculate_price(state, shop, item_id, is_buy=True)
-        total_cost = unit_price * quantity
-        total_cost = apply_reputation_discount(total_cost, entity.social.public_reputation)
-        price_multiplier = unit_price / item_def.value if item_def.value > 0 else 1.0
-        
-        if entity.inventory.gold < total_cost:
-            return None
-            
-        # 3. Check Capacity
-        if not InventoryService.can_add_item(entity.inventory, item_id, quantity):
-            return None
-            
-        # 4. Generate Intent
-        from src.core.updates import ResourceTransferIntent
-        return StateUpdate(
-            entity_updates={
-                entity.id: EntityUpdate(
-                    entity_id=entity.id,
-                    resource_transfers=[ResourceTransferIntent(
-                        source_id=shop.id,
-                        source_kind="SHOP_BUY",
-                        items_add=[ItemStack(item_id, quantity)],
-                        gold_cost=total_cost,
-                        price_multiplier=price_multiplier,
-                        transfer_kind="BUY"
-                    )]
-                )
-            }
-        )
+        return StateUpdate(entity_updates={entity.id: EntityUpdate(entity_id=entity.id, resource_transfers=[intent])})
 
     @staticmethod
     def sell_item(
