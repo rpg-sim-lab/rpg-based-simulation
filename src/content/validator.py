@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import yaml
 from pydantic import BaseModel, Field
 
+from src.content.matrix_entry import ContentFamilyMatrixEntry
 from src.content.paths import ContentPathConfig
 from src.content.repository import CANONICAL_FAMILIES, CatalogRepository
 from src.content.schema import MODELLED_BIOLOGICAL_NEEDS
@@ -63,7 +64,7 @@ def load_all_compositions(worlds_dir: str = DEFAULT_WORLDS_ROOT) -> List[WorldCo
 
 
 def validate_matrix_evidence(
-    matrix: Dict[str, "ContentFamilyMatrixEntry"] = None,
+    matrix: Optional[Dict[str, ContentFamilyMatrixEntry]] = None,
 ) -> List[str]:
     """
     Check that every evidence_tests string in the matrix resolves to a real file path,
@@ -73,7 +74,7 @@ def validate_matrix_evidence(
     Entries with DESIGN_ONLY (or other non-active states) and no evidence_tests are exempt.
     Entries in RUNTIME_AUTHORITATIVE or RESOLVED_PARTIALLY with no evidence_tests are violations.
     """
-    from src.content.matrix import CONTENT_USAGE_MATRIX, ContentFamilyMatrixEntry  # noqa: F401 — local import avoids circular at module load
+    from src.content.matrix import CONTENT_USAGE_MATRIX  # local: avoids an import cycle
 
     if matrix is None:
         matrix = CONTENT_USAGE_MATRIX

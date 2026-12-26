@@ -135,6 +135,8 @@ The brain's second slice: a defender term on resolve, a scored WAIT for company,
 Revert the PR that lands it. A save that holds `HeldAction.WAIT` then no longer loads.
 
 ## Implementation Notes
+Paused by owner #1093 8086210617. Carried over from PR #1411, to do when this ticket is built: rename `_cornered_by` in the strike ranking of `decide`; give the walled row of the cornered-body scene an assert that can fail.
+
 
 ## Test Summary
 
