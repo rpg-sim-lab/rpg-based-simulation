@@ -18,7 +18,6 @@ from typing import Dict, List, Optional, Any, Tuple, TYPE_CHECKING
 import ast
 from functools import partial
 import logging
-from src.engine.body_verdicts import noticing_context
 from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
@@ -121,7 +120,7 @@ from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry, escalated_need_wins
-from src.ai.goals.perceived_view import perceived_nearby, perceived_nearby_with_ids
+from src.ai.goals.perceived_view import noticing_context, perceived_nearby, perceived_nearby_with_ids
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore

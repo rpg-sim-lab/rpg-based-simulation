@@ -1,6 +1,6 @@
 from __future__ import annotations
 from typing import List, Tuple, TYPE_CHECKING
-from src.engine.body_verdicts import noticing_context
+from src.ai.goals.perceived_view import noticing_context
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ConcernState
 from src.core.cognition import CLASS_NODE, known_places_of
