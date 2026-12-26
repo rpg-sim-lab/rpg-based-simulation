@@ -15,7 +15,7 @@ Values (owner decision 33: they follow the fiction, never fitted to an outcome; 
   - ``rest_factor`` 2: while asleep the debt falls at twice the kind's own accrual rate (people 0.1 a tick against 0.05; animals by their own
     profile, decision 42), for a collapse and for a voluntary sleep alike. A collapse from 98 then lasts about 930 ticks (a little over 9 hours).
     A bed still improves quality; it has no separate rate.
-  - ``bed_reach`` 30 tiles: how far a tired subject walks for a bed (about half an hour at 36 s a tick).
+  - ``bed_reach``: how far a tired subject walks for a bed (data, 30 tiles: about half an hour at 36 s a tick).
 """
 from __future__ import annotations
 
@@ -34,12 +34,16 @@ class SleepDebtTable:
     collapse_line: float = 98.0   # debt at which the subject falls asleep where it stands
     rest_factor: float = 2.0      # while asleep the debt falls at this multiple of the kind's own accrual rate
     recovery_scale: float = 0.5   # stamina and readiness regeneration while weakened
-    bed_reach: float = 30.0       # tiles a tired subject will walk for a bed (ruled: about half an hour's walk at 36 s a tick)
 
     @property
     def wake_line(self) -> float:
         """Debt below which a sleeper is rested and its sleep ends (data: `activity_settings.yaml` sleep.rested_debt)."""
         return sleep_numbers().rested_debt
+
+    @property
+    def bed_reach(self) -> float:
+        """Tiles a tired subject will walk for a bed (data: `activity_settings.yaml` sleep.bed_reach_tiles)."""
+        return sleep_numbers().bed_reach_tiles
 
 
 SLEEP_DEBT = SleepDebtTable()

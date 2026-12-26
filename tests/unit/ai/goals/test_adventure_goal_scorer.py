@@ -7,6 +7,7 @@ the tier-5 floor), AC6 (deliberate tie-break value), and the Risk #1 target_pos-
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from unittest.mock import create_autospec
 
 import pytest
@@ -270,7 +271,12 @@ def test_forced_recover_winner_target_pos_resolves_to_inn_or_own_tile(monkeypatc
 
     inn = BuildingState(id=500, kind="inn", position=(5.0, 5.0))
     state_with_inn = _state(entities={1: entity}, buildings={500: inn}, town_center=(50.0, 50.0))
-    score_with_inn = AdventureGoalScorer().score(entity, state_with_inn)
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    guest = V2EntityBuilder(1).kind("human").location(0.0, 0.0).build()  # the recover route names a bed only to a body the inn would serve
+    guest = replace(guest, inventory=replace(guest.inventory, gold=10))
+    guest = with_known_places(guest, [_building_place(inn, int(state_with_inn.tick), perception_settings())], 8)
+    score_with_inn = AdventureGoalScorer().score(guest, state_with_inn)
     assert score_with_inn.target_pos == inn.position
 
     state_no_inn = _state(entities={1: entity}, town_center=(50.0, 50.0))

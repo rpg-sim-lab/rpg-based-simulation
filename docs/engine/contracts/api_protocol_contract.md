@@ -40,6 +40,15 @@ This document defines the supported network and system interfaces for the engine
     - `GET /api/v1/stats` `total_deaths`: each body counted once, when first seen dead (a corpse stays in the state), and only then: a later
       removal of a counted body is not counted again, and a body removed without being seen dead (a living body, or one killed and removed
       in the same tick) is never counted. Nothing in `src` fills `entities_remove` today, so no run removes a body yet.
+    - `GET /api/v1/observability/history/runs/{run_id}/review-record?offset&max_bytes`: the run's review record
+      (`docs/observability/review_record.md`) from a byte offset, the file's own bytes (`application/x-ndjson`), whole lines only, while the run
+      goes or after it. Needs the API key; spends one admission token per call. `max_bytes` is 256 KiB unless given, at most 1 MiB; a first
+      line longer than it is sent alone, up to 16 MiB. Headers: `X-Next-Offset`, `X-File-Size`, `X-Record-State` (`open`|`closed`),
+      `X-Close-Reason` (`shutdown`|`size_cap`), `X-Idle-Seconds`, `X-Later-Files`. A reader stops when the state is `closed` and the next offset
+      equals the file size; a half-written last line gives an empty body and the same offset; a killed run stays `open` and grows idle. 400 for a
+      bad run id, a link, or an offset inside a line; 404 for an unknown run or a run without a record; 416 past the end; 422 for bounds. A
+      completed run is served as long as its folder exists. The server run's id is `engine.run_id` of `/health`. The `X-` headers are not exposed
+      to a cross-origin browser.
 - **Future Parity**: Full metadata and map routes will be recovered in subsequent phases if required for specific cutover scenarios.
 
 ## 2. WebSocket Protocol (BWS)
