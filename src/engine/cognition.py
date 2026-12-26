@@ -3,6 +3,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, List, Tuple, Dict
+from src.engine.body_verdicts import noticed_as_hostile
 from src.content_semantics.faction import are_entities_allied, are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
@@ -26,7 +27,9 @@ class SensoryFilter:
     def filter_saliency(
         subject: EntityState,
         neighbors: List[Tuple[int, EntityState]],
-        max_targets: int = 5
+        max_targets: int = 5,
+        *,
+        tick: int,
     ) -> List[EntityState]:
         """
         Scores neighbors and returns the most salient ones.
@@ -44,7 +47,7 @@ class SensoryFilter:
             score += 100.0 / dist
             
             # 2. Hostility
-            if ent.combat.alive and are_entities_hostile(subject, ent, RelationContext(distance=dist, combat_engaged=True)):
+            if ent.combat.alive and noticed_as_hostile(subject, ent, distance=dist, tick=tick):
                 score += 200.0
                 # Nemesis modifier (Domain 4)
                 if ent.id in subject.social.nemesis_ids:

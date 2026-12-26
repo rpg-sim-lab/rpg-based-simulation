@@ -18,6 +18,7 @@ from typing import Dict, List, Optional, Any, Tuple, TYPE_CHECKING
 import ast
 from functools import partial
 import logging
+from src.engine.body_verdicts import noticed_as_hostile
 from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
@@ -184,10 +185,10 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     if hp_ratio <= 0.8:
         return False
     has_hostile = any(
-        are_entities_hostile(hero, e, RelationContext(
+        noticed_as_hostile(
+            hero, e, tick=state.tick,
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
-            combat_engaged=True,
-        ))
+        )
         for e in perceived_nearby(hero, state, 10.0)
     )
     return not has_hostile

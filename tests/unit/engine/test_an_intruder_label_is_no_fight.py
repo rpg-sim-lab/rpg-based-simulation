@@ -5,8 +5,12 @@ from dataclasses import replace
 import pytest
 
 from src.core.state import NavigationComponent
+from src.engine.body_verdicts import noticed_as_hostile
+from src.engine.cognition import SensoryFilter
 from src.engine.perceived_neighbours import perceived_hostiles
 from src.engine.tactical_threat import perceived_threats
+from src.systems.strategic_systems import intelligence
+from src.systems.world_systems.intake import ConcernIntakeSystem
 from tests.unit.combat.test_tactical_destinations import _entity, _state
 
 # Observer faction and the other's: each pair is hostile by the intruder label alone.
@@ -44,3 +48,29 @@ def test_one_that_struck_is_on_both(observer, stranger):
     other = _body(2, stranger, (20.0, 26.0))
     me = replace(me, combat=replace(me.combat, last_hit_attackers=(2,), last_hit_damages=(3,), last_hit_tick=0))
     assert _listed(me, other) == ([2], [2])
+
+
+@pytest.mark.parametrize("observer,stranger", PAIRS)
+def test_the_five_noticing_sites_give_one_answer(observer, stranger):
+    for gap, last, expected in ((8.0, None, False), (3.0, 4.0, True)):
+        me = _body(1, observer, (20.0, 20.0))
+        other = _body(2, stranger, (20.0, 20.0 + gap))
+        if last is not None:
+            other = replace(other, navigation=NavigationComponent(position=(20.0, 20.0 + gap), last_position=(20.0, 20.0 + last), last_move_tick=0))
+        state = _state(me, other)
+        friend = _body(3, observer, (20.0, 22.0))
+        ranked = SensoryFilter.filter_saliency(me, [(2, other), (3, friend)], max_targets=2, tick=state.tick)
+        salient = noticed_as_hostile(me, other, distance=gap, tick=state.tick)
+        concern = any(c.kind == "danger" for c in ConcernIntakeSystem.evaluate_salience(me, [(2, other)], state))
+        assert [b.id for b in ranked] == ([2, 3] if expected else [3, 2])  # the hostility term puts it before the nearer friend
+        assert salient is expected
+        assert _listed(me, other) == (([2], [2]) if expected else ([], []))
+        assert intelligence._threat_resolved(me, state) is not expected  # the end of a retreat: it ends with an idle intruder in view
+        assert concern is expected
+
+
+def test_a_threat_row_counts_beyond_five_tiles_as_before():
+    me = _body(1, "town_council", (20.0, 20.0))
+    other = _body(2, "wild_beast_pack", (20.0, 28.0))
+    assert _listed(me, other) == ([2], [2])
+    assert not intelligence._threat_resolved(me, _state(me, other))

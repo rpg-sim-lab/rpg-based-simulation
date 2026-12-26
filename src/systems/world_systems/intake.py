@@ -1,10 +1,10 @@
 from __future__ import annotations
 from typing import List, Tuple, TYPE_CHECKING
+from src.engine.body_verdicts import noticed_as_hostile
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ConcernState
 from src.core.cognition import CLASS_NODE, known_places_of
-from src.content_semantics.faction import are_entities_allied, are_entities_hostile
-from src.content_semantics.relation import RelationContext
+from src.content_semantics.faction import are_entities_allied
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -33,7 +33,7 @@ class ConcernIntakeSystem:
             if neighbor.combat.alive:
                 # Hostile is alive and nearby -> DANGER
                 dist = abs(neighbor.navigation.position[0] - entity.navigation.position[0]) + abs(neighbor.navigation.position[1] - entity.navigation.position[1])
-                if dist <= 3.0 and are_entities_hostile(entity, neighbor, RelationContext(distance=dist, combat_engaged=True)):
+                if dist <= 3.0 and noticed_as_hostile(entity, neighbor, distance=dist, tick=state.tick):
                     concerns.append(ConcernState(
                         id=f"danger_hostile_{neighbor.id}",
                         kind="danger",

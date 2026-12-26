@@ -65,8 +65,12 @@ def test_one_shared_hostility_helper_is_imported_by_module_level_consumers():
     from src.engine import cognition
     from src.systems.world_systems import intake
 
-    for module in (scorers, providers, cognition, intake, intelligence):
+    from src.engine import body_verdicts
+
+    for module in (scorers, providers, cognition, body_verdicts, intelligence):
         assert module.are_entities_hostile is faction_module.are_entities_hostile
+    for module in (cognition, intake, intelligence):  # the noticing sites ask the one shared read
+        assert module.noticed_as_hostile is body_verdicts.noticed_as_hostile
 
 
 class TestSplashFriendlyFire:
@@ -123,7 +127,7 @@ class TestCognitionInputs:
         hero = ent(4, (0, 0), "hero_guild")
         council = ent(5, (1, 0), "town_council")
         goblin = ent(6, (0, 1), "goblin_warband")
-        ranked = SensoryFilter.filter_saliency(hero, [(5, council), (6, goblin)], max_targets=2)
+        ranked = SensoryFilter.filter_saliency(hero, [(5, council), (6, goblin)], max_targets=2, tick=1)
         assert [e.id for e in ranked] == [6, 5]
 
     def test_outnumbered_panic_counts_catalog_hostiles_not_other_buckets(self):

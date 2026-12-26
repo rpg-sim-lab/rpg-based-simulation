@@ -8,10 +8,8 @@ from __future__ import annotations
 
 from typing import List, Sequence
 
-from src.content_semantics.faction import are_entities_hostile
-from src.content_semantics.relation import RelationContext
 from src.core.state import EntityState
-from src.engine.body_verdicts import is_engaged
+from src.engine.body_verdicts import noticed_as_hostile
 from src.engine.need_wake import NEED_WAKE_CADENCE
 
 # What another body can be observed doing lives in the leaf module ``observed_acts``; imported back so existing imports from here keep working.
@@ -28,15 +26,11 @@ from src.engine.starvation import STARVING_LINE
 
 def perceived_threats(entity: EntityState, neighbors: List[EntityState], tick: int) -> List[EntityState]:
     """Perceived LIVING neighbors the entity's appraisal counts as hostile (same predicate as
-    AppraisalSystem.evaluate_emotional_state), so a retreat flees what the panic gate saw. A dead body is in the neighbour view but is not a threat.
-    The pair's REAL engagement (``is_engaged``), so a body labelled an intruder or a contextual threat is none while no fight is on."""
+    AppraisalSystem.evaluate_emotional_state), so a retreat flees what the panic gate saw. A dead body is in the neighbour view but is not a threat."""
     sx, sy = entity.navigation.position
     return [
         n for n in neighbors
-        if n.combat.alive and are_entities_hostile(entity, n, RelationContext(
-            distance=abs(n.navigation.position[0] - sx) + abs(n.navigation.position[1] - sy),
-            combat_engaged=is_engaged(entity, n, tick),
-        ))
+        if n.combat.alive and noticed_as_hostile(entity, n, distance=abs(n.navigation.position[0] - sx) + abs(n.navigation.position[1] - sy), tick=tick)
     ]
 
 
