@@ -137,7 +137,10 @@ def worker_env(base: Mapping[str, str], seat: str, run_id: str, folder: Path,
 def worker_argv(target: Target, record: hr.RunRecord, folder: Path, card_root: Path, timeout_s: int) -> list[str]:
     """`timeout` around `claude -p`. The prompt follows `-p` so no list-valued flag can swallow it."""
     command, _ = build_command(target, root=card_root)
-    prompt = f"Read {folder / 'pack' / 'pack.md'} and do the step it names."
+    # said here too: a worker's first call comes before it has read the rules in the pack
+    prompt = (f"Open {folder / 'pack' / 'pack.md'} with the Read tool, not with a shell command, and do the step it "
+              "names. From your first call on: one plain command per shell call, no `&&`, `;`, pipe, loop or output "
+              "to a file. After a refused command, stop and report.")
     return [
         "timeout", "-k", str(KILL_AFTER_S), str(timeout_s), command[0], "-p", prompt, *command[1:],
         "--session-id", record.session_id, "--output-format", "stream-json", "--verbose",
