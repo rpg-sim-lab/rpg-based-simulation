@@ -13,10 +13,12 @@ if TYPE_CHECKING:
 
 
 def _contract_dict(contract: Any) -> Dict[str, Any]:
-    """One contract, with ``task`` omitted while None, so a contract without one hashes as before."""
+    """One contract, with ``task`` and the task's ``place`` omitted while None, so a contract without them hashes as before."""
     data = {**asdict(contract), "kind": str(contract.kind), "status": str(contract.status)}
     if contract.task is None:
         del data["task"]
+    elif contract.task.place is None:
+        del data["task"]["place"]
     return data
 
 
@@ -54,6 +56,8 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
     }
     if strategic.ask_again_at:  # omitted while empty, so a state that never asked hashes as before
         canonical["ask_again_at"] = dict(sorted(strategic.ask_again_at.items()))
+    if strategic.agreed_tasks:  # omitted while empty, likewise
+        canonical["agreed_tasks"] = {k: asdict(v) for k, v in sorted(strategic.agreed_tasks.items())}
     return canonical
 
 
