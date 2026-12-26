@@ -92,13 +92,9 @@ def _holds_live_record(holder: EntityState, other_id: int, tick: int) -> bool:
     )
 
 
-def _can_be_asked(state: AuthoritativeState, entity: EntityState, cand: EntityState, manhattan: float) -> bool:
-    """No open record between the two in either direction, not hostile, and (last, the dearest) a body that can be told."""
-    if _holds_live_record(entity, cand.id, state.tick) or _holds_live_record(cand, entity.id, state.tick):
-        return False
-    if are_entities_hostile(entity, cand, RelationContext(distance=manhattan, combat_engaged=True)):
-        return False
-    return can_be_told(state, entity, cand)
+def _hold_an_open_record(one: EntityState, other: EntityState, tick: int) -> bool:
+    """One open record between the two, in either direction."""
+    return _holds_live_record(one, other.id, tick) or _holds_live_record(other, one.id, tick)
 
 
 def _availability(cand: EntityState, dist: float, radius: float) -> float:
@@ -143,7 +139,10 @@ class PartnerCandidateProvider:
                 continue
             familiarity = entity.social.familiarity_history.get(cand_id, 0.0)
 
-            if not _can_be_asked(state, entity, cand, float(abs(dx) + abs(dy))):
+            # One open record is enough, a hostile is never asked, and last, the dearest: only a body that can be told is worth asking.
+            relation = RelationContext(distance=float(abs(dx) + abs(dy)), combat_engaged=True)
+            if (_hold_an_open_record(entity, cand, state.tick) or are_entities_hostile(entity, cand, relation)
+                    or not can_be_told(state, entity, cand)):
                 continue
 
             # Score compatibility components
