@@ -597,6 +597,20 @@ def test_an_installed_queue_and_its_dry_run_queue_still_take_an_ask(tmp_path: Pa
         assert row_of(ledger_dir, res.stdout.strip())[1] == ASKER
 
 
+@needs_bash
+@pytest.mark.parametrize(("status", "rc", "code", "shown"), [("stopped", "1", 1, True), ("ended", "dead", 4, True), ("ended", "0", 0, False)])
+def test_host_wait_shows_the_log_end_of_a_job_that_failed(tmp_path: Path, status: str, rc: str, code: int, shown: bool) -> None:
+    """A failed job's last 100 log lines go to stderr; stdout stays the ledger line; a job that passed shows no log."""
+    root = make_root_v6(tmp_path)
+    log = tmp_path / "console.log"
+    log.write_text("".join(f"line {n}\n\n" for n in range(150)) + "FAILED tests/tools/test_a.py::test_b\n", encoding="utf-8")
+    add_row(root, "q1", ASKER, write_kit(tmp_path, "kit.sh"), status, {8: rc, 9: str(log)})
+    res = subprocess.run([str(root / "host_wait.sh"), "q1", "5"], env=runner_env(), capture_output=True, text=True, check=False, timeout=30)
+    assert res.returncode == code and res.stdout.splitlines() == ["\t".join(row_of(root, "q1"))]
+    lines = res.stderr.splitlines()
+    assert (lines[-1:] == ["FAILED tests/tools/test_a.py::test_b"] and "line 51" in lines and "line 50" not in lines) if shown else lines == []
+
+
 def _fake_ps(tmp_path: Path, line: str) -> str:
     """A PATH whose `ps` prints only `line`, so the host's own runner does not decide the test."""
     bin_dir = tmp_path / "bin"

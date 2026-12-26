@@ -63,7 +63,7 @@ The cap clock starts at launch, after the claim and every gate wait. The kit run
 itself (`systemd-run --user --scope`) goes down with it. Limits: for a kit that nests its own scopes the outer MemoryMax does not
 cap the real work and an inner OOM shows as the kit's own rc (`stopped`, not `oom_killed`); the time cap and cancel stay exact.
 
-New terminal statuses: `cancelled`, `timed_out`, `oom_killed` (written by the runner), `expired` (stale ask). `host_wait.sh` ends on all of them (exit 1).
+New terminal statuses: `cancelled`, `timed_out`, `oom_killed` (written by the runner), `expired` (stale ask). `host_wait.sh` ends on all of them (exit 1) and prints the end of the job's log on stderr, so the waiting seat or worker sees what failed.
 
 ## Cancel
 

@@ -82,14 +82,16 @@ def check_authority(repo: Path, action: str, environ: Mapping[str, str]) -> str:
                   f"with an owner comment id to {caller or 'a session with no SESSION_ROLE'}")
 
 
-def _ticket_run(state_root: Path, ticket_id: str) -> hr.RunRecord:
-    """The newest run of the ticket, after every run of the ticket or of its worktree is seen closed."""
+def _ticket_run(state_root: Path, ticket_id: str, caller: str) -> hr.RunRecord:
+    """The newest run of the ticket, after every run of the ticket or of its worktree is seen closed and the caller's own."""
     every = hr.all_runs(state_root)
     mine = [r for r in every if r.ticket_id == ticket_id]
     if not mine:
         raise _refuse("run-record", f"no run of {ticket_id}")
     trees = {r.worktree for r in mine}
     for run in every:
+        if run.planner != caller and (run.ticket_id == ticket_id or run.worktree in trees):
+            raise _refuse("planner", f"run {run.run_id} is a worker of {run.planner}, not of {caller}")
         if run.ended_at is None and (run.ticket_id == ticket_id or run.worktree in trees):
             raise _refuse("run-closed", f"run {run.run_id} is open (`headless_cli runs`)")
         if run.worktree in trees and hr.marked_processes(run.run_id):
@@ -239,8 +241,8 @@ def _restore(wt: Path, shard: _Shard) -> None:
 def end(repo: Path, state_root: Path, ticket_id: str, cwd: Path,
         environ: Mapping[str, str] = os.environ) -> Ended:
     """Run every check, save the unsaved rows, then `git worktree remove` without force."""
-    check_authority(repo, END_ACTION, environ)
-    run = _ticket_run(state_root, ticket_id)
+    caller = check_authority(repo, END_ACTION, environ)
+    run = _ticket_run(state_root, ticket_id, caller)
     wt = Path(run.worktree).resolve()
     caller_tree = Path(_git(cwd, "rev-parse", "--show-toplevel").strip()).resolve()
     _check_worktree(repo, caller_tree, wt, run.branch)
