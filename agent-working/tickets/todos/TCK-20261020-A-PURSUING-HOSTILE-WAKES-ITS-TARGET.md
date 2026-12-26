@@ -35,6 +35,9 @@ Lane A's real-kernel probe on rpg-v3-starvation-threat 70402779d (/mnt/data/scra
 
 The merchant never reacted before contact. The brain runs only at the strategic cadence (10 ticks, staggered by id, cadence.py), and the adjacency wake (scheduler.py:53-55, D32) fires only for a hostile beside the subject. A hunter crosses 6 tiles inside one cadence window. A tactical pass called on those ticks would have pre-empted from distance 6 (PURSUE, then engage). This is disclosed in v1 as row C5 (designer f8913b038).
 
+Seen again on 2026-12-26 (rpg-planner; probe q832 of TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF): a merchant walked past a much stronger goblin that came for it. The foe was coming from row 10 on a visit and from row 9 on a hunger walk; the merchant's thinking turns were rows 8 and 18, so it fled at row 18 both times, and was struck on that tick on the hunger walk. The danger comparison answered correctly on the turn it got. It weighs more once bodies walk further (visit, search, news).
+The wake should read what the body can see, the observed closing step (`closed_the_distance`, `coming_for` in `src/engine/observed_acts.py`), not the foe's task; once per approach; the same for every kind.
+
 ## Scope
 - In the scheduler wake rule: a perceived hostile whose current task is INTERCEPT or PURSUE targeting the subject wakes the subject's brain on that tick.
 - Before-numbers, measured before the change:
