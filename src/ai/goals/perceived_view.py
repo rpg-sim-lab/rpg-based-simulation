@@ -1,14 +1,14 @@
 """What a decision above the engine layer sees of other bodies: the perceived-neighbours query, the held-target perception test and the noticing context, for the strategic systems (PERC-02b).
 
 The systems layer may not import the engine outside pinned exceptions; the ai goals layer may, and the systems already import from it. These are thin wrappers over
-``src.engine.perceived_neighbours``, ``src.engine.appraisal.perceives`` and ``src.engine.body_verdicts.noticing_context``: no rule lives here.
+``src.engine.perceived_neighbours``, ``src.engine.appraisal.perceives`` and ``src.engine.side_defence.noticing_context``: no rule lives here.
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Tuple
+from typing import TYPE_CHECKING, List, Mapping, Tuple
 
 from src.core.calendar import is_night
-from src.engine import body_verdicts
+from src.engine import side_defence
 from src.engine.appraisal import perceives
 from src.engine.perceived_neighbours import perceived_neighbours
 
@@ -32,6 +32,6 @@ def held_target_perceived(hero: "EntityState", state: "AuthoritativeState", targ
     return perceives(hero, target, night=is_night(state.world_time), tick=state.tick, include_dead=True)
 
 
-def noticing_context(entity: "EntityState", other: "EntityState", *, distance: float, tick: int) -> "RelationContext":
-    """The relation context of a site that only notices a danger (``body_verdicts.noticing_context``)."""
-    return body_verdicts.noticing_context(entity, other, distance=distance, tick=tick)
+def noticing_context(entity: "EntityState", other: "EntityState", *, distance: float, tick: int, bodies: Mapping[int, "EntityState"]) -> "RelationContext":
+    """The relation context of a site that only notices a danger (``side_defence.noticing_context``)."""
+    return side_defence.noticing_context(entity, other, distance=distance, tick=tick, bodies=bodies)

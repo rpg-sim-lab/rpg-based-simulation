@@ -329,7 +329,7 @@ engagement phase do (`COMB-367`): nobody walks over to start a fight with a cont
 the body already targets the other, either hit the other lately, or the other is coming for it (a step closer, within 4 tiles). Two peoples that
 should seek each other out are declared hostile. A site that only notices a danger asks as if a fight were on, so it
 counts a contextual **threat** as far as the site looks: a danger is noticed before it strikes. An **intruder** label speaks of ground, not danger,
-so those sites count it only in a real fight (`is_engaged`); they share one context (`noticing_context`), so they give one answer:
+so those sites count it only in a real fight: one with the body itself (`is_engaged`), or, as far as the body knows, with its own side (a live danger report, seen or heard, that names the intruder as the attacker of a body on its own side; it ends with the report, and permits no strike). The six sites share one context (`noticing_context`), so they give one answer:
 *   **Present and acting threats** (`perceived_hostiles`), so a retreat can start in time.
 *   **Saliency** (`filter_saliency`): a possible enemy must not be crowded out of the few bodies a decision sees.
 *   **Danger concern** (`evaluate_salience`): it looks 3 tiles far, where a contextual threat counts anyway.
@@ -337,12 +337,14 @@ so those sites count it only in a real fight (`is_engaged`); they share one cont
 *   **The danger reading** (flight, retreat, and what wakes a worker off a shift): one reading of threats, so flight and retreat agree. A worker is woken only by a threat that is engaged or closing.
 *   **Outnumbered panic** (`evaluate_emotional_state`): the count of enemies around.
 
-Two sites are wide for every contextual row, the intruder label included, and start no fight:
+Other readers still ask as if fighting for every contextual row, the intruder label included:
 *   **Lead confirmation** (the arrival check): seeing a possible enemy does confirm a rumour of danger.
 *   **Partner choice** (`get_candidates`): a possible enemy is no partner.
+*   **Report answering** (`danger_reports`): a reported attacker the body is hostile to may be answered.
+*   **Splash damage, flanking and melee engagement** (combat and legality): an intruder standing by counts.
 
 **Limits.** A perspective that calls another people an intruder has no 5-tile rule: an intruder counts only in a fight or
-when trespass is known, and nothing detects trespass. So such a body leaves the other alone at any distance, and does not count it as a danger, until one of them attacks or the other comes for it (a first shot from afar comes unannounced): the swamp tribe toward the town, even though its row says `high`, and the beast pack toward the peoples it
+when trespass is known, and nothing detects trespass. So such a body leaves the other alone at any distance, and does not count it as a danger, until one of them attacks, the other comes for it, or it learns that the other attacked its own side (a first shot from afar comes unannounced): the swamp tribe toward the town, even though its row says `high`, and the beast pack toward the peoples it
 only lives beside (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A hungry animal's hunt does not depend on this: it comes from predation. A held flight keeps a pursuer engaged while it keeps coming; once it stops the flight can lapse while the hunter
 is near, and the body may then rest or walk back toward it (TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS).
 

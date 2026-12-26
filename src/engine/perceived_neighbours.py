@@ -18,10 +18,11 @@ from typing import TYPE_CHECKING, Dict, Iterable, List, Tuple
 from src.content_semantics.faction import are_entities_hostile
 from src.core.calendar import is_night
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
-from src.engine.body_verdicts import noticing_context, perceives
+from src.engine.body_verdicts import perceives
 from src.engine.cognition import SensoryFilter
 from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.observed_acts import attacked_me_recently
+from src.engine.side_defence import noticing_context
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -47,7 +48,7 @@ def perceived_neighbours(
         for eid, other in SimulationDomainLogic.get_neighbor_view(state, subject, radius=radius)
         if _felt_hit(subject, other, tick, include_dead) or perceives(subject, other, night=night, tick=tick, include_dead=include_dead)
     ]
-    return SensoryFilter.filter_saliency(subject, seen, max_targets=max_targets, tick=state.tick)
+    return SensoryFilter.filter_saliency(subject, seen, max_targets=max_targets, tick=state.tick, bodies=state.entities)
 
 
 def _felt_hit(subject: "EntityState", other: "EntityState", tick: int, include_dead: bool) -> bool:
@@ -90,5 +91,5 @@ def perceived_hostiles(entity: "EntityState", state: "JudgementContext") -> List
     return [
         n for n in neighbors
         if n.combat.alive and are_entities_hostile(entity, n, noticing_context(
-            entity, n, distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey), tick=state.tick))
+            entity, n, distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey), tick=state.tick, bodies=state.entities))
     ]

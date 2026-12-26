@@ -33,7 +33,7 @@ class ConcernIntakeSystem:
             if neighbor.combat.alive:
                 # Hostile is alive and nearby -> DANGER
                 dist = abs(neighbor.navigation.position[0] - entity.navigation.position[0]) + abs(neighbor.navigation.position[1] - entity.navigation.position[1])
-                if dist <= 3.0 and are_entities_hostile(entity, neighbor, noticing_context(entity, neighbor, distance=dist, tick=state.tick)):
+                if dist <= 3.0 and are_entities_hostile(entity, neighbor, noticing_context(entity, neighbor, distance=dist, tick=state.tick, bodies=state.entities)):
                     concerns.append(ConcernState(
                         id=f"danger_hostile_{neighbor.id}",
                         kind="danger",

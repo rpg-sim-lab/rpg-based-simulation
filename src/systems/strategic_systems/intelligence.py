@@ -722,7 +722,7 @@ class StrategicIntelligenceSystem:
         projects: List[ProjectState],
         neighbors: List[EntityState] = [],
         *,
-        tick: int,
+        context: AuthoritativeState,
     ) -> List[ProjectState]:
         from src.systems.routine import RoutineService
         from src.systems.learning import StrategicLearningService
@@ -736,7 +736,7 @@ class StrategicIntelligenceSystem:
         
         # 3. Emotional Appraisal (Short-term) Biasing
         # We need neighbors for full appraisal, but can use defaults if empty
-        emotion = AppraisalSystem.evaluate_emotional_state(entity, neighbors, tick=tick)
+        emotion = AppraisalSystem.evaluate_emotional_state(entity, neighbors, context=context)
         
         biased_projects = []
         for p in projects:

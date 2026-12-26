@@ -2,12 +2,13 @@
 # src/engine/cognition.py
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, List, Tuple, Dict
-from src.engine.body_verdicts import noticing_context
+from typing import TYPE_CHECKING, List, Mapping, Tuple, Dict
+from src.engine.side_defence import noticing_context
 from src.content_semantics.faction import are_entities_allied, are_entities_hostile
 from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
 
 if TYPE_CHECKING:
+    from src.engine.judgement_context import JudgementContext
     from src.core.state import EntityState, AuthoritativeState
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class SensoryFilter:
         max_targets: int = 5,
         *,
         tick: int,
+        bodies: Mapping[int, EntityState],
     ) -> List[EntityState]:
         """
         Scores neighbors and returns the most salient ones.
@@ -46,7 +48,7 @@ class SensoryFilter:
             score += 100.0 / dist
             
             # 2. Hostility
-            if ent.combat.alive and are_entities_hostile(subject, ent, noticing_context(subject, ent, distance=dist, tick=tick)):
+            if ent.combat.alive and are_entities_hostile(subject, ent, noticing_context(subject, ent, distance=dist, tick=tick, bodies=bodies)):
                 score += 200.0
                 # Nemesis modifier (Domain 4)
                 if ent.id in subject.social.nemesis_ids:
@@ -103,7 +105,7 @@ class AppraisalSystem:
         region_trauma: float = 0.0,
         social_context: Optional[SocialComponent] = None,
         *,
-        tick: int
+        context: JudgementContext
     ) -> EmotionalProfile:
         """
         Calculates Panic and Aggression levels.
@@ -145,7 +147,7 @@ class AppraisalSystem:
             if are_entities_allied(subject, ent):
                 allies += 1
             elif are_entities_hostile(subject, ent, noticing_context(
-                subject, ent, distance=abs(ent.navigation.position[0] - sx) + abs(ent.navigation.position[1] - sy), tick=tick,
+                subject, ent, distance=abs(ent.navigation.position[0] - sx) + abs(ent.navigation.position[1] - sy), tick=context.tick, bodies=context.entities,
             )):
                 hostiles += 1
                 

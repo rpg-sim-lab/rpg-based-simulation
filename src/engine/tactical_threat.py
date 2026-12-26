@@ -6,11 +6,10 @@ Pure reads of already-perceived entities: no state is written here.
 """
 from __future__ import annotations
 
-from typing import List, Sequence
+from typing import List, Mapping, Sequence
 
 from src.content_semantics.faction import are_entities_hostile
 from src.core.state import EntityState
-from src.engine.body_verdicts import noticing_context
 from src.engine.need_wake import NEED_WAKE_CADENCE
 
 # What another body can be observed doing lives in the leaf module ``observed_acts``; imported back so existing imports from here keep working.
@@ -22,17 +21,18 @@ from src.engine.observed_acts import (  # noqa: F401
     coming_for,
     distance_to,
 )
+from src.engine.side_defence import noticing_context
 from src.engine.starvation import STARVING_LINE
 
 
-def perceived_threats(entity: EntityState, neighbors: List[EntityState], tick: int) -> List[EntityState]:
+def perceived_threats(entity: EntityState, neighbors: List[EntityState], tick: int, bodies: Mapping[int, EntityState]) -> List[EntityState]:
     """Perceived LIVING neighbors the entity's appraisal counts as hostile (same predicate as
     AppraisalSystem.evaluate_emotional_state), so a retreat flees what the panic gate saw. A dead body is in the neighbour view but is not a threat."""
     sx, sy = entity.navigation.position
     return [
         n for n in neighbors
         if n.combat.alive and are_entities_hostile(entity, n, noticing_context(
-            entity, n, distance=abs(n.navigation.position[0] - sx) + abs(n.navigation.position[1] - sy), tick=tick))
+            entity, n, distance=abs(n.navigation.position[0] - sx) + abs(n.navigation.position[1] - sy), tick=tick, bodies=bodies))
     ]
 
 

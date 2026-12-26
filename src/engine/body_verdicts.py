@@ -208,14 +208,6 @@ def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] 
     return coming_for(other, entity, tick)
 
 
-def noticing_context(entity: "EntityState", other: "EntityState", *, distance: float, tick: int) -> RelationContext:
-    """The relation context of a site that only notices a danger (ch04, "Whom a body goes to fight"; divergence 2.293). Asked as if a fight were on, so
-    a hostile and a contextual threat count as far as the site looks. An intruder label speaks of ground, not danger: it counts only in a real fight
-    (``is_engaged``). The six noticing sites ask ``are_entities_hostile`` with this context, so they keep one answer."""
-    intruding = None if is_engaged(entity, other, tick) else False
-    return RelationContext(distance=distance, combat_engaged=True, intruding=intruding)
-
-
 def is_wild_creature(entity: "EntityState") -> bool:
     """True for a creature that eats and belongs to a faction of the wild alignment (an animal, not a people or a monster).
 

@@ -123,7 +123,7 @@ class TestCognitionInputs:
         hero = ent(4, (0, 0), "hero_guild")
         council = ent(5, (1, 0), "town_council")
         goblin = ent(6, (0, 1), "goblin_warband")
-        ranked = SensoryFilter.filter_saliency(hero, [(5, council), (6, goblin)], max_targets=2, tick=1)
+        ranked = SensoryFilter.filter_saliency(hero, [(5, council), (6, goblin)], max_targets=2, tick=1, bodies={})
         assert [e.id for e in ranked] == [6, 5]
 
     def test_outnumbered_panic_counts_catalog_hostiles_not_other_buckets(self):
@@ -131,8 +131,8 @@ class TestCognitionInputs:
         orcs = [ent(i, (i, 0), "orc_clan") for i in (2, 3, 4)]
         hero = ent(10, (0, 0), "hero_guild")
         councillors = [ent(i, (i - 7, 0), "town_council") for i in (11, 12, 13)]
-        panic_vs_hostile_same_bucket = AppraisalSystem.evaluate_emotional_state(goblin, orcs, tick=1).panic_level
-        panic_vs_friendly_other_bucket = AppraisalSystem.evaluate_emotional_state(hero, councillors, tick=1).panic_level
+        panic_vs_hostile_same_bucket = AppraisalSystem.evaluate_emotional_state(goblin, orcs, context=AuthoritativeState(tick=1, seed=42)).panic_level
+        panic_vs_friendly_other_bucket = AppraisalSystem.evaluate_emotional_state(hero, councillors, context=AuthoritativeState(tick=1, seed=42)).panic_level
         assert panic_vs_hostile_same_bucket > panic_vs_friendly_other_bucket
 
 
