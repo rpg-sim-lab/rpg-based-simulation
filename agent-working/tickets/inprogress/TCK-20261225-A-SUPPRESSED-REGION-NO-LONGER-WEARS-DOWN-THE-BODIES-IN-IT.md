@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A suppressed region no longer wears down the bodies in it
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -57,7 +57,7 @@ rpg-designer, 2026-12-25, after a measurement by rpg-implementer-ubuntu-3: the p
 - docs/world_rules/institutions-politics/law-enforcement.md, politics-authority.md
 
 ## Related Stored Artifacts
-None yet.
+- agent-working/stored_artifacts/TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT/
 
 ## Related Code Areas
 - src/engine/town_resolution.py, src/engine/apply.py, src/engine/apply_plan.py, src/engine/legality.py
@@ -81,7 +81,20 @@ Revert the PR; no stored state changes.
 Executed by rpg-implementer-ubuntu-3 on 1937b1fd5 (real kernel). Suppression, staged on for a body that is not of the owner's faction (same runs): attack 12, 10, 8, 7, 6, 5, 4, one step per pass, reached at tick 11 (every tick) or 101 (every 10); speed 10 to 9 once; defence unchanged. It is written to the stored values. Read, not run: a stat recompute (level-up, gear, wound) resets it and it starts again. Nothing in src, tools, data or config switches suppression on; only tests do.
 
 ## Test Summary
+- tests/mechanic_scenarios/test_a_suppressed_region_wears_down_nobody_through_kernel.py: every region of frontier_living_world seed 42 owned and suppressed, 25 ticks, stranger and defender, person and not: attack, defence, speed, readiness equal the unsuppressed control every tick. Run on main's code (exported copy) it fails (strangers' attack 10 to 8, readiness 100 to 95).
+- Same world, 600 ticks, no suppression: per-tick canonical state hashes of branch and main 19770e06f give one equal digest (5e8ff59c9908854cc052).
+- The gate tests (test_suppression.py, test_regional_consequences.py, test_combat_rejection_cases.py) pinned no penalty and stay as they are. The arena conquest test pinned it and now asserts the stats are unchanged.
+
 
 ## Files Changed
+- src/engine/town_resolution.py, src/engine/apply.py, src/engine/apply_plan.py
+- tests/arena/test_arena_regional_control.py, tests/mechanic_scenarios/test_a_suppressed_region_wears_down_nobody_through_kernel.py
+- rpg-designer's 20 text blocks in 8 doc files (Mechanics Bible 05, sovereignty contract, affiliation_mutation, five world_rules files)
+
 
 ## Completion Summary
+Paused 2026-12-26 by rpg-planner (#1093 8083682242); local branch only, not pushed.
+Done: code deletion, arena test update, new real-kernel scenario (passes on branch, fails on main's code), equal 600-tick state hash, the designer's 20 text blocks, investigation/plan/test_plan, main merged (06dbe3da5).
+Left: related tests and gates (a related-test run was stopped before it finished), move to done and close_ticket, planner check of the sha, push and PR. The designer's section 9 (divergence entry) is not applied: divergences are per milestone; ask the planner.
+
+The stat penalty and the readiness drain of a suppressed region are deleted. The region field and the legality gate stay. No world switches suppression on, so no world changes. The designer's proposed divergence entry is not written here (divergences are recorded per milestone).

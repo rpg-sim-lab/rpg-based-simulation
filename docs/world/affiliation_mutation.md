@@ -79,7 +79,8 @@ test_entity_faction_changed_fires_once_on_real_defection_trigger`, which runs th
 pre-merge review — the original 31 undercounted by 10; the correction doesn't change the safety
 conclusion below, since every missed site, `src/engine/town_resolution.py:129,140` included, is an
 immediate per-tick read, not a cross-tick cache). `src/engine/town_resolution.py`'s two sites
-(`entity.identity.faction != region.owner_faction_id`, taxation and suppression) are structurally
+(`entity.identity.faction != region.owner_faction_id`, taxation and suppression; both removed
+since, so neither exists today) were structurally
 identical to `legality.py`'s own reads — same frozen-`state`-within-one-`refine()`-pass timing
 safety applies, they were simply not enumerated by this ticket's original investigation. The
 relevant ordering guarantee comes from `AuthoritativeApplyPipeline.refine()`'s fixed

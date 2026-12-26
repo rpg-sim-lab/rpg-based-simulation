@@ -60,7 +60,7 @@ structural role rather than treating consumer-tracing alone as dispositive).**
 `RegionState.owner_faction_id` and `PlaceState.owner_faction_id` are each exactly one field.
 Checked directly: this single field **is currently, actively read as the authoritative
 representation of at least two distinct target concepts at once** — `TownResolutionSystem`'s
-tax/maintenance pass and `region.suppression_active`'s combat-penalty check both read it as
+upkeep pass, the tax on a sale or wage, and the check of whom a building serves all read it as
 **de facto control** (who currently governs/taxes/militarily dominates this region), while
 `PlaceState.owner_faction_id`'s own field comment explicitly calls it a **"Sovereignty
 override"** — a third, higher-order legitimacy-adjacent concept named in the code's own
@@ -114,8 +114,8 @@ pattern (CAUSE-01, Foundational; Batch 10's own ORG-03/POL family), naming the *
 candidate causal bases for territorial control, which no earlier Rule states.
 
 **Repository evidence: PARTIAL.** `region.owner_faction_id` gates real, causally-consequential
-effects (tax collection, `suppression_active` combat penalties for non-controlling-faction
-entities, `region_trauma`/pricing) — confirmed control is not entirely inert once assigned, it
+effects (tax collection, upkeep paid from the holder's treasury, whom a building serves or
+hires) — confirmed control is not entirely inert once assigned, it
 does drive real downstream mechanics. But the *assignment itself* was not confirmed to trace to
 any of this Rule's own named causal bases (presence, reach, capability, enforcement, access,
 connectivity, compliance) — whether `owner_faction_id` is set through a real conquest/
@@ -150,7 +150,8 @@ its own concept, nothing was being actively collapsed. A second follow-up review
 this: the conflict is not contingent on "claim" having been separately attempted — it follows
 from `owner_faction_id`'s own current, active role as the *sole* authoritative territorial-
 control/sovereignty slot (TERR-01's own re-verified evidence: read as control by
-`TownResolutionSystem`/`suppression_active`, and documented as "Sovereignty override").
+`TownResolutionSystem` and by the check of whom a building serves, and documented as
+"Sovereignty override").
 Because this repository currently treats that one field as the complete authoritative answer
 to "who controls this territory," it structurally forecloses ever representing a diverging
 claim or a genuinely contested state (two-or-more simultaneous, non-reconciled relations)
@@ -232,9 +233,9 @@ required.**
 
 **Repository evidence: MISSING, reusing LAW-03's own evidence directly** — no in-world law/
 jurisdiction mechanism exists at all (Batch 10's own LAW-01 finding), so no territorial
-instance of it exists to check either. The one real, adjacent mechanism —
-`region.suppression_active` combined with faction affiliation — remains a military-suppression
-effect, not a law/jurisdiction mechanism, per Batch 10's own prior finding.
+instance of it exists to check either. The one real, adjacent mechanism — a building serves or
+hires no one to whom the holder of its region is hostile — is a rule of trade and work, not a
+law/jurisdiction mechanism.
 
 **Scenarios:** [PT-S09](../scenarios/places-territory-batch-11a.md#pt-s09).
 
@@ -270,8 +271,8 @@ priority.**
 
 - **CONFLICTING, directly evidenced and re-confirmed by a second 2026-09-22 follow-up
   review.** `owner_faction_id` is currently, actively read as the authoritative
-  representation of at least **control** (tax collection, `suppression_active` combat
-  penalties) and **sovereignty** (`PlaceState`'s own field comment: "Sovereignty override")
+  representation of at least **control** (tax collection, whom a building serves or
+  hires) and **sovereignty** (`PlaceState`'s own field comment: "Sovereignty override")
   simultaneously. Because this one field is this repository's *sole* authoritative
   territorial-control slot, it also structurally forecloses representing a diverging claim or
   a contested state (TERR-03) — an intermediate revision this same day had narrowed this to
@@ -289,8 +290,8 @@ priority.**
   (whether `owner_faction_id` traces to presence/capability/enforcement/etc. was not
   exhaustively determined). See TERR-02 above.
 - **A real, live, already-real jurisdiction-adjacent pattern, cross-referenced from Batch 10.**
-  `region.suppression_active` combined with faction affiliation is a real location-plus-
-  affiliation-scoped effect — but a military-suppression mechanic, not a law/jurisdiction
+  Whom a building serves or hires, by the holder of its region, is a real location-plus-
+  affiliation-scoped effect — but a rule of trade and work, not a law/jurisdiction
   mechanism, since no law concept exists (Batch 10's own LAW-01 finding, reused here).
 
 ## Implementation Candidates — Non-Binding
