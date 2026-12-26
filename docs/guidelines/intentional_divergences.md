@@ -4353,3 +4353,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: the comparison has no option of taking cover from an archer. Flight goes straight away from the attacker, or home; a body near the edge does not slip sideways, so it fights where a clever one would slip past. A cornered child may strike, as before. Inferred, not run: across water or a gap, which stop a step and not sight, the body holds a strike it cannot deliver and may stand there.
 - **Verification**: `tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py`.
+
+### 2.302 A Curious Body Sets Out For A Place It Knows (ch04 §16; TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF)
+- **Legacy Behavior**: no goal led a body to a place it knew for the sake of the place; with no need pressing, it had no reason to leave.
+- **New Behavior**: a body with a curiosity drive walks to a known building it has not seen for long, or knows from the start and cannot see, looks at it, and leaves it alone for a while.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
+- **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.
