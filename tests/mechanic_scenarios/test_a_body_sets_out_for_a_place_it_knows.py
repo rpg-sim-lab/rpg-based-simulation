@@ -150,6 +150,15 @@ def _trace(body_id: int):
     return read
 
 
+def _assert_arrives_and_the_control_never_holds_it(result, place: KnownPlace):
+    """Both sides: the main arm arrives, and the control, run at least as long as that took, never holds a curiosity project for the place."""
+    assert _errands(result.treatment.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
+    assert has_arrived(result.treatment.observed.navigation.position, place.position)
+    assert result.control.ticks >= result.treatment.ticks, (result.control.ticks, result.treatment.ticks)
+    assert len(result.control.trace) == result.control.ticks > 0
+    assert not any(target == place.place_id for _, errands, _ in result.control.trace for target, _ in errands)
+
+
 def _subject_and_profile(kind):
     return _subject(_compiled(), kind), WOLF_PROFILE if kind == "wolf" else None
 
@@ -173,11 +182,8 @@ def test_a_curious_body_walks_to_a_known_place_beyond_sight_and_one_that_does_no
     result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=_ended(body_id), trace=_trace(body_id),
                               observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _knowing(body_id, place)), stage_control=scene)
 
-    assert _errands(result.treatment.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
-    assert has_arrived(result.treatment.observed.navigation.position, place.position)
+    _assert_arrives_and_the_control_never_holds_it(result, place)
     assert _errands(result.control.observed) == []
-    assert result.control.trace
-    assert not any(target == place.place_id for _, errands, _ in result.control.trace for target, _ in errands)
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -192,10 +198,10 @@ def test_a_body_without_curiosity_does_not_set_out(kind):
         assert set(state.entities[body_id].cognition.memory.spatial.known_places) == {place.place_id}
         return _setup(state, body_id, curious=arm == "treatment")
 
-    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=_ended(body_id),
+    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=_ended(body_id), trace=_trace(body_id),
                               observe=lambda s: s.entities[body_id], stage_treatment=scene(profile), stage_control=scene(INCURIOUS))
 
-    assert _errands(result.treatment.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
+    _assert_arrives_and_the_control_never_holds_it(result, place)
     assert _errands(result.control.observed) == []
 
 
