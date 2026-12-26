@@ -15,7 +15,7 @@ tags: []
 Bodies pursue the quests they hold
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -103,8 +103,22 @@ rpg-designer's design (sha a374c283), built after M1 inside the cognition milest
 The new goal is behind its own flag, or reverted by commit.
 
 ## Implementation Notes
+PR 1 (plan in stored_artifacts, approved at 40132849a): templates and numbers in the catalog, offer rules in `src/town/quest_offer.py`, the visited hall pays, an objective per offered quest. Old saves: a slime cull or an objective-less quest keeps its slot until PR 2.
+Design-fit: not triggered, because no new durable field, no shared mechanism and no cross-domain seam.
 
 ## Test Summary
+Changed rows (old, new, why):
+- tier 1 names: slime or woods -> survey only. Slime cull is removed (no such species).
+- tier 3, level 15: a bounty or outpost -> nothing. No progress rule for either.
+- reward scaling: level 100 XP and gold above level 1 -> survey at 8 against 1: gold 51 against 30, XP 33 both. XP is one number.
+- duplicate suppression: level 1 -> level 6, the lowest band with two templates.
+- scarcity favours gather -> scarcity draws no gather. Gather is not offered.
+- slime has no target_kind -> no offered hunt lacks one.
+- non-explore metadata empty at level 15 -> level 9 hunt names only the species.
+- guild pipeline quest rows: a hero in an unowned world -> a human at a held hall with a treasury. A quest needs a coin keeper and a payer.
+- guild need scorer world: gains a held region and a treasury, same assertions.
+- feature flag propagation: the patched visit passes the hall id through.
+- tuning literal rows (3, architecture allowlist and baseline): removed, the values are catalog data now.
 
 ## Files Changed
 
