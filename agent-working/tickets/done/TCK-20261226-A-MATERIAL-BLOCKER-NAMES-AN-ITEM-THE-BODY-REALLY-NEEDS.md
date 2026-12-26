@@ -95,7 +95,7 @@ Scenes: a wolf takes up a hunt it sees within one strategic cadence (two offsets
 - Not done here: a failed harvest as a give-up record on the place (its own design); a memory of a refused purchase (TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP); the congestion end and the near-death branch (TCK-20261226-CONGESTION-BLOCKER-ENDS-ON-A-FREE-STEP-AND-THE-NEAR-DEATH-NEED-BRANCH-IS-REMOVED).
 
 ## Test Summary
-- New: tests/integration/strategic/test_a_harvest_files_only_a_blocker_that_can_end.py (human and wolf; the cleared-blocker rows fail without the change), tests/integration/strategic/test_a_harvester_on_its_second_walk_answers_a_threat.py, tests/unit/strategic/test_every_filed_blocker_has_an_end.py, tests/unit/engine/test_the_smith_keeps_the_staged_strategic_writes.py.
+- New: tests/integration/strategic/test_a_harvest_files_only_a_blocker_that_can_end.py (human and wolf; the cleared-blocker rows fail without the change), tests/integration/strategic/test_a_harvester_answers_a_foe_that_has_struck.py, tests/integration/strategic/test_a_harvester_weighs_its_goals_on_its_way.py, tests/unit/strategic/test_every_filed_blocker_has_an_end.py, tests/unit/engine/test_the_smith_keeps_the_staged_strategic_writes.py.
 - Moved: the resolver tests run the strategic pass's resolver; the detour test starts from a material blocker with a real item.
 - Single files with -n 0 (rpg-planner, while the trial worker ran): all passed; mypy gate 0; code health OK.
 
