@@ -84,3 +84,6 @@ Revert the PR; the undeclared archetypes go back to 0.
 ## Files Changed
 
 ## Completion Summary
+
+## Ruling 2026-12-25
+Raiders, goblins and the other kinds rush to help their own as townspeople do; how strongly is a value per kind in data. (Owner, #1093 8067514804.)

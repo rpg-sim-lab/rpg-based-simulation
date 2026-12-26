@@ -1,0 +1,85 @@
+---
+status: active
+layer: simulation
+authority: P1
+audience: agent
+ticket_id: TCK-20261225-A-LEVEL-UP-IN-AN-OPEN-FIGHT-RESTORES-A-KILLER-TO-FULL-HEALTH
+phase: open
+date: 2026-12-25
+tags: []
+---
+
+# TCK-20261225-A-LEVEL-UP-IN-AN-OPEN-FIGHT-RESTORES-A-KILLER-TO-FULL-HEALTH
+
+## Title
+A level-up in the middle of a fight restores a killer to full health
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P3
+
+## Route
+R2
+
+## Estimate
+files 4; src <50; layers 1
+
+## Request Summary
+In the trace of a goblin that killed 14 of 16 townspeople (hero_guild_routing, seed 43), it rose a level at tick 431 with 33 health and stood at 129 afterwards. The rule is written that way, so it is not a bug. It lets a killer meet each next victim fresh.
+
+## Scope
+- Decide with rpg-designer and the owner whether a level-up during an open fight should add only the health it gains, and restore in full outside a fight.
+- If yes: one rule for every kind, with a scenario for at least two kinds and a control.
+
+## Out of Scope
+- The goblin's strength, and how much XP a kill gives.
+
+## Acceptance Criteria
+- [ ] The owner has answered, after the town has been seen with the fight-start fix (scored brain, second PR) and town defence step B.
+- [ ] If the answer is yes, the Bible chapter, the code and a scenario with two kinds agree.
+
+## Related Tickets
+- TCK-20261225-A-SINGLE-ENEMY-KILLS-A-WHOLE-TOWN-ONE-PERSON-AT-A-TIME
+- TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK
+
+## Related Docs
+- docs/mechanics/01_entity_anatomy.md (Level Up Rewards)
+- docs/guidelines/intentional_divergences.md (2.259)
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- src/engine/level_up_choice.py
+
+## Assumptions / Open Questions
+- rpg-designer prefers the change (2026-12-25), but it alters the Bible, so it is an owner question.
+- Not checked: whether tick 431 fell inside a fight or between two victims. Fight XP is paid when a fight closes; only the small kill bonus lands at the blow.
+
+## Durable state, lifecycle and clocks
+No new state expected: whether a fight is open is already recorded.
+
+## Problem
+A strong body that kills one person at a time gets a full recovery from the killing itself.
+
+## Approach
+Not decided. Wait for the owner's answer.
+
+## Revert Path
+Revert the PR that lands it.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

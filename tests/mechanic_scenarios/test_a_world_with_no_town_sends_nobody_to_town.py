@@ -10,6 +10,7 @@ from functools import lru_cache
 
 import pytest
 
+from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, TaskComponent
 from src.core.strategic import GoalKind
@@ -25,6 +26,7 @@ SEED = 42
 TICKS = 60
 MAX_HP = 1000
 SPOT, BESIDE = (90.0, 50.0), (91.0, 50.0)
+GONE = (120.0, 50.0)  # 30 tiles east, away from the town: past the 10-tile decision view and under the perception threshold both ways
 TOWN_GOALS = {GoalKind.TOWN_RETURN, GoalKind.COMBAT_RETREAT}
 FOE_OF = {"human": "goblin", "wolf": "human"}
 
@@ -34,7 +36,7 @@ def _compiled() -> AuthoritativeState:
     return compile_world("frontier_living_world", SEED)
 
 
-def _scene(species: str, hp_percent: int, hunger: float, *, foe: bool):
+def _scene(species: str, hp_percent: int, hunger: float, *, foe: bool, foe_at=BESIDE):
     """The stage and the two ids: the subject, and the foe (None) that is acting on it."""
     state = _compiled()
     body_id = pick_body(state, species=species)
@@ -54,7 +56,7 @@ def _scene(species: str, hp_percent: int, hunger: float, *, foe: bool):
 
     steps = [arrange, at(body_id, SPOT), with_needs(body_id, hunger=hunger, sleep_debt=0.0), at_time(DAY_WORLD_TIME)]
     if foe_id is not None:
-        steps.append(at(foe_id, BESIDE))
+        steps.append(at(foe_id, foe_at))
     return stage(*steps), body_id, foe_id
 
 
@@ -74,6 +76,7 @@ def _trace(body_id: int, foe_id):
             "action": (body.task.payload or {}).get("action"), "alive": body.combat.alive,
             "foe_beside": bool(foe and foe.combat.alive and LegalityServiceV2.get_manhattan_dist(body.navigation.position, foe.navigation.position) <= 1),
             "foe_hp": foe.combat.hp if foe else None,
+            "foe_gap": LegalityServiceV2.get_manhattan_dist(body.navigation.position, foe.navigation.position) if foe else None,
             "goal_adopted": [p.kind for p in body.strategic.projects.values()],
         }
         print(row)
@@ -92,8 +95,8 @@ def _assert_no_sentinel(rows, state: AuthoritativeState) -> None:
             assert SpatialQueryService.get_region_at(state, row["goal_target"]) is not None, f"a goal target outside every region: {row}"
 
 
-def _run_pair(species: str, hp_percent: int, hunger: float, *, foe: bool):
-    arrange, body_id, foe_id = _scene(species, hp_percent, hunger, foe=foe)
+def _run_pair(species: str, hp_percent: int, hunger: float, *, foe: bool, foe_at=BESIDE):
+    arrange, body_id, foe_id = _scene(species, hp_percent, hunger, foe=foe, foe_at=foe_at)
 
     def check_setup(state: AuthoritativeState, arm: str) -> bool:
         assert (state.town_center is None) == (arm == "treatment")
@@ -105,17 +108,20 @@ def _run_pair(species: str, hp_percent: int, hunger: float, *, foe: bool):
 
 
 SCENES = {"hurt_beside_a_foe": (20, 0.0, True), "hurt_and_hungry": (30, 65.0, False)}
+GONE_SCENE = {"hurt_by_a_foe_now_gone": (20, 0.0, True)}
+WITH_TOWN = {**GONE_SCENE, "hurt_and_hungry": SCENES["hurt_and_hungry"]}  # a foe beside the body does not decide where it walks
+ALL_SCENES = {**SCENES, **GONE_SCENE}
 
 
 def _from_the_town(town, tile) -> float:
     return abs(tile[0] - town[0]) + abs(tile[1] - town[1])
 
 
-@pytest.mark.parametrize("scene", sorted(SCENES))
+@pytest.mark.parametrize("scene", sorted(ALL_SCENES))
 @pytest.mark.parametrize("species", ["human", "wolf"])
 def test_without_a_town_nobody_takes_a_town_goal_or_walks_to_where_the_town_was(species, scene):
-    hp_percent, hunger, foe = SCENES[scene]
-    result = _run_pair(species, hp_percent, hunger, foe=foe)
+    hp_percent, hunger, foe = ALL_SCENES[scene]
+    result = _run_pair(species, hp_percent, hunger, foe=foe, foe_at=GONE if scene in GONE_SCENE else BESIDE)
     town_tiles = result.control.initial_state.town_tiles
     rows = result.treatment.trace
 
@@ -129,14 +135,17 @@ def test_without_a_town_nobody_takes_a_town_goal_or_walks_to_where_the_town_was(
         assert GoalKind.HUNGER in _adopted(rows), "with no town goal a hungry body goes on to look for food"
 
 
-@pytest.mark.parametrize("scene", sorted(SCENES))
+@pytest.mark.parametrize("scene", sorted(WITH_TOWN))
 def test_with_a_town_the_human_ends_nearer_to_it(scene):
-    hp_percent, hunger, foe = SCENES[scene]
-    result = _run_pair("human", hp_percent, hunger, foe=foe)
+    hp_percent, hunger, foe = WITH_TOWN[scene]
+    result = _run_pair("human", hp_percent, hunger, foe=foe, foe_at=GONE if scene in GONE_SCENE else BESIDE)
     town = result.control.initial_state.town_center
+    if foe:
+        assert all(row["foe_gap"] > ENTITY_TARGET_PERCEPTION_RADIUS for row in result.control.trace), "the foe came back into contact"
 
     end = result.control.trace[-1]["tile"]
     assert _from_the_town(town, end) < _from_the_town(town, SPOT), f"the control must head for town, or the treatment proves nothing: {result.control.trace[-1]}"
+    assert _adopted(result.control.trace) & TOWN_GOALS, "the control must adopt a town goal: a wander that drifts west is not heading for town"
 
 
 @pytest.mark.parametrize("hp_percent", [30, 45])

@@ -7,7 +7,7 @@ Set-up (crowded_frontier, seed 42, the pinned kernel): the engine's own cooperat
 (``replace(state, tick=due - gestation_ticks)``, used only as _conceive's input) and applied UNMODIFIED through ``ApplyPath.apply_generation`` at the real set-up tick; the applied record is
 asserted equal to the returned one field for field. The deliberate departure from a natural conception: ``conceived_tick`` is ``due - gestation_ticks`` and PREDATES the run, and the father's
 interval expiry runs from that tick. ``due = set-up + 30``. The litter is drawn at conceived_tick with the profile's keyed draw, as at a natural conception. The reachability guard runs on the
-REAL set-up state and asks births' own code (``_candidates``, ``_may_conceive``, ``_find_mate`` with ``passes_mate_gate``) exactly as a conception would, with the keyed draw EXCLUDED (the test writes the pregnancy itself). No bond, no group and no
+REAL set-up state and asks births' own code (``_candidates``, ``_may_conceive``, ``_find_mate`` with ``passes_mate_gate``), with the keyed draw EXCLUDED (the test writes the pregnancy itself). No bond, no group and no
 body is edited by hand; the hand steps are assigning the apply path's result back as the kernel state and the one SETUP departure below (the hostile-free world).
 
 HOSTILE-FREE SETUP (owner #715 7243168993, option B; designer read drafts/rpg-designer-newborn-deaths-read.md d697e246; HARD ticket TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS):
@@ -16,10 +16,11 @@ litter leg could not hold. The set-up therefore keeps every body that is not of 
 window (the final-state assert below). It is a SETUP change only: the claim, every assertion, and the litter leg (a newborn alive at the end with the full reads) are unchanged. The natural run with hostiles is the S9 cells' business, not this controlled arm.
 
 Pair selection (rpg-designer-ubuntu selector ruling, sections 30-32): by RULE, not by pin - check ticks 90..270 in steps of 30; live groups by ascending id, then members by ascending eid; the mother is the first member of
-``births._candidates`` for whom ``births._may_conceive`` holds; the mate is exactly what ``births._find_mate`` returns for her, skipped to the next member when that is None or outside her group. The pick is
-reported in the facts as ``pick`` = [tick, group, mother, mate]. The test is the authority, not the probe: on this head, with the hostile-free SETUP below, the pick is t90, group 10000, goblin mother 27, mate 24, a litter of 1 (without it the rule picked group 10003, mother 24, mate 26 on this head;
-group 10001, mother 25, mate 27 on 6331ff211; the earlier pin was 24/26 in group 10004 at t90, which the rule picks on 609cb3015). THIN WINDOW: only t90 yields a pair on this head; t120-270 yield none (/data/vboxuser/births-runs/controlled-pair-b687742cc/); if a later shift leaves no pair
-the assert-found fails and that is a FINDING for rpg-designer-ubuntu, not a reason to widen the window. Mate gate: goblin has mate_gate none.
+``births._candidates`` for whom ``births._may_conceive`` holds (the full rule); the mate is ``births._find_mate``'s answer for her, skipped to the next member when there is none.
+SET-UP CHOICE, beside the hostile-free one below: the candidates handed to ``_find_mate`` are cut to the mother's living group members, because this test needs a mother and mate in ONE group. A conception takes the lowest-id
+candidate within the mate radius, which may stand outside her group; the function, radius, interval and mate gate are births' own. The facts report both: ``pick`` = [tick, group, mother, mate] and ``full_list_mate``, the
+mate the full candidate list would have given. No pair at any check tick fails the assert, and that is a FINDING for rpg-designer-ubuntu, not a reason to widen the window.
+Mate gate: goblin has mate_gate none.
 DISCLOSURE, word for word: "the controlled natural-path test does not cover human newborns in groups: no human pair's mutual SocialBond reaches the mate gate (FRIEND, 0.8) within the set-up window (best 0.2 at
 t120 in the read-only probes); the S9 5000t cell is the natural-run row for humans." (Q-N6: a human bond cannot reach 0.8 early; on the merged head no human mother passes the guard with an in-group mate at any
 check, probe dir above.)
@@ -83,8 +84,9 @@ FIRST_SETUP_TICK, LAST_SETUP_TICK = 90, 270
 
 def select_pair(state, catalog):
     """The pair, chosen by RULE on the REAL state with births' own code (rpg-designer-ubuntu, selector ruling of 2026-11-18, sections 30-32): live groups in ascending group id, then members in ascending eid; the MOTHER
-    is the first member in ``births._candidates`` for whom ``births._may_conceive`` holds; the MATE is exactly what ``births._find_mate`` returns for her (``used`` empty), skipped to the next member if that is None or
-    outside her group. The keyed draw is EXCLUDED: the test writes the pregnancy itself. Returns (group, mother, father, profile), or None when no live group yields a pair at this tick."""
+    is the first member in ``births._candidates`` for whom ``births._may_conceive`` holds; the MATE is what ``births._find_mate`` returns for her (``used`` empty) from the candidates
+    who are living members of her group (a SET-UP choice, module docstring), skipped to the next member if that is None. The keyed draw is EXCLUDED: the test writes the pregnancy itself. Returns
+    (group, mother, father, profile, full_list_father), or None when no live group yields a pair at this tick; full_list_father is what the full candidate list would have given, and may be None."""
     profiles = births._Profiles(catalog)
     candidates = births._candidates(state, profiles)
     for gid in sorted(state.groups):
@@ -96,9 +98,10 @@ def select_pair(state, catalog):
             profile = profiles.of(species_of(mother)) if mother is not None else None
             if mother is None or not births._may_conceive(mother, profile, state.tick):
                 continue
-            father = births._find_mate(state, mother, candidates, set(), profile)
-            if father is not None and father.id in group.member_ids:
-                return group, mother, father, profile
+            in_group = {eid: body for eid, body in candidates.items() if eid in group.member_ids}
+            father = births._find_mate(state, mother, in_group, set(), profile)
+            if father is not None:
+                return group, mother, father, profile, births._find_mate(state, mother, candidates, set(), profile)
     return None
 
 
@@ -157,22 +160,28 @@ def violations(hits, newborn_ids, watched, newborn_groups, typed_dissolved):
     return out
 
 
+def find_pair(kernel, catalog):
+    """Tick to the first check tick (30 ticks apart, FIRST_SETUP_TICK to LAST_SETUP_TICK) with a pair by ``select_pair``; fails when the window ends without one."""
+    while kernel.state.tick < FIRST_SETUP_TICK:
+        kernel.tick_once()
+    found = select_pair(kernel.state, catalog)
+    while found is None and kernel.state.tick < LAST_SETUP_TICK:
+        for _ in range(30):
+            kernel.tick_once()
+        found = select_pair(kernel.state, catalog)
+    assert found is not None, "no live group yielded a mother/mate pair by the selector rule at any check tick between 90 and 270 (a FINDING for rpg-designer-ubuntu, not a reason to widen the window)"
+    return found
+
+
 def scenario():
     catalog = get_catalog()
     kernel = hostile_free_kernel(WORLD, SEED, "controlled_natural_path")
     facts = {}
     reader = GroupWindowReader()
     try:
-        while kernel.state.tick < FIRST_SETUP_TICK:
-            kernel.tick_once()
-        found = select_pair(kernel.state, catalog)
-        while found is None and kernel.state.tick < LAST_SETUP_TICK:
-            for _ in range(30):
-                kernel.tick_once()
-            found = select_pair(kernel.state, catalog)
-        assert found is not None, "no live group yielded a mother/mate pair by the selector rule at any check tick between 90 and 270 (a FINDING for rpg-designer-ubuntu, not a reason to widen the window)"
+        found = find_pair(kernel, catalog)
         state = kernel.state
-        group, mother, father, profile = found
+        group, mother, father, profile, full_list_father = found
         assert state.tick % 30 == 0
         update, pregnancy, due = _build_pregnancy(state, mother, father, profile, catalog)
         assert (pregnancy.due_tick, pregnancy.father_entity_id) == (due, father.id) and pregnancy.conceived_tick == due - profile.gestation_ticks
@@ -180,7 +189,7 @@ def scenario():
         applied = ApplyPath.apply_generation(state, update, state.tick, state.world_time)
         assert applied.entities[mother.id].lifecycle.pregnancy == pregnancy, "the applied PregnancyState equals the one births built, field for field"
         kernel._state = applied
-        facts.update({"setup_tick": state.tick, "due": due, "mother": mother.id, "father": father.id, "group": group.id, "pick": [state.tick, group.id, mother.id, father.id], "litter": pregnancy.litter_size, "species": species_of(mother)})
+        facts.update({"setup_tick": state.tick, "due": due, "mother": mother.id, "father": father.id, "group": group.id, "pick": [state.tick, group.id, mother.id, father.id], "full_list_mate": None if full_list_father is None else full_list_father.id, "litter": pregnancy.litter_size, "species": species_of(mother)})
         for _ in range(due - state.tick + 1):
             prior = kernel.state
             kernel.tick_once()
@@ -304,6 +313,27 @@ def test_needs_reader_positive_controls_an_ungrouped_starving_newborn_blocks():
     for t in range(WINDOW + 1):
         read_needs(log, _State(t, {98: _Body(0.1), 99: _Body(0.1, other if t > 5 else None)}), {98, 99})
     assert litter_blocks(log, {98, 99}) == [] and needs_blocks(log, {98, 99}) == []  # one survivor with the full reads, one early typed death: passes
+
+
+class _GrouplessKernel:
+    """The real set-up world with every group gone, advancing only the tick: nothing can form one."""
+
+    def __init__(self, state):
+        self.state = dataclasses.replace(state, groups={})
+
+    def tick_once(self):
+        self.state = dataclasses.replace(self.state, tick=self.state.tick + 1)
+
+
+def test_setup_control_a_window_with_no_live_group_fails_the_pair_assert():
+    kernel = hostile_free_kernel(WORLD, SEED, "controlled_natural_path_no_group")
+    try:
+        groupless = _GrouplessKernel(kernel.state)
+    finally:
+        kernel.shutdown()
+    with pytest.raises(AssertionError, match="no live group yielded a mother/mate pair"):
+        find_pair(groupless, get_catalog())
+    assert groupless.state.tick == LAST_SETUP_TICK
 
 
 @pytest.mark.slow

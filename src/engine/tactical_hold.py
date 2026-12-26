@@ -5,24 +5,57 @@ Pure builders of ``EntityUpdate``; they read the acting entity and the decision'
 """
 from __future__ import annotations
 
-from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
-from src.core.hold_mode import hold_reset_kwargs
+from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
-from src.core.navigation_purpose import TargetPurpose, purpose_of, stored_purpose
+from src.core.navigation_purpose import TargetPurpose, purpose_of
+from src.core.skills import SKILL_REGISTRY
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
-from src.engine.hostility import is_engaged
 from src.engine.legality import LegalityServiceV2
+from src.engine.perceived_neighbours import uncapped_perceived
 from src.engine.rpg_depth import LeashService
-from src.engine.tactical_destinations import retreat_destination
+from src.engine.tile_distance import manhattan_tile_distance
 from src.strategy.destination_suppression import (
     propose_target,  # F2 v2.2 D2: the one proposal point of a place target
-    suppressed_move_end,
 )
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
+
+
+def in_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "EntityState") -> bool:
+    """``target`` stands in attack reach: a blow or a held swing needs no step."""
+    distance = manhattan_tile_distance(entity.navigation.position, target.navigation.position)
+    return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
+
+
+def just_left_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "EntityState") -> bool:
+    """``target`` stepped on the previous tick from a tile in attack reach: a quarry that a pursuit had reached, or a blow was waiting for, and that walked off."""
+    before = target.navigation.last_position
+    if before is None or target.navigation.last_moved_tick != state.tick - 1:
+        return False
+    distance = manhattan_tile_distance(entity.navigation.position, before)
+    return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
+
+
+def swing_target_left(state: "AuthoritativeState", entity: "EntityState") -> bool:
+    """True for a held attack or skill waiting on readiness whose target no longer stands in its reach (the attack's or the skill's range), or is not
+    perceived (gone, dead or out of its senses). Such a swing cannot land when readiness is back, so it is no wait: the body chooses again."""
+    payload = entity.task.payload
+    if payload.get("action") not in ("ATTACK", "SKILL") or payload.get("reason") != ReasonCode.INSUFFICIENT_READINESS.value:
+        return False
+    if payload.get("outcome") != "FAILURE":
+        return False
+    target_id = payload.get("target_id")
+    target = next((body for body in uncapped_perceived(entity, state) if body.id == target_id), None)
+    if target is None or not target.combat.alive:
+        return True
+    skill_id = payload.get("skill_id")
+    skill = SKILL_REGISTRY.get(skill_id) if isinstance(skill_id, str) and payload.get("action") == "SKILL" else None
+    if skill is not None:
+        return manhattan_tile_distance(entity.navigation.position, target.navigation.position) > skill.range
+    return not in_swing_reach(state, entity, target)
 
 
 def held_swing_update(
@@ -32,12 +65,12 @@ def held_swing_update(
     strat_up: Any,
     carried: Dict[str, Any],
 ) -> Optional[EntityUpdate]:
-    """A queued ATTACK (reason ``HOLD_BETWEEN_BLOWS``) when the target is adjacent and only readiness is missing, else None.
+    """A queued ATTACK (reason ``HOLD_BETWEEN_BLOWS``) when the target is in attack reach and only readiness is missing, else None.
 
     The scheduler skips a non-brain entity under 100 readiness, so the swing lands when readiness is back and the entity never
-    steps off adjacency (no opportunity attack). Legality is checked with the readiness bypass so any other illegality still pursues.
+    steps off adjacency (no opportunity attack). Legality is checked with the readiness bypass so any other illegality (permission, line of sight) still pursues.
     """
-    if not LegalityServiceV2.is_adjacent(entity.navigation.position, target.navigation.position):
+    if not in_swing_reach(state, entity, target):
         return None
     if entity.combat.readiness >= 100.0:
         return None
@@ -59,7 +92,7 @@ def held_swing_update(
 
 
 def stalemate_break_update(entity: "EntityState", strat_up: Any, wander_to: Tuple[float, float], purpose: TargetPurpose, gated: bool) -> EntityUpdate:
-    """The STALEMATE_BREAK wander to an already-chosen, region-contained point. ``purpose`` is the caller's bound name; ``gated`` is True when ``wander_to`` came through the gate, False for the own-tile hold."""
+    """The STALEMATE_BREAK wander to an already-chosen point. ``purpose`` is the caller's bound name; ``gated`` is True when ``wander_to`` came through the gate, False for the own-tile hold."""
     return EntityUpdate(
         entity_id=entity.id,
         strategic=strat_up,
@@ -82,57 +115,3 @@ def leash_return_update(entity: "EntityState", tick: int) -> Optional[EntityUpda
         navigation=NavigationUpdate(target_set=home_pos, movement_mode_set=MovementMode.RETREAT, target_purpose_set=purpose, target_gated_set=True),
         task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": home_pos, "reason": "LEASH_RETURN"}),
     )
-
-
-def notice_unengaged_hostile(
-    state: "AuthoritativeState", entity: "EntityState", target: "EntityState", hostiles: List["EntityState"], strat_up: Any
-) -> Optional[EntityUpdate]:
-    """Decision 32 ("notice and decide"): the decision for an entity beside an orthogonally adjacent hostile it is not engaged with.
-
-    It follows the entity's own combat-engagement verdict toward that target (``identity.properties["last_combat_posture"]``): ``ignore``
-    keeps the walk, re-issued as an ``ENTITY_MOVE`` decision (``KEEP_WALKING``) when it has a stored target; ``avoid`` steps away
-    (``AVOID_HOSTILE``, a decided flight); ``watch`` stands and observes (a typed ``HOLD`` wait, ``WATCH_HOSTILE``); ``avoid`` with no route away holds (``AVOID_NO_ROUTE``). Any other verdict, or none, returns None and the tactical pass goes on to fight as it always has."""
-    if is_engaged(entity, target, state.tick) or not LegalityServiceV2.is_adjacent(entity.navigation.position, target.navigation.position):
-        return None
-    props = entity.identity.properties or {}
-    if props.get("last_combat_posture_target") != target.id:
-        return None
-    posture = props.get("last_combat_posture")
-    if posture == "ignore":
-        goal = entity.navigation.target
-        purpose = stored_purpose(entity)  # a re-emission carries the STORED purpose and gate flag (the #996 rework, design section 4)
-        if goal is None:  # no goal is the same stand as a suppressed one
-            return EntityUpdate(entity_id=entity.id, strategic=strat_up)
-        if purpose is None:  # a target restored from an old checkpoint has no purpose: the move ends typed and the subject re-decides (disclosed in 2.220)
-            return replace(suppressed_move_end(entity.id), strategic=strat_up)
-        if propose_target(entity, goal, state.tick, purpose) is None:  # F2 v2.2a: a suppressed goal is the same stand as no goal (None would mean 'go on to fight')
-            return EntityUpdate(entity_id=entity.id, strategic=strat_up)
-        return EntityUpdate(
-            entity_id=entity.id, strategic=strat_up,
-            navigation=NavigationUpdate(target_set=goal, target_purpose_set=purpose, target_gated_set=entity.navigation.target_gated, **{"movement_mode_set": entity.navigation.movement_mode, **hold_reset_kwargs(entity)}),
-            task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": goal, "reason": "KEEP_WALKING"}),
-        )
-    if posture == "watch":
-        # Stand and observe: a typed wait. The HOLD action succeeds as a no-op and ends its task; the movement mode HOLD keeps the tile (speed
-        # multiplier 0) until the next decision, which the adjacency wake brings within ADJACENCY_WAKE_COOLDOWN ticks.
-        return EntityUpdate(
-            entity_id=entity.id, strategic=strat_up,
-            navigation=NavigationUpdate(movement_mode_set=MovementMode.HOLD, target_clear=True),
-            task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "HOLD", "reason": "WATCH_HOSTILE", "target_id": target.id}),
-        )
-    if posture == "avoid":
-        purpose = purpose_of(entity, None, MovementMode.RETREAT)
-        away = retreat_destination(state, entity, hostiles, purpose)
-        if away is None:
-            # No route away: a typed wait, not a fall-through to an attack the verdict refused (same record shape as WATCH_HOSTILE).
-            return EntityUpdate(
-                entity_id=entity.id, strategic=strat_up,
-                navigation=NavigationUpdate(movement_mode_set=MovementMode.HOLD, target_clear=True),
-                task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "HOLD", "reason": "AVOID_NO_ROUTE", "target_id": target.id}),
-            )
-        return EntityUpdate(
-            entity_id=entity.id, strategic=strat_up,
-            navigation=NavigationUpdate(target_set=away, movement_mode_set=MovementMode.RETREAT, target_purpose_set=purpose, target_gated_set=True),
-            task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": away, "reason": "AVOID_HOSTILE"}),
-        )
-    return None

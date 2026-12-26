@@ -1,7 +1,7 @@
 """TCK-20261007-BIOLOGICAL-NEEDS-ESCALATE-ABOVE-ORDINARY-GOALS-BEFORE-THE-CONSEQUENCE-LINE-SURV-07: the SURV-07 pull curve.
 
 The ordinary-goal ceilings below are the measured maxima of the corpus (crowded_frontier and frontier_living_world, seed 42,
-1500 ticks): region_stabilization 100.0 (flat), resolve_blocker 103.8, harvesting 95, town_return 134.8.
+1500 ticks): resolve_blocker 103.8, harvesting 95, town_return 134.8.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from src.engine.need_pull import (
     arrival_fraction, hunger_pull, need_pull, sleep_pull, smoothstep,
 )
 
-STABILIZE_CEILING = 100.0
+HARVEST_CEILING = 95.0
 BLOCKER_CEILING = 103.8
 TOWN_RETURN_CEILING = 134.8
 
@@ -33,7 +33,7 @@ def test_the_pull_never_decreases_as_the_need_grows():
     assert pulls == sorted(pulls)
 
 
-def test_a_pressing_need_outranks_stabilization_and_blocker_goals_before_its_line():
+def test_a_pressing_need_outranks_harvest_and_blocker_goals_before_its_line():
     # about 75% of the line: above the highest ordinary goal, with a quarter of the line still to go
     hunger = 0.75 * HUNGER_LINE
     assert hunger_pull(hunger, hunger, 0.1, 0.0) > BLOCKER_CEILING
@@ -49,8 +49,8 @@ def test_a_need_near_its_line_outranks_even_the_highest_corpus_goal_below_combat
 
 
 def test_a_mild_need_is_still_one_wish_among_many():
-    assert hunger_pull(40.0, 40.0, 0.1, 0.0) < STABILIZE_CEILING
-    assert sleep_pull(30.0, 30.0, 0.05, 0.0) < STABILIZE_CEILING
+    assert hunger_pull(40.0, 40.0, 0.1, 0.0) < HARVEST_CEILING
+    assert sleep_pull(30.0, 30.0, 0.05, 0.0) < HARVEST_CEILING
 
 
 def test_a_longer_walk_escalates_the_pull_earlier():

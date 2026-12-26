@@ -39,6 +39,14 @@ class _WorldRecords:
         return replace(self, **{name: type(v)(v) for name, v in written.items()})
 
 
+def _units_held(corpse: Any) -> Dict[str, int]:
+    """The units of each item the corpse still holds."""
+    held: Dict[str, int] = {}
+    for stack in corpse.items:
+        held[stack.item_id] = held.get(stack.item_id, 0) + stack.quantity
+    return held
+
+
 def _note_xp_credit(ent_upd: EntityUpdate, result: Any, intent: ResourceTransferIntent) -> EntityUpdate:
     """Notes on ``ent_upd`` the XP an accepted transfer gave (``xp_credits``), for observers: the transfer itself is cleared once resolved."""
     xp = (result.identity_update.evolution_points_delta if result.identity_update else 0) + (result.reward_update.xp_gain if result.reward_update else 0)
@@ -288,18 +296,20 @@ class ResourceTransactionSystem:
 
     @staticmethod
     def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], shrunk: List[CorpseState]) -> list:
-        """MEAT_DECAYED is a record of meat that left the world by decay (decision 44). The world-dynamics step writes it before the transfers resolve, so it
+        """MEAT_DECAYED and RESOURCE_DECAYED are records of what left the world by decay (decision 44). The world-dynamics step writes it before the transfers resolve, so it
         is brought to the applied outcome: a body an accepted loot took whole gets no record (the looter received the meat), and a body a meal or a part
         loot shrank on its decay tick is recorded with the meat it still holds, none when that is nothing."""
         taken_whole = {str(corpse_id) for corpse_id in removed_by_transfer}
-        meat_left = {str(c.id): float(sum(s.quantity for s in c.items if s.item_id == RAW_MEAT_ITEM)) for c in shrunk}
+        held = {str(c.id): _units_held(c) for c in shrunk}
         recorded = []
         for event in events:
-            if event.category == WorldEventCategory.MEAT_DECAYED:
-                if event.subject in taken_whole or meat_left.get(event.subject) == 0:
+            if event.category in (WorldEventCategory.MEAT_DECAYED, WorldEventCategory.RESOURCE_DECAYED):
+                left = held.get(event.subject)
+                units = None if left is None else left.get(event.payload.get("item_id", RAW_MEAT_ITEM), 0)
+                if event.subject in taken_whole or units == 0:
                     continue
-                if event.subject in meat_left:
-                    event = replace(event, payload={**event.payload, "quantity": meat_left[event.subject]})
+                if units is not None:
+                    event = replace(event, payload={**event.payload, "quantity": float(units)})
             recorded.append(event)
         return recorded
 

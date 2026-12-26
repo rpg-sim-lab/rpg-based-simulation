@@ -309,3 +309,45 @@
   categories: ["material", "artifact", "boss_trophy"]
   rarity: "LEGENDARY"
   base_value: 500
+
+# STATE: ADDITIONAL (TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE; numbers approved #715 7097645868 and 7097769107)
+# Resources a dead body leaves by what it is made of; quantity_by_size is read with the body model's size, and a stack rots with its corpse.
+- id: "hide"
+  display_name: "Hide"
+  categories: ["material"]
+  rarity: "COMMON"
+  base_value: 2
+  quantity_by_size: {small: 0, medium: 1, large: 2}
+  rots_with_corpse: true
+
+- id: "bone"
+  display_name: "Bone"
+  categories: ["material"]
+  rarity: "COMMON"
+  base_value: 1
+  quantity_by_size: {small: 0, medium: 1, large: 2}
+  rots_with_corpse: true
+
+- id: "silk"
+  display_name: "Silk"
+  categories: ["material"]
+  rarity: "COMMON"
+  base_value: 2
+  quantity_by_size: {small: 1, medium: 2, large: 3}
+  rots_with_corpse: true
+
+- id: "scale"
+  display_name: "Scale"
+  categories: ["material"]
+  rarity: "COMMON"
+  base_value: 3
+  quantity_by_size: {small: 0, medium: 1, large: 2}
+  rots_with_corpse: true
+
+- id: "slime_gel"
+  display_name: "Slime Gel"
+  categories: ["material"]
+  rarity: "COMMON"
+  base_value: 1
+  quantity_by_size: {small: 1, medium: 2, large: 3}
+  rots_with_corpse: true

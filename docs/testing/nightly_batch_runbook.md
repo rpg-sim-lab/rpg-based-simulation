@@ -40,6 +40,19 @@ since the last completed batch.
 `known_losses` in the config names losses already on record, with their tickets or the reason there is none. They are listed in the report and
 change nothing else. File no new balance ticket for them.
 
+## Land and towns
+
+Each cell's `land_towns` block holds three numbers from 0 to 100 against the start of the run, listed and never an alarm. The settings are
+`land_towns` in the config.
+
+- `resources`: how full the places are over the last day, as a share of the start. Food places and material places are read apart and the lower
+  one counts. Places that appear during the run count.
+- `livable_land`: the share of the land, by region area, whose danger grew by no more than the smallest change.
+- `working_buildings`: of the buildings that worked at the start, the share not closed at every reading of the last day and not wrecked.
+
+A number that nothing in the world can carry is left out and `counts` says why; a run that cannot be read is `not_read`. The values are carried
+forward from the replay and must equal the run's final state. That catches a stream that is missing or wrong at the end, not every missed change.
+
 ## The added checks
 
 - `known_rule_breaks: {world: {V6: TCK-...}}` names an open ticket given by rpg-planner. It starts empty.
@@ -86,6 +99,26 @@ says one of:
 A line with no bracket part (read by hand), a malformed line and an unknown name are listed once. A name is known when a cell counted it or it is a
 string literal in `src/`; there is no event registry, so a mistyped name that equals another literal reads "never happened". A line that the batch
 does not settle is carried for 7 batches, then listed once as "never seen" and dropped. None of this turns the report red.
+
+## Review records
+
+Every shard cell runs with the review record on ([`review_record.md`](../observability/review_record.md)): where every body is on every tick, so
+a finding can be looked up without a new run. The hash pair cell runs with the same setting. The batch's governor is pinned, so the record does
+not change a state hash. Each world's records are an artifact of its own, `nightly-batch-review-records-<world>`, packed as
+`<world>__s<seed>.review_record.jsonl.gz` and kept 14 days. The report lists per world how many are whole; a `missing`, `size_cap`, `gap`, `cut`
+or `copy_failed` record is named there and is no alarm. A crashed or timed-out cell's record is kept as far as it got.
+
+Download one and unpack it:
+
+```
+gh run download <run id> -n nightly-batch-review-records-<world> -D records
+gunzip records/<world>__s<seed>.review_record.jsonl.gz
+```
+
+The review page that plays this file is not built yet (TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY). Once it
+is, open the unpacked file in it. Until then read the JSON lines by the reader rule in `review_record.md`.
+
+A shard must stay under 45 min (its job limit is 90). If one does not, the record is kept for the first seed only.
 
 ## Worlds
 

@@ -9,27 +9,26 @@ F1 = 0 when none is left (the S2b-ii close)."""
 import ast
 from pathlib import Path
 
-HELPERS = {"nearest_building", "nearest_resource_node", "get_nodes_near", "nearest_town_tile", "nearest_sale", "nearest_work", "nearest_inn", "nearest_serving"}
+HELPERS = {"nearest_building", "nearest_resource_node", "get_nodes_near", "nearest_sale", "nearest_work", "nearest_inn", "nearest_serving"}
 ATTRS = {"buildings", "resource_nodes", "corpses", "town_center", "town_tiles"}
 REASONS = ("WORLD_BUILD", "ARRIVAL_OR_ACTION", "CHOSEN_TARGET", "WORLD_SIM", "OFFLINE_TOOL", "INFRA", "OBSERVER", "KNOWN_PLACE_MODULE", "TELLER_REGION")
-S2B_II = "S2B_II: TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES"
+S2B_II_HALLS = "S2B_II: TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS"
+S2B_II_TOWN = "S2B_II: TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES"
+S2B_II = (S2B_II_HALLS, S2B_II_TOWN)
 
-# (file, enclosing function, name) -> reason. Every entry carries one of REASONS or S2B_II (the 15 sites S2b-ii removes: F1 = their count).
+# (file, enclosing function, name) -> reason. Every entry carries one of REASONS or one of S2B_II (the sites S2b-ii removes: F1 = their count).
 ALLOWLIST = {
     ('src/actions/harvest.py', 'HarvestAction.start_harvest', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/actions/loot.py', 'LootAction.start_loot', 'corpses'): 'ARRIVAL_OR_ACTION',
-    ('src/ai/goals/adventure_scorer.py', 'AdventureGoalScorer._resolve_placeholder_target_pos', 'nearest_building'): S2B_II,
-    ('src/ai/goals/adventure_scorer.py', 'AdventureGoalScorer._resolve_placeholder_target_pos', 'town_center'): S2B_II,
+    ('src/ai/goals/adventure_scorer.py', 'AdventureGoalScorer._resolve_placeholder_target_pos', 'town_center'): S2B_II_TOWN,
     ('src/ai/goals/live_record_route.py', '_earn_objective', 'buildings'): 'CHOSEN_TARGET',
     ('src/ai/goals/opening_steps.py', '_forage_step', 'resource_nodes'): 'CHOSEN_TARGET',
-    ('src/ai/goals/scorers.py', 'CombatRetreatScorer.score', 'town_center'): S2B_II,
-    ('src/ai/goals/guild_join_scorer.py', 'GuildJoinScorer.score', 'nearest_building'): S2B_II,
-    ('src/ai/goals/scorers.py', 'GuildNeedScorer.score', 'nearest_building'): S2B_II,
+    ('src/ai/goals/scorers.py', 'CombatRetreatScorer.score', 'town_center'): S2B_II_TOWN,
+    ('src/ai/goals/guild_join_scorer.py', 'GuildJoinScorer.score', 'nearest_building'): S2B_II_HALLS,
+    ('src/ai/goals/scorers.py', 'GuildNeedScorer.score', 'nearest_building'): S2B_II_HALLS,
     ('src/ai/goals/scorers.py', 'HarvestScorer.score', 'resource_nodes'): 'CHOSEN_TARGET',
-    ('src/ai/goals/scorers.py', 'RecoverScorer.score', 'nearest_building'): S2B_II,
-    ('src/ai/goals/scorers.py', 'ResolveBlockerScorer.score', 'town_center'): S2B_II,
-    ('src/ai/goals/scorers.py', 'SleepScorer.score', 'nearest_building'): S2B_II,
-    ('src/ai/goals/scorers.py', 'TownScorer.score', 'town_center'): S2B_II,
+    ('src/ai/goals/scorers.py', 'ResolveBlockerScorer.score', 'town_center'): S2B_II_TOWN,
+    ('src/ai/goals/scorers.py', 'TownScorer.score', 'town_center'): S2B_II_TOWN,
     ('src/engine/pipeline_phases/guild_join.py', 'GuildJoinPhase._hall_reached', 'buildings'): 'CHOSEN_TARGET',
     ('src/api/presenters/manifest_presenter.py', 'ManifestPresenter.present_manifest', 'buildings'): 'OBSERVER',
     ('src/api/presenters/metadata_presenter.py', 'MetadataPresenter.present_buildings', 'buildings'): 'OBSERVER',
@@ -75,8 +74,8 @@ ALLOWLIST = {
     ('src/engine/apply_plan.py', 'ApplyPlanBuilder.build_plan', 'corpses'): 'INFRA',
     ('src/engine/apply_plan.py', 'ApplyPlanBuilder.build_plan', 'resource_nodes'): 'INFRA',
     ('src/engine/blacksmith.py', 'BlacksmithSystem.enforce', 'buildings'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/building_arrival.py', '_bed_arrival', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/building_arrival.py', '_hunger_arrival', 'buildings'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/building_arrival.py', 'building_arrival_update', 'buildings'): 'ARRIVAL_OR_ACTION',
     # Scans only corpses at the position of the corpse SpatialQueryService already mapped from the body's target (the loot taboo's fallback to another corpse on that tile).
     ('src/engine/carcass.py', 'lootable_corpse', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._entity_and_world_fields', 'buildings'): 'INFRA',
@@ -101,8 +100,8 @@ ALLOWLIST = {
     ('src/engine/interaction.py', 'InteractionSystem.can_take', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/tile_offer.py', 'held_on_tile', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/interaction.py', 'InteractionSystem.enforce', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/known_places.py', '_earn_door', 'buildings'): 'ARRIVAL_OR_ACTION',   # the door verdict: the errand's building read on arrival (S2b-i review fix 2)
-    ('src/engine/known_places.py', '_earn_door', 'resource_nodes'): 'ARRIVAL_OR_ACTION',   # a node id wins over a building id, as the resolver reads the objective's target
+    ('src/engine/known_places.py', '_errand_building', 'buildings'): 'ARRIVAL_OR_ACTION',   # the door verdict: the errand's building read on arrival (S2b-i review fix 2)
+    ('src/engine/known_places.py', '_errand_building', 'resource_nodes'): 'ARRIVAL_OR_ACTION',   # a node id wins over a building id, as the resolver reads the objective's target
     ('src/engine/known_places.py', '_candidates', 'buildings'): 'KNOWN_PLACE_MODULE',
     ('src/engine/known_places.py', '_candidates', 'corpses'): 'KNOWN_PLACE_MODULE',
     ('src/engine/known_places.py', '_candidates', 'get_nodes_near'): 'KNOWN_PLACE_MODULE',
@@ -145,8 +144,9 @@ ALLOWLIST = {
     ('src/engine/tactical.py', 'TacticalDecisionSystem._resolve_target_position', 'resource_nodes'): 'CHOSEN_TARGET',
     ('src/engine/tactical_avoid.py', 'eat_at_hunger_corpse', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/tactical_objective.py', '_fatigue_arrival_waits', 'buildings'): 'CHOSEN_TARGET',
+    ('src/engine/tactical_objective.py', '_place_is_gone', 'corpses'): 'ARRIVAL_OR_ACTION',   # read on arrival only: a standing carcass is not a gone place
     ('src/engine/tactical_rest.py', '_fatigue_target', 'buildings'): 'CHOSEN_TARGET',
-    ('src/engine/tactical_rest.py', 'eat_at_corpse_in_place_update', 'corpses'): 'CHOSEN_TARGET',
+    ('src/engine/tactical_rest.py', '_carcass_beside', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/town_resolution.py', 'TownResolutionSystem.resolve', 'buildings'): 'WORLD_SIM',
     ('src/engine/town_resolution.py', 'TownResolutionSystem.resolve', 'town_tiles'): 'WORLD_SIM',
     ('src/engine/work_shift.py', 'inn_in_reach', 'nearest_inn'): 'KNOWN_PLACE_MODULE',
@@ -184,12 +184,6 @@ ALLOWLIST = {
     ('src/perf/scenarios.py', 'build_mixed_state', 'resource_nodes'): 'WORLD_BUILD',
     ('src/replay/fingerprint.py', 'StateFingerprinter.get_fingerprint', 'resource_nodes'): 'INFRA',
     ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem._evaluate_strategic_intent', 'buildings'): 'CHOSEN_TARGET',
-    ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'nearest_town_tile'): S2B_II,
-    ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'town_center'): S2B_II,
-    ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'town_tiles'): S2B_II,
-    ('src/systems/strategic_systems/redirection.py', 'StrategicRedirectionSystem.enforce', 'nearest_town_tile'): S2B_II,
-    ('src/systems/strategic_systems/redirection.py', 'StrategicRedirectionSystem.enforce', 'town_center'): S2B_II,
-    ('src/systems/strategic_systems/redirection.py', 'StrategicRedirectionSystem.enforce', 'town_tiles'): S2B_II,
     ('src/systems/world_systems/harvesting.py', 'HarvestSystem.update', 'resource_nodes'): 'WORLD_SIM',
     ('src/systems/world_systems/navigation.py', 'FlowFieldService.get_flow_direction', 'town_center'): 'CHOSEN_TARGET',
     ('src/systems/world_systems/navigation.py', 'NavigationSystem.get_next_step', 'town_center'): 'CHOSEN_TARGET',
@@ -270,9 +264,9 @@ def test_no_allowlist_entry_is_stale():
 
 
 def test_every_reason_is_in_the_closed_set_and_the_follow_up_count_is_printed(capsys):
-    bad = {k: r for k, r in ALLOWLIST.items() if r not in REASONS and r != S2B_II}
+    bad = {k: r for k, r in ALLOWLIST.items() if r not in REASONS and r not in S2B_II}
     assert not bad, f"reasons outside the closed set: {bad}"
-    remaining = sorted(k for k, r in ALLOWLIST.items() if r == S2B_II)
+    remaining = sorted(k for k, r in ALLOWLIST.items() if r in S2B_II)
     print(f"F1 = {len(remaining)} (sites S2b-ii removes)")
     assert all(isinstance(k, tuple) and len(k) == 3 for k in ALLOWLIST)
-    assert len(remaining) == 15, "F1 must equal the number of sites the S2b-ii ticket removes (15 at S2b-i's close, 14 since recover stopped reading the town centre, 15 again since GuildJoinScorer reads the nearest hall of its guild like GuildNeedScorer, item 8 JOIN); it falls to 0 when S2b-ii closes"
+    assert len(remaining) == 6, "F1 must equal the number of sites the S2b-ii tickets remove (15 at S2b-i's close, 14 since recover stopped reading the town centre, 15 again since GuildJoinScorer reads the nearest hall of its guild like GuildNeedScorer, item 8 JOIN, 9 since the walk of a goal-less carrier to the nearest town tile was removed with its six lookups, 6 since sleep and recovery choose a bed from known places); the halls ticket takes it to 4 and the town ticket to 0"

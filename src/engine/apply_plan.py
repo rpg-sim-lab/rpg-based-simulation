@@ -13,7 +13,7 @@ from src.core.violent_cause import is_violent_building_destruction
 from src.core.enums import ReasonCode
 from src.core.state import CorpseState
 from src.engine.corpse_goods import decays_this_tick
-from src.engine.carcass import body_meat
+from src.engine.carcass import body_meat, body_yield
 from src.core.updates import decode_owner_faction_id_set
 from src.engine.cadence import should_run
 from src.world.environment import EnvironmentService
@@ -403,7 +403,7 @@ class ApplyPlanBuilder:
             # Precompute death corpse creation
             if ApplyPlanBuilder._makes_body(prior_state, entity, changes):
                 corpse, emptied = ApplyPlanBuilder._body_of(e_id, changes.get("navigation", entity.navigation).position,
-                                                            changes.get("inventory", entity.inventory), tick, body_meat(entity))
+                                                            changes.get("inventory", entity.inventory), tick, body_meat(entity) + body_yield(entity))
                 plan.new_corpses.append(corpse)
                 changes.update(emptied)
                 cols.add("corpses")

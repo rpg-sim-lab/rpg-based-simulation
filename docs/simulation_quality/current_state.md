@@ -253,8 +253,8 @@ into this exact question. The real chain, in order:
      not a miscalibration**. Traced to `scoring.py`'s flat `blocker_penalty=2.0`, which fires
      whenever `route.blockers` is non-empty and clamps the final score to `0.0`
      (`max(0.0, final_score)`). `AdventureRouteGenerator` sets a blocker whenever the entity lacks
-     the `has_gold`/`has_item` a craft/buy opportunity requires (`generator.py:54-68`,
-     `services.py:50-111`) — and since entities never harvest resources or earn gold (Factor 3's
+     the `has_gold`/`has_item` a craft/buy opportunity requires (`AdventureRouteGenerator.generate` in `generator.py`; the requirements come from
+     `ServiceOpportunityProvider.get_opportunities` in `services.py`) — and since entities never harvest resources or earn gold (Factor 3's
      own zero-harvest finding), craft/buy opportunities are *correctly* blocked every time. No
      scoring fix was made — per direct user guidance this session, forcing craft/buy to score
      higher without entities actually having the resources would manufacture an unrealistic route,
@@ -449,7 +449,7 @@ path never receives, silently compressing `ADVENTURE_ROUTE`'s tier-5 utility bel
   invocation) but has **zero live-gameplay reach**: no shipped world profile enables the required
   flag combination, and — confirmed directly, `grep -rn "ActionIntentAdapter" src/` — the
   execution entry point (`ActionIntentAdapter.execute()` in
-  `src/engine/intent/action_intent.py:32`) has no production call site anywhere. It exists only
+  `src/engine/intent/action_intent.py`) has no production call site anywhere. It exists only
   as a class definition and a docstring mention. Every other gated phase in `src/engine/pipeline.py`
   (`cooperation`, `information_belief`, `adventure_decision`) is wired via a `run_phase(...)` call;
   no equivalent line exists for intent execution. This is a real, well-scoped, unstarted gap — see

@@ -1,0 +1,3 @@
+== 2026-12-25T08:56:01Z exporter v1.100.0 reads redis 8.12.2
+{'__name__': 'redis_instance_info', 'instance': 'redis-exporter:9121', 'job': 'redis', 'master_replid': 'e5a6c2ba6f07fd3eb5af695afec8c89aeb070a16', 'maxmemory_policy': 'noeviction', 'os': 'Linux 6.17.0-41-generic x86_64', 'process_id': '1', 'redis_build_id': 'b12806051c993497', 'redis_mode': 'standalone', 'redis_version': '8.12.2', 'role': 'master', 'run_id': '4dd6b5a359310f45bb6c34ec5d5632d3e775839a', 'tcp_port': '6379'} 1
+{'__name__': 'redis_up', 'instance': 'redis-exporter:9121', 'job': 'redis'} 1

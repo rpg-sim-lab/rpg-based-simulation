@@ -241,11 +241,12 @@ forbidden_modules = [
 allow_indirect_imports = true
 unmatched_ignored_imports_alerting = "warn"
 ignored_imports = [
-    # phase18 allowlist: event_extractor, event_shapers and cognition/recorder. The test also allows recorder -> domains, which the recorder no longer imports (stale; evaluation Section 3), so that one entry is left out here
+    # phase18 allowlist: event_extractor, the agency and world_dynamics shapers, and cognition/recorder. The test also allows recorder -> domains, which the recorder no longer imports (stale; evaluation Section 3), so that one entry is left out here
     "src.observability.event_extractor -> src.domains.**",
     "src.observability.event_extractor -> src.systems.**",
-    "src.observability.event_shapers -> src.domains.**",
-    "src.observability.event_shapers -> src.systems.**",
+    "src.observability.shapers.agency -> src.domains.commitment.abandonment",
+    "src.observability.shapers.agency -> src.systems.strategic_systems.intelligence",
+    "src.observability.shapers.world_dynamics -> src.domains.world_emergence.schema",
     "src.observability.cognition.recorder -> src.systems.**",
 ]
 

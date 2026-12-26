@@ -168,9 +168,9 @@ def test_real_registry_enumeration_and_binding_counts_pinned():
     """
     data = _real_registry_data()
     report = build_report(data)
-    assert report.total_targets == 62  # 61 -> 62 on 2026-12-25: +systems/strategic_systems/goal_end (TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS, bound under goal_hierarchy, rpg-planner ruling); 60 -> 61 on 2026-11-26: +systems/strategic_systems/project_switch_rules (TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH, bound under goal_hierarchy, rpg-planner ruling, from the check's own output); 59 -> 60 on 2026-11-23: +systems/strategic_systems/navigation_experience_step (TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON, bound under strategic_intelligence_core, from the check's own output); 65 -> 63 on 2026-10-26: economy_systems/chests and world_systems/quest_generator deleted (dead); 58 -> 59 on 2026-11-18: +systems/strategic_systems/blocker_lifecycle (TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION, bound under strategic_intelligence_core)
+    assert report.total_targets == 61  # 62 -> 61 on 2026-12-25: systems/strategic_systems/town_targeting deleted with its exclusion row (TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN, rpg-planner ruling); 61 -> 62 on 2026-12-25: +systems/strategic_systems/goal_end (TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS, bound under goal_hierarchy, rpg-planner ruling); 60 -> 61 on 2026-11-26: +systems/strategic_systems/project_switch_rules (TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH, bound under goal_hierarchy, rpg-planner ruling, from the check's own output); 59 -> 60 on 2026-11-23: +systems/strategic_systems/navigation_experience_step (TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON, bound under strategic_intelligence_core, from the check's own output); 65 -> 63 on 2026-10-26: economy_systems/chests and world_systems/quest_generator deleted (dead); 58 -> 59 on 2026-11-18: +systems/strategic_systems/blocker_lifecycle (TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION, bound under strategic_intelligence_core)
     assert len(report.bound) == 58  # 57 -> 58 on 2026-12-25: strategic_systems/goal_end bound by goal_hierarchy; 56 -> 57 on 2026-11-26: strategic_systems/project_switch_rules bound by goal_hierarchy (the same ticket, from the check's own output); 55 -> 56 on 2026-11-23: strategic_systems/navigation_experience_step bound by strategic_intelligence_core (the same ticket, from the check's own output); 53 -> 54 on 2026-10-26: domains/motivation bound by `role_fit_preference`; 54 -> 55 on 2026-11-18: strategic_systems/blocker_lifecycle bound by strategic_intelligence_core
-    assert len(report.excluded) == 4
+    assert len(report.excluded) == 3  # 4 -> 3 on 2026-12-25: the town_targeting exclusion row is deleted with its module
     assert len(report.unbound) == 0  # 5 -> 0 on 2026-10-27: the five dead classes are deleted
 
 
@@ -317,6 +317,9 @@ def test_wider_scope_numbers_pinned():
     # Left unbound on purpose: src/content/power_settings.py (a settings loader, like pursuit_settings) and src/engine/judgement_context.py (a typing Protocol plus a guard, no behaviour).
     # 284 -> 285 on 2026-12-22: src/content/danger_settings.py (see scope_files above); confirmed from the check's own output 2026-12-23.
     # 284 -> 283 on 2026-12-24: the deleted src/engine/combat_rewards.py was cited by no mechanism.
+    # 284 on the same merge, from the check's own output.
+    # 284 -> 285 on 2026-12-25 (TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK): +src/engine/mover_checks.py, an unbound helper (a pure function, no mechanism of its own).
+    # 284 -> 283 on 2026-12-25: the deleted src/ai/goals/region_stabilization_scorer.py was cited by no mechanism (from the check's own output).
     # 284 on the same merge, from the check's own output.
     assert wider["unbound_files"] == 284
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.

@@ -1,0 +1,12 @@
+== 2026-12-25T09:25:44Z step 4a run 2 (this AOF was written by 8.12.2 in run 1; redis_data_before.tgz stays the only 8.12.0 copy)
+total 7440
+-rw-rw-r-- 1 vboxuser vboxuser 3624426 Dec 25 15:52 redis_data_before.tgz
+-rw-rw-r-- 1 vboxuser vboxuser 3992687 Dec 25 16:25 redis_data_before_run2.tgz
+877f7f61cf1e5f640b02f105d96e7d71f994c2fcab67ba3e784c40918a5aef30  /data/vboxuser/platform-backups/TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF/redis_data_before_run2.tgz
+42231ce675bea18cdea2ff6f3d32fb30423f1cb885ecb1d53cc77846b55f435a  /data/vboxuser/platform-backups/TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF/redis_data_before.tgz
+drwxr-xr-x redis/redis       0 2026-12-25 15:56 ./
+drwx------ redis/redis       0 2026-12-25 15:56 ./appendonlydir/
+-rw------- redis/redis 57093447 2026-12-25 15:56 ./appendonlydir/appendonly.aof.2.incr.aof
+-rw------- redis/redis      128 2026-12-25 15:56 ./appendonlydir/appendonly.aof.manifest
+-rw------- redis/redis   158584 2026-10-26 23:57 ./appendonlydir/appendonly.aof.2.base.rdb
+-rw------- redis/redis   163266 2026-12-25 15:56 ./dump.rdb

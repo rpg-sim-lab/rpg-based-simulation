@@ -25,5 +25,5 @@ def test_adventure_route_score_max_stays_2_9_unchanged():
         "decoupled from AdventureGoalScorer.score()'s tier-5-competition normalization by "
         "TCK-20260813-ADVENTURE-ROUTE-UTILITY-SCALE-NEVER-WINS-TIER5's own dedicated "
         "_ADVENTURE_ROUTE_TIER5_COMPETITION_MAX constant. A change here would silently affect "
-        "RegionStabilizationGoalScorer/SocialContractGoalScorer, which still reuse this constant."
+        "SocialContractGoalScorer, which still reuses this constant."
     )

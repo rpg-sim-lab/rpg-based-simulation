@@ -120,9 +120,8 @@ class ItemRegistry:
                 elif kind == ItemKind.CONSUMABLE:
                     if "heal_amount" not in props and "healing" in categories:
                         props["heal_amount"] = 50
-                    if "food" in categories:
-                        _food_properties(v, props)
                 
+                _declared_properties(v, kind, categories, props)
                 cls._items[item_id] = ItemDefinition(
                     id=item_id,
                     name=display_name,
@@ -154,6 +153,14 @@ def _declared_categories(source: Any, item_id: str) -> Any:
     return categories
 
 
+def _declared_properties(source: Any, kind: Any, categories: Any, props: Dict[str, Any]) -> None:
+    """The properties an item takes from what its content declares: a consumable food's meal, and whether its stacks rot with the corpse that holds them."""
+    if kind == ItemKind.CONSUMABLE and "food" in categories:
+        _food_properties(source, props)
+    if source.get("rots_with_corpse") if isinstance(source, dict) else getattr(source, "rots_with_corpse", False):
+        props["rots_with_corpse"] = True
+
+
 def _food_properties(source: Any, props: Dict[str, Any]) -> None:
     """Fills a food item's hunger recovery (its declared value, else the default meal) and food class (its declared class, else prepared)."""
     def declared(key: str) -> Any:
@@ -162,6 +169,12 @@ def _food_properties(source: Any, props: Dict[str, Any]) -> None:
     if "hunger_recovery" not in props:
         props["hunger_recovery"] = float(declared("hunger_recovery")) if declared("hunger_recovery") is not None else 30.0
     props.setdefault("food_class", declared("food_class") or "prepared")
+
+
+def rots_with_corpse(item_id: str) -> bool:
+    """Whether a stack of the item leaves the world with the corpse that holds it (content), rather than falling to the ground."""
+    definition = ItemRegistry.get(item_id)
+    return bool(definition is not None and (definition.properties or {}).get("rots_with_corpse", False))
 
 
 def food_class(item_id: str) -> Optional[str]:

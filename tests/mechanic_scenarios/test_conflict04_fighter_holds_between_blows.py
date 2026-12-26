@@ -1,8 +1,8 @@
 """CONFLICT-04 kernel scenarios CP-S18 and CP-S19 (docs/world_rules/scenarios/capability-progression-batch-07.md).
 
 CP-S18: a non-cautious fighter beside an engaged hostile, readiness under 100, holds its tile (a queued ATTACK, reason
-HOLD_BETWEEN_BLOWS), takes no opportunity attack, and strikes at readiness 100. Control: a cautious fighter (AGENCY-07 ADJACENT)
-leaves and pays an opportunity attack.
+HOLD_BETWEEN_BLOWS), takes no opportunity attack, and strikes at readiness 100. Control: a cautious fighter struck by a stronger
+hostile leaves and pays an opportunity attack.
 CP-S19: an adjacent pair starting past the stall threshold is never sent to a STALEMATE_BREAK wander. Control: the same pair two
 tiles apart is.
 
@@ -19,14 +19,18 @@ import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.core.state import AuthoritativeState, TaskComponent
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.combat import CombatResolutionSystem
 from src.engine.domain.combat_actions import CombatActions
+from src.engine.power_judgement import judge_power
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world, empty_inventories
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.chosen_fight import struck_by
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 F, H = 2, 1  # F is the strong orc_warchief: the arena's posture gate would withhold the weak goblin's attack
@@ -126,6 +130,15 @@ def test_cp_s18_main_non_cautious_fighter_holds_between_blows():
 
 def test_cp_s18_control_cautious_fighter_leaves_and_pays_the_opportunity_attack():
     state = _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, need_profile=CAUTIOUS, readiness=0.0)
+    f = state.entities[F]
+    f = replace(f, combat=replace(f.combat, max_hp=12000))  # under half its hp, so it counts one band under the hostile
+    met = OpponentModel(subject_key=opponent_subject_key(H), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())  # it reads H's real strength
+    memory = f.cognition.memory
+    f = replace(f, cognition=replace(f.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats={met.subject_key: met}))))
+    f = struck_by(f, H, tick=state.tick)
+    object.__setattr__(state, "entities", {**state.entities, F: f})
+    judged = judge_power(f, state.entities[H], state)
+    assert judged.perceived_band > judged.own_band, "setup: the hitter is the stronger of the two"
     out = _trace(state, 40)
     assert {r["f_pos"] for r in out["rows"]} != {F_POS}, "the cautious fighter did not leave"
     assert len(out["oa_on_f"]) >= 1, "leaving the engagement paid no opportunity attack"

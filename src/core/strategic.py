@@ -42,12 +42,13 @@ class ProjectEnd(str, Enum):
     Each value names the terminal status it pairs with:
       `SUPERSEDED_BY_TARGET` (ABANDONED): a candidate of the same kind at a different target replaced this live record (`supersede_record`).
       `THREAT_CLEARED` (COMPLETED): a COMBAT_RETREAT project whose threat is gone.
-      `WAY_CLOSED` (ABANDONED): a fatigue project whose subject reached the building and no bed was free (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218).
+      `WAY_CLOSED` (ABANDONED): a fatigue or recover project whose subject reached the building and found no bed for it (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218).
       `SUSPENSION_EXPIRED` (ABANDONED): a SUSPENDED project that stayed suspended for `SUSPENSION_TTL_TICKS` without resuming (N10, divergence 2.212); every project kind.
       `BLOCKER_TIMEOUT` (ABANDONED): a resolve_blocker project that ran for the 50-tick window without its blocker resolving (divergence 2.214).
       `BLOCKER_CLEARED` (COMPLETED): a resolve_blocker project whose blocker was removed after a quiet spell (divergence 2.214).
       `DESTINATION_GIVEN_UP` (ABANDONED): the subject gave up reaching this project's destination ACCESS_GIVEUP_LIMIT times (give-up-filed ACCESS blocker, F2, divergence 2.220); every project kind.
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
+      `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -57,6 +58,7 @@ class ProjectEnd(str, Enum):
     BLOCKER_CLEARED = "BLOCKER_CLEARED"
     DESTINATION_GIVEN_UP = "DESTINATION_GIVEN_UP"
     DEATH = "DEATH"
+    GOAL_RETIRED = "GOAL_RETIRED"
 
 
 class ObjectiveStatus(str, Enum):
@@ -184,13 +186,6 @@ class GoalKind(str, Enum):
     # sorts before "z_adventure_route" so an accepted social obligation wins an exact-utility tie
     # against routine adventuring; does not collide with any ProjectKind value or existing
     # GoalKind value (verified against strategic.py:121-152 directly).
-    REGION_STABILIZATION = "region_stabilization"  # Design Decision #3: does not collide with any
-    # existing GoalKind or ProjectKind value (in particular, deliberately NOT "stabilize" -- see
-    # Design Decision #4's resume/dedup non-collision rationale). Sorts after "recover" (loses an
-    # exact-utility tie to personal recovery) but before "resolve_blocker"/"social"/
-    # "social_contract"/"town_return"/"z_adventure_route" (wins ties against a routine social
-    # contract or adventuring) under intelligence.py:1408's
-    # `sort(key=lambda x: (-x.utility, x.kind))` tie-break.
     OCCUPATION_CHANGE = "occupation_change"  # TCK-20260824-OCCUPATION-CHANGE-TRIGGER: does not
     # collide with any existing GoalKind/ProjectKind/ObjectiveKind value (verified against
     # strategic.py:104-167 in full this session). Under intelligence.py:1495's
@@ -198,8 +193,8 @@ class GoalKind(str, Enum):
     # alphabetically after "combat_engage"/"combat_retreat"/"fatigue"/"guild"/"harvesting"/
     # "hunger" (loses ties to those six -- consistent with this codebase's existing pairwise, not
     # strict-tier, tie-break scheme: "harvesting" already precedes "hunger" today) and before
-    # "recover"/"region_stabilization"/"resolve_blocker"/"social"/"social_contract"/"town_return"/
-    # "z_adventure_route" (wins ties against those seven).
+    # "recover"/"resolve_blocker"/"social"/"social_contract"/"town_return"/
+    # "z_adventure_route" (wins ties against those six).
 
 
 class ProjectKind(str, Enum):
@@ -216,13 +211,14 @@ class ProjectKind(str, Enum):
     INFORMATION = "information"
     INFORMATION_SEEKING = "information_seeking"
     TRAVEL = "travel"
-    STABILIZE = "stabilize"  # Design Decision #2: matches the raw string interpret_regional_danger()
-    # already used, mirrors DirectiveKind.STABILIZE's existing naming (strategic.py:89) -- a
-    # different, unrelated enum class, no cross-validation, confirmed harmless (ProjectState.kind is
-    # never assigned a DirectiveKind value anywhere in this codebase).
+    STABILIZE = "stabilize"  # load-only (RETIRED_PROJECT_KINDS): a checkpoint pickles the member by value, so removing it breaks the load
     CAREER_CHANGE = "career_change"  # TCK-20260824-OCCUPATION-CHANGE-TRIGGER: none of the 12
     # pre-existing values fit a discrete role/occupation transition (verified against the full
     # list above this session); does not collide with any existing GoalKind/ObjectiveKind value.
+
+
+#: Project kinds no goal makes any more. A record of one exists only in an old save; the expiry pass ends it (`ProjectEnd.GOAL_RETIRED`).
+RETIRED_PROJECT_KINDS = frozenset({ProjectKind.STABILIZE})
 
 
 class ConcernKind(str, Enum):
@@ -580,10 +576,13 @@ def suspend_record(project: ProjectState, tick: int) -> ProjectState:
 
 
 def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[ProjectState]:
-    """The records to write for the SUSPENDED projects in ``projects`` at ``tick`` (N10). A SUSPENDED record with no clock (an old checkpoint) is stamped ``tick``; one suspended for at least
+    """The records the expiry pass writes for ``projects`` at ``tick``: every live record of a retired kind ends ABANDONED / `GOAL_RETIRED`; and, for the SUSPENDED ones (N10), a SUSPENDED record with no clock (an old checkpoint) is stamped ``tick``; one suspended for at least
     `SUSPENSION_TTL_TICKS` ends ABANDONED / `SUSPENSION_EXPIRED` through `end_record`. Any other record, and a younger SUSPENDED one, yields nothing. Reads only; the caller writes."""
     out: List[ProjectState] = []
     for project in projects.values():
+        if project.kind in RETIRED_PROJECT_KINDS and is_live_project(project) and project.ended_by is None:
+            out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.GOAL_RETIRED, tick))
+            continue
         if project.status != ProjectStatus.SUSPENDED:
             continue
         if project.suspended_since is None:
@@ -659,7 +658,7 @@ def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) ->
     The current project's id and its goal's live utility, when that utility differs from the stored score; else None.
 
     Only a project whose kind is a `GoalKind` stores a utility (the generic branch); a `ProjectKind` project (an adventure
-    route, a contract, a stabilization) stores a raw score on another scale (`_score_scale_max`) and is left alone, as is a
+    route, a contract) stores a raw score on another scale (`_score_scale_max`) and is left alone, as is a
     project whose goal has no live score this evaluation.
     """
     strat = entity.strategic

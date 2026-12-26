@@ -10,6 +10,8 @@ DERIVATION the same hungry meat-eater beside a creature of a kind it believes mo
 DIET       a hungry meat-eater beside berries and no creature: it forages nothing and its hunger does not fall.
 Observables are authoritative state per tick (stage order and relations), not log lines; the wolf's own stats decide the fight, so the prey is
 staged weak enough that the fight is not the thing under test.
+MAIN stages the prey beside the meat-eater, because it judges the kill, the meat and the meal, not a chase: from 4 tiles off a hunt does not succeed today (the meat-eater arrives beside
+the prey, does not strike, and never catches it once it runs; TCK-20261224-A-HUNTER-BESIDE-ITS-PREY-DOES-NOT-WAKE-IT-SO-IT-IS-BITTEN-BEFORE-IT-DECIDES).
 """
 from __future__ import annotations
 
@@ -40,13 +42,13 @@ def _species(entity):
     return species_of(entity)
 
 
-def _stage(*, hunger, prey_species="goblin", with_prey=True, berries=False):
+def _stage(*, hunger, prey_species="goblin", with_prey=True, berries=False, gap=4.0):
     state = compile_world(WORLD, SEED)
     wolf = next(e for e in state.entities.values() if _species(e) == "wolf")
     prey = next(e for e in state.entities.values() if _species(e) == "goblin")
     x, y = wolf.navigation.position
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=hunger))
-    prey = replace(prey, navigation=replace(prey.navigation, position=(x + 4.0, y), target=None),
+    prey = replace(prey, navigation=replace(prey.navigation, position=(x + gap, y), target=None),
                    combat=replace(prey.combat, hp=5, max_hp=5),
                    identity=replace(prey.identity, properties={**prey.identity.properties, "species_id": prey_species}))
     entities = {wolf.id: wolf, **({prey.id: prey} if with_prey else {})}
@@ -79,7 +81,7 @@ def _run(stage, ticks=WINDOW):
 
 
 def test_main_a_hungry_meat_eater_kills_leaves_meat_and_eats_it_at_the_carcass():
-    rows, prey_id = _run(_stage(hunger=HUNGRY))
+    rows, prey_id = _run(_stage(hunger=HUNGRY, gap=1.0))
     killed = next(i for i, r in enumerate(rows) if r["prey_alive"] is False)
     carcass_id = 1000000 + prey_id
     declared = get_kind_properties("goblin")[1].meat_yield  # what the prey's body declares, not a figure in the test

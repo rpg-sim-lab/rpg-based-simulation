@@ -194,7 +194,7 @@ def test_a_blocked_exit_writes_nothing(monkeypatch):
 
 @pytest.mark.parametrize("slow_path", [False, True])
 def test_a_leaver_blocked_last_tick_is_given_no_walk_target_for_the_leave_step_to_drop(slow_path):
-    """rpg-planner 2026-12-23: a lodged body cannot walk, so the town fallback writes it no target and the drop count stays zero. A held blocker record takes the slow pass."""
+    """rpg-planner 2026-12-23: a lodged body cannot walk, so the pass writes it no target for what it carries and the drop count stays zero. A held blocker record takes the slow pass."""
     from src.core.inventory import ItemStack
     from src.core.strategic import BlockerKind, BlockerState
     k = _lodged()

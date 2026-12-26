@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from tools.rpg_measure import cause_record_reader as reader
-from tools.test_architecture import cause_tally, nightly_batch_metrics as metrics
+from tools.test_architecture import cause_tally, nightly_batch_land_towns as land_towns, nightly_batch_metrics as metrics
 from tools.test_architecture import nightly_batch_repeat as repeat
 
 PERSONS = {"human": True, "wolf": False}
@@ -129,6 +129,13 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
         (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, 150, "sha", kernel.state, run_dir, (42,)))
         bodies = repeat.initial_bodies("crowded_frontier", 42)
         repeat.walk(run_dir, bodies, 150)
+        # the land and towns values carried from the same replay are the final ones, and a replay that lost a place is refused
+        records = list(land_towns.iter_updates(run_dir))
+        start = land_towns.initial_land("crowded_frontier", 42)
+        assert any(update.get("nodes_add") for _tick, update in records)
+        with pytest.raises(land_towns.ReplayError, match="places"):
+            land_towns.measure(start, [(tick, {**update, "nodes_add": []}) for tick, update in records],
+                               land_towns.land_of(kernel.state), 150, land_towns.settings())
         # the walk rebuilt from the replay must agree with the run's own final state
         rebuilt = {eid: (b.position, b.mode, b.work_kind, b.payload.get("reason")) for eid, b in bodies.items() if b.active and b.alive}
         final = {eid: (tuple(e.navigation.position), e.navigation.movement_mode, e.task.work_kind, e.task.payload.get("reason"))
@@ -137,6 +144,7 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
     finally:
         shutil.rmtree(run_dir, ignore_errors=True)  # exactly this test's run, by id
     assert cell["hard_law"] and cell["hard_law"][0][:3] == ["LAW-PLANTED", "ERROR", 1]
+    assert "not_read" not in cell["land_towns"] and 0 <= cell["land_towns"]["livable_land"] <= 100
     assert cell["species"] and cell["person_ticks"] > 0 and len(cell["final_hash"]) == 64
     assert "not_read" not in cell["hard_rules"] and set(cell["hard_rules"]) == {"V1", "V2", "V6", "V8"}
     assert "not_read" not in cell["repeated_moves"] and "not_read" not in cell["state_digests"] and "terrain" in cell["state_digests"]

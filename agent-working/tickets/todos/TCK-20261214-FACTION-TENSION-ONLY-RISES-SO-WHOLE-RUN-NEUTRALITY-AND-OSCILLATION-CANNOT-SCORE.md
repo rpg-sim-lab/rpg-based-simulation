@@ -91,3 +91,6 @@ One commit each for the world rule and the scoring hook.
 ## Files Changed
 
 ## Completion Summary
+
+## Ruling 2026-12-25
+Tension calms slowly, rate in data, no diplomacy. First step reads the levels at the end of a run. Late. (rpg-designer, shown to the owner without objection, #1093 8067514804.)

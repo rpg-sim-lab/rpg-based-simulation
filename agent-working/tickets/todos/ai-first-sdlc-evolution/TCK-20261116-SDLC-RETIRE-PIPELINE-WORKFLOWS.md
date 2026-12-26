@@ -60,6 +60,10 @@ The evidence is `agent-working/stored_artifacts/sdlc-decisions/od5_evidence_pack
 3. Update the docs that describe the pipeline as a path (`docs/ai/*`, `docs/guides/delivery_process.md`, `.claude/agents/test-scoper.md` and others), so they point to the hand path and the tags. CLAUDE.md text about the pipeline is a governing edit: the exact diff goes to the owner, who approves it directly.
 4. E7: measure LOC, test files and CI minutes, before and after.
 
+5. Merged in on 2026-12-25 from TCK-20261224-IMPLEMENT-TICKET-FINALIZE-STOPS-MOVING-ARTIFACTS-THAT-ARE-ALREADY-STORED (owner list, #1093 8067514804). It applies only if `implement-ticket.js` stays:
+   - its Finalize step moves the staging folder only if the folder exists, and otherwise reports SKIPPED;
+   - its files-changed advisory leaves out the ticket's own stored artifacts, and still lists another ticket's.
+
 ## Out of Scope
 - The Codex / provider-neutral track (OD-6: kept).
 - `create-tickets.js` and the simulation-lab workflows (plan Phase 4, "Preserved").

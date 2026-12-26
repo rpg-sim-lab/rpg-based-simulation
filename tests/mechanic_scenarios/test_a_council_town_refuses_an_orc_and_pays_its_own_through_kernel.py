@@ -6,9 +6,10 @@ never a name written here, so a stale committed world or the old holder fails th
 - Purse: an inn with an empty purse is topped up, and its worker paid, out of the council's treasury; the hero guild's does not move.
 - Service: an orc that holds the same shift at the same inn is not paid, because its people are declared hostile to the council. Control: the same
   orc in a town nobody holds is paid, so its species, its coin habits and the staging are not the reason.
-- Hostility: a worker `swamp_border_world` compiles, struck by a lizardfolk, strikes back. Before the row `town_to_swamp_tribe` it had no enemy
-  there. The row only makes the lizardfolk an enemy: whether a given person strikes is still its own risk judgement (the combat posture, which reads
-  bravery and power), so the least brave worker of the same town neither strikes nor flees. Never read this as "townspeople defend themselves".
+- Hostility: a worker `swamp_border_world` compiles, struck by a lizardfolk, strikes back when cornered. Before the row `town_to_swamp_tribe` it
+  had no enemy there. The row only makes the lizardfolk an enemy: what a given person does about the blow is the scored brain's comparison. Here the most and the
+  least brave workers of the town do the same: each flees when its region gives it a way out and strikes back when cornered (a scene with no
+  region), so bravery decides nothing in this scene. Never read this as "townspeople stand and fight".
 - Guard: the guard `swamp_border_world` compiles, itself unhurt, takes a lizardfolk three tiles away as its target. The claim is only that a guard counts
   a perceived lizardfolk as an enemy, never that a guard answers an attack: it does the same whether or not the lizardfolk has struck anyone.
 
@@ -25,10 +26,12 @@ from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent, RegionState, TaskComponent
 from src.core.treasury import total_coin, treasury_key
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from src.engine.tactical_destinations import retreat_destination
 from src.engine.work_shift import SHIFT_START, WAGE_GOLD
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
@@ -43,6 +46,7 @@ PURSE = 1000.0
 INN = 10
 SHIFT_TICKS_AND_UPKEEP = 260  # one shift (200 ticks) plus the upkeep ticks before it
 FIGHT_START, FIGHT_TICKS = 100, 20
+CADENCE = 10  # ticks between a body's ordinary turns
 GUARD_WORLD, GUARD, WORKER = "swamp_border_world", "frontier_guard", "village_worker"
 TOWNSPERSON_ID, LIZARDFOLK_ID = 9001, 9002  # above every id the world compiles
 
@@ -130,12 +134,18 @@ def test_control_the_same_orc_is_paid_in_a_town_nobody_holds():
     assert final.entities[1].inventory.gold == WAGE_GOLD
 
 
-def _answer_to_a_lizardfolk(townsperson):
-    """(struck back, fled, the posture it recorded toward the lizardfolk) for `townsperson` just struck by the lizardfolk beside it."""
+def _answer_to_a_lizardfolk(townsperson, *, way_out=False):
+    """(struck back, fled, the posture it recorded toward the lizardfolk) for `townsperson` just struck by the lizardfolk beside it. `way_out` puts the
+    two in a region, which gives a flight a destination; without one the townsperson is cornered."""
     x, y = townsperson.navigation.position
     lizardfolk = _body(LIZARDFOLK_ID, "lizardfolk", "swamp_tribe", (x + 1.0, y))
     struck = _struck(townsperson, LIZARDFOLK_ID, FIGHT_START - 1)
-    kernel = _kernel(AuthoritativeState(tick=FIGHT_START, seed=1, entities={struck.id: struck, LIZARDFOLK_ID: lizardfolk}, world_time=DAY_WORLD_TIME))
+    land = RegionState(id="land", name="Land", bounds=(int(x) - 50, int(y) - 50, int(x) + 50, int(y) + 50))
+    state = AuthoritativeState(tick=FIGHT_START, seed=1, entities={struck.id: struck, LIZARDFOLK_ID: lizardfolk}, world_time=DAY_WORLD_TIME,
+                               regions={land.id: land} if way_out else {})
+    destination = retreat_destination(state, struck, [lizardfolk], purpose_of(struck, None, MovementMode.RETREAT))
+    assert (destination is not None) is way_out, f"the scene must differ in the way out: {destination}"
+    kernel = _kernel(state)
     fled = False
     try:
         for _ in range(FIGHT_TICKS):
@@ -148,43 +158,48 @@ def _answer_to_a_lizardfolk(townsperson):
         kernel.shutdown()
 
 
-def test_a_compiled_worker_struck_by_a_lizardfolk_strikes_back(compiled_workers):
-    """The first worker, with the bravery the compiler gave it (0.767 in this one world at seed 42). Not a claim about every townsperson: see the next two."""
+@pytest.mark.parametrize("way_out, struck_back_and_fled", [(True, (False, True)), (False, (True, False))], ids=["a_way_out", "cornered"])
+def test_a_compiled_worker_struck_by_a_lizardfolk_strikes_back_when_cornered(compiled_workers, way_out, struck_back_and_fled):
+    """The first worker, with the bravery the compiler gave it (0.767 in this one world at seed 42). Not a claim about every townsperson."""
     worker = compiled_workers[0]
-    struck_back, _, posture = _answer_to_a_lizardfolk(worker)
-    assert struck_back, f"worker {worker.id}, bravery {worker.identity.personality.bravery:.3f}, posture {posture}"
+    assert _answer_to_a_lizardfolk(worker, way_out=way_out)[:2] == struck_back_and_fled, f"worker {worker.id}, bravery {worker.identity.personality.bravery:.3f}"
 
 
-def test_the_least_brave_compiled_worker_struck_by_a_lizardfolk_neither_strikes_nor_flees(compiled_workers):
-    """Unaltered (bravery 0.102 in this one world at seed 42). It knows its enemy, holds a posture toward it, and `ActionRouter._posture_withholds` stops its
-    blow. Today's behaviour, not a wish: TCK-20261122-AN-ATTACKED-SUBJECT-CHOOSES-TO-FIGHT-BACK-WHEN-FLIGHT-FAILS-OR-IT-CAN-WIN is to change it."""
+@pytest.mark.parametrize("way_out, struck_back_and_fled", [(True, (False, True)), (False, (True, False))], ids=["a_way_out", "cornered"])
+def test_the_least_brave_compiled_worker_struck_by_a_lizardfolk_flees_and_fights_only_when_cornered(compiled_workers, way_out, struck_back_and_fled):
+    """Unaltered (bravery 0.102 in this one world at seed 42). TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA: its posture no
+    longer withholds the blow."""
     timid = min(compiled_workers, key=lambda e: (e.identity.personality.bravery, e.id))
     assert timid.id != compiled_workers[0].id
-    assert _answer_to_a_lizardfolk(timid) == (False, False, "watch"), f"worker {timid.id}, bravery {timid.identity.personality.bravery:.3f}"
+    assert _answer_to_a_lizardfolk(timid, way_out=way_out)[:2] == struck_back_and_fled, f"worker {timid.id}, bravery {timid.identity.personality.bravery:.3f}"
 
 
-def test_control_the_worker_that_strikes_back_does_nothing_with_no_bravery(compiled_workers):
-    """The first worker again; only its bravery differs, so bravery and not its post or its stats decides."""
+@pytest.mark.parametrize("way_out, struck_back_and_fled", [(True, (False, True)), (False, (True, False))], ids=["a_way_out", "cornered"])
+def test_control_with_no_bravery_the_first_worker_answers_the_same(compiled_workers, way_out, struck_back_and_fled):
+    """The first worker again; only its bravery differs and it answers the same, so bravery decides nothing here."""
     worker = compiled_workers[0]
     coward = replace(worker, identity=replace(worker.identity, personality=replace(worker.identity.personality, bravery=0.0)))
-    assert _answer_to_a_lizardfolk(coward) == (False, False, "watch")
+    assert _answer_to_a_lizardfolk(coward, way_out=way_out)[:2] == struck_back_and_fled
 
 
+@pytest.mark.parametrize("offset", range(CADENCE))
 @pytest.mark.parametrize("strikes_a_townsperson", [True, False], ids=["struck_a_townsperson", "control_struck_nobody"])
-def test_a_compiled_guard_takes_a_perceived_lizardfolk_as_its_target_whether_or_not_it_struck_anyone(compiled_guard, strikes_a_townsperson):
+def test_a_compiled_guard_takes_a_perceived_lizardfolk_as_its_target_whether_or_not_it_struck_anyone(compiled_guard, strikes_a_townsperson, offset):
     """The lizardfolk is weak so that the guard's own strength does not hold it back; that is not why it engages. On BASE the same staging, with the same
     weak lizardfolk, must leave the guard without that target, because the council had no row toward the swamp tribe there (the red proof)."""
     assert (compiled_guard.identity.role, compiled_guard.identity.properties["faction_id"]) == (EntityRole.GUARD, "town_council")
-    start = FIGHT_START + (-compiled_guard.id % 10)  # the guard's own turn on the ten-tick decision cadence, so it decides before the lizardfolk can reach it
+    # Offset 0 starts one tick before the guard's own turn; the offsets cover every phase of the cadence.
+    start = FIGHT_START + ((-compiled_guard.id - 1) % CADENCE) + offset
     x, y = compiled_guard.navigation.position
     weak = _body(LIZARDFOLK_ID, "lizardfolk", "swamp_tribe", (x + 3.0, y))
     bodies = [compiled_guard, replace(weak, combat=replace(weak.combat, hp=30, max_hp=30, atk=2))]
     if strikes_a_townsperson:
         bodies.append(_struck(_body(TOWNSPERSON_ID, "human", "town_council", (x + 4.0, y)), LIZARDFOLK_ID, start - 1))
-    kernel = _kernel(AuthoritativeState(tick=start, seed=1, entities={b.id: b for b in bodies}, world_time=DAY_WORLD_TIME))
+    # The town centre is the guard's own post, so a regroup to town leaves it standing there.
+    kernel = _kernel(AuthoritativeState(tick=start, seed=1, entities={b.id: b for b in bodies}, world_time=DAY_WORLD_TIME, town_center=(x, y)))
     took_it = None
     try:
-        for _ in range(FIGHT_TICKS):
+        for _ in range(CADENCE + 1):  # the next turn is at most one cadence away, and the turn itself takes a tick
             kernel.tick_once()
             guard = kernel.state.entities[compiled_guard.id]
             payload = guard.task.payload if isinstance(guard.task.payload, dict) else {}
