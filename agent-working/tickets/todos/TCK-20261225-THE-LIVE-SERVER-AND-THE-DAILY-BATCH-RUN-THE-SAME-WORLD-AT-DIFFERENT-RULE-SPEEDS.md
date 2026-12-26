@@ -36,7 +36,7 @@ files 6; src <150; layers 2
 Found by rpg-implementer-ubuntu-3 while tracing TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE (read on main 1937b1fd5). How often three groups of world rules run is a field of the run profile. The profiles were made for host sizes, so a world plays differently in the live server than in the runs that are measured.
 
 ## Scope
-1. rpg-planner decides where a rule's speed lives. Proposal: rule speeds are one set of values for every run, in world data or one shared constant set; a profile keeps only host limits (memory, workers, queue sizes).
+1. Decided by rpg-planner, 2026-12-25: one set of rule speeds for every run, the batch's values, so that no baseline moves; a profile keeps only host limits (memory, workers, queue sizes). The law (rpg-designer): a run profile may decide how often something is computed, never how much happens per day in the world.
 2. World dynamics (calamity, resource ecology, threat evolution, camps, births and deaths by population, seasonal pressure, creature territory, displacement, raids): say for each service whether it scales with the time since its last run. Those that do not play at another speed today.
 3. The strategic pass (when a body decides again): the same value in the live server and in the measured runs.
 4. The governor's policy has its own strategic cadence per runtime mode, read by the scheduler, so a slow host changes which brains are scheduled. Say whether that stays as documented load shedding (docs/engine/architecture.md) and that such a run is not evidence; no change here.
@@ -62,7 +62,7 @@ None yet.
 - src/engine/cadence.py, src/config/profiles.py, src/config/loader.py, src/engine/policy.py, src/engine/scheduler.py
 
 ## Assumptions / Open Questions
-- Which value wins where they differ: the measured one (batch) keeps every baseline, the live one is what the owner has watched. Planner's proposal: the batch's.
+- Does world_dynamics add a fixed amount per pass anywhere? The plan answers it (scope 2).
 
 ## Durable state, lifecycle and clocks
 No new state expected; the clocks of existing rules get one home.
@@ -80,7 +80,7 @@ Read on main 1937b1fd5 (src/config/profiles.py:112, src/config/loader.py:19):
 Not affected: births, risings, lair spawns, biological needs, lifecycle, building sabotage, concern evaluation (the same in every profile).
 
 ## Approach
-Plan first, after TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE and after #1394. A change of the measured values moves every baseline; a change of the live values moves none.
+Plan first, after TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE and after #1394. The merge ask tells the owner that the live view slows down to what is measured.
 
 ## Revert Path
 Revert the PR.

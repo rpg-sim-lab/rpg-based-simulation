@@ -42,7 +42,7 @@ class ProjectEnd(str, Enum):
     Each value names the terminal status it pairs with:
       `SUPERSEDED_BY_TARGET` (ABANDONED): a candidate of the same kind at a different target replaced this live record (`supersede_record`).
       `THREAT_CLEARED` (COMPLETED): a COMBAT_RETREAT project whose threat is gone.
-      `WAY_CLOSED` (ABANDONED): a fatigue project whose subject reached the building and no bed was free (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218).
+      `WAY_CLOSED` (ABANDONED): a fatigue or recover project whose subject reached the building and found no bed for it (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218).
       `SUSPENSION_EXPIRED` (ABANDONED): a SUSPENDED project that stayed suspended for `SUSPENSION_TTL_TICKS` without resuming (N10, divergence 2.212); every project kind.
       `BLOCKER_TIMEOUT` (ABANDONED): a resolve_blocker project that ran for the 50-tick window without its blocker resolving (divergence 2.214).
       `BLOCKER_CLEARED` (COMPLETED): a resolve_blocker project whose blocker was removed after a quiet spell (divergence 2.214).

@@ -4,9 +4,11 @@ Reproducibility is verified only for a hand-built `AuthoritativeState` + `Kernel
 bound and `RuntimeProfile` used by
 `tests/integration/kernel/test_determinism_suite.py::test_reproducibility` (constants
 `REPRODUCIBILITY_SEED`, `REPRODUCIBILITY_TICKS`, `REPRODUCIBILITY_PROFILE`, imported below, never
-restated here). Outside that envelope -- compiled worlds, other seeds or profiles, longer runs -- the helper does
-not run and returns `outside-verified-scope`, never identical/different. Long-run determinism is parked, so
-the envelope widens only when a new reproducibility test proves a wider scope.
+restated here). Both runs are in `audit_mode`, as in that test: the verdict is about an audit run, whose governors see
+zeroed signals, and says nothing about a live run, which depends on the host's speed. Outside that envelope -- compiled
+worlds, other seeds or profiles, longer runs -- the helper does not run and returns `outside-verified-scope`, never
+identical/different. Long-run determinism is parked, so the envelope widens only when a new reproducibility test proves
+a wider scope.
 
 Limit: `world_source` is declared by the caller and the envelope check trusts it; the helper does not inspect
 whether the state was really hand-built.
@@ -78,7 +80,7 @@ def replay_diff(
         return ReplayDiff(verdict=OUTSIDE_VERIFIED_SCOPE, reasons=tuple(reasons), **meta)
     hashes = []
     for _ in range(2):
-        kernel = Kernel(profile, build_state(), DeterministicRNG(seed))
+        kernel = Kernel(profile, build_state(), DeterministicRNG(seed), flags={"audit_mode": True})
         try:
             for _ in range(ticks):
                 kernel.tick_once()

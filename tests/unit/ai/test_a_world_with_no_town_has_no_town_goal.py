@@ -101,7 +101,11 @@ def test_no_bed_and_a_threat_beside_the_body_means_no_rest(hp, town_center):
 def test_an_inn_in_reach_stays_a_way_to_recover_beside_a_threat():
     body = replace(_body(), inventory=replace(_body().inventory, gold=10))
     inn = BuildingState(id=10, kind="inn", position=(AT[0] + 3, AT[1]))
-    assert RecoverScorer().score(body, _state(body, _foe(), buildings={10: inn})).target_id == "10"
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    state = _state(body, _foe(), buildings={10: inn})
+    body = with_known_places(body, [_building_place(inn, int(state.tick), perception_settings())], 8)
+    assert RecoverScorer().score(body, state).target_id == "10"
 
 
 @pytest.mark.parametrize("town_center", [None, TOWN])
