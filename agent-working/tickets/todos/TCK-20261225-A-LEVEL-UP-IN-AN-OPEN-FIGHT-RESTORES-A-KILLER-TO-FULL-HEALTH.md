@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P3
+P2
 
 ## Route
 R2
@@ -35,16 +35,33 @@ files 4; src <50; layers 1
 ## Request Summary
 In the trace of a goblin that killed 14 of 16 townspeople (hero_guild_routing, seed 43), it rose a level at tick 431 with 33 health and stood at 129 afterwards. The rule is written that way, so it is not a bug. It lets a killer meet each next victim fresh.
 
+Second evidence, the first daily batch with the scored brain (run 51853933233, main 19770e06f, 24 runs). Health is not recorded, so it is modelled from the hits taken, the level rows and the natural healing rate at its awake speed, with 20 to 40 health added per level:
+
+| Kind | Bodies, of them levelled | Level-ups | Hurt by a tenth or more at the level-up | Missing health restored by level-ups | Natural healing, at most | Not explained by either |
+|---|---|---|---|---|---|---|
+| Undead | 61, 42 | 61 | 38 to 40 | about 1,900 | about 1,000 | 3 to 67 |
+| Orcs | 60, 32 | 45 | 29 | about 2,150 | about 1,300 | 9 to 56 |
+
+Almost every level-up came within 50 ticks of the body's own fight; a further blow by or against the body followed within 50 ticks in 23 of 61 (undead) and 17 of 45 (orcs). On this evidence rpg-designer asked for the owner question to go out now.
+
 ## Scope
-- Decide with rpg-designer and the owner whether a level-up during an open fight should add only the health it gains, and restore in full outside a fight.
-- If yes: one rule for every kind, with a scenario for at least two kinds and a control.
+rpg-designer's rule (2026-12-26; read in chapter 01, nothing run). It replaces the earlier "only in an open fight": most combat experience is paid when a fight closes, so the level comes just after the fight.
+- On a level-up maximum health rises by what the level gives and current health by the same amount. Missing health stays missing. Every kind, every way of gaining a level.
+- Stamina keeps its refill. Everything else about levelling stays.
+- Chapter 01 "Level Up Rewards" (Restore) changes in the same PR, with a new divergence entry; 2.259 stays as history.
+- Order: after TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES; its own PR; not in one daily run with TCK-20261226-A-NEARLY-DEAD-FOE-IS-JUDGED-AS-STRONG-AS-ONE-AT-JUST-UNDER-HALF-HEALTH.
 
 ## Out of Scope
 - The goblin's strength, and how much XP a kill gives.
 
 ## Acceptance Criteria
-- [ ] The owner has answered, after the town has been seen with the fight-start fix (scored brain, second PR) and town defence step B.
-- [ ] If the answer is yes, the Bible chapter, the code and a scenario with two kinds agree.
+- [x] The owner has answered yes (#1093 8083793468).
+- [ ] A wounded body that levels gains only the added health; twice in one tick: the sum of both.
+- [ ] A body at full health is still at full health after a level.
+- [ ] A body that levels in the tick it is killed stays dead.
+- [ ] An undead and a person give the same result, in the real kernel, with the refill as the control.
+- [ ] A level that adds no health leaves health unchanged.
+- [ ] The PR body discloses: people lose the refill too, and hurt people stay weak longer after a fight.
 
 ## Related Tickets
 - TCK-20261225-A-SINGLE-ENEMY-KILLS-A-WHOLE-TOWN-ONE-PERSON-AT-A-TIME
@@ -71,7 +88,7 @@ No new state expected: whether a fight is open is already recorded.
 A strong body that kills one person at a time gets a full recovery from the killing itself.
 
 ## Approach
-Not decided. Wait for the owner's answer.
+Decided: a body keeps its wounds and gets only the extra health of the new level (#1093 8083793468, 2026-12-26). Starts after TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES is on main; own PR.
 
 ## Revert Path
 Revert the PR that lands it.

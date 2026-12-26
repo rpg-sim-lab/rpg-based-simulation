@@ -16,8 +16,7 @@ from src.core.arrival import has_arrived
 from src.core.calendar import is_night
 from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.lodging_rules import SLEEP_ACTIONS
-from src.core.movement_modes import MovementMode
-from src.core.navigation_purpose import TargetPurpose, purpose_of
+from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, TargetPurpose, purpose_of
 from src.core.strategic import (
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
@@ -61,7 +60,7 @@ Resolver = Callable[["AuthoritativeState", "ObjectiveState"], Tuple[Optional[Tup
 
 def _walk_to(entity: "EntityState", target_pos: Tuple[float, float], purpose: TargetPurpose) -> EntityUpdate:
     """Still en route: set the nav target (stored with ``purpose``, the caller's bound name, as gated) and stay idle so the brain re-evaluates on each cadence tick."""
-    return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=MovementMode.WANDER, target_purpose_set=purpose, target_gated_set=True))
+    return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=OBJECTIVE_WALK_MODE, target_purpose_set=purpose, target_gated_set=True))
 
 
 def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", resolve: Resolver, hostiles: Sequence["EntityState"]) -> bool:
@@ -77,6 +76,17 @@ def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", o
     return not rest_would_lodge(state, entity, state.buildings.get(building_id)) and in_danger(entity, hostiles, state)
 
 
+def _place_is_gone(state: "AuthoritativeState", obj: "ObjectiveState") -> bool:
+    """For an arrived objective that resolved to no node and no building: True when its target is a place id (a number naming no entity target) with nothing of that id standing, a carcass included."""
+    if obj.target_entity_id is not None or obj.target is None:
+        return False
+    try:
+        place = int(obj.target)
+    except ValueError:
+        return False
+    return place not in state.corpses
+
+
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
     target_pos, node_id, building_id = resolve(state, obj)
     if is_rest_here(obj):
@@ -84,7 +94,7 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
     if not target_pos:
         return None
     if not has_arrived(entity.navigation.position, target_pos):
-        purpose = purpose_of(entity, None, MovementMode.WANDER)
+        purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
         if propose_target(entity, target_pos, state.tick, purpose) is None:
             return ObjectiveDestinationSuppressed(entity_id=entity.id)
         return _walk_to(entity, target_pos, purpose)
@@ -96,9 +106,10 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         )
     if building_id is not None:
         return building_arrival_update(state, entity, project, building_id)
-    if obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger":
-        # Arrived at the SEEK_WORK target, the town centre (decision 73, divergence 2.218): the step's guard closes it here, and the project ends with the typed way-closed end, as a fatigue project
-        # that finds no bed does (`building_arrival`); the next tick re-decides, so `earn_then_buy` can open here if there is work or a buyer.
+    seeking_work = obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger"
+    if seeking_work or _place_is_gone(state, obj):
+        # Arrived, and the way is closed: at the SEEK_WORK target, the town centre (decision 73, divergence 2.218: the next tick re-decides, so `earn_then_buy` can open here), or at the remembered
+        # spot of a place that no longer stands. The project ends with the typed way-closed end, as a fatigue project that finds no bed does (`building_arrival`).
         return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)],
                                                                           current_project_id_set="", current_objective_id_set=""))
     # Arrived at a carcass the hunger goal pointed at (decision 44): eat where it lies.
@@ -126,7 +137,7 @@ def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", ob
         target_pos, node_id, _ = resolve(state, obj)
     if target_pos:
         if not has_arrived(entity.navigation.position, target_pos):
-            purpose = purpose_of(entity, None, MovementMode.WANDER)
+            purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
             if propose_target(entity, target_pos, state.tick, purpose) is None:
                 return ObjectiveDestinationSuppressed(entity_id=entity.id)
             return _walk_to(entity, target_pos, purpose)

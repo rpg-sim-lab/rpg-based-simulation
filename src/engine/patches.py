@@ -359,6 +359,8 @@ class NavigationPatch(ComponentPatch):
                 step_ready_tick=u_nav.step_ready_tick_set if u_nav.step_ready_tick_set is not None else new_nav.step_ready_tick,
                 lodged_in=None if u_nav.lodged_in_clear else (u_nav.lodged_in_set if u_nav.lodged_in_set is not None else new_nav.lodged_in),
                 last_moved_tick=u_nav.last_moved_tick_set if u_nav.last_moved_tick_set is not None else new_nav.last_moved_tick,
+                home_position=u_nav.home_position_set if u_nav.home_position_set is not None else new_nav.home_position,
+                home_fed_tick=u_nav.home_fed_tick_set if u_nav.home_fed_tick_set is not None else new_nav.home_fed_tick,
             )
             # 2.213 (COMB-356, F1): the way-round count belongs to the pursuit, not to one stored tile. Only the give-up (wayround_clear) ends it here; a target re-write or a clear does not,
             # and resolve_move's anchor and quiet tests at the next event decide whether the count continues. The movement update's count, best distance, anchor and tick land.

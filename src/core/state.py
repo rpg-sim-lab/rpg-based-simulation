@@ -32,7 +32,6 @@ from src.core.pregnancy import PregnancyState
 from src.core.fight import FightRecord
 from src.core.held_intent import HeldIntent
 from src.systems.lifecycle_systems.genetics import GeneticProfile
-from src.core.calendar import TICKS_PER_FANTASY_YEAR
 
 
 def _readonly_mapping(value):
@@ -165,12 +164,8 @@ class BiologicalComponent:
 class LifecycleComponent:
     """State for hero aging and death mechanics."""
     age_ticks: int = 0
-    # TCK-20260904-TEMPORAL-FANTASY-YEAR-AGING-MIGRATION: 70 fantasy years (was a raw 10000-tick
-    # literal giving every entity a 4.17-day maximum lifespan under the settled 2400-ticks/day
-    # calendar; TCK-20260829-TEMPORAL-CALENDAR-AUTHORITY decided this migration, 70y matches the
-    # temporal-axis proposal's own worked example, docs/brainstorm/codex/
-    # 2026-08-28-core-rpg-temporal-axis-proposal.md §1.1).
-    max_age_ticks: int = 70 * TICKS_PER_FANTASY_YEAR
+    # Stamped at creation from the kind's declared life stages (src/core/life_span.py); None: no death of age.
+    max_age_ticks: Optional[int] = None
     is_permadeath: bool = False
     death_tick: Optional[int] = None
     death_reason: Optional[str] = None

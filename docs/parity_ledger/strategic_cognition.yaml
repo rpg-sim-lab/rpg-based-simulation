@@ -4928,15 +4928,15 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
   support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
 - id: STRAT-370
-  text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the recover goal targets an inn only when it admits the subject and is within bed reach; otherwise the subject''s own tile.'
+  text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the recover goal targets a remembered inn only when it admits the subject, is within bed reach and is not bed-refused; otherwise the subject''s own tile. A recover arrival with no bed for the subject ends way-closed and refuses that bed.'
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/ai/goals/scorers.py (_bed_is_a_way, RecoverScorer), src/ai/goals/live_record_route.py (retarget, resume, make-current and orphan paths; bed re-point)'
+  v2_evidence: 'src/ai/goals/ways.py (known_bed), src/ai/goals/scorers.py (RecoverScorer), src/ai/goals/live_record_route.py (retarget, resume, make-current and orphan paths; bed re-point), src/engine/building_arrival.py (_bed_arrival), src/engine/known_places.py (arrival_refusals)'
   proof_type: regression
   test_path: tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.268.
-  support_boundary: 'Recovering still emits no rest and never completes (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES).'
+  support_boundary: 'Recovering still emits no rest and never completes (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES): with a free bed it idles at the door. An adventure-route recover arrival gets no bed verdict.'
 - id: STRAT-371
   text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the tick a sleep ends because the body is rested completes its current fatigue project, so that project does not rest it again from the wake line (a suspended fatigue project is not covered).'
   status: verified
