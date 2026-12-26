@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK
 
 ## Title
-Town defence step B: a defender counts its companions when it judges a fight, and strikes an attacker instead of only coming to it
+Town defence step B: a defender waits for company, stands against a stronger attacker, and keeps the fight while blows land
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -30,7 +30,7 @@ P2
 R2
 
 ## Estimate
-files 8; src 50-200; layers 3
+files 15; src 150-350; layers 3
 
 ## Request Summary
 Split from TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT when that ticket closed on step A (rpg-planner 2026-12-24). The owner moved step B into the scored brain's second slice (#1093 8025134361): "town defence step B's defender is the next slice, ahead of food, sleep and the rest. The two step B rules (7990181556) wait with it." Until then guards come to a raid but do not strike a stronger attacker.
@@ -38,10 +38,9 @@ Split from TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT when 
 ## Scope
 Copied word for word from TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT:
 
-  - Step B (its own step, measured apart): can_overcome counts side power by the same rule as for the other side: `company_min_bodies` (2) or more companions within `company_radius_tiles` (4) raise the own band by one, for every kind (owner #1093 7990181556; replaces radius 5 and weights 1, 0.5, 0.25). Who counts as a companion, the defender's weighing and the required tests: rpg-designer's note of 2026-12-23 (sha256 f4d41acd), sections 2 and 3.
+  - Step B's side strength (own-side company) moved to TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT (rpg-planner 2026-12-26). This ticket is the defender's weighing, waiting for company and report renewal only.
   - Step C (only if measured answerers arrive and die one at a time): a DEFENCE group contract.
   - Pre-registered pass: median allied combatants on the same attacker within 100 ticks of its first hit is 2 or more; at least 50% of hero engagements have an ally on the same attacker; every report ends by a named cause. Deaths and the alive count are reported, not gated.
-  2. Step B (side strength in can_overcome) applies to every kind, as its own measured step after step A.
 
 Added by rpg-designer's ruling of 2026-12-25, after a goblin killed 14 of 16 townspeople one at a time:
 
@@ -57,6 +56,8 @@ Added by the owner's ruling of 2026-12-25 (#1093 8067514804 item 7; it changes t
   - It renews time only. Whether to go on fighting is weighed each time, so a losing defender still leaves.
   - This is the whole of TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT; that ticket closes with this one.
 
+Added by rpg-planner 2026-12-26: a strike by the attacker that the holder sees or feels renews the holder's report (today's code does not when the holder is the victim). `cannot_win_factor` stays 0.5, so a far guard may not come. This work goes after the help-values change.
+
 Carried over, not met by step A: the measurement before readiness (old scope items 2 and 6: per hostile kill, how many same-faction or allied combatants were within alarm range, how many moved toward the attacker, and the size of the fight; then the anchor sample and urban s42 1000t population against the 10-of-30 baseline).
 
 Before the merge: CI, one real-kernel scenario with a control, one review (#1093 8024911069). The measured criteria below are read from the daily batch on main and at the milestone, not before the merge.
@@ -66,7 +67,6 @@ Before the merge: CI, one real-kernel scenario with a control, one review (#1093
 - The scored brain's first slice (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA); this step is the slice after it.
 
 ## Acceptance Criteria
-- [ ] A guard answering an attack strikes an attacker it judges it can beat with its companions counted, in a real-kernel scenario with a control.
 - [ ] When a hostile kills inside a town, combat-able members of the attacked faction and its allies within the ruled range move to engage, shown in the executed measurement as more combatants per hostile engagement than the post-#1139 baseline.
 - [ ] Three helpers that arrive at different times end up striking together; one alone never does (real kernel, at least two kinds).
 - [ ] Own hits at ticks 250 and 500 keep the report alive at 700; with no hit after 250 it is forgotten after 550; a defender with low health flees at 400 in spite of its hits.
@@ -74,6 +74,7 @@ Before the merge: CI, one real-kernel scenario with a control, one review (#1093
 - [ ] The ONE re-anchor's cell 3 (urban s42 1000t ECONOMY) is re-anchored after this lands, with a label citing this ticket.
 
 ## Related Tickets
+- TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT (child: own-side company)
 - TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT (step A, done)
 - TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
 - TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK
@@ -83,6 +84,7 @@ Before the merge: CI, one real-kernel scenario with a control, one review (#1093
 - docs/mechanics/07_social_political_dynamics.md
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK/
 - agent-working/stored_artifacts/TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT/
 
 ## Related Code Areas
@@ -121,16 +123,16 @@ Fixed measure for the 16-against-16: seeds with 0 non-bandit humans, FLW + urban
   Reading (not traced per fight): bodies that judge "I can win" now see the fight through. No defect shown. Under 7883066824 it is a survival shift: disclosed, no kit, no tuning.
 
 ## Durable state, lifecycle and clocks
-To be set at design.
+No new field or record. One new value of the stored held intent, `HeldAction.WAIT`, subject the body waited on; key: the holding body. Written and cleared only by `with_intent`, as every held action: set when WAIT wins the comparison, replaced or cleared by the next comparison, and not about a body that is no longer perceived. It is saved and in the state hash with the held intent. A landed hit on a reported attacker moves only `DangerReport.last_tick` of the striker's own reports, and a hit by the named attacker on the holder moves it too (ruling of 2026-12-26); `DangerReportPhase` stays the one writer. Clocks: the existing 300-tick report memory and `since_tick` of the held intent; no new timer. The company count is worked out each time and not stored.
 
 ## Problem
-Guards come to a raid and leave again by the safety retreat: no check counts their own companions.
+Guards come to a raid and leave again by the safety retreat: nothing weighs that they are defending, and a lone helper gives up on sight instead of waiting.
 
 ## Approach
-Side strength in can_overcome by the same rule as for the other side, built as a scored choice in the brain's second slice.
+The brain's second slice: a defender term on resolve, a scored WAIT for company, and renewal of a report by landed hits. Own-side company lands first on its own ticket.
 
 ## Revert Path
-Revert the PR that lands it.
+Revert the PR that lands it. A save that holds `HeldAction.WAIT` then no longer loads.
 
 ## Implementation Notes
 

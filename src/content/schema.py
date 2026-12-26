@@ -868,8 +868,8 @@ class PowerSettingsDefinition(CatalogBaseDefinition):
     band_step: float = Field(..., gt=1.0, description="Factor per band of difference for posture scaling; above 1")
     basis_confidence: Dict[str, float] = Field(..., description="Confidence of a judgement per basis: observed, fought, kind_belief")
     condition_fraction: float = Field(..., gt=0.0, le=1.0, description="A body under this fraction of its max hp counts one band lower")
-    company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance from the other body within which a companion counts")
-    company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count the other one band higher")
+    company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance within which a companion counts: from the other body for its company, from the observer for its own")
+    company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count that side one band higher")
     outmatch_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="Summed weight of the near hostiles (band_step to the band difference each) at which the subject counts itself outmatched")
     avoid_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="A refused fight reads AVOID when the other's scaled power exceeds the actor's own times this")
 
