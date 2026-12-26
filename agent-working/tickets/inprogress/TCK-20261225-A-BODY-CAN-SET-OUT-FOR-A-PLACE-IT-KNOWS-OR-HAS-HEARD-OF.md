@@ -77,14 +77,55 @@ Aims beyond the body's sight have no act that serves them.
 
 ## Approach
 It is a step, not a wish: it has no score of its own, ever (rpg-designer, 2026-12-25). The goal or plan that asks for it brings the bid. It reads places through the existing reader.
+An errand is an ordinary project with one walk objective that names a place and an act. One call in the strategic pass ends it; an ended record rests the place. `CURIOSITY` (visit a building, look) is the first user. Left out: places only heard of, any act but look, drive rows for more bodies.
+
 
 ## Revert Path
 Revert the merge commit.
 
 ## Implementation Notes
+`src/engine/errand.py` (`errand_end`, `errand_closed`, `resting`, `ERRAND_ACTS`), `CuriosityScorer`, `ObjectiveState.errand_act`, `ErrandAct`, the errand settings family, `drive_of`, `feared_places`. Departures from the plan are under Deviations in plan.md.
+
 
 ## Test Summary
+Result: not run (the host queue runs them); 0 passed, 0 failed, syntax parse only.
+
+Written: the unit files for settings, step and goal, and the kernel scenes. The acceptance criteria are unverified until they run.
+
 
 ## Files Changed
+- agent-working/stored_artifacts/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF/investigation.md
+- agent-working/stored_artifacts/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF/plan.md
+- agent-working/stored_artifacts/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF/test_plan.md
+- agent-working/tickets/inprogress/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF.md
+- data/content/strategy/activity_settings.yaml
+- data/content/strategy/errand_settings.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/content_usage_matrix.md
+- registries/mechanisms.yaml
+- src/ai/goals/__init__.py
+- src/ai/goals/base.py
+- src/ai/goals/curiosity_scorer.py
+- src/ai/goals/live_record_route.py
+- src/content/errand_settings.py
+- src/content/matrix.py
+- src/content/repository.py
+- src/content/schema.py
+- src/core/strategic.py
+- src/engine/body_drives.py
+- src/engine/checkpoint_fields.py
+- src/engine/danger_reports.py
+- src/engine/errand.py
+- src/engine/own_land.py
+- src/systems/strategic_systems/goal_end.py
+- src/systems/strategic_systems/intelligence.py
+- tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py
+- tests/unit/ai/goals/test_curiosity_scorer.py
+- tests/unit/content/test_errand_settings.py
+- tests/unit/engine/test_errand_step.py
+
 
 ## Completion Summary
+The errand step, the `CURIOSITY` goal, their data, tests and docs are implemented. Nothing has been run; the ticket stays INPROGRESS until the kit is green.
+

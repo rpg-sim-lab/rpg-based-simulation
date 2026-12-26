@@ -75,3 +75,12 @@ No bid in `engine/errand.py`. No bare numeric target. Behaviour moves for villag
 - One more scene: a hungry body with a visit in progress eats first and then goes on, or ends the errand, so no visit starves anyone.
 - Evidence, one kit: the two new unit files, the scenes, tests/unit/{ai,engine,content}, tests/architecture, mypy, code health, import contracts. CI runs the rest. No SimQ sample, no @slow round (#1093 8024911069). This replaces the wider test list above.
 - PR body: Watch: villagers and merchants away from home or work; time with no goal should fall. Wrong if: starvation or deaths outside town rise. Step and first user are one PR.
+
+## Deviations (implementation)
+
+- Acts are a closed enum `ErrandAct` in core, so a row with an unknown act is refused by the catalog schema; a test pins that every act has its function.
+- `errand_end` takes (state, body, project); `errand_closed` is the one call in the strategic pass.
+- `errand_act` needed a checkpoint field rule, which the plan did not list.
+- `drive_of` is in its own module, `engine/body_drives.py`.
+- `WAY_CLOSED` is checked only while the body has not arrived.
+- `fear_cost` is per option row; dullness counts known places of the row's classes only.
