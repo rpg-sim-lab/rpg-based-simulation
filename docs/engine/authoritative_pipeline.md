@@ -40,41 +40,42 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | 11 | `diplomatic_transitions` | Resolves the diplomatic state machine and generates common-enemy alliance proposals (`E53Bc`/`E53Bd`). |
 | 12 | `military_conflict` | Resolves military conflict outcomes between factions (`E53Ca`). |
 | 13 | `action_routing` | Resolves combat, skills, and tactical ability interactions (`TOWN-149`). |
-| 14 | `position_swaps` | Resolves adjacent position exchange contracts and mutual passing (`COMB-028`), only between two bodies that may both step. |
-| 15 | `movement_routing` | Calculates movement steps, terrain costs, the pace of a body's held states (`src/engine/body_states.py`), and obstacle avoidance (`COMB-046`). |
-| 16 | `combat_engagement` | Enhanced RPG: resolves full combat engagement sequences (`ENABLE_COMBAT_ENGAGEMENT`). |
-| 17 | `interaction_routing` | Routes interaction intents to domain handlers (`TOWN-165`). |
-| 18 | `interaction_enforcement` | Enforces harvesting, chest opening, and node usage rules. |
-| 19 | `building_sabotage` | Resolves damage to buildings and town structures (`LEG-RPG-006`). |
-| 20 | `town_resolution` | Town-territory pass: regional influence and the town-tile heal (`TOWN-147`). |
-| 21 | `town_upkeep` | A town's debts, maintenance-shift count and treasury top-ups, every `period_ticks` of game time (`world/upkeep_settings.yaml`), whatever the run profile (`TOWN-207`, `TOWN-208`, `TOWN-210`). |
-| 22 | `gold_sink` | Injects fee/tax intents on `INFLATION_SPIRAL` windows (`E33C`). |
-| 23 | `world_dynamics` | Resolves world-wide generation, respawns, and weather effects (`INFRA-001`). |
-| 24 | `world_emergence` | Enhanced RPG: emergent world events and narrative triggers (`ENABLE_WORLD_EMERGENCE`). |
-| 25 | `quest_rewards` | Authoritatively delivers quest rewards and completion markers (`PROG-084`). |
-| 26 | `guild_visit` | Enhanced RPG: guild-visit arrival detection and quest-project completion (`ENABLE_GUILD_QUEST_GENERATION`). |
-| 27 | `guild_join` | Item 8 JOIN (`ORG-05`), unflagged: a body with an ACTIVE `guild_join` project within distance 1 of its guild hall opens a membership record; a member whose occupation no longer declares the guild leaves it; every open record of a dead body closes in the death tick. Emits typed `GuildUpdate`s only; `ApplyPath` is the only writer of `AuthoritativeState.guilds`. Never calls `GuildAction.visit` (the quest visit above is unchanged). |
-| 28 | `shop` | Enforces shop prices and trade legality (`TOWN-166`). |
-| 29 | `paid_information` | Injects paid-information-transaction intents before the resolver runs (`E42C`). |
-| 30 | `resource_transactions` | Enforces resource conservation and atomic transaction integrity. |
-| 31 | `evolution` | Applies entity evolution and stat boosts. |
-| 32 | `progression_conversion` | Enhanced RPG: converts progression points to levels/skills (`ENABLE_PROGRESSION_EVOLUTION`). |
-| 33 | `strategic_intelligence` | Updates strategic blockers, leads, and project markers (`STRAT-002`). |
-| 34 | `lead_contradiction` | Detects world-state-inconsistent leads (depleted resource, dead person, absent object, inactive event) and marks them EXHAUSTED with provider reliability penalty (`E42D`; `TCK-20260824-LEAD-CONTRADICTION-WIRING`). |
-| 35 | `near_death_hardening` | Finalizes near-death state and damage-mitigation logic (`COMB-121`). |
-| 36 | `occupancy_resolution` | Resolves spatial occupancy conflicts between entities. |
-| 37 | `lifecycle` | Commits death and lifecycle status changes. |
-| 38 | `groups` | Updates group membership and party composition. |
-| 39 | `active_contracts` | Enforces active social and economic contract obligations. |
-| 40 | `expired_offers` | Clears stale trade and social offers past their TTL. Reaping an `OFFERED` `RECRUITMENT` contract also sets a `cooperation_offer_retry` cooldown (`current_tick + COOPERATION_OFFER_COOLDOWN_TICKS`, 15 ticks) on the proposing entity's `identity.cooldowns` (`ContractService.reap_expired_offers()`, `src/systems/social_systems/contracts.py`; see `docs/mechanics/04_strategic_cognition.md` §4). |
-| 41 | `capacity_enforcement` | Final inventory and carrying-capacity enforcement pass. |
+| 14 | `walk_ownership` | Clears a stored walk whose project kind the body no longer holds, unless it holds an intent; ends a held move for it. |
+| 15 | `position_swaps` | Resolves adjacent position exchange contracts and mutual passing (`COMB-028`), only between two bodies that may both step. |
+| 16 | `movement_routing` | Calculates movement steps, terrain costs, the pace of a body's held states (`src/engine/body_states.py`), and obstacle avoidance (`COMB-046`). |
+| 17 | `combat_engagement` | Enhanced RPG: resolves full combat engagement sequences (`ENABLE_COMBAT_ENGAGEMENT`). |
+| 18 | `interaction_routing` | Routes interaction intents to domain handlers (`TOWN-165`). |
+| 19 | `interaction_enforcement` | Enforces harvesting, chest opening, and node usage rules. |
+| 20 | `building_sabotage` | Resolves damage to buildings and town structures (`LEG-RPG-006`). |
+| 21 | `town_resolution` | Town-territory pass: regional influence and the town-tile heal (`TOWN-147`). |
+| 22 | `town_upkeep` | A town's debts, maintenance-shift count and treasury top-ups, every `period_ticks` of game time (`world/upkeep_settings.yaml`), whatever the run profile (`TOWN-207`, `TOWN-208`, `TOWN-210`). |
+| 23 | `gold_sink` | Injects fee/tax intents on `INFLATION_SPIRAL` windows (`E33C`). |
+| 24 | `world_dynamics` | Resolves world-wide generation, respawns, and weather effects (`INFRA-001`). |
+| 25 | `world_emergence` | Enhanced RPG: emergent world events and narrative triggers (`ENABLE_WORLD_EMERGENCE`). |
+| 26 | `quest_rewards` | Authoritatively delivers quest rewards and completion markers (`PROG-084`). |
+| 27 | `guild_visit` | Enhanced RPG: guild-visit arrival detection and quest-project completion (`ENABLE_GUILD_QUEST_GENERATION`). |
+| 28 | `guild_join` | Item 8 JOIN (`ORG-05`), unflagged: a body with an ACTIVE `guild_join` project within distance 1 of its guild hall opens a membership record; a member whose occupation no longer declares the guild leaves it; every open record of a dead body closes in the death tick. Emits typed `GuildUpdate`s only; `ApplyPath` is the only writer of `AuthoritativeState.guilds`. Never calls `GuildAction.visit` (the quest visit above is unchanged). |
+| 29 | `shop` | Enforces shop prices and trade legality (`TOWN-166`). |
+| 30 | `paid_information` | Injects paid-information-transaction intents before the resolver runs (`E42C`). |
+| 31 | `resource_transactions` | Enforces resource conservation and atomic transaction integrity. |
+| 32 | `evolution` | Applies entity evolution and stat boosts. |
+| 33 | `progression_conversion` | Enhanced RPG: converts progression points to levels/skills (`ENABLE_PROGRESSION_EVOLUTION`). |
+| 34 | `strategic_intelligence` | Updates strategic blockers, leads, and project markers (`STRAT-002`). |
+| 35 | `lead_contradiction` | Detects world-state-inconsistent leads (depleted resource, dead person, absent object, inactive event) and marks them EXHAUSTED with provider reliability penalty (`E42D`; `TCK-20260824-LEAD-CONTRADICTION-WIRING`). |
+| 36 | `near_death_hardening` | Finalizes near-death state and damage-mitigation logic (`COMB-121`). |
+| 37 | `occupancy_resolution` | Resolves spatial occupancy conflicts between entities. |
+| 38 | `lifecycle` | Commits death and lifecycle status changes. |
+| 39 | `groups` | Updates group membership and party composition. |
+| 40 | `active_contracts` | Enforces active social and economic contract obligations. |
+| 41 | `expired_offers` | Clears stale trade and social offers past their TTL. Reaping an `OFFERED` `RECRUITMENT` contract also sets a `cooperation_offer_retry` cooldown (`current_tick + COOPERATION_OFFER_COOLDOWN_TICKS`, 15 ticks) on the proposing entity's `identity.cooldowns` (`ContractService.reap_expired_offers()`, `src/systems/social_systems/contracts.py`; see `docs/mechanics/04_strategic_cognition.md` §4). |
+| 42 | `capacity_enforcement` | Final inventory and carrying-capacity enforcement pass. |
 
 ---
 
 ## Trust Boundary
 **Logic ID**: `RPG-AUTH-001`  
 **Responsibility**: Workers (LLMs/Systems) operate on snapshots and propose changes. This stage strips any "cheated" state changes (e.g., manually setting HP, adding Gold) and preserves only the core **Intents** (Navigation, Tasks, Interaction).
-- **ENTITY_ACT proposals** (divergence 2.257): an act is built twice, as the worker's proposal on the tick-start state and again by the action routing on the sliding state. `Kernel._phase_resolution` reduces the proposal, before the kernel's own grief write and before this phase, to `ACT_PROPOSAL_KEPT_FIELDS` = `entity_id`, `task`, `navigation`, `interaction` (progress removed: `progress_delta = 0`), with `resource_transfers = []`; every other EntityUpdate field comes back as its default, so a field added later is dropped unless listed (`strip_act_proposal`, `src/engine/pipeline_phases/trust.py`; the kernel's one line in `Kernel._phase_resolution` is `trust.authoritative_result_update(result, tick)`, which strips a result whose work id is the ENTITY_ACT packet id of its own entity and returns every other result's update as the same object). Two later phases used to read what it removes: the action routing applied the proposal's transfers through its working body (removed on purpose: an act is judged on the body before its own proposal), and `actor_validity` reads the task and interaction to reject a blocked body (kept). The per-field table is in `agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/kept_dropped_table.md`.
+- **ENTITY_ACT proposals** (divergence 2.257): an act is built twice, as the worker's proposal on the tick-start state and again by the action routing on the sliding state. `Kernel._phase_resolution` reduces the proposal, before the kernel's own grief write and before this phase, to `ACT_PROPOSAL_KEPT_FIELDS` = `entity_id`, `task`, `navigation`, `interaction` (progress removed: `progress_delta = 0`; target removed, so only the routed act starts a gather), with `resource_transfers = []`; every other EntityUpdate field comes back as its default, so a field added later is dropped unless listed (`strip_act_proposal`, `src/engine/pipeline_phases/trust.py`; the kernel's one line in `Kernel._phase_resolution` is `trust.authoritative_result_update(result, tick)`, which strips a result whose work id is the ENTITY_ACT packet id of its own entity and returns every other result's update as the same object). Two later phases used to read what it removes: the action routing applied the proposal's transfers through its working body (removed on purpose: an act is judged on the body before its own proposal), and `actor_validity` reads the task and interaction to reject a blocked body (kept). The per-field table is in `agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/kept_dropped_table.md`.
 
 ## Actor Validity
 **Logic ID**: `TOWN-001`  
