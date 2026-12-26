@@ -20,6 +20,7 @@ from typing import List, Tuple
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.core.arrival import has_arrived
 from src.core.enums import EntityRole
 from src.core.items import food_hunger_recovery
 from src.core.movement_modes import MovementMode
@@ -110,7 +111,10 @@ def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
                     break
             order = HOME if walk.reached_node else destination
             now = kernel._state
-            kernel._state = replace(now, entities={**now.entities, worker.id: _move_to(now.entities[worker.id], order)})
+            held = _move_to(now.entities[worker.id], order)
+            if destination_kind == "near_forest" and not walk.reached_node and has_arrived(held.navigation.position, node.position):
+                held = replace(held, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": node.id}))  # a node is gathered only by held work
+            kernel._state = replace(now, entities={**now.entities, worker.id: held})
     finally:
         kernel.shutdown()
     return walk
