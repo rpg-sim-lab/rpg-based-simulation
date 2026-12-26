@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from src.core.quests import QuestKind, QuestState, QuestStatus
 from src.content.guild_affinity import guild_settings
-from src.core.strategic import ProjectEnd, ProjectStatus, end_record, is_live_project
+from src.core.strategic import ProjectEnd, ProjectState, ProjectStatus, end_record, is_live_project
 from src.core.updates import EntityUpdate, StrategicUpdate
 from src.engine.pipeline_phases.quest_opportunity_rewards import (
     QuestOpportunityRewardSystem,
@@ -39,37 +39,44 @@ def _add_explore_arrivals(state: AuthoritativeState, update: StateUpdate) -> Sta
     return replace(update, entity_updates=entity_updates) if entity_updates != update.entity_updates else update
 
 
-def _expire_quests(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
-    """End every live unfinished quest of a live body that has reached its deadline (`quest_expiry_ticks` after it was taken), current or not.
+def _expired(records: list[ProjectState], tick: int) -> dict[str, ProjectState]:
+    """The ended record of every record of ``records`` that is still a live unfinished quest, by id."""
+    return {r.id: end_record(r, ProjectStatus.ABANDONED, ProjectEnd.EXPIRED, tick) for r in records
+            if isinstance(r, QuestState) and is_live_project(r) and r.quest_status == QuestStatus.ACTIVE}
+
+
+def _overdue(entity: EntityState, ent_upd: EntityUpdate, tick: int, limit: int) -> Optional[EntityUpdate]:
+    """``ent_upd`` with the body's overdue unfinished quests ended, or None when none is.
 
     Progress made this tick wins: a quest with an update this tick is left for the next. The end is written on the copy the strategic pass staged,
-    and current project and objective are cleared only when this quest holds them after that pass."""
+    and current project and objective are cleared only when an ended quest holds them after that pass."""
+    due = sorted(p.id for p in entity.strategic.projects.values() if isinstance(p, QuestState) and tick - p.created_tick >= limit)
+    if not due:
+        return None
+    progressed = set() if not ent_upd.quest else {q.quest_id for q in (ent_upd.quest.multi_updates or [ent_upd.quest])}
+    staged = ent_upd.strategic or StrategicUpdate()
+    copies = {p.id: p for p in staged.projects_add_or_update}
+    ended = _expired([copies.get(quest_id, entity.strategic.projects[quest_id]) for quest_id in due if quest_id not in progressed], tick)
+    if not ended:
+        return None
+    current = staged.current_project_id_set if staged.current_project_id_set is not None else entity.strategic.current_project_id
+    staged = replace(staged, projects_add_or_update=[p for p in staged.projects_add_or_update if p.id not in ended] + list(ended.values()),
+                     current_project_id_set="" if current in ended else staged.current_project_id_set,
+                     current_objective_id_set="" if current in ended else staged.current_objective_id_set)
+    return replace(ent_upd, strategic=staged)
+
+
+def _expire_quests(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
+    """End every live unfinished quest of a live body that has reached its deadline (`quest_expiry_ticks` after it was taken), current or not."""
     limit = guild_settings().quest_expiry_ticks
     entity_updates = dict(update.entity_updates)
     for e_id in sorted(state.entities):
         entity = state.entities[e_id]
         if not entity.combat.alive:
             continue
-        due = sorted(p.id for p in entity.strategic.projects.values() if isinstance(p, QuestState) and state.tick - p.created_tick >= limit)
-        if not due:
-            continue
-        ent_upd = entity_updates.get(e_id) or EntityUpdate(entity_id=e_id)
-        progressed = set() if not ent_upd.quest else {q.quest_id for q in (ent_upd.quest.multi_updates or [ent_upd.quest])}
-        staged = ent_upd.strategic or StrategicUpdate()
-        copies = {p.id: p for p in staged.projects_add_or_update}
-        ended = {}
-        for quest_id in due:
-            record = copies.get(quest_id, entity.strategic.projects[quest_id])
-            if quest_id not in progressed and is_live_project(record) and record.quest_status == QuestStatus.ACTIVE:
-                ended[quest_id] = end_record(record, ProjectStatus.ABANDONED, ProjectEnd.EXPIRED, state.tick)
-        if not ended:
-            continue
-        current = staged.current_project_id_set if staged.current_project_id_set is not None else entity.strategic.current_project_id
-        written = [p for p in staged.projects_add_or_update if p.id not in ended] + [ended[i] for i in sorted(ended)]
-        staged = replace(staged, projects_add_or_update=written,
-                         current_project_id_set="" if current in ended else staged.current_project_id_set,
-                         current_objective_id_set="" if current in ended else staged.current_objective_id_set)
-        entity_updates[e_id] = replace(ent_upd, strategic=staged)
+        ended = _overdue(entity, entity_updates.get(e_id) or EntityUpdate(entity_id=e_id), state.tick, limit)
+        if ended is not None:
+            entity_updates[e_id] = ended
     return replace(update, entity_updates=entity_updates) if entity_updates != update.entity_updates else update
 
 

@@ -54,6 +54,7 @@ class QuestState(ProjectState):
 
     @property
     def identity_target(self) -> Optional[str]:
+        """A quest is its own target: two quests are never one effort."""
         return self.id
 
     @property

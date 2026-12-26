@@ -100,6 +100,14 @@ def _objective_for(
     return {"target_pos": target}, ObjectiveState(id=f"{quest_id}_reach", kind=ObjectiveKind.REACH_LOCATION, target_position=target, status=ObjectiveStatus.ACTIVE)
 
 
+def _offerable(
+    level: int, max_gold: Optional[float], dares: Optional[Callable[[QuestTemplateDefinition], bool]], existing_ids: Set[str] | None,
+) -> list[QuestTemplateDefinition]:
+    """The level's templates the giver can pay, the taker dares and it does not hold."""
+    return [t for t in level_candidates(level)
+            if (max_gold is None or reward_gold(t, level) <= max_gold) and (dares is None or dares(t)) and not (existing_ids and t.id in existing_ids)]
+
+
 class QuestGenerator:
     """
     Deterministic quest generator based on hero level and world state.
@@ -133,14 +141,8 @@ class QuestGenerator:
         `max_gold` drops templates the giver cannot pay, `dares` those the taker would not pursue. `origin_pos` is where an EXPLORE place is measured from; without it the quest names no place
         and carries no objective. `is_open` moves that place to an open tile; with none within reach, nothing is offered.
         """
-        # 1. Filter by level band
-        candidates = level_candidates(level)
-        if max_gold is not None:
-            candidates = [t for t in candidates if reward_gold(t, level) <= max_gold]
-        if dares is not None:
-            candidates = [t for t in candidates if dares(t)]
-        if existing_ids:
-            candidates = [t for t in candidates if t.id not in existing_ids]
+        # 1. Filter by level band, pay, what the taker dares and what it holds
+        candidates = _offerable(level, max_gold, dares, existing_ids)
 
         if not candidates:
             return None

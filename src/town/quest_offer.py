@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from src.cognition.common_knowledge import believed_danger_level
 from src.content.decision_settings import decision_settings
 from src.content.guild_affinity import guild_settings
 from src.content.schema import COMMON_KNOWLEDGE_DANGER_LEVELS
-from src.cognition.common_knowledge import believed_danger_level
 from src.core.quests import QuestState
 from src.core.strategic import has_project_capacity, is_live_project
 from src.core.treasury import balance
@@ -21,7 +21,7 @@ from src.engine.service_prices import EAT_PRICE_GOLD
 from src.engine.tactical_threat import need_yields
 from src.progression.leveling import LevelingService
 from src.quests.generator import level_candidates, reward_gold
-from src.quests.quest_value import quest_bid
+from src.quests.quest_value import QuestTerms, quest_bid
 
 
 def can_take_quest(entity: Any) -> bool:
@@ -40,8 +40,9 @@ def body_quest_bid(entity: Any, xp: int, gold: float, species: Optional[str], ti
     settings = guild_settings()
     reserve = float(settings.quest_reserve_meals * EAT_PRICE_GOLD)
     danger = 0.0 if species is None else believed_danger_level(entity, species) / (len(COMMON_KNOWLEDGE_DANGER_LEVELS) - 1)
-    return quest_bid(xp, LevelingService.get_xp_required(entity.identity.evolution_level), gold, reserve,
-                     coin_wanted(entity.inventory.gold, reserve, drive_of(entity, "wealth")), danger, tiles, settings)
+    terms = QuestTerms(xp=xp, xp_needed=LevelingService.get_xp_required(entity.identity.evolution_level), gold=gold, reserve=reserve,
+                       coin_want=coin_wanted(entity.inventory.gold, reserve, drive_of(entity, "wealth")), danger=danger, tiles=tiles)
+    return quest_bid(terms, settings)
 
 
 def _offer_bid_for(entity: Any, template: Any) -> float:

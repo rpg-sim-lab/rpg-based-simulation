@@ -31,24 +31,28 @@ def _seen_place(entity: "EntityState", state: "AuthoritativeState", species: str
     return (nearest.navigation.position[0], nearest.navigation.position[1])
 
 
+def _bid_for(entity: "EntityState", state: "AuthoritativeState", quest: QuestState) -> Optional[GoalScore]:
+    """The bid to pursue ``quest`` now, or None when there is no place to walk to."""
+    species = str(quest.metadata["target_kind"]) if quest.quest_kind == QuestKind.HUNT and "target_kind" in quest.metadata else None
+    if species is not None:
+        place = _seen_place(entity, state, species)
+    else:
+        target = quest.metadata.get("target_pos")
+        place = None if target is None else (float(target[0]), float(target[1]))
+    if place is None:
+        return None
+    utility = body_quest_bid(entity, quest.reward.xp, quest.reward.gold, species, _distance(entity.navigation.position, place))
+    return GoalScore(kind=GoalKind.QUEST, utility=utility, target_id=quest.id, target_pos=place, metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
+
+
 class QuestGoalScorer(GoalScorer):
     """Bids for the held quest worth most from here; 0 with none, under a pressing need or an acting threat, or with no place to walk to."""
 
     def score(self, entity: "EntityState", state: "AuthoritativeState") -> GoalScore:
-        held = [p for p in entity.strategic.projects.values() if isinstance(p, QuestState) and p.kind == GoalKind.QUEST
-                and p.quest_status == QuestStatus.ACTIVE and is_live_project(p)]
-        best: Optional[GoalScore] = None
-        if held and not quest_gated(entity, state):
-            for quest in sorted(held, key=lambda q: q.id):
-                species = str(quest.metadata["target_kind"]) if quest.quest_kind == QuestKind.HUNT and "target_kind" in quest.metadata else None
-                if species is not None:
-                    place = _seen_place(entity, state, species)
-                else:
-                    target = quest.metadata.get("target_pos")
-                    place = None if target is None else (float(target[0]), float(target[1]))
-                if place is None:
-                    continue
-                utility = body_quest_bid(entity, quest.reward.xp, quest.reward.gold, species, _distance(entity.navigation.position, place))
-                if best is None or utility > best.utility:
-                    best = GoalScore(kind=GoalKind.QUEST, utility=utility, target_id=quest.id, target_pos=place, metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
-        return best or GoalScore(kind=GoalKind.QUEST, utility=0.0)
+        """The best pursuit bid; a tie goes to the lower quest id."""
+        held = sorted((p for p in entity.strategic.projects.values() if isinstance(p, QuestState) and p.kind == GoalKind.QUEST
+                       and p.quest_status == QuestStatus.ACTIVE and is_live_project(p)), key=lambda q: q.id)
+        if not held or quest_gated(entity, state):
+            return GoalScore(kind=GoalKind.QUEST, utility=0.0)
+        bids = [bid for bid in (_bid_for(entity, state, q) for q in held) if bid is not None]
+        return max(bids, key=lambda b: b.utility, default=GoalScore(kind=GoalKind.QUEST, utility=0.0))
