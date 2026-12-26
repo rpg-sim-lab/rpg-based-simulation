@@ -84,7 +84,9 @@ Revert the pull request; a save holding `REJECTED_OUT` would not load on the old
 
 ## Test Summary
 Result: no tests run (host queue); code health check rc 0 (2 new and 2 worse rows, all jscpd report-only).
-Existing expectations left unedited that should now fail: `tests/unit/engine/test_errand_step.py::test_an_end_the_body_reached_rests_the_place_for_the_rest_time[WAY_CLOSED]`, and the `ProjectEnd` value set in `tests/unit/strategic/test_project_end_record.py` (lacks `REJECTED_OUT`).
+Two test expectations changed (planner-approved, not yet run):
+- `test_errand_step.py`, rest test: old, a `WAY_CLOSED` end rests the place; new, the row is gone and `test_a_closed_way_does_not_rest_the_place` expects no rest. Why: planner ruling, no rest on a refused way. The refused-way memory now protects the place: `test_curiosity_scorer.py` shows it is not bid while refused and is bid again at the review tick, also after a `WAY_CLOSED` errand record.
+- `test_project_end_record.py`, `ProjectEnd` values: old, without `REJECTED_OUT`; new, with it. Why: planner ruling, the backoff end is typed.
 
 ## Files Changed
 - data/content/strategy/curiosity_settings.yaml
@@ -106,6 +108,7 @@ Existing expectations left unedited that should now fail: `tests/unit/engine/tes
 - tests/unit/ai/goals/test_curiosity_scorer.py
 - tests/unit/content/test_errand_settings.py
 - tests/unit/engine/test_errand_step.py
+- tests/unit/strategic/test_project_end_record.py
 - tests/unit/strategic/test_rejection_backoff.py
 - agent-working/stored_artifacts/TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED/investigation.md
 - agent-working/stored_artifacts/TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED/plan.md

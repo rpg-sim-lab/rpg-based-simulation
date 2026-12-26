@@ -108,6 +108,14 @@ def test_a_place_whose_way_is_refused_is_not_bid_until_the_refusal_ends():
     assert _score(body, TICK + 100).target_id == "building:1"
 
 
+def test_after_a_closed_way_ends_an_errand_the_refusal_alone_holds_the_place_back():
+    place = _place(1, 20)
+    ended = end_record(_errand(place), ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, TICK)
+    body = refuse(_body(place, projects=[ended]), (70, 50), purpose=objective_walk_purpose(GoalKind.CURIOSITY), until=TICK + 100)
+    assert _score(body).utility == 0.0
+    assert _score(body, TICK + 100).target_id == place.place_id
+
+
 def test_the_errand_under_way_keeps_its_place():
     near, held = _place(1, 20), _place(2, 30)
     assert _score(_body(near, held, projects=[_errand(held)])).target_id == held.place_id

@@ -94,7 +94,7 @@ def test_a_project_with_no_act_is_left_alone():
     assert _closed(_body(), _project(act=None)) is None
 
 
-@pytest.mark.parametrize("ended_by", [ProjectEnd.ARRIVED, ProjectEnd.REFUSED, ProjectEnd.PLACE_GONE, ProjectEnd.WAY_CLOSED, ProjectEnd.DESTINATION_GIVEN_UP])
+@pytest.mark.parametrize("ended_by", [ProjectEnd.ARRIVED, ProjectEnd.REFUSED, ProjectEnd.PLACE_GONE, ProjectEnd.DESTINATION_GIVEN_UP])
 def test_an_end_the_body_reached_rests_the_place_for_the_rest_time(ended_by):
     body = _body(project=end_record(_project(), ProjectStatus.ABANDONED, ended_by, TICK))
     rest = errand_settings().rest_ticks
