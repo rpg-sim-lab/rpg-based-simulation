@@ -77,11 +77,15 @@ NO EXCEPTIONS for the cautious, the much weaker, or a child. Nothing in the code
 HOME LIMIT, wording: "When the straight way is a dead end, the body does not look for another way: neither sideways along the edge nor toward its home, even if that lies clear."
 ONE NUMBER from the first daily run after the merge, for reading: how often a body has no way out, and how many of those are one band or more weaker than the attacker.
 
+### Review of 83e09afc8 and rpg-planner ruling (2026-12-26)
+- One predicate, `_on_me`, for the cornered question and the way out: an engaged threat that is in the body's swing reach, or struck it within the hold with the body still in its reach. A held pursuer that never hit counts in neither beyond swing reach.
+- The override limit lists every override that can replace the strike; the walled-in assert and the stronger-archer row can now fail; the no-strike row stages a state play reaches.
+
 ## Out of Scope
 - Slipping sideways past an attacker: flight goes straight away from the attacker, or home. A body near the edge does not think of it, so it fights where a clever one would slip past (with taking cover, later list).
 - Taking cover from an archer: the scored comparison has no such option (the `SEEK_COVER` reflex below is not a bid); a later design by rpg-designer. Written as a limit.
 - A hold or timer against going back and forth.
-- Limit: two reflexes in `src/engine/tactical.py` can override closing in on a chosen strike. `SEEK_COVER` (role SKIRMISHER, or hp below 0.4 plus the scar bump, or high wound distress; needs a threat of range above 2 and a cover tile) and `HOLD_CHOKEPOINT` (role VANGUARD standing at a chokepoint, target within 5 tiles and out of reach). Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
+- Limit: these overrides in `src/engine/tactical.py` can replace the strike or the step closing in: `STALEMATE_BREAK` (stale over 10 and not adjacent: a wander), `AWAIT_QUARRY` (an approach that does not close: a one-decision wait), `SEEK_COVER` (role SKIRMISHER, low hp or high wound distress; a threat of range above 2 and a cover tile), `BRACKETING` (role VANGUARD in a group with an ally on the same target), `GUARDING_ALLY` (role PROTECTOR in a group with a hurt ally), `INTERCEPTING` (more than 3 tiles off and the attacker has a destination of its own) and `HOLD_CHOKEPOINT` (role VANGUARD on a chokepoint, target within 5 tiles and out of reach). None is covered by a row here. Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
 - "No way out" also covers counted hits (intended: a failing flight ends in a fight) and a lethal free swing, which needs an orthogonally adjacent attacker (`felt_swing.py`, `LegalityServiceV2.get_engaged_hostiles_at_pos`), so it cannot turn a body toward a distant one.
 
 ## Acceptance Criteria
@@ -99,6 +103,7 @@ ONE NUMBER from the first daily run after the merge, for reading: how often a bo
 - [x] At least two kinds in the scenario, each with a control, through the real kernel.
 
 ## Related Tickets
+- TCK-20261226-A-CORNERED-BODY-HOLDS-A-STRIKE-IT-CANNOT-DELIVER-ACROSS-A-GAP (filed from the review)
 - TCK-20261116-A-CORNERED-HOLD-ENDS-ON-A-LIVE-ACTION-TASK-AND-WALKS-BACK-INTO-THE-FIGHT
 
 ## Related Docs
@@ -134,6 +139,9 @@ Left out: cover from an archer as a scored option, slipping sideways, and any ho
 Revert the merge commit.
 
 ## Implementation Notes
+- Repair: `_on_me` reads the threat's own `struck_me`. The engaged standing stays a condition, so a near or closing body in swing reach is treated as before. `_cornered_by` now takes the reading, and all its parameters are used.
+- No-strike row: after a melee blow the body's fight record holds hp taken, so it may always start on that attacker. The row therefore stages no blow: a wolf already fleeing a lizardfolk beside it.
+- Inferred, not run: the body to strike is still ranked without regard to who hit, so a never-hit pursuer can be ranked ahead of the one that did, and then nothing puts the danger on a strike.
 - Way out (ruling in Scope): `_body_inputs` refuses a flight point inside `within_engaged_reach` of any engaged attacker. That function is `_in_reach`'s distance test made public, on a spot instead of the body's tile; the attacker is the perceived one of the reading. `retreat_destination` is unchanged, so keeping away and the walk are as before. "A strike is possible" is read as: an engaged candidate the body may start on and has sight of.
 - Scene faults of run c2bccf4da: the archer now holds hp lost to the body in its open fight, so it may start on an equal wolf and keeps shooting (inferred: the probe `probe_cornered_v1.py` had not run, so the cause was not confirmed); the walked-out archer is held by blocked tiles; the beside-and-at-range row is walled in on every side.
 - First change: the reach test is gone from `_cornered_by`; its signature is kept, so the control arm can put the old test back. The comment above the call says the same.
@@ -152,7 +160,7 @@ Revert the merge commit.
 - PR body text:
   - Own line: A way out leads out of the attacker's reach: near a wall or an edge a body now turns and fights where it used to run into the dead end.
   - Watch: fights of ordinary bodies near walls and edges change (3 tiles from the edge, turns and fights).
-  - Limit: two reflexes in `src/engine/tactical.py` can override closing in on a chosen strike. `SEEK_COVER` (role SKIRMISHER, or hp below 0.4 plus the scar bump, or high wound distress; needs a threat of range above 2 and a cover tile) and `HOLD_CHOKEPOINT` (role VANGUARD standing at a chokepoint, target within 5 tiles and out of reach). Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
+  - Limit: these overrides in `src/engine/tactical.py` can replace the strike or the step closing in: `STALEMATE_BREAK` (stale over 10 and not adjacent: a wander), `AWAIT_QUARRY` (an approach that does not close: a one-decision wait), `SEEK_COVER` (role SKIRMISHER, low hp or high wound distress; a threat of range above 2 and a cover tile), `BRACKETING` (role VANGUARD in a group with an ally on the same target), `GUARDING_ALLY` (role PROTECTOR in a group with a hurt ally), `INTERCEPTING` (more than 3 tiles off and the attacker has a destination of its own) and `HOLD_CHOKEPOINT` (role VANGUARD on a chokepoint, target within 5 tiles and out of reach). None is covered by a row here. Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
   - "No way out" also covers counted hits (intended: a failing flight ends in a fight) and a lethal free swing, which needs an orthogonally adjacent attacker (`felt_swing.py`, `LegalityServiceV2.get_engaged_hostiles_at_pos`), so it cannot turn a body toward a distant one.
 
 - Added to the PR body:
@@ -163,6 +171,7 @@ Revert the merge commit.
 - Older scenes: six were red at cb7d061aa only because their 4x4 arena is the whole world. Their region is now widened from (0,0,3,3) to (0,-12,3,3); positions, claims and values are unchanged. Hand-computed flight points (not executed): (1,-9), 11 tiles from the conflict04 / free-swing attacker and 12 from the newborn's hostile, limit 4. CP-S18's main arm uses the larger region too, so its two arms still differ only in disposition.
 
 ## Test Summary
+After the review repair, nothing has been run yet (syntax parsed only). The runs below are for the commits they name, not for the repaired code.
 Host runs, per the run logs; nothing was run while closing.
 - q772 on cb7d061aa: cornered scene file 39 passed; naming tests 2295 passed, 5 skipped, 2 xfailed; architecture 406 passed; mypy delta 0; mechanic_scenarios 633 passed, 6 red.
 - The 6 reds were older scenes in a 4x4 arena that is the whole world; fixed by enlarging only the region (designer's second ruling).
@@ -173,6 +182,7 @@ Host runs, per the run logs; nothing was run while closing.
 - Known gap: no world-scale run; SimQ was not measured.
 
 ## Files Changed
+- agent-working/tickets/todos/TCK-20261226-A-CORNERED-BODY-HOLDS-A-STRIKE-IT-CANNOT-DELIVER-ACROSS-A-GAP.md
 - src/engine/decision/decide.py
 - src/engine/decision/danger_reading.py
 - tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py
@@ -193,6 +203,6 @@ A body with no way out now turns on the attacker that is hitting it, at whatever
 Fights of ordinary bodies near walls and edges change (3 tiles from the edge, a body turns and fights).
 
 Bible 02 and 04 and divergence 2.300 are updated. A kernel scenario covers each acceptance row for a wolf and a townsperson.
-Known gap: `SEEK_COVER` and `HOLD_CHOKEPOINT` can still override closing in; neither is covered.
+Known gaps: seven overrides can still replace closing in (Implementation Notes); across water or a gap the body may stand (TCK-20261226-A-CORNERED-BODY-HOLDS-A-STRIKE-IT-CANNOT-DELIVER-ACROSS-A-GAP).
 One number to read from the first daily run after the merge: how often a body has no way out, and how many of those are one band or more weaker than the attacker.
 

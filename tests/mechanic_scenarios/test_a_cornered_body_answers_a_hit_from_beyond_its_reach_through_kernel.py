@@ -5,7 +5,7 @@ typed records a landed hit writes (the hit record and the open fight's damage ta
 
 The first rows run twice. ``widened`` is the code as it is. ``reach_test`` is the control: only the old reach test of the cornered question is put back.
 The way-out rows (a flight point counts only when it is out of every engaged attacker's reach) run as ``ruled`` and, as their control, as
-``point_only``: any flight point is a way out again.
+``point_only``: any flight point is a way out again. The pursuer rows run as ``ruled`` and ``engaged_only``: every engaged threat counts, hit or not.
 Every decision of the subject is printed (-s) and recorded as a junit property: tick, winning action, its target, distance to the archer, tile, the
 archer's tile.
 """
@@ -22,6 +22,7 @@ import src.engine.tactical as tactical_module
 from src.content.decision_settings import decision_settings
 from src.core.decision_bids import ThreatStanding
 from src.core.fight import FightOpponent, FightRecord
+from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
 from src.core.self_model import LearnedRating
@@ -36,7 +37,7 @@ from src.core.strategic import (
     ProjectStatus,
 )
 from src.engine.decision.danger_reading import read_danger, within_engaged_reach
-from src.engine.decision.strike_candidates import may_start_on
+from src.engine.decision.strike_candidates import may_start_on, pair_permitted
 from src.engine.legality import LegalityServiceV2
 from src.engine.tactical_destinations import retreat_destination
 from src.engine.tactical_hold import in_swing_reach
@@ -58,20 +59,21 @@ TICKS = 40
 ARCHER_REACH, FAR = 5, 4
 LONG_REACH = 20  # longer than a flight step, so a flight point can clear the attacker beside and not the archer
 KINDS = {"wolf": "wild_beast_pack", "human": "town_council"}
+PEOPLES = {"human": "town_council", "goblin": "goblin_warband"}  # kinds a lizardfolk may not eat, so they may start on it without a blow
 ARMS = ["widened", "reach_test"]
 WAY_OUT_ARMS = ["ruled", "point_only"]
 EDGE, OPEN = (40.0, 20.0), (20.0, 20.0)  # the region is 0..40, so x = 40 is the world's east edge
 
 NEAR_EDGE, FURTHER_IN = (37.0, 20.0), (32.0, 20.0)  # 3 and 8 tiles from the east edge
 
-# (tick, winning action, struck id, distance to the archer, tile, archer's tile) per comparison; (tile, distance to the archer, hp, archer's tile) per tick.
+# (tick, winning action, struck id, distance to the archer, tile, archer's tile) per comparison; (tile, distance to the archer, hp, archer's tile, archer's hp) per tick.
 Decisions = list[tuple[int, str | None, int | None, float, tuple[float, float], tuple[float, float]]]
-Ticks = list[tuple[tuple[float, float], float, int, tuple[float, float]]]
+Ticks = list[tuple[tuple[float, float], float, int, tuple[float, float], int]]
 
 
 def _restore_the_reach_test(monkeypatch: pytest.MonkeyPatch, arm: str) -> None:
     if arm == "reach_test":
-        monkeypatch.setattr(decide_module, "_cornered_by", lambda entity, state, candidate: (
+        monkeypatch.setattr(decide_module, "_cornered_by", lambda entity, state, reading, candidate: (
             candidate.standing is ThreatStanding.ENGAGED and in_swing_reach(state, entity, candidate.body)))
 
 
@@ -118,10 +120,12 @@ def _clears(state: AuthoritativeState, point: tuple[float, float], attacker_id: 
 
 def _scene(  # noqa: PLR0913 -- one keyword per way a row's scene differs
     kind: str, spot: tuple[float, float], *, gap: int = FAR, reach: int = ARCHER_REACH, beside: bool = False, walls: bool = False, stronger: bool = False,
+    hit: bool = True,
 ) -> AuthoritativeState:
     x, y = spot
-    subject = _body(SUBJECT_ID, kind, KINDS[kind], spot)
-    subject = _hit_by(subject, LIZARDFOLK_ID, BESIDE_ID) if beside else _hit_by(subject, LIZARDFOLK_ID)
+    subject = _body(SUBJECT_ID, kind, (KINDS | PEOPLES)[kind], spot)
+    if hit:
+        subject = _hit_by(subject, LIZARDFOLK_ID, BESIDE_ID) if beside else _hit_by(subject, LIZARDFOLK_ID)
     archer = _lizardfolk(LIZARDFOLK_ID, (x - gap, y), reach, SUBJECT_ID)
     if stronger:  # stronger really, and as the subject believes of its kind
         archer = replace(archer, combat=replace(archer.combat, hp=1000, max_hp=1000))
@@ -133,6 +137,13 @@ def _scene(  # noqa: PLR0913 -- one keyword per way a row's scene differs
     land = RegionState(id="land", name="Land", bounds=(0, 0, 40, 40))
     blocked = set(_around(spot)) - {(int(b.navigation.position[0]), int(b.navigation.position[1])) for b in bodies.values()} if walls else set()
     return AuthoritativeState(tick=FIGHT_START, seed=1, entities=bodies, world_time=DAY_WORLD_TIME, regions={land.id: land}, blocked_tiles=blocked)
+
+
+def _fleeing(state: AuthoritativeState) -> AuthoritativeState:
+    """The subject already holds a flight from the lizardfolk."""
+    subject = state.entities[SUBJECT_ID]
+    held = HeldIntent(HeldAction.FLEE, IntentSubject(SubjectKind.BODY, (LIZARDFOLK_ID,)), FIGHT_START - 5)
+    return replace(state, entities={**state.entities, SUBJECT_ID: replace(subject, task=replace(subject.task, held_intent=held))})
 
 
 def _run(monkeypatch: pytest.MonkeyPatch, record_property: Callable[[str, object], None], arm: str, state: AuthoritativeState) -> tuple[Decisions, Ticks]:
@@ -160,7 +171,7 @@ def _run(monkeypatch: pytest.MonkeyPatch, record_property: Callable[[str, object
             kernel.tick_once()
             body, archer = kernel.state.entities[SUBJECT_ID], kernel.state.entities[LIZARDFOLK_ID]
             here, there = body.navigation.position, archer.navigation.position
-            ticks.append((here, abs(here[0] - there[0]) + abs(here[1] - there[1]), body.combat.hp, there))
+            ticks.append((here, abs(here[0] - there[0]) + abs(here[1] - there[1]), body.combat.hp, there, archer.combat.hp))
     finally:
         kernel.shutdown()
     record_property("decisions", " ".join(
@@ -219,7 +230,8 @@ def test_the_body_still_closes_on_an_archer_two_bands_stronger(monkeypatch: pyte
         return
     assert _struck_from_afar(decisions), decisions
     assert _changes(decisions) <= 2, f"back and forth, rows for rpg-designer: {decisions}"
-    assert min(row[1] for row in ticks) < FAR, ticks
+    landed = ticks[-1][4] < state.entities[LIZARDFOLK_ID].combat.hp
+    assert landed or ticks[-1][1] <= 1, f"it neither reached the archer nor landed a blow: {ticks}"
 
 
 @pytest.mark.parametrize("arm", ARMS)
@@ -259,7 +271,7 @@ def test_a_walled_in_body_stays_where_it_is(monkeypatch: pytest.MonkeyPatch, rec
     """Blocked tiles, not terrain walls: they stop a step and not the archer's sight."""
     decisions, ticks = _run(monkeypatch, record_property, arm, _scene(kind, OPEN, walls=True))
     assert {row[0] for row in ticks} == {OPEN}, ticks
-    assert len(decisions) <= TICKS, decisions
+    assert decisions and len({row[0] for row in decisions}) == len(decisions), f"one comparison a tick at most: {decisions}"
     assert bool(_struck_from_afar(decisions)) is (arm == "widened"), decisions
 
 
@@ -322,16 +334,43 @@ def test_eight_tiles_from_the_edge_the_body_flees_a_melee_attacker(
 
 
 def test_with_no_strike_possible_the_body_still_runs_the_few_tiles(monkeypatch: pytest.MonkeyPatch, record_property: Callable[[str, object], None]) -> None:
-    """A wolf the lizardfolk could eat, that has taken no hp from it and cannot overcome it, has nobody it can get at."""
-    state = _scene("wolf", NEAR_EDGE, gap=1, reach=1)
-    subject = _struck(_body(SUBJECT_ID, "wolf", KINDS["wolf"], NEAR_EDGE), LIZARDFOLK_ID, BLOW_TICK)  # hit, and no open-fight record
-    state = replace(state, entities={**state.entities, SUBJECT_ID: subject})
-    assert not may_start_on(subject, state.entities[LIZARDFOLK_ID], state), "the scene's wolf may start on the lizardfolk"
+    """A wolf already fleeing a lizardfolk beside it that has not hit it: it could be eaten and has taken no hp, so it has nobody it may start on.
+    After a blow it would: the blow writes the hp taken into its fight record."""
+    state = _fleeing(_scene("wolf", NEAR_EDGE, gap=1, reach=1, hit=False))
+    subject, hunter = state.entities[SUBJECT_ID], state.entities[LIZARDFOLK_ID]
+    assert in_swing_reach(state, subject, hunter) and not may_start_on(subject, hunter, state), "the scene's wolf may start on the lizardfolk"
     point = _flight_point(state, LIZARDFOLK_ID)
     assert point == EDGE and not _clears(state, point, LIZARDFOLK_ID), point
     decisions, ticks = _run(monkeypatch, record_property, "widened", state)
     assert decisions and decisions[0][1] == "FLEE", decisions
     assert max(row[0][0] for row in ticks) > NEAR_EDGE[0], ticks
+
+
+@pytest.mark.parametrize("arm", ["ruled", "engaged_only"])
+@pytest.mark.parametrize("landed", [False, True], ids=["no_blow", "one_blow"])
+@pytest.mark.parametrize("kind", list(PEOPLES))
+def test_in_flight_at_the_edge_the_body_turns_only_on_a_pursuer_that_has_hit_it(
+    monkeypatch: pytest.MonkeyPatch, record_property: Callable[[str, object], None], kind: str, landed: bool, arm: str,
+) -> None:
+    """A pursuer stepping closer holds the flight whether or not it has hit; only a blow makes it one to go for from beyond swing reach."""
+    state = _fleeing(_scene(kind, EDGE, reach=LONG_REACH, stronger=True, hit=landed))
+    subject, pursuer = state.entities[SUBJECT_ID], state.entities[LIZARDFOLK_ID]
+    x, y = pursuer.navigation.position
+    pursuer = replace(pursuer, navigation=replace(pursuer.navigation, last_position=(x - 1.0, y), last_moved_tick=FIGHT_START))
+    state = replace(state, entities={**state.entities, LIZARDFOLK_ID: pursuer})
+    assert may_start_on(subject, pursuer, state) and pair_permitted(subject, pursuer, state), "the body has no strike to make"
+    assert not in_swing_reach(state, subject, pursuer)
+    assert [t.standing for t in read_danger(subject, state).threats] == [ThreatStanding.ENGAGED], "the held flight must keep the pursuer engaged"
+    point = _flight_point(state, LIZARDFOLK_ID)
+    assert point is None or not _clears(state, point, LIZARDFOLK_ID), point
+    if arm == "engaged_only":
+        monkeypatch.setattr(decide_module, "_on_me", lambda entity, state, threat: threat.standing is ThreatStanding.ENGAGED)
+    decisions, _ = _run(monkeypatch, record_property, "widened", state)
+    assert decisions, "the subject never compared"
+    if landed or arm == "engaged_only":
+        assert (decisions[0][1], decisions[0][2]) == ("STRIKE", LIZARDFOLK_ID), decisions
+    else:
+        assert decisions[0][1] == "FLEE", decisions
 
 
 @pytest.mark.parametrize("arm", WAY_OUT_ARMS)
