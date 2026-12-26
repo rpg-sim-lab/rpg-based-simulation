@@ -26,7 +26,13 @@ from src.core.strategic import (
     supersede_record,
     suspend_record,
 )
-from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, StrategicUpdate, TaskUpdate
+from src.core.updates import (
+    EntityUpdate,
+    NavigationUpdate,
+    StateUpdate,
+    StrategicUpdate,
+    TaskUpdate,
+)
 from src.engine.cadence import SystemCadence
 from src.engine.pipeline_phases.movement import MovementPhase
 from src.engine.walk_ownership import WalkEndedWithItsGoal, clear_orphaned_walks
