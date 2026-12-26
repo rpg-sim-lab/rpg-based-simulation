@@ -31,7 +31,7 @@ def test_a_placed_body_is_careful_exactly_when_one_of_its_rows_profiles_names_a_
 
     def declares(archetype_id: str) -> bool:
         row = catalog.get_entity_archetype(archetype_id)
-        need, drive = catalog.get_need_profile(row.need_profile), catalog.get_drive_profile(row.drive_profile)
+        need, drive = catalog.get_need_profile(catalog.get_species(row.species).need_profile), catalog.get_drive_profile(row.drive_profile)  # the need profile is the species'
         return any(drive_level(values["safety"]) > 0.0 for values in (need.needs, drive.drives) if "safety" in values)
 
     wrong = {e.identity.properties["archetype_id"] for e in _placed_with_archetype()

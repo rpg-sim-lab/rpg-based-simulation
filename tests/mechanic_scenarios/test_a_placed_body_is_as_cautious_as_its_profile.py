@@ -8,6 +8,7 @@ import pytest
 
 from src.core.enums import Faction
 from src.core.movement_modes import MovementMode
+from src.core.species import species_of
 from src.core.state import RegionState
 from tests.helpers.chosen_fight import choosing, struck_by
 from tests.helpers.clock import DAY_WORLD_TIME
@@ -21,7 +22,7 @@ BRAVERY = 0.75  # between the two cautions: it stands without the id and leaves 
 
 def _left_the_fight(species: str, *, with_ids: bool) -> bool:
     world = compile_world(WORLD, SEED)
-    body = min((e for e in world.entities.values() if e.identity.properties.get("species_id") == species and e.identity.properties.get("drive_profile_id")), key=lambda e: e.id)
+    body = min((e for e in world.entities.values() if species_of(e) == species and e.identity.properties.get("drive_profile_id")), key=lambda e: e.id)
     properties = body.identity.properties if with_ids else {k: v for k, v in body.identity.properties.items() if k not in ("need_profile_id", "drive_profile_id")}
     body = replace(body, navigation=replace(body.navigation, position=AT, target=None),
                    identity=replace(body.identity, properties=properties, personality=replace(body.identity.personality, bravery=BRAVERY)))
