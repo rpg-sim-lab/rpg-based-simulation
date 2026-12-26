@@ -7,8 +7,9 @@
   themes: ["village", "trade"]
   # EXCH-02 (owner decision 37): the till holds about what a travelling merchant carries as trade capital (250, `merchant_trade_pack`), and the
   # shelves hold the staples a village shop keeps.
+  # TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR: and a few pieces of gear. Nothing restocks them but what bodies sell.
   starting_gold: 250
-  starting_stock: {travel_ration: 10, wood: 10, iron_ore: 5}
+  starting_stock: {travel_ration: 10, wood: 10, iron_ore: 5, rusted_sword: 2, iron_sword: 1, leather_armor: 2, basic_bow: 1, wooden_staff: 1}
 
 # STATE: EXISTING-LOGIC
 - id: "town_hall"

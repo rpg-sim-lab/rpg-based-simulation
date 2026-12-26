@@ -1,7 +1,7 @@
 """Schemas of one-record settings families, beside ``src.content.schema`` (which is at its module length limit)."""
 from __future__ import annotations
 
-from typing import List, Literal, Tuple
+from typing import List, Literal, Optional, Tuple
 
 from pydantic import (
     BaseModel,
@@ -123,3 +123,20 @@ class CoinSettingsDefinition(CatalogBaseDefinition):
     coin_reserve_meals: int = Field(..., ge=0, strict=True, description="coin a body wants to hold, in inn meals")
     coin_want_base: float = Field(..., ge=0.0, description="share of the shortfall wanted with no wealth drive")
     coin_want_per_drive: float = Field(..., ge=0.0, description="added per unit of wealth drive")
+
+
+class GearOptionRow(BaseModel):
+    """One way the gear goal may get better gear."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(..., min_length=1)
+    act: ErrandAct = Field(..., description="what is done at the place")
+    places: List[str] = Field(..., min_length=1, description="the building kinds the way goes to")
+    serves: Optional[str] = Field(None, min_length=1, description="the action the place's sign must show")
+    bid_base: float = Field(..., ge=0.0, description="the bid before the gain")
+    bid_per_gain: float = Field(..., ge=0.0, description="added per point of gear gain")
+    bid_cap: float = Field(..., ge=0.0, description="the most this way bids")
+
+
+class GearSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the gear goal's ways: a one-record family, so the values are part of the catalog fingerprint."""
+    options: List[GearOptionRow] = Field(..., min_length=1)
