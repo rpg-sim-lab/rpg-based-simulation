@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A body can set out for a place it knows or has heard of
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -61,7 +61,7 @@ Plans and ambitions (slices 5 and 6). Learning places from others (C4). Searchin
 docs/plans/systemic_world/cognition_milestone_design.md; docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF/
 
 ## Related Code Areas
 Named in plan.md, read on the tree of the day.

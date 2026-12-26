@@ -1,0 +1,76 @@
+---
+status: historical
+layer: strategy
+authority: P2
+audience: agent
+ticket_id: TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
+artifact_type: plan
+tags: [cognition]
+---
+
+# Implementation Plan — TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
+
+## Summary
+A shared errand step (walk to a known place, one act, typed end, rest the place a day) with no score, and its first user: a `CURIOSITY` goal with the option "visit". No new durable field. Design-fit review of this plan comes before code (scope 6). Questions Q1-Q5 are open; the steps show the proposed answer.
+
+## Shape
+- Project kind = the asking goal's kind; one `REACH_LOCATION` objective; `target` = the place id (`building:12`, never a bare number: that would harvest a node or run a door act), `target_position` = the remembered position.
+- Ends, checked in the strategic pass, in this order:
+  - gone (`known_place(body, id)` is None): ABANDONED, new `ProjectEnd.PLACE_GONE`.
+  - way closed (`propose_target` refuses the position): ABANDONED, `WAY_CLOSED`; an existing `DESTINATION_GIVEN_UP` counts the same.
+  - refused (the act says no; "look" never does): ABANDONED, new `ProjectEnd.REFUSED`.
+  - done (arrived and `tick - last_moved_tick >= look_ticks`, or `last_moved_tick` None): COMPLETED, `ARRIVED`, objective RESOLVED.
+- The act is named in data (`act: look`). "look" adds no code of its own: the arrival and the perception cadence refresh the memory.
+- Places come only from `known_places_of`. No read of `state.buildings` or `resource_nodes` in the scorer or step. A lead with no coordinates is not a target (Q2).
+
+## Own land and hunger steps: none moves now
+- Own land walks to a computed ring point, not a known place; it rests a point for a period, not a day; its behaviour is pinned by kernel scenes. Moving it needs a "point target" variant: not small.
+- Hunger steps (forage, hunt, scavenge, earn, ask, search, seek work) carry need switching, re-pointing and door refusals (SURV-07). Moving them changes starvation behaviour. Later, one at a time.
+
+## Leave it alone for a day
+Derived from the body's ended project records: same goal kind, objective `target` == place id, `ended_by` in {ARRIVED, REFUSED, PLACE_GONE, WAY_CLOSED, DESTINATION_GIVEN_UP}, `tick - ended_tick < rest_ticks` (data, 2400). Precedent `own_land.point_reached_this_period`.
+`KnownPlace.refusals` does not fit: its one writer only judges a door the body reached, so way closed needs a second writer; its window is global (600); a good visit is not a refusal. Cost: depends on terminal records being kept (Q3).
+
+## Curiosity bid (scorer, not the step)
+- `drive` = `drives.curiosity` of the body's profile (0 bids nothing). Eligible place: not at it, not resting, within `reach_base + reach_per_drive*drive` tiles, and (`tick - last_seen_tick >= stale_ticks`, or `last_seen_tick == 0` and farther than `DEFAULT_RADIUS`) (Q1).
+- `dullness` = share of known places within `nearby_tiles` that are not eligible by age (none known: 1.0).
+- `utility = min(cap, bid_base + bid_per_pull * drive * dullness)`; first values 20, 25, cap 45.
+- Choice: min of (feared, Manhattan distance, place id). Feared = a held danger report within `fear_tiles`.
+- While a live `CURIOSITY` record exists, return its own place (no churn between near places).
+
+## Data (`data/content/strategy/errand_settings.yaml`, one record, in the fingerprint)
+`look_ticks: 10`, `rest_ticks: 2400`, the bid numbers, and `options:` rows `{id: visit_building, drive: curiosity, act: look, places: [building], stale_ticks: 4800, reach_base, reach_per_drive, nearby_tiles, fear_tiles}`. All first values unmeasured. A second case (`visit_node`, `places: [node]`) is one more row, no code.
+
+## Steps
+1. **Settings.** `content/errand_settings.py` (new), `content/schema.py`, `repository.py`, `matrix.py`, the yaml. Verify: T1.
+2. **Step.** `engine/errand.py` (new, pure): goal kinds that are errands, `errand_end(state, body, project, tick)`, `resting(body, kind, place_id, tick)`; `core/strategic.py`: `ProjectEnd.PLACE_GONE`, `REFUSED`, ARRIVED docstring; `intelligence.py`: one call beside `_purpose_is_met` (keep the logic out of this file). Verify: T2.
+3. **Scorer.** `ai/goals/curiosity_scorer.py` (new), register in `ai/goals/__init__.py`, `GoalKind.CURIOSITY = "curiosity"`; move the profile lookup of `own_land.territory_drive` to a shared `drive_of(body, name)`; add `feared_places(body)` to `danger_reports.py`. Verify: T3, T4.
+4. **Scenes** (T4) and docs: ch04 new section 16, the next free divergence number (2.301 is taken by PR #1419; Intentional Gameplay Change), `content_usage_matrix.md`, `registries/mechanisms.yaml` row `errand_step`.
+
+## Registrations for a new goal kind
+- `GoalKind` value; `GoalRegistry.register`; `activity_settings.yaml` row `curiosity: {active: 1.0, rest: 0.2}` (load fails without it).
+- The errand goal-kind set in `engine/errand.py` (each later way adds its kind).
+- `_MOVING_TARGET_IDS`: **no entry**, because the target id is the place and its position is fixed. A later errand with a constant target id must add one, or the body stands at the first place. T4 pins the second walk.
+- Not needed (inspected): `need_pull`/`escalation`, `NEED_PROJECT_KINDS`, `_COMMITTED_INTENTION_ELIGIBLE_KINDS`. Check at implement time: tie order (`"curiosity"` sorts before `"fatigue"`), extractors, goal-choice trace, pinned hashes.
+
+## Durable state, determinism
+No new field. New enum values in existing records; a save from before loads unchanged. Lifecycle: project records as today (suspension, death, supersede). No RNG, no clock but the tick, total ordering by place id.
+
+## Scope Guards
+Not: plans or ambitions; learning places from others; search for an unknown place; own-land or hunger behaviour; acts without a walk; `known_places` writer; drive profile rows (Q4).
+
+## Dependency, AC map
+1 -> 2 -> 3 -> 4. AC1 (arrives / never sets out / gone ends): steps 2-3, T4. AC2 (second case by data row): step 1, T5.
+
+## Size
+About 11 src files (3 new), 260 src lines; 2 data, 3 docs/registry. Above the ticket's "files 8".
+
+## Anti-Drift Notes
+No bid in `engine/errand.py`. No bare numeric target. Behaviour moves for villagers and merchants: run the whole unit, integration, mechanic_scenarios and tools trees, the @slow tests of touched domains, and a SimQ anchor sample. K-eviction can drop a stale target on the way and read as "gone" (accepted, T2 notes it).
+
+## Unresolved Questions (rpg-planner)
+- Q1. "Not been to" has no record. Accept the `last_seen_tick` rule, or add a visited tick (new field)?
+- Q2. "Heard of": only what is in `known_places` today (no told places before C4). Enough?
+- Q3. Rest from project records, which a later retention bound must keep for a day, or a new `KnownPlace` field?
+- Q4. Adventurers have no curiosity; the designer says the drive rows change first. This ticket, or its own?
+- Q5. Feared places rank last but are still visited when nothing else is left. Or never?
