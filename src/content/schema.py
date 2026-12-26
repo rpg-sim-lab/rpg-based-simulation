@@ -599,11 +599,12 @@ class GoalRhythm(BaseModel):
 
 
 class SleepNumbers(BaseModel):
-    """When a sleep ends and where its pull escalates."""
+    """When a sleep ends, where its pull escalates and how far a body walks for a bed."""
     model_config = ConfigDict(extra="forbid")
     rested_debt: float = Field(..., ge=0.0, le=100.0, description="sleep debt below which a sleeper is rested and its sleep ends")
     pull_onset: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation starts")
     pull_full: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation is full")
+    bed_reach_tiles: float = Field(..., gt=0.0, description="tiles (Manhattan) a body walks for a bed it remembers; a farther one is not a way")
 
     @model_validator(mode="after")
     def onset_below_full(self) -> "SleepNumbers":
@@ -649,7 +650,7 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     search_night_reach_tiles: float = Field(..., gt=0, description="the distance at which every searchable class must be perceived at night for that reduced search; at most search_cell_tiles + search_mark_tiles (checked at gate construction)")
     search_night_utility_factor: float = Field(..., gt=0, le=1.0, description="a night search scores raw hunger + this x (escalated pull - raw hunger), so rest can beat it while it still beats ordinary goals")
     search_night_mark_forget_ticks: int = Field(..., ge=1, strict=True, description="a mark written under a night search expires after this many ticks; checked against search_cell_forget_ticks at gate construction")
-    place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival found it unable to hire or buy (KnownPlace.refused_tick) is not chosen again for this many ticks; must be at least twice known_place_refresh_ticks")
+    place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival refused it (no hire or sale, or no bed; KnownPlace.refusals) is not chosen again for that purpose for this many ticks; must be at least twice known_place_refresh_ticks")
     lead_search_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: the ticks, counted only inside the told region and headed where the search says, that mark it searched")
     lead_search_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a searched mark stands before that lead is taken up again")
     lead_search_give_up_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a told region stays the destination before it is given up, not searched")
