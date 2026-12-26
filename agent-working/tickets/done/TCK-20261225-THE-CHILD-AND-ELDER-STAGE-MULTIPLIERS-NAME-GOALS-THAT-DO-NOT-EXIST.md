@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST
-phase: open
+phase: done
 date: 2026-12-25
 tags: [lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [lifecycle]
 The child and elder stage multipliers name goals that do not exist, so neither is held back from fights
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -57,6 +57,7 @@ Moving the multipliers to data. The unused names in `PersonalityService.get_goal
 docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
+`agent-working/stored_artifacts/TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST/` (plan.md, investigation.md, test_plan.md)
 
 ## Related Code Areas
 src/ai/life_stage.py; src/ai/score_modifiers.py
@@ -84,11 +85,12 @@ Revert the PR.
 - Limit: a very brave child still starts a fight with an equal (from about bravery 0.9 at safety 0.5, about 0.6 at safety 0).
 - The life-stage row's shape and check are in `src/content/life_stage_factors.py`, shared with the danger settings (`schema.py` is at its line cap).
 - Limit (rpg-planner): a child still strikes a clearly weaker chosen enemy close by, since its share of the near danger (about 7.5) plus the motive 16 passes the floor of 20. Acceptance 2 is about an equal enemy.
+- Accepted limit: with a report held and the attacker in view, an elder may walk to the reported place instead of turning to the attacker.
 
 ## Test Summary
 - New: the key check of the goal table; the motive by life stage; the schema refusals; an elder's reported answer equals an adult's; scenes in `test_a_child_starts_fewer_fights_through_kernel.py` (child and elder against adult, child against the factor at 1; a hit child runs or strikes back).
 - The hit-child scenes guard behaviour this change leaves alone, so they pass with and without it.
-- Run results: the queued check in the build report.
+- Run results: q883 on f96aea68cc35257b1cf278f38bf6711e34196097: 5865 passed, 3 skipped, 0 failed; mypy 0 on 8 files.
 
 ## Files Changed
 - `data/content/strategy/decision_settings.yaml`
@@ -100,3 +102,4 @@ Revert the PR.
 - `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md`
 
 ## Completion Summary
+The goal table is keyed by goal kinds, and a data row turns down the wish to start a fight for children (0.2) and elders (0.5). Children are more curious. The answer to a threat is unchanged.
