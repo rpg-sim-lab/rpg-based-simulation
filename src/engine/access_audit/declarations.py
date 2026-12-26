@@ -58,10 +58,11 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     # world_time still read via select_candidate(state=) -> appraisal is_night; outside the entry-only scan
     _d(("combat_engagement", "src.domains.combat_engagement.phase:CombatEngagementPhase.apply", ('entities', 'tick'), ('eu:combat', 'eu:strategic', 'eu:cognition_bundle_set', 'eu:property_updates'), "feasibility_review_s2", False)),
     _d(("danger_reports", "src.engine.danger_reports:DangerReportPhase.apply", ('entities',), ('eu:cognition_bundle_set',), "first_pass", True)),
-    _d(("interaction_routing", "src.engine.pipeline_phases.interactions:InteractionPhase.route_interaction_intent", ('entities',), ('eu:interaction',), "phase_graph", True)),
+    _d(("interaction_routing", "src.engine.pipeline_phases.interactions:InteractionPhase.route_interaction_intent", ('entities', 'resource_nodes'), ('eu:interaction',), "phase_graph", True)),
     _d(("interaction_enforcement", "src.engine.interaction:InteractionSystem.enforce", ('chests', 'corpses', 'entities', 'ground_items', 'resource_nodes', 'tick'), ('eu:inventory', 'eu:social', 'su:resource_updates', 'su:node_updates'), "phase_graph", True)),
     _d(("building_sabotage", "src.engine.sabotage:BuildingSabotageSystem.resolve", ('entities',), ('su:building_updates', 'eu:social'), "phase_graph", False)),
-    _d(("town_resolution", "src.engine.town_resolution:TownResolutionSystem.resolve", ('buildings', 'entities', 'global_resources', 'owed', 'recent_world_events', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:social', 'eu:inventory'), "phase_graph", True)),
+    _d(("town_resolution", "src.engine.town_resolution:TownResolutionSystem.resolve", ('entities', 'recent_world_events', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:social', 'eu:inventory'), "phase_graph", True)),
+    _d(("town_upkeep", "src.engine.town_upkeep:TownUpkeepSystem.resolve", ('buildings', 'entities', 'global_resources', 'owed', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:inventory'), "phase_graph", True)),
     _d(("world_dynamics", "src.engine.world_dynamics:WorldDynamicsSystem.resolve_dynamics", ('chests', 'entities', 'feature_flags', 'next_entity_id', 'regions', 'tick'), ('su:*',), "phase_graph", True)),
     _d(("world_emergence", "src.domains.world_emergence.phase:WorldEmergencePhase.execute", ('entities', 'seed', 'tick'), ('su:*',), "phase_graph", False)),
     _d(("quest_rewards", "src.engine.pipeline_phases.quests:QuestRewardPhase.resolve", (), ('eu:reward', 'eu:identity', 'eu:inventory', 'eu:resource_transfers'), "phase_graph", True)),

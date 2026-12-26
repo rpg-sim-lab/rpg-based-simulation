@@ -4,6 +4,9 @@ A line in a PR body reads ``Watch: <what a full world should show>. Wrong if: <w
 part is optional, and so is each of its two names. A plain name is an event type; ``record:<kind>`` is a cause-record row kind. PR text is untrusted:
 it is only ever matched and shown, shortened, inside a code span.
 
+The event after ``wrong=`` counts as wrong only if the last good batch, which ran without the change, did not have it: an event that ordinary runs
+write too cannot say that something broke. Such a line, and one with no last good batch to hold it against, is listed for reading by hand.
+
 State carried in ``summary.json`` under ``watch``: ``open`` (lines no world has shown yet, with their age in batches), ``done`` (lines settled
 whose PR may still be listed) and ``unread`` (PRs whose body could not be read, to try again, with their age).
 """
@@ -122,6 +125,31 @@ def judge(watch: Watch, cells: Sequence[Mapping[str, Any]]) -> Tuple[Dict[str, L
     return results, seen
 
 
+@dataclass(frozen=True)
+class Basis:
+    """What a line is judged against: the names the code holds, and the last good batch's cells (``None`` without that batch)."""
+
+    literals: Set[str]
+    last_good: Optional[Sequence[Mapping[str, Any]]] = None
+
+
+def unjudged(watch: Watch, cells: Sequence[Mapping[str, Any]], basis: Basis) -> Optional[Tuple[str, List[str]]]:
+    """(why the ``wrong`` event cannot turn this line red, the worlds that have it), when this batch has the event and the last good one does not
+    show that it is new. ``None`` when there is nothing to hold back."""
+    if not watch.wrong:
+        return None
+    worlds = sorted({c["world"] for c in cells if _is_read(c) and _count(c, watch.wrong)})
+    if not worlds:
+        return None
+    if basis.last_good is None:
+        return "there is no last good batch", worlds
+    if any(_is_read(c) and _count(c, watch.wrong) for c in basis.last_good):
+        return f"`{watch.wrong}` was in the last good batch too", worlds
+    if not basis.last_good or not all(_is_read(c) for c in basis.last_good):
+        return "the last good batch's counts cannot be read", worlds
+    return None
+
+
 def safe(text: str) -> str:
     """Untrusted text as one shortened code span: nothing in it can mention, link or format."""
     flat = " ".join(text.replace("`", "").split())
@@ -133,7 +161,7 @@ def pr_of(subject: str) -> Tuple[Optional[int], str]:
     return (int(found.group(1)), _PR.sub("", subject)) if found else (None, subject)
 
 
-def _judged_line(pr: int, text: str, age: int, cells: Sequence[Mapping[str, Any]], literals: Set[str]) -> Tuple[List[str], bool]:
+def _judged_line(pr: int, text: str, age: int, cells: Sequence[Mapping[str, Any]], basis: Basis) -> Tuple[List[str], bool]:
     """(report lines, whether the line is finished: settled, unjudgeable or too old)."""
     watch = parse(text)
     head = f"- #{pr} {safe(text)}"
@@ -141,9 +169,12 @@ def _judged_line(pr: int, text: str, age: int, cells: Sequence[Mapping[str, Any]
         return [head, f"  - malformed: {watch.malformed}"], True
     if not watch.count and not watch.wrong:
         return [head, "  - read by hand"], True
-    unknown = unknown_names(watch, cells, literals)
+    unknown = unknown_names(watch, cells, basis.literals)
     if unknown:
         return [head, f"  - unknown event: {', '.join(f'`{n}`' for n in unknown)}"], True
+    held = unjudged(watch, cells, basis)
+    if held:
+        return [head, f"  - cannot be judged by this event ({held[0]}), read by hand: {', '.join(held[1])}"], True
     results, settled = judge(watch, cells)
     lines = [head] + [f"  - {result}: {', '.join(worlds)}" for result, worlds in results.items()]
     if settled:
@@ -154,7 +185,7 @@ def _judged_line(pr: int, text: str, age: int, cells: Sequence[Mapping[str, Any]
 
 
 def evaluate(merges: Sequence[Mapping[str, Any]], read_body: Callable[[int], str], previous: Mapping[str, Any],
-             cells: Sequence[Mapping[str, Any]], literals: Set[str]) -> Tuple[List[str], Dict[str, Any]]:
+             cells: Sequence[Mapping[str, Any]], basis: Basis) -> Tuple[List[str], Dict[str, Any]]:
     """The report section and the next state. ``merges`` are ``{sha, subject}``; ``read_body`` raising means that PR's body was not read."""
     titles = {}
     listed: List[str] = []
@@ -190,7 +221,7 @@ def evaluate(merges: Sequence[Mapping[str, Any]], read_body: Callable[[int], str
     state: Dict[str, Any] = {"open": [], "done": [], "unread": unread}
     for (pr, text), age in sorted(lines_of.items()):
         if (pr, text) not in done:
-            lines, finished = _judged_line(pr, text, age, cells, literals)
+            lines, finished = _judged_line(pr, text, age, cells, basis)
             judged += lines
             if not finished:
                 state["open"].append({"pr": pr, "text": text, "age": age})

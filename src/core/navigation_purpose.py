@@ -17,6 +17,7 @@ from src.core.hold_mode import effective_movement_mode, hold_reset_kwargs
 from src.core.movement_modes import MovementMode
 
 NO_PROJECT_KIND = "none"  # the project kind of a purpose when the subject has no current project
+OBJECTIVE_WALK_MODE = MovementMode.WANDER  # the mode every walk to a project objective's place is stored with
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +73,11 @@ def purpose_of(entity: Any, staged: Optional[Any] = None, mode_set: Optional[Mov
 def ungated_purpose(entity: Any, mode_set: Optional[MovementMode] = None, staged: Optional[Any] = None) -> TargetPurpose:
     """The purpose of a by-value own-tile target that skips the gate: the same pair as `purpose_of`; a separate name so the static check can tell a gated write from an ungated one (neither may mix)."""
     return purpose_of(entity, staged, mode_set)
+
+
+def objective_walk_purpose(project_kind: Any) -> TargetPurpose:
+    """The purpose the walk of a ``project_kind`` project is filed with: what a scorer asks a gate about before that project is current."""
+    return TargetPurpose(_value(project_kind), OBJECTIVE_WALK_MODE.value)
 
 
 def stored_purpose(entity: Any) -> Optional[TargetPurpose]:

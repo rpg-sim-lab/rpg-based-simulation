@@ -10,6 +10,7 @@ from typing import Optional, Any, Dict, List, Set, Tuple
 from src.platform.rng import DeterministicRNG
 from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
+from src.content.body_states import with_body_states
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
 from src.content.repository import check_sense_profiles
@@ -31,6 +32,7 @@ from src.core.state import (
 )
 from src.core.builder import V2EntityBuilder
 from src.core.registries import ResourceRegistry
+from src.worldbuilding.founder_content import populations_in_order, with_declared_content
 from src.core.enums import EntityRole, Faction
 from src.core.treasury import treasury_key
 from src.replay.fingerprint import StateFingerprinter
@@ -174,16 +176,6 @@ def _population_properties_and_species(spec: Any, pop_key: str, pop_spec: Any, c
             declared_species = resolved.species_id
         require_declared_population_species(spec.world_id, pop_key, pop_spec, declared_species)
     return ent_properties, declared_species
-
-
-def _with_declared_inventory(builder: Any, context: Any, population_id: str) -> Any:
-    """The entity's declared inventory profile applied at spawn: its coin and its items (EXCH-02, owner decision 37: starting coin is
-    declared world content; no context, no profile, or a profile with neither leaves the builder untouched)."""
-    profile = context.entities.get(population_id) if context is not None else None
-    if profile is None or not (profile.starting_gold or profile.starting_items):
-        return builder
-    items = [ItemStack(item_id=item_id, quantity=quantity) for item_id, quantity in sorted(profile.starting_items.items())]
-    return builder.inventory(gold=int(profile.starting_gold), items=items)
 
 
 def _building_till(context: Any, building_id: str) -> InventoryComponent:
@@ -723,7 +715,7 @@ class WorldCompiler:
         occupied_entity_tiles: Set[tuple[int, int]] = set(blocked_tiles) | {
             (int(node.position[0]), int(node.position[1])) for node in resource_nodes.values()
         }
-        for pop_idx, pop_spec in enumerate(spec.entities):
+        for pop_idx, pop_spec in populations_in_order(spec.entities, context):
             region_id = pop_spec.spawn_region
             region = regions.get(region_id)
             if region:
@@ -824,7 +816,7 @@ class WorldCompiler:
                         .spawn_combat_stats_are_final().replace_self_model(default_self_model())
                         .lifecycle(active=True)
                     )
-                    builder = _with_declared_inventory(builder, context, pop_key)
+                    builder = with_declared_content(builder, context, declared_species, pop_key)
                     entities[next_entity_id] = builder.build()
                     if region.kind == "TOWN":
                         town_entity_ids.add(next_entity_id)
@@ -925,7 +917,7 @@ class WorldCompiler:
         state = AuthoritativeState(
             tick=0,
             seed=seed,
-            entities=entities,
+            entities={eid: with_body_states(e) for eid, e in entities.items()},
             resource_nodes=resource_nodes,
             buildings=buildings,
             regions=regions,

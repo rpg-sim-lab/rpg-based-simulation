@@ -11,6 +11,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.life_stages import life_stages
 from src.core.builder import V2EntityBuilder
 from src.core.dirty import DirtySet
 from src.core.death_cause import DeathCause, DeathRecord
@@ -27,7 +28,7 @@ DEAD_BODY_LAW = "LAW-DEAD-BODY-READS-ALIVE"
 
 def _body(eid: int = 1, hp: int = 1, max_hp: int = 100, alive: bool = True, hunger: float = 0.0, active: bool = True):
     return (V2EntityBuilder(eid).kind("hero").location(10.0, 11.0)
-            .combat(hp=hp, max_hp=max_hp, alive=alive, readiness=100.0).biological(hunger=hunger).lifecycle(active=active).build())
+            .combat(hp=hp, max_hp=max_hp, alive=alive, readiness=100.0).biological(hunger=hunger).lifecycle(active=active, max_age_ticks=life_stages("human").death_ticks).build())
 
 
 def _dead(eid: int = 1, hp: int = 1, max_hp: int = 100, hunger: float = 0.0, cause: DeathCause = DeathCause.COMBAT):

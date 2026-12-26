@@ -34,6 +34,7 @@ SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, 
 
 
 REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open.
+OWN_LAND_TARGET_ID = "own_land"  # the own-land goal's objective target; its position is the current point of the rounds
 
 
 class ProjectEnd(str, Enum):
@@ -49,6 +50,7 @@ class ProjectEnd(str, Enum):
       `DESTINATION_GIVEN_UP` (ABANDONED): the subject gave up reaching this project's destination ACCESS_GIVEUP_LIMIT times (give-up-filed ACCESS blocker, F2, divergence 2.220); every project kind.
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
+      `ARRIVED` (COMPLETED): an own-land walk reached its point. Only that arrival writes it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -59,6 +61,7 @@ class ProjectEnd(str, Enum):
     DESTINATION_GIVEN_UP = "DESTINATION_GIVEN_UP"
     DEATH = "DEATH"
     GOAL_RETIRED = "GOAL_RETIRED"
+    ARRIVED = "ARRIVED"
 
 
 class ObjectiveStatus(str, Enum):
@@ -174,6 +177,7 @@ class GoalKind(str, Enum):
     TOWN_RETURN = "town_return"
     COMBAT_ENGAGE = "combat_engage"
     COMBAT_RETREAT = "combat_retreat"
+    OWN_LAND = "own_land"  # a territorial body's rounds of its own land
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"

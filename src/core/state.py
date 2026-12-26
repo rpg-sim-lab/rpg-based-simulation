@@ -32,7 +32,6 @@ from src.core.pregnancy import PregnancyState
 from src.core.fight import FightRecord
 from src.core.held_intent import HeldIntent
 from src.systems.lifecycle_systems.genetics import GeneticProfile
-from src.core.calendar import TICKS_PER_FANTASY_YEAR
 
 
 def _readonly_mapping(value):
@@ -165,12 +164,8 @@ class BiologicalComponent:
 class LifecycleComponent:
     """State for hero aging and death mechanics."""
     age_ticks: int = 0
-    # TCK-20260904-TEMPORAL-FANTASY-YEAR-AGING-MIGRATION: 70 fantasy years (was a raw 10000-tick
-    # literal giving every entity a 4.17-day maximum lifespan under the settled 2400-ticks/day
-    # calendar; TCK-20260829-TEMPORAL-CALENDAR-AUTHORITY decided this migration, 70y matches the
-    # temporal-axis proposal's own worked example, docs/brainstorm/codex/
-    # 2026-08-28-core-rpg-temporal-axis-proposal.md §1.1).
-    max_age_ticks: int = 70 * TICKS_PER_FANTASY_YEAR
+    # Stamped at creation from the kind's declared life stages (src/core/life_span.py); None: no death of age.
+    max_age_ticks: Optional[int] = None
     is_permadeath: bool = False
     death_tick: Optional[int] = None
     death_reason: Optional[str] = None
@@ -462,6 +457,8 @@ class CombatComponent:
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
     # The open fight (src/core/fight.py), or None; appended after _canonical_cache with its FIELD_RULES row, and hashed only when set (the pregnancy precedent).
     fight_record: Optional[FightRecord] = None
+    # The body's own reach, written at spawn beside the base terms; the recompute starts from it and a worn weapon replaces it only while worn. LAST field.
+    base_range: int = 1
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         if self._canonical_cache is not None:
@@ -497,6 +494,8 @@ class CombatComponent:
         }
         if self.fight_record is not None:  # None-omitted (the pregnancy precedent): a body with no open fight hashes exactly as before the field existed
             res["fight_record"] = self.fight_record.to_dict()
+        if self.base_range != 1:  # None-omitted pattern: a body of reach 1 hashes exactly as before the field existed
+            res["base_range"] = self.base_range
         object.__setattr__(self, "_canonical_cache", res)
         return res
 

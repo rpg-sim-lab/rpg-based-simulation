@@ -39,6 +39,7 @@ from src.core.quests import QuestState, QuestStatus
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
 from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.biological_needs import hunger_after_accrual, need_rates
+from src.engine.body_states import settle_body_states
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.core.inventory import InventoryService
@@ -191,7 +192,7 @@ class ApplyPath:
                     changes["lifecycle"] = replace(life,
                         age_ticks=new_age,
                         active=(life.active or (
-                            new_hp > 0 and new_age < life.max_age_ticks
+                            new_hp > 0 and (life.max_age_ticks is None or new_age < life.max_age_ticks)
                             and life.death_reason is None and not life.is_permadeath
                         )),
                         passive_death_cause=passive_cause,
@@ -268,7 +269,7 @@ class ApplyPath:
                 new_region_id = new_region.id if new_region is not None else None
                 if nav.region_id != new_region_id:
                     changes["navigation"] = replace(nav, region_id=new_region_id)
-
+        settle_body_states(entity, changes)  # after every health writer of the tick: the passive step, the update, the max-health recompute and the refill
         return changes
 
     @staticmethod
@@ -694,7 +695,7 @@ class ApplyPath:
                 base_atk=new_com.base_atk,
                 base_def=new_com.base_def,
                 base_evasion=new_com.base_evasion,
-                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus,
+                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
             )
             
             new_com = replace(new_com,
@@ -763,7 +764,7 @@ class ApplyPath:
         object.__setattr__(res, "chase_ticks", nav.chase_ticks)
         object.__setattr__(res, "max_chase_ticks", nav.max_chase_ticks)
         object.__setattr__(res, "returning_home", nav.returning_home)
-        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
+        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals", "home_fed_tick"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
             object.__setattr__(res, name, getattr(nav, name))
         return res
 

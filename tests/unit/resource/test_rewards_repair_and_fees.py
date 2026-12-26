@@ -10,9 +10,8 @@ from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.core.treasury import treasury_key
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.updates import EquipmentUpdate, EntityUpdate, StateUpdate
-from src.engine.cadence import SystemCadence
 from src.engine.domain.core_actions import CoreActions
-from src.engine.town_resolution import TownResolutionSystem
+from src.engine.town_upkeep import TownUpkeepSystem
 
 HERO = int(Faction.HERO_GUILD)
 KEY = treasury_key(HERO)
@@ -55,7 +54,7 @@ def test_a_second_reward_in_the_same_tick_cannot_overspend_the_treasury():
 
 def test_debts_are_paid_oldest_first_when_the_treasury_can_and_the_queue_waits_at_the_first_it_cannot_meet():
     owed = {"a": OwedRecord("a", 1, HERO, 30, 10), "b": OwedRecord("b", 2, HERO, 20, 20)}
-    out = TownResolutionSystem.resolve(_state(35.0, owed), StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(_state(35.0, owed), StateUpdate())
     assert out.owed_remove == ["a"]                                    # 35 covers the oldest (30); the next (20) must wait
     assert out.entity_updates[1].inventory.gold_delta == 30 and 2 not in out.entity_updates
     assert out.resource_updates[KEY] <= 5.0                            # the debt came out of the treasury (upkeep may take more)
@@ -65,7 +64,7 @@ def test_a_debt_to_a_dead_creditor_is_written_off_without_moving_coin():
     state = _state(100.0, {"a": OwedRecord("a", 1, HERO, 30, 10)})
     dead = replace(state.entities[1], combat=replace(state.entities[1].combat, alive=False))
     state = replace(state, entities={**state.entities, 1: dead})
-    out = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(state, StateUpdate())
     assert out.owed_remove == ["a"] and 1 not in out.entity_updates
 
 

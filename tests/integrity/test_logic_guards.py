@@ -438,6 +438,7 @@ def test_subsystem_order_documentation():
 
         "BuildingSabotageSystem.resolve",
         "TownResolutionSystem.resolve",
+        "TownUpkeepSystem.resolve",
         "WorldDynamicsSystem.resolve_dynamics",
 
         "AuthoritativeApplyPipeline._resolve_quest_rewards",

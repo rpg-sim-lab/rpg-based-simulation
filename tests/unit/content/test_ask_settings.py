@@ -7,7 +7,7 @@ import yaml
 
 from src.content.ask_settings import AskSettings, ask_settings
 from src.content.repository import CatalogRepository
-from src.content.schema import AskSettingsDefinition
+from src.content.settings_schema import AskSettingsDefinition
 
 REAL = Path("data/content")
 

@@ -4,6 +4,7 @@ import dataclasses
 
 import pytest
 
+from src.content.life_stages import life_stages
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Domain, EntityRole, PassiveDeathCause
 from src.core.state import AuthoritativeState, LifeStage
@@ -137,7 +138,8 @@ def test_g6_every_death_cause_clears_the_pregnancy_in_that_tick_s_update(certain
     if cause == "STARVATION":
         life = dataclasses.replace(life, passive_death_cause=PassiveDeathCause.STARVATION, passive_death_cause_tick=state.tick - 1)
     if cause == "OLD_AGE":
-        life = dataclasses.replace(life, age_ticks=life.max_age_ticks)
+        death = life_stages("human").death_ticks
+        life = dataclasses.replace(life, age_ticks=death, max_age_ticks=death)
     mother = dataclasses.replace(mother, lifecycle=life)
     state = AuthoritativeState(tick=100, seed=42, entities={**state.entities, 1: mother}, next_entity_id=state.next_entity_id)
     combat = CombatUpdate(outcome_kind="KILL", alive_set=False) if cause == "KILL" else None

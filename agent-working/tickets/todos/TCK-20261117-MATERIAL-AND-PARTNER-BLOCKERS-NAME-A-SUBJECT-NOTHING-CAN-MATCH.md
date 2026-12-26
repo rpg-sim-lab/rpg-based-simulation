@@ -43,6 +43,7 @@ PR 1, partner:
 - An own open offer, or the wait after one, is waiting, not "no partner".
 - One live agreement per task stops further asking for that task (number per task in data, value 1); asking starts again when the agreement ends.
 - A blocker of any kind without a place offers no walk: the town centre fallback goes completely, and the scorer looks at the next blocker that has a place.
+- PR 1 restores `FED_WINDOW` to 600 in `tests/mechanic_scenarios/test_a_territorial_body_holds_its_own_land.py` (420 since TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING: the fed wolf now meets the town-centre walk at about tick 440).
 PR 2, the need behind it: OPEN until the count is in; rpg-designer then rules. The first cause (one near-death memory creates the need "combat support") is withdrawn: nothing in src was found that writes a "near_death" turning point (read, not run), so that branch is probably never true and is only a clean-up.
 PR 3, material and shops: a record is written only when the real item is known AND the body needs it for what it is doing; one per item. A harvest that failed at a node is a give-up record on that place. "out_of_stock" and "liquidity" are failed errands to that shop, not items.
 Before PR 1: count the choices by blocker kind and subject for one day, to show which of these is the merchants' 51%.
@@ -78,6 +79,8 @@ Also: a test that every blocker kind a writer can produce has a reachable resolu
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: bounded since the churn fix (typed timeout plus back-off); a real bug, but not liveness.
 - Filed by rpg-planner on rpg-designer's ruling (2026-11-17).
 - 2026-11-30, rpg-designer ruling (drafts/rpg-designer-no-partner-blocker-ruling.md, 72a43c47; owner #715 7277785508 item 1, ruling only, no code): a real bug, not HARD by itself; its partner half is the same writer as TCK-20261101, so one measure decides both; the material half stays as filed. **Correction to the 2026-11-25 reason above, by the designer:** "bounded since the churn fix" is wrong for the partner family: the back-off is kept per blocker id and this writer makes a new id each tick. The classification rests on the measure in TCK-20261101; the owner's hold on cognition items stands.
+- A living counterparty of the subject's contract is not a place that is gone: arrival at its remembered spot no longer ends the project WAY_CLOSED (the #1407 rule read its body id as a missing place).
+- FED_WINDOW is back at 600.
 
 ## Test Summary
 
