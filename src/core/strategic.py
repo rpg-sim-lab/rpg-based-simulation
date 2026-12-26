@@ -187,6 +187,7 @@ class GoalKind(str, Enum):
     COMBAT_ENGAGE = "combat_engage"
     COMBAT_RETREAT = "combat_retreat"
     OWN_LAND = "own_land"  # a territorial body's rounds of its own land
+    AGREED_TASK = "agreed_task"  # the walk to the place of a task the body agreed to help with
     CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"

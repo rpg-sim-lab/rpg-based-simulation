@@ -339,7 +339,8 @@ def test_wider_scope_numbers_pinned():
     # shape; rpg-planner binds it with the life stage files.
     # 294 -> 295 (TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED): +src/core/agreed_task.py, not yet cited by a mechanism (rpg-planner binds).
     # 295 -> 296 (same ticket): +src/engine/agreed_task_phase.py, not yet cited by a mechanism (rpg-planner binds).
-    assert wider["unbound_files"] == 296
+    # 296 -> 297 (same ticket): +src/ai/goals/agreed_task.py, not yet cited by a mechanism (rpg-planner binds).
+    assert wider["unbound_files"] == 297
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

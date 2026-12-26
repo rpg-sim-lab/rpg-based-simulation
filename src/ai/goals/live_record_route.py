@@ -12,6 +12,7 @@ from typing import Any, Callable, Mapping, Optional
 
 from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.escalation import escalated_need_wins
+from src.core.agreed_task import is_agreed_task_objective
 from src.core.danger_report_objective import is_report_objective
 from src.core.state import EntityState
 from src.core.strategic import (
@@ -151,8 +152,8 @@ _MOVING_TARGET_IDS: Mapping[str, frozenset[str]] = MappingProxyType({
 
 
 def _target_position_moves(existing: ProjectState, active: Any) -> bool:
-    """True for a step whose ``target_id`` is constant while its position moves: a reported answer's place, or one of ``_MOVING_TARGET_IDS``."""
-    if is_report_objective(existing, active):
+    """True for a step whose ``target_id`` is constant while its position moves: a reported answer's place, an agreed task's told place, or one of ``_MOVING_TARGET_IDS``."""
+    if is_report_objective(existing, active) or is_agreed_task_objective(active):
         return True
     kind = str(getattr(existing.kind, "value", existing.kind))
     return getattr(active, "target", None) in _MOVING_TARGET_IDS.get(kind, frozenset())
