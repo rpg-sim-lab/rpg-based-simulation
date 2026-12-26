@@ -21,15 +21,6 @@ class SimulationDomainLogic:
     """
 
     @staticmethod
-    def execute_move(
-        state: AuthoritativeState,
-        entity: EntityState, 
-        target_pos: Tuple[float, float]
-    ) -> Dict[int, EntityUpdate]:
-        from src.engine.domain.movement_actions import MovementActions
-        return MovementActions.execute_move(state, entity, target_pos)
-
-    @staticmethod
     def execute_brain(
         state: AuthoritativeState,
         entity: EntityState,

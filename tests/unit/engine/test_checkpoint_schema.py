@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.core.cognition import PlaceSign
 from src.core.group_record import GroupRecord
 from src.core.state import AuthoritativeState, BuildingState, NavigationComponent
 from src.engine import checkpoint_schema
@@ -128,10 +129,13 @@ def _record_classes(state):
     classes["BlockerState"] = BlockerState  # likewise, only once an entity holds a blocker (divergence 2.214)
     from src.core.cognition import KnownPlace
     classes["KnownPlace"] = KnownPlace  # likewise, only once an entity remembers a place (2026-12-10, rpg-planner decision, owner Q1(a) #1045 7580116693 S2b-i: the refusal row names this record)
+    classes["PlaceSign"] = PlaceSign  # the sign of a remembered place (TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS, rpg-planner ruling 18: the holder row names this record)
     from src.core.strategic import LeadState
     classes["LeadState"] = LeadState  # likewise, only once an entity holds a lead (TCK-20261216, rpg-planner pin approval #1045 7580614369: the area_region_id row names this record)
     from src.core.fight import FightOpponent, FightRecord
     classes["FightRecord"], classes["FightOpponent"] = FightRecord, FightOpponent  # appears in a payload only once an entity has an open fight (TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER, rpg-planner pin approval 2026-12-22, #1045 7580614369)
+    from src.core.strategic import ContractState
+    classes["ContractState"] = ContractState  # appears in a payload only once an entity holds a contract (the task row, TCK-20261117)
     return classes
 
 

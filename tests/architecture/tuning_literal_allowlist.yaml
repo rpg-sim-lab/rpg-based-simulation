@@ -314,9 +314,6 @@ rows:
 - {file: src/engine/work_units.py, symbol: LEAD_MS, value: 7.42, count: 1, class: unruled}
 - {file: src/engine/work_units.py, symbol: THREAD_CHUNK_CAP, value: 50, count: 1, class: unruled}
 - {file: src/engine/world_dynamics.py, symbol: HAZARD_GROWTH_STEP, value: 0.01, count: 1, class: unruled}
-- {file: src/quests/generator.py, symbol: PRESSURE_WEIGHT_SCALE, value: 2.0, count: 1, class: unruled}
-- {file: src/quests/generator.py, symbol: QuestGenerator._EXPLORE_TARGET_MAX_DIST, value: 40.0, count: 1, class: unruled}
-- {file: src/quests/generator.py, symbol: QuestGenerator._EXPLORE_TARGET_MIN_DIST, value: 15.0, count: 1, class: unruled}
 - {file: src/strategy/cognition_capacity.py, symbol: CapacityService.derive_profile, value: 40, count: 2, class: unruled}
 - {file: src/strategy/cognition_capacity.py, symbol: CapacityService.derive_profile, value: 70, count: 2, class: unruled}
 - {file: src/strategy/leads.py, symbol: LeadService.create_lead, value: 0.4, count: 1, class: unruled}
@@ -347,7 +344,6 @@ rows:
 - {file: src/systems/social_systems/consequence_events.py, symbol: LEGENDARY_REP_THRESHOLD, value: 0.9, count: 1, class: unruled}
 - {file: src/systems/social_systems/consequence_events.py, symbol: OLD_DEBT_SCORE_THRESHOLD, value: 0.5, count: 1, class: unruled}
 - {file: src/systems/social_systems/consequence_events.py, symbol: TRAITOR_HOSTILITY_THRESHOLD, value: 0.5, count: 1, class: unruled}
-- {file: src/systems/social_systems/contracts.py, symbol: COOPERATION_OFFER_COOLDOWN_TICKS, value: 15, count: 1, class: unruled}
 - {file: src/systems/social_systems/memory.py, symbol: SocialMemoryService.check_nemesis_promotion, value: 3.0, count: 1, class: unruled}
 - {file: src/systems/social_systems/party_composition.py, symbol: PartyCompositionScorer.OCEAN_COMPAT_WEIGHT, value: 0.4, count: 1, class: unruled}
 - {file: src/systems/social_systems/party_composition.py, symbol: PartyCompositionScorer.ROLE_AFFINITY_WEIGHT, value: 0.1, count: 1, class: unruled}
@@ -365,7 +361,7 @@ rows:
 - {file: src/systems/strategic_systems/detour.py, symbol: DetourSuggestionSystem.suggest_detours, value: 3, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/detour.py, symbol: DetourSuggestionSystem.suppress_exhausted_leads, value: 3, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: _purpose_is_met, value: 20.0, count: 1, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
-- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 50.0, count: 3, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
+- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 50.0, count: 1, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.process_project_outcome, value: 15.0, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: _ADVENTURE_ROUTE_SCORE_MAX, value: 2.9, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: _COMMITTED_INTENTION_BASE_UTILITY, value: 50.0, count: 1, class: unruled}

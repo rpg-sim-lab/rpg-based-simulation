@@ -39,6 +39,8 @@ mypy, pytest paths or one committed measurement script at an exact sha, for head
 `host_ask.sh <installed kit> <sha> [RUFF_WANT=a:b] [MYPY_WANT=a:b] [TESTS_WANT=a:b] [MEASURE_WANT=script.py]`. It clones
 the repository into the job's `work/` folder, runs each part in a 2G scope inside bubblewrap (read-only except `work/`),
 keeps the logs in the job folder and ends with `VERDICT: ...`; rc 21 is a refusal with nothing run.
+The mypy part leaves out errors that are in the committed baseline, and a mypy code of 2 or more means nothing was checked. It reports
+errors only in the files you name, not in files they import: name every file you changed. CI checks the rest.
 A job asked with `MEASURE_WANT` counts as a measure job: only rpg-planner approves it.
 
 ## What a job inherits

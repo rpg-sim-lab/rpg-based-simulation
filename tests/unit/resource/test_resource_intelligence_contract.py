@@ -93,9 +93,9 @@ def test_law_of_discovery_blocker_resolution(kernel):
         }
     )
     
-    # 3. Use Kernel's resolution phase (which calls StrategicIntelligenceSystem.resolve_blockers)
+    # 3. The strategic pass resolves it
     from src.systems.strategic import StrategicIntelligenceSystem
-    refined_upd = StrategicIntelligenceSystem.resolve_blockers(kernel._state, update)
+    refined_upd = StrategicIntelligenceSystem.fused_strategic_pass(kernel._state, replace(update, force_full_scan=True))
     
     # Assert blocker removal was added to the update
     assert 1 in refined_upd.entity_updates

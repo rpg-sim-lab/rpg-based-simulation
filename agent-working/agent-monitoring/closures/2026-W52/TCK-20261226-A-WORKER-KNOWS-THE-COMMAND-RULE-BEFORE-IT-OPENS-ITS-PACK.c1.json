@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "99e721f96eb430ef262dc52b9084205538365bff",
+  "close_ts": "2026-12-26T15:53:35Z",
+  "closure_id": "TCK-20261226-A-WORKER-KNOWS-THE-COMMAND-RULE-BEFORE-IT-OPENS-ITS-PACK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-WORKER-KNOWS-THE-COMMAND-RULE-BEFORE-IT-OPENS-ITS-PACK",
+    "claude-TCK-20261226-A-WORKER-KNOWS-THE-COMMAND-RULE-BEFORE-IT-OPENS-ITS-PACK-1798300413340"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-WORKER-KNOWS-THE-COMMAND-RULE-BEFORE-IT-OPENS-ITS-PACK",
+  "tier": "hotfix",
+  "writer": "hand"
+}

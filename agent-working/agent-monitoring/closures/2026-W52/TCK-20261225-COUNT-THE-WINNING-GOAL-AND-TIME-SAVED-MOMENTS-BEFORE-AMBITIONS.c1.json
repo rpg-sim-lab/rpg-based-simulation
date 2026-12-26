@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5b5e01f1a049959600475a860cb5cd4a8998f99b",
+  "close_ts": "2026-12-26T15:20:09Z",
+  "closure_id": "TCK-20261225-COUNT-THE-WINNING-GOAL-AND-TIME-SAVED-MOMENTS-BEFORE-AMBITIONS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-COUNT-THE-WINNING-GOAL-AND-TIME-SAVED-MOMENTS-BEFORE-AMBITIONS",
+    "claude-TCK-20261225-COUNT-THE-WINNING-GOAL-AND-TIME-SAVED-MOMENTS-BEFORE-AMBITIONS-1798298404801"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-COUNT-THE-WINNING-GOAL-AND-TIME-SAVED-MOMENTS-BEFORE-AMBITIONS",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "059e9d805e7ed5fcd3c95728c0bb7c2a3845670f",
+  "close_ts": "2026-12-26T14:40:51Z",
+  "closure_id": "TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST",
+    "claude-TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST-1798296049637"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "e8915886-a4f6-438b-bcf2-90d1da6446e1": "rpg-implementer-4"
+  },
+  "session_ids": [
+    "e8915886-a4f6-438b-bcf2-90d1da6446e1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST",
+  "tier": "standard",
+  "writer": "hand"
+}

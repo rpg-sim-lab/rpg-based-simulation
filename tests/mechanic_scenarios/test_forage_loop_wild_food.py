@@ -91,7 +91,7 @@ def _stage(state: AuthoritativeState, *, wild_food: bool) -> Tuple[Authoritative
     spatial = worker.cognition.memory.spatial
     stale = [pid for pid in spatial.known_places if pid.startswith("building:") and int(pid.split(":", 1)[1]) not in buildings]
     spatial = forget(spatial, stale)
-    fresh = [_building_place(buildings[int(pid.split(":", 1)[1])], spatial.known_places[pid].last_seen_tick, perception_settings()) for pid in spatial.known_places if pid.startswith("building:")]
+    fresh = [_building_place(staged, buildings[int(pid.split(":", 1)[1])], spatial.known_places[pid].last_seen_tick, perception_settings()) for pid in spatial.known_places if pid.startswith("building:")]
     spatial = remember_all(spatial, fresh, perception_settings().known_places_per_kind)
     worker = replace(worker, cognition=replace(worker.cognition, memory=replace(worker.cognition.memory, spatial=spatial)))
     staged = replace(staged, entities={worker.id: worker})

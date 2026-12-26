@@ -93,8 +93,9 @@ the ledger. Lines live under the session state root, never in the repo.
 ## Headless workers
 
 A planner can hand one bounded step to a disposable `claude -p` worker instead of messaging a long-lived implementer
-(C1; `tools/sessions/headless_cli.py`). Allowed for `agent-working-planner-u24` with `agent-working-implementer-u24`
-workers (#1093 7978657505). Each planner has at most one open run (#1093 8084093300), and only for a role that accepts
+(C1; `tools/sessions/headless_cli.py`). Allowed for the planners with the grant `start_headless_worker` in
+`registries/session_authority.yaml`. Workers replace the regular game and testing implementer seats on both hosts
+(#1093 8096321376). Each planner has at most one open run (#1093 8084093300), and only for a role that accepts
 dispatch from it.
 The project settings allow `start` without a prompt (#1093 7984123846); the grant check inside `start` is what
 refuses other seats. Tested 2026-12-23: auto mode honoured the line and `start` ran without a prompt; that start
@@ -160,7 +161,9 @@ You need, before `start`:
 - the grant `start_headless_worker` for your seat on `origin/main`, and the role's permission file there;
 - a clean worktree with `origin/main` merged, one Claude Code already trusts;
 - the ticket in `inprogress/` there, with `plan.md` (a `build` run is refused without it);
-- a rulings file (`--rulings`): your decisions for this step. It must not contradict the worker rules.
+- a rulings file (`--rulings`): your decisions for this step. It must not contradict the worker rules. For a queued check
+  write the whole `host_ask.sh` line (kit, test paths, every changed file for mypy): the worker commits, reads its sha with
+  one plain command and fills it in. Put no variable prefix such as `SEAT=...` in a worker command: it is refused.
 
 Start, wait and review:
 
@@ -181,13 +184,14 @@ When the run ends with:
 
 Limits: one open run per planner; time and budget per phase in `limits.yaml`; one worker per step.
 
-Stopping the trial (#1093 8084210641, one day): the owner, `lead-planner-u24` or the ubuntu lead may stop it at any
-time. Critical: lost or overwritten work, a write outside the worker's folder, a worker going around a refused
+Stopping the workers (#1093 8084210641; no end date, #1093 8096321376): the owner, `lead-planner-u24` or the
+ubuntu lead may stop them at any time. Critical: lost or overwritten work, a write outside the worker's folder, a worker going around a refused
 command, a push or merge by a worker, a worker's change breaking main, a worker blocking the host for the seats. Then
 run `python3 -m tools.sessions.headless_cli runs` and `python3 -m tools.sessions.headless_cli stop <run_id>`, tell your host lead at once, leave the worktree as it is, and
 start no other worker until the owner says so.
 
-Lessons: search the readers of a field before writing the plan; choose tests by searching for the changed names.
+Lessons: search the readers of a field before writing the plan; choose tests by searching for the changed names;
+a new file under `src/` also needs `tests/unit/tools`.
 
 ### Pruning old run logs
 

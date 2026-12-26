@@ -10,3 +10,10 @@
   join_utility: 26.0
   visit_utility: 25.0
   join_reach: 1.0
+  # Guild quests. quest_reward_xp: one plain number for every quest, about a third of a level 1 level-up (owner, 2026-12-26; the levelling rework sets it again).
+  quest_reward_xp: 33
+  quest_hold_max: 1
+  explore_min_distance: 15.0
+  explore_max_distance: 40.0
+  explore_target_snap_tiles: 3
+  quest_pressure_weight_scale: 2.0

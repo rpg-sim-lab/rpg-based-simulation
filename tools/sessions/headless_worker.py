@@ -32,8 +32,11 @@ WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
 - After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat it in
   another form and do not finish the same work with another tool.
+- Change files only with Edit and Write, never with an inline Python or heredoc script: a long one is refused and
+  ends your run.
 <check_rules>
-- One refused part refuses the whole compound command: run each check alone, with no `&&`, `;` or pipe.
+- One plain command per call, searches too: no `&&`, `;`, pipe, loop or output to a file. One refused part refuses
+  the whole command and ends your run.
 - Do not quote refused commands (pytest, headless_cli end) word for word in the report, describe them: the report
   call can be refused.
 - Run git in your own directory: `git -C` and `git -c` are refused.
@@ -134,7 +137,10 @@ def worker_env(base: Mapping[str, str], seat: str, run_id: str, folder: Path,
 def worker_argv(target: Target, record: hr.RunRecord, folder: Path, card_root: Path, timeout_s: int) -> list[str]:
     """`timeout` around `claude -p`. The prompt follows `-p` so no list-valued flag can swallow it."""
     command, _ = build_command(target, root=card_root)
-    prompt = f"Read {folder / 'pack' / 'pack.md'} and do the step it names."
+    # said here too: a worker's first call comes before it has read the rules in the pack
+    prompt = (f"Open {folder / 'pack' / 'pack.md'} with the Read tool, not with a shell command, and do the step it "
+              "names. From your first call on: one plain command per shell call, no `&&`, `;`, pipe, loop or output "
+              "to a file. After a refused command, stop and report.")
     return [
         "timeout", "-k", str(KILL_AFTER_S), str(timeout_s), command[0], "-p", prompt, *command[1:],
         "--session-id", record.session_id, "--output-format", "stream-json", "--verbose",

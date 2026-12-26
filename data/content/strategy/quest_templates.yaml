@@ -1,0 +1,11 @@
+# data/content/strategy/quest_templates.yaml
+# The quests a guild can post. A template is offered only when its kind has a progress rule (EXPLORE; HUNT with a target_kind) and the posting hall's holder
+# can pay its gold (src/town/quest_offer.py). Gold and goal scale with the body's level above min_level; experience is one number (guild_settings.quest_reward_xp).
+# File order is the draw order.
+- {id: "q_wood_survey", display_name: "Survey the Woods", description: "Reach a place near the town", quest_kind: "EXPLORE", min_level: 1, max_level: 8, base_goal: 1.0, base_gold: 30}
+# target_kind "wolf": the hungry_wolf and alpha_wolf archetypes declare species "wolf".
+- {id: "q_wolf_hunt", display_name: "Wolf Cull", description: "Kill wolves", quest_kind: "HUNT", min_level: 6, max_level: 12, base_goal: 8.0, base_gold: 150, target_kind: "wolf"}
+# Not offered: no progress rule yet.
+- {id: "q_herb_gather", display_name: "Gather Herbs", description: "Bring herbs", quest_kind: "GATHER", min_level: 4, max_level: 10, base_goal: 5.0, base_gold: 100}
+- {id: "q_bandit_bounty", display_name: "Bounty: Bandit Leader", description: "Take the bandit leader", quest_kind: "BOUNTY", min_level: 11, max_level: 100, base_goal: 1.0, base_gold: 500, items: ["iron_sword"]}
+- {id: "q_camp_liberate", display_name: "Liberate the Outpost", description: "Free the outpost", quest_kind: "LIBERATE", min_level: 15, max_level: 100, base_goal: 1.0, base_gold: 1200, items: ["leather_armor"]}

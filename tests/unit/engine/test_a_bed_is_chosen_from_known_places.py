@@ -90,6 +90,6 @@ def test_a_verdict_writes_its_own_purpose_and_keeps_the_other():
 def test_a_place_id_with_nothing_of_that_id_standing_is_gone():
     body = _walking_to(_body())
     objective = body.strategic.projects["p1"].objectives[0]
-    assert _place_is_gone(_state(body), objective)
-    assert not _place_is_gone(_state(body), replace(objective, target="rest_here"))
-    assert not _place_is_gone(_state(body), replace(objective, target_entity_id=9))
+    assert _place_is_gone(_state(body), body, objective)
+    assert not _place_is_gone(_state(body), body, replace(objective, target="rest_here"))
+    assert not _place_is_gone(_state(body), body, replace(objective, target_entity_id=9))
