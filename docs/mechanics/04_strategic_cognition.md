@@ -2053,6 +2053,21 @@ A body with a home, a territory drive above zero and a species size word has a l
 - **Feeding.** An accepted meal eaten on the land records the tick on the body.
 - **Moving home.** A meal eaten off the land moves the home to that place once the land has not fed the body for the leave-after time, unless the place is in a settlement. The run records a `HOME_MOVED` event with the old and new place.
 
-**Limits.** A compiled body reads its territory drive from its archetype's profile, and its drive-based caution does not. A night animal's rounds are weak by day. Bodies born or placed with a home count their land as feeding them from that tick; a saved world from before this rule counts from tick 0. Intruders are not noticed and nobody else reads a body's land.
+**Who has one today.** The profiles with a territory drive are the territorial predator's, the opportunistic raider's (goblins and orc brutes; a human bandit has the drive and no size word, so no land) and the warband leader's (the orc warchief). A goblin or an orc spawned during play gets a home and no drive profile, so it walks no rounds; the live spawn paths are fixed by TCK-20261007-COMPILED-ENTITIES-GET-DEFAULT-NEED-AND-DRIVE-PROFILES-WITH-VISIBLE-PROVENANCE.
+
+**Limits.** A compiled body reads its territory drive from its archetype's profile, and its drive-based caution does not. A night animal's rounds are weak by day. Bodies born or placed with a home count their land as feeding them from that tick; a saved world from before this rule counts from tick 0. Intruders are not noticed and nobody else reads a body's land: these are rounds, not defence.
 
 **Source:** `src/engine/own_land.py`, `src/ai/goals/own_land_scorer.py`, `src/engine/economy.py` (the meal write).
+
+## 16. Setting Out For A Known Place (Errands)
+
+An errand is a walk to a place a body remembers, to do one act there. It is an ordinary project with one `REACH_LOCATION` objective that names the place and the act (`errand_act`). Numbers and option rows are data: the errand settings record.
+
+- **The option row.** A row names the drive that wants the act, the act, the classes of known place it can be done at (building, resource_node), how long a place stays unvisited before it is worth a walk, how far the body will go, how near counts as nearby, and what a remembered danger near a place costs. The first user is the goal `CURIOSITY`: visit a building and look at it.
+- **Which place.** Only the body's known places are read. A place the body stands at is left out. A place is worth the walk when it has not been seen for `stale_ticks`, or when it is known from the start and lies beyond sight. Its cost is the distance, plus `fear_cost` when a held danger report lies within `fear_tiles` of it. The cost must be at most `reach_base + reach_per_drive x drive`. The cheapest place wins; a tie falls to the lower place id. The errand under way keeps its place.
+- **The bid.** `min(bid_cap, bid_base + bid_per_pull x drive x dullness)`, where dullness is the share of nearby known places of the row's classes that are not worth a walk (1.0 with none nearby). No drive, no bid. It is weighed like any other goal.
+- **The act.** `look` is done once the body has stood `look_ticks` without stepping. Arriving starts no interaction with the place: the look itself harvests nothing and no door is used. During a visit to a resource node, a goal that outbids the errand may still harvest it.
+- **The ends.** Done (`ARRIVED`), the place no longer remembered (`PLACE_GONE`), or no way to walk there (`WAY_CLOSED`). `REFUSED` is defined for later acts that can be turned away.
+- **Leaving it be.** A place whose errand ended in one of these ways, or in a given-up walk, is not chosen again for that act for `rest_ticks`. A superseded or expired errand does not rest the place. The ended project record is the memory; an errand trimmed for capacity while still live leaves none.
+
+**Limits.** Only known places are read, so a place only heard of is not yet a destination. A body with no curiosity drive never sets out; no drive profile is given one by this rule. A visit changes nothing but what the body sees on the way.

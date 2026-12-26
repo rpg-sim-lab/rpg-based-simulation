@@ -110,8 +110,12 @@ def test_a_missing_size_row_is_refused_at_load(tmp_path):
 @pytest.mark.parametrize("body, drive", [
     (_body(), 0.9),                                                                   # compiled: the archetype's profile
     (_body(archetype=None, profile="territorial_predator"), 0.9),                     # born: the profile, no archetype
-    (_body(profile="opportunistic_raider"), 0.0),                                     # its own profile is read before the archetype's
-    (_body(species="goblin", archetype=None, profile="opportunistic_raider"), 0.0),   # a home, no territory drive
+    (_body(profile="cautious_commoner"), 0.0),                                        # its own profile is read before the archetype's
+    (_body(species="goblin", archetype="goblin_raider"), 0.6),
+    (_body(species="orc", archetype="orc_brute"), 0.6),
+    (_body(species="orc", archetype="orc_warchief"), 0.6),                            # the leader's own profile
+    (_body(species="human", archetype="frontier_guard"), 0.0),                        # the guard's profile the leader's was made from
+    (_body(species="goblin", archetype=None, profile="disciplined_protector"), 0.0),  # a home, no territory drive
     (_body(archetype=None), 0.0),
 ])
 def test_the_territory_drive_is_the_bodys_profile_else_its_archetypes(body, drive):
@@ -122,6 +126,8 @@ def test_the_land_is_the_home_and_the_radius_of_the_size_word():
     assert own_land.land_of(_body()) == (HOME, 15)
     assert own_land.land_of(_body(species="spider", archetype="cave_spider")) == (HOME, 8)
     assert own_land.land_of(_body(home=None)) is None
+    assert own_land.land_of(_body(species="orc", archetype="orc_warchief")) == (HOME, 15)
+    assert own_land.land_of(_body(species="human", archetype="bandit_scout")) is None   # the drive without a size word is no land
     assert own_land.land_of(_body(archetype=None)) is None
 
 
@@ -191,7 +197,7 @@ def test_a_refused_meal_writes_nothing():
 
 
 def test_a_body_without_a_land_eats_as_before():
-    body = _body(species="goblin", archetype=None, profile="opportunistic_raider", at=(90.0, 50.0), food="raw_meat")
+    body = _body(species="goblin", archetype=None, profile="disciplined_protector", at=(90.0, 50.0), food="raw_meat")
     out = _eat(_state(body), body)
     assert out.entity_updates[1].navigation is None and not _home_events(out)
 

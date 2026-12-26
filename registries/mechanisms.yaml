@@ -3966,6 +3966,21 @@ mechanisms:
         Kernel scenarios on the compiled frontier world with controls: a wolf walks its rounds, a fed body off its land walks back, and wolves and cave
         spiders move their home to where they ate once the land has stopped feeding them.
 
+  # errand_step has no atlas card.
+  - id: errand_step
+    layer: entity
+    summary: "A body with a curiosity drive sets out for a place it knows, looks at it, and leaves it be for a while."
+    systems: [cognition, world]
+    depends_on: [goal_hierarchy, known_places]
+    state: partial
+    implemented_by:
+      - src/strategy/errand.py::errand_end
+      - src/strategy/errand.py::errand_closed
+      - src/strategy/errand.py::resting
+      - src/ai/goals/curiosity_scorer.py::CuriosityScorer
+      - src/content/errand_settings.py::errand_settings
+      - src/engine/body_drives.py::drive_of
+
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)
 # ─────────────────────────────────────────────────────────────────────────────────────────────

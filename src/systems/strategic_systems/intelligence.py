@@ -131,6 +131,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
+from src.strategy.errand import errand_closed
 from src.systems.strategic_systems.goal_end import choose_after_end, goal_pass_view, without_repeat
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
@@ -1174,10 +1175,11 @@ class StrategicIntelligenceSystem:
                     except ValueError:
                         pass
                 
-                # The kinds whose purpose can be read as met: a fed or rested body, a job taken, a point of the rounds reached
-                if _purpose_is_met(entity, project):
+                # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached
+                ended = errand_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project) else None)
+                if ended is not None:
                     return StrategicUpdate(
-                        projects_add_or_update=[_completed(project, current_tick)],
+                        projects_add_or_update=[ended],
                         current_project_id_set="",
                         current_objective_id_set="",
                         boredom_delta=boredom_upd,
@@ -1431,7 +1433,7 @@ class StrategicIntelligenceSystem:
                     kind=best_candidate.metadata.get("obj_kind") or ObjectiveKind.REACH_LOCATION,
                     target=best_candidate.target_id,
                     target_position=best_candidate.target_pos,
-                    target_entity_id=best_candidate.target_entity_id,
+                    target_entity_id=best_candidate.target_entity_id, errand_act=best_candidate.errand_act,
                     status=ObjectiveStatus.ACTIVE
                 )
                 candidate_proj = ProjectState(
