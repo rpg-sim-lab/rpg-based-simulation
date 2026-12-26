@@ -48,10 +48,9 @@ def _entity(eid, pos, faction=Faction.HERO_GUILD):
     )
 
 
-def _contract(source_id, target_id, status=ContractStatus.ACTIVE, contract_id=CONTRACT_ID):
-    return ContractState(
-        id=contract_id, kind=ContractKind.RECRUITMENT, source_id=source_id, target_id=target_id, status=status, created_tick=9
-    )
+def _contract(source_id, target_id, status=ContractStatus.ACTIVE, contract_id=CONTRACT_ID, kind=ContractKind.RECRUITMENT):
+    """A RECRUITMENT by default: a contract project restored from an old checkpoint still ends by it. The scorer tests take a LOAN."""
+    return ContractState(id=contract_id, kind=kind, source_id=source_id, target_id=target_id, status=status, created_tick=9)
 
 
 def _holding(hero, *contracts):
@@ -87,14 +86,14 @@ def _state(*entities, tick=50):
 class TestScorerWithholdsTheObjectiveFromTheContractsOwnSource:
     def test_a_contract_the_holder_sourced_scores_zero(self):
         # entity 2 sourced it AND holds it: the objective would target entity 2's own position
-        holder = _holding(_entity(2, (10.0, 10.0)), _contract(source_id=2, target_id=1))
+        holder = _holding(_entity(2, (10.0, 10.0)), _contract(source_id=2, target_id=1, kind=ContractKind.LOAN))
         score = SocialContractGoalScorer().score(holder, _state(holder, _entity(1, (10.0, 14.0))))
         assert score.utility == 0.0 and score.target_id is None
 
     def test_the_other_party_still_scores_and_targets_the_source(self):
         # control that the guard does not silence the whole scorer: entity 1 holds a contract entity 2 sourced
         source = _entity(2, (10.0, 14.0))
-        holder = _holding(_entity(1, (10.0, 10.0)), _contract(source_id=2, target_id=1))
+        holder = _holding(_entity(1, (10.0, 10.0)), _contract(source_id=2, target_id=1, kind=ContractKind.LOAN))
         score = SocialContractGoalScorer().score(holder, _state(holder, source))
         assert score.utility > 0
         assert score.target_id == "2" and score.target_pos == (10.0, 14.0)
@@ -103,8 +102,8 @@ class TestScorerWithholdsTheObjectiveFromTheContractsOwnSource:
         source = _entity(3, (10.0, 14.0))
         holder = _holding(
             _entity(2, (10.0, 10.0)),
-            _contract(source_id=2, target_id=1, contract_id="cnt_recruit_2_1_9"),
-            _contract(source_id=3, target_id=2, contract_id="cnt_recruit_3_2_9"),
+            _contract(source_id=2, target_id=1, contract_id="cnt_recruit_2_1_9", kind=ContractKind.LOAN),
+            _contract(source_id=3, target_id=2, contract_id="cnt_recruit_3_2_9", kind=ContractKind.LOAN),
         )
         score = SocialContractGoalScorer().score(holder, _state(holder, source))
         assert score.metadata["contract_id"] == "cnt_recruit_3_2_9"
@@ -117,11 +116,11 @@ class TestEvaluatorMaterializesOnlyTheCounterpartyContract:
         return [p for p in up.projects_add_or_update if contract_id_of_project(p.id) is not None]
 
     def test_an_own_sourced_contract_creates_no_project(self):
-        holder = _holding(_entity(2, (10.0, 10.0)), _contract(source_id=2, target_id=1))
+        holder = _holding(_entity(2, (10.0, 10.0)), _contract(source_id=2, target_id=1, kind=ContractKind.LOAN))
         assert self._contract_projects(holder, _entity(1, (10.0, 14.0))) == []
 
     def test_a_contract_sourced_by_someone_else_creates_the_project_with_the_builder_id(self):
-        holder = _holding(_entity(1, (10.0, 10.0)), _contract(source_id=2, target_id=1))
+        holder = _holding(_entity(1, (10.0, 10.0)), _contract(source_id=2, target_id=1, kind=ContractKind.LOAN))
         projects = self._contract_projects(holder, _entity(2, (10.0, 14.0)))
         assert [p.id for p in projects] == [contract_project_id(CONTRACT_ID, 50)]  # non-vacuous: one was made
 

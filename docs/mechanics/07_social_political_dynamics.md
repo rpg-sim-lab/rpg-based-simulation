@@ -321,18 +321,10 @@ Bringing this back is an **Introduce** (a new, declared feature with its own own
 `GroupService.calculate_cohesion()` returns the fraction of `member_ids` within `cohesion_radius` of
 the group's spatial `anchor` (0.0-1.0). `assign_role()` sets a per-member functional role tag.
 
-### Leadership Influence (`party.py`)
-`PartyCoordinationSystem.apply_leadership_influence()` is a goal-injection mechanism, not a
-directive-propagation one: on scoring, a party member with an ACTIVE `RECRUITMENT` contract to a
-living leader receives an injected `GoalScore` candidate matching the leader's own active objective,
-with utility:
-```
-boost = 25.0 + (trust_score * 15.0)     # trust_score: bond.sentiment or trust_history, 0.0-1.0-mapped
-```
-This is strong enough to dominate ordinary goal candidates but can still be overridden by survival
-needs (hunger/HP) scoring higher. `validate_shared_target()` clears a group's `shared_target_id` if
-the target dies, deactivates, or leaves `2 * cohesion_radius` of the anchor.
-Leadership acts only through `apply_leadership_influence()`'s goal injection above.
+### Leadership
+A leader does not hand its objective to the members. A helper works on the task it was told
+(section 12). `validate_shared_target()` clears a group's `shared_target_id` if the target dies,
+deactivates, or leaves `2 * cohesion_radius` of the anchor.
 
 ### Leadership Election & Defection (`party_lifecycle.py`, SOC-228/SOC-230)
 - **Election:** every `LEADERSHIP_CHECK_INTERVAL` ticks, if the highest-sociability member exceeds
@@ -435,6 +427,19 @@ cross-import from a domain into `src/systems/social_systems/` violates this boun
 ## 11. Who Answers a Cry For Help
 
 When a body is hit in the open, those who see or hear it may come. The rule is in chapter 04 section 14; the social part of it is who the victim is to the hearer: a member of the same faction counts fully, a trusted faction (catalog row with hostility none and trust high) counts `trusted`, one with a catalog row of hostility none and some lower trust counts `other`, and every other victim counts nothing (hostile, no row, or trust none). A hearer that knows the attacker and is not hostile to it does not come. The factors are data (`data/content/perception/danger_settings.yaml`). A merchant of another faction is therefore answered weakly.
+
+---
+
+## 12. A Helper Takes On The Asker's Task
+
+A body that agrees to help works on the asker's task. It is not sent to the asker (world rule SOC-05: a helper joins the requester's task).
+
+- **Who can be told.** A helper can be told, and told again, only while both are active, alive and awake and the helper perceives the asker by the ordinary sight rules. Trust does not widen this, and there is no speech range. An offer whose helper cannot be told when it would accept is not accepted and lapses.
+- **The told place.** The place is decided before a partner is chosen. It comes from the asker's own objective (a target body where the asker perceives it, else where the objective recorded it), else from the need itself. It is never the helper's reading of the asker's position. With no place there is no offer; neither resting where one is nor waiting out a crowd names a place. No offer comes from a task that was itself agreed to, or from an asker already in a band.
+- **The helper's own entry.** The agreement stays on the asker and alone settles. The helper holds only what it was told: who asked, the task and its place, and until when. With several, it works for the oldest.
+- **The walk.** The walk to the told place is an ordinary goal, weighed with the helper's other goals, scored from data and rising with the helper's trust in the asker. It names no body, also when the task is to defeat one. Arriving gives no duty to fight: the helper's own judgement decides there. A moved place reaches the walk under way when the asker can tell it again.
+- **The ends.** The entry ends when the helper dies, when the agreement would have run out, when an awake helper perceives the dead asker, when the helper reaches the told place, or when the asker can tell it that the task is over. The walk ends with its entry.
+- **A death.** An agreement with a dead or missing party is CANCELLED on the next tick, before expiry is checked, and the cancellation itself carries no consequences.
 
 ---
 

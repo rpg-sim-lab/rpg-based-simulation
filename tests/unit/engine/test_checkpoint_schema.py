@@ -134,8 +134,9 @@ def _record_classes(state):
     classes["LeadState"] = LeadState  # likewise, only once an entity holds a lead (TCK-20261216, rpg-planner pin approval #1045 7580614369: the area_region_id row names this record)
     from src.core.fight import FightOpponent, FightRecord
     classes["FightRecord"], classes["FightOpponent"] = FightRecord, FightOpponent  # appears in a payload only once an entity has an open fight (TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER, rpg-planner pin approval 2026-12-22, #1045 7580614369)
-    from src.core.strategic import ContractState
+    from src.core.strategic import ContractState, ContractTask
     classes["ContractState"] = ContractState  # appears in a payload only once an entity holds a contract (the task row, TCK-20261117)
+    classes["ContractTask"] = ContractTask  # likewise, only once a contract names a task (the place row, TCK-20261225; rpg-planner approval, step 1 ruling 7)
     return classes
 
 

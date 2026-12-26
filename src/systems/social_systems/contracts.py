@@ -54,7 +54,7 @@ class SocialContractSystem:
             ContractStatus.OFFERED: [ContractStatus.ACCEPTED, ContractStatus.ACTIVE, ContractStatus.CANCELLED, ContractStatus.COUNTERED, ContractStatus.EXPIRED],
             ContractStatus.COUNTERED: [ContractStatus.ACCEPTED, ContractStatus.ACTIVE, ContractStatus.CANCELLED, ContractStatus.EXPIRED],
             ContractStatus.ACCEPTED: [ContractStatus.ACTIVE, ContractStatus.CANCELLED],
-            ContractStatus.ACTIVE: [ContractStatus.FULFILLED, ContractStatus.FAILED, ContractStatus.BETRAYED, ContractStatus.EXPIRED],
+            ContractStatus.ACTIVE: [ContractStatus.FULFILLED, ContractStatus.FAILED, ContractStatus.BETRAYED, ContractStatus.EXPIRED, ContractStatus.CANCELLED],
             ContractStatus.FULFILLED: [], # Terminal
             ContractStatus.FAILED: [],    # Terminal
             ContractStatus.BETRAYED: [],  # Terminal
@@ -139,16 +139,11 @@ class ContractService:
     @staticmethod
     def get_project_mapping(contract: ContractState):
         """
-        Returns (ProjectKind, ObjectiveKind, objective_id_prefix) for the 2 of 5 ContractKind
-        members that spawn a strategic project -- exactly preserving accept_contract()'s
-        pre-existing 2-of-5 coverage (RECRUITMENT -> ProjectKind.COMBAT, LOAN -> ProjectKind.SOCIAL,
-        both ObjectiveKind.REACH_LOCATION; contracts.py pre-edit lines 155-171, confirmed read
-        directly). Returns None for PROTECTION/MERCHANT/POSITION_SWAP -- do not widen this
-        coverage (see plan.md Scope Guards).
+        Returns (ProjectKind, ObjectiveKind, objective_id_prefix) for the one ContractKind that
+        spawns a strategic project from the contract itself: LOAN. Every other kind returns None.
+        A recruitment is worked by the helper's own agreed task (SOC-05).
         """
         from src.core.strategic import ProjectKind, ObjectiveKind
-        if contract.kind == ContractKind.RECRUITMENT:
-            return ProjectKind.COMBAT, ObjectiveKind.REACH_LOCATION, "obj_recruit_"
         if contract.kind == ContractKind.LOAN:
             return ProjectKind.SOCIAL, ObjectiveKind.REACH_LOCATION, "obj_loan_"
         return None
@@ -165,7 +160,7 @@ class ContractService:
         Project/objective spawning is no longer performed here
         (TCK-20260811-SOCIAL-CONTRACT-GOAL-SCORER): SocialContractGoalScorer
         (src/ai/goals/social_contract_scorer.py) now scores every entity's ACTIVE
-        RECRUITMENT/LOAN contracts each tick as a tier-5 GoalRegistry candidate, and the winning
+        LOAN contracts each tick as a tier-5 GoalRegistry candidate, and the winning
         candidate is materialized into a real ProjectState/ObjectiveState by
         StrategicIntelligenceSystem.evaluate_strategic_intent()'s
         `elif best_candidate.kind == GoalKind.SOCIAL_CONTRACT:` branch, through

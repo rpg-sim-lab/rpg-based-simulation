@@ -19,6 +19,7 @@ from src.domains.cooperation import phase as phase_module
 from src.domains.cooperation.phase import CooperationPhase
 from src.domains.cooperation.services import CooperationDecisionService, build_pending_offer_index
 from src.core.updates import StateUpdate
+from src.engine.agreed_task_phase import asking_view
 
 
 def _offer(contract_id, source_id, target_id, *, kind=ContractKind.RECRUITMENT, status=ContractStatus.OFFERED,
@@ -160,6 +161,6 @@ def test_the_phase_builds_the_index_once_per_tick_not_once_per_entity():
     state = _state(entities)
 
     with mock.patch.object(phase_module, "build_pending_offer_index", wraps=build_pending_offer_index) as spy:
-        CooperationPhase.execute(state, StateUpdate())
+        CooperationPhase.execute(state, StateUpdate(), asking_view(state))
 
     assert spy.call_count == 1

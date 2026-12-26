@@ -1,5 +1,6 @@
 from __future__ import annotations
 import logging
+from dataclasses import asdict
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 
@@ -37,9 +38,10 @@ class EntityInspectionSnapshot(BaseModel):
     narrative_modifiers: Dict[str, Any] = Field(default_factory=dict)
 
 def _memory_fields(strategic: StrategicComponent) -> dict:
-    """The boredom map and the ask memory, as the inspector shows them."""
+    """The boredom map, the ask memory and the agreed tasks, as the inspector shows them."""
     boredom = strategic.boredom.copy() if hasattr(strategic.boredom, "copy") else strategic.boredom
-    return {"boredom": boredom, "ask_again_at": dict(strategic.ask_again_at)}
+    return {"boredom": boredom, "ask_again_at": dict(strategic.ask_again_at),
+            "agreed_tasks": {key: asdict(entry) for key, entry in strategic.agreed_tasks.items()}}
 
 
 class EntityInspector:

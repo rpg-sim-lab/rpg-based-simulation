@@ -7,13 +7,22 @@ Phase 7 — Partner Candidate Provider.
 from __future__ import annotations
 from dataclasses import dataclass
 from math import floor
-from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 from src.core.ask_memory import ask_key
 from src.core.state import EntityState, AuthoritativeState
-from src.core.strategic import ContractKind
+from src.core.strategic import ContractKind, ContractStatus, ObjectiveState, contract_is_due, contract_is_live
 from src.domains.cooperation.evaluators import HelpNeed
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
+
+@dataclass(frozen=True, slots=True)
+class AskingView:
+    """The state of one tick, with the two answers about it that this package cannot give itself. The caller in the engine hands them in, since perception and
+    target places live there: whether the first body can tell the second, and where a body can say its objective is."""
+    state: AuthoritativeState
+    can_be_told: Callable[[EntityState, EntityState], bool]
+    objective_place: Callable[[EntityState, ObjectiveState], Optional[Tuple[float, float]]]
+
 
 @dataclass(frozen=True, slots=True)
 class PartnerCandidate:
@@ -82,6 +91,28 @@ def _due_candidate_ids(candidate_ids: Iterable[int], asked: Mapping[str, int], t
     return (c for c in candidate_ids if asked.get(ask_key(ContractKind.RECRUITMENT, c), 0) <= tick)
 
 
+def _holds_live_record(holder: EntityState, other_id: int, tick: int) -> bool:
+    """True when ``holder`` keeps an open offer to ``other_id``, or a recruitment agreement with it that still holds."""
+    return any(
+        c.kind == ContractKind.RECRUITMENT and c.target_id == other_id
+        and (contract_is_live(c, tick) or (c.status == ContractStatus.OFFERED and not contract_is_due(c, tick)))
+        for c in holder.strategic.contracts.values()
+    )
+
+
+def _hold_an_open_record(one: EntityState, other: EntityState, tick: int) -> bool:
+    """One open record between the two, in either direction."""
+    return _holds_live_record(one, other.id, tick) or _holds_live_record(other, one.id, tick)
+
+
+def _availability(cand: EntityState, dist: float, radius: float) -> float:
+    """Nearer is more available; a body with contracts or an agreed task of its own is less so."""
+    availability = max(0.1, min(1.0 - (dist / radius) if dist > 0.0 else 1.0, 1.0))
+    if cand.strategic.contracts or cand.strategic.agreed_tasks:
+        return max(0.05, availability - 0.3)
+    return availability
+
+
 class PartnerCandidateProvider:
     @staticmethod
     def build_index(state: AuthoritativeState, budget: CandidateBudget = CandidateBudget()) -> PartnerCandidateIndex:
@@ -91,11 +122,12 @@ class PartnerCandidateProvider:
     @staticmethod
     def get_candidates(
         entity: EntityState,
-        state: AuthoritativeState,
+        view: AskingView,
         help_needs: Tuple[HelpNeed, ...],
         budget: CandidateBudget = CandidateBudget(),
         index: Optional[PartnerCandidateIndex] = None,
     ) -> Tuple[PartnerCandidate, ...]:
+        state = view.state
         if index is None or index.radius != budget.spatial_radius:
             index = PartnerCandidateIndex(state, budget.spatial_radius)
         candidates = []
@@ -116,18 +148,14 @@ class PartnerCandidateProvider:
                 continue
             familiarity = entity.social.familiarity_history.get(cand_id, 0.0)
 
-            # Exclude hostiles
-            manhattan = abs(dx) + abs(dy)
-            if are_entities_hostile(entity, cand, RelationContext(distance=float(manhattan), combat_engaged=True)):
+            # One open record is enough, a hostile is never asked, and last, the dearest: only a body that can be told is worth asking.
+            relation = RelationContext(distance=float(abs(dx) + abs(dy)), combat_engaged=True)
+            if (_hold_an_open_record(entity, cand, state.tick) or are_entities_hostile(entity, cand, relation)
+                    or not view.can_be_told(entity, cand)):
                 continue
 
             # Score compatibility components
-            availability = 1.0 - (dist / budget.spatial_radius) if dist > 0.0 else 1.0
-            availability = max(0.1, min(availability, 1.0))
-
-            # Check active contract load
-            if cand.strategic.contracts:
-                availability = max(0.05, availability - 0.3)
+            availability = _availability(cand, dist, budget.spatial_radius)
 
             role_fit = 0.5
             if cand.combat.tactical_role == "SUPPORT":

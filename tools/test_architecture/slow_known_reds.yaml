@@ -55,3 +55,11 @@ known_reds:
     kind: broken
     message_contains: ["exceeded the resource time limit"]
     note: "passed on da8b18ed7, stopped at 600 s in slow run 51821315732 on main 19770e06f"
+  - match: "tests.integration.scenarios.test_entity_differentiation::test_bravery_quartile_combat_rate_2x"
+    ticket: TCK-20261227-THE-BRAVERY-TEST-CANNOT-TELL-ITS-LIMIT-FROM-CHANCE
+    owner: rpg-planner
+    added_on: "2026-12-27"
+    expires_on: "2027-01-31"
+    kind: flaky
+    message_contains: ["is less than 1.5x bottom-quartile rate"]
+    note: "too few seeds, not random: the result repeats exactly for one commit. Main 1e02979e1 gives 1.540 on seeds 1-24 and 1.476 on 25-72. The test and its limit are unchanged (rpg-planner, 2026-12-27)"

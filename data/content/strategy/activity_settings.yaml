@@ -21,6 +21,7 @@
     z_adventure_route: {active: 1.0, rest: 0.2}
     social: {active: 1.0, rest: 0.2}
     social_contract: {active: 1.0, rest: 0.2}
+    agreed_task: {active: 1.0, rest: 0.2}
     resolve_blocker: {active: 1.0, rest: 0.2}
     occupation_change: {active: 1.0, rest: 0.2}
     town_return: {active: 1.0, rest: 0.2}

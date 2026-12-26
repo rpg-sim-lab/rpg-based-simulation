@@ -33,6 +33,8 @@ R2
 files 3; src <50; layers 1
 
 ## Request Summary
+Do not start this ticket on its own (2026-12-27): TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE is the same change for every goal kind and closes this one with it.
+
 Found by the independent review of TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES; the resume path is older than that change. Not dispatched.
 
 State: a body's current project is a quest visit, ACTIVE and locked, and it also holds a SUSPENDED `guild_join` to the same hall. The join scores 26 and is best, `route_live_record` finds the suspended record and resumes it directly, and `evaluate_project_switch` is never asked. Neither the lock nor the retention margin of the visit counts, and the visit stays ACTIVE without being current.

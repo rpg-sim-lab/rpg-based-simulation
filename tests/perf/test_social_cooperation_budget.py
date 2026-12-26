@@ -13,6 +13,7 @@ from src.core.strategic import RiskLevel, ProjectState, ProjectKind, ObjectiveSt
 from src.core.updates import StateUpdate
 from src.domains.cooperation.phase import CooperationPhase
 from src.domains.combat_engagement.phase import build_combat_risk_belief
+from src.engine.agreed_task_phase import asking_view
 from tests.tools.perf_assertions import assert_perf_threshold
 
 
@@ -49,13 +50,13 @@ def test_cooperation_phase_performance_budget_100_entities():
     
     # Measure execution speed with warm-up to amortize imports and JIT
     for _ in range(5):
-        CooperationPhase.execute(state, update)
+        CooperationPhase.execute(state, update, asking_view(state))
         
     iterations = 20
     durations_ms = []
     for _ in range(iterations):
         t0 = time.perf_counter_ns()
-        refined = CooperationPhase.execute(state, update)
+        refined = CooperationPhase.execute(state, update, asking_view(state))
         durations_ms.append((time.perf_counter_ns() - t0) / 1e6)
 
     # Median rather than mean: a single VM-scheduler-induced spike among 20

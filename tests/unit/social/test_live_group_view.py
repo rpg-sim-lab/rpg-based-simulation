@@ -20,6 +20,7 @@ from src.engine.apply import ApplyPath
 from src.engine.pipeline_phases.groups import GroupPhase
 from src.systems.social_systems.party_lifecycle import PartyLifecycleService
 from src.systems.world_systems.groups import GroupSystem
+from src.engine.agreed_task_phase import asking_view
 
 
 def _g(gid, members=(1, 2), dissolved=None, **kw):
@@ -71,7 +72,7 @@ def test_the_cohesion_loop_walks_live_groups_in_insertion_order_and_skips_dissol
     # insertion order 10005, 10001 (dissolved), 10003, 10002 (dissolved), 10004: the order decides the order of the cohesion penalties
     groups = [_g(10005, (1, 2)), _g(10001, (3, 4), dissolved=4), _g(10003, (1, 2)), _g(10002, (3, 4), dissolved=9), _g(10004, (1, 2))]
     state = _state(groups, entities=ents)
-    CooperationPhase.execute(state, StateUpdate())
+    CooperationPhase.execute(state, StateUpdate(), asking_view(state))
     assert seen == [10005, 10003, 10004]
 
 

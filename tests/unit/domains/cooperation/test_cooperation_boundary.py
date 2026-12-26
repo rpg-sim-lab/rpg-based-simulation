@@ -9,6 +9,7 @@ from src.core.state import AuthoritativeState
 from src.core.builder import V2EntityBuilder
 from src.core.updates import StateUpdate
 from src.domains.cooperation.phase import CooperationPhase
+from src.engine.agreed_task_phase import asking_view
 
 
 def test_cooperation_service_does_not_mutate_state():
@@ -23,7 +24,7 @@ def test_cooperation_service_does_not_mutate_state():
     state = AuthoritativeState(entities={1: entity}, tick=1, seed=123)
     update = StateUpdate()
     
-    refined = CooperationPhase.execute(state, update)
+    refined = CooperationPhase.execute(state, update, asking_view(state))
     
     # Original entity must remain unchanged (no side-effect direct mutations)
     assert entity.inventory.gold == 0
@@ -42,7 +43,7 @@ def test_cooperation_service_does_not_execute_contract_directly():
     state = AuthoritativeState(entities={1: entity}, tick=1, seed=123)
     update = StateUpdate()
     
-    refined = CooperationPhase.execute(state, update)
+    refined = CooperationPhase.execute(state, update, asking_view(state))
     
     # Assert that no direct contract was committed into entity state
     assert len(entity.strategic.contracts) == 0

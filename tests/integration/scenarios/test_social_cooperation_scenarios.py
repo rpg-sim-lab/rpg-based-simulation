@@ -12,6 +12,7 @@ from src.core.updates import StateUpdate
 from src.domains.cooperation.phase import CooperationPhase
 from src.domains.cooperation.postures import CooperationPosture
 from src.domains.combat_engagement.phase import build_combat_risk_belief
+from src.engine.agreed_task_phase import asking_view
 
 
 def test_scenario_7_1_risky_objective_creates_help_request():
@@ -31,7 +32,7 @@ def test_scenario_7_1_risky_objective_creates_help_request():
          .build())
          
     # A has wolf target objective
-    obj = ObjectiveState(id="obj_wolf", kind=ObjectiveKind.DEFEAT_ENEMY)
+    obj = ObjectiveState(id="obj_wolf", kind=ObjectiveKind.DEFEAT_ENEMY, target_position=(12.0, 0.0))
     proj = ProjectState(id="proj_wolf", kind=ProjectKind.COMBAT, objectives=[obj], active_objective_id="obj_wolf")
     
     # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN: real BeliefEntry (death_risk 0.6 -> HIGH)
@@ -46,7 +47,7 @@ def test_scenario_7_1_risky_objective_creates_help_request():
     state = AuthoritativeState(entities={1: a, 2: b}, tick=1, seed=123)
     
     update = StateUpdate()
-    refined = CooperationPhase.execute(state, update)
+    refined = CooperationPhase.execute(state, update, asking_view(state))
     
     # Assert A chose to REQUEST_HELP and proposed a contract targeting B
     assert 1 in refined.entity_updates
@@ -93,7 +94,7 @@ def test_scenario_7_2_no_good_partner_causes_defer():
     state = AuthoritativeState(entities={1: a, 2: b}, tick=1, seed=123)
     
     update = StateUpdate()
-    refined = CooperationPhase.execute(state, update)
+    refined = CooperationPhase.execute(state, update, asking_view(state))
     
     assert 1 in refined.entity_updates
     a_up = refined.entity_updates[1]

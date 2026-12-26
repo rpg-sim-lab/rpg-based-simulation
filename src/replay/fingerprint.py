@@ -33,15 +33,24 @@ def _blocker_ident(blockers: "Dict[str, BlockerState]") -> str:
 
 
 def _task_ident(contract: ContractState) -> str:
-    """Empty while the contract names no task, so older fingerprints stay as they were."""
-    return "" if contract.task is None else f":{contract.task.kind}:{contract.task.target}"
+    """Empty while the contract names no task, and no place while the task has none, so older fingerprints stay as they were."""
+    if contract.task is None:
+        return ""
+    place = "" if contract.task.place is None else f":{contract.task.place}"
+    return f":{contract.task.kind}:{contract.task.target}{place}"
 
 
 def _memory_ident(strategic: StrategicComponent) -> str:
-    """The boredom map, then the ask memory only while it holds something (older fingerprints stay as they were)."""
+    """The boredom map, then the ask memory and the agreed tasks, each only while it holds something (older fingerprints stay as
+    they were)."""
     boredom = "|".join(f"{kind}:{value:.3f}" for kind, value in sorted(strategic.boredom.items()))
     asked = "|".join(f"{key}:{tick}" for key, tick in sorted(strategic.ask_again_at.items()))
-    return f"boredom=[{boredom}]" + (f";ask_again_at=[{asked}]" if asked else "")
+    agreed = "|".join(
+        f"{key}:{entry.asker_id}:{entry.task.kind}:{entry.task.target}:{entry.task.place}:{entry.accepted_tick}:{entry.until_tick}"
+        for key, entry in sorted(strategic.agreed_tasks.items())
+    )
+    return (f"boredom=[{boredom}]" + (f";ask_again_at=[{asked}]" if asked else "")
+            + (f";agreed_tasks=[{agreed}]" if agreed else ""))
 
 
 class StateFingerprinter:

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1e02979e17b6308714a47d7e76007fdd034ff36d",
+  "close_ts": "2026-12-26T20:11:51Z",
+  "closure_id": "TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE",
+    "claude-TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE-1798315909660"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9359a0f3-d068-4719-aa92-44486669d907": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "9359a0f3-d068-4719-aa92-44486669d907"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE",
+  "tier": "standard",
+  "writer": "hand"
+}
