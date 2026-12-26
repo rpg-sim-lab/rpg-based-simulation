@@ -33,7 +33,7 @@ def no_free_meal_d73_shape():
 def _knowing(entity, state, ids):
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, with_known_places
-    return with_known_places(entity, [_building_place(state.buildings[i], int(state.tick), perception_settings()) for i in ids], 8)
+    return with_known_places(entity, [_building_place(state, state.buildings[i],int(state.tick), perception_settings()) for i in ids], 8)
 
 
 def _staged(hunger=50.0):

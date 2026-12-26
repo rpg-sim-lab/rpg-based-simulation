@@ -290,15 +290,20 @@ class FailedSearchMemory:
 class PlaceSign:
     """What shows of a place from outside (M1 item 4 spec 2 and 6, the "sign at the door"): observable only. Nothing here is a purse, a pay, a price or a remaining yield; those are
     read on arrival (S2). ``serves`` is the sorted actions the place's kind serves (EAT, REST, SELL, REPAIR); ``open`` is whether the place is functional; ``work_offered`` whether it
-    declares a shift; ``food_visible`` whether food shows."""
+    declares a shift; ``food_visible`` whether food shows. ``holder`` is the faction that controlled the building's tile when the body saw it; None means not known or held by nobody,
+    which give the same answer today. It is written only by perception, arrival and start knowledge, never read from afar."""
     open: bool = True
     serves: Tuple[str, ...] = ()
     work_offered: bool = False
     food_visible: bool = False
+    holder: Optional[str] = None
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        """The sign as plain data: four categorical fields, no counts."""
-        return {"open": self.open, "serves": list(self.serves), "work_offered": self.work_offered, "food_visible": self.food_visible}
+        """The sign as plain data: categorical fields, no counts. ``holder`` joins only when set, so a sign with none keeps the digest it had."""
+        data: Dict[str, Any] = {"open": self.open, "serves": list(self.serves), "work_offered": self.work_offered, "food_visible": self.food_visible}
+        if self.holder is not None:
+            data["holder"] = self.holder
+        return data
 
 
 class RefusalPurpose(str, Enum):

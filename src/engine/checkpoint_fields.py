@@ -70,6 +70,11 @@ def _known_places(state: Any) -> Iterable[Any]:
                 yield (f"entity {e.id} {place.place_id}", place)
 
 
+def _place_signs(state: Any) -> Iterable[Any]:
+    for label, place in _known_places(state):
+        yield (label, place.seen_state)
+
+
 def _refusals_from_tick(value: Any) -> Any:
     """A saved ``refused_tick`` (an int or None) as ``refusals``; a ``refusals`` tuple is returned as it is."""
     if isinstance(value, tuple):
@@ -217,6 +222,7 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("known_places", _spatial_memories, "known_places", fill=lambda state, owner: {}, ruling="rpg-planner ruling 4 on the M1 item 4 S1 plan: a state that predates the known-places writer remembered no place", record="SpatialMemory"),
     # M1 item 4 S2a (the SEARCH cell rule): a state that predates it had swept no cell, so an empty mapping is exactly that state.
     FieldRule("refusals", _known_places, "refusals", fill=lambda state, owner: (), replaces="refused_tick", upgrade=_refusals_from_tick, ruling="owner #1045 7580116693 (S2b refusal memory) and rpg-planner's design-fit reply on TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES: refused_tick becomes the trade-or-work entry of KnownPlace.refusals; a state with none, or that predates the memory, had no arrival refusal", record="KnownPlace"),
+    FieldRule("holder", _place_signs, "holder", fill=lambda state, owner: None, ruling="TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS (plan v2 PR B, rpg-planner's design-fit reply): a sign that predates the holder recorded none; None (not known) is exactly that state", record="PlaceSign"),
     FieldRule("swept_cells", _spatial_memories, "swept_cells", fill=lambda state, owner: {}, ruling="owner #1045 7509610684 (S2a package v2: swept_cells, the durable field): a state that predates the cell rule had swept no cell", record="SpatialMemory"),
     # 2.270: a state that predates the approach memory had remembered no quarry distance, so None is exactly that state.
     # Item 8 stage 8b: a state that predates the guild record had no guild and no membership, so an empty mapping is exactly that state.

@@ -60,7 +60,7 @@ from src.engine.search_cells import (
     marks_for,
     with_marks,
 )
-from src.engine.serves import keeps_coin
+from src.engine.serves import controlling_faction, keeps_coin
 from src.engine.service_admission import no_bed_for
 from src.engine.spatial_query import SpatialQueryService
 
@@ -91,12 +91,12 @@ def carcass_kind(state: Any, corpse: Any) -> str:
     return f"{KIND_CARCASS}:{species_of(dead) if dead is not None else UNKNOWN_BODY_KIND}"
 
 
-def building_sign(building: Any, settings: PerceptionSettings) -> PlaceSign:
-    """The sign at a building's door from declared state only: functional, the actions its kind serves, a declared shift, and whether food shows."""
+def building_sign(state: Any, building: Any, settings: PerceptionSettings) -> PlaceSign:
+    """The sign at a building's door: functional, the actions its kind serves, a declared shift, whether food shows, and the faction that controls its tile now. The one writer of ``PlaceSign.holder``."""
     serves = tuple(sorted(action for action, kinds in SERVICE_KINDS.items() if building.kind in kinds))
     declared = settings.place_signals[CLASS_BUILDING]["food_visible"]
     food = bool(declared) if declared is not None else "EAT" in serves
-    return PlaceSign(open=bool(building.functional), serves=serves, work_offered=bool(offers_work(building)), food_visible=food)
+    return PlaceSign(open=bool(building.functional), serves=serves, work_offered=bool(offers_work(building)), food_visible=food, holder=controlling_faction(state, building.position))
 
 
 def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
@@ -141,7 +141,7 @@ def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Itera
     for bid in sorted(state.buildings):
         b = state.buildings[bid]
         if abs(b.position[0] - px) <= DEFAULT_RADIUS and abs(b.position[1] - py) <= DEFAULT_RADIUS:
-            yield CLASS_BUILDING, KnownPlace(f"building:{b.id}", b.kind, (float(b.position[0]), float(b.position[1])), tick, building_sign(b, settings))
+            yield CLASS_BUILDING, _building_place(state, b, tick, settings)
     for nid in sorted(SpatialQueryService.get_nodes_near(state, (px, py), DEFAULT_RADIUS)):
         n = state.resource_nodes[nid]
         yield CLASS_NODE, KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings))
@@ -328,7 +328,7 @@ def arrival_places(state: Any, subject: Any, settings: Optional[PerceptionSettin
     for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
         b = SpatialQueryService.get_building_at(state, (ix + dx, iy + dy))
         if b is not None:
-            found.append(KnownPlace(f"building:{b.id}", b.kind, (float(b.position[0]), float(b.position[1])), tick, building_sign(b, settings)))
+            found.append(_building_place(state, b, tick, settings))
     n = SpatialQueryService.get_node_at(state, (x, y))
     if n is not None:
         found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)))
@@ -454,8 +454,8 @@ def remember_all(spatial: SpatialMemory, places: Iterable[KnownPlace], per_kind:
     return remember(spatial, PerceivedPlaces(tuple(places)), per_kind, refresh_ticks)
 
 
-def _building_place(b: Any, tick: int, settings: PerceptionSettings) -> KnownPlace:
-    return KnownPlace(f"building:{b.id}", b.kind, (float(b.position[0]), float(b.position[1])), tick, building_sign(b, settings))
+def _building_place(state: Any, b: Any, tick: int, settings: PerceptionSettings) -> KnownPlace:
+    return KnownPlace(f"building:{b.id}", b.kind, (float(b.position[0]), float(b.position[1])), tick, building_sign(state, b, settings))
 
 
 class UndeclaredRegionTypeError(ValueError):
@@ -490,7 +490,7 @@ def _person_places(state: Any, entity: Any, settings: PerceptionSettings, tick: 
     for bid in sorted(state.buildings):
         building_region = SpatialQueryService.get_building_region(state, bid)
         if building_region is not None and building_region.id == region.id:
-            found.append(_building_place(state.buildings[bid], tick, settings))
+            found.append(_building_place(state, state.buildings[bid], tick, settings))
     return found
 
 
@@ -506,8 +506,8 @@ def _homed_places(state: Any, entity: Any, settings: PerceptionSettings, tick: i
     if keeps_coin(entity) and can_use_inn_meal(entity):
         for bid in sorted(state.buildings):
             b = state.buildings[bid]
-            if abs(b.position[0] - hx) <= reach and abs(b.position[1] - hy) <= reach and building_sign(b, settings).food_visible:
-                found.append(_building_place(b, tick, settings))
+            if abs(b.position[0] - hx) <= reach and abs(b.position[1] - hy) <= reach and building_sign(state, b, settings).food_visible:
+                found.append(_building_place(state, b, tick, settings))
     for nid in sorted(SpatialQueryService.get_nodes_near(state, (hx, hy), reach)):
         n = state.resource_nodes[nid]
         sign = node_sign(n, settings)
@@ -531,7 +531,7 @@ def every_standing_place(state: Any, settings: Optional[PerceptionSettings] = No
     reads it. Read-only, no RNG."""
     settings = settings or perception_settings()
     tick = int(state.tick)
-    places = [_building_place(state.buildings[bid], tick, settings) for bid in sorted(state.buildings)]
+    places = [_building_place(state, state.buildings[bid], tick, settings) for bid in sorted(state.buildings)]
     places += [KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)) for _, n in sorted(state.resource_nodes.items())]
     places += [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c)) for _, c in sorted(state.corpses.items())]
     return tuple(places)

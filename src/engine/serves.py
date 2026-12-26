@@ -27,7 +27,8 @@ def keeps_coin(entity: Any) -> bool:
     return species is not None and TRADES_TRAIT in species.natural_traits
 
 
-def _controlling_faction(state: Any, position: Any) -> Optional[str]:
+def controlling_faction(state: Any, position: Any) -> Optional[str]:
+    """The faction that owns the region at ``position``; None where no region or no owner is."""
     region = SpatialQueryService.get_region_at(state, position)
     owner = None if region is None else region.owner_faction_id
     if owner is None:
@@ -40,7 +41,7 @@ def _controlling_faction(state: Any, position: Any) -> Optional[str]:
 
 def held_against(state: Any, subject: Any, position: Any) -> bool:
     """True when the faction controlling `position` is hostile to `subject`; a place nobody controls is held against nobody."""
-    controller = _controlling_faction(state, position)
+    controller = controlling_faction(state, position)
     return controller is not None and get_faction_semantics_service().is_hostile_compat(get_faction_id_str(subject), controller)
 
 

@@ -104,7 +104,7 @@ def test_an_inn_in_reach_stays_a_way_to_recover_beside_a_threat():
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, with_known_places
     state = _state(body, _foe(), buildings={10: inn})
-    body = with_known_places(body, [_building_place(inn, int(state.tick), perception_settings())], 8)
+    body = with_known_places(body, [_building_place(state, inn,int(state.tick), perception_settings())], 8)
     assert RecoverScorer().score(body, state).target_id == "10"
 
 
