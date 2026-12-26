@@ -3,7 +3,14 @@ from __future__ import annotations
 
 from typing import List, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from src.content.schema import CatalogBaseDefinition
 from src.core.cognition import CLASS_BUILDING, CLASS_NODE
