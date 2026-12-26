@@ -90,4 +90,4 @@ The capacity formula and its caller, agility and readiness (TCK-20261128), sprea
 2. **The points and the 14 wisdom words** are my proposal: a design choice, not a reading.
 
 ## Planner's rulings, 2026-12-27
-Accepted. The order is held quest, minds per kind, then part 2 of TCK-20261027 (connecting the formula, with its own count and an owner notice), all before slice 6. The criterion on holding more projects moved to that part 2. The control with the exemption switched off, the 2 to 10 point range and the proposed words are confirmed; the line numbers are re-read at the start.
+Accepted. The order is held quest, minds per kind, then part 2 of TCK-20261027 (connecting the formula, with its own count and an owner ask), all before slice 6. The criterion on holding more projects moved to that part 2. The control with the exemption switched off, the 2 to 10 point range and the proposed words are confirmed; the line numbers are re-read at the start.
