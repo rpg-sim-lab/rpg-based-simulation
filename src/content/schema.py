@@ -558,14 +558,6 @@ class BlockerSettingsDefinition(CatalogBaseDefinition):
         return value
 
 
-class GuildSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the guild goals' tuning values (item 8 JOIN; ORG-05): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint.
-    That the join is above the visit is checked when a catalog is installed, by `src.content.guild_affinity.guild_settings`, which names the file and both values."""
-    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, above the guild visit")
-    visit_utility: float = Field(..., gt=0.0, description="Goal utility of the quest visit to the town hall; must be below join_utility")
-    join_reach: float = Field(..., ge=0.0, description="Walking distance to the hall within which a body has arrived")
-
-
 class NavigationExperienceSettingsDefinition(CatalogBaseDefinition):
     """Schema for the navigation experience memory's balance values (the #996 rework, design section 9): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint (the run's identity). All five are integers >= 1."""
     oscillation_review_delay: int = Field(..., ge=1, strict=True, description="Ticks after an oscillation give-up before the place is due for another try; an integer >= 1")
