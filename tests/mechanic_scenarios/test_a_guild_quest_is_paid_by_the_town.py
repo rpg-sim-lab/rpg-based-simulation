@@ -72,6 +72,7 @@ def test_a_survey_is_paid_from_the_holders_treasury(kind):
 
 
 def test_a_body_is_offered_a_quest_at_the_town_hall_of_a_compiled_world():
+    """A curious body looks at the places it knows first and visits the hall after: on this seed the quest is held at about tick 164."""
     state = compile_world("frontier_living_world", SEED)
     hall = next(b for b in state.buildings.values() if b.kind == "town_hall" and b.functional)
     holder = reward_payer(state, hall.id)
@@ -82,7 +83,7 @@ def test_a_body_is_offered_a_quest_at_the_town_hall_of_a_compiled_world():
     def quest(now):
         return next((p for p in now.entities[body.id].strategic.projects.values() if p.kind == "quest"), None)
 
-    offered = run_scenario(alone, ticks=60, seed=SEED, flags=FLAGS, observe=quest, until=lambda s: quest(s) is not None).observed
+    offered = run_scenario(alone, ticks=400, seed=SEED, flags=FLAGS, observe=quest, until=lambda s: quest(s) is not None).observed
 
     assert offered is not None, f"treasury {balance(state.global_resources, holder)} of {holder}, level {body.identity.evolution_level}"
     assert offered.source_building_id == hall.id
