@@ -340,7 +340,9 @@ are replaced by the ruled values above.
 effect, until the share is 0.80 or more, or it dies. It is entered and left where health is committed (hits, hazard and starving losses, natural healing, a level-up refill, a change of `max_hp`) and
 at world compile (`src/engine/body_states.py`, rule in `src/content/body_states.py`). A step of such a body takes `max(tile cost, 1.0) x 1.4` ticks: a road and plain ground both cost 1.4. With several
 slowing states the slowest pace counts; they do not multiply. A blow slows the next step, not the one being taken. The thresholds and the pace are provisional values in
-`data/content/combat/body_states.yaml`; the same 0.70 is what every judgement of "wounded" reads.
+`data/content/combat/body_states.yaml`; the same 0.70 is what the brain's wounded term and near rule, how strong a body looks, and
+the `wounded` sign of an opponent estimate read. Two other places keep their own share: the guard-a-wounded-ally branch (an ally below 0.7,
+the leader below 0.8, written in `src/engine/tactical.py`) and the self estimate's `wounded` constraint (below 0.5).
 
 **Routes weigh the cost (D75 route step, divergence 2.128).** The route toward a target is the greedy axis-dominant walk unless a bounded A* over the declared
 terrain cost (`src/engine/route_search.py`, node cap `ROUTE_NODE_CAP`) finds a cheaper one, in which case the entity takes the first tile of that route. A road

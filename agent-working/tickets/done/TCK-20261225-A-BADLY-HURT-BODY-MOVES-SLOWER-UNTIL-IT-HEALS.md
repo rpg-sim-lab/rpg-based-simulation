@@ -121,6 +121,8 @@ Revert the PR that lands it.
 - 2026-12-26, after merging main: two older chase scenes were red because their hurt quarry is now injured and slower. the_undead_chases' quarry starts at 56 of 80 hp; the_human_flees' hunted human is a healthy timid equal of the undead. Both rows assert the runner is never injured; no expectation changed.
 - 2026-12-26, the mechanism-registry pin note above is resolved: the two `body_states.py` files are bound to `status_effects` in registries/mechanisms.yaml, the pin is unchanged, and the completeness test passed (q791).
 - 2026-12-26, the "not yet run" and "stays red" notes above are superseded by the runs in Test Summary.
+- 2026-12-26, after review 8085953496 (rpg-planner rulings): a merge had brought back the unused `CAUTIOUS_SAFETY_PRESSURE` and its allowlist row; both removed. The opponent estimate's `wounded` sign now reads `wounded_health_share()` (same value, 0.70). The guard-a-wounded-ally branch (0.7, leader 0.8, `src/engine/tactical.py`) and the self estimate (0.5) ask other questions and keep their own shares. Not yet run.
+- Restaged rows, exactly: `the_undead_chases` quarry starts at 56 of 80 hp (was 3), 60 ticks unchanged. `the_human_flees` hunted human starts healthy as a timid equal of the undead (was 3 hp), window 80 (was 30), idle ticks counted until death or window end (was until the last flight step), control still the wake switched off. `the_undead_flees` (90 ticks) is replaced by `the_plant_eater_flees` (90 ticks). No recorded ruling names the healthy human start or the 56 hp start.
 - Design-fit reply recorded (FIT on plan version two). The later seam change `step_cost(entity, tile_cost)` was read by rpg-planner on 2026-12-26: FIT, no second design review (movement names no state or health number, one caller, a new state needs only a data row). rpg-planner passes the reply to the lead with the merge ask.
 
 ## Test Summary
@@ -133,7 +135,7 @@ Known gap: one blow from a person does not injure or slow a small plant eater.
 - data/content/combat/body_states.yaml
 - src/content/body_states.py, schema.py, repository.py, matrix.py
 - src/engine/body_states.py, apply.py, movement.py, decision/threat_reading.py, decision/danger_reading.py
-- src/domains/combat_engagement/power.py
+- src/domains/combat_engagement/power.py, perception.py
 - src/worldbuilding/compiler.py
 - src/observability/extraction/body_states.py, bodies.py
 - src/api/presenters/state_presenter.py
@@ -147,4 +149,4 @@ Known gap: one blow from a person does not injure or slow a small plant eater.
 - agent-working/stored_artifacts/TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS/{plan,investigation,test_plan,design_fit_reply}.md
 
 ## Completion Summary
-A body below 70% health holds the state `injured` until 80% or death, and its steps take 1.4 times as long. The change is reported as typed events and shown in the entity views. The values are in a content file, which is also the one source of "wounded". Hurt townspeople escape less often.
+A body below 70% health holds the state `injured` until 80% or death, and its steps take 1.4 times as long. The change is reported as typed events and shown in the entity views. The values are in a content file, which the brain's wounded judgements, apparent power and the opponent estimate also read. Hurt townspeople escape less often.

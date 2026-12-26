@@ -5,7 +5,7 @@
 # id: the state's name, also the status effect kind the body holds. Unique.
 # measure: what is read on the body. "health_share": hp / max_hp, 0 to 1.
 # worse_when: "below" or "above": which side of the thresholds is worse.
-# enter: the state is held once the measure is strictly worse than this. The "injured" value is also what every judgement of "wounded" reads.
+# enter: the state is held once the measure is strictly worse than this. The "injured" value is also read by the brain's wounded term and near rule, apparent power and an opponent estimate's "wounded" sign (not by the guard-ally branch or the self estimate).
 # leave: the state ends once the measure is this good or better. Not worse than enter.
 # pace: a step of a body holding the state takes this many times as long; the slowest held state counts. >= 1.
 - id: "injured"

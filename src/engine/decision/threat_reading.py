@@ -23,10 +23,6 @@ from src.engine.power_judgement import judge_power
 if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
 
-# A subject whose safety disposition is above this is "cautious" for the SAFETY_PRESSURE_RETREAT branch (the
-# value that gate has always used; content has levels 0.9 and 0.75 and below, so it separates high from the rest).
-CAUTIOUS_SAFETY_PRESSURE = 0.75
-
 # A hostile this close (Manhattan) is adjacent: it can strike the subject now (melee reach is orthogonal, MOV-07).
 ADJACENT_DISTANCE = 1.0
 # Near hostiles outmatch the subject when their summed band weights reach ``outmatch_ratio`` (data: ``power_settings.yaml``); each weighs ``band_step`` to the band difference.
