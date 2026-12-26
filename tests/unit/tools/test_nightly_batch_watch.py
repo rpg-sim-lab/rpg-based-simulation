@@ -1,10 +1,12 @@
 """TCK-20261224-THE-DAILY-BATCH-REPORT-LISTS-WHAT-WAS-MERGED: which lines count, the results per world, the carry over and the report that never fails."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
+from tools.test_architecture import daily_report_pick as picker
 from tools.test_architecture import nightly_batch_runs as runs
 from tools.test_architecture import nightly_batch_watch as watch
 
@@ -95,14 +97,15 @@ def test_fine_in_one_world_waits_for_the_cells_of_the_others():
     assert results == {"seen and fine": ["a"], "not read": ["b"]} and not settled
 
 
-def _evaluate(bodies, previous=None, cells=None, merges=None):
+def _evaluate(bodies, previous=None, cells=None, merges=None, last_good=None):
     def read(pr):
         if isinstance(bodies[pr], Exception):
             raise bodies[pr]
         return bodies[pr]
 
     merges = [{"sha": f"{pr:040d}", "subject": f"title of {pr} (#{pr})"} for pr in bodies] if merges is None else merges
-    section, state = watch.evaluate(merges, read, previous or {}, [_cell()] if cells is None else cells, LITERALS)
+    section, state = watch.evaluate(merges, read, previous or {}, [_cell()] if cells is None else cells,
+                                    watch.Basis(LITERALS, [_cell()] if last_good is None else last_good))
     return "\n".join(section), state
 
 
@@ -137,6 +140,39 @@ def test_a_line_no_run_can_settle_is_listed_once(line, said):
     assert said in text and state["open"] == [] and len(state["done"]) == 1
     again, _ = _evaluate({1: line}, previous=state)
     assert said not in again
+
+
+@pytest.mark.parametrize("last_good, said", [
+    ([_cell()], "seen and wrong (`LEAK` x2): w"),  # new with this change: red
+    ([_cell(events={"LEAK": 1})], "cannot be judged by this event (`LEAK` was in the last good batch too), read by hand: w"),
+    ([_unread()], "cannot be judged by this event (the last good batch's counts cannot be read), read by hand: w"),
+    ([], "cannot be judged by this event (the last good batch's counts cannot be read), read by hand: w"),
+    (None, "cannot be judged by this event (there is no last good batch), read by hand: w"),
+])
+def test_the_wrong_event_is_wrong_only_when_the_last_good_batch_did_not_have_it(last_good, said):
+    section, state = watch.evaluate([{"sha": "0" * 40, "subject": "t (#1)"}], lambda _pr: "Watch: a. Wrong if: b [wrong=LEAK]", {},
+                                    [_cell(events={"LEAK": 2})], watch.Basis(LITERALS, last_good))
+    assert f"  - {said}" in section and state["open"] == [] and len(state["done"]) == 1
+    seen = picker.watch_results("\n".join(section))
+    assert [row["wrong"] for row in seen] == ([True] if said.startswith("seen and wrong") else [])  # no item and no answer asked otherwise
+
+
+def test_an_event_that_should_never_happen_still_turns_a_line_red():
+    section, _ = _evaluate({1: "Watch: a. Wrong if: b [wrong=InvariantViolation]"}, cells=[_cell(events={"InvariantViolation": 1})])
+    assert "seen and wrong (`InvariantViolation` x1): w" in section
+
+
+def test_the_saved_batches_of_12_25_do_not_make_1345_red_and_leave_the_others_as_they_read():
+    saved = json.loads((ROOT / "tests/fixtures/watch_lines/batches_51674504298_51853933233.json").read_text(encoding="utf-8"))
+    literals = {"combat_initiated", "combat_damage", "InvariantViolation", "death", "loot", "meal"}
+    merges = [{"sha": f"{int(pr):040d}", "subject": f"title (#{pr})"} for pr in saved["lines"]]
+    section, _ = watch.evaluate(merges, lambda pr: f"Watch: {saved['lines'][str(pr)]}", {}, saved["now"], watch.Basis(literals, saved["last_good"]))
+    worlds = sorted({c["world"] for c in saved["now"]})
+    seen = {row["pr"]: row for row in picker.watch_results("\n".join(section))}
+    assert any("cannot be judged by this event (`combat_damage` was in the last good batch too)" in line for line in section)
+    assert set(seen) == {1357, 1370, 1378} and not any(row["wrong"] for row in seen.values())
+    assert seen[1357]["worlds"] == worlds == seen[1378]["worlds"]
+    assert seen[1370]["worlds"] == [w for w in worlds if w not in ("resource_dense_basin", "urban_political")]
 
 
 def test_an_unseen_line_is_carried_for_seven_batches_then_dropped():

@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-WATCH-LINE-IS-NOT-RED-FOR-AN-EVENT-THAT-HAPPENS-EVERY-DAY
-phase: open
+phase: inprogress
 date: 2026-12-26
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A watch line is not red for an event that happens every day
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -65,7 +65,7 @@ The report on issue 1355 for batch 51853933233 said that #1345 "went wrong". Its
 - `docs/testing/nightly_batch_runbook.md`
 
 ## Related Stored Artifacts
-None yet.
+- `agent-working/stored_artifacts/TCK-20261226-A-WATCH-LINE-IS-NOT-RED-FOR-AN-EVENT-THAT-HAPPENS-EVERY-DAY/`
 
 ## Related Code Areas
 - `tools/test_architecture/nightly_batch_watch.py`
@@ -81,7 +81,7 @@ None yet.
 None. The numbers are computed after a run, from its records.
 
 ## Problem
-The report asks the owner about a fault that does not exist, because an everyday event was named as the sign of a fault.
+`tools/test_architecture/nightly_batch_watch.py:105`: a line was judged from this batch alone. The report asks the owner about a fault that does not exist, because an everyday event was named as the sign of a fault.
 
 ## Approach
 Compare the event with the last good batch before a line may turn red, and say in the guide which events fit.

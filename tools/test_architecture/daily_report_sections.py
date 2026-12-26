@@ -371,8 +371,11 @@ def history_section(rows: Sequence[Mapping[str, Any]]) -> List[str]:
     """Section 4: one row per batch."""
     lines = ["## 4. History", "", "| Day | Stability score | Life | Land and towns | Starved | Hazard deaths | Combat deaths |",
              "|---|---|---|---|---|---|---|"]
+    days = [str(row.get("day", "")) for row in rows]
     for row in rows:
         day = str(row.get("day", ""))[5:] or NONE
+        if days.count(str(row.get("day", ""))) > 1:  # two batches of one date are told apart by their run
+            day += f" (run {row['run']})"
         lines.append(f"| {day} | " + " | ".join(num(row.get(name)) for name in HISTORY_FIELDS) + " |")
     return lines + ["", "One row per batch, over the runs it shares with the batch before it."]
 

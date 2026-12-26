@@ -81,7 +81,7 @@ line, in the Review notes; lines in HTML comments or code fences do not count):
 
 ```
 Watch: hungry bodies eat at carcasses. Wrong if: a body eats with no food in reach [count=record:meal; wrong=InvariantViolation]
-Watch: nobody is refused at the inn for good. Wrong if: a body is refused all day [wrong=record:refusal]
+Watch: nobody is refused at the inn for good. Wrong if: a body is refused all day [count=record:refusal]
 ```
 
 A plain name is an event type; `record:<kind>` is a cause-record row kind. Both names and the whole bracket part are optional. Per world the report
@@ -89,14 +89,15 @@ says one of:
 
 | Result | Meaning |
 |---|---|
-| seen and wrong | the `wrong` name occurred |
+| seen and wrong | the `wrong` name occurred, and the last good batch did not have it |
+| cannot be judged by this event | the `wrong` name occurred, and the last good batch had it too, or there is none, or its counts cannot be read: read by hand, never red |
 | seen and fine | the `count` name occurred and the named `wrong` did not |
 | seen, read by hand | the `count` name occurred and no `wrong` is named |
 | never happened | the `count` name did not occur (the name is printed: check the spelling) |
 | wrong not seen | only `wrong` is named and it did not occur |
 | not read | a cell of the world has no counts, so nothing can be said |
 
-A line with no bracket part (read by hand), a malformed line and an unknown name are listed once. A name is known when a cell counted it or it is a
+The event after `wrong=` must be one that should never happen; otherwise leave the bracket out. A line with no bracket part (read by hand), a malformed line and an unknown name are listed once. A name is known when a cell counted it or it is a
 string literal in `src/`; there is no event registry, so a mistyped name that equals another literal reads "never happened". A line that the batch
 does not settle is carried for 7 batches, then listed once as "never seen" and dropped. None of this turns the report red.
 
