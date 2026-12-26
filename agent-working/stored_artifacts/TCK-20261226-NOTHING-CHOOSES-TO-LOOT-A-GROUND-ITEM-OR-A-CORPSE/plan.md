@@ -1,0 +1,38 @@
+---
+status: active
+layer: strategy
+authority: P2
+audience: agent
+artifact_type: plan
+ticket_id: TCK-20261226-NOTHING-CHOOSES-TO-LOOT-A-GROUND-ITEM-OR-A-CORPSE
+phase: open
+date: 2026-12-26
+tags: []
+---
+
+# Plan: looting is a chosen errand (source read only, main 5b5e01f1a)
+
+**Shape.** New `GoalKind.LOOT` with its own scorer (`src/ai/goals/loot_scorer.py`) on the #1424 errand step: new `ErrandAct.TAKE`; the objective's `target` is a known place id, `errand_act="take"`. No second mechanism. Design-fit: **triggered** (first errand whose act changes the world; possibly a new place class).
+
+**1. Target.** A corpse is already remembered (`carcass:<id>` in `known_places`; its sign says only whether food shows). A ground item is **not** remembered at all. Smallest addition: ground items become a place class (`goods:<id>`) in the same record, written by the same perception and arrival passes, removed like any vanished place. No new field. Contents are read only while the thing is within sight now; a remembered-only one pulls only by "food shows".
+
+**2. Pull.** Utility 20 to 45, the best of: food it may eat, weighted by hunger; a weapon or armour it would wear (`EquipmentService.best_wear` over bag plus the item, the #1423 comparison); coin plus the items' value. Own kill (`state.entities[corpse.original_entity_id].combat.attacker_id == body`, no new field) adds a bonus inside the cap and is tried first. Only what `corpse_offer` says it would really take counts.
+
+**3. Who may take.** Scorer filter before the bid: corpse through `corpse_offer` / `lootable_corpse` (taboo, bag room; the ticket's `takeable_items` does not exist, `corpse_offer` is it), ground item through `InteractionSystem.can_take`. Nothing offered, no bid. The heir takes at death (`lifecycle` estate), so a corpse holds only what no heir took. The take itself is unchanged.
+
+**4. Act** (ruling point 5: looting follows the held-work rule with its own times). Arrived (`tactical_objective`): stage held INTERACT on the id; `execute_interact` accepts ground and corpse ids with the node's reach check; `advance_held_gathering` gives +1 a tick to held ground/corpse work as to a node; `InteractionSystem.enforce` completes at the data tick count (today a constant 10). **Delete** `route_interaction_intent`, `_take_update`, `_target_at` and `LootAction.start_loot` (no caller in `src`). Dependants: `pipeline._route_interaction_intent` (keeps the held pass only), `engine/access_audit/declarations.py`, `tile_offer.first_takeable`/`held_on_tile` (deleted if `food_observation.loot_refusal` moves to the chosen corpse).
+**Hunger route to a carcass** uses EAT (`eat_at_hunger_corpse`, `tactical_rest` meal at hand), not the walk-over take, so it stays. What is lost: a hungry walk to a carcass no longer also bags the meat; the LOOT bid replaces that.
+
+**5. End.** The act answers: `ARRIVED` (taken), `PLACE_GONE` (gone or taken by another: the place is forgotten), `REFUSED` (nothing offered at arrival, full bag, or acts refused at start). All three are resting ends, so `resting()` leaves that place alone for `rest_ticks` (2400) from the stored record. A hit or a switch ends the work at progress 0 and does not rest it.
+
+**6. Scenes** (real kernel, a person and a wolf; main as control): a walk over an item and over a corpse takes nothing (fails on main); a seen item / own kill is chosen and taken after the data ticks; a corpse whose goods all went to the heir draws nobody; a taboo corpse draws no bid; a full bag with no coin draws no bid, with coin takes the coin; taken by another ends `PLACE_GONE` and is not chosen again; a hungry body by a carcass still eats. Plus a unit test that the bid stays in 20..45.
+
+**7. Files.** src: `core/strategic.py`, `ai/goals/loot_scorer.py` (new), `ai/goals/__init__.py`, `strategy/errand.py`, `engine/known_places.py`, `engine/tactical_objective.py`, `engine/domain/core_actions.py`, `engine/pipeline_phases/interactions.py`, `engine/pipeline.py`, `engine/interaction.py`, `engine/tile_offer.py`, `engine/access_audit/declarations.py`, `ai/goals/food_observation.py`, `actions/loot.py` (delete), `content/errand_settings.py`. Data: `data/content/strategy/errand_settings.yaml` (bid base and cap, own-kill bonus, take ticks for ground and corpse).
+Tests: new `tests/integration/strategic/test_a_body_loots_only_what_it_chose.py`, `tests/unit/ai/goals/test_loot_scorer.py`; change `unit/engine/test_a_tile_offers_the_first_thing_a_body_can_take.py`, `unit/engine/test_loot_respects_the_food_taboos.py`, `unit/engine/test_true_map_place_lookups_have_an_allowlist.py`, `unit/core/test_migration_proof.py`, `unit/ai/test_food_observation.py`, `integration/optimization/test_force_full_scan_phase_compliance.py`, `integration/kernel/test_a_node_is_gathered_by_one_held_work.py`, `integrity/test_logic_guards.py`; rerun the looter, split-stack, carried-goods, loot-live-path, corpse-coin and resource-conservation files (those that start a take by walk target move to the chosen act). Run `tests/unit/tools` (new src file). Docs: ch03 (remove the known limit, state the act), ch04 (goal list), limits.
+
+## Open points (recommendation first)
+1. Ground items in memory: **add the `goods` place class** / or sight only, no memory, and the errand's forgotten-place check learns ground items.
+2. "An heir's corpse is left alone": **read as above** (nothing left to claim) / or the corpse stays closed to others while the heir lives, which needs a stored claim.
+3. Own kill: **`attacker_id` of the dead body** (last hitter only) / or every body that struck it, which needs a new field.
+4. A remembered corpse out of sight: **food only** / or also remember "had goods" in the sign (new stored content).
+5. Size: **one PR** / or first the chooser with the walk-over left in place, which would loot twice over and is not advised.
