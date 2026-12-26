@@ -667,7 +667,7 @@ patterns:
   - path: state.entities[]._spatial_grid_cache
     site: 'reset on every state construction: src/core/state.py:1434 (__post_init__)'
   - path: state.resource_nodes[]._readonly_cache
-    site: 'cleared when the apply rewrites a node (src/engine/apply.py replace), rebuilt by the readonly freeze (src/core/immutability.py)'
+    site: 'points to the record itself (ResourceNodeState.__post_init__); None after apply.replace, and then deep_freeze returns the same record'
 - name: index containers
   names:
   - state.world_indexes

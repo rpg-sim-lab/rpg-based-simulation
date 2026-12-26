@@ -344,7 +344,6 @@ rows:
 - {file: src/systems/social_systems/consequence_events.py, symbol: LEGENDARY_REP_THRESHOLD, value: 0.9, count: 1, class: unruled}
 - {file: src/systems/social_systems/consequence_events.py, symbol: OLD_DEBT_SCORE_THRESHOLD, value: 0.5, count: 1, class: unruled}
 - {file: src/systems/social_systems/consequence_events.py, symbol: TRAITOR_HOSTILITY_THRESHOLD, value: 0.5, count: 1, class: unruled}
-- {file: src/systems/social_systems/contracts.py, symbol: COOPERATION_OFFER_COOLDOWN_TICKS, value: 15, count: 1, class: unruled}
 - {file: src/systems/social_systems/memory.py, symbol: SocialMemoryService.check_nemesis_promotion, value: 3.0, count: 1, class: unruled}
 - {file: src/systems/social_systems/party_composition.py, symbol: PartyCompositionScorer.OCEAN_COMPAT_WEIGHT, value: 0.4, count: 1, class: unruled}
 - {file: src/systems/social_systems/party_composition.py, symbol: PartyCompositionScorer.ROLE_AFFINITY_WEIGHT, value: 0.1, count: 1, class: unruled}

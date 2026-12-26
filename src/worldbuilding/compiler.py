@@ -936,7 +936,7 @@ class WorldCompiler:
             pending_self_model_information_events=pending_self_model_information_events
         )
 
-        # M1 item 4 S1 (KNOW-05): t0 starting knowledge, before the fingerprint. Lazy import: a real cycle through worldbuilding.compiler (chain in src/engine/known_places.py). An undeclared region
+        # M1 item 4 S1 (KNOW-05): t0 starting knowledge, before the fingerprint. Imported here (see src/engine/known_places.py). An undeclared region
         # type fails the COMPILE, not WorldSpec validation (the world-budget test builds 'forest' specs and never compiles them).
         from src.engine import known_places
 

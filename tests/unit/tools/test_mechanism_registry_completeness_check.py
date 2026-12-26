@@ -335,7 +335,11 @@ def test_wider_scope_numbers_pinned():
     # 291 -> 293 on 2026-12-26 (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD): +src/economy/coin_want.py, a shared helper; +src/engine/body_drives.py, bound with its mechanism by #1424. quest_value.py and quest_scorer.py are bound under `guilds`.
     # 293 -> 292 (main 5f60d6ae5 merged): body_drives.py is bound under `errand_step` by #1424.
     # 292 -> 294 (design-fit of the same ticket): +src/engine/coin_reserve.py and +src/content/coin_settings.py, shared helpers.
-    assert wider["unbound_files"] == 294
+    # 291 -> 293 on the merge with TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH: +src/core/ask_memory.py and
+    # +src/content/ask_settings.py, not yet cited by a mechanism (rpg-planner binds).
+    # 293 as counted from the registry with both changes.
+    X
+    assert wider["unbound_files"] == 296
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

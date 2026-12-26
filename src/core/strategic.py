@@ -264,6 +264,15 @@ class RiskLevel(str, Enum):
 
 
 @dataclass(frozen=True, slots=True)
+class ContractTask:
+    """What a helper was asked for: the asker's objective kind and its target ("" if none). Compared only through ``task_key``
+    (``src.core.ask_memory``). A generic goal can give a node and a building the same bare id, so one ask may be missed while
+    that agreement lives."""
+    kind: str
+    target: str
+
+
+@dataclass(frozen=True, slots=True)
 class ContractState:
     """
     A formal obligation between two or more parties.
@@ -278,6 +287,7 @@ class ContractState:
     status: ContractStatus = ContractStatus.OFFERED
     created_tick: int = 0
     negotiation_count: int = 0
+    task: Optional[ContractTask] = None  # appended last; omitted from the canonical dict while None
 
 
 def contract_is_due(contract: ContractState, tick: int) -> bool:
@@ -849,3 +859,6 @@ class StrategicComponent:
 
     # Boredom (PH5 M2)
     boredom: Dict[str, float] = field(default_factory=dict) # GoalKind -> score
+
+    # Whom this body asked, and the tick from which it may ask again (src/core/ask_memory.py). LAST field: its FIELD_RULES row fills {}.
+    ask_again_at: Dict[str, int] = field(default_factory=dict)

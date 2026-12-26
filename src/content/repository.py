@@ -98,7 +98,13 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
-from src.content.settings_schema import BodyStateDefinition, CoinSettingsDefinition, ErrandSettingsDefinition, UpkeepSettingsDefinition
+from src.content.settings_schema import (
+    AskSettingsDefinition,
+    BodyStateDefinition,
+    CoinSettingsDefinition,
+    ErrandSettingsDefinition,
+    UpkeepSettingsDefinition,
+)
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
@@ -182,6 +188,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("world.upkeep_settings", "world/upkeep_settings.yaml", UpkeepSettingsDefinition, "upkeep_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("perception.danger_settings", "perception/danger_settings.yaml", DangerSettingsDefinition, "danger_settings", required=False),  # town defence step A: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.decision_settings", "strategy/decision_settings.yaml", DecisionSettingsDefinition, "decision_settings", required=False),  # scored brain slice 1: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("strategy.ask_settings", "strategy/ask_settings.yaml", AskSettingsDefinition, "ask_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.guild_settings", "strategy/guild_settings.yaml", GuildSettingsDefinition, "guild_settings", required=False),  # item 8 JOIN: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.quest_templates", "strategy/quest_templates.yaml", QuestTemplateDefinition, "quest_templates", required=False),
@@ -431,6 +438,7 @@ class CatalogRepository(ProfileLookups):
 
     def _init_settings_indices(self) -> None:
         """The indices of the one-record settings families (values that move a run, kept in data)."""
+        self.ask_settings: Dict[str, AskSettingsDefinition] = {}
         self.blocker_settings: Dict[str, BlockerSettingsDefinition] = {}
         self.guild_settings: Dict[str, GuildSettingsDefinition] = {}
         self.quest_templates: Dict[str, QuestTemplateDefinition] = {}
@@ -775,6 +783,7 @@ class CatalogRepository(ProfileLookups):
             "spawn_table": self.spawn_tables,
             "class_table": self.class_tables,
             "defaults": self.defaults,
+            "ask_settings": self.ask_settings,
             "blocker_settings": self.blocker_settings,
             "guild_settings": self.guild_settings,
             "quest_templates": self.quest_templates,

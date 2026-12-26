@@ -26,7 +26,13 @@ from src.core.strategic import (
     supersede_record,
     suspend_record,
 )
-from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, TaskUpdate
+from src.core.updates import (
+    EntityUpdate,
+    NavigationUpdate,
+    StateUpdate,
+    StrategicUpdate,
+    TaskUpdate,
+)
 from src.engine.cadence import SystemCadence
 from src.engine.pipeline_phases.movement import MovementPhase
 from src.engine.walk_ownership import WalkEndedWithItsGoal, clear_orphaned_walks
@@ -187,6 +193,19 @@ def _adopted(filed, goal=ProjectKind.TRAVEL):
 @pytest.mark.parametrize("filed", ["hunger", "harvesting"])
 def test_a_new_goal_at_the_same_tile_takes_the_walk_over(filed):
     assert _adopted(filed).project_kind == ProjectKind.TRAVEL.value
+
+
+def test_a_goal_of_the_same_kind_restarted_in_the_clearing_tick_keeps_the_walk():
+    """At tick start the walk's goal is done, so the step clears it; the pass stages a new goal of that kind to the same tile and must write it again."""
+    objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=FAR)
+    restarted = ProjectState(id="p1", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
+    body = _body(projects=[_project(GoalKind.HUNGER, ProjectStatus.COMPLETED)])
+    body = replace(body, combat=replace(body.combat, hp=100))
+    staged = EntityUpdate(entity_id=1, strategic=StrategicUpdate(projects_add_or_update=[restarted], current_project_id_set="p1", current_objective_id_set="o1"))
+    out = StrategicIntelligenceSystem.fused_strategic_pass(AuthoritativeState(tick=5, seed=1, entities={1: body}), StateUpdate(entity_updates={1: staged}, force_full_scan=True),
+                                                           cadence=SystemCadence(strategic_intelligence=1))
+    nav = out.entity_updates[1].navigation
+    assert nav is not None and (nav.target_set, nav.target_purpose_set) == (FAR, body.navigation.target_purpose)
 
 
 @pytest.mark.parametrize("filed", [None, "travel"])
