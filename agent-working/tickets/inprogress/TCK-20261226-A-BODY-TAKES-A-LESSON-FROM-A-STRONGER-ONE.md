@@ -15,7 +15,7 @@ tags: [cognition]
 A body takes a lesson from a stronger one
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -37,7 +37,7 @@ There is a TRAIN action, but nothing starts it, and it teaches a recipe, not str
 
 ## Scope
 1. A scored goal: the larger of duty and aggression, times how far the body is below the teacher.
-2. The teacher is any stronger body it knows, with a shared language, free and willing; no trainer role. A price in data is paid to the teacher.
+2. The teacher is a body it perceives now that can be asked (awake, not lodged, in no fight), is not hostile, understands it and is at least one level above; no trainer role. Willing means not hostile and the price paid; there is no answer decision. A price in data is paid to the teacher.
 3. One lesson a day, never above one level below the teacher, one plain amount of experience in data (owner, 2026-12-26: use simple).
 4. The day of the last lesson is a durable fact: design-fit review on the plan.
 5. The existing TRAIN act is left for recipes.
@@ -46,7 +46,7 @@ There is a TRAIN action, but nothing starts it, and it teaches a recipe, not str
 Teaching skills. Any formula for the amount. Making the errand step (TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF) or copying it. Ambitions and plans. Anything elaborate on experience or levels: the owner reworks the levelling system soon.
 
 ## Acceptance Criteria
-- [ ] Real kernel, default flags, two kinds or more: a weaker body walks to a stronger one, pays and gains; the second lesson on the same day is refused; a body one level below gains nothing; the control without coin gets no lesson.
+- [ ] Real kernel, default flags, two kinds or more: a weaker body walks to a stronger one, pays and gains; the second lesson on the same day is refused; a body never reaches the teacher's level by lessons (a level caused by same-tick fight XP is accepted); the control without coin gets no lesson.
 
 ## Related Tickets
 - TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
@@ -61,10 +61,14 @@ None yet.
 src/engine/domain/core_actions.py, src/ai/goals/
 
 ## Assumptions / Open Questions
-Values are first values in data; no tuning run.
+Values are first values in data; no tuning run. No seeded levels, so day 1 has no lesson.
+
+PR Watch: a lesson counts as a way once the daily batch shows lessons (accepted LESSON transfers per world per day); 0 everywhere means not yet a way.
+
+The `ErrandSearch` -> `ErrandBrief` rename waits for search B and news on main (rpg-planner).
 
 ## Durable state, lifecycle and clocks
-See Scope; the plan names every new record.
+No new record and no new field. The day of the last lesson is the transfer's `transaction_id` `lesson:{student}:{tick // TICKS_PER_DAY}` in `processed_transaction_ids` (not pruned; any future pruning must keep the current day's ids). The errand's time limit is the existing brief's `until_tick` (`ErrandSearch`, old name kept). The rest after an end is read from the ended project records.
 
 ## Problem
 There is a TRAIN action, but nothing starts it, and it teaches a recipe, not strength.
