@@ -33,11 +33,11 @@ New module `src/engine/walk_ownership.py`:
 No signature changes. The adoption write change is inside `intelligence.py`.
 
 ## Why not "only the goal's own walk"
-The purpose holds a kind and a mode. No mode marks the goal's own walk: adoption keeps the previous mode, and tactical steps carry the current project's kind. A marker would be a new saved field. So a step that holds no intent (leash return, regroup, guard, and any other) whose project ends mid-step is cleared; the next tactical turn writes it again. Cost: at most one tick without a step.
+The purpose holds a kind and a mode. No mode marks the goal's own walk: adoption keeps the previous mode, and tactical steps carry the current project's kind. A marker would be a new saved field. So a step that holds no intent (leash return, regroup, guard, and any other) whose project ends mid-step is cleared; the next tactical turn writes it again. Cost: no step until the body's next brain turn (up to 9 ticks).
 
 ## Same tick
 - A new goal of another kind and its walk apply together at the end of the tick, so the next tick sees a held kind; its set beats the clear (`engine/patches.py` ~277).
-- A new goal of the SAME kind at the same tile and mode, in the tick the step cleared the old walk: the pass would see an equal target and purpose and write nothing, and the clear would win. So the adoption writes when the tile differs, the purpose differs, OR the stored walk is orphaned (its kind is not held in the tick-start state). Not on any staged clear: lodging, sleep debt and a hold clear on purpose, and a set would beat them. Both cases tested.
+- A new goal of the SAME kind at the same tile and mode, in the tick the step cleared the old walk: the pass would see an equal target and purpose and write nothing, and the clear would win. So the adoption writes when the tile differs, the purpose differs, OR the stored walk is orphaned (its kind is not held in the tick-start state). Not on any staged clear: lodging, sleep debt and a hold clear on purpose, and a set would beat them. Unit rows: a new kind at the same tile, and the same kind restarted in the clearing tick.
 
 ## Behaviour changes
 - A meal, rest or other goal that completes on the way stops the walk there. Wanted (planner).

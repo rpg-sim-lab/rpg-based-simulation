@@ -158,12 +158,3 @@ def test_the_empty_return_carries_the_refresh_too(monkeypatch: pytest.MonkeyPatc
 def test_nothing_is_written(monkeypatch: pytest.MonkeyPatch, project: ProjectState, utility: float) -> None:
     update = _evaluate(monkeypatch, _entity(project), [replace(_TIRED, utility=utility, target_id=None, target_pos=None)])
     assert update.project_scores_set == {}
-
-
-def test_the_worker_fast_path_keeps_the_old_value(monkeypatch: pytest.MonkeyPatch) -> None:
-    project = replace(_project(kind=GoalKind.HARVESTING), active_objective_id="node_1")
-    entity = _entity(project)
-    entity = replace(entity, navigation=replace(entity.navigation, target=(5.0, 5.0)))
-    update = _evaluate(monkeypatch, entity, [_score(GoalKind.HARVESTING, LIVE)],
-                       known_place=lambda *_a: SimpleNamespace(seen_state=SimpleNamespace(open=True)))
-    assert update == StrategicUpdate()

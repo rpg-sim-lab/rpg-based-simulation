@@ -1135,8 +1135,6 @@
 {"added_date": "2026-10-02", "ceiling": 545, "file": "src/engine/domain/core_actions.py", "retiring_ticket": null, "reviewed": false, "rule": "class-length", "symbol": "CoreActions", "tool": "line_count", "value": 545}
 {"added_date": "2026-10-02", "ceiling": 18, "file": "src/engine/domain/core_actions.py", "retiring_ticket": null, "reviewed": false, "rule": "cognitive-complexity", "symbol": "CoreActions.execute_train", "tool": "complexipy", "value": 18}
 {"added_date": "2026-10-02", "ceiling": 154, "file": "src/engine/domain/core_actions.py", "retiring_ticket": null, "reviewed": false, "rule": "duplicate-block", "symbol": "dup:src/engine/domain/core_actions.py", "tool": "jscpd", "value": 154}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/engine/domain/movement_actions.py", "retiring_ticket": null, "reviewed": false, "rule": "D100", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 2, "file": "src/engine/domain/movement_actions.py", "retiring_ticket": null, "reviewed": false, "rule": "PLC0415", "symbol": null, "tool": "ruff", "value": 2}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/engine/domain/skill_actions.py", "retiring_ticket": null, "reviewed": false, "rule": "C901", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/engine/domain/skill_actions.py", "retiring_ticket": null, "reviewed": false, "rule": "D100", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/engine/domain/skill_actions.py", "retiring_ticket": null, "reviewed": false, "rule": "F401", "symbol": null, "tool": "ruff", "value": 1}

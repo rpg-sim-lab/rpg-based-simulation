@@ -1,14 +1,60 @@
 # Limits of disposable headless workers (TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE).
 # Timeouts and budgets are estimates, not measured. `headless_cli start --timeout/--budget` can only lower them for one run.
-max_open_runs_per_host: 3
+max_open_runs_per_planner: 1  # one worker per domain (#1093 8084093300)
 pack_cap_tokens: 20000  # counted as characters / 4
 phases:
   plan: {timeout_min: 30, budget_usd: 5}
   build: {timeout_min: 90, budget_usd: 15}
   fix: {timeout_min: 45, budget_usd: 8}
   measure-read: {timeout_min: 20, budget_usd: 3}
-# Set in the worker's environment, so it calls rpg_light.sh with no `VAR=` prefix (no allow rule matches that form).
-# Paths of this host (u24); a second host needs its own values.
-worker_env:
-  PY: /mnt/data/venv-sync2/bin/python
-  RPG_LIGHT_CACHE_DIR: /mnt/data2/rpg-measure/pytest_cache_headless
+# Per host tag (`host_names` in registries/session_project.yaml). A host that is not listed starts no worker.
+# worker_env: set for the worker, so it calls rpg_light.sh with no `VAR=` prefix (no allow rule matches that form).
+# check_rules: the lines of the worker rules that name this host's check commands.
+# writable / read_only: besides its worktree, run folder and the shared git data, what a worker may write; read_only wins.
+hosts:
+  u24desktop:
+    max_open_runs: 3
+    check_rules: |
+      - Checks run only in these forms, each called by its full path with no `VAR=` prefix (PY, RPG_LIGHT_CACHE_DIR and SEAT are already set):
+        - `/mnt/data/venv-sync2/bin/ruff check <paths>`
+        - `/mnt/data2/rpg-measure/lib/rpg_light.sh <worktree> <test paths under tests/tools or tests/static>`
+        - other test folders, mypy and one committed measurement script, as a queued job on a commit (prints its id; paths
+          joined with `:`; your planner approves it, rpg-planner when MEASURE_WANT is given): `/mnt/data2/rpg-measure/lib/host_ask.sh /mnt/data2/rpg-measure/lib/worker_check_kit.sh <full head sha> TESTS_WANT=<paths> MYPY_WANT=<paths> MEASURE_WANT=<script>`
+        - `/mnt/data2/rpg-measure/lib/host_wait.sh <job id> 540` (give that Bash call a 600000 ms timeout; rc 3 = still
+          waiting, call it again or report `waiting_host` with the id)
+    worker_env:
+      PY: /mnt/data/venv-sync2/bin/python
+      RPG_LIGHT_CACHE_DIR: /mnt/data2/rpg-measure/pytest_cache_headless
+    writable:
+      - ~/.claude  # sign-in refresh and the worker's own transcript
+      - ~/.cache/claude-cli-nodejs
+      - /mnt/data2/rpg-measure/lib  # the queue replaces its table by rename, so the folder and not the file
+      - /mnt/data2/rpg-measure/pytest_cache_headless
+      - /run/user/1000/rpg-light.lock
+    read_only:
+      - ~/.claude/settings.json
+      - ~/.claude/CLAUDE.md
+      - ~/.claude/skills
+      - ~/.claude/plugins
+      - ~/.claude/projects/*/memory
+      - /mnt/data2/rpg-measure/lib/*.sh
+  ubuntu:
+    max_open_runs: 1
+    check_rules: |
+      - Checks run only in these forms, each called by its full path with no `VAR=` prefix (PY and WORKER_TEST_TMP are already set):
+        - `/data/vboxuser/Work/rpg-based-simulation/.venv/bin/ruff check <paths>`
+        - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_tests.sh <worktree> <test paths>`
+      - There is no form for mypy or measurements on this host: say in the report that they were not run.
+    worker_env:
+      PY: /data/vboxuser/Work/rpg-based-simulation/.venv/bin/python
+      WORKER_TEST_TMP: /data/vboxuser/pt-tmp  # /tmp is a RAM disk there
+    writable:
+      - ~/.claude
+      - ~/.cache/claude-cli-nodejs
+      - /data/vboxuser/pt-tmp
+    read_only:
+      - ~/.claude/settings.json
+      - ~/.claude/CLAUDE.md
+      - ~/.claude/skills
+      - ~/.claude/plugins
+      - ~/.claude/projects/*/memory

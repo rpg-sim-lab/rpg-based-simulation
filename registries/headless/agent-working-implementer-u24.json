@@ -3,7 +3,8 @@
     "allow": [
       "Bash(/mnt/data2/rpg-measure/lib/rpg_light.sh *)",
       "Bash(/mnt/data2/rpg-measure/lib/host_ask.sh *)",
-      "Bash(/mnt/data2/rpg-measure/lib/host_wait.sh *)"
+      "Bash(/mnt/data2/rpg-measure/lib/host_wait.sh *)",
+      "Bash(/mnt/data/venv-sync2/bin/ruff check *)"
     ],
     "deny": [
       "Bash(gh *)",

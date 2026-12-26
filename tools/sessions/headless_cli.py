@@ -83,9 +83,26 @@ def _granted_limits(a: argparse.Namespace) -> tuple[int, float]:
     return (a.timeout * 60 if a.timeout else timeout_s), a.budget or budget
 
 
+def _require_open_pr(wt: Path) -> None:
+    """A fix run on a closed ticket is for an open PR of the worktree's branch; anything else is refused."""
+    branch = _git(wt, "rev-parse", "--abbrev-ref", "HEAD")
+    argv = ["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "number"]
+    try:
+        out = subprocess.run(argv, cwd=wt, capture_output=True, text=True, timeout=60)
+        if out.returncode != 0:
+            raise hr.RunRefused(f"the ticket is closed and gh cannot list the PR of {branch}: {out.stderr.strip()}")
+        found = json.loads(out.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+        raise hr.RunRefused(f"the ticket is closed and gh cannot list the PR of {branch}: {exc}") from exc
+    if not found:
+        raise hr.RunRefused(f"the ticket is closed and {branch} has no open PR")
+
+
 def start(a: argparse.Namespace) -> int:
     timeout_s, budget = _granted_limits(a)
     wt = _ready_worktree(a)
+    if a.phase == "fix" and hw.closed_ticket(wt, a.ticket) is not None:
+        _require_open_pr(wt)
     request = hr.RunRequest(
         run_id=f"r{time.strftime('%Y%m%d%H%M%S', time.gmtime())}-{uuid.uuid4().hex[:6]}", ticket_id=a.ticket,
         role=a.role, phase=a.phase, step=a.step, planner=a.planner, session_id=str(uuid.uuid4()), worktree=str(wt),

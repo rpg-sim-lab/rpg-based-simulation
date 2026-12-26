@@ -98,7 +98,10 @@ Test reds found after close, fixed on rpg-planner's rulings (not re-run):
 - `tests/unit/engine/test_tactical_objective_arrival_rule.py`: the `has_arrived` call count goes from 4 to 5, with the fifth site (`_closed_node_end`) named in a comment. Why: the new site uses the shared arrival rule.
 - `tests/unit/engine/test_leads_without_coordinates.py` (11 reds) and `tests/mechanic_scenarios/test_region_lead_is_walked_and_searched_through_kernel.py` (2 reds): neither test changed. The body without `kind` was not a test stand-in (the ruling's assumption) but the production view in `lead_search.with_area_searches`, which now carries `kind=entity.kind`.
 
-Limits: a non-gatherer holding a material blocker still walks to the town centre.
+Limits: a material blocker held by a non-gatherer gives no destination, so it is no errand (since main's #1430 removed the town-centre fallback).
+
+Merge of origin/main (1f93a1874): one text conflict, the divergence list; both entries kept, 2.304 (main) before 2.305 (this ticket).
+Open conflict with main (not edited, needs a planner ruling): #1431's scenes in `tests/integration/strategic/` have a wolf gather a `stone_outcrop`, which this ticket forbids. Expected red from reading them, not run: `test_a_successful_harvest_files_no_blocker[wolf]`, `test_a_harvester_on_its_second_walk_answers_a_foe_that_has_struck_as_another_walker_does[wolf]` and the four cases of `test_a_wolf_on_its_way_to_a_node_takes_up_a_hunt_it_sees`.
 
 ## Files Changed
 - src/engine/appraisal.py, src/engine/interaction.py, src/engine/lead_search.py, src/engine/tactical_objective.py, src/engine/domain/core_actions.py, src/engine/pipeline_phases/actions.py

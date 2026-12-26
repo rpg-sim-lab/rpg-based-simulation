@@ -66,12 +66,8 @@ from src.engine.spatial_query import SpatialQueryService
 
 logger = logging.getLogger(__name__)
 
-# Import cycles (checked on the module-level import graph): this module imports the engine modules above at module level, and NOTHING imports it at module level except pipeline.py (no cycle: the
-# engine modules do not reach pipeline). births.py and worldbuilding/compiler.py import it INSIDE their functions, each a real cycle:
-#   births:   known_places -> core.updates -> engine.intent.action_intent -> engine.domain.action_router -> engine.work_shift -> engine.work_wake -> engine.perceived_neighbours
-#             -> engine.cognition -> engine.world_dynamics -> world.births -> known_places
-#   compiler: ... -> engine.world_dynamics -> domains.world_emergence -> domains.world_emergence.phase -> domains.world_emergence.quest_grammar -> worldbuilding -> worldbuilding.compiler
-#             -> known_places
+# births.py and worldbuilding/compiler.py import this module inside their functions. On the module-level import graph neither is a cycle any more (the path ran through engine.cognition,
+# which no longer holds the saliency filter); the imports have not been moved up.
 KIND_CARCASS = "carcass"  # the prefix of a carcass's place_kind: `carcass:<kind of the dead body>` (rpg-designer, M1 item 4 S1: a carcass keys on the dead body's kind, like a node on its kind; K applies per key)
 RAW_MEAT_ITEM = "raw_meat"  # what a meat-eating kind leaves on its body (src/engine/carcass.py RAW_MEAT_ITEM; docs/mechanics/03_economic_laws.md 3.2)
 UNKNOWN_BODY_KIND = "unknown"  # a corpse whose dead entity is no longer in the state

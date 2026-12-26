@@ -358,7 +358,8 @@ class ResolveBlockerScorer(GoalScorer):
             return GoalScore(kind=GoalKind.RESOLVE_BLOCKER, utility=0.0)
             
         for blocker in active_blockers:
-            target_pos = _blocker_place(state, entity, blocker) or state.town_center
+            # Only a place the blocker itself names: a blocker with none is no errand (TOWN_RETURN draws a full bag).
+            target_pos = _blocker_place(state, entity, blocker)
             if target_pos is not None:
                 return GoalScore(
                     kind=GoalKind.RESOLVE_BLOCKER,
@@ -408,7 +409,8 @@ class GuildNeedScorer(GoalScorer):
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall",
                                                         accept=lambda hall: hall.functional and serves(state, entity, hall))
-        if not best_bldg:
+        from src.town.guild import GuildAction
+        if not best_bldg or not GuildAction.has_anything_for(entity, state, best_bldg.id):
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
         return GoalScore(kind=GoalKind.GUILD, utility=guild_settings().visit_utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)

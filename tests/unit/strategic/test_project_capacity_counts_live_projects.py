@@ -16,14 +16,21 @@ from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
-    ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus,
-    has_project_capacity, is_live_project, live_projects,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectKind,
+    ProjectState,
+    ProjectStatus,
+    has_project_capacity,
+    is_live_project,
+    live_projects,
 )
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
 from src.engine.pipeline_phases.capacity_enforcement import CapacityEnforcementPhase
+from src.engine.service_prices import REST_PRICE_GOLD
 from src.systems.strategic_systems.detour import DetourSuggestionSystem
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
-from src.engine.service_prices import REST_PRICE_GOLD
 
 TERMINAL = (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
 LIVE = (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED)
@@ -161,11 +168,15 @@ def test_the_enforcement_phase_still_trims_live_projects_over_the_limit():
 # --- the spare-capacity reader in the goal scorers ------------------------------------------------------------------------
 
 def _guild_state(entity):
+    from src.core.enums import Faction
     from src.core.state import BuildingState as _Building
+    from src.core.state import RegionState
+    from src.core.treasury import treasury_key
 
     town_hall = _Building(id=20000, kind="town_hall", position=(50.0, 50.0), hp=500, max_hp=500, functional=True)
-    return AuthoritativeState(tick=1, seed=42, entities={1: entity}, buildings={20000: town_hall},
-                              feature_flags={"ENABLE_GUILD_QUEST_GENERATION": "ON"})
+    town = RegionState(id="town", name="town", bounds=(0, 0, 100, 100), owner_faction_id=Faction.TOWN_COUNCIL)  # its holder can pay a quest
+    return AuthoritativeState(tick=1, seed=42, entities={1: entity}, buildings={20000: town_hall}, regions={town.id: town},
+                              global_resources={treasury_key(Faction.TOWN_COUNCIL): 100.0}, feature_flags={"ENABLE_GUILD_QUEST_GENERATION": "ON"})
 
 
 def test_the_guild_scorer_sees_spare_capacity_when_only_finished_projects_are_stored():
