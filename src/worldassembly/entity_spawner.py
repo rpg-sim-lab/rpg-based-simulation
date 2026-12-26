@@ -4,7 +4,9 @@ from typing import Dict, Optional, Tuple
 
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
+from src.content.life_stages import start_of
 from src.content.species_senses import require_species_sense_profile
+from src.core.life_span import LifeOrigin
 from src.core.species import SpeciesNotDeclaredError
 from src.core.state import EntityState
 from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
@@ -170,5 +172,6 @@ class WorldEntitySpawner:
             )
             .spawn_combat_stats_are_final()
             .replace_self_model(default_self_model())
+            .life(start_of(profile.species_id, LifeOrigin.FOUNDER, f"spawn of entity {entity_id}"))
             .build()
         )

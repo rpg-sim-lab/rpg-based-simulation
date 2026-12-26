@@ -1,6 +1,7 @@
 # STATE: REDESIGNED-CORE
 # Archetype is first spawnable entity template. No enemy field here.
 - id: "hungry_wolf"
+  defend_weight: 0.5
   display_name: "Hungry Wolf"
   species: "wolf"
   faction: "wild_beast_pack"
@@ -17,6 +18,7 @@
 
 # STATE: ADDITIONAL
 - id: "alpha_wolf"
+  defend_weight: 0.8
   display_name: "Alpha Wolf"
   species: "wolf"
   faction: "wild_beast_pack"
@@ -33,6 +35,7 @@
 
 # STATE: LEGACY-EXPORT
 - id: "goblin_scout"
+  defend_weight: 0.3
   display_name: "Goblin Scout"
   species: "goblin"
   faction: "goblin_warband"
@@ -49,6 +52,7 @@
 
 # STATE: LEGACY-EXPORT
 - id: "goblin_raider"
+  defend_weight: 0.6
   display_name: "Goblin Raider"
   species: "goblin"
   faction: "goblin_warband"
@@ -65,6 +69,7 @@
 
 # STATE: LEGACY-EXPORT
 - id: "goblin_archer"
+  defend_weight: 0.6
   display_name: "Goblin Archer"
   species: "goblin"
   faction: "goblin_warband"
@@ -81,6 +86,7 @@
 
 # STATE: LEGACY-EXPORT
 - id: "goblin_warlord"
+  defend_weight: 0.8
   display_name: "Goblin Warlord"
   species: "goblin"
   faction: "goblin_warband"
@@ -165,6 +171,7 @@
 
 # STATE: ADDITIONAL
 - id: "apprentice_mage"
+  defend_weight: 0.3
   display_name: "Apprentice Mage"
   species: "human"
   faction: "arcane_circle"
@@ -181,6 +188,7 @@
 
 # STATE: ADDITIONAL
 - id: "forest_ranger"
+  defend_weight: 0.8
   display_name: "Forest Ranger"
   species: "elf"
   faction: "forest_wardens"
@@ -197,6 +205,7 @@
 
 # STATE: ADDITIONAL
 - id: "cave_spider"
+  defend_weight: 0.0
   display_name: "Cave Spider"
   species: "spider"
   faction: "wild_beast_pack"
@@ -213,6 +222,7 @@
 
 # STATE: ADDITIONAL
 - id: "bandit_scout"
+  defend_weight: 0.3
   display_name: "Bandit Scout"
   species: "human"
   faction: "bandit_company"
@@ -229,6 +239,7 @@
 
 # STATE: ADDITIONAL
 - id: "orc_brute"
+  defend_weight: 0.7
   display_name: "Orc Brute"
   species: "orc"
   faction: "orc_clan"
@@ -244,6 +255,7 @@
 
 # STATE: ADDITIONAL
 - id: "undead_sentinel"
+  defend_weight: 0.5
   display_name: "Undead Sentinel"
   species: "undead"
   faction: "undead_remnants"
@@ -259,6 +271,7 @@
 
 # STATE: ADDITIONAL
 - id: "spirit_guardian"
+  defend_weight: 0.6
   display_name: "Spirit Guardian"
   species: "spirit"
   faction: "spirit_court"
@@ -273,6 +286,7 @@
 
 # STATE: ADDITIONAL
 - id: "dragon_cult_champion"
+  defend_weight: 0.7
   display_name: "Dragon Cult Champion"
   species: "dragonkin"
   faction: "dragon_cult"
@@ -287,6 +301,7 @@
 
 # STATE: ADDITIONAL
 - id: "lizardfolk_scout"
+  defend_weight: 0.6
   display_name: "Lizardfolk Scout"
   species: "lizardfolk"
   faction: "swamp_tribe"
@@ -302,6 +317,7 @@
 
 # STATE: ADDITIONAL
 - id: "lizardfolk_shaman"
+  defend_weight: 0.5
   display_name: "Lizardfolk Shaman"
   species: "lizardfolk"
   faction: "swamp_tribe"
@@ -317,6 +333,7 @@
 
 # STATE: ADDITIONAL
 - id: "swamp_troll"
+  defend_weight: 0.0
   display_name: "Swamp Troll"
   species: "troll"
   faction: "wild_beast_pack"
@@ -349,6 +366,7 @@
 
 # STATE: ADDITIONAL
 - id: "forest_druid"
+  defend_weight: 0.6
   display_name: "Forest Druid"
   species: "elf"
   faction: "forest_wardens"
@@ -365,6 +383,7 @@
 
 # STATE: ADDITIONAL
 - id: "arcane_mage"
+  defend_weight: 0.4
   display_name: "Arcane Mage"
   species: "human"
   faction: "arcane_circle"
@@ -381,6 +400,7 @@
 
 # STATE: ADDITIONAL
 - id: "moon_cult_sorcerer"
+  defend_weight: 0.5
   display_name: "Moon Cult Sorcerer"
   species: "human"
   faction: "moon_cult"
@@ -397,6 +417,7 @@
 
 # STATE: ADDITIONAL
 - id: "orc_warchief"
+  defend_weight: 0.9
   display_name: "Orc Warchief"
   species: "orc"
   faction: "orc_clan"
@@ -413,6 +434,7 @@
 
 # STATE: ADDITIONAL
 - id: "dwarven_hunter"
+  defend_weight: 0.7
   display_name: "Dwarven Hunter"
   species: "dwarf"
   faction: "dwarven_mine_clan"
@@ -464,6 +486,7 @@
 
 # STATE: ADDITIONAL
 - id: "bandit_cutpurse"
+  defend_weight: 0.4
   display_name: "Bandit Cutpurse"
   species: "human"
   faction: "bandit_company"
@@ -480,6 +503,7 @@
 
 # STATE: ADDITIONAL
 - id: "wild_small_plant_eater"
+  defend_weight: 0.0
   display_name: "Small Plant-Eater"
   species: "small_plant_eater"
   faction: "wild_fauna"

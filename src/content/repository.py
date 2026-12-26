@@ -8,6 +8,8 @@ import hashlib
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Any, Type, TypeVar, Union
 from pydantic import BaseModel
+from src.core.calendar import TICKS_PER_DAY
+from src.core.life_span import LifeStagesError
 
 
 class RisenProfileError(ValueError):
@@ -16,6 +18,10 @@ class RisenProfileError(ValueError):
 
 class ReproductionProfileError(ValueError):
     """A species declares a reproduction profile it cannot have: the profile does not exist, or the kind's need profile has no hunger, so "well fed" is undefined."""
+
+
+class DefendWeightError(ValueError):
+    """An entity archetype declares no ``defend_weight``: a content error, never a dropped record or a silent 0."""
 
 
 class ContentHotPathViolation(RuntimeError):
@@ -189,9 +195,12 @@ from src.core.species import SenseProfileError
 
 
 def _schema_error_text(family: str, item: dict, err: Exception) -> str:
-    """The schema error to record for a rejected record; a species declaring ``sense_profile: null`` raises the typed ``SenseProfileError`` naming it (PERC-02a), else the schema error would drop it and a later lookup would die with a bare ``KeyError``."""
+    """The schema error to record for a rejected record. Two omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
+    (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``) and an entity archetype with no ``defend_weight`` (``DefendWeightError``)."""
     if family == "living.species" and "sense_profile" in item and item["sense_profile"] is None:
         raise SenseProfileError(f"species {item.get('id')!r} declares no sense profile (sense_profile: null)") from err
+    if family == "entities.entity_archetypes" and item.get("defend_weight") is None:
+        raise DefendWeightError(f"entity archetype {item.get('id')!r} declares no defend_weight (write 0.0 for one that never answers)") from err
     return str(err)
 
 
@@ -242,6 +251,28 @@ def _check_newborn_roles(repo: "CatalogRepository") -> None:
         if species is not None and species.reproduction_profile is not None and archetype.newborn_role is None:
             raise ReproductionProfileError(
                 f"archetype {archetype_id!r} has species {archetype.species!r}, which breeds, but declares no newborn_role (MONSTER or CITIZEN)")
+
+
+def check_life_stages(repo: "CatalogRepository") -> None:
+    """Refuse, typed: stages out of order (adult < old < death), a species with a reproduction profile and no life stages, or a pregnancy not shorter than its childhood."""
+    for species_id, species in repo.species.items():
+        stages = species.life_stages
+        if stages is not None and not stages.adult < stages.old < stages.death:
+            raise LifeStagesError(f"species {species_id!r} life_stages need adult < old < death, not {stages.adult}, {stages.old}, {stages.death}")
+        if species.reproduction_profile is None:
+            continue
+        if stages is None:
+            raise LifeStagesError(f"species {species_id!r} has births but declares no life_stages")
+        gestation = repo.reproduction_profiles[species.reproduction_profile].gestation_ticks
+        if gestation >= stages.adult * TICKS_PER_DAY:
+            raise LifeStagesError(f"species {species_id!r}: pregnancy ({gestation} ticks) is not shorter than childhood ({stages.adult} days)")
+
+
+def check_species_declarations(repo: "CatalogRepository") -> None:
+    """The cross-file refusals on what a species declares, in load order."""
+    check_reproduction_profiles(repo)
+    check_life_stages(repo)
+    check_risen_profiles(repo)
 
 
 def check_risen_profiles(repo: "CatalogRepository") -> None:
@@ -545,8 +576,7 @@ class CatalogRepository(ProfileLookups):
             if schema_errors:
                 raise ValueError(f"Schema validation errors found: {schema_errors}")
 
-        check_reproduction_profiles(self)
-        check_risen_profiles(self)
+        check_species_declarations(self)
 
         # Detect ignored files
         ignored_files = self._find_ignored_files()

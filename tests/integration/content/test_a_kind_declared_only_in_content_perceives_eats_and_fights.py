@@ -63,7 +63,7 @@ def _declare(root: Path, diet: List[str], alignment: str) -> None:
     _append(root / "entities" / "entity_archetypes.yaml", {
         "id": ARCHETYPE, "display_name": "Thornling Forager", "species": KIND, "faction": BAND, "role": "scout",
         "stat_profile": "orc_brute_base", "combat_profile": "opportunist_raider", "cognition_profile": "practical_humanoid",
-        "drive_profile": "opportunistic_raider", "inventory_profile": POUCH, "traits": ["humanoid", "tool_user"]})
+        "drive_profile": "opportunistic_raider", "inventory_profile": POUCH, "traits": ["humanoid", "tool_user"], "defend_weight": 0.0})
 
 
 @pytest.fixture

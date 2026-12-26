@@ -80,6 +80,7 @@ def test_the_sell_step_opens_only_for_a_subject_with_goods_a_funded_shop_would_b
     from src.ai.goals.base import OpeningStepKind
     from src.ai.goals.opening_steps import opening_steps
     from src.content.perception_settings import perception_settings
+    from src.core.cognition import RefusalPurpose
     from src.engine.known_places import _building_place, arrival_refusals, with_known_places, with_refusals
     state, ent, shop = _world([ItemStack("wood", 4)])
     ent = with_known_places(ent, [_building_place(shop, int(state.tick), perception_settings())], 8)
@@ -91,7 +92,7 @@ def test_the_sell_step_opens_only_for_a_subject_with_goods_a_funded_shop_would_b
     from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
     walker = walking_to(ent, 10)
     verdicts = arrival_refusals(replace(empty, entities={walker.id: walker}), walker)
-    assert verdicts["building:10"] == int(empty.tick)   # the door refuses it
+    assert verdicts[("building:10", RefusalPurpose.TRADE_OR_WORK)] == int(empty.tick)   # the door refuses it
     spatial = with_refusals(ent.cognition.memory.spatial, verdicts)
     refused = replace(ent, cognition=replace(ent.cognition, memory=replace(ent.cognition.memory, spatial=spatial)))
     step = next(s for s in opening_steps(refused, replace(empty, entities={ent.id: refused})) if s.kind is OpeningStepKind.EARN_THEN_BUY)

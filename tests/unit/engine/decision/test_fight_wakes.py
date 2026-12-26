@@ -68,6 +68,19 @@ def test_a_held_strike_with_no_work_wakes_in_reach_or_as_its_move_ends(world, te
     assert _woken(world, me, foe) is woken
 
 
+@pytest.mark.parametrize("from_x, foe_x, stepped_ago, woken", [
+    (11, 12, 1, True),   # reached, then walked off on the previous tick
+    (11, 12, 2, False),  # walked off earlier: that tick has had its wake
+    (13, 14, 1, False),  # moving about where the body never reached it, as beyond a wall
+])
+def test_a_held_strike_with_no_work_wakes_as_its_target_walks_out_of_reach(world, templates, from_x, foe_x, stepped_ago, woken):
+    me = _holding(fighter(templates, ME, 10))
+    foe = fighter(templates, FOE, foe_x)
+    before = (float(from_x), foe.navigation.position[1])
+    foe = replace(foe, navigation=replace(foe.navigation, last_position=before, last_moved_tick=DAY - stepped_ago))
+    assert _woken(world, me, foe) is woken
+
+
 def test_a_refused_swing_waits_for_its_turn(world, templates):
     me = _holding(fighter(templates, ME, 10))
     me = replace(me, navigation=replace(me.navigation, last_failure_reason=ReasonCode.ACTION_NOT_THE_HELD_INTENT.value))
