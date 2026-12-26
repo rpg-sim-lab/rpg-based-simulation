@@ -15,6 +15,7 @@ Version 2 (after design-fit verdict COUPLED on version 1). A shared errand step 
 
 ## Shape
 - Project kind = the asking goal's kind; one `REACH_LOCATION` objective; `target` = the place id (`building:12`, never a bare number: that would harvest a node or run a door act), `target_position` = the remembered position, and `errand_act` = the act id (new `Optional[str]` on `ObjectiveState`, like `target_entity_id`: None for every other objective and then left out of the canonical dict, so no other hash moves). An errand is an objective with `errand_act` set; no list of goal kinds.
+- Creation path, typed: the scorer's `GoalScore` carries `errand_act` and the generic project branch copies it into the objective. Live-record matching (`project_target_matches`) also compares `errand_act`, so a second act on the same place is a new record.
 - Ends, checked in the strategic pass, in this order:
   - gone (`known_place(body, id)` is None): ABANDONED, new `ProjectEnd.PLACE_GONE`.
   - way closed (`propose_target` refuses the position): ABANDONED, `WAY_CLOSED`; an existing `DESTINATION_GIVEN_UP` counts the same.

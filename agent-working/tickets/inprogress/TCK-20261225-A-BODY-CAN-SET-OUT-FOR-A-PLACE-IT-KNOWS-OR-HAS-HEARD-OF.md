@@ -70,7 +70,7 @@ Named in plan.md, read on the tree of the day.
 It lands with or just before own land, its first real user; then the default aim of slice 5, later the walk to a body that asked for help.
 
 ## Durable state, lifecycle and clocks
-None new expected; the place record exists.
+One new optional field, `ObjectiveState.errand_act` (which act the walk is for); it lives and ends with its project record. The place record exists. The day's rest is read from ended project records.
 
 ## Problem
 Aims beyond the body's sight have no act that serves them.
