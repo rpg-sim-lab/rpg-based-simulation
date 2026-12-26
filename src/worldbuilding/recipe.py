@@ -91,7 +91,7 @@ class PopulationRecipeSpec(BaseModel):
     faction: str = Field(..., min_length=1, description="Faction affiliation")
     species_id: Optional[str] = Field(
         default=None, min_length=1,
-        description="The species of the bodies this recipe spawns when it names no archetype: their diet, edibility, size, power and wits come from it (decision 63: people of a species with a role; a missing species is a content error at compile)")
+        description="The species of the bodies this recipe spawns, given also when it names an archetype (which must have the same species): their diet, edibility, size, power and wits come from it (decision 63: people of a species with a role; a missing species is a content error at compile)")
     archetype_id: Optional[str] = Field(
         default=None, min_length=1,
         description="The archetype row the bodies are identified as. It must have this recipe's faction, role and species")

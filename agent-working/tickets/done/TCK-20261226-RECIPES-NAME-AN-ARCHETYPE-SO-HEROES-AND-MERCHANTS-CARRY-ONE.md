@@ -27,7 +27,7 @@ refactor
 P3
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 40; src M; layers 2
@@ -93,12 +93,14 @@ Revert the merge commit.
 - New `src/worldassembly/recipe_checks.py` (`require_recipe_content`: role, faction, species, archetype), called in the v1 recipe merge; per-individual placement moved to `spawn_position.resolve_spawn_positions`; `CompileProfileResolver.resolve` sends a label-only population to the recipe-built branch; `WorldEntitySpawner` uses the legacy guard for it.
 - `resolver.py` writes one field per line and is under its ceilings because the two pieces above moved out.
 - The q773 body diff's occupation and role_id change came from the stale snapshots; q777, comparing fresh base against fresh head, shows only `archetype_id` on 51 bodies on both build paths.
-- The branch's first commit regenerates main's stale resolved snapshots (35 `role_id` entries, plus report and provenance drift); the label changes to the generated files are their own commit.
-- `data/world_modules/populations/standard_villagers.yaml` names `town_hero` (label only) and `village_worker` (by its row). The may-only-shrink list reads `data/content/world_modules` only, so it does not count this one.
+- The branch's first commit regenerates main's stale resolved snapshots (plus report and provenance drift): `role_id` changes in 14 worlds (35 entries), and spawner-path bodies differ in 8. The label changes to the generated files are their own commit.
+- State hashes move in 14 worlds, because the bodies now carry `properties.archetype_id`.
+- `data/world_modules/populations/standard_villagers.yaml` names `town_hero` (label only) and `village_worker` (by its row). The may-only-shrink list reads both module directories and lists this entry as its sixth.
 - What each reader of `properties.archetype_id` changes for the labelled bodies (read from source, not run):
   - `danger_reports._defend_weight`: the weight was 0.0 (no id). It is now 0.8 for `town_hero`, 0.1 for `traveling_merchant`, and stays 0.0 for `bandit_scout` (none declared), so heroes and merchants now weigh held reports (designer-ruled that heroes help; the scenario expects the merchant not to set out).
   - Birth path: a newborn's archetype comes from its species (`newborn_archetype`), not from the mother's id. The mother's id decides only the newborn's role (`declared_newborn_role`); all three rows declare CITIZEN, the same role as the no-id default, so only the recorded source changes (`NO_ARCHETYPE_DEFAULT` to `ARCHETYPE`).
   - `quests.py`: the victim's id is matched against a HUNT quest's `target_archetype_id` before the faction match. No code in `src/` and no file in `data/` writes `target_archetype_id`, so shipped quests are unaffected.
+- Review fixes: the freshness test compares the whole serialized `compile_context`; the spawner's breeder refusal skips a body with an archetype id, as the compiler does; the reference graph has an archetype edge for module recipes. The committed `validation_report.json` / `assembly_report.json` are not regenerated (no test reads them), so they still carry the false CAT-DEAD-001 row "Archetype 'town_hero' is active but never consumed" until each world is next resolved.
 - `recipe_checks.py` is bound under `world_composition_assembly` in `registries/mechanisms.yaml` (planner-approved); `unbound_files` reads 284.
 
 ## Test Summary
@@ -106,10 +108,12 @@ Result: q783 on 10622a657: 218 passed, code health OK. q777 (full, before the la
 
 The last two failures are fixed since. `test_behavioral_5k_regression` is red on main already (`tools/test_architecture/slow_known_reds.yaml`) and this change moves its numbers further. In the 5k run (urban_political, seed 42) base and head first differ at tick 62, body 23 (`town_hero`): it heard an attack on body 11 and turns from harvesting to combat_engage through `danger_reports._defend_weight`.
 
+The review fixes are not yet run by a test (no pytest in that step).
+
 Spawner-path tests after the snapshot regeneration, all green: integration `campaigns/test_survivor_identity_reconstruction`, `certification/test_catalog_arena_smoke`, `certification/test_catalog_vs_legacy_scenario_semantics`, `domains/adventure/test_adventure_decision_pipeline_phase`, `worldassembly/test_world_entity_spawner`; unit `certification/test_catalog_scenario_state_builder`, `cognition/test_common_knowledge`, `content/test_reproduction_profiles`, `core/test_occupation_field`, `worldassembly/test_archetype_less_bodies_take_the_population_role_as_occupation`, `worldassembly/test_entity_spawner_legacy_guard`, `worldassembly/test_label_only_recipes`, `world/test_perc02a_senses_signals_night`.
 
 ## Files Changed
-- data/worlds/*/resolved/ (regenerated), tests/fixtures/world_grammar_reachability_baseline.json
+- data/worlds/*/resolved/ (regenerated)
 - data/world_modules/populations/standard_villagers.yaml
 - registries/mechanisms.yaml
 - tests/integration/worldassembly/test_resolved_snapshot_freshness.py, tests/unit/content/test_reproduction_profiles.py
@@ -118,6 +122,9 @@ Spawner-path tests after the snapshot regeneration, all green: integration `camp
 - data/content/world_modules/trading_company_hub.yaml
 - data/content/world_modules/scalable_bandit_camp.yaml
 - src/worldbuilding/recipe.py
+- src/content/reference_graph.py
+- tests/unit/content/test_reference_graph.py
+- agent-working/tickets/inprogress/TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE.md
 - src/worldassembly/recipe_checks.py (new), spawn_position.py, resolver.py, models.py, context.py, entity_spawner.py
 - tests/unit/worldassembly/test_label_only_recipes.py (new), test_label_only_populations_may_only_shrink.py (new), test_archetype_less_bodies_take_the_population_role_as_occupation.py
 - tests/mechanic_scenarios/test_a_hero_answers_an_attack_and_a_merchant_does_not.py (new)

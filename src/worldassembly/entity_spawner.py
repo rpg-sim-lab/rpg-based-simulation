@@ -120,7 +120,8 @@ class WorldEntitySpawner:
     @staticmethod
     def _refuse_monster_breeder(entity_id: int, profile: ResolvedEntityProfile, population_id: Optional[str]) -> None:
         """The legacy (archetype-less) spawn path's call of the shared refusal, with the profile's legacy role (M1 births)."""
-        refuse_archetype_less_monster_breeder(population_id, profile.species_id, profile.legacy_role, warmed_catalog())
+        if not profile.archetype_id:  # a label-only body has an id, hence a newborn_role (the compiler's condition)
+            refuse_archetype_less_monster_breeder(population_id, profile.species_id, profile.legacy_role, warmed_catalog())
 
     def _spawn_legacy_guard(
         self,

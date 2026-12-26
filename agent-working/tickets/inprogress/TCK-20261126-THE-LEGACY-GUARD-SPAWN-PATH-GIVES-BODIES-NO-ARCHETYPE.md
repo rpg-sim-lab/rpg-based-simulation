@@ -86,6 +86,8 @@ Key: the population id. Full table in plan.md, "Durable fields: key and lifecycl
 
 ## Implementation Notes
 - Planned (plan.md); no code yet.
+- PR 3 is paused. rpg-planner's rulings for it: the only exempt list is `NON_LIVING_KIND_ALLOWLIST`; the lair occupant and the territory mob get archetype, need and drive ids.
+- rpg-planner for PR 3 also: the slot table has `lair_occupant` and `spawned_hero`.
 
 ## Test Summary
 - None.

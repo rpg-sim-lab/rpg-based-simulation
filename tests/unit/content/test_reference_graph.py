@@ -135,6 +135,22 @@ def test_graph_build_uses_add_module_edges():
     assert ("module:graph_test_module", "faction_relationship:treaty_rel") in graph.edges
 
 
+def test_a_module_recipe_naming_an_archetype_consumes_it():
+    from src.worldmodules.schema import WorldModuleSpec
+
+    module_spec = WorldModuleSpec(
+        schema_version="worldmodule.v1",
+        module_id="recipe_module",
+        module_type="population",
+        display_name="Recipe Module",
+        population_recipes=[{"role": "hero", "count": 1, "faction": "town_council", "species_id": "human", "archetype_id": "town_hero"}],
+    )
+
+    graph = ContentReferenceGraph(SimpleNamespace(), modules=[module_spec])
+
+    assert ("module:recipe_module", "archetype:town_hero") in graph.edges
+
+
 _BUILT_IN_TERRAIN_ORDER = ["terrain:floor", "terrain:grass", "terrain:hill", "terrain:sand"]
 _PRINT_TERRAIN_NODE_ORDER = (
     "from types import SimpleNamespace;"

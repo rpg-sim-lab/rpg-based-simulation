@@ -214,8 +214,9 @@ def test_the_spawn_refuses_an_archetype_less_population_that_spawns_monsters_of_
     from src.core.enums import EntityRole
     from src.worldassembly.entity_spawner import WorldEntitySpawner
     from src.worldassembly.models import ResolvedEntityProfile
-    profile = lambda role, species: ResolvedEntityProfile(legacy_role=int(role), legacy_faction=0, hp=1, max_hp=1, atk=1, **{"def": 1}, attack_range=1, readiness=1.0, species_id=species)
+    profile = lambda role, species, **more: ResolvedEntityProfile(legacy_role=int(role), legacy_faction=0, hp=1, max_hp=1, atk=1, **{"def": 1}, attack_range=1, readiness=1.0, species_id=species, **more)
     with pytest.raises(ReproductionProfileError, match="newborn_role"):
         WorldEntitySpawner._refuse_monster_breeder(1, profile(EntityRole.MONSTER, "wolf"), "pop_x")
     WorldEntitySpawner._refuse_monster_breeder(1, profile(EntityRole.WORKER, "wolf"), "pop_x")  # not MONSTER: the no-archetype default (CITIZEN) is today's outcome
     WorldEntitySpawner._refuse_monster_breeder(1, profile(EntityRole.MONSTER, "undead"), "pop_x")  # a species that does not breed
+    WorldEntitySpawner._refuse_monster_breeder(1, profile(EntityRole.MONSTER, "wolf", archetype_id="labelled_row", archetype_label_only=True), "pop_x")  # it has an id
