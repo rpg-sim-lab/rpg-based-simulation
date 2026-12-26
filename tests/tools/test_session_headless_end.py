@@ -150,6 +150,14 @@ def test_unsaved_rows_go_to_the_callers_shard_and_only_the_new_ones(make):
     assert done.saved_rows == 2 and len(done.saved_to) == 2 and not world.wt.exists()
 
 
+def test_another_planners_worker_is_refused(make):
+    """A planner with the grant removes only the worktrees of its own workers."""
+    world = make(GRANT + GRANT.replace("authority:\n", "").replace(PLANNER, "rpg-planner"))
+    world.run()
+    world.environ = {"SESSION_ROLE": "rpg-planner"}
+    assert f"is a worker of {PLANNER}, not of rpg-planner" in world.refused("planner")
+
+
 def test_no_run_record_is_refused(make):
     make().refused("run-record")
 
