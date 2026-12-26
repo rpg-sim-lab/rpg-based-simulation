@@ -27,7 +27,6 @@ ALLOWLIST = {
     ('src/ai/goals/guild_join_scorer.py', 'GuildJoinScorer.score', 'nearest_building'): S2B_II_HALLS,
     ('src/ai/goals/scorers.py', 'GuildNeedScorer.score', 'nearest_building'): S2B_II_HALLS,
     ('src/ai/goals/scorers.py', 'HarvestScorer.score', 'resource_nodes'): 'CHOSEN_TARGET',
-    ('src/ai/goals/scorers.py', 'ResolveBlockerScorer.score', 'town_center'): S2B_II_TOWN,
     ('src/ai/goals/scorers.py', 'TownScorer.score', 'town_center'): S2B_II_TOWN,
     ('src/engine/pipeline_phases/guild_join.py', 'GuildJoinPhase._hall_reached', 'buildings'): 'CHOSEN_TARGET',
     ('src/api/presenters/manifest_presenter.py', 'ManifestPresenter.present_manifest', 'buildings'): 'OBSERVER',
@@ -269,4 +268,4 @@ def test_every_reason_is_in_the_closed_set_and_the_follow_up_count_is_printed(ca
     remaining = sorted(k for k, r in ALLOWLIST.items() if r in S2B_II)
     print(f"F1 = {len(remaining)} (sites S2b-ii removes)")
     assert all(isinstance(k, tuple) and len(k) == 3 for k in ALLOWLIST)
-    assert len(remaining) == 6, "F1 must equal the number of sites the S2b-ii tickets remove (15 at S2b-i's close, 14 since recover stopped reading the town centre, 15 again since GuildJoinScorer reads the nearest hall of its guild like GuildNeedScorer, item 8 JOIN, 9 since the walk of a goal-less carrier to the nearest town tile was removed with its six lookups, 6 since sleep and recovery choose a bed from known places); the halls ticket takes it to 4 and the town ticket to 0"
+    assert len(remaining) == 5, "F1 must equal the number of sites the S2b-ii tickets remove (15 at S2b-i's close, 14 since recover stopped reading the town centre, 15 again since GuildJoinScorer reads the nearest hall of its guild like GuildNeedScorer, item 8 JOIN, 9 since the walk of a goal-less carrier to the nearest town tile was removed with its six lookups, 6 since sleep and recovery choose a bed from known places, 5 since the blocker goal stopped falling back to the town centre); the halls ticket takes it to 3 and the town ticket to 0"
