@@ -1,61 +1,22 @@
 """
-MotivationPressureResolver — converts need/drive profile catalog data into normalised
-pressure values that downstream goal/target scoring can consume.
+MotivationPressureResolver: reads the one trait a decision takes from the need and drive profile catalog data.
 
 Design constraints:
 - Read-only: never mutates entity state or catalog state
-- Deterministic: same entity + context → same pressures
+- Deterministic: same entity, same value
 - No species-specific scripts: resolution is entirely data-driven from catalog profiles
-- Pressures are inputs to scoring — they do not directly force actions
-- Missing profile → MotivationPressureSet.empty() with source="no_profile", no exception
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, Literal, Optional
-
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Any
 
 from src.content.profile_lookups import drive_level
 from src.content.repository import CatalogRepository
 
-# ---------------------------------------------------------------------------
-# Output model
-# ---------------------------------------------------------------------------
-
-class MotivationPressureSet(BaseModel):
-    """Normalised pressure values derived from need/drive profiles. All values 0.0–1.0."""
-
-    model_config = ConfigDict(frozen=True)
-
-    hunger_pressure: float = Field(0.0, ge=0.0, le=1.0)
-    territory_pressure: float = Field(0.0, ge=0.0, le=1.0)
-    duty_pressure: float = Field(0.0, ge=0.0, le=1.0)
-    wealth_pressure: float = Field(0.0, ge=0.0, le=1.0)
-    curiosity_pressure: float = Field(0.0, ge=0.0, le=1.0)
-    aggression_pressure: float = Field(0.0, ge=0.0, le=1.0)
-    purpose_pressure: float = Field(0.0, ge=0.0, le=1.0)
-
-    source: Literal[
-        "need_and_drive_profile",
-        "need_profile_only",
-        "drive_profile_only",
-        "no_profile",
-    ] = "no_profile"
-
-    @classmethod
-    def empty(cls) -> MotivationPressureSet:
-        return cls(source="no_profile")
-
-
-# ---------------------------------------------------------------------------
-# Resolver
-# ---------------------------------------------------------------------------
 
 class MotivationPressureResolver:
     """
-    Resolves MotivationPressureSet from an entity's need/drive profile IDs.
-
     Reads profile IDs from entity.identity.properties["need_profile_id"] and
     ["drive_profile_id"], then loads definitions from the CatalogRepository.
     """
@@ -65,64 +26,10 @@ class MotivationPressureResolver:
 
     def caution_safety(self, entity: Any) -> float:
         """The safety trait as the scored brain reads it: the average of the need and the drive profile's safety, the one there is when only one
-        names it, 0 with neither. It is the one safety number a decision reads; ``resolve_pressures`` carries none."""
+        names it, 0 with neither. It is the one safety number a decision reads."""
         props = entity.identity.properties or {}
         need_id, drive_id = props.get("need_profile_id"), props.get("drive_profile_id")
         need = self._catalog.get_need_profile(need_id) if need_id else None
         drive = self._catalog.get_drive_profile(drive_id) if drive_id else None
         declared = [drive_level(values["safety"]) for values in (need.needs if need else {}, drive.drives if drive else {}) if "safety" in values]
         return min(1.0, sum(declared) / len(declared)) if declared else 0.0
-
-    def resolve_pressures(
-        self,
-        entity: Any,
-        context: Optional[Dict[str, Any]] = None,
-    ) -> MotivationPressureSet:
-        """
-        Derive normalised pressure values from the entity's need/drive profiles.
-
-        Returns MotivationPressureSet.empty() if neither profile is found.
-        Never raises.
-        """
-        props = {}
-        if hasattr(entity, "identity") and hasattr(entity.identity, "properties"):
-            props = entity.identity.properties or {}
-
-        need_profile_id: Optional[str] = props.get("need_profile_id")
-        drive_profile_id: Optional[str] = props.get("drive_profile_id")
-
-        need_defn = self._catalog.get_need_profile(need_profile_id) if need_profile_id else None
-        drive_defn = self._catalog.get_drive_profile(drive_profile_id) if drive_profile_id else None
-
-        if need_defn is None and drive_defn is None:
-            return MotivationPressureSet.empty()
-
-        # Build composite pressure: max(need, drive) per dimension
-        needs: Dict[str, float] = {
-            k: drive_level(v) for k, v in (need_defn.needs if need_defn else {}).items()
-        }
-        drives: Dict[str, float] = {
-            k: drive_level(v) for k, v in (drive_defn.drives if drive_defn else {}).items()
-        }
-
-        def _merge(key: str) -> float:
-            return min(1.0, max(needs.get(key, 0.0), drives.get(key, 0.0)))
-
-        source: Literal["need_and_drive_profile", "need_profile_only", "drive_profile_only", "no_profile"]
-        if need_defn and drive_defn:
-            source = "need_and_drive_profile"
-        elif need_defn:
-            source = "need_profile_only"
-        else:
-            source = "drive_profile_only"
-
-        return MotivationPressureSet(
-            hunger_pressure=_merge("hunger"),
-            territory_pressure=_merge("territory"),
-            duty_pressure=_merge("duty"),
-            wealth_pressure=_merge("wealth"),
-            curiosity_pressure=_merge("curiosity"),
-            aggression_pressure=_merge("aggression"),
-            purpose_pressure=_merge("purpose_fixation"),
-            source=source,
-        )

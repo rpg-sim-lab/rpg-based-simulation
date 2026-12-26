@@ -74,7 +74,7 @@ Output: `SelfModelBundle` written to `entity.self_model` via `EntityUpdate(self_
 | `src/engine/tactical.py` | Ad-hoc `CapabilityEstimateService.estimate()` call from `TacticalDecisionSystem.target_score()` (combat domain only, via hostile `kind`) → target-selection sort priority; NOT via `entity.self_model.capabilities`, which remains empty in production (TCK-20260831-CAPABILITY-DRIVEN-TARGETING) |
 | `src/systems/strategic_systems/intelligence.py` | `entity.self_model` (full bundle) → blocker inference, project evaluation |
 | `src/strategy/` | `entity.self_model` → cognition capacity limits |
-| `src/world/motivation/pressure_resolver.py` | World-side, runs before the cognition step; provides need_profile/drive_profile that feed into need interpretation |
+| `src/world/motivation/pressure_resolver.py` | World-side; reads need_profile_id/drive_profile_id for the caution value of a decision |
 | `src/world/perception/gate.py` | World-side, runs before the perception gate step; determines which signals reach the entity |
 
 ---

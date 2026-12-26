@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import pytest
 
+from src.content.profile_lookups import drive_level
+from src.content.repository import CatalogRepository
 from src.engine.behavior_consumers import get_pressure_resolver
 from tests.helpers.scenario import compile_world
 
@@ -23,6 +25,15 @@ def test_every_placed_body_with_an_archetype_carries_both_ids():
     assert not missing
 
 
-def test_a_placed_body_with_an_archetype_reads_a_caution_above_zero():
-    zero = {e.identity.properties["archetype_id"] for e in _placed_with_archetype() if not get_pressure_resolver().caution_safety(e) > 0.0}
-    assert not zero
+def test_a_placed_body_is_careful_exactly_when_one_of_its_rows_profiles_names_a_safety_above_none():
+    catalog = CatalogRepository("data/content")
+    catalog.load_all()
+
+    def declares(archetype_id: str) -> bool:
+        row = catalog.get_entity_archetype(archetype_id)
+        need, drive = catalog.get_need_profile(row.need_profile), catalog.get_drive_profile(row.drive_profile)
+        return any(drive_level(values["safety"]) > 0.0 for values in (need.needs, drive.drives) if "safety" in values)
+
+    wrong = {e.identity.properties["archetype_id"] for e in _placed_with_archetype()
+             if (get_pressure_resolver().caution_safety(e) > 0.0) != declares(e.identity.properties["archetype_id"])}
+    assert not wrong

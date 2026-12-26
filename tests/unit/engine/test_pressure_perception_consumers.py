@@ -1,12 +1,12 @@
 """
-Behavioral tests for MotivationPressureResolver + PerceptionGate wired into
+Behavioral tests for the need/drive profiles and PerceptionGate wired into
 TacticalDecisionSystem.evaluate_entity_intent.
 
 Acceptance criteria (TCK-20260610-PRESSURE-PERCEPTION-CONSUMERS):
 - Unperceived enemy cannot be selected as combat target
-- Territorial animal scores intruder higher when territory_pressure elevated
+- A territorial animal selects an intruder as its target
 - Merchant flee decision triggered by safety_pressure above threshold
-- Guard prioritises duty-related threat when duty_pressure elevated
+- A guard selects the hostile it is fighting
 - All tests are deterministic and do not use scripted behavior
 """
 
@@ -148,15 +148,12 @@ def test_arcane_entity_can_target_magic_only_signal():
 
 
 # ---------------------------------------------------------------------------
-# 2. Territory pressure: territorial entity prioritises targets more aggressively
+# 2. A territorial entity selects a target
 # ---------------------------------------------------------------------------
 
 def test_territorial_entity_selects_target_with_elevated_priority(catalog):
     """
-    Entity with territorial_predator drive (high territory_pressure) should
-    select targets more aggressively (lower effective distance in scoring).
-    The test verifies it still selects a valid target — priority adjustment is
-    deterministic and data-driven.
+    Entity with territorial_predator drive selects a valid target.
     """
     attacker = _fighting(_hero(1, pos=(0.0, 0.0),
                                species_id="wolf",
@@ -242,15 +239,13 @@ def test_low_safety_pressure_does_not_trigger_retreat(atk, gap_sign, reason):
 
 
 # ---------------------------------------------------------------------------
-# 4. Duty pressure: guard prioritises threats more aggressively
+# 4. A guard selects a target
 # ---------------------------------------------------------------------------
 
 def test_duty_pressure_entity_selects_target():
     """
-    Entity with disciplined_protector drive (high duty_pressure, medium safety)
-    should engage combat targets — duty pressure reduces effective distance.
+    Entity with disciplined_protector drive (safety low) engages its combat target.
     """
-    # disciplined_protector: duty=high, safety=medium (0.6 < 0.75 threshold → no flee)
     guard = _fighting(_hero(1, pos=(0.0, 0.0), drive_profile_id="disciplined_protector"), 2)
     attacker = _monster(2, pos=(3.0, 0.0))
 
@@ -266,7 +261,7 @@ def test_duty_pressure_entity_selects_target():
 # ---------------------------------------------------------------------------
 
 def test_tactical_decision_with_consumers_is_deterministic():
-    """Same state + pressures → identical EntityUpdate."""
+    """Same state → identical EntityUpdate."""
     entity = _hero(1, pos=(0.0, 0.0), species_id="human")
     enemy = _monster(2, pos=(1.0, 0.0))
 
