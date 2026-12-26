@@ -1,4 +1,4 @@
-"""The errands' numbers and option rows: the one-record catalog family ``data/content/strategy/errand_settings.yaml`` (``ErrandSettingsDefinition``).
+"""The errand step's numbers: the one-record catalog family ``data/content/strategy/errand_settings.yaml`` (``ErrandSettingsDefinition``).
 
 Read from the warmed catalog; a catalog with no such record raises ``ErrandSettingsError``: there is no silent default."""
 from __future__ import annotations

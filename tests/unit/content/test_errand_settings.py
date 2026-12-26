@@ -1,4 +1,4 @@
-"""The errand settings family: one record, read from the catalog, part of its fingerprint."""
+"""The errand and curiosity settings families: one record each, read from the catalog, part of its fingerprint."""
 from __future__ import annotations
 
 import shutil
@@ -7,6 +7,11 @@ from pathlib import Path
 import pytest
 import yaml
 
+from src.content.curiosity_settings import (
+    CURIOSITY_SETTINGS_FILE,
+    CuriositySettingsError,
+    curiosity_settings,
+)
 from src.content.errand_settings import (
     ERRAND_SETTINGS_FILE,
     ErrandSettingsError,
@@ -20,40 +25,47 @@ pytestmark = [pytest.mark.domain("content"), pytest.mark.level("unit")]
 
 REAL = Path("data/content")
 FILE = "strategy/errand_settings.yaml"
+CURIOSITY_FILE = "strategy/curiosity_settings.yaml"
 
 
-def _load(tmp_path, name, option=None, **values):
+def _load(tmp_path, name, option=None, file=CURIOSITY_FILE, **values):
     root = tmp_path / name
     shutil.copytree(REAL, root, ignore=shutil.ignore_patterns("world_modules", "simulation_scenarios"))
-    path = root / FILE
+    path = root / file
     records = yaml.safe_load(path.read_text())
     records[0].update(values)
-    records[0]["options"][0].update(option or {})
+    if option:
+        records[0]["options"][0].update(option)
     path.write_text(yaml.safe_dump(records))
     repo = CatalogRepository(str(root))
     return repo, repo.load_all()
 
 
-def test_the_record_loads_with_its_visit_option():
-    record = errand_settings()
+def test_the_records_load_with_the_step_numbers_and_the_visit_option():
+    step, record = errand_settings(), curiosity_settings()
     assert [(o.id, o.drive, o.act, o.places) for o in record.options] == [("visit_building", "curiosity", ErrandAct.LOOK, ["building"])]
-    assert (record.look_ticks, record.rest_ticks) == (10, 2400)
+    assert (record.bid_base, record.bid_per_pull, record.bid_cap) == (20.0, 25.0, 45.0)
+    assert (step.look_ticks, step.rest_ticks) == (10, 2400)
 
 
 def test_every_act_has_its_function():
     assert set(ERRAND_ACTS) == {act.value for act in ErrandAct}
 
 
-def test_a_catalog_without_the_record_is_refused():
+@pytest.mark.parametrize("read, error, file", [
+    (errand_settings, ErrandSettingsError, ERRAND_SETTINGS_FILE), (curiosity_settings, CuriositySettingsError, CURIOSITY_SETTINGS_FILE)])
+def test_a_catalog_without_the_record_is_refused(read, error, file):
     class Empty:
         errand_settings = {}
+        curiosity_settings = {}
 
-    with pytest.raises(ErrandSettingsError, match=ERRAND_SETTINGS_FILE):
-        errand_settings(Empty())
+    with pytest.raises(error, match=file):
+        read(Empty())
 
 
-def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
-    a, a_again, b = (_load(tmp_path, name, **values)[0] for name, values in (("a", {}), ("a_again", {}), ("b", {"look_ticks": 11})))
+@pytest.mark.parametrize("file, changed", [(FILE, {"look_ticks": 11}), (CURIOSITY_FILE, {"bid_cap": 46.0})])
+def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path, file, changed):
+    a, a_again, b = (_load(tmp_path, name, file=file, **values)[0] for name, values in (("a", {}), ("a_again", {}), ("b", changed)))
     assert a.fingerprint == a_again.fingerprint
     assert a.fingerprint != b.fingerprint
 
@@ -62,13 +74,13 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
 def test_an_unknown_act_or_place_class_is_refused_at_load(tmp_path, name, option, field):
     repo, report = _load(tmp_path, name, option=option)
     assert field in str(report.schema_errors)
-    with pytest.raises(ErrandSettingsError):
-        errand_settings(repo)
+    with pytest.raises(CuriositySettingsError):
+        curiosity_settings(repo)
 
 
 def test_a_row_naming_an_unknown_place_class_fails_at_load_naming_the_row_and_the_class(tmp_path):
     repo, report = _load(tmp_path, "unknown_class", option={"places": ["node"]})
     errors = str(report.schema_errors)
     assert "visit_building" in errors and "unknown place class" in errors and "node" in errors
-    with pytest.raises(ErrandSettingsError):
-        errand_settings(repo)
+    with pytest.raises(CuriositySettingsError):
+        curiosity_settings(repo)

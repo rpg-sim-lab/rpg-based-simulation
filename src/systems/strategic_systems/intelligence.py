@@ -1091,7 +1091,7 @@ class StrategicIntelligenceSystem:
 
                 # If project has failed too many consecutive times, abandon it.
                 if project.failure_count >= _MAX_CONSECUTIVE_REJECTIONS:
-                    abandoned = replace(project, status=ProjectStatus.ABANDONED)
+                    abandoned = end_record(project, ProjectStatus.ABANDONED, ProjectEnd.REJECTED_OUT, current_tick)
                     # Frustration penalty (Phase 6 spec)
                     boredom_upd[project.kind] = boredom_upd.get(project.kind, 0.0) + 0.5
                     return StrategicUpdate(
