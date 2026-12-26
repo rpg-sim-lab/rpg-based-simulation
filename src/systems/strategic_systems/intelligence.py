@@ -1499,13 +1499,8 @@ class StrategicIntelligenceSystem:
                     boredom_delta=boredom_upd
                 )
 
-        if memory_upd.leads_add_or_update or memory_upd.leads_remove:
-            return memory_upd
-
-        if boredom_upd:
-            return StrategicUpdate(boredom_delta=boredom_upd)
-            
-        return StrategicUpdate()
+        # The lead cleanup and the boredom change leave together: an empty one adds nothing.
+        return replace(memory_upd, boredom_delta=boredom_upd)
 
     @staticmethod
     def derive_cognition_profile(entity: EntityState) -> CognitionProfile:

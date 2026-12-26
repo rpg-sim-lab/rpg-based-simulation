@@ -146,6 +146,13 @@ def test_every_return_after_the_goals_are_scored_carries_the_refresh(
     assert update.project_scores_set == {PID: LIVE}
 
 
+def test_a_pass_with_no_winner_carries_both_the_lead_cleanup_and_the_boredom(monkeypatch: pytest.MonkeyPatch) -> None:
+    update = _evaluate(monkeypatch, _entity(_project()), [replace(_TIRED, target_id=None, target_pos=None)],
+                       detour__suppress_exhausted_leads=lambda *_a: StrategicUpdate(leads_remove=["old"]))
+    assert update.leads_remove == ["old"]
+    assert update.boredom_delta
+
+
 def test_the_empty_return_carries_the_refresh_too(monkeypatch: pytest.MonkeyPatch) -> None:
     """A suspended current project earns no boredom, so a pass with no winner returns an otherwise empty update."""
     entity = _entity(_project(status=ProjectStatus.SUSPENDED))

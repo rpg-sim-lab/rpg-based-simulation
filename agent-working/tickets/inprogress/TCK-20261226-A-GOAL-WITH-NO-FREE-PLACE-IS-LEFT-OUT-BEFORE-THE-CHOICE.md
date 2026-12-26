@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE
-phase: open
+phase: inprogress
 date: 2026-12-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A goal with no free place is left out before the choice
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
