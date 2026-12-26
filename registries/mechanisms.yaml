@@ -409,7 +409,7 @@ mechanisms:
         TCK-20260920-MECHANISM-BOUND-UNVERIFIED-INSTRUMENT-RUN (batch 3 of the unbound-claims
         program: verification runs against 20 mechanisms already bound but never given a
         `verified` block). `MovementSystem.resolve_move()` confirmed real, non-test caller at
-        `src/engine/pipeline_phases/movement.py:286` and `src/engine/domain/movement_actions.py:27`.
+        `src/engine/pipeline_phases/movement.py:286` (a second caller was in a file since deleted).
         No contradiction from `mechanism_state_caller_check.py`'s own full-registry run.
         **Rule ratified 2026-10-08 (owner, catalog CONFLICT-04; decision 32, designer commit 6eba4582b):** the engaged-only movement rule is in
         TCK-20261008-AN-ENTITY-WHOSE-TRACKED-MOVE-COMPLETED-KEEPS-WALKING-ON-ITS-STORED-TARGET-WITH-AN-IDLE-TASK (divergence 2.89):
@@ -2196,6 +2196,7 @@ mechanisms:
     implemented_by:
       - src/town/guild.py::GuildAction
       - src/quests/generator.py::QuestGenerator
+      - src/town/quest_offer.py::has_quest_to_offer
     verified:
       instrument: code_trace
       verdict: observed

@@ -331,8 +331,10 @@ def test_wider_scope_numbers_pinned():
     # 288 -> 290 (same batch): +src/content/matrix_entry.py and src/content/settings_schema.py, split out so matrix.py and schema.py stay within
     # the module length limit (rpg-planner-ubuntu names; no behaviour).
     # 290 -> 291 (rpg-planner 2026-12-26): +src/content/matrix_settings.py, a table of file rows split from matrix.py; no mechanism, unbound like matrix.py.
+    # 291 -> 291 on 2026-12-26 (TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID): +src/content/guild_schema.py, an unbound schema helper; -src/engine/domain/movement_actions.py, deleted. quest_offer.py is bound under `guilds`.
     # 291 -> 293 on the merge with TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH: +src/core/ask_memory.py and
     # +src/content/ask_settings.py, not yet cited by a mechanism (rpg-planner binds).
+    # 293 as counted from the registry with both changes.
     # 293 -> 294 (TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST): +src/content/life_stage_factors.py, a settings row
     # shape; rpg-planner binds it with the life stage files.
     assert wider["unbound_files"] == 294

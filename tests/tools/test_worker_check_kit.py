@@ -4,10 +4,12 @@
 """
 from __future__ import annotations
 
+import importlib.util
 import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -20,6 +22,7 @@ SCRIPT = REPO / "tools/sessions/worker_tests.sh"
 GATE = "busy_gate_with_light_jobs.sh"
 STUB_SYSTEMD_RUN = '#!/usr/bin/env bash\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n'
 OUTSIDE = "outside_the_job_folder"
+Job = tuple[Callable[..., subprocess.CompletedProcess[str]], Path]  # the ``job`` fixture: run the kit, its folder
 
 
 def _can_confine() -> bool:
@@ -30,6 +33,16 @@ def _can_confine() -> bool:
 
 
 needs_bwrap = pytest.mark.skipif(not _can_confine(), reason="bubblewrap cannot run here")
+needs_mypy = pytest.mark.skipif(importlib.util.find_spec("mypy") is None, reason="mypy is not installed")
+
+# stands in for the CI gate, which has its own tests: drops the listed known errors, returns 0 or 1
+STUB_MYPY_GATE = (
+    "import pathlib\nimport sys\n\n"
+    "known = pathlib.Path('known_errors.txt').read_text().splitlines()\n"
+    "lines = pathlib.Path(sys.argv[sys.argv.index('--mypy-output') + 1]).read_text().splitlines()\n"
+    "new = [line for line in lines if ': error:' in line and not any(k in line for k in known)]\n"
+    "print('\\n'.join(new))\n"
+    "sys.exit(1 if new else 0)\n")
 
 
 def _git(tree: Path, *args: str) -> str:
@@ -64,6 +77,17 @@ def job(tmp_path):
             "    except OSError:\n        pass\n"),
         "measure.py": "print('measured')\n",
         "notes.txt": "x\n",
+        # a package under a folder without __init__.py, imported by its full name
+        "tools/pkg/__init__.py": "",
+        "tools/pkg/base.py": "NUMBER = 1\n",
+        "tools/pkg/clean.py": "from tools.pkg.base import NUMBER\n\nDOUBLE: int = NUMBER * 2\n",
+        "tools/pkg/known.py": "from tools.pkg.base import NUMBER\n\nTEXT: str = NUMBER\n",
+        "tools/pkg/new.py": "def f() -> int:\n    return 'b'\n",
+        "tools/pkg/broken.py": "def f(:\n",
+        "codebase/__init__.py": "",
+        "codebase/gates/__init__.py": "",
+        "codebase/gates/mypy_gate.py": STUB_MYPY_GATE,
+        "known_errors.txt": "tools/pkg/known.py:\n",
     }
     for rel, text in files.items():
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -134,6 +158,65 @@ def test_a_check_cannot_write_outside_the_work_folder_not_even_the_kit(job):
     done = run(TESTS_WANT="tests/unit/test_writes.py")
     assert done.returncode == 0, done.stdout + done.stderr
     assert not (REPO / OUTSIDE).exists() and (folder / "kit.sh").read_bytes() == KIT.read_bytes()
+
+
+@needs_bwrap
+@needs_mypy
+def test_mypy_checks_a_package_under_a_folder_without_init(job: Job) -> None:
+    """A tools package is checked, not stopped by "found twice"."""
+    run, _ = job
+    done = run(MYPY_WANT="tools/pkg/clean.py:tools/pkg/base.py")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout.splitlines()[-1] == "VERDICT: ruff=- mypy=0 tests=- measure=-"
+
+
+@needs_bwrap
+@needs_mypy
+def test_mypy_errors_the_baseline_knows_do_not_fail_the_job(job: Job) -> None:
+    """Only known errors give mypy=0."""
+    run, folder = job
+    done = run(MYPY_WANT="tools/pkg/known.py:tools/pkg/base.py")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout.splitlines()[-1] == "VERDICT: ruff=- mypy=0 tests=- measure=-"
+    assert "tools/pkg/known.py" in (folder / "mypy.log").read_text(encoding="utf-8")
+
+
+@needs_bwrap
+@needs_mypy
+def test_a_new_mypy_error_fails_the_job_and_only_it_is_shown(job: Job) -> None:
+    """One new error gives mypy=1 and the known one is not printed."""
+    run, _ = job
+    done = run(MYPY_WANT="tools/pkg/known.py:tools/pkg/new.py")
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert done.stdout.splitlines()[-1] == "VERDICT: ruff=- mypy=1 tests=- measure=-"
+    assert "tools/pkg/new.py" in done.stdout and "tools/pkg/known.py" not in done.stdout
+
+
+@needs_bwrap
+@needs_mypy
+def test_mypy_that_cannot_check_is_never_a_pass_and_is_not_filtered(job: Job) -> None:
+    """A mypy code of 2 is kept."""
+    run, folder = job
+    done = run(MYPY_WANT="tools/pkg/broken.py")
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert done.stdout.splitlines()[-1] == "VERDICT: ruff=- mypy=2 tests=- measure=-"
+    assert "tools/pkg/broken.py" in done.stdout and not (folder / "mypy_new.log").exists()
+
+
+@needs_bwrap
+def test_a_missing_mypy_is_never_a_pass(job: Job) -> None:
+    """mypy missing ends with rc 1 like found errors, but with no error line: nothing was checked."""
+    run, folder = job
+    repo = folder.parent / "repo"
+    # found before any installed mypy, since the tree leads sys.path: the same output and code as a missing module
+    (repo / "mypy.py").write_text(
+        "import sys\n\nprint('python3: No module named mypy', file=sys.stderr)\nsys.exit(1)\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "no mypy")
+    done = run(MYPY_WANT="tools/pkg/clean.py", HEAD_WANT=_git(repo, "rev-parse", "HEAD"))
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert done.stdout.splitlines()[-1] == "VERDICT: ruff=- mypy=2 tests=- measure=-"
+    assert "No module named mypy" in done.stdout and not (folder / "mypy_new.log").exists()
 
 
 def test_the_planner_path_reader_accepts_the_kit():
