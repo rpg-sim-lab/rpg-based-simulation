@@ -4374,3 +4374,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
 - **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.
+
+### 2.313 A Body Sets Out To Join A Guild Only For A Hall It Remembers (ch04 §5; ch07 §7; TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS)
+- **Legacy Behavior**: the join goal picked the nearest hall on the world's map, and whoever arrived joined.
+- **New Behavior**: the goal picks among the halls the body remembers, skipping one whose remembered holder is hostile or that refused it lately; a hall that does not serve the body at the door gives no join, the project ends way-closed and the refusal is remembered.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
+- **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.
