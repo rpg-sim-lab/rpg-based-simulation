@@ -15,7 +15,7 @@ tags: []
 A body that agrees to help does not go to the one who asked
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -71,7 +71,7 @@ Found by rpg-designer on 2026-12-25 while reading q640 (source read) and CONFIRM
 - docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED/ (plan, investigation, test_plan, design_fit_review)
 
 ## Related Code Areas
 - src/domains/cooperation/
