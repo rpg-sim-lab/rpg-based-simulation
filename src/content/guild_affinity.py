@@ -32,7 +32,6 @@ class GuildSettings:
     quest_bid_per_value: float
     quest_bid_cap: float
     quest_bid_penalty: float
-    quest_reserve_meals: int
     quest_far_tiles: float
     quest_far_weight: float
     quest_risk_weight: float
@@ -51,7 +50,7 @@ def guild_settings(catalog: Optional[Any] = None) -> GuildSettings:
         raise GuildSettingsError(f"{GUILD_SETTINGS_FILE}: join_utility {record.join_utility} must be above quest_bid_base {record.quest_bid_base}, or a body drawn to a guild keeps visiting and joins late or never")
     return GuildSettings(float(record.join_utility), float(record.join_reach), record.quest_reward_xp, record.quest_hold_max,
                          float(record.explore_min_distance), float(record.explore_max_distance), record.explore_target_snap_tiles, float(record.quest_pressure_weight_scale),
-                         float(record.quest_bid_base), float(record.quest_bid_per_value), float(record.quest_bid_cap), float(record.quest_bid_penalty), record.quest_reserve_meals,
+                         float(record.quest_bid_base), float(record.quest_bid_per_value), float(record.quest_bid_cap), float(record.quest_bid_penalty),
                          float(record.quest_far_tiles), float(record.quest_far_weight), float(record.quest_risk_weight), record.quest_expiry_ticks)
 
 

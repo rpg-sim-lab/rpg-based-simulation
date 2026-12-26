@@ -21,7 +21,7 @@ def test_the_shipped_values():
     values = guild_settings(warmed_catalog())
     assert (values.join_utility, values.join_reach) == (31.0, 1.0)
     assert (values.quest_bid_base, values.quest_bid_per_value, values.quest_bid_cap, values.quest_bid_penalty) == (25.0, 15.0, 40.0, 20.0)
-    assert (values.quest_reserve_meals, values.quest_far_tiles, values.quest_far_weight, values.quest_risk_weight, values.quest_expiry_ticks) == (4, 60.0, 0.2, 0.6, 4800)
+    assert (values.quest_far_tiles, values.quest_far_weight, values.quest_risk_weight, values.quest_expiry_ticks) == (60.0, 0.2, 0.6, 4800)
 
 
 def test_a_catalog_with_no_record_is_refused_by_name():
@@ -32,7 +32,7 @@ def test_a_catalog_with_no_record_is_refused_by_name():
 def _values(**changed):
     """A whole valid record with `changed` applied."""
     values = {"join_utility": 31.0, "join_reach": 1.0, "quest_bid_base": 25.0, "quest_bid_per_value": 15.0, "quest_bid_cap": 40.0,
-              "quest_bid_penalty": 20.0, "quest_reserve_meals": 4, "quest_far_tiles": 60.0, "quest_far_weight": 0.2, "quest_risk_weight": 0.6, "quest_expiry_ticks": 4800, "quest_reward_xp": 33, "quest_hold_max": 1,
+              "quest_bid_penalty": 20.0, "quest_far_tiles": 60.0, "quest_far_weight": 0.2, "quest_risk_weight": 0.6, "quest_expiry_ticks": 4800, "quest_reward_xp": 33, "quest_hold_max": 1,
               "explore_min_distance": 15.0, "explore_max_distance": 40.0, "explore_target_snap_tiles": 3, "quest_pressure_weight_scale": 2.0}
     return {**values, **changed}
 

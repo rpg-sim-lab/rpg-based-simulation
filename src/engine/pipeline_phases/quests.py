@@ -34,7 +34,8 @@ def _seeks_a_place(entity: EntityState) -> bool:
 
 
 def _add_explore_arrivals(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
-    """Progress every explore quest whose place the body is at when this tick's movement is over, however it got there."""
+    """Progress every explore quest whose place the body is at, however it got there. This runs after movement and before occupancy
+    resolution, so a last step refused there for occupancy still counts as arrival."""
     seekers = sorted(e_id for e_id, entity in state.entities.items() if entity.combat.alive and _seeks_a_place(entity))
     entity_updates = dict(update.entity_updates)
     for e_id in seekers:

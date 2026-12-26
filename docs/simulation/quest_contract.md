@@ -113,6 +113,8 @@ All methods are `@staticmethod` and return a new `QuestState` — they do not mu
 
 **Objective:** every offered quest carries one objective, set as its `active_objective_id`: `REACH_LOCATION`, at `target_pos` (EXPLORE) or, for a HUNT, wherever the named species is seen. The fight is the engage goal's; a kill counts wherever it happens.
 
+**Where the target is read:** `metadata["target_pos"]` is the one source of an explore quest's place: the bid and the arrival check read it. The objective's `target_position` is a copy written with it at generation, which the walk follows.
+
 **Explore arrival:** `QuestRewardPhase`, after movement, progresses every live body's active explore quest when the body is within 2 tiles (Manhattan) of the place, whether it walked there this tick or already stands there.
 
 **Metadata population (TCK-20260807-QUEST-EVALUATOR-GATHER-BOUNTY-LIBERATE-GAP,
@@ -159,6 +161,8 @@ Limits:
 - A medium-danger hunt taken at the hall may stay under the winner floor when its quarry is far off, until it expires.
 - A compiled world's quests expire like any other.
 - A quest in an old save with no objective, or the removed slime cull, keeps its one slot.
+- A survey place is an open tile, not a proven route: an unreachable one holds the slot until a quest deadline ends it.
+- The hall can give nothing after `has_quest_to_offer` said yes, when no open tile lies near the drawn place.
 
 ---
 
