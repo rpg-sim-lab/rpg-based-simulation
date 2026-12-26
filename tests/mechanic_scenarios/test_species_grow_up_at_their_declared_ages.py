@@ -30,6 +30,8 @@ def _stages_after_the_run(monkeypatch, adult_days: dict[str, int]) -> dict[int, 
             monkeypatch.setitem(species, species_id, species[species_id].model_copy(update={"life_stages": declared}))
 
     monkeypatch.setattr(ContentWarmupService, "warmup", staticmethod(warmup_then_declare))
+    # The run binds the changed ages to this catalog object; undoing this puts the earlier binding back.
+    monkeypatch.setattr("src.content.life_stages._BOUND", None)
     children = [
         make_entity(i, kind=kind, pos=(float(i * 40), 5.0), properties={})
         for i, kind in ((HUMAN, "human"), (WOLF, "wolf"))

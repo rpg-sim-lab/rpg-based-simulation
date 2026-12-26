@@ -78,7 +78,7 @@ observed and no lineage consequence ever dispatched.
 **Resolution rule: `resolve_lifecycle` is the sole declared authority for old-age AND HP-death
 deactivation** (the HP half completed by TCK-20261001-PASSIVE-BIOLOGICAL-DEATH-CAUSE-RECORDED-AT-WRITER,
 `intentional_divergences.md` §2.61). The passive branch's formula is now
-`active=(life.active or (new_hp > 0 and new_age < life.max_age_ticks and no death record))` — it never
+`active=(life.active or (new_hp > 0 and (no maximum set or new_age < life.max_age_ticks) and no death record))` — it never
 deactivates; its only `active` write is the construction-time `initial_active=False` spawn
 reactivation, which must exclude zero-HP and already-dead entities (a bare
 `life.active or new_age < max_age` is True for every dead young entity and would resurrect each
