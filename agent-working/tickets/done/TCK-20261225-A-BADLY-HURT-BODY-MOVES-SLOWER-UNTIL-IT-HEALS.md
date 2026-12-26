@@ -125,9 +125,12 @@ Revert the PR that lands it.
 - Restaged rows, exactly: `the_undead_chases` quarry starts at 56 of 80 hp (was 3), 60 ticks unchanged. `the_human_flees` hunted human starts healthy as a timid equal of the undead (was 3 hp), window 80 (was 30), idle ticks counted until death or window end (was until the last flight step), control still the wake switched off. `the_undead_flees` (90 ticks) is replaced by `the_plant_eater_flees` (90 ticks). "The 56 of 80 start and the healthy hunted human are right: both rows ask what a runner does when its leg ends, not how a dying body runs; at 3 hp they would test the new slowness instead. The hurt runner has its own rows; the controls still fail with the wake off (rpg-planner, 2026-12-26)."
 - Design-fit reply recorded (FIT on plan version two). The later seam change `step_cost(entity, tile_cost)` was read by rpg-planner on 2026-12-26: FIT, no second design review (movement names no state or health number, one caller, a new state needs only a data row). rpg-planner passes the reply to the lead with the merge ask.
 - 2026-12-26, merge of main 1501e70d4: `matrix_entry.py` and `settings_schema.py` take main's text, with `BodyStateDefinition` added to the schema file; `repository.py` keeps both families. `matrix.py` passed 1000 lines with both sides' rows, so the 17 rule-settings rows moved to `src/content/matrix_settings.py`, joined in at the same position (key order checked with `ast`, unchanged). `content_usage_matrix.md` was written by a stdlib script that reads the row literals in the generator's format (the generator imports `src` and was not run); it gains the `own_land` row main lacked and puts `combat/body_states` in sorted place. `matrix_settings.py` is cited by no mechanism, like `matrix.py` and `matrix_entry.py`: the completeness check reads 291 unbound files against a pin of 290. The pin is not raised; binding or re-pinning is rpg-planner's ruling.
+- 2026-12-26, q815 passed on acba3f39f, which holds the review 8085953496 changes (supersedes "Not yet run" above). Review outcome: finding 1 fixed (5cb012400); finding 2 fixed for the opponent estimate (5cb012400), the guard-a-wounded-ally branch and the self estimate keep their own shares and the docs say so; finding 3 kept by rpg-planner's ruling above; findings 4 and 5 not changed.
 
 ## Test Summary
-Result: q802 on 49318788f: 468 passed, 0 failed (54 scene and branch tests, architecture 406, arena quests 3, traceability 5, the last two run serially); mypy gate, code health and import contracts green.
+Result: q815 on acba3f39f (merged head): content 531, new tests 54, completeness 14, architecture 406 passed, 0 failed; mypy gate, code health and import contracts green.
+Earlier q809: 54, 526, 406 and 7 passed.
+Earlier q802 on 49318788f: 468 passed, 0 failed (54 scene and branch tests, architecture 406, arena quests 3, traceability 5, the last two run serially); mypy gate, code health and import contracts green.
 Earlier q791 touched run: 9750 passed, 5 failed and 2 errors in arena quests and traceability; the same ids passed on base and passed serially in q802 (parallel-run effects: memory envelope in a long-lived xdist worker, shared run id). Its 4 failures in two older chase scenes were fixed by the healthy runners.
 Known gap: a slowed body still weighs flight as if it could run (TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN).
 Known gap: one blow from a person does not injure or slow a small plant eater.
@@ -150,6 +153,8 @@ Known gap: one blow from a person does not injure or slow a small plant eater.
 - tests/mechanic_scenarios/test_a_badly_hurt_body_walks_slower_until_it_heals.py, test_a_badly_hurt_quarry_is_run_down.py, test_a_badly_hurt_body_eats_no_later.py
 - tests/mechanic_scenarios/test_fleeing_body_decides_again_when_its_leg_ends.py, test_entity_target_navigation_tracks_live_position_through_kernel.py
 - tests/architecture/tuning_literal_allowlist.yaml
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- docs/brainstorm/rpg_feature_atlas.html, simulation_capabilities.html
 - agent-working/stored_artifacts/TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS/{plan,investigation,test_plan,design_fit_reply}.md
 
 ## Completion Summary
