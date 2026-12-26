@@ -348,6 +348,11 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
     return tuple(answers)
 
 
+def feared_places(entity: "EntityState") -> Tuple[Tuple[float, float], ...]:
+    """The places of the reports the subject holds."""
+    return tuple(report.place for report in entity.cognition.memory.dangers)
+
+
 def reported_ally_attackers(entity: "EntityState", state: "AuthoritativeState") -> frozenset:
     """The known attackers of an ally the subject holds a report on (target order)."""
     named = [r for r in entity.cognition.memory.dangers if r.source_id is not None]
