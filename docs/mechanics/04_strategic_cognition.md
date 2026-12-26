@@ -2076,6 +2076,7 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 
 **Limits of the report itself:**
 
+- A hit renews the report's time, not its place. An awake holder within 1 tile of the old place with the attacker out of view still ends it (`place_reached_empty`), and then it cannot bring the holder back to the fight.
 - A body chooses its answer after the tick's reports are written, so a report can still be evicted on the tick it is chosen; from the next tick on it is kept while the body walks to it or fights the attacker it names. One report is kept, never two.
 - A kind's way of fighting is not read yet (CONFLICT-03, "within its kind's way of fighting"): a timid animal that judges it can win fights an attacker of its own kind like any other.
 - Fighting and leaving are not weighed against each other yet (AGENCY-07). A body that judges it can win fights before it avoids anything, a second animal included; a body that judges it cannot win gets no target. It acts as it would without the reason: it leaves an attacker that hunts it, and a guard still walks to a place it heard of, where it may stand beside the attacker without a blow.

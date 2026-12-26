@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [combat, cognition]
 ---
@@ -15,7 +15,7 @@ tags: [combat, cognition]
 A defender does not take the fight up again when the attacker comes back, though its own hits are the last news of that attacker
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -47,8 +47,8 @@ A body fights a wild creature for its own side while it holds a report of the at
 
 ## Acceptance Criteria
 - [x] The owner's answer is recorded here before code starts.
-- [ ] If the answer is yes: a real-kernel scenario where the fight lasts longer than the memory and the defender keeps its target, with at least two kinds; control: with no hit between the two, the reason still ends on time. (rpg-planner's ruling 2026-12-26: the scenario with a control is the attacker leaving and coming back; the unbroken fight is a row without one.)
-- [ ] The limit line in chapter 04 section 14 that cites this ticket is removed by the same change.
+- [x] If the answer is yes: a real-kernel scenario where the fight lasts longer than the memory and the defender keeps its target, with at least two kinds; control: with no hit between the two, the reason still ends on time. (rpg-planner's ruling 2026-12-26: the scenario with a control is the attacker leaving and coming back; the unbroken fight is a row without one.)
+- [x] The limit line in chapter 04 section 14 that cites this ticket is removed by the same change.
 
 ## Related Tickets
 - TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING
@@ -108,7 +108,7 @@ Run kit for the present scenario: /mnt/data2/rpg-measure/defender-companions/run
 - agent-working/stored_artifacts/TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT/test_plan.md
 
 ## Completion Summary
-A held report that names its source is now renewed by a damaging hit either way between the holder and that source, before the forget check. The changed scenario file passed on host run q749; the chapter 04 and divergence text is written. The ticket is closed later.
+A held report that names its source is now renewed by a damaging hit either way between the holder and that source, before the forget check. The changed scenario file passed on host run q749; the chapter 04 and divergence text is written. A hit renews the time only, not the report's place: a holder at the old place with the attacker out of view still ends it.
 
 ## Ruling 2026-12-25
 Each hit in the fight counts as the last known strike, so a defender still landing hits fights on past 300 ticks. This changes what the 300 ticks of #1093 8030563932 count from. (Owner, #1093 8067514804.)
