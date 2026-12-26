@@ -4,7 +4,7 @@ layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING
-phase: open
+phase: inprogress
 date: 2026-12-01
 tags: [economy]
 ---
@@ -15,7 +15,7 @@ tags: [economy]
 A still body whose navigation target is a node gathers one point a tick without acting, about ten times the act's rate, and may gain a point from a tile away
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ bug
 
 ## Priority
 P2
+
+## Route
+R2
+
+## Estimate
+files 8; src medium; layers 2
 
 ## Request Summary
 Filed by rpg-planner on 2026-12-01 from rpg-designer's read of gather_distance_diag (run by lane C, S9 #715 7302855394; out_base/diag.txt 09752884, out_fix/diag.txt 6bf1c93d, /mnt/data2/rpg-measure/act_strip/gdiag_gd1). Post-M1. Pre-existing: executed on main 86cf9178 and on the strip head 2bebc51e, frontier_living_world, seed 42, 300 ticks. The strip doesn't change it.
