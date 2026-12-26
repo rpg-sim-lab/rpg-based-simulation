@@ -64,7 +64,7 @@ def load_all_compositions(worlds_dir: str = DEFAULT_WORLDS_ROOT) -> List[WorldCo
 
 
 def validate_matrix_evidence(
-    matrix: Dict[str, "ContentFamilyMatrixEntry"] = None,
+    matrix: Optional[Dict[str, ContentFamilyMatrixEntry]] = None,
 ) -> List[str]:
     """
     Check that every evidence_tests string in the matrix resolves to a real file path,
