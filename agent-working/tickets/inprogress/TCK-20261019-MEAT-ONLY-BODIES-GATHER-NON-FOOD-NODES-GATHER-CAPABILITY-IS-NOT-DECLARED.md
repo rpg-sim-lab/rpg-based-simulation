@@ -88,7 +88,12 @@ Revert the PR: a predicate and its call sites; no saved state depends on it.
 
 ## Test Summary
 Result: not run (host queue only); syntax checked by `ast.parse`.
-Expected red, not edited: the last assert of `tests/unit/ai/test_hunt_steps.py::test_a_meat_only_body_does_not_harvest_a_berry_thicket_through_the_generic_harvest_goal` (a wolf at a wood node now scores 0).
+Approved test edit: the last assert of `tests/unit/ai/test_hunt_steps.py::test_a_meat_only_body_does_not_harvest_a_berry_thicket_through_the_generic_harvest_goal`.
+- Old: `assert HarvestScorer().score(_knowing(wolf, st_ww), st_ww).utility > 0.0` (a wolf beside a wood node).
+- New: that score is `== 0.0`, and beside it a person on the same node scores `> 0.0`.
+- Why: planner ruling, materials are gated by `tool_user`.
+
+Limits: a non-gatherer holding a material blocker still walks to the town centre.
 
 ## Files Changed
 - src/engine/appraisal.py, src/engine/interaction.py, src/engine/lead_search.py, src/engine/tactical_objective.py, src/engine/domain/core_actions.py, src/engine/pipeline_phases/actions.py

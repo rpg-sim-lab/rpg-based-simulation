@@ -182,9 +182,8 @@ class InteractionSystem:
                 
                 # Capacity/Weight check before completion/intent emission
                 proposed_items = list(chest.items) if chest else InteractionSystem._offered_items(state, entity, node, ground_item, corpse)
-                update = _note_unknown_corpse_item(update, state, entity, corpse, _settles(ent_upd, proposed_items, new_progress >= required_ticks))
+                update = _note_cannot_gather(_note_unknown_corpse_item(update, state, entity, corpse, _settles(ent_upd, proposed_items, new_progress >= required_ticks)), entity, node)
                 if proposed_items is None:
-                    update = _note_cannot_gather(update, entity, node)
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     continue
 

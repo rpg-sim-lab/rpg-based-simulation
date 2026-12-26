@@ -154,4 +154,6 @@ def test_a_meat_only_body_does_not_harvest_a_berry_thicket_through_the_generic_h
     st_wb, st_pb, st_ww = _state(wolf, nodes=[berries]), _state(person, nodes=[berries]), _state(wolf, nodes=[wood])
     assert HarvestScorer().score(_knowing(wolf, st_wb), st_wb).utility == 0.0
     assert HarvestScorer().score(_knowing(person, st_pb), st_pb).utility > 0.0
-    assert HarvestScorer().score(_knowing(wolf, st_ww), st_ww).utility > 0.0
+    assert HarvestScorer().score(_knowing(wolf, st_ww), st_ww).utility == 0.0
+    st_pw = _state(person, nodes=[wood])
+    assert HarvestScorer().score(_knowing(person, st_pw), st_pw).utility > 0.0
