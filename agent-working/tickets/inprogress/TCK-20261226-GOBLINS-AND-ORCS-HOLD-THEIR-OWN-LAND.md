@@ -73,6 +73,7 @@ Two content rows; the rule is unchanged.
 Revert the merge commit.
 
 ## Implementation Notes
+- Rides along in this PR (rpg-planner, from the delta review of #1417, comment 8088137943): divergence 2.136 in `docs/guidelines/intentional_divergences.md` still places `filter_saliency` in `src/engine/cognition.py` (it is in `perceived_neighbours.py`), and the import-chain comments in `known_places.py` and `births.py` still show `perceived_neighbours -> cognition`. Fix after #1417 merges. The parity rows wait for the milestone.
 
 ## Test Summary
 
