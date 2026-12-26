@@ -2810,6 +2810,7 @@ mechanisms:
       - src/worldassembly/resolver.py::CompileProfileResolver
       - src/worldassembly/region_precedence.py::order_regions
       - src/worldassembly/building_profile.py::building_profile
+      - src/worldassembly/recipe_inventory.py::recipe_purse
     verified:
       instrument: corpus_run
       verdict: observed
