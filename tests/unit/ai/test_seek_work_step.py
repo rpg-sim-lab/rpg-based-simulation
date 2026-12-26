@@ -255,7 +255,7 @@ def test_B2_the_tick_after_arrival_with_a_hiring_building_in_reach_is_an_earn_th
     state3 = replace(state2, entities={1: again}, buildings={**state2.buildings, 8: hiring})
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, with_known_places
-    again = with_known_places(again, [_building_place(hiring, int(state3.tick), perception_settings())], 8)   # S2b-i: it knows the building it could reach (the S2a known-inn device)
+    again = with_known_places(again, [_building_place(state3, hiring,int(state3.tick), perception_settings())], 8)   # S2b-i: it knows the building it could reach (the S2a known-inn device)
     state3 = replace(state3, entities={1: again})
     step = first_open_step(again, state3)
     assert step.kind is OpeningStepKind.EARN_THEN_BUY and step.target_id == "8"

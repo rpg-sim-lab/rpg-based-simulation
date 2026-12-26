@@ -3,16 +3,16 @@ status: active
 layer: strategy
 authority: P1
 audience: agent
-ticket_id: TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS
+ticket_id: TCK-20261226-GUILD-VISITS-GO-ONLY-TO-A-HALL-THE-BODY-REMEMBERS
 phase: open
 date: 2026-12-26
 tags: []
 ---
 
-# TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS
+# TCK-20261226-GUILD-VISITS-GO-ONLY-TO-A-HALL-THE-BODY-REMEMBERS
 
 ## Title
-Guild join and guild visit choose a hall from known places (M1 item 4, slice S2b-ii PR B)
+A guild visit goes only to a hall the body remembers (M1 item 4, slice S2b-ii PR B, visit row)
 
 ## Status
 OPEN
@@ -30,32 +30,28 @@ P1
 R3
 
 ## Estimate
-files 14; src 151-400; layers 3
+files 5; src 1-150; layers 2
 
 ## Request Summary
 PR B of the three in plan v2 (agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/plan.md), cut from TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES when that ticket was narrowed to PR A. The plan and its design-fit reply are approved: do not re-plan.
 
+Cut from TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS on 2026-12-26 (rpg-planner), which builds the sign holder, `sign_serves` and the MEMBERSHIP refusal. Start only when that ticket, TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID and TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD are on main: the last two rewrite the visit scorer.
+
 ## Scope
-As written in agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/plan.md:
-- "Three PRs", row B (allow-list 6 to 4: guild join, guild visit).
-- "Seams": `sign_serves`, `building_sign` (widened), `known_building_of_kind` for the guild readers.
-- "The refusal carries a purpose": the `MEMBERSHIP` purpose and its writer.
-- "The sign remembers the holder (new typed field, PR B)": `PlaceSign.holder`, `sign_serves`, the old-save fill.
-- "Rows": guild join, guild visit.
-- "Tests": the hostile-held hall, taken-over-unseen and two-kinds cases.
+- The guild visit scorer picks its hall with `known_building_of_kind(.., "town_hall", MEMBERSHIP)` and `sign_serves`, with the remembered position as the objective's position.
+- A visit project that reaches a hall that does not serve the body writes the MEMBERSHIP refusal and ends.
 
 ## Out of Scope
 - PR A (beds, gone places) and PR C (town).
 
 ## Acceptance Criteria
-- [ ] Guild join and guild visit set out only for a hall the body remembers; with none there is no goal.
-- [ ] A hall that does not serve the body is refused for membership and skipped inside the recheck window; a remembered hall whose sign does not serve it is not set out for.
-- [ ] `PlaceSign.holder` has one writer (`building_sign`), is never read from afar, and an older save loads with no holder.
-- [ ] The two halls rows leave the true-map allow-list (6 to 4).
-- [ ] Gate-world digest moves are watched in the daily world review after merge (#1093 8024911069). Pin and expectation changes are asked first.
-- [ ] Bible 04, the parity rows and mechanisms.yaml match.
+- [ ] Guild visit sets out only for a hall the body remembers; with none there is no goal.
+- [ ] A remembered hall whose sign does not serve the body is not set out for; one taken over unseen is walked to once, refused and skipped inside the recheck window.
+- [ ] The guild visit row leaves the true-map allow-list.
+- [ ] Bible 04 matches.
 
 ## Related Tickets
+- TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS (the join half; goes first)
 - TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES (PR A, done)
 - TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES (PR C; uses `sign_serves`)
 
