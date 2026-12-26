@@ -99,18 +99,6 @@ def _cannot_gather(state: "AuthoritativeState", entity: "EntityState", node_id: 
     return interact_target_unavailable(state, entity, node_id) is ReasonCode.CANNOT_GATHER
 
 
-def _closed_node_end(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
-    """The way-closed end when the body has arrived, to reach or harvest it, at a node it may not gather; None otherwise."""
-    if obj.kind not in ("reach_location", ObjectiveKind.REACH_RESOURCE) or not obj.target:
-        return None
-    target_pos, node_id, _ = resolve(state, obj)
-    if obj.kind == "reach_location" and is_rest_here(obj):
-        target_pos = entity.navigation.position
-    if node_id is None or not target_pos or not has_arrived(entity.navigation.position, target_pos) or not _cannot_gather(state, entity, node_id):
-        return None
-    return _way_closed(entity, project, state.tick)
-
-
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
     target_pos, node_id, building_id = resolve(state, obj)
     if is_rest_here(obj):
@@ -123,6 +111,8 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
             return ObjectiveDestinationSuppressed(entity_id=entity.id)
         return _walk_to(entity, target_pos, purpose)
     if node_id is not None:
+        if _cannot_gather(state, entity, node_id):
+            return _way_closed(entity, project, state.tick)
         return EntityUpdate(
             entity_id=entity.id,
             task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": node_id}),
@@ -137,6 +127,16 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         return _way_closed(entity, project, state.tick)
     # Arrived at a carcass the hunger goal pointed at (decision 44): eat where it lies.
     return eat_at_hunger_corpse(entity, state, project, obj) or EntityUpdate(entity_id=entity.id)
+
+
+def _closed_node_end(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
+    """The way-closed end when the body has arrived, to harvest it, at a node it may not gather; None otherwise."""
+    if obj.kind != ObjectiveKind.REACH_RESOURCE or not obj.target:
+        return None
+    target_pos, node_id, _ = resolve(state, obj)
+    if node_id is None or not target_pos or not has_arrived(entity.navigation.position, target_pos) or not _cannot_gather(state, entity, node_id):
+        return None
+    return _way_closed(entity, project, state.tick)
 
 
 def _harvest_at_node(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", node_id: int,
@@ -225,14 +225,11 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
     if not gives_direction(obj):
         return _continue_lodged_rest(state, entity, project, obj)
     if obj.kind == "reach_location":
-        if not obj.target:
-            return None
-        if _held_target_unperceived(state, entity, obj):
+        if not obj.target or _held_target_unperceived(state, entity, obj):
             return None
         if _fatigue_arrival_waits(state, entity, obj, resolve, hostiles):
             return EntityUpdate(entity_id=entity.id)
-        step = _closed_node_end(state, entity, project, obj, resolve) or _reach_location_step(state, entity, project, obj, resolve)
-        return _end_held_sleep(entity, state.tick, obj, release_held_task(entity, project, obj, step))
+        return _end_held_sleep(entity, state.tick, obj, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
         step = _closed_node_end(state, entity, project, obj, resolve) or _other_objective_step(state, entity, obj, neighbors, resolve)
         return _end_held_sleep(entity, state.tick, obj, step)
