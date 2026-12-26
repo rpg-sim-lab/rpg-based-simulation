@@ -5,7 +5,7 @@ authority: P1
 audience: agent
 artifact_type: test_plan
 ticket_id: TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
