@@ -48,8 +48,8 @@ class TestScarDetection:
         region = RegionState(id="scarred", name="Scarred", bounds=(0, 0, 10, 10), trauma_score=5.0)
         result = EventInterpreter.interpret_scar_detection(_make_entity(), region, current_tick=10)
         assert result is not None
-        assert [p.kind for p in result.projects_add] == [ProjectKind.EXPLORATION]
-        assert isinstance(result.projects_add[0].kind, ProjectKind)
+        assert [p.kind for p in result.projects_add_or_update] == [ProjectKind.EXPLORATION]
+        assert isinstance(result.projects_add_or_update[0].kind, ProjectKind)
 
     def test_investigation_generated_on_high_trauma(self):
         entity = _make_entity()
