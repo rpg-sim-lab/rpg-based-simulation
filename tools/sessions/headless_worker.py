@@ -5,6 +5,7 @@ TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE, plan sections 3, 6 and 9
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -13,7 +14,9 @@ from pathlib import Path
 import yaml
 
 from tools.agent_working_paths import STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS
+from tools.delivery.host_test_caps import host_tag
 from tools.sessions import headless_runs as hr
+from tools.sessions.headless_sandbox import HostPaths
 from tools.sessions.launch import Target, build_command
 
 HEADLESS_DIR = Path("registries/headless")
@@ -52,13 +55,22 @@ class Limits:
     pack_cap_tokens: int
     phases: Mapping[str, tuple[int, float]]  # phase -> (timeout seconds, budget USD)
     worker_env: Mapping[str, str]  # extra variables of the worker
+    sandbox: HostPaths
+    max_open_runs_per_planner: int
 
 
 def load_limits(root: Path, ref: str | None = None) -> Limits:
+    """The limits of this host; a host with no entry starts no worker."""
     raw = yaml.safe_load(git_show(root, ref or LIMITS_REF, LIMITS_FILE.as_posix()))
     phases = {name: (int(p["timeout_min"]) * 60, float(p["budget_usd"])) for name, p in raw["phases"].items()}
-    return Limits(int(raw["max_open_runs_per_host"]), int(raw["pack_cap_tokens"]), phases,
-                  {str(k): str(v) for k, v in raw.get("worker_env", {}).items()})
+    tag = host_tag(root)
+    host = raw.get("hosts", {}).get(tag)
+    if host is None:
+        raise hr.RunRefused(f"host {tag!r} has no entry under hosts in {LIMITS_FILE.as_posix()}")
+    paths = HostPaths(tuple(map(str, host.get("writable", []))), tuple(map(str, host.get("read_only", []))))
+    return Limits(int(host["max_open_runs"]), int(raw["pack_cap_tokens"]), phases,
+                  {str(k): str(v) for k, v in host.get("worker_env", {}).items()}, paths,
+                  int(raw["max_open_runs_per_planner"]))
 
 
 def git_show(root: Path, ref: str, path: str) -> str:
@@ -88,10 +100,22 @@ def read_ref_files(root: Path, ref: str, role: str) -> RefFiles:
 def write_run_files(folder: Path, files: RefFiles, pack: str) -> None:
     (folder / "pack").mkdir(parents=True, exist_ok=True)
     (folder / "gh").mkdir(exist_ok=True)  # an empty gh config: no login
+    (folder / "tmp").mkdir(exist_ok=True)  # the worker's /tmp
+    _copy_claude_json(folder)
     (folder / "pack" / "pack.md").write_text(pack, encoding="utf-8")
     (folder / "settings.json").write_text(files.settings, encoding="utf-8")
     (folder / "project_settings.json").write_text(files.project_settings, encoding="utf-8")
     (folder / "mcp.json").write_text(files.mcp, encoding="utf-8")
+
+
+def _copy_claude_json(folder: Path) -> None:
+    """A private copy of `~/.claude.json`: others replace it by rename, which a file mount cannot follow."""
+    real = Path.home() / ".claude.json"
+    if not real.is_file():
+        return
+    fd = os.open(folder / hr.CLAUDE_COPY, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as out:
+        out.write(real.read_bytes())
 
 
 def worker_env(base: Mapping[str, str], seat: str, run_id: str, folder: Path,
@@ -101,7 +125,9 @@ def worker_env(base: Mapping[str, str], seat: str, run_id: str, folder: Path,
     env.update(extra or {})
     env.update({
         "SESSION_ROLE": seat, "SEAT": seat, hr.MARKER: run_id, "GH_CONFIG_DIR": str(folder / "gh"),
-        "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0",
+        "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0", "TMPDIR": "/tmp",
+        # automatic git cleanup writes to the shared git folder, which the sandbox keeps read-only
+        "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0",
     })
     return env
 

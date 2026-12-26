@@ -73,6 +73,14 @@ def test_apply_keeps_the_record_and_the_report_and_logs_once(tmp_path):
     assert [r.run_id for r in hr.all_runs(tmp_path)] == ["r1"]
 
 
+def test_the_workers_tmp_tree_is_removed(tmp_path):
+    folder = _run(tmp_path, "r1")
+    (folder / "tmp" / "pytest-0" / "deep").mkdir(parents=True)
+    (folder / "tmp" / "pytest-0" / "deep" / "f").write_text("z" * 7, encoding="utf-8")
+    done = hp.prune(tmp_path, ENV, apply=True)
+    assert [r.bytes for r in done.runs] == [157] and _names(folder) == KEPT
+
+
 @pytest.mark.parametrize("kw", [
     {"ended": ""},  # open
     {"ended": "", "status": "stalled"},

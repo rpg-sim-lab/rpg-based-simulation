@@ -94,7 +94,8 @@ the ledger. Lines live under the session state root, never in the repo.
 
 A planner can hand one bounded step to a disposable `claude -p` worker instead of messaging a long-lived implementer
 (C1; `tools/sessions/headless_cli.py`). Allowed for `agent-working-planner-u24` with `agent-working-implementer-u24`
-workers (#1093 7978657505), one at a time for now.
+workers (#1093 7978657505). Each planner has at most one open run (#1093 8084093300), and only for a role that accepts
+dispatch from it.
 The project settings allow `start` without a prompt (#1093 7984123846); the grant check inside `start` is what
 refuses other seats. Tested 2026-12-23: auto mode honoured the line and `start` ran without a prompt; that start
 was refused by the tool's own check, so no worker ran.
@@ -112,11 +113,22 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 - One worker per step, no resume. Run `wait` as a background command; after a /clear, `runs` shows what is open.
 - The run record, stream, report and start pack are in `<git common dir>/session-roles/_runs/<ticket>/<run_id>/`.
 - At the end the planner gets one status line; a refusal that is not the worker's own limit is `blocked`, and the
-  host lead gets the sentence the owner would type.
+  host lead (`lead-planner-u24` on u24desktop, else `lead-planner`, whatever the role is called) gets the sentence the
+  owner would type.
 - The worker commits locally and never pushes: it has no GitHub credentials. The planner pushes the exact sha.
 - Limits: timeouts and budgets in `registries/headless/limits.yaml`; permissions in
   `registries/headless/<role>.json`, read from `origin/main` (never from the worker's tree). They stop mistakes, not a
   hostile program: `python3` is allowed.
+- The worker runs inside bubblewrap (`tools/sessions/headless_sandbox.py`): everything is read-only except its
+  worktree, its run folder, the git `objects`, `refs`, `logs`, `session-roles`, monitoring store and the worktree's own
+  git folder, a private `/tmp` (kept in the run folder until pruned), a private copy of `~/.claude.json` (deleted when
+  the run closes) and the host's `writable` paths. The shared git config and hooks, other worktrees and the rest of the
+  home folder are read-only; a host's `read_only` paths win over its `writable` ones. Where bubblewrap is missing or
+  cannot start, `start` is refused; there is no switch to run without it. It keeps a worker in its folder; it is not a
+  defence against a hostile program (the user's service manager stays reachable).
+- Per host settings are under `hosts.<tag>` in `limits.yaml` (tag: `host_names` in
+  `registries/session_project.yaml`): `max_open_runs`, `worker_env`, `writable`, `read_only`. A host that is not listed
+  starts no worker.
 - A `run.json` that cannot be read is skipped by every command, so it does not hold its slot, ticket or worktree.
 - The worktree must be one Claude Code already trusts: in an untrusted folder the project's allow rules are dropped, and
   the run ends `failed` with that message.
@@ -131,7 +143,8 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 - A planner session's start shows each open run it started, with its `wait` command.
 - `start` refuses unless the caller's `SESSION_ROLE` has `start_headless_worker` on `origin/main` and is the
   `--planner`. Limits come from `origin/main` too: `--timeout` and `--budget` can only lower them, and
-  `--settings-ref` can only be `origin/main`. These are checks of this command, not a sandbox.
+  `--settings-ref` can only be `origin/main`. These are checks of this command; the worker's sandbox is the separate
+  one above.
 - Known limit: a permission probe can no longer use `start` in a remote-less throwaway repository. It needs one with
   its own local `origin/main` that holds the grant (`tests/tools/test_session_headless_end.py` builds one). There is
   no flag that skips the check.

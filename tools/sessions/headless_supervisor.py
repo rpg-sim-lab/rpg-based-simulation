@@ -19,6 +19,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from tools.sessions import headless_runs as hr  # noqa: E402
+from tools.sessions import headless_sandbox as sb  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
 from tools.sessions import headless_worker as hw  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
@@ -41,15 +42,20 @@ def claim_and_prepare(state_root: Path, request: hr.RunRequest, settings_ref: st
     role = roster.role(request.role)
     if role is None:
         raise hr.RunRefused(f"unknown role {request.role!r}")
-    if request.planner not in {i for r in roster.roles for i in instance_ids(r.role, r.max_sessions)}:
+    seats = {i: r.role for r in roster.roles for i in instance_ids(r.role, r.max_sessions)}
+    if request.planner not in seats:
         raise hr.RunRefused(f"unknown planner seat {request.planner!r}: the end of the run would reach nobody")
+    if seats[request.planner] not in role.accepts_dispatch_from:
+        raise hr.RunRefused(f"{request.role} does not accept dispatch from {request.planner}")
     files = hw.read_ref_files(_REPO_ROOT, settings_ref, request.role)
     pack = hw.build_pack(state_root, Path(request.worktree), request.ticket_id, request.phase, request.step,
                          cap_tokens=limits.pack_cap_tokens, rulings=rulings)
     me = st.process_identity(os.getpid())
     if me is None:
         raise hr.RunRefused("the supervisor's own process identity is not readable from /proc")
-    record = hr.claim(state_root, request, me, role.max_sessions, limits.max_open_runs_per_host)
+    sb.check_sandbox()
+    record = hr.claim(state_root, request, me, role.max_sessions, limits.max_open_runs_per_host,
+                      limits.max_open_runs_per_planner)
     try:
         hw.write_run_files(hr.run_dir(state_root, record.ticket_id, record.run_id), files, pack)
         target = resolve_target(record.seat, roster)
@@ -92,8 +98,10 @@ def supervise(state_root: Path, record: hr.RunRecord, target: Target, timeout_s:
     """Start the worker unless the run was stopped meanwhile, watch it, close the record."""
     folder = hr.run_dir(state_root, record.ticket_id, record.run_id)
     worktree = Path(record.worktree)
-    env = hw.worker_env(os.environ, record.seat, record.run_id, folder, hw.load_limits(_REPO_ROOT, limits_ref).worker_env)
-    argv = hw.worker_argv(target, record, folder, _card_root(target, worktree), timeout_s)
+    limits = hw.load_limits(_REPO_ROOT, limits_ref)
+    env = hw.worker_env(os.environ, record.seat, record.run_id, folder, limits.worker_env)
+    confine = sb.sandbox_argv(worktree, folder, st.state_root(worktree).parent, limits.sandbox, Path.home())
+    argv = confine + hw.worker_argv(target, record, folder, _card_root(target, worktree), timeout_s)
 
     def spawn() -> subprocess.Popen:
         with (folder / "stream.jsonl").open("wb") as out, (folder / "worker.err").open("wb") as err:

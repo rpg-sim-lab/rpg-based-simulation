@@ -20,6 +20,7 @@ if str(_REPO_ROOT) not in sys.path:
 from tools.agent_working_paths import STAGING_ARTIFACTS, TICKETS  # noqa: E402
 from tools.sessions import headless_cli as hc  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
+from tools.sessions import headless_sandbox as sb  # noqa: E402
 from tools.sessions import headless_supervisor as sup  # noqa: E402
 from tools.sessions import headless_worker as hw  # noqa: E402
 from tools.sessions import session_start_hook as hook  # noqa: E402
@@ -53,6 +54,38 @@ _GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NA
             "GIT_COMMITTER_EMAIL": "t@t"}
 
 
+_REAL_CHECK = sb.check_sandbox
+
+
+def _sandbox_usable() -> bool:
+    try:
+        _REAL_CHECK()
+    except hr.RunRefused:
+        return False
+    return True
+
+
+# Run by the fixtures here and by the detached supervisor: this host's tag, none of its real writable paths
+# (they are outside tmp_path), and, where bubblewrap cannot run (CI), no confinement at all.
+TEST_PATCHES = '''
+import dataclasses
+hr.host_tag = hw.host_tag = lambda *a, **k: "u24desktop"
+_load = hw.load_limits
+hw.load_limits = lambda *a, **k: dataclasses.replace(_load(*a, **k), sandbox=sb.HostPaths())
+if not {usable}:
+    sb.check_sandbox = lambda: None
+    sb.sandbox_argv = lambda *a: []
+'''
+
+SHIM = '''import sys
+sys.path.insert(0, {repo!r})
+from tools.sessions import headless_runs as hr, headless_sandbox as sb, headless_worker as hw
+from tools.sessions import headless_supervisor as sup
+{patches}
+sys.exit(sup.main())
+'''
+
+
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     """A tmp worktree with a ticket and plan, its state root, a fake `claude` on PATH and short waits."""
@@ -63,7 +96,7 @@ def world(tmp_path, monkeypatch):
         (wt / rel).write_text(text, encoding="utf-8")
     for args in (["init", "-q", "-b", "topic"], ["add", "-A"], ["commit", "-q", "-m", "init"]):
         subprocess.run(["git", *args], cwd=wt, check=True, capture_output=True, env={**os.environ, **_GIT_ENV})
-    fake = tmp_path / "bin" / "claude"
+    fake = wt / ".git" / "fakebin" / "claude"  # inside the worktree: the sandbox hides the rest of /tmp
     fake.parent.mkdir()
     fake.write_text(FAKE_CLAUDE.format(python=sys.executable, cli=str(Path(hc.__file__))), encoding="utf-8")
     fake.chmod(0o755)
@@ -72,6 +105,17 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(hw, "LIMITS_REF", "HEAD")
     monkeypatch.setattr(hw, "KILL_AFTER_S", 1)
     monkeypatch.setattr(hr, "KILL_GRACE_S", 1)
+    (tmp_path / "home").mkdir()
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    usable = _sandbox_usable()
+    for module, name in ((hr, "host_tag"), (hw, "host_tag"), (hw, "load_limits"), (sb, "check_sandbox"),
+                         (sb, "sandbox_argv")):
+        monkeypatch.setattr(module, name, getattr(module, name))  # so the patches below are undone
+    patches = TEST_PATCHES.format(usable=usable)
+    exec(patches, {"hr": hr, "hw": hw, "sb": sb})  # noqa: S102 - our own fixed text
+    shim = tmp_path / "supervisor_shim.py"
+    shim.write_text(SHIM.format(repo=str(_REPO_ROOT), patches=patches), encoding="utf-8")
+    monkeypatch.setattr(hc, "SUPERVISOR", shim)
     return wt, st.state_root(wt)
 
 
@@ -215,6 +259,47 @@ def test_an_untrusted_workspace_fails_the_run_at_once_with_claudes_message(world
     done = _run(world, timeout_s=30)
     assert done.status == "failed" and "has not been trusted" in done.start_error
     assert time.monotonic() - started < 15 and "has not been trusted" in hr._planner_summary(done)
+
+
+# ---- start checks and confinement ---------------------------------------------------------------------
+
+def test_a_bubblewrap_that_cannot_start_refuses_before_any_claim(world, monkeypatch):
+    broken = world[0] / ".git" / "fakebin" / "bwrap"
+    broken.write_text("#!/bin/sh\necho 'no user namespaces' >&2\nexit 1\n", encoding="utf-8")
+    broken.chmod(0o755)
+    monkeypatch.setattr(sb, "check_sandbox", _REAL_CHECK)
+    with pytest.raises(hr.RunRefused, match="bubblewrap.*no user namespaces"):
+        _claimed(world)
+    assert hr.all_runs(world[1]) == []
+
+
+def test_a_role_that_does_not_accept_the_planner_is_refused(world):
+    with pytest.raises(hr.RunRefused, match="does not accept dispatch from rpg-planner"):
+        _claimed(world, planner="rpg-planner")
+    assert hr.all_runs(world[1]) == []
+
+
+def test_a_second_open_run_of_one_planner_is_refused(world, tmp_path):
+    wt, _ = world
+    second = tmp_path / "wt2"
+    subprocess.run(["git", "worktree", "add", "-q", "-b", "two", str(second)], cwd=wt, check=True)
+    for rel in (TICKETS / "inprogress" / "TCK-2.md", STAGING_ARTIFACTS / "TCK-2" / "plan.md"):
+        (second / rel).parent.mkdir(parents=True, exist_ok=True)
+        (second / rel).write_text("x", encoding="utf-8")
+    _claimed(world)
+    with pytest.raises(hr.RunRefused, match="already has the open run"):
+        _claimed(world, ticket_id="TCK-2", worktree=str(second))
+    assert len(hr.all_runs(world[1])) == 1
+
+
+def test_the_claude_json_copy_is_private_and_gone_when_the_run_closes(world, tmp_path):
+    (tmp_path / "home" / ".claude.json").write_text('{"k": 1}', encoding="utf-8")
+    record, target = _claimed(world)
+    folder = hr.run_dir(world[1], "TCK-1", record.run_id)
+    assert (folder / "tmp").is_dir() and (folder / "claude.json").stat().st_mode & 0o777 == 0o600
+    sup.supervise(world[1], record, target, 20)
+    assert not (folder / "claude.json").exists()
+    assert (tmp_path / "home" / ".claude.json").read_text() == '{"k": 1}'
 
 
 # ---- the planner's commands -------------------------------------------------------------------------

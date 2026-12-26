@@ -38,6 +38,8 @@ _TAG = ""
 def _own_run_ids(monkeypatch):
     """Run ids no other test can have: ``marked_processes`` scans the whole host for the id, and CI runs tests in parallel."""
     monkeypatch.setattr(sys.modules[__name__], "_TAG", uuid.uuid4().hex[:8])
+    for module in (hr, hw):  # CI's hostname has no entry in limits.yaml
+        monkeypatch.setattr(module, "host_tag", lambda *a, **k: "u24desktop")
 
 
 def _rid(n: int = 1) -> str:
@@ -57,7 +59,7 @@ def _me() -> st.ProcessId:
 
 
 def _claim(root: Path, n: int = 1, supervisor: st.ProcessId | None = None, **kw) -> hr.RunRecord:
-    return hr.claim(root, _request(n, **kw), supervisor or _me(), 3, 3)
+    return hr.claim(root, _request(n, **kw), supervisor or _me(), 3, 3, 9)
 
 
 def _dead() -> st.ProcessId:
@@ -124,7 +126,7 @@ def test_claim_refuses_a_second_run_for_a_ticket_or_a_worktree(tmp_path, kw, why
 def test_claim_refuses_at_the_host_limit_and_on_a_lease_held_by_another(tmp_path):
     _claim(tmp_path, 1)
     with pytest.raises(hr.RunRefused, match="open on this host"):
-        hr.claim(tmp_path, _request(2), _me(), 3, 1)
+        hr.claim(tmp_path, _request(2), _me(), 3, 1, 9)
     st.take_lease(tmp_path, tmp_path / "leased", "someone-else", "sid", None)
     with pytest.raises(hr.RunRefused, match="writer lease"):
         _claim(tmp_path, 3, worktree=str((tmp_path / "leased").resolve()))
@@ -140,7 +142,7 @@ def test_a_slot_with_a_live_session_is_not_free(tmp_path):
 def _race(args) -> str:
     root, n = args
     try:
-        hr.claim(Path(root), _request(n, ticket_id="TCK-same"), _me_of_parent(), 3, 3)
+        hr.claim(Path(root), _request(n, ticket_id="TCK-same"), _me_of_parent(), 3, 3, 9)
     except hr.RunRefused:
         return "refused"
     return "claimed"
@@ -392,6 +394,25 @@ def test_the_worker_env_carries_the_light_test_settings_of_limits_yaml(tmp_path)
     assert env["PY"].endswith("/python") and "rpg-measure" in env["RPG_LIGHT_CACHE_DIR"]
 
 
+def test_claim_refuses_a_second_open_run_of_one_planner(tmp_path):
+    hr.claim(tmp_path, _request(1), _me(), 3, 3, 1)
+    with pytest.raises(hr.RunRefused, match=f"{PLANNER} already has the open run {_rid(1)}"):
+        hr.claim(tmp_path, _request(2), _me(), 3, 3, 1)
+    assert hr.claim(tmp_path, _request(2, planner="rpg-planner"), _me(), 3, 3, 1).ended_at is None
+
+
+@pytest.mark.parametrize("tag,lead", [("u24desktop", "lead-planner-u24"), ("ubuntu", "lead-planner")])
+def test_the_host_lead_follows_the_host_not_the_role_name(tmp_path, monkeypatch, tag, lead):
+    monkeypatch.setattr(hr, "host_tag", lambda *a, **k: tag)
+    assert _claim(tmp_path, role="rpg-implementer").host_lead == lead
+
+
+def test_an_unlisted_host_is_refused_with_its_tag(monkeypatch):
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: "elsewhere")
+    with pytest.raises(hr.RunRefused, match="host 'elsewhere' has no entry"):
+        hw.load_limits(_REPO_ROOT, "HEAD")
+
+
 def test_seat_status_shows_open_runs_only(tmp_path):
     _claim(tmp_path, 1)
     _claim(tmp_path, 2, supervisor=_dead())
@@ -457,4 +478,5 @@ def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_pa
     env = hw.worker_env(base, "seat-3", "r1", tmp_path)
     assert env == {"PATH": "/bin", "HOST_QUEUE_ROOT": "/q", "ANTHROPIC_BASE_URL": "u", "SEAT": "seat-3",
                    "SESSION_ROLE": "seat-3", hr.MARKER: "r1", "GH_CONFIG_DIR": str(tmp_path / "gh"),
-                   "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0"}
+                   "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0", "TMPDIR": "/tmp",
+                   "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0"}

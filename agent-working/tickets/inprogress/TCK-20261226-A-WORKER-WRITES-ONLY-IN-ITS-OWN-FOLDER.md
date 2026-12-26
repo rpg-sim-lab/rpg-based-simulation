@@ -80,9 +80,20 @@ Wrap the existing command in bubblewrap in one new module; keep limits in the ex
 Revert the commit.
 
 ## Implementation Notes
+- New `tools/sessions/headless_sandbox.py` (mount list and start probe); the supervisor prefixes it to the worker command.
+- `sandbox_argv` changes nothing but is not strictly pure: it asks git for the worktree's git folder, as plan.md says.
+- The planner check maps a numbered seat to its base role for `accepts_dispatch_from`; the one-open-run limit counts the
+  planner's seat id.
+- The monitoring store folder is named through `AGENT_MONITORING.name`, as `monitoring_store` does.
+- Tests patch the host tag and drop the host's real writable paths, in the detached supervisor through a shim script, so
+  no test mounts a real path writable. Where bubblewrap cannot run they also drop the confinement.
 
 ## Test Summary
+207 passed with the light script on u24desktop: the five headless test files, `test_session_roster.py` and
+`test_agent_working_paths_guard.py`; the real-bubblewrap tests ran. ruff not run. AC5 (a real worker run) is open.
 
 ## Files Changed
+`tools/sessions/headless_{sandbox (new),supervisor,worker,runs}.py`, `tests/tools/test_session_headless_{sandbox (new),
+worker,runs,end,prune}.py`, `docs/guides/cross_session_messages.md`, this ticket. `limits.yaml` came with the plan commit.
 
 ## Completion Summary
