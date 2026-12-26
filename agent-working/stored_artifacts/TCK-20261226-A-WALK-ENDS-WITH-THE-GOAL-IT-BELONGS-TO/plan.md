@@ -12,14 +12,15 @@ tags: [cognition]
 # plan: TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO
 
 ## Rule
-A walk belongs to its goal and ends with it. A stored walk whose purpose names a project kind the body holds no active or suspended project of is not walked: it is cleared.
+A walk belongs to what chose it. A stored walk whose purpose names a project kind is cleared, and not walked, only when the body holds NEITHER an active or suspended project of that kind NOR a held intent (`task.held_intent`, any action; none is named). When the brain drops the intent, the next tick judges the walk again. No movement mode is read, there is no exemption list and no new field.
 
 ## Place
 One step of the walk layer, over every body with a walk target, each tick, after action routing and before position swaps and movement routing (`engine/pipeline.py` ~314), so a re-emit staged by the executor or action routing is visible to it and swaps and routing see its clear. Not inside candidate selection, which skips budget-cut, action-holding and engaged bodies; not in the strategic pass, where an ended project is not urgent and the clear runs on the slow path only, so a stale walk could live about the population in ticks under load.
 
-- Judged: the stored target's purpose against the tick-start state's projects. No kind, goal or species is named.
+- Judged: the stored target's purpose against the tick-start state's projects, and the held intent with this tick's staged set or clear on it. No kind, goal, species or action is named.
 - Left alone: purpose none or "none" (old saves, walks with no project); a tick whose update stages a new target that is not a re-emit of the stored one.
-- No mode is exempt: a flight, keep-away or leash return whose project ends is cleared like any tactical step and written again by the next tactical turn (planner, 2026-12-26).
+- A flight's reason is the threat, not the project it is filed under. Read, not run: flight and keep-away leave the brain through `_leave` with their action (`engine/tactical.py` 305-311), every way of carrying out a strike, kiting included, through the `strike` partial with STRIKE (375), so they hold an intent. A brain run that chooses nothing clears it (`_leave` 137-144, `decide.with_intent` 176-184). A body in a held flight move runs no brain until the move ends, so its intent and walk stay until then.
+- Leash return (241, 323) and the group and contract steps (344-369) hold no intent: they are tactical steps, written again next turn.
 - The clear is typed, and removes a same-tick re-emit of the stored target (a set would otherwise beat the clear).
 - A held move for that walk ends in the same update. Its own end, not the suppression end that clearing alone would produce at the next dispatch (`strategy/destination_suppression.py` 175-176).
 - The strategic pass writes an adopted goal's target when the tile OR the purpose differs (today only the tile, `intelligence.py` ~545), so a new goal at the old tile takes the walk over.
@@ -32,7 +33,7 @@ New module `src/engine/walk_ownership.py`:
 No signature changes. The adoption write change is inside `intelligence.py`.
 
 ## Why not "only the goal's own walk"
-The purpose holds a kind and a mode. No mode marks the goal's own walk: adoption keeps the previous mode, and tactical steps carry the current project's kind. A marker would be a new saved field. So a tactical step (flight, regroup, guard, reposition, intercept, pursue, stalemate break) whose project ends mid-step is cleared too; the next tactical turn writes it again. Cost: at most one tick without a step.
+The purpose holds a kind and a mode. No mode marks the goal's own walk: adoption keeps the previous mode, and tactical steps carry the current project's kind. A marker would be a new saved field. So a step that holds no intent (leash return, regroup, guard, and any other) whose project ends mid-step is cleared; the next tactical turn writes it again. Cost: at most one tick without a step.
 
 ## Same tick
 - A new goal of another kind and its walk apply together at the end of the tick, so the next tick sees a held kind; its set beats the clear (`engine/patches.py` ~277).
@@ -43,6 +44,7 @@ The purpose holds a kind and a mode. No mode marks the goal's own walk: adoption
 - A body stops walking back to where a finished goal sent it.
 
 ## Limits
+- Any held intent keeps the walk, also one that did not choose it (an eating body keeps an old walk until the brain drops the intent).
 - A group follower's walk to a shared target carries the follower's own project kind, so it ends when that project ends, related to the group or not; a follower with no project has purpose "none", and that walk never ends by this rule.
 - A future walk written without a project is not covered.
 - A follower with no project walks to the group's target with purpose "none": the group's walk should belong to the group. Open, in the ticket.
