@@ -35,7 +35,7 @@ def _record(catalog: Optional[Any]) -> ActivitySettingsDefinition:
 
 
 def sleep_numbers(catalog: Optional[Any] = None) -> SleepNumbers:
-    """``rested_debt``, ``pull_onset`` and ``pull_full`` of a sleep. Returned as the record holds them: this is read for every body every tick."""
+    """``rested_debt``, ``pull_onset``, ``pull_full`` and ``bed_reach_tiles`` of a sleep. Returned as the record holds them: this is read for every body every tick."""
     return _record(catalog).sleep
 
 

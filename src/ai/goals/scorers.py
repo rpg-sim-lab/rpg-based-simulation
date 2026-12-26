@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import contextlib
-from typing import Any, Optional, Tuple
+from typing import Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
@@ -12,7 +12,7 @@ from src.ai.goals.present_threat import (
     still_worth_engaging,
 )
 from src.ai.goals.told_area import material_destination
-from src.ai.goals.ways import inn_in_reach
+from src.ai.goals.ways import inn_in_reach, known_bed
 from src.content.guild_affinity import guild_settings
 from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
@@ -36,11 +36,10 @@ from src.engine.need_pull import (
     step_travel_tiles,
 )
 from src.engine.serves import held_against, keeps_coin, serves
-from src.engine.service_admission import admits, admits_at
+from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
-from src.engine.way_in_range import way_in_range
 
 
 def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
@@ -118,13 +117,6 @@ def _has_sleep_project(entity: EntityState) -> bool:
     return project is not None and project.kind == GoalKind.FATIGUE and project.status == ProjectStatus.ACTIVE
 
 
-def _bed_is_a_way(entity: EntityState, state: AuthoritativeState, bed: Optional[Any]) -> bool:
-    """A bed is a way to rest only when the inn would deliver it to this subject (the coin trait, the payment law, a free bed) and it is within bed reach and inside the subject's home range.
-    One rule for the sleep and recover goals; with no such bed the body rests where it stands (`REST_HERE_TARGET_ID`), which is always open."""
-    return (bed is not None and admits_at(entity, bed, "REST", state)
-            and _travel_tiles(entity, bed.position) <= SLEEP_DEBT.bed_reach and way_in_range(entity, bed.position))
-
-
 class SleepScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
@@ -135,15 +127,12 @@ class SleepScorer(GoalScorer):
 
         utility = bio.sleep_debt
 
-        from src.engine.spatial_query import SpatialQueryService
-        best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        if not _bed_is_a_way(entity, state, best_bldg):
-            best_bldg = None
+        bed = known_bed(entity, state)   # with none the body rests where it stands (REST_HERE_TARGET_ID), which is always open
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
-        if best_bldg:
-            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, best_bldg.position)))
-            return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        if bed:
+            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, bed.position)))
+            return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=bed.place_id.split(":", 1)[1], target_pos=bed.position)
 
         pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, 0.0))
         here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
@@ -338,10 +327,9 @@ class RecoverScorer(GoalScorer):
         utility = (1.0 - hp_ratio) * 80.0
         utility += (1.0 - stamina_ratio) * 40.0
         
-        from src.engine.spatial_query import SpatialQueryService
-        best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        if best_bldg and _bed_is_a_way(entity, state, best_bldg):
-            return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        bed = known_bed(entity, state)
+        if bed:
+            return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=bed.place_id.split(":", 1)[1], target_pos=bed.position)
         if present_threat_to(entity, state):  # nobody lies down to rest beside a threat: with no usable bed there is nothing to recover by
             return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
 
