@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING, Optional, Tuple
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.own_land_settings import own_land_settings
 from src.content.perception_settings import perception_settings
-from src.content.profile_lookups import drive_level
 from src.core.species import species_of
 from src.core.strategic import GoalKind, ProjectEnd
 from src.core.updates import NavigationUpdate
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
+from src.engine.body_drives import drive_of
 from src.engine.known_places import is_settlement
 from src.engine.spatial_query import SpatialQueryService
 
@@ -25,15 +25,8 @@ LAND_NOT_FEEDING = "land_not_feeding"
 
 
 def territory_drive(body: "EntityState") -> float:
-    """The body's territory drive (0 to 1), from its drive profile: the one it carries (births and the spawner write it), else its archetype's (a compiled body carries only the archetype)."""
-    catalog = warmed_catalog()
-    properties = body.identity.properties or {}
-    profile_id = properties.get("drive_profile_id")
-    if not profile_id:
-        archetype = catalog.entity_archetypes.get(properties.get("archetype_id") or "")
-        profile_id = getattr(archetype, "drive_profile", None)
-    profile = catalog.drive_profiles.get(profile_id) if profile_id else None
-    return drive_level(profile.drives.get("territory")) if profile is not None else 0.0
+    """The body's territory drive (0 to 1)."""
+    return drive_of(body, "territory")
 
 
 def land_of(body: "EntityState") -> Optional[Tuple[Position, int]]:
