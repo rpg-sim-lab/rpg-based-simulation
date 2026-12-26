@@ -32,6 +32,8 @@ WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
 - After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat it in
   another form and do not finish the same work with another tool.
+- Change files only with Edit and Write, never with an inline Python or heredoc script: a long one is refused and
+  ends your run.
 <check_rules>
 - One refused part refuses the whole compound command: run each check alone, with no `&&`, `;` or pipe.
 - Do not quote refused commands (pytest, headless_cli end) word for word in the report, describe them: the report
