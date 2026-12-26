@@ -56,8 +56,10 @@ def _accept_offer(
     """
     offerer_id = decision.selected_partner_id
     contract_id = decision.trace.get("accepted_contract_id")
+    if offerer_id is None or contract_id is None:
+        return None
     offerer = state.entities.get(offerer_id)
-    if offerer is None or contract_id is None:
+    if offerer is None:
         return None
     contract = offerer.strategic.contracts.get(contract_id)
     if contract is None or contract.status != ContractStatus.OFFERED:
