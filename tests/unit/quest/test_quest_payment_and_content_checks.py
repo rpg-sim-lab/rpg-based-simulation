@@ -4,6 +4,7 @@ is refused when the catalog loads.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -39,8 +40,8 @@ def _finish(state, entity_id: int):
 
 def test_two_bodies_holding_the_same_quest_are_each_paid_once():
     quest = QuestGenerator.generate(TAKEN, 1, HALL, origin_pos=(10.0, 10.0))
-    bodies = [make_entity(i, kind="human", pos=(10.0, 10.0 + 20 * i), faction=Faction.TOWN_COUNCIL,
-                          strategic=StrategicComponent(projects={quest.id: quest})) for i in (1, 2)]
+    bodies = [replace(make_entity(i, kind="human", pos=(10.0, 10.0 + 20 * i), faction=Faction.TOWN_COUNCIL),
+                      strategic=StrategicComponent(projects={quest.id: quest})) for i in (1, 2)]
     hall = BuildingState(id=HALL, kind="town_hall", position=(10.0, 11.0), hp=500, max_hp=500, functional=True)
     region = RegionState(id="hometown", name="hometown", kind="town", bounds=(0, 0, 100, 100), owner_faction_id=Faction.TOWN_COUNCIL)
     state = make_state(entities=bodies, buildings=[hall], regions={region.id: region}, tick=TAKEN + 10,

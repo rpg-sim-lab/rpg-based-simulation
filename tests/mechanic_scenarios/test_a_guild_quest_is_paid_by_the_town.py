@@ -96,12 +96,13 @@ def test_a_quest_record_that_is_not_current_moves_nobody(kind):
     held, quest = taken.final_state, taken.observed
     tx, ty = quest.metadata["target_pos"]
     body = held.entities[BODY]
+    record = replace(quest, score=100.0, lock_until_tick=held.tick + 100)  # both arms: a record no other goal takes over from
     body = replace(body, navigation=replace(body.navigation, position=(tx - 4.0, ty), target=None),
-                   strategic=replace(body.strategic, projects={quest.id: quest}, current_project_id=None, current_objective_id=None))
+                   strategic=replace(body.strategic, projects={quest.id: record}, current_project_id=None, current_objective_id=None))
     current = replace(body, strategic=replace(body.strategic, current_project_id=quest.id, current_objective_id=quest.active_objective_id))
 
     def closest(staged):
-        run = run_scenario(replace(held, entities={BODY: staged}), ticks=3, seed=SEED, flags=FLAGS, observe=lambda s: s,
+        run = run_scenario(replace(held, entities={BODY: staged}), ticks=15, seed=SEED, flags=FLAGS, observe=lambda s: s,
                            trace=lambda s: abs(s.entities[BODY].navigation.position[0] - tx) + abs(s.entities[BODY].navigation.position[1] - ty))
         return min(run.trace)
 
