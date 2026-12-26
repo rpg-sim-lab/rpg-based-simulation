@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import Dict
 from src.core.state import LifeStage
+from src.core.strategic import GoalKind
 
 _STAGE_ORDINAL: Dict[LifeStage, int] = {
     LifeStage.CHILD: 0,
@@ -13,27 +14,27 @@ class LifeStageService:
     """Provides utility multipliers based on life stage."""
 
     @staticmethod
-    def get_goal_multipliers(stage: LifeStage) -> Dict[str, float]:
+    def get_goal_multipliers(stage: LifeStage) -> Dict[GoalKind, float]:
         """
         Returns a map of GoalKind -> multiplier.
         Base multiplier is 1.0.
+        How much a stage wants to start a fight is not here: ``engage_motive`` reads it from the decision settings.
         """
         multipliers = {
             LifeStage.CHILD: {
-                "exploration": 1.5,
-                "social": 1.2,
-                "harvesting": 0.5, # Children don't like work
-                "combat": 0.2,     # Children avoid combat
-                "fatigue": 0.8     # High energy
+                GoalKind.ADVENTURE_ROUTE: 1.5,
+                GoalKind.CURIOSITY: 1.5,
+                GoalKind.SOCIAL: 1.2,
+                GoalKind.HARVESTING: 0.5, # Children don't like work
+                GoalKind.FATIGUE: 0.8     # High energy
             },
             LifeStage.ADULT: {
                 # Neutral baseline
             },
             LifeStage.ELDER: {
-                "fatigue": 1.5,    # Elders need more rest
-                "combat": 0.5,     # Elders avoid physical combat
-                "social": 1.3,     # Elders socialize more
-                "harvesting": 0.7  # Elders work less
+                GoalKind.FATIGUE: 1.5,    # Elders need more rest
+                GoalKind.SOCIAL: 1.3,     # Elders socialize more
+                GoalKind.HARVESTING: 0.7  # Elders work less
             }
         }
         return multipliers.get(stage, {})

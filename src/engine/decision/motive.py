@@ -16,5 +16,7 @@ def stamina_share(entity: "EntityState") -> float:
 
 
 def engage_motive(entity: "EntityState") -> float:
-    """The motive of a chosen engagement, from the body's bravery and stamina."""
-    return motive_for_engaging(entity.identity.personality.bravery, stamina_share(entity), decision_settings())
+    """The motive of a chosen engagement, from the body's bravery, stamina and life stage."""
+    rules = decision_settings()
+    factor = rules.engage_motive_life_stage_factor[entity.identity.life_stage]
+    return motive_for_engaging(entity.identity.personality.bravery, stamina_share(entity), factor, rules)

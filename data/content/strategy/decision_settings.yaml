@@ -45,5 +45,7 @@
   engage_motive_base: 40
   engage_motive_bravery_weight: 40
   engage_motive_stamina_weight: 20
+  # factor on the wish to start a fight, by life stage; the answer to a threat does not read it
+  engage_motive_life_stage_factor: {CHILD: 0.2, ADULT: 1.0, ELDER: 0.5}
   score_scale_goal: 100
   score_scale_adventure: 2.9
