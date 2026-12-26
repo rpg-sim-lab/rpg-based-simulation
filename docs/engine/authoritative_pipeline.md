@@ -47,27 +47,28 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | 18 | `interaction_routing` | Routes interaction intents to domain handlers (`TOWN-165`). |
 | 19 | `interaction_enforcement` | Enforces harvesting, chest opening, and node usage rules. |
 | 20 | `building_sabotage` | Resolves damage to buildings and town structures (`LEG-RPG-006`). |
-| 21 | `town_resolution` | Updates regional influence, taxes, and town-level state (`TOWN-147`). |
-| 22 | `gold_sink` | Injects fee/tax intents on `INFLATION_SPIRAL` windows (`E33C`). |
-| 23 | `world_dynamics` | Resolves world-wide generation, respawns, and weather effects (`INFRA-001`). |
-| 24 | `world_emergence` | Enhanced RPG: emergent world events and narrative triggers (`ENABLE_WORLD_EMERGENCE`). |
-| 25 | `quest_rewards` | Authoritatively delivers quest rewards and completion markers (`PROG-084`). |
-| 26 | `guild_visit` | Enhanced RPG: guild-visit arrival detection and quest-project completion (`ENABLE_GUILD_QUEST_GENERATION`). |
-| 27 | `guild_join` | Item 8 JOIN (`ORG-05`), unflagged: a body with an ACTIVE `guild_join` project within distance 1 of its guild hall opens a membership record; a member whose occupation no longer declares the guild leaves it; every open record of a dead body closes in the death tick. Emits typed `GuildUpdate`s only; `ApplyPath` is the only writer of `AuthoritativeState.guilds`. Never calls `GuildAction.visit` (the quest visit above is unchanged). |
-| 28 | `shop` | Enforces shop prices and trade legality (`TOWN-166`). |
-| 29 | `paid_information` | Injects paid-information-transaction intents before the resolver runs (`E42C`). |
-| 30 | `resource_transactions` | Enforces resource conservation and atomic transaction integrity. |
-| 31 | `evolution` | Applies entity evolution and stat boosts. |
-| 32 | `progression_conversion` | Enhanced RPG: converts progression points to levels/skills (`ENABLE_PROGRESSION_EVOLUTION`). |
-| 33 | `strategic_intelligence` | Updates strategic blockers, leads, and project markers (`STRAT-002`). |
-| 34 | `lead_contradiction` | Detects world-state-inconsistent leads (depleted resource, dead person, absent object, inactive event) and marks them EXHAUSTED with provider reliability penalty (`E42D`; `TCK-20260824-LEAD-CONTRADICTION-WIRING`). |
-| 35 | `near_death_hardening` | Finalizes near-death state and damage-mitigation logic (`COMB-121`). |
-| 36 | `occupancy_resolution` | Resolves spatial occupancy conflicts between entities. |
-| 37 | `lifecycle` | Commits death and lifecycle status changes. |
-| 38 | `groups` | Updates group membership and party composition. |
-| 39 | `active_contracts` | Enforces active social and economic contract obligations. |
-| 40 | `expired_offers` | Clears stale trade and social offers past their TTL. Reaping an `OFFERED` `RECRUITMENT` contract also sets a `cooperation_offer_retry` cooldown (`current_tick + COOPERATION_OFFER_COOLDOWN_TICKS`, 15 ticks) on the proposing entity's `identity.cooldowns` (`ContractService.reap_expired_offers()`, `src/systems/social_systems/contracts.py`; see `docs/mechanics/04_strategic_cognition.md` §4). |
-| 41 | `capacity_enforcement` | Final inventory and carrying-capacity enforcement pass. |
+| 21 | `town_resolution` | Town-territory pass: regional influence and the town-tile heal (`TOWN-147`). |
+| 22 | `town_upkeep` | A town's debts, maintenance-shift count and treasury top-ups, every `period_ticks` of game time (`world/upkeep_settings.yaml`), whatever the run profile (`TOWN-207`, `TOWN-208`, `TOWN-210`). |
+| 23 | `gold_sink` | Injects fee/tax intents on `INFLATION_SPIRAL` windows (`E33C`). |
+| 24 | `world_dynamics` | Resolves world-wide generation, respawns, and weather effects (`INFRA-001`). |
+| 25 | `world_emergence` | Enhanced RPG: emergent world events and narrative triggers (`ENABLE_WORLD_EMERGENCE`). |
+| 26 | `quest_rewards` | Authoritatively delivers quest rewards and completion markers (`PROG-084`). |
+| 27 | `guild_visit` | Enhanced RPG: guild-visit arrival detection and quest-project completion (`ENABLE_GUILD_QUEST_GENERATION`). |
+| 28 | `guild_join` | Item 8 JOIN (`ORG-05`), unflagged: a body with an ACTIVE `guild_join` project within distance 1 of its guild hall opens a membership record; a member whose occupation no longer declares the guild leaves it; every open record of a dead body closes in the death tick. Emits typed `GuildUpdate`s only; `ApplyPath` is the only writer of `AuthoritativeState.guilds`. Never calls `GuildAction.visit` (the quest visit above is unchanged). |
+| 29 | `shop` | Enforces shop prices and trade legality (`TOWN-166`). |
+| 30 | `paid_information` | Injects paid-information-transaction intents before the resolver runs (`E42C`). |
+| 31 | `resource_transactions` | Enforces resource conservation and atomic transaction integrity. |
+| 32 | `evolution` | Applies entity evolution and stat boosts. |
+| 33 | `progression_conversion` | Enhanced RPG: converts progression points to levels/skills (`ENABLE_PROGRESSION_EVOLUTION`). |
+| 34 | `strategic_intelligence` | Updates strategic blockers, leads, and project markers (`STRAT-002`). |
+| 35 | `lead_contradiction` | Detects world-state-inconsistent leads (depleted resource, dead person, absent object, inactive event) and marks them EXHAUSTED with provider reliability penalty (`E42D`; `TCK-20260824-LEAD-CONTRADICTION-WIRING`). |
+| 36 | `near_death_hardening` | Finalizes near-death state and damage-mitigation logic (`COMB-121`). |
+| 37 | `occupancy_resolution` | Resolves spatial occupancy conflicts between entities. |
+| 38 | `lifecycle` | Commits death and lifecycle status changes. |
+| 39 | `groups` | Updates group membership and party composition. |
+| 40 | `active_contracts` | Enforces active social and economic contract obligations. |
+| 41 | `expired_offers` | Clears stale trade and social offers past their TTL. Reaping an `OFFERED` `RECRUITMENT` contract also sets a `cooperation_offer_retry` cooldown (`current_tick + COOPERATION_OFFER_COOLDOWN_TICKS`, 15 ticks) on the proposing entity's `identity.cooldowns` (`ContractService.reap_expired_offers()`, `src/systems/social_systems/contracts.py`; see `docs/mechanics/04_strategic_cognition.md` §4). |
+| 42 | `capacity_enforcement` | Final inventory and carrying-capacity enforcement pass. |
 
 ---
 

@@ -189,6 +189,7 @@ def cell_of(docs: Path, world: str, seed: int, sha: str) -> Dict[str, Any]:
     cell: Dict[str, Any] = {"world": world, "seed": seed}
     path = docs / f"{world}__s{seed}.json"
     cell["review_record"] = nightly_batch_record.status_of(docs, world, seed)
+    summed = cell["review_record"].pop("activity", None)
     if not path.is_file():
         return {**cell, "error": "no document (the shard did not run this cell)"}
     doc = json.loads(path.read_text(encoding="utf-8"))
@@ -199,7 +200,10 @@ def cell_of(docs: Path, world: str, seed: int, sha: str) -> Dict[str, Any]:
         cell["wall_seconds"] = json.loads(cost.read_text(encoding="utf-8"))["wall_seconds"]
     if doc.get("status") != "ok" or len(doc.get("metrics") or []) != 1:
         return {**cell, "crashed": doc.get("reason") or "metric_error", "error": doc.get("error") or "no metrics"}
-    return {**cell, **doc["metrics"][0]}
+    cell.update(doc["metrics"][0])
+    if summed and summed["last_tick"] >= cell.get("ticks", 0):  # a whole record that stops before the run's end is "not measured"
+        cell["activity"] = summed
+    return cell
 
 
 def collect(docs: Path, worlds: Sequence[str], seeds: Sequence[int], sha: str, run_id: int, batch: bool) -> Dict[str, Any]:
@@ -283,7 +287,8 @@ def watch_section(github: Any, summary: Mapping[str, Any], references: Mapping[s
         if side is None:
             notes.append("- no reference batch: merges not listed")
         merges = merge_range(root, side[0]["sha"], summary["sha"], nightly_batch_watch.SCOPE) if side else []
-        section, state = nightly_batch_watch.evaluate(merges, github.pull_body, previous or {}, summary["cells"], nightly_batch_watch.string_literals(root))
+        basis = nightly_batch_watch.Basis(nightly_batch_watch.string_literals(root), side[0].get("cells") if side else None)
+        section, state = nightly_batch_watch.evaluate(merges, github.pull_body, previous or {}, summary["cells"], basis)
         return section + notes + nightly_batch_watch.lost_event_lines(summary["cells"]), None if previous is None else state
     except Exception as exc:  # noqa: BLE001 - the list is information; the batch's verdict and summary must still be written
         return ["### Merged since the reference batch", f"- not read: {nightly_batch_watch.safe(f'{type(exc).__name__}: {exc}')}"] + notes, previous
