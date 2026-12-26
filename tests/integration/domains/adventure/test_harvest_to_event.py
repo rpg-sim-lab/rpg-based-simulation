@@ -25,13 +25,16 @@ EventExtractor.extract to prove a real resource_harvested event.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, ItemStack, ResourceNodeState
+from src.core.state import AuthoritativeState, ItemStack, ResourceNodeState, TaskComponent
 from src.core.updates import StateUpdate
 from src.core.registries import RecipeRegistry
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
 from src.engine.interaction import InteractionSystem
+from src.engine.pipeline_phases.interactions import InteractionPhase
 from src.observability.event_extractor import EventExtractor
 from src.observability.event_shapers import run_shadow_shapers
 from src.observability.config import ObservabilityMode
@@ -91,8 +94,10 @@ def test_reach_resource_arrival_produces_resource_harvested_event_through_full_p
         .identity()
         .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
         .lifecycle(active=True)
+        .location(50.0, 50.0)
         .build()
     )
+    hero = replace(hero, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": 501}))  # the held work
     node = ResourceNodeState(
         id=501,
         kind="iron_ore",
@@ -115,6 +120,9 @@ def test_reach_resource_arrival_produces_resource_harvested_event_through_full_p
     )
     adapter_updates = ActionIntentAdapter.execute(hero, intent, current_tick=state.tick, context=state)
     update = StateUpdate(entity_updates=adapter_updates)
+
+    # The act only starts the work; the held-work pass gives the point.
+    update = InteractionPhase.advance_held_gathering(state, update)
 
     # 2. The interaction-enforcement phase (pipeline.py's "interaction_enforcement"
     # phase) — accumulates progress and, once progress >= required_ticks, builds

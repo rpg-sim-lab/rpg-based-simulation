@@ -4,15 +4,16 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.core.cognition_write import read_through_cognition
 from src.core.lodging_rules import is_lodged, outside_entity
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import walk_is_orphaned
 from src.core.strategic import ContractKind, ContractStatus
-from src.core.cognition_write import read_through_cognition
 from src.core.updates import (
     EntityUpdate,
     NavigationUpdate,
-    StrategicUpdate,
     StaminaUpdate,
+    StrategicUpdate,
 )
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.closing_step import quarry_of
@@ -387,6 +388,8 @@ class MovementPhase:
         if ent_upd and ent_upd.new_position is not None:
             return tuple(ent_upd.new_position)
         target_pos = None
+        if ent_upd and ent_upd.navigation and ent_upd.navigation.target_clear and ent_upd.navigation.target_set is None and walk_is_orphaned(entity):
+            return None  # a walk whose goal is gone ends this tick and takes no last step here; every other clear keeps its step
         if ent_upd and ent_upd.navigation and ent_upd.navigation.target_set is not None:
             target_pos = ent_upd.navigation.target_set
         if target_pos is None and ent_upd and ent_upd.task and ent_upd.task.payload_set:

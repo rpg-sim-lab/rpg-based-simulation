@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, ConfigDict, field_validator, model_valida
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.enums import ReasonCode
 from src.core.food_taboos import validate_taboos
+from src.content.wear_fields import WearFields
 
 
 class CatalogBaseDefinition(BaseModel):
@@ -135,7 +136,7 @@ BODY_SIGNAL_KEYS = ("visibility", "noise", "scent", "vibration", "life", "magic"
 SIGNAL_LEVELS = ("very_high", "high", "medium_high", "medium", "low_medium", "low", "very_low", "none")
 
 
-class BodyModelDefinition(CatalogBaseDefinition):
+class BodyModelDefinition(CatalogBaseDefinition, WearFields):
     """Schema for anatomical structures and equipment slots."""
     traits: List[str] = Field(default_factory=list)
     movement_modes: List[str] = Field(default_factory=list)
