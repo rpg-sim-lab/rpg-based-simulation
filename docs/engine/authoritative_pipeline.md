@@ -47,7 +47,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | 18 | `interaction_enforcement` | Enforces harvesting, chest opening, and node usage rules. |
 | 19 | `building_sabotage` | Resolves damage to buildings and town structures (`LEG-RPG-006`). |
 | 20 | `town_resolution` | Town-territory pass: regional influence and the town-tile heal (`TOWN-147`). |
-| 21 | `town_upkeep` | A town's debts, maintenance-shift count and treasury top-ups, every `period_ticks` of game time (`world/upkeep_settings.yaml`), whatever the run profile (`TOWN-019`). |
+| 21 | `town_upkeep` | A town's debts, maintenance-shift count and treasury top-ups, every `period_ticks` of game time (`world/upkeep_settings.yaml`), whatever the run profile (`TOWN-207`, `TOWN-208`, `TOWN-210`). |
 | 22 | `gold_sink` | Injects fee/tax intents on `INFLATION_SPIRAL` windows (`E33C`). |
 | 23 | `world_dynamics` | Resolves world-wide generation, respawns, and weather effects (`INFRA-001`). |
 | 24 | `world_emergence` | Enhanced RPG: emergent world events and narrative triggers (`ENABLE_WORLD_EMERGENCE`). |

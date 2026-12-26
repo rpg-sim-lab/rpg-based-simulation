@@ -1,4 +1,4 @@
-# Compliance IDs: TOWN-015, TOWN-018, TOWN-019
+# Compliance IDs: TOWN-207, TOWN-208, TOWN-210
 """A town's debts and building upkeep, on the world's own clock: every ``upkeep_period_ticks`` of game time (data), whatever the run profile."""
 from __future__ import annotations
 

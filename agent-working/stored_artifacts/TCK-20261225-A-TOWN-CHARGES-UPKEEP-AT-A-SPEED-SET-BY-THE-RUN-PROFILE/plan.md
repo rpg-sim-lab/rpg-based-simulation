@@ -38,4 +38,4 @@ Tests that drive upkeep through `resolve` move to the new system; the same expec
 - The upkeep-only reads and writes (`owed`, `global_resources`) move to the new access declaration.
 
 ## Changed while coding
-- The new step adds one clock read per tick, which moves the Live pressure signals pinned by the live-signal golden; the golden is re-recorded (rpg-planner-ubuntu, 2026-12-26).
+- The new step is one more step per tick, so the live-signal golden is re-recorded (rpg-planner-ubuntu, 2026-12-26): only `phase_runs` +1 and `run_town_upkeep=1` moved, no pressure signal and no mode.
