@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5b5e01f1a049959600475a860cb5cd4a8998f99b",
+  "close_ts": "2026-12-26T15:19:00Z",
+  "closure_id": "TCK-20261226-THE-WORKER-GRANTS-OF-THREE-PLANNERS-HAVE-NO-END-DATE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-THE-WORKER-GRANTS-OF-THREE-PLANNERS-HAVE-NO-END-DATE",
+    "claude-TCK-20261226-THE-WORKER-GRANTS-OF-THREE-PLANNERS-HAVE-NO-END-DATE-1798298338906"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-THE-WORKER-GRANTS-OF-THREE-PLANNERS-HAVE-NO-END-DATE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

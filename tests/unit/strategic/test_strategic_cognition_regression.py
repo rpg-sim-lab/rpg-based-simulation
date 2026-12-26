@@ -204,10 +204,7 @@ def test_blocker_resolution_on_pickup():
         }
     )
 
-    resolved_update = StrategicIntelligenceSystem.resolve_blockers(
-        state,
-        update,
-    )
+    resolved_update = StrategicIntelligenceSystem.fused_strategic_pass(state, replace(update, force_full_scan=True))
 
     hero_upd = resolved_update.entity_updates[1]
 

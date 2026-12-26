@@ -4388,3 +4388,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: a child still strikes a clearly weaker chosen enemy close by (near-danger share about 7.5 plus motive 16, at bravery 0.5 and full stamina, is above the floor of 20). A very brave child still starts a fight with an equal (from about bravery 0.9 at safety 0.5, about 0.6 at safety 0). A hunt for food is unchanged.
 - **Verification**: `tests/mechanic_scenarios/test_a_child_starts_fewer_fights_through_kernel.py`, `tests/unit/engine/decision/test_strike_candidates.py`, `tests/unit/ai/test_life_stage_goal_multipliers.py`, `tests/unit/engine/test_danger_reports.py`.
+
+### 2.313 A Body Sets Out To Join A Guild Only For A Hall It Remembers (ch04 §5; ch07 §7; TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS)
+- **Legacy Behavior**: the join goal picked the nearest hall on the world's map, and whoever arrived joined.
+- **New Behavior**: the goal picks among the halls the body remembers, skipping one whose remembered holder is hostile or that refused it lately; a hall that does not serve the body at the door gives no join, the project ends way-closed and the refusal is remembered.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
+- **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.
