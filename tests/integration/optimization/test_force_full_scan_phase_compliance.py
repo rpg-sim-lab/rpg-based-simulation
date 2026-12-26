@@ -1,6 +1,6 @@
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, ResourceNodeState, BuildingState, ItemStack, GroupRecord
+from src.core.state import AuthoritativeState, BuildingState, ItemStack, GroupRecord
 from src.core.updates import StateUpdate, EntityUpdate, NavigationUpdate, InteractionUpdate, StrategicUpdate
 from src.core.dirty import DirtySet
 from src.core.builder import V2EntityBuilder
@@ -16,13 +16,14 @@ from src.engine.shop import ShopSystem
 from src.engine.pipeline_phases.capacity_enforcement import CapacityEnforcementPhase
 from src.engine.pipeline_phases.groups import GroupPhase
 from src.systems.lifecycle import LifecycleSystem
+from src.core.models.world_records import GroundItemState
 from src.engine.cadence import SystemCadence
 
 
 def test_interaction_phase_force_full_scan_processes_entity_with_empty_dirty_set():
     """
     Given:
-        entity has navigation.target pointing to a resource node
+        entity has navigation.target pointing to a ground item (a node is never taken by the walk target)
         update.force_full_scan=True
         update.dirty_set is empty
 
@@ -38,8 +39,7 @@ def test_interaction_phase_force_full_scan_processes_entity_with_empty_dirty_set
               .build())
     state = replace(state, entities={1: entity})
     
-    node = ResourceNodeState(id=10, position=(5.0, 5.0), kind="WOOD", yields_item="wood", remaining_charges=10, max_charges=10, required_ticks=5)
-    state = replace(state, resource_nodes={10: node})
+    state = replace(state, ground_items={10: GroundItemState(id=10, item_id="wood", quantity=1, position=(5.0, 5.0))})
     
     update = StateUpdate(force_full_scan=True, dirty_set=DirtySet(), entity_updates={})
     

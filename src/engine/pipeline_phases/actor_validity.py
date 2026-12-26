@@ -6,14 +6,20 @@ from typing import TYPE_CHECKING
 
 from src.core.enums import ReasonCode
 from src.core.updates import (
-    NavigationUpdate,
     InteractionUpdate,
+    NavigationUpdate,
     RejectionEvent,
 )
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState
+    from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate
+
+
+def acts_refused(entity: "EntityState") -> bool:
+    """Whether the engine refuses every act of this body (Law 300.1): dead, inactive, stunned, frozen or asleep."""
+    return bool(not entity.combat.alive or not entity.lifecycle.active or entity.identity.properties.get("status_sleeping", False)
+                or any(s.kind in ("stunned", "frozen") for s in entity.combat.status_effects))
 
 
 class ActorValidityPhase:
@@ -56,13 +62,7 @@ class ActorValidityPhase:
             if entity is None:
                 continue
 
-            is_stunned = any(s.kind == "stunned" for s in entity.combat.status_effects)
-            is_frozen = any(s.kind == "frozen" for s in entity.combat.status_effects)
-            is_sleeping = entity.identity.properties.get("status_sleeping", False)
-            is_dead = not entity.combat.alive
-            is_inactive = not entity.lifecycle.active
-
-            if not (is_stunned or is_frozen or is_sleeping or is_dead or is_inactive):
+            if not acts_refused(entity):
                 continue
 
             reason = ReasonCode.ATTACKER_STATUS_BLOCKED

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from src.core.updates import StateUpdate, EntityUpdate
     from src.engine.cadence import SystemCadence
 
+from src.engine.walk_ownership import clear_orphaned_walks
 from src.engine.cadence import SystemCadence as DefaultCadence, should_run
 from src.engine.blacksmith import BlacksmithSystem
 from src.engine.engagement_candidates import select_engagement_candidate
@@ -304,7 +305,6 @@ class AuthoritativeApplyPipeline:
         # --- Enhanced RPG Phase 8e: Military Conflict Phase (E53Ca) ---
         t_start = time.perf_counter_ns()
         from src.engine.military_conflict import MilitaryConflictPhase
-        from src.core.updates import StateUpdate as _SU_mc
         update = run_phase(
             "military_conflict", update,
             lambda u: u.merge(MilitaryConflictPhase.execute(state)),
@@ -314,6 +314,7 @@ class AuthoritativeApplyPipeline:
         # --- Phase 3: Action & Movement Routing ---
         t_start = time.perf_counter_ns()
         update = run_phase("action_routing", update, lambda u: AuthoritativeApplyPipeline._route_action_intent(state, u))
+        update = run_phase("walk_ownership", update, lambda u: clear_orphaned_walks(state, u))  # a walk ends with the goal it belongs to; before swaps and routing
         update = run_phase("position_swaps", update, lambda u: AuthoritativeApplyPipeline._resolve_position_swaps(state, u))
         update = run_phase("movement_routing", update, lambda u: AuthoritativeApplyPipeline._route_movement_intent(state, u))
         costs["locomotion"] = (time.perf_counter_ns() - t_start) / 1e6
@@ -525,7 +526,7 @@ class AuthoritativeApplyPipeline:
     @staticmethod
     def _route_interaction_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
         from src.engine.pipeline_phases.interactions import InteractionPhase
-        return InteractionPhase.route_interaction_intent(state, update)
+        return InteractionPhase.advance_held_gathering(state, InteractionPhase.route_interaction_intent(state, update))
 
     @staticmethod
     def _route_action_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:

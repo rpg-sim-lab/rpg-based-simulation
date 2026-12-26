@@ -86,7 +86,7 @@ rows:
   pair: true
   reason: 'disclosed per #1093 7836541049: nearby hostiles drive fear and emotion (R2)'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
-- file: src/engine/cognition.py
+- file: src/engine/perceived_neighbours.py
   symbol: SensoryFilter.filter_saliency
   callee: are_entities_hostile
   kind: call
