@@ -160,7 +160,7 @@ def test_a_clear_on_a_walk_whose_goal_is_held_keeps_its_swap_step():
 def test_two_hostile_bodies_that_both_stop_still_trade_places():
     """Today's behaviour, not a wish: a decision to stop (hold, attack) clears the walk, and the swap still takes the stored target's step."""
     def fighter(eid, faction, at, target):
-        body = V2EntityBuilder(eid).kind("human").identity(faction=faction).location(*at).combat(hp=100, max_hp=100, alive=True).lifecycle(active=True).build()
+        body = V2EntityBuilder(eid).kind("human").identity(faction=faction).location(*at).combat(hp=100, max_hp=100, alive=True, readiness=100.0).lifecycle(active=True).build()
         return replace(body, navigation=replace(body.navigation, target=target, target_purpose=TargetPurpose("combat_engage", MovementMode.PURSUE.value), movement_mode=MovementMode.PURSUE),
                        strategic=replace(body.strategic, projects={"p": _project(GoalKind.COMBAT_ENGAGE)}))
 
