@@ -67,6 +67,17 @@ NEW TESTS
 LIMIT to write down: flight goes straight away from the attacker, or home. A body near the edge does not think of slipping sideways, so it fights where a clever one would slip past (goes with taking cover, later list).
 Bible 02 and 04, same PR: "A way out is a place where the attacker could no longer reach it; a run into a dead end is none."
 
+### Second ruling, 2026-12-26 (after q772; read on cb7d061aa, nothing run)
+REPAIR of the six older scenes: agreed. Same scenes in a larger region; change ONLY the region's size; claims, asserts, distances, strengths, health, drives stay.
+- At least 10 free tiles straight behind the body (the full flight step).
+- Keep the small arena as one new row, the cautious body hit by a stronger one: "with no room to leave, it turns and fights".
+- The two tests green for nothing (newborn mutant line 78, "guard stands and answers"): show each failing once with its mutant in the larger region.
+- The free-swing guards must be reached again: "step guard held" is not empty.
+- Newborn "None" may mean "not a flight", not "no action" (the test reads only the task's reason). Print the winning action once. STRIKE: fine. Really no action: a finding, back to the designer.
+NO EXCEPTIONS for the cautious, the much weaker, or a child. Nothing in the code keeps a child from striking, already before this rule. A cornered child may hit back; flight comes first where there is room; it is weak by its numbers, not by a ban. Write it in the PR as a known consequence.
+HOME LIMIT, wording: "When the straight way is a dead end, the body does not look for another way: neither sideways along the edge nor toward its home, even if that lies clear."
+ONE NUMBER from the first daily run after the merge, for reading: how often a body has no way out, and how many of those are one band or more weaker than the attacker.
+
 ## Out of Scope
 - Slipping sideways past an attacker: flight goes straight away from the attacker, or home. A body near the edge does not think of it, so it fights where a clever one would slip past (with taking cover, later list).
 - Taking cover from an archer: the scored comparison has no such option (the `SEEK_COVER` reflex below is not a bid); a later design by rpg-designer. Written as a limit.
@@ -145,14 +156,24 @@ Revert the merge commit.
   - Limit: two reflexes in `src/engine/tactical.py` can override closing in on a chosen strike. `SEEK_COVER` (role SKIRMISHER, or hp below 0.4 plus the scar bump, or high wound distress; needs a threat of range above 2 and a cover tile) and `HOLD_CHOKEPOINT` (role VANGUARD standing at a chokepoint, target within 5 tiles and out of reach). Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
   - "No way out" also covers counted hits (intended: a failing flight ends in a fight) and a lethal free swing, which needs an orthogonally adjacent attacker (`felt_swing.py`, `LegalityServiceV2.get_engaged_hostiles_at_pos`), so it cannot turn a body toward a distant one.
 
+- Added to the PR body:
+  - Known consequence: a cornered child may strike. Nothing in the code keeps a child from striking, already true on main before this change; flight comes first where there is room, and a child is weak by its numbers, not by a ban. No exception for the cautious or the much weaker either.
+  - Limit (home): "When the straight way is a dead end, the body does not look for another way: neither sideways along the edge nor toward its home, even if that lies clear."
+- Sentence for Bible 02 and 04: "A way out is a place where the attacker could no longer reach it; a run into a dead end is none."
+- One number to read from the first daily run after the merge: how often a body has no way out, and how many of those are one band or more weaker than the attacker.
+- Older scenes: six were red at cb7d061aa only because their 4x4 arena is the whole world. Their region is now widened from (0,0,3,3) to (0,-12,3,3); positions, claims and values are unchanged. Hand-computed flight points (not executed): (1,-9), 11 tiles from the conflict04 / free-swing attacker and 12 from the newborn's hostile, limit 4. CP-S18's main arm uses the larger region too, so its two arms still differ only in disposition.
+
 ## Test Summary
-Result: not run on this head (0 executed). Run c2bccf4da (kit v1) had reds in the new file; its world's-edge rows are in `out_cornered1/world_edge_rows.md`. Python syntax of the three changed files was parsed with `ast`. The host kit `run_cornered_v2.sh` runs the tests.
+Run cb7d061aa (kit v2): cornered scene file 39 passed; naming tests 2295 passed, 5 skipped, 2 xfailed; architecture 406 passed; mechanic_scenarios 6 failed, 633 passed (the six above). The scene changes after it are not run (syntax parsed with `ast` only). `src/` is unchanged since cb7d061aa, so the naming tests are not rerun. Host kit `run_cornered_v3.sh` runs the changed scene files, the cornered scene file, `tests/architecture`, code health, mypy and the import check.
 
 
 ## Files Changed
 - src/engine/decision/decide.py
 - src/engine/decision/danger_reading.py
 - tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_flight_weighs_free_swing_through_kernel.py
+- tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py
 - agent-working/tickets/inprogress/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING.md
 - agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING/investigation.md
 - agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING/plan.md
@@ -160,5 +181,5 @@ Result: not run on this head (0 executed). Run c2bccf4da (kit v1) had reds in th
 
 
 ## Completion Summary
-The cornered question no longer asks whether the engaged attacker is in reach, so a body with no way out turns on one that hits it from range; a flight point inside an engaged attacker's reach is no way out. A kernel scenario covers each acceptance row for a wolf and a townsperson with the old reach test as control. No test has run, so no acceptance box is ticked and the world's-edge back-and-forth count is unknown.
+The cornered question no longer asks whether the engaged attacker is in reach, so a body with no way out turns on one that hits it from range; a flight point inside an engaged attacker's reach is no way out. A kernel scenario covers each acceptance row for a wolf and a townsperson with the old reach test as control. At cb7d061aa the cornered scene file passed; the older scenes were then given room to leave and are not yet run, so no acceptance box is ticked.
 
