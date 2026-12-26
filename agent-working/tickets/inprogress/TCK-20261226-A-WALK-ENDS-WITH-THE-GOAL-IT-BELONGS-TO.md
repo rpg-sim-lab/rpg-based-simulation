@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO
-phase: open
+phase: inprogress
 date: 2026-12-26
 tags: [cognition]
 ---
@@ -76,6 +76,7 @@ A pipeline step before position swaps and movement routing clears a stored targe
 Revert the merge commit.
 
 ## Implementation Notes
+- Coded 2026-12-26 after the owner accepted plan v2, group walks outside it (#1093 8083681157 item 4). `engine/walk_ownership.py`; pipeline step `walk_ownership`; the adoption write also rewrites on a changed purpose or an orphaned walk.
 
 ## Test Summary
 
