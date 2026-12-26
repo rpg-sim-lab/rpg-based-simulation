@@ -108,12 +108,16 @@ Revert the PR that lands it.
 
 Seen in the scenes: a meal carried in the bag is eaten without a goal of its own, so a starving helper with food takes up the walk on the same goal pass as a fed one. A starving wolf with an empty bag takes up its hunger instead of the walk. A starving human with an empty bag walks on: on the bare land of the scene it takes up no hunger goal even with no agreed task.
 
+2026-12-27, step 3, rest: a `RECRUITMENT` contract spawns no project (`get_project_mapping` returns None; only a LOAN bids as a social contract), and `apply_leadership_influence`, its helper and `coordinate_party_objectives` are removed (approved with the plan). A contract project restored from an old checkpoint still ends by its contract. Left: `tests/unit/social/test_party_coordination.py` holds no tests and is to be deleted; a comment in `registries/mechanisms.yaml` still names the removed method.
+
 ## Test Summary
+
+Rest of step 3: the scorer, materialization and objective tests stage a LOAN where a recruitment was only an example, and assert that a recruitment spawns no project. The leadership influence tests are removed.
 
 New: `tests/unit/ai/goals/test_agreed_task_scorer.py`, `tests/unit/strategic/test_agreed_task_walk.py`, additions in `tests/unit/content/test_ask_settings.py`, and the real-kernel scenes `tests/mechanic_scenarios/test_a_helper_walks_to_the_told_place.py` (sequential and worker routes, two kinds). The pin of unbound files moved from 296 to 297.
 
 ## Files Changed
 
-`src/ai/goals/agreed_task.py`, `src/ai/goals/__init__.py`, `src/ai/goals/live_record_route.py`, `src/systems/strategic_systems/entity_target_objective.py`, `src/core/strategic.py`, `src/content/{ask_settings,settings_schema,matrix_settings}.py`, `data/content/strategy/{ask_settings,activity_settings}.yaml`, `docs/mechanics/{04_strategic_cognition,07_social_political_dynamics,content_usage_matrix}.md`, the tests above and `tests/unit/tools/test_mechanism_registry_completeness_check.py`.
+`src/ai/goals/agreed_task.py`, `src/ai/goals/__init__.py`, `src/ai/goals/live_record_route.py`, `src/systems/strategic_systems/entity_target_objective.py`, `src/core/strategic.py`, `src/content/{ask_settings,settings_schema,matrix_settings}.py`, `data/content/strategy/{ask_settings,activity_settings}.yaml`, `docs/mechanics/{04_strategic_cognition,07_social_political_dynamics,content_usage_matrix}.md`, the tests above and `tests/unit/tools/test_mechanism_registry_completeness_check.py`. Rest of step 3: `src/ai/goals/social_contract_scorer.py`, `src/systems/social_systems/{contracts,party}.py`, `src/systems/strategic_systems/intelligence.py`, `docs/simulation/social_systems_contract.md`, chapters 04 and 07, `tests/unit/ai/goals/test_social_contract_goal_scorer.py`, `tests/unit/strategic/{test_social_contract_materialization,test_strategic_social_contracts,test_contract_objective}.py`, `tests/unit/social/{test_social_lifecycle,test_party_coordination}.py`.
 
 ## Completion Summary

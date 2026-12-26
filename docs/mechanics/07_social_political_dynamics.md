@@ -321,18 +321,10 @@ Bringing this back is an **Introduce** (a new, declared feature with its own own
 `GroupService.calculate_cohesion()` returns the fraction of `member_ids` within `cohesion_radius` of
 the group's spatial `anchor` (0.0-1.0). `assign_role()` sets a per-member functional role tag.
 
-### Leadership Influence (`party.py`)
-`PartyCoordinationSystem.apply_leadership_influence()` is a goal-injection mechanism, not a
-directive-propagation one: on scoring, a party member with an ACTIVE `RECRUITMENT` contract to a
-living leader receives an injected `GoalScore` candidate matching the leader's own active objective,
-with utility:
-```
-boost = 25.0 + (trust_score * 15.0)     # trust_score: bond.sentiment or trust_history, 0.0-1.0-mapped
-```
-This is strong enough to dominate ordinary goal candidates but can still be overridden by survival
-needs (hunger/HP) scoring higher. `validate_shared_target()` clears a group's `shared_target_id` if
-the target dies, deactivates, or leaves `2 * cohesion_radius` of the anchor.
-Leadership acts only through `apply_leadership_influence()`'s goal injection above.
+### Leadership
+A leader does not hand its objective to the members. A helper works on the task it was told
+(section 12). `validate_shared_target()` clears a group's `shared_target_id` if the target dies,
+deactivates, or leaves `2 * cohesion_radius` of the anchor.
 
 ### Leadership Election & Defection (`party_lifecycle.py`, SOC-228/SOC-230)
 - **Election:** every `LEADERSHIP_CHECK_INTERVAL` ticks, if the highest-sociability member exceeds

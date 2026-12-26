@@ -41,7 +41,7 @@ def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winne
 
 
 def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> List[Any]:
-    """PH9 routine and role boosts, PH7 leadership influence, then the score modifiers; returns the candidates sorted best first (utility
+    """PH9 routine and role boosts, then the score modifiers; returns the candidates sorted best first (utility
     descending, ties by kind). Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
     to keep that function inside its length ceiling)."""
     # PH9: Routine & Life-Rhythm Biasing
@@ -51,9 +51,6 @@ def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> Li
                 RoutineService.get_role_utility_boost(entity, s.kind.lower()))
         for s in all_scores
     ]
-
-    # PH7: Leadership Influence
-    all_scores = PartyCoordinationSystem.apply_leadership_influence(entity, state, all_scores)
 
     modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, all_scores)
     modified_scores.sort(key=lambda x: (-x.utility, x.kind))
@@ -129,7 +126,6 @@ from src.core.arrival import own_land_walk_ended
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win, needs_a_new_place, current_project_serves
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
-from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.strategy.errand import errand_closed
