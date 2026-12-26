@@ -42,7 +42,7 @@ for heroes, a rusted sword for goblin raiders and orc brutes. Plan and rulings (
 3. `adventurer_kit` (iron_sword 1, leather_armor 1; gold 0) on the 3 hero recipes; resolved compile contexts regenerated.
 
 ## Out of Scope
-New bows or an archer hero; the label row's `hero_pocket`; merchants and scouts; the `town_hero` rows (PR #1412).
+New bows or an archer hero; moving the two staff rows of `core/items.py` to content; the label row's `hero_pocket`; merchants and scouts; the `town_hero` rows (PR #1412).
 
 ## Acceptance Criteria
 - [ ] A recipe body carries its recipe's profile items on the classic compile and the spawner; an unknown id fails at load.
@@ -68,6 +68,18 @@ src/worldassembly/, src/worldbuilding/founder_content.py, data/content/
 Needs PR #1412: item 3 (the hero rows sit beside its `town_hero` fields). The code does not need it; item 2 does not either. Merges after
 the wear-gear PR and #1412.
 
+Ruling (rpg-planner, 2026-12-26), "what a role fights with": `wooden_staff` and `apprentice_staff` get range 3 (was 2), atk unchanged. This
+is the reach the item rule (`core/items.py`, magic or ranged weapon without its own row) gives a magic weapon. The two staffs are the only
+weapons content tags `magic` today (`frost_focus` is a trinket), so there is no other magic weapon to compare with.
+`core/items.py` wins over `core/registries.py`, which sets only tags and class fit for the staffs, no range.
+
+Tuning rows: `src/core/items.py:76` and `:92` join the rows-to-content work due 2027-01-31
+(TCK-20261225-THE-440-UNRULED-TUNING-ROWS-ARE-EACH-RULED-BY-2027-01-31). They are not rows of `tuning_literal_allowlist.yaml`, so that
+allow-list is not edited.
+
+Accepted knock-on, for the PR body under "Behaviour change": with a staff, `town_healer` and `forest_druid` go from attack 4 to 9 (wooden
+staff) and reach 1 to 3.
+
 ## Durable state, lifecycle and clocks
 No new durable field: the existing inventory is filled at world creation.
 
@@ -85,6 +97,10 @@ Step 1 (code only). `worldassembly/recipe_inventory.recipe_purse` fills the labe
 is shared with the spawner's legacy guard, which applied no inventory (deviation in plan.md). No body's items change with today's data: no
 recipe names a profile. Data rows (items 2 and 3) are not written yet.
 
+Staff reach: a scene, `test_a_staff_keeps_a_casters_reach.py`, covers it. The `old_rule` arm of `test_a_wounded_archer_keeps_its_reach.py`
+is unchanged: from source, a body puts gear on only when it has nothing to compare (`tactical._act_at_hand`), and the foe is beside or
+chosen for the whole of that run, so the shaman does not put on its staff. Not run.
+
 ## Test Summary
 Result: no pytest run. Static only: code-health OK, mypy gate no new error, import contracts 17 kept.
 
@@ -97,6 +113,9 @@ Result: no pytest run. Static only: code-health OK, mypy gate no new error, impo
 - agent-working/stored_artifacts/TCK-20261226-A-BODY-STARTS-WITH-THE-GEAR-OF-ITS-ROLE/plan.md
 - agent-working/stored_artifacts/TCK-20261226-A-BODY-STARTS-WITH-THE-GEAR-OF-ITS-ROLE/investigation.md
 - agent-working/stored_artifacts/TCK-20261226-A-BODY-STARTS-WITH-THE-GEAR-OF-ITS-ROLE/test_plan.md
+- src/core/items.py
+- tests/mechanic_scenarios/test_a_staff_keeps_a_casters_reach.py
+- agent-working/tickets/todos/TCK-20261225-THE-440-UNRULED-TUNING-ROWS-ARE-EACH-RULED-BY-2027-01-31.md
 
 ## Completion Summary
 Code step only: a recipe's own inventory profile now reaches both build paths and an unknown id refuses the load. The data rows and tests in
