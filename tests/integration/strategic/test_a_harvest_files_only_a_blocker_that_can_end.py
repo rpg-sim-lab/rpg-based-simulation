@@ -1,0 +1,32 @@
+"""Real kernel, default flags: harvesting a node successfully leaves the body with no blocker.
+
+TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS. A blocker is a reason a goal cannot be achieved; a harvest step that
+went through is none. Positive control: the body did gather."""
+import pytest
+
+from src.config.profiles import PROD_SMALL
+from src.core.builder import V2EntityBuilder
+from src.core.state import AuthoritativeState, ResourceNodeState
+from src.engine.kernel import Kernel
+from src.platform.rng import DeterministicRNG
+from tests.helpers.clock import DAY_WORLD_TIME
+
+SEED = 42
+
+
+@pytest.mark.parametrize("kind", ["human", "wolf"])
+def test_a_successful_harvest_files_no_blocker(kind):
+    body = V2EntityBuilder(1).kind(kind).location(10.0, 10.0).combat(hp=100, max_hp=100).lifecycle(active=True).build()
+    node = ResourceNodeState(id=101, kind="stone_outcrop", position=(11.0, 10.0), yields_item="stone", remaining_charges=3,
+                             max_charges=3, required_ticks=2, respawn_cooldown=10_000)
+    state = AuthoritativeState(entities={1: body}, tick=1, seed=SEED, world_time=DAY_WORLD_TIME, resource_nodes={101: node})
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True})
+    try:
+        held = set()
+        for _ in range(80):
+            kernel.tick_once()
+            held |= set(kernel._state.entities[1].strategic.blockers)
+        assert [item.item_id for item in kernel._state.entities[1].inventory.items] == ["stone"]
+        assert held == set()
+    finally:
+        kernel.shutdown()

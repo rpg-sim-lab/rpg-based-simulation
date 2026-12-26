@@ -7,6 +7,8 @@ from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState, Obje
 from src.engine.domain_logic import SimulationDomainLogic
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.core.builder import V2EntityBuilder
+from src.core.enums import ReasonCode
+from src.core.state import IntentResult
 
 def create_mock_entity(id, pos=(0,0), project=None):
     builder = (V2EntityBuilder(id)
@@ -23,42 +25,30 @@ def create_mock_entity(id, pos=(0,0), project=None):
     
     return builder.build()
 
-def test_blocker_inference_and_detour():
-    # 1. Setup project: Harvest Wood at (10,10)
+def test_a_material_blocker_with_a_lead_takes_a_detour():
     obj = ObjectiveState(id="obj1", kind="reach_location", target="10", status=ObjectiveStatus.ACTIVE)
     project = ProjectState(id="proj1", kind="harvesting", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id="obj1")
-    
     entity = create_mock_entity(1, pos=(10,10), project=project)
-    
-    # 2. Simulate Interaction Failure (Empty Node)
-    # Entity is at the node, trying to interact
-    entity = replace(entity, 
-                     task=replace(entity.task, work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": 10}))
-    
-    # 3. Setup lead for "resource" -- TCK-20260913-LEADSTATE-DETAIL-LOCATION-KIND-CONTRACT-MISMATCH:
-    # was subject="(5, 5)"/detail="Alternative resource source", which only matched the inferred
-    # "resource" blocker below via `_subjects_match`'s old coincidental substring scan of `detail`
-    # ("resource" happened to appear inside the narrative text). `subject` now matches the
-    # blocker's own subject directly -- the real, intentional connection every production
-    # material-blocker consumer uses -- and `detail` carries the alternative source's actual
-    # parseable location instead of prose.
-    lead = LeadState(id="lead1", kind="location", subject="resource", detail="5.0,5.0", certainty=LeadCertainty.PRECISE)
-    entity = replace(entity, strategic=replace(entity.strategic, leads={"lead1": lead}))
-    
+    blocker = BlockerState(id="blocker_mat_iron_ore", kind="material", subject="iron_ore", severity=1.0)
+    lead = LeadState(id="lead1", kind="location", subject="iron_ore", detail="5.0,5.0", certainty=LeadCertainty.PRECISE)
+    entity = replace(entity, strategic=replace(entity.strategic, leads={"lead1": lead}, blockers={blocker.id: blocker}))
+
     state = AuthoritativeState(entities={1: entity}, tick=1, seed=1)
-    
-    # 4. Execute Pipeline
+
     from src.engine.pipeline import AuthoritativeApplyPipeline
     raw_update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1)}, force_full_scan=True)
-    refined = AuthoritativeApplyPipeline.refine(state, raw_update)
-    ent_up = refined.entity_updates[1]
-    
-    # Verify blocker was inferred
-    assert any(b.kind == "material" and b.subject == "resource" for b in ent_up.strategic.blockers_add_or_update)
-    
-    # Verify detour project was suggested and switched to
+    ent_up = AuthoritativeApplyPipeline.refine(state, raw_update).entity_updates[1]
+
     assert ent_up.strategic.current_project_id_set.startswith("proj_detour_")
-    assert ent_up.strategic.current_objective_id_set.startswith("detour_blocker_node_10")
+    assert ent_up.strategic.current_objective_id_set.startswith("detour_blocker_mat_iron_ore")
+
+
+def test_a_harvest_step_that_did_not_fail_files_no_blocker():
+    obj = ObjectiveState(id="obj1", kind="reach_location", target="10", status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj1", kind="harvesting", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id="obj1")
+    entity = create_mock_entity(1, pos=(10,10), project=project)
+    inferred = StrategicIntelligenceSystem.infer_blockers(entity, "ENTITY_ACT", {"action": "INTERACT", "target_id": 10}, current_project=project)
+    assert inferred.blockers_add_or_update == []
 
 def test_detour_completion_and_resumption():
     # 1. Setup: Suspended parent + Active detour
@@ -112,3 +102,13 @@ def test_access_blocker_resolution():
     
     ent_up = resolved_up.entity_updates[1]
     assert any(b.id == "b_acc" and b.resolved for b in ent_up.strategic.blockers_add_or_update)
+
+
+def test_a_harvest_step_that_found_the_bag_full_files_the_inventory_blocker():
+    obj = ObjectiveState(id="obj1", kind="reach_location", target="10", status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj1", kind="harvesting", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id="obj1")
+    entity = create_mock_entity(1, pos=(10,10), project=project)
+    refused = IntentResult(transaction_id="t1", accepted=False, reason=ReasonCode.INVENTORY_FULL, source_kind="NODE", source_id=10)
+    entity = replace(entity, identity=replace(entity.identity, latest_intent_results=(refused,)))
+    inferred = StrategicIntelligenceSystem.infer_blockers(entity, "ENTITY_ACT", {"action": "INTERACT", "target_id": 10}, current_project=project)
+    assert [b.id for b in inferred.blockers_add_or_update] == ["blocker_inventory_full"]

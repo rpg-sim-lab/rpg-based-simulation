@@ -102,51 +102,27 @@ def infer_blockers(
              severity=0.5
          ))
 
-    # 2. Material/Resource Failure (Interactions)
+    # 2. A harvest that found the bag full
     if last_task == "ENTITY_ACT" and last_payload.get("action") == "INTERACT":
-        target_id = last_payload.get("target_id")
-        if target_id and current_project and current_project.kind == "harvesting":
+        if last_payload.get("target_id") and current_project and current_project.kind == "harvesting":
             # Check for capacity failure in latest intent results
-            capacity_fail = any(r.reason == "INSUFFICIENT_CAPACITY" or r.reason == "INVENTORY_FULL" for r in entity.identity.latest_intent_results)
-            if capacity_fail:
+            if any(r.reason == "INSUFFICIENT_CAPACITY" or r.reason == "INVENTORY_FULL" for r in entity.identity.latest_intent_results):
                 blockers.append(BlockerState(
                     id="blocker_inventory_full",
                     kind="inventory",
                     subject="capacity",
-                    severity=1.0
-                ))
-            else:
-                blockers.append(BlockerState(
-                    id=f"blocker_node_{target_id}",
-                    kind="material",
-                    subject="resource", 
                     severity=1.0
                 ))
 
     # 3. Transaction Failures (Generic)
     for result in entity.identity.latest_intent_results:
-        if not result.accepted:
-            if result.reason in ("INSUFFICIENT_CAPACITY", "INVENTORY_FULL"):
-                 blockers.append(BlockerState(
-                    id="blocker_inventory_full",
-                    kind="inventory",
-                    subject="capacity",
-                    severity=1.0
-                ))
-            elif result.reason == "OUT_OF_STOCK":
-                blockers.append(BlockerState(
-                    id=f"blocker_out_of_stock_{result.source_id}",
-                    kind="material",
-                    subject="out_of_stock",
-                    severity=1.0
-                ))
-            elif result.reason == "LIQUIDITY_EXHAUSTED":
-                blockers.append(BlockerState(
-                    id=f"blocker_liquidity_{result.source_id}",
-                    kind="material",
-                    subject="liquidity",
-                    severity=1.0
-                ))
+        if not result.accepted and result.reason in ("INSUFFICIENT_CAPACITY", "INVENTORY_FULL"):
+            blockers.append(BlockerState(
+                id="blocker_inventory_full",
+                kind="inventory",
+                subject="capacity",
+                severity=1.0
+            ))
 
     if not blockers:
         return StrategicUpdate()
