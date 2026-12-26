@@ -5,13 +5,14 @@
 #
 # sleep: rested_debt is the debt at which a sleep already chosen ends (owner #1093 7652019492: one sleep a day, not many short ones); pull_onset and pull_full are where sleep's escalation starts
 # and is full, as fractions of the sleep line (hunger and retreat keep their own).
+# bed_reach_tiles: how far a body walks for a bed, for sleep and recovery (ruled: about half an hour's walk at 36 s a tick).
 # twilight_ticks: each side of the two crossings, a quarter day from the peak, over which the change happens.
 - id: "activity_settings"
   display_name: "Activity settings"
   description: "What time of day does to each goal's score"
   schema_version: "activitysettings.v1"
   twilight_ticks: 150
-  sleep: {rested_debt: 5, pull_onset: 0.85, pull_full: 1.0}
+  sleep: {rested_debt: 5, pull_onset: 0.85, pull_full: 1.0, bed_reach_tiles: 30}
   goals:
     fatigue: {active: 0.6, rest: 1.0}
     harvesting: {active: 1.0, rest: 0.2}

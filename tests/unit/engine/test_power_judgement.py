@@ -70,7 +70,7 @@ def judge(world, observer, other, *company, when=DAY, **kwargs):
     rules = kwargs["settings"] or power_settings()
     counted = 1 if result.company_count >= rules.company_min_bodies else 0
     assert result.perceived_band == max(0, min(3, result.base_band + result.condition_delta + counted))
-    assert result.own_band == max(0, min(3, result.own_base_band + result.own_condition_delta))
+    assert result.own_band == max(0, min(3, result.own_base_band + result.own_condition_delta + result.own_company_delta))
     assert result.can_overcome == (result.own_band > result.perceived_band)
     return result
 

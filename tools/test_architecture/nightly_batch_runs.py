@@ -18,7 +18,11 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
-from tools.test_architecture import nightly_batch_checks, nightly_batch_watch
+from tools.test_architecture import (
+    nightly_batch_checks,
+    nightly_batch_record,
+    nightly_batch_watch,
+)
 from tools.test_architecture import nightly_batch_compare as compare
 from tools.test_architecture.rpg_gate_harness import RUN_MODULE, doc_name
 
@@ -184,6 +188,7 @@ def cell_of(docs: Path, world: str, seed: int, sha: str) -> Dict[str, Any]:
     """One cell from its harness document; anything short of an ok document of the asked-for commit is an ``error`` cell."""
     cell: Dict[str, Any] = {"world": world, "seed": seed}
     path = docs / f"{world}__s{seed}.json"
+    cell["review_record"] = nightly_batch_record.status_of(docs, world, seed)
     if not path.is_file():
         return {**cell, "error": "no document (the shard did not run this cell)"}
     doc = json.loads(path.read_text(encoding="utf-8"))
@@ -200,6 +205,11 @@ def cell_of(docs: Path, world: str, seed: int, sha: str) -> Dict[str, Any]:
 def collect(docs: Path, worlds: Sequence[str], seeds: Sequence[int], sha: str, run_id: int, batch: bool) -> Dict[str, Any]:
     cells = [cell_of(docs, world, seed, sha) for world in worlds for seed in seeds]
     return {"schema": compare.SCHEMA, "sha": sha, "seeds": list(seeds), "run_id": run_id, "batch": batch, "alarm": False, "compared": False, "cells": cells}
+
+
+def cmd_keep_records(args: argparse.Namespace) -> int:
+    nightly_batch_record.keep(args.runs, args.world, parse_seeds(args.seeds, []), args.out, args.docs)
+    return 0
 
 
 def cmd_collect(args: argparse.Namespace) -> int:
@@ -323,6 +333,12 @@ def build_parser() -> argparse.ArgumentParser:
     shard.add_argument("--seeds", required=True)
     shard.add_argument("--ticks", type=int)
     shard.add_argument("--out", type=Path, required=True)
+    records = add("keep-records", cmd_keep_records)
+    records.add_argument("--world", required=True)
+    records.add_argument("--seeds", required=True)
+    records.add_argument("--runs", type=Path, default=Path("data/runs"))
+    records.add_argument("--out", type=Path, required=True)
+    records.add_argument("--docs", type=Path, required=True)
     gather = add("collect", cmd_collect)
     gather.add_argument("--docs", type=Path, required=True)
     gather.add_argument("--hash-docs", type=Path, required=True)

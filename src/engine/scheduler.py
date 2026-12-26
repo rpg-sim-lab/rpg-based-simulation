@@ -15,7 +15,7 @@ from src.engine.cadence import should_run
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
 from src.engine.interruption import fight_was_started, hit_wakes, swing_is_over, wakes_now, woke_last_tick
-from src.engine.tactical_hold import in_swing_reach, swing_target_left
+from src.engine.tactical_hold import in_swing_reach, just_left_swing_reach, swing_target_left
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -131,9 +131,10 @@ class DeterministicScheduler:
 
     @staticmethod
     def _has_idle_strike(ent: "EntityState", state: AuthoritativeState) -> bool:
-        """True when the body holds STRIKE on a living body it perceives and either stands in attack reach of it or stepped on the previous tick (its
-        move just ended). One that is only idle and out of reach, as when there is no way to the target, waits for its turn. Not after the router
-        refused a swing: that body waits for its turn."""
+        """True when the body holds STRIKE on a living body it perceives and stands in attack reach of it, or stepped on the previous tick (its move just
+        ended), or the target stepped on the previous tick from a tile in reach. The last covers a pursuit that ended on reaching a quarry which then walked
+        off: the ending takes no step, so nothing else tells. One that is only idle beside a target that did not just leave its reach, as when there is no way
+        to it, waits for its turn. Not after the router refused a swing: that body waits for its turn."""
         held = ent.task.held_intent
         if held is None or held.action is not HeldAction.STRIKE or held.subject is None:
             return False
@@ -143,7 +144,7 @@ class DeterministicScheduler:
         just_stepped = ent.navigation.last_moved_tick == state.tick - 1
         return any(
             (other := state.entities.get(int(i))) is not None and other.combat.alive and perceives(ent, other, night=night, tick=state.tick)
-            and (just_stepped or in_swing_reach(state, ent, other))
+            and (just_stepped or in_swing_reach(state, ent, other) or just_left_swing_reach(state, ent, other))
             for i in held.subject.ids
         )
 

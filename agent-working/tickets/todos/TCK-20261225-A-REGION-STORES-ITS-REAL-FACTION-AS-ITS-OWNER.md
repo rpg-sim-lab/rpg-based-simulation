@@ -52,6 +52,7 @@ None yet. The plan needs a design-fit review (saved state) and goes to rpg-desig
 The readers and writers of `owner_faction_id` (about 20 files under src, most in the engine, the world build and the state presenter)
 ## Assumptions / Open Questions
 Normal priority, not ahead of the cognition slices (rpg-designer).
+The unused penalty on strangers in a suppressed region is taken out before this (rpg-designer, 2026-12-25). Once the owner is real it may return as a held state with its factor in data, for strangers on held ground.
 ## Durable state, lifecycle and clocks
 The region's owner changes its type in saved state; the checkpoint needs a migration rule. No clock.
 ## Problem
