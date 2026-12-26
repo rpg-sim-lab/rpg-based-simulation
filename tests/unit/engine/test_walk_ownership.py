@@ -10,7 +10,7 @@ from src.core.held_intent import HeldAction, HeldIntent
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose
 from src.core.state import AuthoritativeState, TaskComponent
-from src.core.strategic import ProjectKind, ProjectState, ProjectStatus
+from src.core.strategic import GoalKind, ProjectKind, ProjectState, ProjectStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, TaskUpdate
 from src.engine.walk_ownership import WalkEndedWithItsGoal, clear_orphaned_walks
 
@@ -48,12 +48,12 @@ def test_a_walk_whose_goal_is_not_held_is_cleared_in_any_mode(kind, mode):
 
 @pytest.mark.parametrize("status", [ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED])
 def test_a_held_project_of_the_kind_keeps_its_walk(status):
-    assert _run(_body(projects=[_project(ProjectKind.HUNGER, status)])) is None
+    assert _run(_body(projects=[_project(GoalKind.HUNGER, status)])) is None
 
 
 @pytest.mark.parametrize("status", [ProjectStatus.COMPLETED, ProjectStatus.ABANDONED])
 def test_an_ended_project_keeps_nothing_and_another_kind_neither(status):
-    assert _clears(_run(_body(projects=[_project(ProjectKind.HUNGER, status), _project(ProjectKind.TRAVEL)])))
+    assert _clears(_run(_body(projects=[_project(GoalKind.HUNGER, status), _project(ProjectKind.TRAVEL)])))
 
 
 @pytest.mark.parametrize("action", list(HeldAction))
@@ -91,7 +91,7 @@ def test_a_held_move_ends_with_its_walk():
 @pytest.mark.parametrize("restarted", [True, False])
 def test_a_goal_that_ends_and_restarts_in_one_tick_keeps_the_walk(restarted):
     """The step judges the tick-start state, so the swap tick leaves the walk; the next tick it is kept only if a new project of the kind is held."""
-    old = _project(ProjectKind.HUNGER)
+    old = _project(GoalKind.HUNGER)
     assert _run(_body(projects=[old])) is None  # the tick of the swap: the old project is still held at tick start
     ended = replace(old, status=ProjectStatus.COMPLETED)
     held = [ended, replace(old, id="p_hunger_2")] if restarted else [ended]
