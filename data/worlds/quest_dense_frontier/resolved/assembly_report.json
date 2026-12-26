@@ -660,6 +660,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -894,7 +900,7 @@
   "summary": {
     "status": "SUCCESS",
     "blocking_errors_count": 0,
-    "warnings_count": 141
+    "warnings_count": 142
   },
   "blocking_errors": [],
   "warnings": [
@@ -1531,6 +1537,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -1754,7 +1766,7 @@
     }
   ],
   "fingerprints": {
-    "catalog": "cbfdcdc0920878b1c0f241d94b4ecdeeeb3a00c40de40bc4275976e3662ecaeb",
+    "catalog": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
     "modules": {
       "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
       "mountain_pass": "25529e16619ae519dde6e77d9aade020940ab0b7e78e58b7755be29562d561e6",

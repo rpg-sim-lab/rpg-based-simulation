@@ -666,6 +666,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -938,7 +944,7 @@
   "summary": {
     "status": "SUCCESS",
     "blocking_errors_count": 0,
-    "warnings_count": 148
+    "warnings_count": 149
   },
   "blocking_errors": [],
   "warnings": [
@@ -1575,6 +1581,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -1848,13 +1860,13 @@
     }
   ],
   "fingerprints": {
-    "catalog": "cbfdcdc0920878b1c0f241d94b4ecdeeeb3a00c40de40bc4275976e3662ecaeb",
+    "catalog": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
     "modules": {
       "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
       "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
       "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
       "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
-      "hero_adventurers": "503b573ddd611eb2f17e3444c00548d5bab5eab7f249e5ff9963b9ed679fc288",
+      "hero_adventurers": "8927aa148c70760d578194c0387b6262b5dcba7551a029f8a3f3de8ddc5cd977",
       "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2",
       "orc_clan_territory": "ef831c3098410e440c3e67d22c57f9e4ae6ee9cbb7e9ddaaf4bc02020e55f97e",
       "sunken_swamp_border": "11e37d8a23ded39f278c7bcb0acedc5dcbe626076765d6caa18fcd4b4befb8fd",

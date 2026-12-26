@@ -107,6 +107,7 @@ entities:
   role: scout
   faction: bandit_company
   spawn_region: bandit_road
+  archetype_id: bandit_scout
 resources: []
 buildings: []
 quest_definitions:

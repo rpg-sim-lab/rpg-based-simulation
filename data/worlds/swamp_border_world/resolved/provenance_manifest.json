@@ -1,18 +1,18 @@
 {
-  "manifest_id": "prov_57c40c07e756b85b",
+  "manifest_id": "prov_88caa703b52dd3fa",
   "world_id": "swamp_border_world",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "cbfdcdc0920878b1c0f241d94b4ecdeeeb3a00c40de40bc4275976e3662ecaeb",
+  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "sunken_swamp_border": "11e37d8a23ded39f278c7bcb0acedc5dcbe626076765d6caa18fcd4b4befb8fd",
-    "trading_company_hub": "555572694bcb8ad723476f31abb84a62d8889e2098b585d434a48fdec6aac28c",
+    "trading_company_hub": "24b23e76cccce1844c4f145918124cc3b955246f8ac529cc80465f8b3132df17",
     "wolf_den_near_forest": "705d6afb6e0b2992d1fde612cc46a9f55d6e9eddd4cda6c15e864b76f3e62d81"
   },
   "composition_fingerprint": "0ae74404991b1d9ed0ed01729d7038455ea3736fca8098435c0245a8bf165950",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "57c40c07e756b85beb93c18c24cf888d35713dc23b5dd8b712962168918a6c21",
-  "created_at": "2026-12-26T01:56:33.829348Z",
+  "content_fingerprint": "88caa703b52dd3faf2da338a726d2ebd571a9137127e2ca3c1c27398cd198460",
+  "created_at": "2026-12-26T01:57:07.555998Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",

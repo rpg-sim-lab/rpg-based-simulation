@@ -633,6 +633,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },

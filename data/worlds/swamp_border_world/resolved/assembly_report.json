@@ -660,6 +660,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -878,7 +884,7 @@
   "summary": {
     "status": "SUCCESS",
     "blocking_errors_count": 0,
-    "warnings_count": 139
+    "warnings_count": 140
   },
   "blocking_errors": [],
   "warnings": [
@@ -1515,6 +1521,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Archetype 'town_hero' is active but never consumed by any downstream component",
+      "target": "town_hero"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'bandit_cutpurse' is active but never consumed by any downstream component",
       "target": "bandit_cutpurse"
     },
@@ -1722,11 +1734,11 @@
     }
   ],
   "fingerprints": {
-    "catalog": "cbfdcdc0920878b1c0f241d94b4ecdeeeb3a00c40de40bc4275976e3662ecaeb",
+    "catalog": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
     "modules": {
       "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
       "sunken_swamp_border": "11e37d8a23ded39f278c7bcb0acedc5dcbe626076765d6caa18fcd4b4befb8fd",
-      "trading_company_hub": "555572694bcb8ad723476f31abb84a62d8889e2098b585d434a48fdec6aac28c",
+      "trading_company_hub": "24b23e76cccce1844c4f145918124cc3b955246f8ac529cc80465f8b3132df17",
       "wolf_den_near_forest": "705d6afb6e0b2992d1fde612cc46a9f55d6e9eddd4cda6c15e864b76f3e62d81"
     }
   }

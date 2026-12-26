@@ -1,16 +1,16 @@
 {
-  "manifest_id": "prov_2e7268c76673ad89",
+  "manifest_id": "prov_e311ebec8280c053",
   "world_id": "dungeon_crawl",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "cbfdcdc0920878b1c0f241d94b4ecdeeeb3a00c40de40bc4275976e3662ecaeb",
+  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
   "module_fingerprints": {
     "ruins_mystery_quest": "f3f207173e20af140fa99f881e6c39a94e60a1849f66cd33ad68ea6b6805cf71",
-    "scalable_bandit_camp": "985d793ef85fcf7da5e4a3d6f5009e08863617ebcd9839bc065a89b337867185"
+    "scalable_bandit_camp": "3dcd7622c6ee4ea3f96d09365086ad123ef43511abafa3a151dcbbe13c8dc270"
   },
   "composition_fingerprint": "fe77fe0c7199bc49ea1ddfebce5f839db5667b70a77eb1a86a62ed856b7524ea",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "2e7268c76673ad89be854307330c02e6d15a6b92130b5d3bc053d4d8c2f22240",
-  "created_at": "2026-12-26T01:56:20.501448Z",
+  "content_fingerprint": "e311ebec8280c053c7268cab5c2ce1c176b83aa74729c1e7d9e6a63292a36fd8",
+  "created_at": "2026-12-26T01:56:54.748338Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",

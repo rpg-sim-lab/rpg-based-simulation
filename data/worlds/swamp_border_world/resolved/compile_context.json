@@ -442,7 +442,8 @@
           17.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "traveling_merchant",
+      "archetype_label_only": true,
       "species_id": "human",
       "role_id": "merchant",
       "faction_id": null,

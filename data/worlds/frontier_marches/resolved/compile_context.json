@@ -677,7 +677,8 @@
           39.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
       "role_id": "hero",
       "faction_id": null,
@@ -715,7 +716,8 @@
           26.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
       "role_id": "hero",
       "faction_id": null,
@@ -753,7 +755,8 @@
           38.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
       "role_id": "hero",
       "faction_id": null,

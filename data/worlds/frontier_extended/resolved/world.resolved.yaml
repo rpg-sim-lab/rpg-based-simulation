@@ -371,6 +371,7 @@ entities:
   role: merchant
   faction: merchant_league
   spawn_region: trading_hometown
+  archetype_id: traveling_merchant
 - id: undead_battlefield_patrol_undead_sentinel
   count: 6
   role: sentinel
