@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS
-phase: open
+phase: done
 date: 2026-12-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A material blocker names "resource", which no item is called, so it can never resolve
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -74,7 +74,7 @@ Also: a test that every blocker kind a writer can produce has a reachable resolu
 `strategic.blockers`: written by the strategic pass, ended by resolve or a quiet spell.
 
 ## Problem
-The record can never be satisfied, so it stays and offers an errand nothing can finish.
+The record can never be satisfied, so it stays and offers an errand nothing can finish. Writer before this change: src/systems/strategic_systems/blocker_lifecycle.py:120.
 
 ## Approach
 As ruled above; the stored plan's "Material" part, re-read against current source first.
@@ -83,9 +83,21 @@ As ruled above; the stored plan's "Material" part, re-read against current sourc
 Revert the change commit.
 
 ## Implementation Notes
+- `infer_blockers` files only what something can end: access, congestion, inventory, refused service. The node, out-of-stock and liquidity records are gone. No clean-up at runtime: an old save keeps them (rpg-planner).
+- A resolve_blocker objective now names its blocker in `blocker_ids`. Without it the resolver never saw the blocker clear, which is why the project outlived it.
+- The second resolver, called only by tests, is deleted.
+- The smith adds its crafting blockers to the staged strategic update instead of replacing it. Nothing live sets a crafting target.
+- A harvester holds no blocker from harvesting, so the pass's worker short cut applies to its later walks again; its answer to a threat is checked against another walker.
+- Not done here: a failed harvest as a give-up record on the place (its own design); a memory of a refused purchase (TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP); the congestion end and the near-death branch (TCK-20261226-CONGESTION-BLOCKER-ENDS-ON-A-FREE-STEP-AND-THE-NEAR-DEATH-NEED-BRANCH-IS-REMOVED).
 
 ## Test Summary
+- New: tests/integration/strategic/test_a_harvest_files_only_a_blocker_that_can_end.py (human and wolf; the cleared-blocker rows fail without the change), tests/integration/strategic/test_a_harvester_on_its_second_walk_answers_a_threat.py, tests/unit/strategic/test_every_filed_blocker_has_an_end.py, tests/unit/engine/test_the_smith_keeps_the_staged_strategic_writes.py.
+- Moved: the resolver tests run the strategic pass's resolver; the detour test starts from a material blocker with a real item.
+- Single files with -n 0 (rpg-planner, while the trial worker ran): all passed; mypy gate 0; code health OK.
 
 ## Files Changed
+- src: blocker_lifecycle, strategic intelligence, blacksmith.
+- tests as above; docs/engine/known_limitations.md; two follow-up tickets.
 
 ## Completion Summary
+A harvest, stock or purse outcome files no blocker, and a resolve_blocker project ends the pass its blocker is cleared.

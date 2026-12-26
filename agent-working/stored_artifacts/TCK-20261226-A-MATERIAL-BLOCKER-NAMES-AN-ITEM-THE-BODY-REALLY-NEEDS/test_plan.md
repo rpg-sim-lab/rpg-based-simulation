@@ -17,10 +17,9 @@ tags: []
 |---|---|---|
 | a body harvests a node successfully | no blocker is filed | the same body with a full bag holds the inventory blocker |
 | a resolve_blocker project's blocker is cleared | the project ends `BLOCKER_CLEARED` that tick | an uncleared blocker: the project goes on |
-| the smith finds materials short with a strategic update already staged (`craft_target` staged by the test; no live writer) | both survive | without the smith the staged update is the same |
+| (unit only) the smith files crafting blockers with a strategic update already staged | both survive | - |
 
 ## Unit
-- A checkpoint holding the three retired subjects: removed on the first pass; an item-named material blocker stays (control).
 - Every writer's subject has an end (static list against the resolver and the quiet spell).
 - Cases moved from the deleted resolver's tests.
 
