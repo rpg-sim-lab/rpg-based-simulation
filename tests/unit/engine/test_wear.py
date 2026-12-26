@@ -7,16 +7,19 @@ import pytest
 
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
-from src.core.enums import ReasonCode
+from src.core.enums import Faction, ReasonCode
 from src.core.items import ItemRegistry
 from src.core.models.inventory import EquipSlot, ItemStack
 from src.core.state import AuthoritativeState, EntityState
 from src.core.updates import EntityUpdate, EquipmentUpdate, InventoryUpdate, StateUpdate
 from src.engine.apply import ApplyPath
+from src.engine.decision.danger_reading import DangerReading, read_danger
+from src.engine.decision.decide import comparison_due
 from src.engine.domain.action_router import ActionRouter
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.wear import wear_choice
 from src.progression.leveling import LevelingService
+from tests.helpers.clock import DAWN_WORLD_TIME
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -173,8 +176,18 @@ def test_taking_everything_off_or_breaking_it_gives_back_the_start_values(archet
     assert taken_off.combat.move_cost == bare_step
 
 
+def _scene(body: EntityState, *others: EntityState) -> AuthoritativeState:
+    return AuthoritativeState(tick=300, seed=1, world_time=DAWN_WORLD_TIME, entities={BODY: body, **{other.id: other for other in others}})
+
+
+def _danger(body: EntityState, *others: EntityState) -> tuple[DangerReading, bool]:
+    """The reading the tactical pass makes of this scene, and whether it calls for a comparison."""
+    reading = read_danger(body, _scene(body, *others))
+    return reading, comparison_due(body, reading)
+
+
 def _decide(body: EntityState, *others: EntityState):
-    state = AuthoritativeState(tick=300, seed=1, entities={BODY: body, **{other.id: other for other in others}})
+    state = _scene(body, *others)
     return TacticalDecisionSystem.evaluate_entity_intent(state, body, list(others), 0.0)
 
 
@@ -194,9 +207,26 @@ def test_the_meal_at_hand_comes_first() -> None:
 
 
 def test_a_body_in_a_fight_does_not_change_clothes() -> None:
-    wolf = V2EntityBuilder(2).kind("wolf").location(11.0, 10.0).combat(hp=45, max_hp=45, atk=12, readiness=100.0).lifecycle(active=True).build()
+    wolf = (V2EntityBuilder(2).kind("wolf").location(11.0, 10.0).identity(properties={"faction_id": "wild_beast_pack"})
+            .combat(hp=45, max_hp=45, atk=12, readiness=100.0).lifecycle(active=True).build())
+    body = _body(BETTER, hp=2)
+    reading, due = _danger(body, wolf)
+    assert [threat.body.id for threat in reading.threats] == [wolf.id] and due, "the scene is a fight"
 
-    assert _reason(_decide(_body(BETTER, hp=2), wolf)) != "EQUIP_CARRIED"
+    assert _reason(_decide(body, wolf)) != "EQUIP_CARRIED"
+    assert _reason(_decide(body)) == "EQUIP_CARRIED", "control: the same body with no foe"
+
+
+def test_a_body_being_hit_from_a_distance_does_not_change_clothes() -> None:
+    archer = (V2EntityBuilder(2).kind("goblin").location(13.0, 10.0).identity(faction=Faction.MONSTER_HORDE)
+              .combat(hp=45, max_hp=45, atk=12, attack_range=3, readiness=100.0).lifecycle(active=True).build())
+    body = _body(BETTER)
+    body = replace(body, combat=replace(body.combat, last_hit_tick=299, last_hit_attackers=(archer.id,)))
+    reading, due = _danger(body, archer)
+    assert [(threat.body.id, threat.adjacent, threat.struck_me) for threat in reading.threats] == [(archer.id, False, True)] and due, "hit from afar"
+
+    assert _reason(_decide(body, archer)) != "EQUIP_CARRIED"
+    assert _reason(_decide(body)) == "EQUIP_CARRIED", "control: the same body with no foe"
 
 
 def test_a_body_wearing_its_best_is_not_asked_again() -> None:
