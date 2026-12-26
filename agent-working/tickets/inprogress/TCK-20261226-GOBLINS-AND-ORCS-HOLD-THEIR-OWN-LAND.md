@@ -36,7 +36,7 @@ files 5; src none; layers 2
 The own-land rule (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND) applies to any body with a home, a territory drive and a size word. Goblins and orcs have the home and the size word; their drive profiles name no territory.
 
 ## Scope
-`opportunistic_raider` gets `territory: medium`. The orc warchief gets its own profile, `warband_leader`: the disciplined protector's drives plus `territory: medium`.
+`opportunistic_raider` gets `territory: medium`. The orc warchief gets its own profile, `warband_leader`: the disciplined protector's drives plus `territory: medium`, with safety `low` (rpg-designer 2026-12-26: a warchief is meant to come out at caution 0.60 once compiled bodies carry the profile id; no placed body reads it today).
 
 ## Out of Scope
 Caution (flee or strike), target choice, any change under `src/`, which profile a compiled body carries (TCK-20261007-COMPILED-ENTITIES-GET-DEFAULT-NEED-AND-DRIVE-PROFILES-WITH-VISIBLE-PROVENANCE).

@@ -45,7 +45,7 @@
   display_name: "Warband Leader"
   drives:
     duty: "high"
-    safety: "medium"
+    safety: "low"
     aggression: "medium"
     social_belonging: "medium"
     fear: "low_medium"
