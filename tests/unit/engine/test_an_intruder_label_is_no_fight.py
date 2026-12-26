@@ -40,7 +40,7 @@ def test_a_stranger_that_only_stands_there_is_on_neither_list(observer, stranger
 def test_one_that_closes_in_is_on_both(observer, stranger):
     me = _body(1, observer, (20.0, 20.0))
     other = _body(2, stranger, (20.0, 23.0))
-    other = replace(other, navigation=NavigationComponent(position=(20.0, 23.0), last_position=(20.0, 24.0), last_move_tick=0))
+    other = replace(other, navigation=NavigationComponent(position=(20.0, 23.0), last_position=(20.0, 24.0), last_moved_tick=0))
     assert _listed(me, other) == ([2], [2])
 
 
@@ -58,7 +58,7 @@ def test_the_five_noticing_sites_give_one_answer(observer, stranger):
         me = _body(1, observer, (20.0, 20.0))
         other = _body(2, stranger, (20.0, 20.0 + gap))
         if last is not None:
-            other = replace(other, navigation=NavigationComponent(position=(20.0, 20.0 + gap), last_position=(20.0, 20.0 + last), last_move_tick=0))
+            other = replace(other, navigation=NavigationComponent(position=(20.0, 20.0 + gap), last_position=(20.0, 20.0 + last), last_moved_tick=0))
         state = _state(me, other)
         friend = _body(3, observer, (20.0, 22.0))
         ranked = SensoryFilter.filter_saliency(me, [(2, other), (3, friend)], max_targets=2, tick=state.tick)
