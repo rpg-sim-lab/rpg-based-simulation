@@ -2084,3 +2084,15 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 **Not in step A:** nobody flees because of a cry, no guard duty or patrol, no occlusion, no reports passed on by talking.
 
 **Source:** `src/engine/danger_reports.py`, `src/engine/side_defence.py`, `src/engine/hostility.py`, `src/core/cognition.py` (`DangerReport`), `src/ai/goals/scorers.py` (`CombatEngageScorer`), `src/ai/goals/live_record_route.py` (`repoint_report_to_seen`).
+
+## 15. A Territorial Body's Own Land
+
+A body with a home, a territory drive above zero and a species size word has a land around that home. No kind or role is named: all three are data. Numbers: `data/content/living/own_land.yaml` (radius by size word, rounds, bid, leave-after time).
+
+- **Rounds.** The goal `OWN_LAND` walks to one of the fixed points on a ring around the home, one point per period, worked out from the tick, the body's id and its home; nothing is stored or drawn. A point the body cannot stand on, or has given up on, is skipped. It bids `bid_base + bid_per_territory_drive x drive` while the body has not reached this period's point, and is weighed like any other goal: a need or a danger can outbid it, and it takes the time-of-day factor and the boredom tax. Arriving ends it (`ProjectEnd.ARRIVED`), and that point is done until the next period, on the land or off it: a body that walks off for food is not called back before then, so it may be out for up to one period (`point_period_ticks`) after its last point.
+- **Feeding.** An accepted meal eaten on the land records the tick on the body.
+- **Moving home.** A meal eaten off the land moves the home to that place once the land has not fed the body for the leave-after time, unless the place is in a settlement. The run records a `HOME_MOVED` event with the old and new place.
+
+**Limits.** A compiled body reads its territory drive from its archetype's profile, and its drive-based caution does not. A night animal's rounds are weak by day. Bodies born or placed with a home count their land as feeding them from that tick; a saved world from before this rule counts from tick 0. Intruders are not noticed and nobody else reads a body's land.
+
+**Source:** `src/engine/own_land.py`, `src/ai/goals/own_land_scorer.py`, `src/engine/economy.py` (the meal write).

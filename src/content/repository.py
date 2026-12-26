@@ -78,6 +78,7 @@ from src.content.schema import (
     ActivitySettingsDefinition,
     InterruptionSettingsDefinition,
     NavigationExperienceSettingsDefinition,
+    OwnLandSettingsDefinition,
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
@@ -181,6 +182,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.engagement_settings", "strategy/engagement_settings.yaml", EngagementSettingsDefinition, "engagement_settings", required=False),  # PERC-02b: a one-record family, so its value is in the catalog fingerprint
+    ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
@@ -419,6 +421,7 @@ class CatalogRepository(ProfileLookups):
         self.engagement_settings: Dict[str, EngagementSettingsDefinition] = {}
         self.activity_settings: Dict[str, ActivitySettingsDefinition] = {}
         self.interruption_settings: Dict[str, InterruptionSettingsDefinition] = {}
+        self.own_land_settings: Dict[str, OwnLandSettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
@@ -758,6 +761,7 @@ class CatalogRepository(ProfileLookups):
             "engagement_settings": self.engagement_settings,
             "activity_settings": self.activity_settings,
             "interruption_settings": self.interruption_settings,
+            "own_land_settings": self.own_land_settings,
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,

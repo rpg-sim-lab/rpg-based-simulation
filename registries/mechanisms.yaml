@@ -3940,6 +3940,27 @@ mechanisms:
         **Observer reader, 2026-12-21** (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES): remembered_places_of lists every remembered place of a class, usable or not, for the cause record; it is an observer read, never a decision read.
         **Bed reader, 2026-12-26** (TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES): sleep, recover and the adventure recover route choose the inn among the subject's known places (ways.known_bed, known_building_of_kind); a fatigue or recover arrival with no bed writes the bed entry of KnownPlace.refusals, which the choice skips for place_recheck_ticks. Evidence: tests/mechanic_scenarios/test_a_tired_body_walks_only_to_a_bed_it_knows_of.py (real kernel; q755 on 1aa8031ee, its two full-inn rows fixed and passed in q761 on 50979617c).
 
+  # own_land has no atlas card.
+  - id: own_land
+    layer: entity
+    summary: "A body with a home and a territory drive walks rounds of its land, comes home when off it, and moves its home to where it ate once the land stops feeding it."
+    systems: [cognition, world]
+    depends_on: [goal_hierarchy]
+    state: partial
+    implemented_by:
+      - src/engine/own_land.py::land_of
+      - src/engine/own_land.py::after_meal
+      - src/core/arrival.py::own_land_walk_ended
+      - src/ai/goals/own_land_scorer.py::OwnLandScorer
+      - src/content/own_land_settings.py::own_land_settings
+    verified:
+      instrument: scenario
+      verdict: observed
+      date: "2026-12-26"
+      note: >-
+        Kernel scenarios on the compiled frontier world with controls: a wolf walks its rounds, a fed body off its land walks back, and wolves and cave
+        spiders move their home to where they ate once the land has stopped feeding them.
+
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)
 # ─────────────────────────────────────────────────────────────────────────────────────────────

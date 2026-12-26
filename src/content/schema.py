@@ -631,6 +631,32 @@ class ActivitySettingsDefinition(CatalogBaseDefinition):
     sleep: SleepNumbers = Field(..., description="when a sleep ends and where its pull escalates")
 
 
+class OwnLandSettingsDefinition(CatalogBaseDefinition):
+    """Schema for a territorial body's own land (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND): a one-record family, so the values are part of the catalog fingerprint."""
+    radius_tiles: Dict[str, int] = Field(..., description="The land's radius in tiles by the species' home_range word; each word a kind declares needs a row")
+    rounds_points: int = Field(..., ge=1, strict=True, description="Fixed points of the rounds around the home")
+    point_period_ticks: int = Field(..., ge=1, strict=True, description="How long each point is the aim")
+    ring_share_numerator: int = Field(..., ge=0, strict=True, description="The ring of the points as a share of the radius: numerator")
+    ring_share_denominator: int = Field(..., ge=1, strict=True, description="The ring share's denominator")
+    leave_after_days: int = Field(..., ge=1, strict=True, description="A meal off the land moves the home once the land has not fed the body for this many days")
+    bid_base: float = Field(..., ge=0.0, description="The rounds' bid before the drive")
+    bid_per_territory_drive: float = Field(..., ge=0.0, description="Added per unit of territory drive (0 to 1)")
+
+    @field_validator("radius_tiles")
+    @classmethod
+    def _radii(cls, value: Dict[str, int]) -> Dict[str, int]:
+        missing = {"small", "medium", "large"} - set(value)
+        if missing or any(v < 0 for v in value.values()):
+            raise ValueError(f"radius_tiles needs small, medium and large, none negative; missing {sorted(missing)}, got {value}")
+        return value
+
+    @model_validator(mode="after")
+    def _ring_inside_the_land(self) -> "OwnLandSettingsDefinition":
+        if self.ring_share_numerator > self.ring_share_denominator:
+            raise ValueError("the ring share must be at most 1: the points lie on the land")
+        return self
+
+
 class PerceptionSettingsDefinition(CatalogBaseDefinition):
     """Schema for the perception gate's calibration (PERC 3a): a one-record family like `navigation_experience_settings`, so the values are part of the catalog fingerprint (the run's identity).
     The shape checks live here; the checks that need the gate's ladder and the derived still signals (the threshold above the still-body ceiling, the floor that never admits) are
