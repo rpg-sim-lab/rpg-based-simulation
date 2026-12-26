@@ -1,4 +1,4 @@
-"""Schemas of data files that hold rule settings; new ones go here."""
+"""Schemas of one-record settings families, beside ``src.content.schema`` (which is at its module length limit)."""
 from __future__ import annotations
 
 from typing import Literal
@@ -6,6 +6,11 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from src.content.schema import CatalogBaseDefinition
+
+
+class UpkeepSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the period of a town's debts and building upkeep: a one-record family, so the value is part of the catalog fingerprint."""
+    period_ticks: int = Field(..., ge=1, strict=True, description="Ticks of game time between two upkeep passes")
 
 
 class BodyStateDefinition(CatalogBaseDefinition):

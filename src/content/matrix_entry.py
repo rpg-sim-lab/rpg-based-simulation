@@ -1,4 +1,4 @@
-"""The row type of the content usage matrix."""
+"""One row of the content usage matrix; ``src.content.matrix`` imports it and holds the rows."""
 from __future__ import annotations
 
 from typing import Optional

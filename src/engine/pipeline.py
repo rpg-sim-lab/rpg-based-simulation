@@ -8,6 +8,7 @@ from dataclasses import replace
 import logging
 
 if TYPE_CHECKING:
+    from src.core.dirty import DirtySetBuilder
     from src.core.state import AuthoritativeState
     from src.core.updates import StateUpdate, EntityUpdate
     from src.engine.cadence import SystemCadence
@@ -23,6 +24,7 @@ from src.engine.danger_reports import DangerReportPhase
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
+from src.engine.town_upkeep import TownUpkeepSystem
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.engine.shop import ShopSystem
 from src.engine.lodging import grant_beds, place_leavers
@@ -340,11 +342,7 @@ class AuthoritativeApplyPipeline:
         # --- Phase 4: Interaction & World Effects ---
         t_start = time.perf_counter_ns()
         # InteractionSystem and TownResolution need an accurate dirty set
-        dirty_builder.mark_from_update(state, update)
-        built_dirty = dirty_builder.build()
-        update = update.replace(dirty_set=built_dirty)
-        if getattr(state, "movement_cache", None) is not None:
-            state.movement_cache.invalidate_for_dirty(built_dirty)
+        update = _publish_dirty_set(state, update, dirty_builder)
         
         update = run_phase("interaction_routing", update, lambda u: AuthoritativeApplyPipeline._route_interaction_intent(state, u))
         update = run_phase("interaction_enforcement", update, lambda u: InteractionSystem.enforce(state, u))
@@ -354,6 +352,7 @@ class AuthoritativeApplyPipeline:
         # --- Phase 5: Governance & Ecology ---
         t_start = time.perf_counter_ns()
         update = run_phase("town_resolution", update, lambda u: TownResolutionSystem.resolve(state, u, cadence=cadence))
+        update = run_phase("town_upkeep", update, lambda u: TownUpkeepSystem.resolve(state, u))  # its own clock (data), not a profile cadence
 
         generator = EntityGenerator.for_state(state, update)
         update = run_phase("world_dynamics", update, lambda u: WorldDynamicsSystem.resolve_dynamics(state, u, generator, cadence=cadence, faction_directives=faction_directives))
@@ -585,6 +584,15 @@ class AuthoritativeApplyPipeline:
     ) -> StateUpdate:
         from src.engine.pipeline_phases.occupancy import OccupancyPhase
         return OccupancyPhase.resolve(state, place_leavers(state, update))  # F3: lodgers whose rest is over step out first, through the same position update a move uses, vetted by resolve
+
+
+def _publish_dirty_set(state: AuthoritativeState, update: StateUpdate, dirty_builder: DirtySetBuilder) -> StateUpdate:
+    """``update`` carrying the dirty set as of now; the movement cache drops what became dirty."""
+    dirty_builder.mark_from_update(state, update)
+    built_dirty = dirty_builder.build()
+    if getattr(state, "movement_cache", None) is not None:
+        state.movement_cache.invalidate_for_dirty(built_dirty)
+    return update.replace(dirty_set=built_dirty)
 
 
 def _resolve_death_transfers(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:

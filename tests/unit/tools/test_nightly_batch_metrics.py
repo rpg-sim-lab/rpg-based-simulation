@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections import Counter
 from types import SimpleNamespace
 
 import pytest
 
 from tools.rpg_measure import cause_record_reader as reader
-from tools.test_architecture import cause_tally, nightly_batch_land_towns as land_towns, nightly_batch_metrics as metrics
+from tools.test_architecture import cause_tally, nightly_batch_activity as activity, nightly_batch_land_towns as land_towns, nightly_batch_metrics as metrics
 from tools.test_architecture import nightly_batch_repeat as repeat
 
 PERSONS = {"human": True, "wolf": False}
@@ -103,6 +104,44 @@ def test_hard_law_rows_are_counted_and_observability_off_is_refused(tmp_path, mo
         metrics.hard_law(tmp_path)
 
 
+class _LiveCount:
+    """Living ticks per goal and tiles walked, read from the live state; it shares only the settings' name-to-row list with the summary."""
+
+    def __init__(self, state):
+        self.settings = activity.load_settings()
+        self.row_of = {name: row for row, names in self.settings.rows.items() for name in names}
+        self.at = {eid: tuple(e.navigation.position) for eid, e in state.entities.items() if e.combat.alive}
+        self.ticks, self.tiles = Counter(), Counter()
+
+    def _row(self, entity):
+        strategic = entity.strategic
+        project = strategic.projects.get(strategic.current_project_id) if strategic.current_project_id is not None else None
+        if project is None:
+            return self.settings.no_goal_row
+        objective = next((o for o in project.objectives if o.id == strategic.current_objective_id), None)
+        kind = str(getattr(project.kind, "value", project.kind))
+        if kind in self.settings.generic_project_kinds and objective is not None:
+            kind = str(getattr(objective.kind, "value", objective.kind))
+        return self.row_of.get(kind, self.settings.other_row)
+
+    def tick(self, state):
+        for eid, entity in state.entities.items():
+            now = tuple(entity.navigation.position)
+            if entity.combat.alive:
+                self.ticks[(entity.kind, self._row(entity))] += 1
+                if eid in self.at:
+                    self.tiles[entity.kind] += int(abs(now[0] - self.at[eid][0]) + abs(now[1] - self.at[eid][1]))
+                self.at[eid] = now
+            else:
+                self.at.pop(eid, None)
+
+    def assert_equals(self, summed):
+        assert {(species, row): n for species, rows in summed["ticks"].items() for row, n in rows.items()} == dict(self.ticks)
+        assert {species: sum(tiles for _, tiles, _ in bodies) for species, bodies in summed["bodies"].items()} == {
+            species: self.tiles[species] for species in summed["bodies"]}
+        assert len({row for _, row in self.ticks}) > 2, "the slice of ticks has too few goals to show anything"
+
+
 def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell(tmp_path, monkeypatch):
     from src.observability.hard_law_monitor import HardLawMonitor, HardLawViolation
     from tools.test_architecture.rpg_gate_run import RunArtifacts, build_kernel
@@ -116,16 +155,21 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
         return [HardLawViolation(law_id="LAW-PLANTED", entity_id=1, severity="ERROR", message="planted")]
 
     monkeypatch.setenv("OBS_CAUSE_RECORD_DIR", str(tmp_path))
+    monkeypatch.setenv("OBS_REVIEW_RECORD", "1")
     monkeypatch.setattr(HardLawMonitor, "check", staticmethod(check))
     run_id = f"test-nightly-batch-{tmp_path.name}"
     run_dir = metrics.Path("data") / "runs" / run_id
     try:
         kernel = build_kernel("crowded_frontier", 42, run_id)
         try:
+            live = _LiveCount(kernel.state)
             for _ in range(150):
                 kernel.tick_once()
+                live.tick(kernel.state)
         finally:
             kernel.shutdown()
+        record_rows = [json.loads(line) for line in (run_dir / "review_record.jsonl").read_text(encoding="utf-8").splitlines()]
+        live.assert_equals(activity.of_rows(record_rows))  # what each body did, counted a second way from the live state at every tick
         (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, 150, "sha", kernel.state, run_dir, (42,)))
         bodies = repeat.initial_bodies("crowded_frontier", 42)
         repeat.walk(run_dir, bodies, 150)

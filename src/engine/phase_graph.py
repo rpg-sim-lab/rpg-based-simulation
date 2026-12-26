@@ -52,6 +52,7 @@ class PhaseDependencyGraph:
         "interaction_enforcement": PhaseMetadata("interaction_enforcement", {"inventory", "movement", "strategic"}, {"inventory", "resource_updates", "social"}),
         "building_sabotage": PhaseMetadata("building_sabotage", {"combat", "town", "buildings"}, {"building_updates", "social"}, cadence_property="building_sabotage", must_run_when_cadence_fires=True),
         "town_resolution": PhaseMetadata("town_resolution", {"town", "movement"}, {"world_updates", "social", "inventory"}, cadence_property="town_resolution", must_run_when_cadence_fires=True),
+        "town_upkeep": PhaseMetadata("town_upkeep", {"town"}, {"world_updates", "inventory"}, must_run_every_tick=True),
         "world_dynamics": PhaseMetadata("world_dynamics", {"all"}, {"all"}, must_run_every_tick=True),
         "quest_rewards": PhaseMetadata("quest_rewards", {"strategic", "inventory"}, {"reward", "identity", "inventory"}),
         "shop": PhaseMetadata("shop", {"inventory", "town"}, {"inventory", "resource_updates", "social"}),

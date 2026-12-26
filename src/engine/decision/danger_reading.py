@@ -125,9 +125,14 @@ def _flight_holds(entity: EntityState, threat: DangerThreat, tick: int) -> bool:
     return threat.distance <= THREAT_RANGE and (threat.adjacent or coming_for(threat.body, entity, tick) or threat.band_gap < 0)
 
 
+def within_engaged_reach(spot: Tuple[float, float], attacker: EntityState, rules: BidRules) -> bool:
+    """A body on ``spot`` stays engaged by a blow of ``attacker``: the engaged distance, or the attacker's own range when longer."""
+    return distance_to(attacker, spot) <= max(rules.engaged_distance_tiles, attacker.combat.range)
+
+
 def _in_reach(entity: EntityState, other: EntityState, rules: BidRules) -> bool:
-    """Close enough for a blow it struck to keep it engaged: the engaged distance, or its own range when longer."""
-    return distance_to(entity, other.navigation.position) <= max(rules.engaged_distance_tiles, other.combat.range)
+    """Close enough for a blow it struck to keep it engaged."""
+    return within_engaged_reach(entity.navigation.position, other, rules)
 
 
 def _read_threat(entity: EntityState, other: EntityState, state: "JudgementContext", perceived: UncappedPerceived, struck: bool) -> DangerThreat:

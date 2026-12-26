@@ -553,6 +553,7 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 
 **Watch line (#1093 8039611449; optional, blocks nothing).** A PR that changes game behaviour can add to `## Review notes`, as a plain line (the bracket part is optional):
 `Watch: <what a full world should show>. Wrong if: <what would be wrong> [count=<event>; wrong=<event>]`
+The event after `wrong=` must be one that should never happen; otherwise leave the bracket out.
 
 **Ride-along (owner rule, 2026-11-11, #715 6793205403).** Small no-code changes ride in the next PR on their track instead of a PR of their own: doc wording, monitoring week close-outs and re-closes, and glossary, registry or summary text. Each still closes its own ticket. A PR stands alone only when it changes `src/` behaviour, carries evidence (a measurement or proof run the PR is for), unblocks a seat that is waiting on it, or is the only open PR on its track. Why: every merge costs a full CI run, an owner merge, and a REGISTRY resync for every other open PR.
 

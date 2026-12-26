@@ -241,3 +241,9 @@ def test_the_posting_module_needs_only_the_standard_library():
     code = f"import sys; sys.path.insert(0, {str(root)!r}); import tools.test_architecture.daily_report_post"
     done = subprocess.run([sys.executable, "-I", "-S", "-c", code], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
+
+
+def test_two_batches_of_one_date_are_told_apart_in_the_history_table():
+    rows = [{"run": 1, "day": "2026-12-24"}, {"run": 2, "day": "2026-12-25"}, {"run": 3, "day": "2026-12-25"}]
+    said = "\n".join(sections.history_section(rows))
+    assert "| 12-24 |" in said and "| 12-25 (run 2) |" in said and "| 12-25 (run 3) |" in said
