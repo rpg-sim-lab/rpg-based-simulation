@@ -387,6 +387,8 @@ class MovementPhase:
         if ent_upd and ent_upd.new_position is not None:
             return tuple(ent_upd.new_position)
         target_pos = None
+        if ent_upd and ent_upd.navigation and ent_upd.navigation.target_clear and ent_upd.navigation.target_set is None:
+            return None  # the walk ends this tick: the stored target below is the one being cleared
         if ent_upd and ent_upd.navigation and ent_upd.navigation.target_set is not None:
             target_pos = ent_upd.navigation.target_set
         if target_pos is None and ent_upd and ent_upd.task and ent_upd.task.payload_set:

@@ -81,6 +81,7 @@ Revert the merge commit.
 - The goal pass takes a walk over only when the tile differs, the walk was filed with a different purpose, or it is orphaned. A walk with no filed purpose stays as on main: the first cut backfilled one and made the slow path write where the fast path does not (`position_objective_walk_set` in the fused-pass characterisation test).
 
 ## Test Summary
+- After review: a swap honours a cleared walk, and a new purpose at the stored tile is a new walk; unit rows for both and for the strategic pass taking a walk over.
 - Merged head aecd527d2 (main d1ee2c43f): walk scene 10 passed (two kinds, two goals, flight rows), walk unit file and golden test 27, slow-walk scene 2, completeness pin 14, code health OK. The live-signal golden gained `run_walk_ownership` and one `phase_runs` count; nothing else moved.
 - Before that merge, on 6550a038e: unit 15039, architecture 406, integration 210, mypy gate and import contracts clean. The flight rows errored there on a wrong enum name in the test and were fixed afterwards.
 - Control: the walk rows that end a goal fail on main, where the body walks on.
@@ -91,4 +92,4 @@ Revert the merge commit.
 - `tests/mechanic_scenarios/test_a_walk_ends_with_its_goal.py`, `tests/unit/engine/test_walk_ownership.py`, the live-signal golden
 
 ## Completion Summary
-A body no longer walks on to a place after it gave up the reason. Left as they are: group walks (the owner agreed) and walks without a project. A step that holds no intent and whose project ends mid-step loses at most one tick.
+A body no longer walks on to a place after it gave up the reason. Left as they are: group walks (the owner agreed) and walks without a project. A step that holds no intent and whose project ends mid-step waits for the body's next brain turn: the brain cadence is 10 ticks by default, so up to 9.

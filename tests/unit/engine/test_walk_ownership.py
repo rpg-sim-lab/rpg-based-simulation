@@ -10,9 +10,12 @@ from src.core.held_intent import HeldAction, HeldIntent
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose
 from src.core.state import AuthoritativeState, TaskComponent
-from src.core.strategic import GoalKind, ProjectEnd, ProjectKind, ProjectState, ProjectStatus, end_record, supersede_record, suspend_record
+from src.core.strategic import GoalKind, ProjectEnd, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus, end_record, supersede_record, suspend_record
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, TaskUpdate
+from src.engine.cadence import SystemCadence
+from src.engine.pipeline_phases.movement import MovementPhase
 from src.engine.walk_ownership import WalkEndedWithItsGoal, clear_orphaned_walks
+from src.systems.strategic import StrategicIntelligenceSystem
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("unit")]
 
@@ -116,3 +119,40 @@ def test_however_the_project_ends_the_flight_goes_on_and_the_errand_walk_ends(wa
     assert _run(_body(projects=[project], intent=HeldIntent(HeldAction.FLEE, None, 1))) is None
     out = _run(_body(projects=[project]))
     assert out is None if still_held else _clears(out)
+
+
+def test_a_new_purpose_at_the_stored_tile_is_a_new_walk():
+    regroup = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=FAR, target_purpose_set=TargetPurpose("none", MovementMode.REGROUP.value)))
+    assert _run(_body(), regroup) == regroup
+    held_move = _run(_body(move=True), regroup)
+    assert held_move == regroup
+
+
+@pytest.mark.parametrize("cleared", [True, False])
+def test_a_walk_cleared_this_tick_offers_no_swap_step(cleared):
+    body = _body()
+    staged = {1: EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_clear=True))} if cleared else {}
+    step = MovementPhase._desired_next_step_for_swap(AuthoritativeState(tick=7, seed=42, entities={1: body}), StateUpdate(entity_updates=staged), body)
+    assert (step is None) == cleared
+
+
+def _adopted(filed, goal=ProjectKind.TRAVEL):
+    """The strategic pass (slow path) over a body whose current goal walks to the tile already stored, filed under ``filed``. Returns the purpose it writes."""
+    objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=FAR)
+    project = ProjectState(id="p1", kind=goal, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
+    body = _body(filed, projects=[project])
+    body = replace(body, strategic=replace(body.strategic, current_project_id="p1"))
+    out = StrategicIntelligenceSystem.fused_strategic_pass(AuthoritativeState(tick=5, seed=1, entities={1: body}), StateUpdate(),
+                                                           cadence=SystemCadence(strategic_intelligence=1))
+    nav = out.entity_updates[1].navigation if 1 in out.entity_updates else None
+    return None if nav is None else nav.target_purpose_set
+
+
+@pytest.mark.parametrize("filed", ["hunger", "harvesting"])
+def test_a_new_goal_at_the_same_tile_takes_the_walk_over(filed):
+    assert _adopted(filed).project_kind == ProjectKind.TRAVEL.value
+
+
+@pytest.mark.parametrize("filed", [None, "travel"])
+def test_a_walk_with_no_purpose_or_the_goals_own_is_not_rewritten(filed):
+    assert _adopted(filed) is None

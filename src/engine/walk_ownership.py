@@ -40,14 +40,17 @@ def _without_walk(entity: "EntityState", upd: EntityUpdate) -> EntityUpdate:
 
 
 def clear_orphaned_walks(state: "AuthoritativeState", update: "StateUpdate") -> "StateUpdate":
-    """Clear every orphaned walk, with a same-tick re-emission of it. A body whose update stages a new target is left alone."""
+    """Clear every orphaned walk, with a same-tick re-emission of it. A body whose update stages a new walk is left alone: another tile, or a purpose
+    other than the stored one (a re-emission carries the stored purpose unchanged)."""
     ended = {}
     for eid, entity in state.entities.items():
         if not walk_is_orphaned(entity):
             continue
         staged = update.entity_updates.get(eid) or EntityUpdate(entity_id=eid)
         nav = staged.navigation
-        if (nav is not None and nav.target_set is not None and tuple(nav.target_set) != entity.navigation.target) or _holds_intent(entity, staged):
+        new_walk = nav is not None and nav.target_set is not None and (
+            tuple(nav.target_set) != entity.navigation.target or nav.target_purpose_set not in (None, entity.navigation.target_purpose))
+        if new_walk or _holds_intent(entity, staged):
             continue
         ended[eid] = _without_walk(entity, staged)
     return replace(update, entity_updates={**update.entity_updates, **ended}) if ended else update
