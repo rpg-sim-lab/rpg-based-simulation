@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-A-QUEST-THAT-ENDED-IS-NOT-PAID-BY-A-LATER-KILL
-phase: open
+phase: done
 date: 2026-12-27
 tags: [bug]
 ---
@@ -15,7 +15,7 @@ tags: [bug]
 A quest that ended is not advanced or paid by a later kill
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -42,8 +42,8 @@ Found by rpg-implementer-3 (read, not run). A quest record that ended (`ProjectS
 Changing `quest_status` when a record ends; the reward path itself.
 
 ## Acceptance Criteria
-- [ ] A kill of the asked kind gives no quest update for an ABANDONED hunt, whatever ended it; the control, the same hunt live and also SUSPENDED, is advanced.
-- [ ] Real kernel, two kinds of body: a body whose hunt ended kills the quarry and gets no coin and no quest experience; the control with the live hunt is paid.
+- [x] A kill of the asked kind gives no quest update for an ABANDONED hunt, whatever ended it; the control, the same hunt live and also SUSPENDED, is advanced.
+- [x] Real kernel, two kinds of body: a body whose hunt ended kills the quarry and gets no coin and no quest experience; the control with the live hunt is paid.
 
 ## Related Tickets
 - TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD
@@ -53,7 +53,7 @@ Changing `quest_status` when a record ends; the reward path itself.
 - docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None (hotfix).
+agent-working/stored_artifacts/TCK-20261227-A-QUEST-THAT-ENDED-IS-NOT-PAID-BY-A-LATER-KILL/plan.md
 
 ## Related Code Areas
 src/engine/quests.py; tests/unit/quest/; tests/mechanic_scenarios/
@@ -65,7 +65,7 @@ None.
 None new.
 
 ## Problem
-The hall pays for a hunt the body gave up.
+The hall pays for a hunt the body gave up (src/engine/quests.py:52 on main, evaluate_combat_victory).
 
 ## Approach
 One condition in the kill rule.
@@ -78,7 +78,7 @@ Revert the pull request.
 The kill rule's three skip checks (HUNT, ACTIVE, live) are one function, `_open_hunt`, to stay under the cognitive-complexity ceiling.
 
 ## Test Summary
-Unrun: no test was run in the build step. `ruff check` passes on the two new test files; `src/engine/quests.py` reports findings that predate this change (complexity, imports).
+Host job q908 on 24c71ecf1: 547 passed, 1 xfailed (its strict xfail is not part of this change), mypy gate 0, ruff clean on the changed files. It ran the new unit and kernel scenes with their controls and the touched domains' tests.
 
 ## Files Changed
 - src/engine/quests.py
@@ -88,3 +88,4 @@ Unrun: no test was run in the build step. `ruff check` passes on the two new tes
 - docs/guidelines/intentional_divergences.md
 
 ## Completion Summary
+The kill rule asks for a live record, as the explore rule does. A hunt that expired or was given up is no longer advanced or paid; a live or suspended one still is.
