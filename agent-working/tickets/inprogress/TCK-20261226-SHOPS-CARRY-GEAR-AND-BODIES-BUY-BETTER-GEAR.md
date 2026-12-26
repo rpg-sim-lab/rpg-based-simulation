@@ -80,15 +80,24 @@ Revert the pull request; no migration.
 ## Implementation Notes
 Plan v2 with its design-fit notes; `ErrandWorld.offer` in place of `ErrandReads` (rpg-planner). Merged dcd7a8d1c9 (errand, search, ask).
 `engine/coin_reserve.coin_reserve()` returns None: the value is the quests' `guild_settings.quest_reserve_meals` x `EAT_PRICE_GOLD`, not on this branch, so the goal bids nothing and nothing is bought until it is filled. It sits in `engine` (not `src/economy`) because `EAT_PRICE_GOLD` is there.
-`goal_classes.json` has no row for `get better gear`: the class is a ruling.
-Resolved `compile_context.json` files were edited textually (same five stock lines), not regenerated.
+`goal_classes.json`: `goal:better_gear` is classed `work`, beside preparation and crafting (rpg-planner).
+The 20 resolved `compile_context.json` files were edited textually in this work (the same five stock lines), which is not allowed (rpg-planner); no further hand edits. The kit's first step regenerates all 20 in the scratch tree, diffs against the committed files, and commits the generated output if it differs:
+
+    for w in camp_maturity_calibration_pilot crowded_frontier frontier_extended frontier_living_world frontier_marches generated_frontier_3_42 hero_guild_routing highland_traverse lifecycle_full_coverage_world resource_dense_basin sandbox_world simq_routing_test simq_scale_stress_seed42 swamp_border_world unit_faction_tension unit_information_density unit_information_routing_pilot unit_information_source unit_selfmodel_pilot urban_political; do python3 -B -m src.worldbuilding.cli resolve "$w" || exit 1; done; git diff --stat -- data/worlds
+
+Pins re-set on rpg-planner's ruling: `test_first_coin_is_declared_content.py` (a shop now starts with gear) and `test_known_places_writer.py` (a shop's sign now serves `BUY` and `SELL`), both intended by this ticket.
+
+For the PR draft: nothing ships before quests PR 2 gives the reserve (one number, read by `engine.coin_reserve` and `quest_offer`). Until then the kernel scene cannot show a purchase on default flags (it passes only with a set reserve), so no kit is run.
 
 ## Test Summary
 Result: not run (no pytest in this step), 0 failures known from a run; tests written.
 Static: code health OK (only report-only duplicate rows), mypy 0 new, import contracts 17 kept, mechanism registry valid.
-Expected to fail until ruled (not changed): `test_first_coin_is_declared_content.py:31` (shop stock), `test_known_places_writer.py:105` (shop sign now BUY, SELL), mechanism completeness pin 291 (check reads 290, also on dcd7a8d1c9 alone).
+Mechanism completeness pin 291 left for search B to re-pin; the check reads 290 on dcd7a8d1c9 alone and 290 with this change on top.
 
 ## Files Changed
+- tools/rpg_measure/goal_classes.json
+- tests/unit/engine/test_known_places_writer.py
+- tests/unit/worldbuilding/test_first_coin_is_declared_content.py
 - agent-working/stored_artifacts/TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING/investigation.md
 - agent-working/stored_artifacts/TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING/plan.md
 - agent-working/stored_artifacts/TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING/test_plan.md

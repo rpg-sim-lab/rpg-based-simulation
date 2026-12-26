@@ -2065,7 +2065,7 @@ A body that agreed to help holds the task it was told (chapter 07 section 12). T
 
 ## 18. Getting Better Gear
 
-The goal `GEAR` ("get better gear") is an errand (section 16) to a known place where one of its ways can get the body a better piece. The ways are option rows of the gear settings record; each names its act, the building kinds it goes to, the action the place's sign must show, and its bid numbers. The one way now is **buy**, at a shop.
+The goal `GEAR` ("better_gear") is an errand (section 16) to a known place where one of its ways can get the body a better piece. The ways are option rows of the gear settings record; each names its act, the building kinds it goes to, the action the place's sign must show, and its bid numbers. The one way now is **buy**, at a shop.
 
 - **What counts as better.** A weapon or armour of a kind the body wears, scoring more than its `wear_min_gain` above the better of what it wears and what it carries for that slot (ch01 §2, the same score with the same reach loss).
 - **Whether to set out.** The body wears things, keeps coin, has coin above the kept-back reserve, knows a shop that serves it, is not resting and has not refused it, and SOME catalog item both beats what it holds and costs at most that coin at its list price. This is common knowledge of prices and never of stock.

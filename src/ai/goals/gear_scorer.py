@@ -1,4 +1,4 @@
-"""Scorer for the gear goal ("get better gear"): an errand to a known place where one of its ways can get the body a better piece. The ways are data
+"""Scorer for the gear goal ("better_gear"): an errand to a known place where one of its ways can get the body a better piece. The ways are data
 (``gear_settings.options``) and each reads its own offer (``engine.gear_ways``); no way, kind or role is named here."""
 from __future__ import annotations
 

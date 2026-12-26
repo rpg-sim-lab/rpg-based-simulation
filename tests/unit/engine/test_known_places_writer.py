@@ -106,7 +106,7 @@ def test_an_inn_shows_its_services_and_food_and_a_shop_does_not_serve_meals(sett
     inn = building_sign(state, _building(1, "inn", 0, 0), settings)
     assert inn.open and "EAT" in inn.serves and "REST" in inn.serves and inn.food_visible
     shop = building_sign(state, _building(2, "shop", 0, 0), settings)
-    assert shop.serves == ("SELL",) and not shop.food_visible
+    assert shop.serves == ("BUY", "SELL") and not shop.food_visible
     assert not building_sign(state, _building(3, "shop", 0, 0, functional=False), settings).open
 
 
