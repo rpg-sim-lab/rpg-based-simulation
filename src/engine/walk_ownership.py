@@ -47,7 +47,7 @@ def clear_orphaned_walks(state: "AuthoritativeState", update: "StateUpdate") -> 
             continue
         staged = update.entity_updates.get(eid) or EntityUpdate(entity_id=eid)
         nav = staged.navigation
-        if (nav is not None and nav.target_set is not None and tuple(nav.target_set) != tuple(entity.navigation.target)) or _holds_intent(entity, staged):
+        if (nav is not None and nav.target_set is not None and tuple(nav.target_set) != entity.navigation.target) or _holds_intent(entity, staged):
             continue
         ended[eid] = _without_walk(entity, staged)
     return replace(update, entity_updates={**update.entity_updates, **ended}) if ended else update

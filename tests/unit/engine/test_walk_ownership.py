@@ -10,7 +10,7 @@ from src.core.held_intent import HeldAction, HeldIntent
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose
 from src.core.state import AuthoritativeState, TaskComponent
-from src.core.strategic import GoalKind, ProjectKind, ProjectState, ProjectStatus
+from src.core.strategic import GoalKind, ProjectEnd, ProjectKind, ProjectState, ProjectStatus, end_record, supersede_record, suspend_record
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, TaskUpdate
 from src.engine.walk_ownership import WalkEndedWithItsGoal, clear_orphaned_walks
 
@@ -97,3 +97,22 @@ def test_a_goal_that_ends_and_restarts_in_one_tick_keeps_the_walk(restarted):
     held = [ended, replace(old, id="p_hunger_2")] if restarted else [ended]
     out = _run(_body(projects=held))
     assert out is None if restarted else _clears(out)
+
+
+# Every way a project record can stop being the body's goal, and whether the body still holds it then (a suspended one does).
+_ENDINGS = {
+    "done": (lambda p: replace(p, status=ProjectStatus.COMPLETED), False),
+    "abandoned": (lambda p: replace(p, status=ProjectStatus.ABANDONED), False),
+    "expired": (lambda p: end_record(suspend_record(p, 0), ProjectStatus.ABANDONED, ProjectEnd.SUSPENSION_EXPIRED, 200), False),
+    "superseded": (lambda p: supersede_record(p, 5), False),
+    "suspended": (lambda p: suspend_record(p, 0), True),
+}
+
+
+@pytest.mark.parametrize("way", _ENDINGS)
+def test_however_the_project_ends_the_flight_goes_on_and_the_errand_walk_ends(way):
+    end, still_held = _ENDINGS[way]
+    project = end(_project(GoalKind.HUNGER))
+    assert _run(_body(projects=[project], intent=HeldIntent(HeldAction.FLEE, None, 1))) is None
+    out = _run(_body(projects=[project]))
+    assert out is None if still_held else _clears(out)

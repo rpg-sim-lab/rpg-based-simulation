@@ -562,7 +562,8 @@ class StrategicIntelligenceSystem:
                 if getattr(active_obj, 'target_entity_id', None) is None and not is_rest_here(active_obj):  # a rest-here step also names no point
                     target_pos = getattr(active_obj, 'target_position', None)
                     purpose = purpose_of(entity, _staged())
-                    if target_pos and (entity.navigation.target != target_pos or stored_purpose(entity) != purpose or walk_is_orphaned(entity)) and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
+                    filed = stored_purpose(entity)  # a walk filed with no purpose is left as it is: it has no owner to hand over
+                    if target_pos and (entity.navigation.target != target_pos or filed not in (None, purpose) or walk_is_orphaned(entity)) and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
                         ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
             
             # Finalize entity update - only if changed

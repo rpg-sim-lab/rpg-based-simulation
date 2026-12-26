@@ -78,6 +78,8 @@ Revert the merge commit.
 ## Implementation Notes
 - Coded 2026-12-26 after the owner accepted plan v2, group walks outside it (#1093 8083681157 item 4). `engine/walk_ownership.py`; pipeline step `walk_ownership`; the adoption write also rewrites on a changed purpose or an orphaned walk.
 
+- The goal pass takes a walk over only when the tile differs, the walk was filed with a different purpose, or it is orphaned. A walk with no filed purpose stays as on main: the first cut backfilled one and made the slow path write where the fast path does not (`position_objective_walk_set` in the fused-pass characterisation test).
+
 ## Test Summary
 
 ## Files Changed
