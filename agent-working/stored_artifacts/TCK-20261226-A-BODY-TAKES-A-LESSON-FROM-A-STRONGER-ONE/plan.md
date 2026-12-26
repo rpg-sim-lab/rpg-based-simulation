@@ -70,3 +70,15 @@ Limits: no lesson until fights raise someone a level; teachers only in sight; a 
 
 ## rpg-planner 2026-12-26: APPROVED with notes 1, 2, 4
 2: check ids for days from set-out tick to now (two or three at most). 3: rename ErrandSearch -> ErrandBrief, own commit, first in the lesson branch, after search B and news are on main, no behaviour change; if the checkpoint stores the class or field name `errand_search`, rename class only, leave field, no alias. Order: gear-buying act, then lesson; full sha of each to planner.
+
+## Deviations
+- No separate `offer_lesson`: `way_has_offer` (the way's task is not None) is the offer.
+- The way row lives in `engine/gear_ways`, renamed `Way`/`WAYS`, with `from_reach` (the act is taken from `talk_tiles`, without walking the last tile).
+- `find_teacher` takes an `accept` filter (resting teachers); `lesson_prospect` added as the way's offer before setting out.
+- `bid_per_level` of this plan is `bid_per_gain` (the task note).
+- `keeps_coin` is not checked: a lesson spends coin only.
+- Static checks found the walk step, the resolver and the scorer's signature over limits: `_walk_or_use` and `_paid_work_result` extracted.
+- A `strength` row in the day-rhythm table, and the `better_gear` row the base lacks (own commit).
+- Open: with the first values a teacher one level up bids 18 for duty "high" (0.9 x 20), under the winner floor 20. The scene keeps this plan's "one and two levels up"; its one-level case is expected to fail until the planner rules on the values.
+- `compile_context.json` files are not regenerated here (the kit does it; the catalog fingerprint moves).
+

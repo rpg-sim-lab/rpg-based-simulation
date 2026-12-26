@@ -14,8 +14,8 @@ from src.engine.domain.combat_actions import CombatActions
 from src.engine.domain.core_actions import CoreActions, eat_at_corpse_update
 from src.engine.domain.skill_actions import SkillActions
 from src.engine.legality import LegalityServiceV2
-from src.engine.service_admission import refusal_reason
 from src.engine.lesson import plan_lesson
+from src.engine.service_admission import refusal_reason
 from src.engine.shop_purchase import plan_purchase
 from src.engine.work_shift import work_update
 

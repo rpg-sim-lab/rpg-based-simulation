@@ -98,7 +98,7 @@ def _run(body_id: int, treatment, control, check=lambda state, arm: True):
     return run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check, stage_treatment=treatment, stage_control=control, observe=observe)
 
 
-@pytest.mark.parametrize("teacher_level", (3, 4))
+@pytest.mark.parametrize("teacher_level", (2, 3))
 @pytest.mark.parametrize("species", SPECIES)
 def test_a_body_with_the_coin_takes_one_lesson_and_one_without_it_never_walks(species, teacher_level):
     body_id = pick_body(_compiled(), species=species)

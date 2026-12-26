@@ -26,9 +26,9 @@ def _pull(entity: EntityState) -> float:
     return max(drive_of(entity, "duty"), drive_of(entity, "aggression"))
 
 
-def _bid(option: StrengthOptionRow, pull: float, gain: float, target_id: str, position: tuple[float, float], brief: Optional[ErrandSearch]) -> GoalScore:
+def _bid(option: StrengthOptionRow, pull: float, gain: float, place: tuple[str, tuple[float, float]], brief: Optional[ErrandSearch]) -> GoalScore:
     utility = min(option.bid_cap, pull * (option.bid_base + option.bid_per_gain * gain))
-    return GoalScore(kind=GoalKind.STRENGTH, utility=utility, target_id=target_id, target_pos=position, errand_act=option.act.value, errand_search=brief,
+    return GoalScore(kind=GoalKind.STRENGTH, utility=utility, target_id=place[0], target_pos=place[1], errand_act=option.act.value, errand_search=brief,
                      metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
 
 
@@ -45,7 +45,7 @@ def _new_bid(entity: EntityState, state: AuthoritativeState, option: StrengthOpt
     if found is None:
         return None
     gain, teacher = found
-    return _bid(option, pull, gain, body_target(teacher.id), teacher.navigation.position, ErrandSearch((), (), state.tick + option.give_up_ticks))
+    return _bid(option, pull, gain, (body_target(teacher.id), teacher.navigation.position), ErrandSearch((), (), state.tick + option.give_up_ticks))
 
 
 def _held_bid(entity: EntityState, state: AuthoritativeState) -> Optional[GoalScore]:
@@ -60,7 +60,7 @@ def _held_bid(entity: EntityState, state: AuthoritativeState) -> Optional[GoalSc
     teacher = willing_teller(state, entity, body_target_id(objective.target))
     position = objective.target_position if teacher is None else teacher.navigation.position
     gain = 0.0 if teacher is None else float(max(0, teacher.identity.evolution_level - entity.identity.evolution_level - 1))
-    return _bid(option, _pull(entity), gain, objective.target, position, objective.errand_search)
+    return _bid(option, _pull(entity), gain, (objective.target, position), objective.errand_search)
 
 
 class StrengthScorer(GoalScorer):

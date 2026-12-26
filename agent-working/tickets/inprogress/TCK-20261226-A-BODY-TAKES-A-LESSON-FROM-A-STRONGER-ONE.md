@@ -74,15 +74,58 @@ No new record and no new field. The day of the last lesson is the transfer's `tr
 There is a TRAIN action, but nothing starts it, and it teaches a recipe, not strength.
 
 ## Approach
-As in Scope; the plan decides the code.
+A `strength` goal bids an errand (act `lesson`) toward the nearest perceived stronger body; within 2 tiles one `LESSON` transfer pays the price and gives XP, fixed at plan time. Left out: skills, trainer roles, the teacher's time, teachers out of sight.
 
 ## Revert Path
 Revert the pull request; no migration.
 
 ## Implementation Notes
+- `engine/lesson.py` (grant, `find_teacher`, `plan_lesson`, task); `LESSON` in the router, resolver (`_paid_work_result`, `_lesson_result`) and ended-held reasons.
+- `strategy/errand.py`: act `lesson` (`_taught`; `_buy` renamed `_offered`). `engine/gear_ways.py`: `Way`/`WAYS` with `from_reach`; `tactical_objective._walk_or_use`.
+- `ai/goals/strength_scorer.py`, `GoalKind.STRENGTH`; `strength_settings` content family; `evolution.xp_multiplier`.
+- Inert while `engine.coin_reserve` returns None. Deviations: plan.md.
+- Kit step: regenerate the `compile_context.json` files (catalog fingerprint moves).
+
 
 ## Test Summary
+Result: 0 tests run (no host slot); 0 failures observed; 1 expected failure (scene, teacher one level up: bid 18 under floor 20).
+Static: mypy gate 0 new errors; import contracts 17 kept; code health no new or worse blocking rows (2 new and 2 worse report-only jscpd rows in files not touched); mechanism registry valid and complete; state caller check has no row for this change.
+
 
 ## Files Changed
+- agent-working/stored_artifacts/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE/investigation.md
+- agent-working/stored_artifacts/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE/plan.md
+- agent-working/stored_artifacts/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE/test_plan.md
+- agent-working/tickets/inprogress/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE.md
+- agent-working/tickets/todos/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE.md
+- data/content/strategy/activity_settings.yaml
+- data/content/strategy/strength_settings.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/content_usage_matrix.md
+- registries/mechanisms.yaml
+- src/ai/goals/__init__.py
+- src/ai/goals/strength_scorer.py
+- src/content/matrix_settings.py
+- src/content/repository.py
+- src/content/settings_schema.py
+- src/content/strength_settings.py
+- src/core/conservation.py
+- src/core/strategic.py
+- src/engine/domain/action_router.py
+- src/engine/evolution.py
+- src/engine/gear_ways.py
+- src/engine/lesson.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/tactical_objective.py
+- src/observability/rpg_gate_metrics.py
+- src/strategy/errand.py
+- tests/mechanic_scenarios/test_a_body_takes_a_lesson.py
+- tests/unit/content/test_strength_settings.py
+- tests/unit/engine/test_lesson.py
+- tools/rpg_measure/goal_classes.json
+
 
 ## Completion Summary
+The lesson errand is implemented on branch `rpg-lesson`, stacked on the gear-buying branch, with unit and kernel scene tests written. Nothing is run or pushed; it waits for the kept-back coin and a host slot, and the one-level bid needs a ruling.

@@ -304,6 +304,14 @@ def _lesson_result(intent: ResourceTransferIntent, inventory: InventoryComponent
         reward_update=intent.reward_upd)
 
 
+def _paid_work_result(state: Any, intent: ResourceTransferIntent, inventory: InventoryComponent, treasury_pending: Optional[Dict[str, float]],
+                      building_pending: Optional[Dict[int, Any]]) -> TransactionResult:
+    """Coin for work done: a shift's wage, or a lesson's price."""
+    if intent.source_kind == "LESSON":
+        return _lesson_result(intent, inventory)
+    return _wage_result(state, intent, treasury_pending, building_pending)
+
+
 def _shop_sell_result(state: Any, intent: ResourceTransferIntent, target_inventory: InventoryComponent,
                       building_pending: Optional[Dict[int, Any]] = None) -> TransactionResult:
     """A sale at a shop (RPG-ECON-201): the shop pays the full price out of its own purse; the seller receives it minus the place holder's share."""
@@ -537,11 +545,8 @@ class ResourceTransactionResolver:
         elif intent.source_kind == "SHOP_SELL":
             return _shop_sell_result(state, intent, target_inventory, building_pending)
 
-        elif intent.source_kind == "WAGE":
-            return _wage_result(state, intent, treasury_pending, building_pending)
-
-        elif intent.source_kind == "LESSON":
-            return _lesson_result(intent, target_inventory)
+        elif intent.source_kind in ("WAGE", "LESSON"):
+            return _paid_work_result(state, intent, target_inventory, treasury_pending, building_pending)
 
         elif intent.source_kind == "INHERIT":
             return _inherit_result(state, intent, target_inventory, entity, entity_pending)
