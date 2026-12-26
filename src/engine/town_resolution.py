@@ -81,13 +81,8 @@ class TownResolutionSystem:
         # Pre-cache faction keys for faster resource lookup
         faction_keys: Dict[int, str] = {f: treasury_key(f) for f in Faction}  # RegionState.owner_faction_id is an int; one key scheme (src/core/treasury.py)
         
-        # Pre-filter regions with effects
-        regions_with_effects = [r for r in state.regions.values() if r.owner_faction_id is not None or r.suppression_active]
-        has_regional_effects = len(regions_with_effects) > 0
-
-        # 3. Entity Loop (Town & Regional Effects)
-        # Optimization: Only process entities currently in town OR affected by regions
-        # If it's a tax tick, we must check everyone in regions.
+        # 3. Entity Loop (Town healing)
+        # Outside a tax tick only the bodies the "town" dirty domain names are looked at; on a tax tick every body is.
         from src.core.dirty import get_relevant_entity_ids
         if not is_tax_tick:
             candidate_ids = get_relevant_entity_ids(state, update, "town")
@@ -111,22 +106,6 @@ class TownResolutionSystem:
                 if healed is not None:
                     ent_upd = healed
                     refined_entity_updates[e_id] = ent_upd
-
-            # --- Part B: Regional Effects (Tax, Suppression) ---
-            if has_regional_effects:
-                region = SpatialQueryService.get_region_at(state, pos)
-                if region:
-                    # Suppression
-                    if region.suppression_active and entity.identity.faction != region.owner_faction_id:
-                        cb_upd = ent_upd.combat or CombatUpdate()
-                        ent_upd = replace(ent_upd,
-                            combat=cb_upd.merge(CombatUpdate(
-                                atk_delta=int(entity.combat.atk * -0.2),
-                                def_delta=int(entity.combat.def_stat * -0.2),
-                                speed_delta=int(entity.combat.speed * -0.1)
-                            ))
-                        )
-                        refined_entity_updates[e_id] = ent_upd
 
         # 4. Upkeep (EXCH-02, decisions 51 and 58). There is no periodic levy and no coin is minted here: each building meets its upkeep from its own purse (the coin
         # leaves it only as wages, work_shift.py, and tax); the treasury of the faction that holds the ground tops up only a shortfall. A building

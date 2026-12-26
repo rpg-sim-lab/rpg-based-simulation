@@ -232,12 +232,6 @@ class ApplyPath:
                 if nav.region_id != region.id:
                     changes["navigation"] = replace(nav, region_id=region.id)
 
-                # Suppression Readiness Drain
-                if region.suppression_active:
-                    comb = changes.get("combat", entity.combat)
-                    if comb.readiness > 0:
-                        changes["combat"] = replace(comb, readiness=max(0.0, comb.readiness - 5.0))
-                        
                 # Environmental Exposure (Fatigue)
                 exposure_mults = EnvironmentService.get_weather_multipliers(region)
                 if exposure_mults.get("stamina_drain", 1.0) > 1.0:
