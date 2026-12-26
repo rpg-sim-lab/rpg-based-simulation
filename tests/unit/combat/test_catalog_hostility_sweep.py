@@ -21,6 +21,7 @@ from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
 from src.systems.strategic_systems import intelligence
 from src.systems.world_systems.intake import ConcernIntakeSystem
+from src.engine.agreed_task_phase import asking_view
 
 BUCKET = {
     "goblin_warband": Faction.MONSTER_HORDE,
@@ -144,12 +145,12 @@ class TestStrategicAndCooperationInputs:
 
         hero = ent(1, (0, 0), "hero_guild")
         friend = ent(2, (1, 0), "town_council")
-        pool = PartnerCandidateProvider.get_candidates(hero, world(hero, friend), need, budget)
+        pool = PartnerCandidateProvider.get_candidates(hero, asking_view(world(hero, friend)), need, budget)
         assert [c.entity_id for c in pool] == [2]
 
         goblin = ent(3, (0, 0), "goblin_warband")
         rival = ent(4, (1, 0), "orc_clan")
-        pool = PartnerCandidateProvider.get_candidates(goblin, world(goblin, rival), need, budget)
+        pool = PartnerCandidateProvider.get_candidates(goblin, asking_view(world(goblin, rival)), need, budget)
         assert pool == ()
 
     def test_threat_resolved_ignores_catalog_friendly_neighbour_and_sees_same_bucket_enemy(self):

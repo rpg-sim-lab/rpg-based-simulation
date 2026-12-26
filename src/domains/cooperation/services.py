@@ -15,10 +15,9 @@ from src.core.state import EntityState, AuthoritativeState
 from src.core.updates import EntityUpdate, StrategicUpdate, SocialUpdate, SocialBondUpdate
 from src.core.strategic import (CONGESTION_BLOCKER_ID, ContractState, ContractKind, ContractStatus, ContractTask, ObjectiveState, RiskLevel,
                                 contract_is_due, is_rest_here)
-from src.engine.agreed_task_phase import objective_place
 from src.domains.cooperation.postures import CooperationPosture
 from src.domains.cooperation.evaluators import HelpNeed, PartnerFitReport
-from src.domains.cooperation.providers import PartnerCandidate
+from src.domains.cooperation.providers import AskingView, PartnerCandidate
 
 @dataclass(frozen=True, slots=True)
 class CooperationDecisionResult:
@@ -81,7 +80,7 @@ def current_task(entity: EntityState) -> Optional[ContractTask]:
     return None if objective is None else ContractTask(kind=objective.kind.value, target=objective.target or "")
 
 
-def _told_place(entity: EntityState, help_needs: Tuple[HelpNeed, ...], state: AuthoritativeState) -> Optional[Tuple[float, float]]:
+def _told_place(entity: EntityState, help_needs: Tuple[HelpNeed, ...], view: AskingView) -> Optional[Tuple[float, float]]:
     """Where a helper would be told to go: the objective's place, else the first need's own. None for a body in a band, one working an agreed task itself, and a
     step that rests where the body is or waits out a crowd."""
     if entity.identity.group_id is not None:
@@ -90,16 +89,16 @@ def _told_place(entity: EntityState, help_needs: Tuple[HelpNeed, ...], state: Au
     if objective is not None:
         if is_agreed_task_objective(objective) or is_rest_here(objective) or objective.target == CONGESTION_BLOCKER_ID:
             return None
-        place = objective_place(state, entity, objective)
+        place = view.objective_place(entity, objective)
         if place is not None:
             return place
     return next((need.place for need in help_needs if need.place is not None), None)
 
 
-def _task_to_tell(entity: EntityState, help_needs: Tuple[HelpNeed, ...], state: AuthoritativeState) -> Optional[ContractTask]:
+def _task_to_tell(entity: EntityState, help_needs: Tuple[HelpNeed, ...], view: AskingView) -> Optional[ContractTask]:
     """The task with the place a helper would be told; None when the body has no task or no place to tell of."""
     task = current_task(entity)
-    place = None if task is None else _told_place(entity, help_needs, state)
+    place = None if task is None else _told_place(entity, help_needs, view)
     return None if task is None or place is None else replace(task, place=place)
 
 
@@ -193,17 +192,17 @@ class CooperationDecisionService:
         help_needs: Tuple[HelpNeed, ...],
         candidates: Tuple[PartnerCandidate, ...],
         fit_reports: Tuple[PartnerFitReport, ...],
-        state: AuthoritativeState,
+        view: AskingView,
     ) -> CooperationDecisionResult:
         # Cost: this lookup builds the pending-offer index on every call (O(N log N)). A per-entity caller in one tick
         # (CooperationPhase) must use accept_pending_offer / select_for_own_needs with the tick's own index instead.
         # 0. Pending incoming recruitment offer takes priority over pursuing (or deferring) this
         # entity's own help needs -- responding to another entity's request is a distinct decision
         # from "do I need help for my own objective."
-        pending_offer = CooperationDecisionService.find_pending_incoming_offer(entity, state)
+        pending_offer = CooperationDecisionService.find_pending_incoming_offer(entity, view.state)
         if pending_offer is not None:
             return CooperationDecisionService.accept_pending_offer(entity, pending_offer)
-        return CooperationDecisionService.select_for_own_needs(entity, help_needs, candidates, fit_reports, state)
+        return CooperationDecisionService.select_for_own_needs(entity, help_needs, candidates, fit_reports, view)
 
     @staticmethod
     def _best_partner_report(
@@ -268,9 +267,10 @@ class CooperationDecisionService:
         help_needs: Tuple[HelpNeed, ...],
         candidates: Tuple[PartnerCandidate, ...],
         fit_reports: Tuple[PartnerFitReport, ...],
-        state: AuthoritativeState,
+        view: AskingView,
     ) -> CooperationDecisionResult:
         """Steps 1-3 of `select`: the decision for an entity that has no pending incoming offer to answer."""
+        state = view.state
         trace = {}
 
         # 1. Easy objective / no needs selects SOLO
@@ -306,7 +306,7 @@ class CooperationDecisionService:
             return CooperationDecisionService._waiting_result(entity.id, trace)
 
         # What there is to tell is settled before any partner is looked at.
-        task = _task_to_tell(entity, help_needs, state)
+        task = _task_to_tell(entity, help_needs, view)
 
         # Find best partner by fit report
         best_report, rejected = CooperationDecisionService._best_partner_report(entity, candidates, fit_reports)

@@ -7,14 +7,22 @@ Phase 7 — Partner Candidate Provider.
 from __future__ import annotations
 from dataclasses import dataclass
 from math import floor
-from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 from src.core.ask_memory import ask_key
 from src.core.state import EntityState, AuthoritativeState
-from src.core.strategic import ContractKind, ContractStatus, contract_is_due, contract_is_live
+from src.core.strategic import ContractKind, ContractStatus, ObjectiveState, contract_is_due, contract_is_live
 from src.domains.cooperation.evaluators import HelpNeed
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
-from src.engine.agreed_task_phase import can_be_told
+
+@dataclass(frozen=True, slots=True)
+class AskingView:
+    """The state of one tick, with the two answers about it that this package cannot give itself. The caller in the engine hands them in, since perception and
+    target places live there: whether the first body can tell the second, and where a body can say its objective is."""
+    state: AuthoritativeState
+    can_be_told: Callable[[EntityState, EntityState], bool]
+    objective_place: Callable[[EntityState, ObjectiveState], Optional[Tuple[float, float]]]
+
 
 @dataclass(frozen=True, slots=True)
 class PartnerCandidate:
@@ -114,11 +122,12 @@ class PartnerCandidateProvider:
     @staticmethod
     def get_candidates(
         entity: EntityState,
-        state: AuthoritativeState,
+        view: AskingView,
         help_needs: Tuple[HelpNeed, ...],
         budget: CandidateBudget = CandidateBudget(),
         index: Optional[PartnerCandidateIndex] = None,
     ) -> Tuple[PartnerCandidate, ...]:
+        state = view.state
         if index is None or index.radius != budget.spatial_radius:
             index = PartnerCandidateIndex(state, budget.spatial_radius)
         candidates = []
@@ -142,7 +151,7 @@ class PartnerCandidateProvider:
             # One open record is enough, a hostile is never asked, and last, the dearest: only a body that can be told is worth asking.
             relation = RelationContext(distance=float(abs(dx) + abs(dy)), combat_engaged=True)
             if (_hold_an_open_record(entity, cand, state.tick) or are_entities_hostile(entity, cand, relation)
-                    or not can_be_told(state, entity, cand)):
+                    or not view.can_be_told(entity, cand)):
                 continue
 
             # Score compatibility components

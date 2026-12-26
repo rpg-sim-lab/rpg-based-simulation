@@ -116,7 +116,13 @@ Seen in the scenes: a meal carried in the bag is eaten without a goal of its own
 
 Bravery test, slow lane: on its own seeds 1-24 main gives 1.540 and this branch 1.402 against the limit 1.5; on 48 fresh seeds main gives 1.476 and this branch 1.630; over all 72, 1.497 and 1.550. No loss of bravery; the test and its limit are unchanged.
 
+After the first CI run, 2026-12-27: `src/domains/cooperation` imported three reads from `src/engine`, which the layer contract forbids. The engine now hands them in: `asking_view(state)` builds the small `AskingView` (the state, who can be told, where an objective is) for `CooperationPhase`; behaviour is the same. The live signal golden is recorded again: the one difference is the new always-on step, one more phase run each tick; modes and costs are equal.
+
+Cost, not a limit: with 100 bodies packed within reach of each other `CooperationPhase` takes about 150 ms against 75 ms on main, since every candidate is now checked for perceiving the asker. The perf test only warns, and it warned on main already.
+
 ## Test Summary
+
+After the layer repair, 2026-12-27: kernel, engine, architecture, tools and mechanic scenarios 6517 passed, 4 skipped, 5 xfailed; cooperation, social and campaign wiring 685 passed; 17 layer contracts kept.
 
 Final code, 2026-12-27: unit and engine 3182 passed, 3 skipped; mechanic scenarios and domain integration 868 passed, 4 xfailed; architecture and tools 2369 after one repair; mypy and health clean. The scene `test_a_helper_walks_to_the_told_place.py` runs the real kernel for a hero and a wolf, on both routes, with the control that without the need nobody asks. Slow lane: the bravery test is red on its own 24 seeds, see Implementation Notes.
 

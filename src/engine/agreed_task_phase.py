@@ -5,6 +5,7 @@ causes, each counted in ``StateUpdate.metric_counters`` as ``agreed_task_end_<ca
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
 from src.core.arrival import has_arrived
@@ -18,6 +19,7 @@ from src.core.strategic import (
     is_rest_here,
 )
 from src.core.updates import EntityUpdate, StrategicUpdate
+from src.domains.cooperation.providers import AskingView
 from src.engine.body_verdicts import perceives
 from src.engine.sleep_debt import is_asleep
 from src.engine.tactical import TacticalDecisionSystem
@@ -48,6 +50,11 @@ def objective_place(state: "AuthoritativeState", asker: "EntityState", objective
     if not objective.target:
         return objective.target_position
     return TacticalDecisionSystem._resolve_target_position(state, objective)[0]
+
+
+def asking_view(state: "AuthoritativeState") -> AskingView:
+    """``state`` with the two answers ``CooperationPhase`` asks about it."""
+    return AskingView(state, partial(can_be_told, state), partial(objective_place, state))
 
 
 def _objective_for_task(project: "ProjectState", wanted: Tuple[str, str]) -> Optional["ObjectiveState"]:

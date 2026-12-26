@@ -22,7 +22,7 @@ from src.engine.interaction import InteractionSystem
 from src.engine.interruption import woken_ids
 from src.engine.known_places import KnownPlacesPhase
 from src.engine.danger_reports import DangerReportPhase
-from src.engine.agreed_task_phase import AgreedTaskPhase
+from src.engine.agreed_task_phase import AgreedTaskPhase, asking_view
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
@@ -235,7 +235,7 @@ class AuthoritativeApplyPipeline:
         # --- Enhanced RPG Phase 7: Social Cooperation ---
         t_start = time.perf_counter_ns()
         from src.domains.cooperation.phase import CooperationPhase
-        update = run_phase("cooperation", update, lambda u: CooperationPhase.execute(state, u), "ENABLE_SOCIAL_COOPERATION")
+        update = run_phase("cooperation", update, lambda u: CooperationPhase.execute(state, u, asking_view(state)), "ENABLE_SOCIAL_COOPERATION")
         costs["cooperation"] = (time.perf_counter_ns() - t_start) / 1e6
 
         # --- Phase 2: Contracts & Production ---

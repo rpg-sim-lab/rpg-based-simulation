@@ -15,6 +15,7 @@ from dataclasses import replace
 
 from src.core.strategic import (ContractKind, ContractState, ContractStatus, ContractTask, ObjectiveKind, ObjectiveState, ProjectKind,
                                 ProjectState)
+from src.engine.agreed_task_phase import asking_view
 
 
 def _project(target="7"):
@@ -38,7 +39,7 @@ def _decide(contracts, *, target="7", helper_alive=True, tick=20, with_project=T
     record = PartnerCandidate(entity_id=2, relationship_score=0.5, trust_score=0.8, role_fit_score=0.8, availability_score=0.9, cost_gold=0)
     fit = PartnerFitReport(candidate_id=2, fit_score=0.8, trust_score=0.8, capability_match=0.8, objective_alignment=0.5, risk=0.1, reasons=())
     need = HelpNeed("combat_support_needed", 0.8, "Risky target")
-    return CooperationDecisionService.select(req, (need,), (record,), (fit,), state)
+    return CooperationDecisionService.select(req, (need,), (record,), (fit,), asking_view(state))
 
 
 def _agreement(status=ContractStatus.ACTIVE, target="7"):
@@ -51,7 +52,7 @@ def test_easy_objective_selects_solo():
     req = (V2EntityBuilder(1).kind("HERO").location(0.0, 0.0).build())
     state = AuthoritativeState(entities={1: req}, tick=1, seed=123)
     
-    decision = CooperationDecisionService.select(req, (), (), (), state)
+    decision = CooperationDecisionService.select(req, (), (), (), asking_view(state))
     assert decision.selected_posture == CooperationPosture.SOLO
 
 
@@ -80,7 +81,7 @@ def test_risky_objective_selects_request_help_when_good_partner_exists():
         reasons=()
     )
     
-    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), state)
+    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), asking_view(state))
     assert decision.selected_posture == CooperationPosture.REQUEST_HELP
     assert decision.selected_partner_id == 2
 
@@ -122,7 +123,7 @@ def test_cooperation_offer_creation_blocked_while_pending_offer_unexpired():
         reasons=()
     )
 
-    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), state)
+    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), asking_view(state))
     assert decision.selected_posture == CooperationPosture.SOLO
     assert decision.trace["reason"] == "Waiting for an offer already made."
 
@@ -163,7 +164,7 @@ def test_cooperation_offer_creation_allowed_once_pending_offer_expired():
         reasons=()
     )
 
-    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), state)
+    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), asking_view(state))
     assert decision.selected_posture == CooperationPosture.REQUEST_HELP
     assert decision.selected_partner_id == 2
 
@@ -194,7 +195,7 @@ def test_risky_objective_selects_defer_when_no_partner_exists():
         reasons=()
     )
     
-    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), state)
+    decision = CooperationDecisionService.select(req, (need,), (candidate_record,), (fit_rep,), asking_view(state))
     assert decision.selected_posture == CooperationPosture.DEFER_NO_PARTNER
 
 
@@ -273,7 +274,7 @@ def test_select_returns_join_party_when_pending_offer_exists_even_with_no_help_n
     offerer = replace(offerer, strategic=replace(offerer.strategic, contracts={contract.id: contract}))
     state = AuthoritativeState(entities={1: offerer, 2: target}, tick=10, seed=123)
 
-    decision = CooperationDecisionService.select(target, (), (), (), state)
+    decision = CooperationDecisionService.select(target, (), (), (), asking_view(state))
     assert decision.selected_posture == CooperationPosture.JOIN_PARTY
     assert decision.selected_partner_id == 1
     assert decision.trace["accepted_contract_id"] == contract.id

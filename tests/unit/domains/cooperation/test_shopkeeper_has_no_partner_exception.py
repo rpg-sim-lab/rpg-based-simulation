@@ -4,6 +4,7 @@ from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState
 from src.domains.cooperation.evaluators import HelpNeed, PartnerFitEvaluator
 from src.domains.cooperation.providers import CandidateBudget, PartnerCandidateProvider
+from src.engine.agreed_task_phase import asking_view
 
 
 def _candidates(**identity):
@@ -12,7 +13,7 @@ def _candidates(**identity):
             .lifecycle(active=True).build())
     state = AuthoritativeState(entities={1: req, 2: cand}, tick=1, seed=123)
     need = HelpNeed("combat_support_needed", 0.8, "Test need")
-    return PartnerCandidateProvider.get_candidates(req, state, (need,), CandidateBudget(max_candidates=5, spatial_radius=15.0))
+    return PartnerCandidateProvider.get_candidates(req, asking_view(state), (need,), CandidateBudget(max_candidates=5, spatial_radius=15.0))
 
 
 def test_a_hostile_shopkeeper_is_never_a_partner_candidate():

@@ -34,6 +34,7 @@ from src.domains.cooperation.services import (
     CooperationDecisionService,
     CooperationIntentBridge,
 )
+from src.engine.agreed_task_phase import asking_view
 
 MIDDAY = 1200
 ASKER, HELPER = 1, 2
@@ -76,7 +77,7 @@ def _state(*bodies: EntityState, tick: int = 10) -> AuthoritativeState:
 def _decide(asker: EntityState, needs: Tuple[HelpNeed, ...] = (NEED,)) -> CooperationDecisionResult:
     candidate = PartnerCandidate(entity_id=HELPER, relationship_score=0.5, trust_score=0.8, role_fit_score=0.8, availability_score=0.9)
     fit = PartnerFitReport(candidate_id=HELPER, fit_score=0.8, trust_score=0.8, capability_match=0.8, objective_alignment=0.5, risk=0.1, reasons=())
-    return CooperationDecisionService.select_for_own_needs(asker, needs, (candidate,), (fit,), _state(asker, _body(HELPER)))
+    return CooperationDecisionService.select_for_own_needs(asker, needs, (candidate,), (fit,), asking_view(_state(asker, _body(HELPER))))
 
 
 def test_the_offer_carries_the_place_that_was_decided() -> None:
@@ -109,7 +110,7 @@ def test_no_place_to_tell_means_no_offer(asker: EntityState) -> None:
 
 
 def _candidate_ids(asker: EntityState, helper: EntityState) -> List[int]:
-    return [c.entity_id for c in PartnerCandidateProvider.get_candidates(asker, _state(asker, helper), (NEED,))]
+    return [c.entity_id for c in PartnerCandidateProvider.get_candidates(asker, asking_view(_state(asker, helper)), (NEED,))]
 
 
 @pytest.mark.parametrize("asker, helper, ids", [
@@ -137,14 +138,14 @@ def test_an_agreed_task_counts_in_availability() -> None:
     free = _body(HELPER)
     busy = replace(free, strategic=replace(free.strategic, agreed_tasks={"c": AgreedTask("c", 9, TASK, 1, 100)}))
     free_score, busy_score = (
-        PartnerCandidateProvider.get_candidates(_asker(), _state(_asker(), helper), (NEED,))[0].availability_score
+        PartnerCandidateProvider.get_candidates(_asker(), asking_view(_state(_asker(), helper)), (NEED,))[0].availability_score
         for helper in (free, busy))
     assert busy_score < free_score
 
 
 def _accept(helper: EntityState, record: ContractState) -> Dict[int, EntityUpdate]:
     state = _state(_asker(contracts=[record]), helper)
-    return CooperationPhase.execute(state, StateUpdate()).entity_updates
+    return CooperationPhase.execute(state, StateUpdate(), asking_view(state)).entity_updates
 
 
 def _taken_on(updates: Dict[int, EntityUpdate]) -> Dict[str, AgreedTask]:

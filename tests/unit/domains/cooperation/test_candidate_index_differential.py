@@ -13,7 +13,7 @@ from src.content_semantics.relation import RelationContext
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState
-from src.domains.cooperation.providers import CandidateBudget, PartnerCandidate, PartnerCandidateProvider
+from src.domains.cooperation.providers import AskingView, CandidateBudget, PartnerCandidate, PartnerCandidateProvider
 
 FACTIONS = {
     "goblin_warband": Faction.MONSTER_HORDE,
@@ -24,10 +24,9 @@ FACTIONS = {
 }
 
 
-@pytest.fixture(autouse=True)
-def _everybody_can_be_told(monkeypatch: pytest.MonkeyPatch) -> None:
+def _everybody_can_be_told(state: AuthoritativeState) -> AskingView:
     """The differential is about which bodies the index enumerates; the provider's last filter (can this body be told) has its own tests."""
-    monkeypatch.setattr("src.domains.cooperation.providers.can_be_told", lambda state, asker, other: True)
+    return AskingView(state, can_be_told=lambda asker, other: True, objective_place=lambda asker, objective: None)
 
 
 def _legacy_get_candidates(entity, state, budget):
@@ -112,8 +111,8 @@ def test_index_matches_exhaustive_scan(seed, radius, span):
         index = PartnerCandidateProvider.build_index(state, budget)
         for entity in state.entities.values():
             want = _legacy_get_candidates(entity, state, budget)
-            assert PartnerCandidateProvider.get_candidates(entity, state, (), budget, index) == want
-            assert PartnerCandidateProvider.get_candidates(entity, state, (), budget) == want
+            assert PartnerCandidateProvider.get_candidates(entity, _everybody_can_be_told(state), (), budget, index) == want
+            assert PartnerCandidateProvider.get_candidates(entity, _everybody_can_be_told(state), (), budget) == want
 
 
 def test_index_with_other_radius_is_not_used():
@@ -122,5 +121,5 @@ def test_index_with_other_radius_is_not_used():
     stale = PartnerCandidateProvider.build_index(state, CandidateBudget(spatial_radius=4.0))
     budget = CandidateBudget(spatial_radius=15.0)
     for entity in state.entities.values():
-        assert (PartnerCandidateProvider.get_candidates(entity, state, (), budget, stale)
+        assert (PartnerCandidateProvider.get_candidates(entity, _everybody_can_be_told(state), (), budget, stale)
                 == _legacy_get_candidates(entity, state, budget))

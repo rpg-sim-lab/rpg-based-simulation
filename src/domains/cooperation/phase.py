@@ -13,7 +13,7 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import ContractStatus
 from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate, SocialUpdate, SocialBondUpdate
 from src.domains.cooperation.evaluators import HelpNeedEvaluator, PartnerFitEvaluator
-from src.domains.cooperation.providers import PartnerCandidateIndex, PartnerCandidateProvider, CandidateBudget
+from src.domains.cooperation.providers import AskingView, PartnerCandidateIndex, PartnerCandidateProvider, CandidateBudget
 from src.domains.cooperation.postures import CooperationPosture
 from src.domains.cooperation.services import (
     CooperationDecisionResult,
@@ -32,16 +32,15 @@ from src.domains.cooperation.events import (
     PartnerRejectedEvent,
     CooperationDecisionSelectedEvent
 )
-from src.engine.agreed_task_phase import can_be_told
 from src.systems.social_systems.contracts import ContractService
 
-def _answerable_offer(entity: EntityState, state: AuthoritativeState, pending_offers: PendingOfferIndex) -> tuple[int, str] | None:
+def _answerable_offer(entity: EntityState, view: AskingView, pending_offers: PendingOfferIndex) -> tuple[int, str] | None:
     """The pending offer ``entity`` can answer: one whose asker can tell it. Any other stays OFFERED and lapses."""
-    offer = CooperationDecisionService.find_pending_incoming_offer(entity, state, pending_offers)
+    offer = CooperationDecisionService.find_pending_incoming_offer(entity, view.state, pending_offers)
     if offer is None:
         return None
-    offerer = state.entities.get(offer[0])
-    return offer if offerer is not None and can_be_told(state, offerer, entity) else None
+    offerer = view.state.entities.get(offer[0])
+    return offer if offerer is not None and view.can_be_told(offerer, entity) else None
 
 
 def _accept_offer(
@@ -127,6 +126,7 @@ class CooperationPhase:
     def execute(
         state: AuthoritativeState,
         update: StateUpdate,
+        view: AskingView,
     ) -> StateUpdate:
         # Respect feature flag or custom state parameters
         flag = getattr(state, "social_cooperation_enabled", True)
@@ -169,7 +169,7 @@ class CooperationPhase:
             # need of its own must still be evaluated when another entity has a pending
             # recruitment offer addressed to it -- otherwise it would never get the chance to
             # accept regardless of what CooperationDecisionService.select() would decide.
-            pending_offer = _answerable_offer(entity, state, pending_offers)
+            pending_offer = _answerable_offer(entity, view, pending_offers)
 
             # Skip provider scanning if no help needs detected and no active party logic to process
             if not help_needs and entity.identity.group_id is None and pending_offer is None:
@@ -178,7 +178,7 @@ class CooperationPhase:
             evaluation_count += 1
             
             # 2. Get scoped partner candidates
-            candidates = PartnerCandidateProvider.get_candidates(entity, state, help_needs, budget, candidate_index)
+            candidates = PartnerCandidateProvider.get_candidates(entity, view, help_needs, budget, candidate_index)
             
             # 3. Evaluate fit reports for candidates
             fit_reports = []
@@ -193,7 +193,7 @@ class CooperationPhase:
                 decision = CooperationDecisionService.accept_pending_offer(entity, pending_offer)
             else:
                 decision = CooperationDecisionService.select_for_own_needs(
-                    entity, help_needs, candidates, tuple(fit_reports), state
+                    entity, help_needs, candidates, tuple(fit_reports), view
                 )
 
             # Emit decision select events only when timeline budget permits
