@@ -666,6 +666,8 @@ patterns:
     site: 'reset on every state construction: src/core/state.py:1433 (__post_init__)'
   - path: state.entities[]._spatial_grid_cache
     site: 'reset on every state construction: src/core/state.py:1434 (__post_init__)'
+  - path: state.resource_nodes[]._readonly_cache
+    site: 'cleared when the apply rewrites a node (src/engine/apply.py replace), rebuilt by the readonly freeze (src/core/immutability.py)'
 - name: index containers
   names:
   - state.world_indexes
