@@ -25,7 +25,7 @@ from src.core.strategic import (
 )
 from src.engine import known_places
 from src.engine.checkpoint_fields import FIELD_RULES, fill_missing_fields
-from src.engine.errand import errand_closed, resting
+from src.strategy.errand import errand_closed, resting
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_objective import pursue_objective
 from src.systems.strategic_systems.detour import DetourSuggestionSystem

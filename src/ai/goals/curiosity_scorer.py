@@ -14,7 +14,7 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import GoalKind, ObjectiveKind, same_kind_record
 from src.engine.body_drives import drive_of
 from src.engine.danger_reports import feared_places
-from src.engine.errand import errand_objective, resting
+from src.strategy.errand import errand_objective, resting
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.tile_distance import manhattan_tile_distance
 

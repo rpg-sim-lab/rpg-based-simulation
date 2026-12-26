@@ -14,7 +14,7 @@ from src.content.errand_settings import (
 )
 from src.content.repository import CatalogRepository
 from src.core.strategic import ErrandAct
-from src.engine.errand import ERRAND_ACTS
+from src.strategy.errand import ERRAND_ACTS
 
 pytestmark = [pytest.mark.domain("content"), pytest.mark.level("unit")]
 

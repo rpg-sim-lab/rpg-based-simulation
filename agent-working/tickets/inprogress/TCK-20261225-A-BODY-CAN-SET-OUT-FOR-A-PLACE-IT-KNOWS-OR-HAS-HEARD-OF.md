@@ -84,7 +84,7 @@ An errand is an ordinary project with one walk objective that names a place and 
 Revert the merge commit.
 
 ## Implementation Notes
-`src/engine/errand.py` (`errand_end`, `errand_closed`, `resting`, `ERRAND_ACTS`), `CuriosityScorer`, `ObjectiveState.errand_act`, `ErrandAct`, the errand settings family, `drive_of`, `feared_places`. Departures from the plan are under Deviations in plan.md.
+`src/strategy/errand.py` (`errand_end`, `errand_closed`, `resting`, `ERRAND_ACTS`), `CuriosityScorer`, `ObjectiveState.errand_act`, `ErrandAct`, the errand settings family, `drive_of`, `feared_places`. Departures from the plan are under Deviations in plan.md.
 
 
 ## Test Summary
@@ -116,7 +116,7 @@ Written: the unit files for settings, step and goal, and the kernel scenes. The 
 - src/engine/body_drives.py
 - src/engine/checkpoint_fields.py
 - src/engine/danger_reports.py
-- src/engine/errand.py
+- src/strategy/errand.py
 - src/engine/own_land.py
 - src/systems/strategic_systems/goal_end.py
 - src/systems/strategic_systems/intelligence.py

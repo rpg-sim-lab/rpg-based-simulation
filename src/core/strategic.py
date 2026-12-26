@@ -69,7 +69,7 @@ class ProjectEnd(str, Enum):
 
 
 class ErrandAct(str, Enum):
-    """The one thing an errand does at its place. A new act is a new value here and its function in `engine.errand.ERRAND_ACTS`."""
+    """The one thing an errand does at its place. A new act is a new value here and its function in `strategy.errand.ERRAND_ACTS`."""
     LOOK = "look"
 
 

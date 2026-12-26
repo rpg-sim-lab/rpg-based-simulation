@@ -131,7 +131,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
-from src.engine.errand import errand_closed
+from src.strategy.errand import errand_closed
 from src.systems.strategic_systems.goal_end import choose_after_end, goal_pass_view, without_repeat
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
@@ -1172,7 +1172,7 @@ class StrategicIntelligenceSystem:
                     except ValueError:
                         pass
                 
-                # An errand that ends (`engine.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached
+                # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached
                 ended = errand_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project) else None)
                 if ended is not None:
                     return StrategicUpdate(

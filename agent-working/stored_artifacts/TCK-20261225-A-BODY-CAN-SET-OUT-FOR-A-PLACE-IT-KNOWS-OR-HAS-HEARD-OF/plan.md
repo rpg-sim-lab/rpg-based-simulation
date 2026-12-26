@@ -43,7 +43,7 @@ Derived from the body's ended project records: objective `errand_act` == the act
 
 ## Steps
 1. **Settings.** `content/errand_settings.py` (new), `content/schema.py`, `repository.py`, `matrix.py`, the yaml. Verify: T1.
-2. **Step.** `engine/errand.py` (new, pure): `ERRAND_ACTS`, `errand_end(state, body, project, tick)`, `resting(body, act, place_id, tick)`; `core/strategic.py`: `ObjectiveState.errand_act` (and the canonical dict), `ProjectEnd.PLACE_GONE`, `REFUSED`, ARRIVED docstring; `intelligence.py`: one call beside `_purpose_is_met` (keep the logic out of this file). Verify: T2.
+2. **Step.** `strategy/errand.py` (new, pure): `ERRAND_ACTS`, `errand_end(state, body, project, tick)`, `resting(body, act, place_id, tick)`; `core/strategic.py`: `ObjectiveState.errand_act` (and the canonical dict), `ProjectEnd.PLACE_GONE`, `REFUSED`, ARRIVED docstring; `intelligence.py`: one call beside `_purpose_is_met` (keep the logic out of this file). Verify: T2.
 3. **Scorer.** `ai/goals/curiosity_scorer.py` (new), register in `ai/goals/__init__.py`, `GoalKind.CURIOSITY = "curiosity"`; move the profile lookup of `own_land.territory_drive` to a shared `drive_of(body, name)`; add `feared_places(body)` to `danger_reports.py`. Verify: T3, T4.
 4. **Scenes** (T4) and docs: ch04 new section 16, the next free divergence number (2.301 is taken by PR #1419; Intentional Gameplay Change), `content_usage_matrix.md`, `registries/mechanisms.yaml` row `errand_step`.
 
@@ -67,7 +67,7 @@ Not: plans or ambitions; learning places from others; search for an unknown plac
 About 11 src files (3 new), 260 src lines; 2 data, 3 docs/registry. Above the ticket's "files 8".
 
 ## Anti-Drift Notes
-No bid in `engine/errand.py`. No bare numeric target. Behaviour moves for villagers and merchants: run the whole unit, integration, mechanic_scenarios and tools trees, the @slow tests of touched domains, and a SimQ anchor sample. K-eviction can drop a stale target on the way and read as "gone" (accepted, T2 notes it).
+No bid in `strategy/errand.py`. No bare numeric target. Behaviour moves for villagers and merchants: run the whole unit, integration, mechanic_scenarios and tools trees, the @slow tests of touched domains, and a SimQ anchor sample. K-eviction can drop a stale target on the way and read as "gone" (accepted, T2 notes it).
 
 ## Rulings (rpg-planner, 2026-12-26; these override anything above that differs)
 - Approved at 871f77615. Q1: the `last_seen_tick` rule, no visit record. Q2: `known_places` only until C4. Q3: project records plus the tripwire test; no new `KnownPlace` field. Q4: no drive rows here; the PR body says adventurers do not visit until then.

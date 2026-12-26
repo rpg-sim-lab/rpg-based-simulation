@@ -3969,9 +3969,9 @@ mechanisms:
     depends_on: [goal_hierarchy, known_places]
     state: partial
     implemented_by:
-      - src/engine/errand.py::errand_end
-      - src/engine/errand.py::errand_closed
-      - src/engine/errand.py::resting
+      - src/strategy/errand.py::errand_end
+      - src/strategy/errand.py::errand_closed
+      - src/strategy/errand.py::resting
       - src/ai/goals/curiosity_scorer.py::CuriosityScorer
       - src/content/errand_settings.py::errand_settings
       - src/engine/body_drives.py::drive_of
