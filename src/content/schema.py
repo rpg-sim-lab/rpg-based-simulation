@@ -140,6 +140,7 @@ class BodyModelDefinition(CatalogBaseDefinition):
     traits: List[str] = Field(default_factory=list)
     movement_modes: List[str] = Field(default_factory=list)
     equipment_slots: List[str] = Field(default_factory=list)
+    wear_min_gain: float = Field(0.0, ge=0.0, description="Gear score a carried item must gain over the worn one before this body spends a turn putting it on")
     size: Optional[str] = Field(None, description="Coarse body size band: small, medium or large (absent = undeclared)")
     diet: Optional[List[str]] = Field(None, description="Food classes this body can eat; [] declares none, absent is undeclared (decision 44)")
     edible_as: Optional[List[str]] = Field(None, description="Food classes this body feeds when eaten; [] declares none, absent is undeclared (decision 44)")

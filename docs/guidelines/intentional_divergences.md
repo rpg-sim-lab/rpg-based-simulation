@@ -4359,3 +4359,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: a damaging hit either way between the holder and the report's named source counts as the last known strike (owner #1093 8067514804).
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py`, `tests/unit/engine/test_danger_reports.py`.
+
+### 2.302 A Body Puts On The Better Thing It Carries (ch01 §2; TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES)
+- **Legacy Behavior**: nothing in play started wearing carried gear, so a guard carried a sword and leather and fought bare.
+- **New Behavior**: with nothing to compare and no meal at hand, a body wears the best carried item, one per turn; a slot clears when its item leaves the bag.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: worn weight slows steps. The first stat recompute also replaces a spawned body's default step cost 10.0 with the formula's value, so taking everything off gives 10 - agility/10, not 10.0. The score ignores range.
+- **Verification**: `tests/unit/engine/test_wear.py`, `tests/mechanic_scenarios/test_a_body_puts_on_the_better_thing_it_carries.py`.

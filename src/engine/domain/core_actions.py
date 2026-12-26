@@ -9,6 +9,7 @@ from src.core.models.inventory import ItemStack
 from src.core.species import species_of
 from src.engine.appraisal import can_eat_item, refuses_body_kind
 from src.engine.repair import repair_update
+from src.engine.wear import wear_update
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate, 
     InteractionUpdate, NavigationUpdate, ResourceTransferIntent, StaminaUpdate
@@ -132,7 +133,7 @@ class CoreActions:
                 readiness_delta=0.0,
                 biological=BiologicalUpdate(rest_pressure_delta=-30.0)
             )}
-        return {}
+        return {entity.id: wear_update(entity)} if action == "EQUIP" else {}
 
     @staticmethod
     def execute_recruit(

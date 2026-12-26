@@ -229,6 +229,10 @@ mechanisms:
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::rest_in_place_update
       - src/engine/tactical_rest.py::food_at_hand
+      - src/engine/tactical_rest.py::gear_at_hand
+      - src/engine/wear.py::wear_choice
+      - src/engine/wear.py::wear_update
+      - src/engine/wear.py::take_off_what_left
       - src/strategy/resting_in_place.py::walk_left_over
       - src/strategy/resting_in_place.py::end_walk
       - src/engine/tactical_avoid.py::flight_from
