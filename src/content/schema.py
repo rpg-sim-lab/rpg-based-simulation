@@ -144,6 +144,7 @@ class BodyModelDefinition(CatalogBaseDefinition):
     diet: Optional[List[str]] = Field(None, description="Food classes this body can eat; [] declares none, absent is undeclared (decision 44)")
     edible_as: Optional[List[str]] = Field(None, description="Food classes this body feeds when eaten; [] declares none, absent is undeclared (decision 44)")
     meat_yield: int = Field(0, ge=0, description="Raw meat units a dead body of this kind leaves (0 for a body that does not feed meat)")
+    yields: List[str] = Field(default_factory=list, description="Item ids a dead body of this model leaves beside its meat, by what it is made of; quantities are the item's quantity_by_size")
     signals: Optional[Dict[str, str]] = Field(None, description="PERC-02: signal levels this body gives off that differ from the body-derived default (keys: visibility, noise, scent, vibration, life, magic)")
     cries_out: bool = Field(True, description="Whether a body of this model cries out when a damaging hit takes it, so others can hear the attack")
 
@@ -240,6 +241,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
     """Schema for dynamic species definition (TCK-20260904-SPECIES-CORE-SCHEMA-RENAME:
     renamed from RaceDefinition, part of the race->species terminology migration)."""
     body_model: str = Field(..., description="Referenced BodyModelDefinition ID")
+    yields: Optional[List[str]] = Field(None, description="Item ids a dead body of this species leaves instead of its body model's yields; absent means the body model's")
     need_profile: str = Field(..., description="Referenced NeedProfileDefinition ID")
     reproduction_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced ReproductionProfileDefinition ID; absent means the kind has no births and the species loads exactly as before. A species that sets it must also set newborn_archetype, and its need profile must declare hunger")
     risen_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced RisenProfileDefinition ID; absent means no corpse rises as this kind")
@@ -597,11 +599,12 @@ class GoalRhythm(BaseModel):
 
 
 class SleepNumbers(BaseModel):
-    """When a sleep ends and where its pull escalates."""
+    """When a sleep ends, where its pull escalates and how far a body walks for a bed."""
     model_config = ConfigDict(extra="forbid")
     rested_debt: float = Field(..., ge=0.0, le=100.0, description="sleep debt below which a sleeper is rested and its sleep ends")
     pull_onset: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation starts")
     pull_full: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation is full")
+    bed_reach_tiles: float = Field(..., gt=0.0, description="tiles (Manhattan) a body walks for a bed it remembers; a farther one is not a way")
 
     @model_validator(mode="after")
     def onset_below_full(self) -> "SleepNumbers":
@@ -647,7 +650,7 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     search_night_reach_tiles: float = Field(..., gt=0, description="the distance at which every searchable class must be perceived at night for that reduced search; at most search_cell_tiles + search_mark_tiles (checked at gate construction)")
     search_night_utility_factor: float = Field(..., gt=0, le=1.0, description="a night search scores raw hunger + this x (escalated pull - raw hunger), so rest can beat it while it still beats ordinary goals")
     search_night_mark_forget_ticks: int = Field(..., ge=1, strict=True, description="a mark written under a night search expires after this many ticks; checked against search_cell_forget_ticks at gate construction")
-    place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival found it unable to hire or buy (KnownPlace.refused_tick) is not chosen again for this many ticks; must be at least twice known_place_refresh_ticks")
+    place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival refused it (no hire or sale, or no bed; KnownPlace.refusals) is not chosen again for that purpose for this many ticks; must be at least twice known_place_refresh_ticks")
     lead_search_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: the ticks, counted only inside the told region and headed where the search says, that mark it searched")
     lead_search_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a searched mark stands before that lead is taken up again")
     lead_search_give_up_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a told region stays the destination before it is given up, not searched")
@@ -844,12 +847,15 @@ class DangerSettingsDefinition(CatalogBaseDefinition):
     defend_far_factor: float = Field(..., ge=0.0, le=1.0, description="Closeness factor at the hearing edge")
     relation_factor: Dict[str, float] = Field(..., description="Factor by how the holder stands to the victim: same_faction, trusted, other, hostile; each in [0, 1]")
     cannot_win_factor: float = Field(..., ge=0.0, le=1.0, description="Factor when the attacker is known and judged impossible to overcome")
+    life_stage_answer_factor: Dict[str, float] = Field(..., description="Factor on the answer by the hearer's life stage: CHILD, ADULT, ELDER; each in [0, 1]")
 
     @model_validator(mode="after")
     def validate_values(self) -> "DangerSettingsDefinition":
         """Keep every factor in [0, 1] (so a reported target never outscores a seen one), the noise level on the ladder and the cry reaching at least as far as sight."""
         if set(self.relation_factor) != {"same_faction", "trusted", "other", "hostile"} or not all(0.0 <= v <= 1.0 for v in self.relation_factor.values()):
             raise ValueError("relation_factor needs exactly same_faction, trusted, other and hostile, each in [0, 1]")
+        if set(self.life_stage_answer_factor) != {"CHILD", "ADULT", "ELDER"} or not all(0.0 <= v <= 1.0 for v in self.life_stage_answer_factor.values()):
+            raise ValueError("life_stage_answer_factor needs exactly CHILD, ADULT and ELDER, each in [0, 1]")
         if self.cry_noise_level not in SIGNAL_LEVELS:
             raise ValueError(f"cry_noise_level must be one of {SIGNAL_LEVELS}")
         if self.alarm_hear_radius_tiles < ENTITY_TARGET_PERCEPTION_RADIUS:
@@ -863,8 +869,8 @@ class PowerSettingsDefinition(CatalogBaseDefinition):
     band_step: float = Field(..., gt=1.0, description="Factor per band of difference for posture scaling; above 1")
     basis_confidence: Dict[str, float] = Field(..., description="Confidence of a judgement per basis: observed, fought, kind_belief")
     condition_fraction: float = Field(..., gt=0.0, le=1.0, description="A body under this fraction of its max hp counts one band lower")
-    company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance from the other body within which a companion counts")
-    company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count the other one band higher")
+    company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance within which a companion counts: from the other body for its company, from the observer for its own")
+    company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count that side one band higher")
     outmatch_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="Summed weight of the near hostiles (band_step to the band difference each) at which the subject counts itself outmatched")
     avoid_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="A refused fight reads AVOID when the other's scaled power exceeds the actor's own times this")
 
@@ -898,6 +904,8 @@ class ItemDefinition(CatalogBaseDefinition):
     equipment_slot: Optional[str] = Field(None, description="Explicit equipment slot")
     food_class: Optional[str] = Field(None, description="Food class of an edible item: plant, meat or prepared (decision 44); a food item that omits it counts as prepared")
     hunger_recovery: Optional[float] = Field(None, ge=0.0, description="Hunger this item removes when eaten; a food item that omits it removes the default meal")
+    quantity_by_size: Optional[Dict[str, int]] = Field(None, description="Units a dead body of each size band yields of this item (only for an item a body model or species yields)")
+    rots_with_corpse: bool = Field(False, description="Whether a stack of this item leaves the world with the corpse that holds it (decay or rising) instead of falling to the ground")
 
     @field_validator("food_class")
     @classmethod

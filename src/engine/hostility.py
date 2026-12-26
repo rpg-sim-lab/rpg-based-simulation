@@ -23,6 +23,7 @@ from src.engine.body_verdicts import (  # noqa: F401
     is_wild_creature,
     perceives,
 )
+from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.judgement_context import require_judgement_context
 from src.engine.side_defence import attacked_my_side
 from src.engine.tactical_threat import attacked_me_recently
@@ -30,31 +31,40 @@ from src.engine.tactical_threat import attacked_me_recently
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.engine.judgement_context import JudgementContext
+    from src.engine.perceived_neighbours import UncappedPerceived
 
 
 ATTACK_RELATIONS = frozenset({Relation.FACTION_HOSTILE, Relation.PREDATION, Relation.SIDE_ATTACKER})
 
 
 def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[int]) -> bool:
-    """True when either hit the other within ``ATTACKED_RECENTLY_WINDOW_TICKS`` (``attacked_me_recently``, read both ways, so a fed attacker repositioning between blows still counts).
-    The victim's typed hit record only: no task is read, because an attempted attack always names its own target and would permit itself. A caller with no tick reads nothing."""
-    return tick is not None and (attacked_me_recently(entity, other, tick) or attacked_me_recently(other, entity, tick))
+    """True when either hit the other within ``engagement_hold_ticks`` (data; ``attacked_me_recently``, read both ways, so a fed attacker repositioning between blows still counts).
+    Permission and engagement therefore end together. The victim's typed hit record only: no task is read, because an attempted attack always names its own target and would permit itself.
+    A caller with no tick reads nothing."""
+    if tick is None:
+        return False
+    hold = engagement_hold_ticks()
+    return attacked_me_recently(entity, other, tick, hold) or attacked_me_recently(other, entity, tick, hold)
 
 
-def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, state: "JudgementContext") -> Relation:
+def relation(
+    entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, state: "JudgementContext",
+    perceived: Optional["UncappedPerceived"] = None,
+) -> Relation:
     """How ``entity`` regards ``other`` (decisions 47 and 49): faction hostility first, then the appraisal from properties.
 
     "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, SIDE_ATTACKER, THREATENING, WARY or NONE.
 
     Two limits until fighting and leaving are weighed against each other (AGENCY-07): a body that can win fights before it leaves, and one that cannot win gets no target from
-    an attack on its side."""
+    an attack on its side. ``perceived`` is ``entity``'s
+    uncapped perceived set, for a caller that already holds it."""
     night, tick = is_night(state.world_time), state.tick
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
     regard = Relation.NONE
     if can_eat(entity, other) or can_eat(other, entity):  # else neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
-        regard = appraise(entity, other, state=state)
-    if regard is not Relation.PREDATION and _answers_attacker(entity, other, state) and can_overcome(entity, other, state):
+        regard = appraise(entity, other, state=state, perceived=perceived)
+    if regard is not Relation.PREDATION and _answers_attacker(entity, other, state) and can_overcome(entity, other, state, perceived=perceived):
         return Relation.SIDE_ATTACKER
     return regard
 
@@ -80,7 +90,7 @@ def is_feeding_kill(state: "AuthoritativeState", attacker_id: Optional[int], vic
 
 def attack_allowed(attacker: "EntityState", target: "EntityState", faction_verdict: bool, *, state: "JudgementContext") -> bool:
     """Decisions 44 and 47, CONFLICT-03: permission to attack is a fact about the PAIR and holds both ways. An attack the factions refuse (``faction_verdict`` False) is still
-    permitted when either party hit the other within the recent-hit window (a typed record read both ways, never a task) or EITHER party appraises the other as PREDATION: the hunter may strike what it hunts, and what is hunted may strike its hunter. The target's current task
+    permitted when either party hit the other within the engagement hold (a typed record read both ways, never a task) or EITHER party appraises the other as PREDATION: the hunter may strike what it hunts, and what is hunted may strike its hunter. The target's current task
     never decides permission (a predator between blows carries no target, and its prey must still be allowed to hit back); whether the prey CHOOSES to strike is the decision
     layer's. It is permitted too when either party knows the other attacked its own side and perceives it, whether or not it can win: permission reads the reason, never the
     SIDE_ATTACKER relation, and gives the attacker no target. ``state`` gives the one clock (night from ``world_time``, and the tick that dates the signals the perception gate reads: a body that just moved reads moving), so the

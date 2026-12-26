@@ -14,12 +14,14 @@ from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
 
 from src.core.arrival import has_arrived
 from src.core.calendar import is_night
+from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.lodging_rules import SLEEP_ACTIONS
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
 from src.core.strategic import (
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
+    GoalKind,
     ObjectiveKind,
     ObjectiveStatus,
     ProjectEnd,
@@ -27,6 +29,7 @@ from src.core.strategic import (
     end_record,
     gives_direction,
     is_rest_here,
+    same_kind,
 )
 from src.core.updates import (
     EntityUpdate,
@@ -43,7 +46,7 @@ from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge
 from src.engine.tactical_avoid import eat_at_hunger_corpse
-from src.engine.tactical_rest import in_danger
+from src.engine.tactical_rest import Meal, in_danger
 from src.strategy.destination_suppression import (
     ObjectiveDestinationSuppressed,
     propose_target,
@@ -74,6 +77,17 @@ def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", o
     return not rest_would_lodge(state, entity, state.buildings.get(building_id)) and in_danger(entity, hostiles, state)
 
 
+def _place_is_gone(state: "AuthoritativeState", obj: "ObjectiveState") -> bool:
+    """For an arrived objective that resolved to no node and no building: True when its target is a place id (a number naming no entity target) with nothing of that id standing, a carcass included."""
+    if obj.target_entity_id is not None or obj.target is None:
+        return False
+    try:
+        place = int(obj.target)
+    except ValueError:
+        return False
+    return place not in state.corpses
+
+
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
     target_pos, node_id, building_id = resolve(state, obj)
     if is_rest_here(obj):
@@ -93,9 +107,10 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         )
     if building_id is not None:
         return building_arrival_update(state, entity, project, building_id)
-    if obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger":
-        # Arrived at the SEEK_WORK target, the town centre (decision 73, divergence 2.218): the step's guard closes it here, and the project ends with the typed way-closed end, as a fatigue project
-        # that finds no bed does (`building_arrival`); the next tick re-decides, so `earn_then_buy` can open here if there is work or a buyer.
+    seeking_work = obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger"
+    if seeking_work or _place_is_gone(state, obj):
+        # Arrived, and the way is closed: at the SEEK_WORK target, the town centre (decision 73, divergence 2.218: the next tick re-decides, so `earn_then_buy` can open here), or at the remembered
+        # spot of a place that no longer stands. The project ends with the typed way-closed end, as a fatigue project that finds no bed does (`building_arrival`).
         return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)],
                                                                           current_project_id_set="", current_objective_id_set=""))
     # Arrived at a carcass the hunger goal pointed at (decision 44): eat where it lies.
@@ -173,8 +188,8 @@ def _end_held_sleep(entity: "EntityState", tick: int, obj: "ObjectiveState", upd
 
 def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbors: Optional[List["EntityState"]], resolve: Resolver,
                      hostiles: Sequence["EntityState"] = ()) -> Optional[EntityUpdate]:
-    """The step toward the current objective, or None when the objective gives no step (a finished one gives none, `gives_direction`; DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` is passed only by the
-    pressing-need path (hostiles in sight, none acting); the no-hostile path leaves it empty and is unchanged."""
+    """The step toward the current objective, or None when the objective gives no step (a finished one gives none, `gives_direction`; DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` are the attack targets in
+    sight, read by the fatigue arrival."""
     strat = entity.strategic
     if not strat.current_objective_id:
         return None
@@ -197,3 +212,34 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
         return _end_held_sleep(entity, state.tick, obj, _other_objective_step(state, entity, obj, neighbors, resolve))
     return None
+
+
+def _meal_at_corpse(
+    state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState"
+) -> Optional["Meal"]:
+    """The arrived meal when the objective names a carcass rather than a building."""
+    update = eat_at_hunger_corpse(entity, state, project, obj)
+    if update is None or update.task is None or update.task.payload_set is None:
+        return None
+    return IntentSubject(SubjectKind.CORPSE, (update.task.payload_set["corpse_id"],)), update
+
+
+def arrived_meal(state: "AuthoritativeState", entity: "EntityState", resolve: Resolver) -> Optional[Meal]:
+    """The meal the subject's hunger project has arrived at, as (what it eats, the eat update), or None: the served meal of the building in reach, or
+    the carcass its objective names. No line of its own: the comparison's floor is the only one."""
+    strat = entity.strategic
+    project = strat.projects.get(strat.current_project_id or "")
+    if project is None or project.status != ProjectStatus.ACTIVE or not same_kind(project, GoalKind.HUNGER):
+        return None
+    obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
+    if obj is None or not gives_direction(obj) or obj.kind != "reach_location" or not obj.target or _held_target_unperceived(state, entity, obj):
+        return None
+    target_pos, node_id, building_id = resolve(state, obj)
+    if not target_pos or node_id is not None or not has_arrived(entity.navigation.position, target_pos):
+        return None
+    if building_id is None:
+        return _meal_at_corpse(state, entity, project, obj)
+    step = building_arrival_update(state, entity, project, building_id)
+    if step is None or step.task is None or (step.task.payload_set or {}).get("action") != "EAT":
+        return None
+    return IntentSubject(SubjectKind.PLACE, (building_id,)), release_held_task(entity, project, obj, step) or step

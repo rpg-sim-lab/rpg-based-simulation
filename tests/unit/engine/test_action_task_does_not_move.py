@@ -27,6 +27,8 @@ from src.engine.kernel import Kernel
 from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.judgement import clock
+from tests.helpers.chosen_fight import choosing
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -104,7 +106,7 @@ def test_an_action_holder_does_move_on_a_tick_that_sets_a_target():
 
 
 def test_an_attack_emission_clears_the_navigation_target_it_inherits():
-    hero = _holder("ENTITY_MOVE", {"target_id": 2, "target_position": (40.0, 40.0)})
+    hero = choosing(_holder("ENTITY_MOVE", {"target_id": 2, "target_position": (40.0, 40.0)}), 2)
     monster = _fighter(2, (11.0, 10.0), Faction.MONSTER_HORDE, strong=False)
     state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero, [monster], 0.0)
@@ -130,6 +132,7 @@ def test_an_adjacent_attacker_holding_an_attack_task_stays_on_its_tile_and_takes
     kernel = Kernel(
         profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(42),
         flags={"no_frame_pacing": True, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(),
+        governor=PinnedNormalGovernor(),
     )
     positions = []
     try:

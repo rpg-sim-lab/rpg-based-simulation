@@ -15,6 +15,7 @@ from src.engine.tactical import TacticalDecisionSystem
 from src.engine.domain_logic import SimulationDomainLogic
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
+from tests.helpers.chosen_fight import struck_by
 
 def test_appraisal_traits():
     # Base candidate (neutral)
@@ -124,6 +125,7 @@ def test_tactical_trust_obedience():
     hostile_close = V2EntityBuilder(98).kind("monster").location(1.5, 1.5).identity(faction=Faction.MONSTER_HORDE).combat(hp=100).combat(readiness=100.0).build()
     
     group = GroupRecord(id=100, leader_id=10, member_ids={1, 10}, shared_target_id=99, anchor=(5,5))
+    member = struck_by(member, 98, 99, tick=1)  # a group call starts no fight on an idle body: both have struck the member
     state = AuthoritativeState(tick=1, seed=1, entities={1: member, 10: leader, 99: hostile, 98: hostile_close}, groups={100: group})
     
     # Tactical evaluation for member

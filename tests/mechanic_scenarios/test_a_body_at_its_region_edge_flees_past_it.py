@@ -10,7 +10,9 @@ from functools import lru_cache
 import pytest
 
 from src.core.navigation_purpose import TargetPurpose
+from src.core.self_model import LearnedRating
 from src.core.region_resolution import is_inside_world, world_extent
+from src.core.species import species_of
 from src.core.standable_tile import static_obstruction
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.tactical_destinations import RETREAT_STEP, containing_region, retreat_destination
@@ -73,6 +75,11 @@ def _arrange(species: str, place: str):
         body = replace(body, combat=replace(body.combat, hp=hp, max_hp=max_hp, last_attacker_id=foe_id, last_hit_attackers=(foe_id,),
                                             last_hit_tick=world.tick),
                        strategic=replace(body.strategic, home_region_id=None))
+        # The foe is the stronger of the two, really and as the body believes of its kind, so the body flees and does not turn on it. Only health is
+        # raised: the foe's blow is as it was.
+        rating = LearnedRating("danger", species_of(foe), "hurt_by", world.tick, "extreme")
+        body = replace(body, self_model=body.self_model.with_learned({rating.key: rating}))
+        foe = replace(foe, combat=replace(foe.combat, hp=1000, max_hp=1000))
         foe = replace(foe, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": body_id}))
         return replace(world, entities={body_id: body, foe_id: foe})
 

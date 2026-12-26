@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "eb8ae68fd72d8a71d7291ac3366a3dc57c572937",
+  "close_ts": "2026-12-25T11:57:01Z",
+  "closure_id": "TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK",
+    "claude-TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK-1798199819783"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -20,7 +20,7 @@ Prometheus could not scrape the target named in the `job` label (`prometheus`, `
 
 ## Known causes
 - The service was stopped on purpose (this is the drill: `docker compose stop loki`).
-- Out of memory against its `mem_limit`.
+- Out of memory against its `mem_limit` (judge the limit by [memory-limits.md](memory-limits.md)).
 - A config change the service rejects at start (Tempo and Grafana both did in earlier runs).
 - Loki has no healthcheck (its image has no shell); `up{job="loki"}` is its probe.
 

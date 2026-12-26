@@ -1,7 +1,7 @@
 """The numbers of the scored brain's comparison: the one-record catalog family ``data/content/strategy/decision_settings.yaml`` (``DecisionSettingsDefinition``).
 
 Read from the WARMED catalog, so there is no file read at tick time; the result is bound once per catalog object. A catalog with no such record, or one whose numbers break a design check,
-raises ``DecisionSettingsError`` naming the file: there is no silent default. No decision reads these yet; only the start-up check in ``src.engine.behavior_consumers`` does."""
+raises ``DecisionSettingsError`` naming the file: there is no silent default. Read by the decisions in ``src.engine`` and by the start-up check in ``src.engine.behavior_consumers``."""
 from __future__ import annotations
 
 from dataclasses import fields

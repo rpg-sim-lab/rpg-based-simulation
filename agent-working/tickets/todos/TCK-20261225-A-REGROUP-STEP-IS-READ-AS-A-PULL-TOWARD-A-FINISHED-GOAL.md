@@ -61,6 +61,8 @@ None.
 ## Assumptions / Open Questions
 Why the two arms differ in whether they get a brain turn at tick 19 is not traced.
 
+2026-12-25: the step at tick 19 no longer happens in this scene and the row's strict marker is removed. Before TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN the body walked west to town for ticks 1-18 and the held arm alone took a group step (to (91.5, 44)) at tick 19; now both arms are fleeing at ticks 16-22 and run alike. The path changed, not the regroup rule or the row's reading, so this ticket's point stands for any run where such a step occurs.
+
 ## Durable state, lifecycle and clocks
 None: a test reading.
 

@@ -44,7 +44,9 @@ A danger cost in the need step's route or destination weighing, values in data f
 ## Scope
 1. The cost term and its data values.
 2. (2026-12-23, rpg-planner) The cost covers a walk toward any goal, not only a need. Third case: `test_a1_a_still_predator_outside_threat_range_gives_no_flight[goblin-43]`, a strict xfail citing this ticket. A goblin's walk to stabilise its camp passes a still wolf: distance 6 at tick 19, 2 at tick 25, no reaction before its decision at tick 29 (measured, host job q331).
-3. Flip the three xfails, tests otherwise unchanged; first confirm each fails for the stated reason.
+
+2026-12-25: the third case above no longer exists. Its walk was the region stabilization goal, which TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING retires; the row now passes and its strict marker is removed. The rule in point 2 (a walk toward any goal weighs a known danger) stands; this case no longer exercises it.
+3. Flip the remaining xfails (the third case is gone, see point 2), tests otherwise unchanged; first confirm each fails for the stated reason.
 4. Ch04 and AGENCY-07 evidence lines, a Bug Fix divergence, parity.
 
 ## Out of Scope
@@ -73,6 +75,8 @@ A danger cost in the need step's route or destination weighing, values in data f
 ## Assumptions / Open Questions
 - What "known" means (perceived now, or remembered place) is for the design review. If remembered: look at `DangerReport` in `MemoryModel.dangers` first (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, step A); its plan names place avoidance as a later reader. Do not add a second record for the same fact.
 - rpg-designer 2026-12-22: if one xfail cannot pass under the route reading, bring it back before editing it.
+
+2026-12-25, a fourth scene (same on main and on the #1365 branch): paying-merchant file, only merchant 37 (hp 10, hunger 100), hunter 45 and the inn alive. In 60 ticks the hunter never moves; the merchant backs off about 10 tiles, turns to the inn, comes within 2 tiles, backs off again, and never eats (keep-distance and the walk to food take turns).
 
 ## Durable state, lifecycle and clocks
 None expected; a remembered danger would be a new record and goes through design review.

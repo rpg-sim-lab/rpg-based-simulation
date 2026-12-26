@@ -13,7 +13,7 @@ from src.core.species import species_of
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.behavior_consumers import get_catalog
 from src.engine.cadence import SystemCadence
-from src.engine.corpse_goods import corpse_remains, decays_this_tick
+from src.engine.corpse_goods import corpse_remains, decays_this_tick, rotted_events
 from src.engine.rise_trigger import rise_triggers_phase
 from src.entities.archetype_factory import ArchetypeEntityFactory
 from src.entities.contract_builder import resolved_archetype_to_contract
@@ -88,6 +88,7 @@ class _Risings:
         if remains.meat_left > 0:
             self.events.append(WorldEvent(category=WorldEventCategory.MEAT_DECAYED, tick=tick, subject=str(corpse.id),
                                           payload={"quantity": remains.meat_left, "cause": "risen"}))
+        self.events.extend(rotted_events(corpse.id, remains.rotted, tick, "risen"))
 
     def into(self, update: StateUpdate, entity_spawn_sources: Dict[int, SpawnSource]) -> StateUpdate:
         """`update` with the risings added; unchanged when there are none."""

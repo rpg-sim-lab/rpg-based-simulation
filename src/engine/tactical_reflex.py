@@ -1,7 +1,7 @@
 """
 src/engine/tactical_reflex.py
 ───────────────────────────────────────────────────────────────────────────────
-Names a reflex firing for the trace (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED).
+Names a reflex firing, and a comparison, for the trace (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED).
 
 ``note_reflex`` is a pure pass-through: it returns the update it was given, unchanged. With ``OBS_REFLEX_TRACE`` off the run-scoped slot is
 empty and the whole cost is one global read. It reads only ``state.tick`` (the worker path passes a packet, not the full state) and the entity's
@@ -11,10 +11,10 @@ The engine reaches the writer through the ``src.core`` slot only (it must not im
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Sequence, Tuple, TypeVar
+from typing import Any, Callable, Dict, Sequence, TypeVar
 
 from src.core.active_goal_choice_trace import get_active_goal_choice_writer
-from src.core.reflex_id import PreemptedGoal, ReflexGate, ReflexId, ReflexInput
+from src.core.reflex_id import PreemptedGoal, ReflexId, ReflexInput
 
 logger = logging.getLogger(__name__)
 
@@ -36,26 +36,12 @@ def note_reflex(state: Any, entity: Any, reflex: ReflexId, inputs: Sequence[Refl
     return update
 
 
-# The stored ``reason`` of each emission whose builder can produce several reflexes (the avoid pair; the notice-and-decide postures) -> its reflex.
-REASON_TO_REFLEX: Dict[str, ReflexId] = {
-    "FLEE_THREAT": ReflexId.FLEE_THREAT,
-    "KEEP_DISTANCE": ReflexId.KEEP_DISTANCE,
-    "KEEP_WALKING": ReflexId.KEEP_WALKING,
-    "WATCH_HOSTILE": ReflexId.WATCH_HOSTILE,
-    "AVOID_NO_ROUTE": ReflexId.AVOID_NO_ROUTE,
-    "AVOID_HOSTILE": ReflexId.AVOID_HOSTILE,
-}
-
-
-def reflex_gate_of_reason(update: Any, default: ReflexId, inputs: Tuple[ReflexInput, ...]) -> ReflexGate:
-    """The gate for an emission whose builder can produce several reflexes: the reflex its stored ``reason`` names (``REASON_TO_REFLEX``), ``default`` for a stand with no task
-    (no reason), and ``UNMAPPED_REASON`` with the raw reason added to the inputs for a reason the table does not know, so a gap shows in the trace instead of being relabelled.
-    A test pins that every reason those builders can produce is in the table."""
-    task = getattr(update, "task", None)
-    reason = (getattr(task, "payload_set", None) or {}).get("reason")
-    if reason is None:
-        return ReflexGate(default, inputs)
-    mapped = REASON_TO_REFLEX.get(reason)
-    if mapped is None:
-        return ReflexGate(ReflexId.UNMAPPED_REASON, inputs + (ReflexInput("raw_reason", str(reason)),))
-    return ReflexGate(mapped, inputs)
+def note_comparison(build_row: Callable[[], Dict[str, Any]]) -> None:
+    """Record the one row of a comparison. ``build_row`` is called only when a writer is there; a failing build or writer never reaches the caller."""
+    writer = get_active_goal_choice_writer()
+    if writer is None:
+        return
+    try:
+        writer.write_comparison(build_row())
+    except Exception:
+        logger.exception("note_comparison failed (non-fatal)")

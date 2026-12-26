@@ -13,7 +13,6 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.inventory import ItemStack
-from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus
 from src.core.updates import EntityUpdate, StateUpdate
@@ -49,11 +48,8 @@ def test_a_loaded_entity_pursuing_an_entity_objective_is_not_sent_home_off_caden
     assert not reset                                                                              # and its interaction is not reset
 
 
-def test_control_the_same_loaded_entity_with_no_objective_still_regroups_home_off_cadence():
-    """Control: this setup does reach the fast path's regroup. Without a project the entity is sent home, so the test above passes because of the guard, not because the setup is inert."""
-    target = V2EntityBuilder(2).kind("worker").location(30.0, 30.0).build()
-    plain = V2EntityBuilder(1).kind("worker").location(10.0, 10.0).inventory(items=[ItemStack(item_id="wood", quantity=1)]).build()
-    state = AuthoritativeState(tick=5, seed=1, entities={1: plain, 2: target}, town_center=TOWN)
-    raw = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1)}, force_full_scan=True)
-    nav = AuthoritativeApplyPipeline.refine(state, raw, cadence=OFF_CADENCE).entity_updates[1].navigation
-    assert nav.movement_mode_set == MovementMode.REGROUP and nav.target_set == TOWN
+def test_control_the_same_loaded_entity_with_a_point_objective_is_written_its_walk_off_cadence():
+    """Control: this setup does reach the fast path's walk writer. With a point objective the walk is written, so the test above passes because an entity objective names no point, not because the setup is inert."""
+    objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=(20.0, 20.0))
+    nav, _reset = _refined_nav(objective)
+    assert nav is not None and nav.target_set == (20.0, 20.0)

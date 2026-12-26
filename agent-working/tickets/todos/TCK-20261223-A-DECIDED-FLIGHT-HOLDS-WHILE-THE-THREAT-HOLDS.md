@@ -85,8 +85,22 @@ Revert the PR; no stored field changes.
 
 ## Implementation Notes
 
+On the scored-brain branch (TCK-20261209, step 20, head eaf6918cb), A3 goblin-43 and goblin-49 XPASS. Their strict xfail markers stay: the row counts
+only a flight that stops and later resumes, so it does not show that the flight lasted as long as the threat. All four marked rows remain listed
+(goblin-43, goblin-49, small_plant_eater-43, small_plant_eater-45). goblin-42, unmarked, is red on that branch (no reason, no action at ticks 64-66).
+
+Later on that branch (rpg-planner ruling after step 21): the row also fails a flight that ends while the perceived pursuer took a recent step closer
+(ch04), whether or not it resumes, for all seeds. goblin-49's marker is removed (it flies from tick 49 to the end of the window, tick 80; read off the
+step 21 trail). goblin-43 keeps its marker and is expected red: its flight runs from tick 29 to 76 and ticks 77 to 80 carry no reason while the wolf
+still steps closer. goblin-43, small_plant_eater-43 and small_plant_eater-45 remain listed. The strengthened row is not run yet.
+
 ## Test Summary
 
 ## Files Changed
 
 ## Completion Summary
+
+## Closes With
+Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
+
+**Checked 2026-12-26 on main 19770e06f (rpg-planner): stays open** for the two known failures (small_plant_eater, seeds 43 and 45) and the cause at seed 45, tick 42. The re-trace of R6 and R7 is dropped (#1093 8024911069).

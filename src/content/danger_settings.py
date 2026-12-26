@@ -5,7 +5,7 @@ Read from the WARMED catalog like the power settings, so there is no file read a
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any, Mapping, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
 
@@ -32,6 +32,7 @@ class DangerSettings:
     other_factor: float
     hostile_factor: float
     cannot_win_factor: float
+    life_stage_answer_factor: Mapping[str, float]
 
 
 _BOUND: Optional[Tuple[object, DangerSettings]] = None
@@ -50,5 +51,6 @@ def danger_settings(catalog: Optional[Any] = None) -> DangerSettings:
             danger_report_forget_ticks=record.danger_report_forget_ticks, report_merge_radius_tiles=record.report_merge_radius_tiles,
             defend_far_factor=record.defend_far_factor, same_faction_factor=record.relation_factor["same_faction"], trusted_factor=record.relation_factor["trusted"],
             other_factor=record.relation_factor["other"], hostile_factor=record.relation_factor["hostile"], cannot_win_factor=record.cannot_win_factor,
+            life_stage_answer_factor=dict(record.life_stage_answer_factor),
         ))
     return _BOUND[1]

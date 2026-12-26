@@ -1,10 +1,13 @@
-"""Replay-diff helper: one in-envelope case, plus one violation per envelope dimension."""
+"""Replay-diff helper: in-envelope cases (identical, identical on a slow host, different), plus one violation per envelope dimension."""
+
+from dataclasses import replace
 
 from src.config.profiles import HardwareClass, RuntimeProfile
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
 from tests.helpers import replay_diff as rd
+from tests.helpers.slow_clock import slow_step_ns, slow_the_clock
 from tests.integration.kernel import test_determinism_suite as suite
 
 
@@ -27,6 +30,34 @@ def test_inside_envelope_is_replayed_and_identical():
     assert (result.seed, result.ticks, result.executor, result.world_source) == (
         suite.REPRODUCIBILITY_SEED, suite.REPRODUCIBILITY_TICKS, "default", "hand-built")
     assert result.profile == suite.REPRODUCIBILITY_PROFILE.name
+
+
+def test_a_slow_second_replay_is_still_identical(monkeypatch):
+    built = []
+
+    def build():
+        if built:  # the second replay only: its construction and ticks run on a slow host
+            slow_the_clock(monkeypatch, slow_step_ns(suite.REPRODUCIBILITY_PROFILE.max_tick_budget_ms))
+        built.append(True)
+        return _state()
+
+    result = rd.replay_diff(build, seed=suite.REPRODUCIBILITY_SEED, ticks=suite.REPRODUCIBILITY_TICKS)
+    assert len(built) == 2 and result.verdict == rd.IDENTICAL
+
+
+def test_a_real_difference_of_state_is_reported_as_different():
+    built = []
+
+    def build():
+        state = _state()
+        if built:
+            hurt = replace(state.entities[1], combat=replace(state.entities[1].combat, hp=state.entities[1].combat.hp // 2))
+            state = replace(state, entities={**state.entities, 1: hurt})
+        built.append(True)
+        return state
+
+    result = rd.replay_diff(build, seed=suite.REPRODUCIBILITY_SEED, ticks=suite.REPRODUCIBILITY_TICKS)
+    assert result.verdict == rd.DIFFERENT
 
 
 def _never_built():

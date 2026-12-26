@@ -1,0 +1,88 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN
+phase: open
+date: 2026-12-25
+tags: []
+---
+
+# TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN
+
+## Title
+A slowed body weighs flight as if it could still run
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P3
+
+## Route
+R2
+
+## Estimate
+files 6; src 1-50; layers 2
+
+## Request Summary
+Suggested by lead-planner-u24 on 2026-12-25 from the injured-state plan; checked by rpg-planner in the source of scored brain PR 2 (a3b7133ed; read, not run). The chance to get away starts at 1 and falls only with each hit already taken; it is 0 with no way out or when leaving gives a lethal free swing. A body's own pace is not in it. So once a badly hurt body is slower, it still weighs flight at full chance until the pursuer has hit it again.
+
+## Scope
+1. The chance to get away also reads the body's own pace (what its body states give, the same reading movement uses), against the ordinary pace of the foe or, where the body can see that the foe is slowed, against that.
+2. How much a slower pace takes off the chance is a number in data. No rule names a state or a kind.
+3. rpg-designer rules before code: what a foe's visible state tells, and that a small eater which cannot win still runs.
+
+Also (rpg-designer, 2026-12-25): a body closed in by its own friends, who would step aside, counts as walled in after scored brain PR 2 and fights. "Can I get away" should count a friend that yields as an open side, and the daily run should count how often this happens.
+
+Also (rpg-designer, 2026-12-25): a body with its back to the edge of the world counts as cornered although the tiles beside it are free, because the flight point is looked for only straight away from the foe (executed: a four by four test world, a timid body on the last row struck its foe). One question for map edge, wall, water and friends: is there a free step that brings the body farther from the foe, or at least not nearer with open ground behind it? Until then this is a disclosed limit of scored brain PR 2.
+
+## Out of Scope
+- The injured state itself: TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS.
+- Judging another body's strength (cognition C5b).
+
+## Acceptance Criteria
+- [ ] Real kernel, two kinds: an injured body with a foe it can match turns to fight sooner than the same body unhurt; control with the pace effect off.
+- [ ] An injured body that cannot win still flees.
+- [ ] A healthy body facing an injured foe weighs flight no lower than before.
+- [ ] A timid body on the last row of the world with free tiles beside it leaves along the edge; in a true corner it strikes. The same rule for a wall, water and a friend that yields.
+
+## Related Tickets
+- TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS (first)
+- TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (the bids)
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- The answer bids in the decision core and the function that fills their inputs.
+
+## Assumptions / Open Questions
+Until this is built, the injured-state PR names it as a known gap.
+
+## Durable state, lifecycle and clocks
+None: a reading at decision time.
+
+## Problem
+
+## Approach
+
+## Revert Path
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

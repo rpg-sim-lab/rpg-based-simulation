@@ -19,11 +19,11 @@ This doc resolves **Open Decision 4** of
 
 The binding constraints come directly from that idea doc:
 
-- **Design Principle 5** (lines 74-76): "Monitoring stores identifiers, hashes, counts, scores, and
+- **Design Principle 5** ("No raw prompt or source-text telemetry"): "Monitoring stores identifiers, hashes, counts, scores, and
   reason codes—not full prompts, full retrieved content, or unredacted tool payloads."
-- **Risks table** (lines 305-315), row "Retrieval telemetry leaks sensitive content" — mitigation:
+- **Risks table**, row "Retrieval telemetry leaks sensitive content" — mitigation:
   "Store hashes, IDs, counts, and reason codes only; never raw prompts or chunks."
-- **Promotion approval gate** (lines 250-262) lists "monitoring contains no raw prompts, raw
+- **Promotion approval gate** ("Shadow evaluation and approval gate") lists "monitoring contains no raw prompts, raw
   retrieved source text, or sensitive tool payloads" as one of six conditions required before any
   scenario is promoted from advisory to default — this doc's MAY/PROHIBITED list is the standard
   that future gate check must satisfy.
@@ -64,7 +64,7 @@ Do not conflate the two.
 
 This document extends `RetentionPolicy`'s category taxonomy (the `recent_run` /
 `important_failed_run` / `baseline_source_run` naming and duration-tiering pattern from
-`src/observability/reporting/retention.py` lines 36-57) in prose/design only. The named categories
+`RetentionPolicy` in `src/observability/reporting/retention.py`) in prose/design only. The named categories
 introduced below (§Decision C) are new categories a future Phase 3+ implementation ticket would add
 to `src/observability/reporting/retention.py` or a sibling module — this ticket makes no such code
 change, consistent with its own Out of Scope.
@@ -78,7 +78,7 @@ MAY/PROHIBITED vocabulary specifically to the Knowledge Gateway MCP's future cac
 ## Decision B — Retrieval Events Are Retain-Forever/Redaction-Only; Caches Are Duration-Based
 
 Retrieval *events* (the telemetry records themselves) land in `agent-working/agent-monitoring/*.jsonl` per the
-idea doc's "Retrieval Observability and Dashboard" architecture (lines 188-201).
+idea doc's "Retrieval Observability and Dashboard" architecture.
 `docs/agent-monitoring/schema.md` establishes that `runs.jsonl` / `events.jsonl` / `tools.jsonl`
 are append-only-forever by explicit documented convention, with no pruning mechanism today — the
 "Historical Corrections" section describes exactly one narrow, audited exception (a casing fix to
@@ -90,7 +90,7 @@ retrieved-content text per the MAY/PROHIBITED list above — the records themsel
 deleted, exactly like every other row in those three files today.
 
 *Caches* (embedding/index, query-result, context-packet — SQLite-backed per the idea doc's "3.
-Cache design" section, lines 137-151) are a genuinely different kind of storage: ephemeral,
+Cache design" section) are a genuinely different kind of storage: ephemeral,
 rebuildable from source, and explicitly invalidated on defined triggers (content hash / corpus
 generation / policy version changes per the idea doc's own Key/Invalidation table). Caches ARE
 eligible for duration-based expiry and DO map onto new prose-extension categories of
@@ -112,7 +112,8 @@ inventing a brand-new writer/pruning mechanism — both out of this ticket's sco
 | Retrieval events | `retrieval_event` (not a `RetentionPolicy` category) | permanent / append-only | Per Decision B above: inherits `agent-working/agent-monitoring/*.jsonl`'s existing retain-forever convention. Listed here only for completeness of "3 cache levels plus retrieval events" — it is explicitly NOT a duration-based category. |
 
 These durations are placeholders by analogy to `retention.py`'s existing 7d/30d/permanent tiers
-(`src/observability/reporting/retention.py` lines 36-37, 54-55, 57), not measured values. Phase 3
+(the `baseline_source_run`, `important_failed_run` and `recent_run` returns of `RetentionPolicy` in
+`src/observability/reporting/retention.py`), not measured values. Phase 3
 is now implemented (`tools/retrieval_cache.py`, ticket TCK-20260729-RETRIEVAL-CACHE-LEVELS), but
 the placeholder durations above have not yet been calibrated against real hit/miss/staleness data
 from that implementation. A future ticket must calibrate these numbers before they govern actual

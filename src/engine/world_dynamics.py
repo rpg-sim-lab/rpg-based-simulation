@@ -11,7 +11,7 @@ from src.core.combat_constants import TERMINAL_COMBAT_OUTCOME_KINDS
 from src.core.violent_cause import is_violent_death_cause
 from src.domains.world_emergence.schema import WorldEvent as _WorldEvent, WorldEventCategory as _WorldEventCategory
 from src.engine.carcass import RAW_MEAT_ITEM
-from src.engine.corpse_goods import decays_this_tick
+from src.engine.corpse_goods import decays_this_tick, rotted_events
 from src.engine.hostility import is_feeding_kill
 from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
 from src.world.births import BirthService
@@ -48,7 +48,8 @@ def _meat_decayed_events(state: "AuthoritativeState") -> list:
         if decays_this_tick(corpse, state.tick)
         for meat_left in [sum(s.quantity for s in corpse.items if s.item_id == RAW_MEAT_ITEM)]
         if meat_left > 0
-    ]
+    ] + [event for corpse_id, corpse in state.corpses.items() if decays_this_tick(corpse, state.tick)
+         for event in rotted_events(corpse_id, corpse.items, state.tick, "decay")]
 
 
 def _node_cooldown_updates(state: "AuthoritativeState", node_updates: dict) -> dict:

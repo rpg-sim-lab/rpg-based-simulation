@@ -1644,6 +1644,18 @@ flowchart TB
       "fromNote": "The real answer to \"does thinking/memory budget scale with stats?\"",
       "desc": "<code class=\"inline\">CapacityService.derive_profile()</code> is exactly the mechanism you described as your own example: max active projects scales with avg(INT, WIS); max leads with PER; max concerns with WIS; detour breadth/depth with INT; interruption resistance with WIS + personality. Sleep debt or hunger above 70 cuts every limit by 50%, above 40 by 20%. <strong>Revision 5:</strong> found a second, independent enforcement path &mdash; <code class=\"inline\">DetourSuggestionSystem.enforce_bandwidth()</code> also trims leads/concerns/hypotheses/projects against the same derived profile, alongside the previously-cited pipeline phase. Two real enforcers, not one.",
       "src": "<code class=\"inline\">strategy/cognition_capacity.py: CapacityService.derive_profile</code><code class=\"inline\">engine/pipeline_phases/capacity_enforcement.py</code><code class=\"inline\">systems/strategic_systems/detour.py: enforce_bandwidth</code>"
+    },
+    {
+      "title": "Scored Decision",
+      "badges": [
+        {
+          "cls": "partial",
+          "text": "Partial, slice 1"
+        }
+      ],
+      "fromNote": null,
+      "desc": "The one comparison a creature&rsquo;s tactical turn decides with: danger from the threats it perceives, flight and strike as two answers to it, eating what is at hand, and carrying on with its project. The chosen action is held and gets a small head start. A near foe is struck only if the creature chose that fight. Guards defending others, and the other actions, are not scored yet.",
+      "src": "<code class=\"inline\">engine/decision/decide.py: decide</code><code class=\"inline\">engine/decision/danger_reading.py: read_danger</code><code class=\"inline\">core/decision_bids.py: choose</code>"
     }
   ],
   "group-layer": [

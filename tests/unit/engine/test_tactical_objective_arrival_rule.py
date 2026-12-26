@@ -50,7 +50,7 @@ def test_no_literal_arrival_comparison_is_left_in_tactical_objective():
     literal = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Compare) and any(isinstance(c, ast.Constant) and c.value == 1.0 for c in n.comparators)]
     assert literal == []  # the three sites ask has_arrived
     calls = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "has_arrived"]
-    assert len(calls) == 3
+    assert len(calls) == 4
     # the failing control: the check finds a planted literal comparison
     planted = ast.parse("def f(d):\n    return d > 1.0\n")
     assert [n.lineno for n in ast.walk(planted) if isinstance(n, ast.Compare) and any(isinstance(c, ast.Constant) and c.value == 1.0 for c in n.comparators)] == [2]

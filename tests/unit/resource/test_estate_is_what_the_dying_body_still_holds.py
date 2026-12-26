@@ -17,6 +17,7 @@ from src.engine.economy import ResourceTransactionSystem
 from src.engine.pipeline import _resolve_death_transfers
 from src.systems.lifecycle_systems.lifecycle import LifecycleSystem
 from tests.helpers.entities import stack
+from tests.helpers.own_yield import without_own_yield
 
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("unit")]
 
@@ -45,10 +46,12 @@ def _apply(state, update):
 
 
 def _goods(state, body_id):
-    """What is still the dead body's: on its record or on its corpse, its own meat aside."""
+    """What is still the dead body's: on its record or on its corpse, its own meat and its body's own materials aside."""
     gold, items = _holds(state, body_id)
     for corpse in (c for c in state.corpses.values() if c.original_entity_id == body_id):
-        gold, items = gold + corpse.gold, Counter(items) + Counter({s.item_id: s.quantity for s in corpse.items if s.item_id != "raw_meat"})
+        rest = without_own_yield(corpse.items, state.entities[body_id])
+        del rest["raw_meat"]
+        gold, items = gold + corpse.gold, Counter(items) + rest
     return gold, dict(items)
 
 
@@ -77,8 +80,9 @@ def test_the_heir_gets_what_the_body_holds_after_the_tick(heir_id, pending, held
     assert _holds(after, heir_id) == held
     assert _goods(after, DEAD) == (0, {}), "nothing is copied onto the body"
     corpse, = after.corpses.values()
-    if of_old_age:  # the heir took it all, so the corpse holds its own meat only
-        assert (corpse.gold, [s.item_id for s in corpse.items if s.item_id != "raw_meat"]) == (0, [])
+    assert "bone" not in _holds(after, heir_id)[1], "a body's own materials never go to its heir"
+    if of_old_age:  # the heir took it all, so the corpse holds its own meat and bone only
+        assert (corpse.gold, [(s.item_id, s.quantity) for s in corpse.items if s.item_id != "raw_meat"]) == (0, [("bone", 1)])
 
 
 def test_the_heir_with_no_room_still_takes_the_coin_and_the_goods_stay_with_the_body():
@@ -115,7 +119,7 @@ def test_an_estate_of_which_nothing_fits_is_not_counted_as_a_refusal():
     after = ApplyPath.apply_generation(state, update, next_tick=state.tick + 1)
     assert _holds(after, HEIR) == (0, {}) and _holds(after, DEAD) == (0, {}), "none on the heir, none left on the dead record"
     (corpse,) = after.corpses.values()
-    assert (corpse.gold, {s.item_id: s.quantity for s in corpse.items if s.item_id != "raw_meat"}) == (0, {"wood": 2, "iron_ore": 1}), "all of it is on the corpse, so the total is unchanged"
+    assert (corpse.gold, {s.item_id: s.quantity for s in corpse.items if s.item_id != "raw_meat"}) == (0, {"wood": 2, "iron_ore": 1, "bone": 1}), "all of it is on the corpse, so the total is unchanged"
     later = LifecycleSystem.resolve_lifecycle(after, StateUpdate())
     assert not any(e.resource_transfers for e in later.entity_updates.values()), "the estate is settled: not tried again"
     end = ApplyPath.apply_generation(after, later, next_tick=after.tick + 1)

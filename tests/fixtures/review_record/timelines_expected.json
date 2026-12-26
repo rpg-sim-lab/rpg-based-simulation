@@ -1,0 +1,96 @@
+[
+ {
+  "file": "frontier_living_world_42.jsonl",
+  "body": 18,
+  "heading": "human#18, people unknown, level UNKNOWN",
+  "lines": [
+   "t0 first recorded at (66,59), goal none",
+   "t1 heads to (66,45)",
+   "t1 mode REGROUP",
+   "t3 heads to (64,54)",
+   "t3 mode INTERCEPT",
+   "t3 goal combat_engage/defeat_enemy on human#16",
+   "t4-t13 heads to (67,45) (after 9 other target(s))",
+   "t13 mode REGROUP",
+   "t13 goal none",
+   "t13 fights human#14: 1 hit(s), 1 dealt, 0 taken",
+   "t15 fights human#16: 1 hit(s), 0 dealt, 18 taken",
+   "t17 fights human#14: 1 hit(s), 0 dealt, 18 taken",
+   "t22 goal combat_engage/defeat_enemy on human#14",
+   "t24 fights human#14: 1 hit(s), 1 dealt, 0 taken",
+   "t26 fights human#16: 1 hit(s), 0 dealt, 18 taken",
+   "t28 fights human#14: 1 hit(s), 0 dealt, 18 taken",
+   "t33 heads to (25,25)",
+   "t33 goal combat_retreat/reach_location",
+   "t35 fights human#14: 1 hit(s), 1 dealt, 0 taken",
+   "t37 goal none",
+   "t37 gold 250 -> 0",
+   "t37 fights human#16: 1 hit(s), 0 dealt, 18 taken",
+   "t37 dies (COMBAT, by human#16)"
+  ]
+ },
+ {
+  "file": "frontier_living_world_42.jsonl",
+  "body": 14,
+  "heading": "human#14, people unknown, level UNKNOWN",
+  "lines": [
+   "t0 first recorded at (74,60), goal none",
+   "t3 heads to (74,45)",
+   "t3 mode REGROUP",
+   "t7 heads to (66,56)",
+   "t7 mode PURSUE",
+   "t7 goal combat_engage/defeat_enemy on human#18",
+   "t8-t12 heads to (67,56) (after 4 other target(s))",
+   "t13 fights human#18: 1 hit(s), 0 dealt, 1 taken",
+   "t17 heads to (68,45)",
+   "t17 mode REGROUP",
+   "t17 goal none",
+   "t17 fights human#18: 1 hit(s), 18 dealt, 0 taken",
+   "t22 goal combat_engage/defeat_enemy on human#18",
+   "t24 fights human#18: 1 hit(s), 0 dealt, 1 taken",
+   "t28 fights human#18: 1 hit(s), 18 dealt, 0 taken",
+   "t35 fights human#18: 1 hit(s), 0 dealt, 1 taken",
+   "t37 gold 5 -> 255",
+   "t38 goal none"
+  ]
+ },
+ {
+  "file": "frontier_living_world_42.jsonl",
+  "body": 56,
+  "heading": "wolf#56, people unknown, level UNKNOWN",
+  "lines": [
+   "t1 born to wolf#45, wolf#46",
+   "t25 heads to (87.5,50)",
+   "t25 goal stabilize/investigate"
+  ]
+ },
+ {
+  "file": "hole.jsonl",
+  "body": 14,
+  "heading": "human#14, people unknown, level UNKNOWN",
+  "lines": [
+   "t20 first recorded at (68,57), goal none",
+   "t22 goal combat_engage/defeat_enemy on human#18",
+   "t24 fights human#18",
+   "t24 fight with human#18 unknown after tick 24: 1 hit(s), 0 dealt, 1 taken",
+   "ticks 25 to 39 missing",
+   "t28 fights human#18: 1 hit(s), 18 dealt, 0 taken",
+   "t35 fights human#18: 1 hit(s), 0 dealt, 1 taken",
+   "by t40 goal none",
+   "by t40 gold 5 -> 255"
+  ]
+ },
+ {
+  "file": "frontier_living_world_42_peoples.jsonl",
+  "body": 15,
+  "heading": "human#15, Bandit Company, level 1",
+  "lines": [
+   "t0 first recorded at (41,45), goal none",
+   "t26 heads to (40,47)",
+   "t26 mode PURSUE",
+   "t26 goal combat_engage/defeat_enemy on human#19",
+   "t36 goal none",
+   "t36 fights human#19: 1 hit(s), 15 dealt, 0 taken"
+  ]
+ }
+]
