@@ -76,6 +76,7 @@ Revert the merge commit.
 - Rides along in this PR (rpg-planner, from the delta review of #1417, comment 8088137943): divergence 2.136 in `docs/guidelines/intentional_divergences.md` still places `filter_saliency` in `src/engine/cognition.py` (it is in `perceived_neighbours.py`), and the import-chain comments in `known_places.py` and `births.py` still show `perceived_neighbours -> cognition`. Fix after #1417 merges. The parity rows wait for the milestone.
 
 ## Test Summary
+- An existing expectation changed (rpg-planner ruling): the leftover-town-target scene now allows a walk target equal to the body's own tile without a goal. Evidence: the goblin reaches its rounds point, the goal ends at tick 39, the walk rule clears the target at tick 40, and it never moves. A walk to any other tile without a goal is still red.
 
 ## Files Changed
 
