@@ -10,12 +10,22 @@ from src.systems.economy_systems.reputation_discount import apply_reputation_dis
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate
+    from src.systems.market import MarketSystem
+
+def _market() -> type[MarketSystem]:
+    from src.systems.market import MarketSystem
+    return MarketSystem
+
 
 def shop_price(state: Any, shop: Any, item_id: str, is_buy: bool) -> int:
     """The one price law at a shop (Bible 03 section 4): `MarketSystem.calculate_price`. The engine reaches it through this door, the one place
     it is pinned to the market (a layer exception), so a sale (`shop_sale.py`) and the enforced buy floor read the same law."""
-    from src.systems.market import MarketSystem
-    return MarketSystem.calculate_price(state, shop, item_id, is_buy=is_buy)
+    return _market().calculate_price(state, shop, item_id, is_buy=is_buy)
+
+
+def list_price(item_id: str) -> int:
+    """``MarketSystem.list_buy_price``, through the same door as ``shop_price``."""
+    return _market().list_buy_price(item_id)
 
 
 def purchase_total(unit_price: int, quantity: int, reputation: float) -> int:

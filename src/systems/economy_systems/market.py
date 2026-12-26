@@ -11,6 +11,11 @@ if TYPE_CHECKING:
 UNKNOWN_ITEM_BASE_VALUE = 10.0
 
 
+# The spread: a shop asks more than it pays.
+BUY_PRICE_FACTOR = 1.2
+SELL_PRICE_FACTOR = 0.8
+
+
 class MarketSystem:
     """
     Authoritative logic for market pricing and deterministic fluctuations.
@@ -22,6 +27,11 @@ class MarketSystem:
         """The item's content base value (EXCH-01, D79): the catalog is the only price source. Only an item the catalog does not know defaults to 10."""
         definition = ItemRegistry.get(item_id)
         return float(definition.value) if definition is not None else UNKNOWN_ITEM_BASE_VALUE
+
+    @staticmethod
+    def list_buy_price(item_id: str) -> int:
+        """The buying price with no region or building modifier: what anyone can know of a price without having seen a shop."""
+        return max(1, int(MarketSystem.get_item_base_value(item_id) * BUY_PRICE_FACTOR))
 
     @staticmethod
     def calculate_price(
@@ -56,7 +66,7 @@ class MarketSystem:
         
         # 3. Transaction Type Bias
         # Buying from shop is more expensive than selling to shop (Spread)
-        type_bias = 1.2 if is_buy else 0.8
+        type_bias = BUY_PRICE_FACTOR if is_buy else SELL_PRICE_FACTOR
         
         final_price = base_val * region_mod * building_mod * type_bias
         

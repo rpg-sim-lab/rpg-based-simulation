@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Dict, Any, Optional
+from typing import Dict, Iterator, Any, Optional
 from src.core.state import ItemKind, EquipSlot
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +21,11 @@ class ItemRegistry:
     @classmethod
     def get(cls, item_id: str) -> Optional[ItemDefinition]:
         return cls._items.get(item_id)
+
+    @classmethod
+    def definitions(cls) -> Iterator[ItemDefinition]:
+        """Every item definition, in item-id order."""
+        return (cls._items[item_id] for item_id in sorted(cls._items))
 
     @classmethod
     def bootstrap(cls, data: Dict[str, Any]) -> None:
