@@ -55,7 +55,7 @@ rpg-designer's rule (2026-12-26; read in chapter 01, nothing run). It replaces t
 - The goblin's strength, and how much XP a kill gives.
 
 ## Acceptance Criteria
-- [ ] The owner has answered yes.
+- [x] The owner has answered yes (#1093 8083793468).
 - [ ] A wounded body that levels gains only the added health; twice in one tick: the sum of both.
 - [ ] A body at full health is still at full health after a level.
 - [ ] A body that levels in the tick it is killed stays dead.
@@ -88,7 +88,7 @@ No new state expected: whether a fight is open is already recorded.
 A strong body that kills one person at a time gets a full recovery from the killing itself.
 
 ## Approach
-Not decided. Wait for the owner's answer.
+Decided: a body keeps its wounds and gets only the extra health of the new level (#1093 8083793468, 2026-12-26). Starts after TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES is on main; own PR.
 
 ## Revert Path
 Revert the PR that lands it.
