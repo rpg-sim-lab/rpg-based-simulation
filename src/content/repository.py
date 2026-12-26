@@ -94,7 +94,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
-from src.content.settings_schema import UpkeepSettingsDefinition
+from src.content.settings_schema import BodyStateDefinition, UpkeepSettingsDefinition
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
@@ -172,6 +172,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("defaults", "defaults.yaml", DefaultCompileProfile, "defaults", required=False),
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("combat.body_states", "combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.hazard_settings", "world/hazard_settings.yaml", HazardSettingsDefinition, "hazard_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("world.upkeep_settings", "world/upkeep_settings.yaml", UpkeepSettingsDefinition, "upkeep_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
@@ -426,6 +427,7 @@ class CatalogRepository(ProfileLookups):
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
+        self.body_states: Dict[str, BodyStateDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
         self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
         self.upkeep_settings: Dict[str, UpkeepSettingsDefinition] = {}
@@ -766,6 +768,7 @@ class CatalogRepository(ProfileLookups):
             "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
+            "body_states": self.body_states,
             "power_settings": self.power_settings,
             "hazard_settings": self.hazard_settings,
             "upkeep_settings": self.upkeep_settings,

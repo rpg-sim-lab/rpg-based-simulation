@@ -110,6 +110,11 @@ def _faction_name(entity: EntityState) -> str:
         return str(entity.identity.faction)
 
 
+def _conditions(entity: EntityState) -> List[str]:
+    """The names of the states the body holds (its status effect kinds), for the views that show its condition."""
+    return [effect.kind for effect in entity.combat.status_effects]
+
+
 def _species_and_size(entity: EntityState) -> Dict[str, Optional[str]]:
     """The entity's species id and the species' declared power band (small, medium, large), or null for both. Never derived here."""
     species_id = species_of(entity)
@@ -186,7 +191,7 @@ class StatePresenter:
             "occupation": entity.identity.occupation,  # M1: the role label; kind is the species id
             **_species_and_size(entity),
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
-            "readiness": entity.readiness,
+            "readiness": entity.readiness, "conditions": _conditions(entity),
             "combat": {
                 "hp": entity.combat.hp,
                 "max_hp": entity.combat.max_hp,
@@ -272,6 +277,7 @@ class StatePresenter:
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
             # range and faction_name: the live map's first load draws a body from this summary exactly as a delta's slim record draws it
             "combat": {"hp": entity.combat.hp, "max_hp": entity.combat.max_hp, "alive": entity.combat.alive, "range": entity.combat.range},
+            "conditions": _conditions(entity),
             "biological": {"hunger": entity.biological.hunger, "sleep_debt": entity.biological.sleep_debt},
             "identity": {"faction": entity.identity.faction, "faction_name": _faction_name(entity), "role": entity.identity.role, "level": entity.identity.evolution_level, "class": entity.identity.class_id},
             "inventory": {"gold": entity.inventory.gold, "item_count": len(entity.inventory.items)},
@@ -306,6 +312,7 @@ class StatePresenter:
             "y": y,
             "hp": entity.combat.hp,
             "max_hp": entity.combat.max_hp,
+            "conditions": _conditions(entity),
             "level": entity.identity.evolution_level,
             "faction": faction,
             "weapon_range": entity.combat.range,
