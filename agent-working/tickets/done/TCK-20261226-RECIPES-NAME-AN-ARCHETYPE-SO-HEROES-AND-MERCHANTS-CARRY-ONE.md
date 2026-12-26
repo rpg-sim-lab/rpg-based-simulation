@@ -97,7 +97,7 @@ Revert the merge commit.
 - State hashes move in 14 worlds, because the bodies now carry `properties.archetype_id`.
 - `data/world_modules/populations/standard_villagers.yaml` names `town_hero` (label only) and `village_worker` (by its row). The may-only-shrink list reads both module directories and lists this entry as its sixth.
 - What each reader of `properties.archetype_id` changes for the labelled bodies (read from source, not run):
-  - `danger_reports._defend_weight`: the weight was 0.0 (no id). It is now 0.8 for `town_hero`, 0.1 for `traveling_merchant`, and stays 0.0 for `bandit_scout` (none declared), so heroes and merchants now weigh held reports (designer-ruled that heroes help; the scenario expects the merchant not to set out).
+  - `danger_reports._defend_weight`: the weight was 0.0 (no id). It is now 0.8 for `town_hero`, 0.1 for `traveling_merchant`, and is 0.3 for `bandit_scout` since #1409 declared it (0.0 before), so heroes, merchants and the 6 `dungeon_crawl` scouts now weigh held reports (designer-ruled that heroes help; the scenario expects the merchant not to set out).
   - Birth path: a newborn's archetype comes from its species (`newborn_archetype`), not from the mother's id. The mother's id decides only the newborn's role (`declared_newborn_role`); all three rows declare CITIZEN, the same role as the no-id default, so only the recorded source changes (`NO_ARCHETYPE_DEFAULT` to `ARCHETYPE`).
   - `quests.py`: the victim's id is matched against a HUNT quest's `target_archetype_id` before the faction match. No code in `src/` and no file in `data/` writes `target_archetype_id`, so shipped quests are unaffected.
 - Review fixes: the freshness test compares the whole serialized `compile_context`; the spawner's breeder refusal skips a body with an archetype id, as the compiler does; the reference graph has an archetype edge for module recipes. The committed `validation_report.json` / `assembly_report.json` are not regenerated (no test reads them), so they still carry the false CAT-DEAD-001 row "Archetype 'town_hero' is active but never consumed" until each world is next resolved.
@@ -108,7 +108,7 @@ Result: q783 on 10622a657: 218 passed, code health OK. q777 (full, before the la
 
 The last two failures are fixed since. `test_behavioral_5k_regression` is red on main already (`tools/test_architecture/slow_known_reds.yaml`) and this change moves its numbers further. In the 5k run (urban_political, seed 42) base and head first differ at tick 62, body 23 (`town_hero`): it heard an attack on body 11 and turns from harvesting to combat_engage through `danger_reports._defend_weight`.
 
-The review fixes are not yet run by a test (no pytest in that step).
+The review fixes, with main merged, were run by q800 on e34ce093c: 482 passed, 3 deselected; mypy, code health and import contracts green.
 
 Spawner-path tests after the snapshot regeneration, all green: integration `campaigns/test_survivor_identity_reconstruction`, `certification/test_catalog_arena_smoke`, `certification/test_catalog_vs_legacy_scenario_semantics`, `domains/adventure/test_adventure_decision_pipeline_phase`, `worldassembly/test_world_entity_spawner`; unit `certification/test_catalog_scenario_state_builder`, `cognition/test_common_knowledge`, `content/test_reproduction_profiles`, `core/test_occupation_field`, `worldassembly/test_archetype_less_bodies_take_the_population_role_as_occupation`, `worldassembly/test_entity_spawner_legacy_guard`, `worldassembly/test_label_only_recipes`, `world/test_perc02a_senses_signals_night`.
 
@@ -135,4 +135,4 @@ Spawner-path tests after the snapshot regeneration, all green: integration `camp
 - agent-working/stored_artifacts/TCK-20261226-RECIPES-NAME-AN-ARCHETYPE-SO-HEROES-AND-MERCHANTS-CARRY-ONE/plan.md, investigation.md, test_plan.md (new, written at close)
 
 ## Completion Summary
-The hero, travelling merchant and bandit scout recipes name an archetype as a label only, so 51 bodies carry an archetype id and are otherwise unchanged on both build paths. Heroes now answer calls for help, merchants weigh reports, and bandit scouts have no help value. The resolved worlds are regenerated, including main's snapshots that had been stale since #1314.
+The hero, travelling merchant and bandit scout recipes name an archetype as a label only, so 51 bodies carry an archetype id and are otherwise unchanged on both build paths. Heroes now answer calls for help, merchants weigh reports, and bandit scouts answer at 0.3 (declared by #1409). The resolved worlds are regenerated, including main's snapshots that had been stale since #1314.
