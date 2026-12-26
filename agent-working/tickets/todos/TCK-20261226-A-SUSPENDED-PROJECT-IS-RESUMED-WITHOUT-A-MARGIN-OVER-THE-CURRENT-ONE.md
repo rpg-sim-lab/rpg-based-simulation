@@ -62,6 +62,7 @@ src/ai/goals/live_record_route.py
 
 ## Assumptions / Open Questions
 Read on the code of 2026-12-26; check again before planning.
+overlap scan: 2 hits, none a duplicate: TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED (a missing test of the same path) and TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP (at which step a plan resumes, not whether it should).
 
 ## Durable state, lifecycle and clocks
 Any memory added here names its writer, its lifetime and its end in the plan.
