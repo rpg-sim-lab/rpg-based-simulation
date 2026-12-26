@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING
-phase: inprogress
+phase: done
 date: 2026-12-26
 tags: [combat, cognition]
 ---
@@ -15,8 +15,7 @@ tags: [combat, cognition]
 A body with no way out that is hit from beyond its reach neither flees nor fights
 
 ## Status
-INPROGRESS
-
+DONE
 
 ## Tier
 standard
@@ -86,18 +85,18 @@ ONE NUMBER from the first daily run after the merge, for reading: how often a bo
 - "No way out" also covers counted hits (intended: a failing flight ends in a fight) and a lethal free swing, which needs an orthogonally adjacent attacker (`felt_swing.py`, `LegalityServiceV2.get_engaged_hostiles_at_pos`), so it cannot turn a body toward a distant one.
 
 ## Acceptance Criteria
-- [ ] Body at the world's edge, equal archer at range 4 or more: the action of each decision is printed; at most two changes between fleeing and striking, then it closes in. With more, no hold or timer: the rows go to rpg-designer through rpg-planner (likely answer: a hit taken with no way out counts as a failed flight).
-- [ ] The same scene with a way out: it flees as today.
-- [ ] Archer two bands stronger: it still closes in.
-- [ ] The archer walks out of its range: no longer cornered, the body returns to its own business.
-- [ ] One attacker beside it and one at range: it strikes the one beside it.
-- [ ] A body walled in on all sides stays where it is, with no error and no endless replanning.
-- [ ] A melee attacker in reach: exactly as today.
-- [ ] 3 tiles from the edge, melee attacker beside it: it turns and fights (a change from today, on purpose); at 8 tiles it flees as today.
-- [ ] No strike possible, 3 tiles from the edge: it still runs.
-- [ ] Two engaged attackers and a flight point that clears only one: no way out.
-- [ ] The limit of two changes (counted while the attacker's tile is unchanged) holds for the archer two bands stronger too.
-- [ ] At least two kinds in the scenario, each with a control, through the real kernel.
+- [x] Body at the world's edge, equal archer at range 4 or more: the action of each decision is printed; at most two changes between fleeing and striking, then it closes in. With more, no hold or timer: the rows go to rpg-designer through rpg-planner (likely answer: a hit taken with no way out counts as a failed flight).
+- [x] The same scene with a way out: it flees as today.
+- [x] Archer two bands stronger: it still closes in.
+- [x] The archer walks out of its range: no longer cornered, the body returns to its own business.
+- [x] One attacker beside it and one at range: it strikes the one beside it.
+- [x] A body walled in on all sides stays where it is, with no error and no endless replanning.
+- [x] A melee attacker in reach: exactly as today.
+- [x] 3 tiles from the edge, melee attacker beside it: it turns and fights (a change from today, on purpose); at 8 tiles it flees as today.
+- [x] No strike possible, 3 tiles from the edge: it still runs.
+- [x] Two engaged attackers and a flight point that clears only one: no way out.
+- [x] The limit of two changes (counted while the attacker's tile is unchanged) holds for the archer two bands stronger too.
+- [x] At least two kinds in the scenario, each with a control, through the real kernel.
 
 ## Related Tickets
 - TCK-20261116-A-CORNERED-HOLD-ENDS-ON-A-LIVE-ACTION-TASK-AND-WALKS-BACK-INTO-THE-FIGHT
@@ -124,12 +123,12 @@ None new.
 
 ## Problem
 A body that cannot get away and is hit from a distance stands idle until it dies.
+A flight point still inside the attacker's reach counted as a way out, so near a wall or an edge a body ran into a dead end.
 
 ## Approach
-`_cornered_by` in `src/engine/decision/decide.py` now asks only that the defence candidate is ENGAGED. The strike order already puts an attacker in reach first, so nothing else changes.
-A way out is now a flight point out of the reach of every engaged attacker, while one of them can be struck (ruling above).
-Left out: cover from an archer as a scored option, and any hold or timer against going back and forth.
-
+The cornered question asks only that the attacker is engaged, not that it is in reach; one in reach still comes first.
+While a strike is possible, a way out is a flight point out of the reach of every engaged attacker (designer ruling in Scope).
+Left out: cover from an archer as a scored option, slipping sideways, and any hold or timer against going back and forth.
 
 ## Revert Path
 Revert the merge commit.
@@ -164,8 +163,14 @@ Revert the merge commit.
 - Older scenes: six were red at cb7d061aa only because their 4x4 arena is the whole world. Their region is now widened from (0,0,3,3) to (0,-12,3,3); positions, claims and values are unchanged. Hand-computed flight points (not executed): (1,-9), 11 tiles from the conflict04 / free-swing attacker and 12 from the newborn's hostile, limit 4. CP-S18's main arm uses the larger region too, so its two arms still differ only in disposition.
 
 ## Test Summary
-Run cb7d061aa (kit v2): cornered scene file 39 passed; naming tests 2295 passed, 5 skipped, 2 xfailed; architecture 406 passed; mechanic_scenarios 6 failed, 633 passed (the six above). The scene changes after it are not run (syntax parsed with `ast` only). `src/` is unchanged since cb7d061aa, so the naming tests are not rerun. Kit v3 covered the changed scene files. The newborn small-arena row now asserts the held strike (run q776 printed it for ids 29 and 21); host kit `run_cornered_v4.sh` runs the newborn scene file, the reflex trace kernel test, `tests/architecture` (docs changed) and code health.
-
+Host runs, per the run logs; nothing was run while closing.
+- q772 on cb7d061aa: cornered scene file 39 passed; naming tests 2295 passed, 5 skipped, 2 xfailed; architecture 406 passed; mypy delta 0; mechanic_scenarios 633 passed, 6 red.
+- The 6 reds were older scenes in a 4x4 arena that is the whole world; fixed by enlarging only the region (designer's second ruling).
+- q776 on 76994558a: touched files 55 passed; architecture 406 passed; import contracts 17 kept; mypy 0; code health OK.
+- q781 on 3729b019f: 11 passed; architecture 406 passed; code health OK.
+- q778 (report-only probe, world's edge, ticks 100-138): new rule 4 blows by the body, archer 100 to 85, body 92 to 77; old rule 0 blows, archer 100, body 92 to 81.
+- Known gap: the whole mechanic_scenarios folder was not rerun after the region change, and the naming tests were not rerun after cb7d061aa (`src/` is unchanged since).
+- Known gap: no world-scale run; SimQ was not measured.
 
 ## Files Changed
 - src/engine/decision/decide.py
@@ -177,13 +182,17 @@ Run cb7d061aa (kit v2): cornered scene file 39 passed; naming tests 2295 passed,
 - docs/mechanics/02_combat_laws.md
 - docs/mechanics/04_strategic_cognition.md
 - docs/guidelines/intentional_divergences.md
-- agent-working/tickets/inprogress/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING.md
+- agent-working/tickets/done/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING.md
 - agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING/investigation.md
 - agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING/plan.md
 - agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING/test_plan.md
 
 
 ## Completion Summary
-The cornered question no longer asks whether the engaged attacker is in reach, so a body with no way out turns on one that hits it from range; a flight point inside an engaged attacker's reach is no way out. A kernel scenario covers each acceptance row for a wolf and a townsperson with the old reach test as control. At cb7d061aa the cornered scene file passed; the older scenes were then given room to leave and are not yet run, so no acceptance box is ticked.
-The naming tests passed on cb7d061aa; `src/` is unchanged since, so they were not rerun.
+A body with no way out now turns on the attacker that is hitting it, at whatever distance, and a flight point still inside an engaged attacker's reach is no longer a way out.
+Fights of ordinary bodies near walls and edges change (3 tiles from the edge, a body turns and fights).
+
+Bible 02 and 04 and divergence 2.300 are updated. A kernel scenario covers each acceptance row for a wolf and a townsperson.
+Known gap: `SEEK_COVER` and `HOLD_CHOKEPOINT` can still override closing in; neither is covered.
+One number to read from the first daily run after the merge: how often a body has no way out, and how many of those are one band or more weaker than the attacker.
 
