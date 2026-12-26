@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "99015241ee3e815ecdceb68f211f7027fe45dc28",
+  "close_ts": "2026-12-26T17:17:46Z",
+  "closure_id": "TCK-20261227-THREE-PLANNERS-REMOVE-THEIR-OWN-WORKERS-WORKTREES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-THREE-PLANNERS-REMOVE-THEIR-OWN-WORKERS-WORKTREES",
+    "claude-TCK-20261227-THREE-PLANNERS-REMOVE-THEIR-OWN-WORKERS-WORKTREES-1798305464304"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-THREE-PLANNERS-REMOVE-THEIR-OWN-WORKERS-WORKTREES",
+  "tier": "hotfix",
+  "writer": "hand"
+}
