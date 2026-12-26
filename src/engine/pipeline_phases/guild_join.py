@@ -5,7 +5,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Dict, List, Optional
 
 from src.content.guild_affinity import guild_affinity_of, guild_settings
-from src.core.strategic import GoalKind, ObjectiveStatus, ProjectEnd, ProjectStatus, end_record
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectStatus,
+    end_record,
+)
 from src.core.update_models.world import GuildUpdate
 from src.core.updates import EntityUpdate, StrategicUpdate
 from src.engine.serves import serves
