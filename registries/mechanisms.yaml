@@ -3989,6 +3989,10 @@ mechanisms:
       - src/content/errand_settings.py::errand_settings
       - src/content/curiosity_settings.py::curiosity_settings
       - src/engine/body_drives.py::drive_of
+      - src/ai/goals/gear_scorer.py::GearScorer
+      - src/engine/gear_ways.py::way_of
+      - src/content/gear_settings.py::gear_settings
+      - src/engine/coin_reserve.py::coin_reserve
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)

@@ -4443,6 +4443,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Events**: `fact_told` (on the teller) and `fact_taken` (on the hearer), once per place newly remembered from being told; no pillar scores them. A refused ask has no event of its own.
 - **Verification**: `tests/unit/observability/test_fact_events.py`, `tests/unit/engine/test_news.py`, `tests/unit/engine/test_ask_errand.py`, `tests/unit/ai/goals/test_ask_bid.py`, `tests/mechanic_scenarios/test_a_body_asks_for_news.py`.
 
+### 2.310 A Body Sets Out To Buy Better Gear (ch04 §18; TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR)
+- **Legacy Behavior**: shops stocked no gear and no goal bought anything but food.
+- **New Behavior**: shops start with a few weapons and pieces of armour. A body with coin to spare that knows a shop may walk there and buy the best piece it can carry and pay for, and it then wears it. A shop's sign now shows `BUY`.
+- **Rationale**: **Intentional Gameplay Change** (owner #1093 8086210617).
+- **Limits**: the kept-back coin is the quests' reserve (`engine.coin_reserve`), so a body with no more than that buys nothing. One item per visit; no stock memory; purses are not refilled. Shop stock moves world hashes and the catalog fingerprint.
+- **Verification**: `tests/unit/engine/test_gear_buy_errand.py`, `tests/unit/engine/test_gear_offer.py`, `tests/unit/content/test_gear_settings.py`, `tests/mechanic_scenarios/test_a_body_buys_better_gear.py`.
+
 ### 2.312 Children And Elders Start Fewer Fights, And Children Are More Curious (ch04, "One comparison"; TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST)
 - **Legacy Behavior**: the life-stage goal table named `exploration` and `combat`, which match no goal, so a child's exploration was not raised and neither children nor elders were held back from fights.
 - **New Behavior**: the wish to start a fight is multiplied by the body's life stage (child 0.2, adult 1, elder 0.5), for the engage goal and the chosen strike alike. A child's curiosity goal is multiplied by 1.5 (what "exploration" meant); the adventure route is not raised, as its score already reaches 100 and would then beat every need. The factor also applies to a fight the body chose and is already in, so a child or an elder breaks off such a fight earlier; a body hit by one it did not choose weighs flight and strike as before, and a walled-in body still strikes. An answer to a danger report does not read the factor (it has its own), so for a child or an elder it may outscore a seen target.
