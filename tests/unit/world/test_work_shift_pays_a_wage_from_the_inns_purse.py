@@ -10,6 +10,7 @@ from src.core.enums import ReasonCode
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.engine.domain.action_router import ActionRouter
 from src.engine.building_services import offers_work
+from src.core.cognition import RefusalPurpose
 from src.engine.known_places import arrival_refusals
 from src.engine.serves import serves
 from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, WAGE_GOLD, shift_done, shift_payable, work_update
@@ -68,10 +69,10 @@ def test_work_opens_only_where_an_inn_could_pay_a_wage():
     state, ent, inn = _world(inn_gold=WAGE_GOLD)
     assert _hireable(state, ent) is inn
     from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
-    assert arrival_refusals(state, walking_to(ent, 10)) == {"building:10": None}       # the door lets a purse that covers the wage through
+    assert arrival_refusals(state, walking_to(ent, 10)) == {("building:10", RefusalPurpose.TRADE_OR_WORK): None}       # the door lets a purse that covers the wage through
     poor, ent2, _ = _world(inn_gold=WAGE_GOLD - 1)
     assert _hireable(poor, ent2) is None
-    assert arrival_refusals(poor, walking_to(ent2, 10)) == {"building:10": int(poor.tick)}             # a purse one coin short is refused at the door, with the tick
+    assert arrival_refusals(poor, walking_to(ent2, 10)) == {("building:10", RefusalPurpose.TRADE_OR_WORK): int(poor.tick)}             # a purse one coin short is refused at the door, with the tick
     closed = replace(state, buildings={10: replace(inn, functional=False)})
     assert _hireable(closed, ent) is None
     assert not offers_work(closed.buildings[10])                                       # a closed building offers no shift (the door gives it no verdict; asserted on the predicate, the state's building index being the original state's)

@@ -68,3 +68,6 @@ After v1 (it moves the state hash).
 ## Files Changed
 
 ## Completion Summary
+
+## Note 2026-12-26
+The own-land rounds (PR #1408) add up to 8 ended records per game day to each body with a land: about 240 per wolf in 30 days, all in the saved state and the hash, and all read each time the rounds are scored. The rounds need only the records of the current period. This makes the bound more pressing: plan it before the rounds are given to goblins and orcs in long runs.

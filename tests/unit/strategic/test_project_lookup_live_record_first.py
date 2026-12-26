@@ -13,6 +13,7 @@ from dataclasses import replace
 import pytest
 
 from src.engine.service_prices import REST_PRICE_GOLD
+from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
@@ -20,11 +21,13 @@ from src.core.strategic import (
     is_live_project, live_projects, project_target_matches, same_kind_record, supersede_record,
 )
 from src.engine.checkpoint import CanonicalStateHasher
+from src.engine.known_places import _building_place, with_known_places
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
 FATIGUE = GoalKind.FATIGUE
 INN = "7"          # the id of the only inn: the fatigue candidate's target_id in these states
 ELSEWHERE = "99"
+INN_BUILDING = BuildingState(id=7, kind="inn", position=(5.0, 5.0), functional=True)
 
 
 def _project(pid, status, target=INN, entity=None, created=0, kind=FATIGUE, score=10.0, lock=0):
@@ -38,11 +41,11 @@ def _entity(projects, current=None, max_projects=3, sleep_debt=90.0):
     entity = replace(entity, biological=replace(entity.biological, sleep_debt=sleep_debt), inventory=replace(entity.inventory, gold=REST_PRICE_GOLD))  # [TAG A FUND] holds the bed's price: the tests are about project lookup, not payment (decision 73) (a coin-keeping kind: D43, 2.224)
     strategic = replace(entity.strategic, projects={p.id: p for p in projects}, current_project_id=current,
                         current_objective_id=(projects[0].active_objective_id if current and projects else None))
-    return replace(entity, strategic=strategic)
+    return with_known_places(replace(entity, strategic=strategic), [_building_place(INN_BUILDING, 500, perception_settings())], 8)   # told of the inn
 
 
 def _state(entity):
-    return AuthoritativeState(tick=500, seed=1, entities={entity.id: entity}, buildings={7: BuildingState(id=7, kind="inn", position=(5.0, 5.0), functional=True)})
+    return AuthoritativeState(tick=500, seed=1, entities={entity.id: entity}, buildings={7: INN_BUILDING})
 
 
 def _evaluate(entity):

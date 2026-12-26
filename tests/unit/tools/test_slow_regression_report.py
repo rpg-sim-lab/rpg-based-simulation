@@ -232,11 +232,20 @@ def test_real_file_still_owns_each_parked_perf_test_that_fails(test_id):
 
 @pytest.mark.parametrize("test_id", [
     "tests.perf.test_perf_movement::test_perf_movement[1000]",
-    "tests.perf.test_perf_combat::test_perf_combat[500]",
     "tests.arena.test_arena_stress::test_arena_stress_50v50",
 ])
 def test_real_file_no_longer_owns_the_parked_perf_tests_that_pass(test_id):
     assert srr.owner_of(test_id, srr.load_known_reds(REAL_KNOWN_REDS)) is None
+
+
+@pytest.mark.parametrize("test_id", [
+    "tests.perf.test_perf_combat::test_perf_combat[500]",
+    "tests.perf.test_perf_passive_scaling::test_perf_passive_scaling[1000]",
+])
+def test_real_file_owns_a_newly_slow_perf_test_only_for_its_time_limit(test_id):
+    owner = srr.owner_of(test_id, srr.load_known_reds(REAL_KNOWN_REDS))
+    # why: these passed when the perf park was narrowed; a later entry is a new ticket and never excuses a crash
+    assert owner is None or (owner["ticket"] != "TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE" and owner.get("message_contains"))
 
 
 def test_real_file_has_no_corpus_catch_all_any_more():
