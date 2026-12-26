@@ -11,16 +11,25 @@ tags: []
 # Implementation Plan — TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED
 
 ## Summary
-A species declares, as a natural trait in content, that it gathers materials (`gathers_materials`). Food is unchanged: a body takes a food item from a node when its diet eats it (`src/engine/appraisal.py:61-77`). Any other item is taken only by a kind with the trait. One predicate, read where a node is chosen and again at authoritative apply. No kind or role is named in src.
+Plan v2 (rpg-planner's rulings). Food is unchanged: a body takes a food item from a node when its diet eats it (`src/engine/appraisal.py:61-77`). Any other item (wood, ore, herb) is taken only by a kind that declares the existing trait `tool_user`: handling tools is what cutting, digging and picking needs. No new trait, word or trait list. One predicate, read where a node is chosen and again at authoritative apply. No kind or role is named in src.
+
+## Rulings (rpg-planner)
+> 0. No new trait. The six kinds you list are exactly the ones that declare tool_user today, and handling tools is what cutting, digging and picking needs. Read tool_user in your one predicate. No new word, no trait list, state hash or replay moves. A fantasy kind that gathers without tools gets its own property when one exists; then only the predicate changes. If you find tool_user read elsewhere in src with another meaning, tell me before you code. 1) Food by diet, materials by the trait; I accept that AC1 is worded wider; write the split into the ticket's AC with this ruling. 2) Troll and dragonkin: no. 3) Unknown species ungated, as diet. Also drop the AC on re-measuring seeds 44 and 45 (no full-world runs before a merge, #1093 8024911069). Divergence number 2.305. Scene: a wolf and a human beside the same wood node, both after a visit; the human gathers, the wolf does not and goes on with something else instead of standing there. Control: the wolf's species with the trait. Watch: wood and ore taken by animals falls to none, and wolves' time with no goal. Wrong if a tool user stops gathering.
+
+## `tool_user` reads (grep of src and data)
+- src: no code reads it. The one mention is the description of `intelligence_tier` (`src/content/schema.py:264`): species tiers are authored "anchored via tool_user presence". An authoring convention, not a read.
+- src reads trait lists generically (role `compatible_traits` in `worldbuilding/reachability.py` and `content/validator.py`; trait-id checks). None names `tool_user`.
+- data: `roles.yaml` `compatible_traits` uses it for role eligibility; `body_models.yaml` lists it on body models, including `large_humanoid`, which troll uses although the troll species does not declare it. Body model traits are not merged into a body's traits.
+- So the predicate reads the species' `natural_traits`, never body model traits.
 
 ## Property and who loses gathering
-Trait in `data/content/foundation/traits.yaml`, listed in `natural_traits` (`data/content/living/species.yaml`), read through the catalog as `keeps_coin` does (`src/engine/serves.py:23-27`).
+`tool_user` as already authored in `natural_traits` (`data/content/living/species.yaml`), read through the catalog as `keeps_coin` does (`src/engine/serves.py:23-27`). No content change.
 
-| Species | Diet (body model) | Materials today | Proposed | Food from nodes |
+| Species | Diet (body model) | Materials today | After | Food from nodes |
 |---|---|---|---|---|
-| human, goblin, orc, elf, dwarf, lizardfolk | plant, meat, prepared | yes | keeps (declares) | unchanged |
-| troll | plant, meat, prepared | yes | loses (Q2) | unchanged |
-| dragonkin | meat | yes | loses (Q2) | none exists (no meat node) |
+| human, goblin, orc, elf, dwarf, lizardfolk | plant, meat, prepared | yes | keeps | unchanged |
+| troll | plant, meat, prepared | yes | loses | unchanged |
+| dragonkin | meat | yes | loses | none exists (no meat node) |
 | wolf | meat | yes | loses | none |
 | spider | meat | yes | loses | none |
 | small_plant_eater | plant, graze | yes | loses | keeps graze and plant |
@@ -28,12 +37,10 @@ Trait in `data/content/foundation/traits.yaml`, listed in `natural_traits` (`dat
 | slime | [] | yes | loses | none |
 | spirit | [] | yes | loses | none |
 
-Rule of thumb used for the content choice: the kind is authored with both `tool_user` and `person`. It is written per species, not derived in code, so a fantasy kind declares it for its own reasons.
-
-Why food stays on diet: `small_plant_eater` feeds only by taking graze from nodes. One boolean over all gathering would either starve it or leave it cutting wood (the same defect as the wolf). This departs from the ticket's first AC as worded (Q1).
+Why food stays on diet: `small_plant_eater` feeds only by taking graze from nodes and has no tools.
 
 ## Unknown species
-A body whose kind is not in the species catalog keeps today's behaviour, as the diet gate does (`appraisal.py:61-77`): compiled worlds refuse a body with no species (`worldbuilding/diet_declaration.py`). The two allowlisted kinds (`src/core/species.py`, world_boss and magical_demonic_entity, both behind OFF flags) fall here (Q3).
+A body whose kind is not in the species catalog keeps today's behaviour, as the diet gate does (`appraisal.py:61-77`): compiled worlds refuse a body with no species (`worldbuilding/diet_declaration.py`). The two allowlisted kinds (`src/core/species.py`, world_boss and magical_demonic_entity, both behind OFF flags) fall here.
 
 ## Paths that take from a node, and what closes each
 | Path | Where | Closed by |
@@ -50,14 +57,14 @@ A body whose kind is not in the species catalog keeps today's behaviour, as the 
 | Quests and economy | rewards and purchases | no node transfer of their own; they use the rows above |
 
 ## What a body does at a node it cannot gather
-Nothing is gathered. No INTERACT task, no harvest project, no material blocker. A visit (PR #1424) ends ARRIVED as it does now and the next decision runs. If an objective pointed at the node, it ends ABANDONED / `ProjectEnd.WAY_CLOSED`, the existing end for an arrived-and-closed way. It may remember the node.
+It goes on with something else; it does not stand there. Nothing is gathered. No INTERACT task, no harvest project, no material blocker. A visit (PR #1424) ends ARRIVED as it does now and the next decision runs. If an objective pointed at the node, it ends ABANDONED / `ProjectEnd.WAY_CLOSED`, the existing end for an arrived-and-closed way. It may remember the node.
 
 ## Steps
 
-### Step 1 — Trait and predicate
-**Files:** `data/content/foundation/traits.yaml`, `data/content/living/species.yaml`, `src/engine/appraisal.py`
-**Change:** Add trait `gathers_materials`, appended last to the six species above. Add `can_gather_item(entity, item_id) -> bool` beside `can_eat_item`: if `food_hunger_recovery(item_id) > 0` return `can_eat_item`; else look up the species with `get_kind_properties(species_of(entity))` (`behavior_consumers.py:94-98`); species None returns True; otherwise the trait is in `natural_traits`. Read the species catalog, not `identity.traits`.
-**Do NOT touch:** diets, body models, `tool_user`, `person`.
+### Step 1 — Predicate
+**Files:** `src/engine/appraisal.py`
+**Change:** Add `can_gather_item(entity, item_id) -> bool` beside `can_eat_item`: if `food_hunger_recovery(item_id) > 0` return `can_eat_item`; else look up the species with `get_kind_properties(species_of(entity))` (`behavior_consumers.py:94-98`); species None returns True; otherwise `tool_user` is in `natural_traits`. Read the species catalog, not `identity.traits`. A kind that gathers without tools later gets its own property, and only this predicate changes.
+**Do NOT touch:** content (traits, species, diets, body models).
 **Verify:** test_plan T1.
 
 ### Step 2 — Selection
@@ -79,7 +86,7 @@ Nothing is gathered. No INTERACT task, no harvest project, no material blocker. 
 **Verify:** T5.
 
 ### Step 5 — Docs and pins
-**Files:** `docs/mechanics/03_economic_laws.md` section 3, `docs/guidelines/intentional_divergences.md` (next free number, class Enforced), `docs/mechanics/content_usage_matrix.md` if it lists species traits, the tests in test_plan.
+**Files:** `docs/mechanics/03_economic_laws.md` section 3, `docs/guidelines/intentional_divergences.md` (class Enforced; number 2.305), `docs/mechanics/content_usage_matrix.md` if it lists species traits, the tests in test_plan.
 **Change:** State the rule; add the parity row at the milestone, not here.
 **Verify:** docs validators; `make knowledge-index-update`.
 
@@ -87,22 +94,21 @@ Nothing is gathered. No INTERACT task, no harvest project, no material blocker. 
 No diet change, no tools or tool requirements, no new meat nodes, no change to loot or hunting, no HarvestSystem cleanup, no errand edit.
 
 ## Dependency Map
-1, then 2, 3, 4 in any order, then 5. Rebase on PR #1424 if it lands first.
+1, then 2, 3, 4 in any order, then 5. The visit scene (T6) needs the errand step, PR #1424, which is not in origin/main (open, not merged, checked 2026-12-26): rebase on it once it merges.
 
 ## Acceptance Criteria Map
 | AC | Steps | Test |
 |---|---|---|
-| No harvest goal without the capability; kept with it; no species name in the scorer | 1, 2 (subject to Q1) | T1, T2 |
-| Before and after numbers re-measured on seeds 44 and 45 | after merge-ready, host slot from rpg-planner | T7 |
+| Materials only for a `tool_user` kind; no species name in the scorer | 1-4 | T1-T5 |
+| Food by diet | 1 | T1, T2 |
+| Wolf and human scene | 1-4, PR #1424 | T6 |
 
 ## Design-fit review
 Triggered: no new durable field, but a shared predicate used across goals, world providers, the engine arrival step and authoritative apply (a shared mechanism and a cross-domain seam). Run architecture-reviewer in design-fit mode on this plan before code.
 
 ## Anti-Drift Notes
-- Traits merge into compiled bodies' `identity.traits` (`archetype_factory.py:225`), so state hashes and golden replays may move for the six declaring kinds. Report it; do not re-anchor without a ruling.
+- No content or durable-state change, so state hashes and replays should not move from declarations. A golden that moves is a behaviour change: report it, do not re-anchor without a ruling.
 - Use one predicate everywhere; a second copy of the rule is the failure mode.
 
 ## Unresolved Questions
-- Q1: food by diet, materials by trait (recommended), or one trait over all gathering as the ticket's AC reads? Under the second, small_plant_eater must declare it and still cuts wood.
-- Q2: troll and dragonkin lose materials gathering. Confirm, or declare the trait for either.
-- Q3: keep "unknown species is not gated" (recommended, matches diet), or refuse as `keeps_coin` does? Refusing means editing fixtures with kinds like "hero" in many tests, TOWN-010's among them.
+None. No full-world run before the merge (#1093 8024911069).

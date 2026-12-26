@@ -33,20 +33,23 @@ Origin: `HarvestScorer.score` (src/ai/goals/scorers.py:19-49) scores the nearest
 
 ## Scope
 - Replace `_may_gather`'s "anything that is not food" with a declared gather capability on the kind, read from content (D56: no species names in code), so harvesting is open only to a body whose kind declares it.
-- Measure as its own step after v1, one variable, paired against v1 (D76).
+- One variable: who may take a material from a node.
 
 ## Out of Scope
 - The V4 metric (done in TCK-20261019-V4-COUNTS-CONSUMPTION-NOT-ACQUISITION).
 - The other dead name-checked rules (D78 list in v1_disclosure.md).
 
 ## Acceptance Criteria
-- A kind that does not declare the capability never receives a `harvesting` goal at any node; a kind that declares it still does; no species name appears in the scorer.
-- The before and after numbers below are re-measured on the same seeds.
+Split by rpg-planner's ruling: "1) Food by diet, materials by the trait; I accept that AC1 is worded wider". The trait is the existing `tool_user` ("No new trait"; "Troll and dragonkin: no"; "Unknown species ungated, as diet").
+- A catalog kind without `tool_user` never gets a `harvesting` goal at, or takes from, a node that yields a non-food item (wood, ore, herb); a kind with it still does. No species name appears in the scorer.
+- A food item on a node is gathered by diet, with or without `tool_user`.
+- A body of an unknown species is not gated, as for diet.
+- Scene: a wolf and a human beside the same wood node, both after a visit; the human gathers, the wolf does not and goes on with something else instead of standing there. Control: the wolf's species with the trait.
 
-## Before-numbers (from the traces, no extra run)
+## Before-numbers (from the traces, no extra run; not re-measured: no full-world runs before a merge, #1093 8024911069)
 - Seed 44 (frontier_living_world, 5000t): wolf 49 completed 8 accepted node transfers of herb at ticks 745, 774, 851, 895, 950, 994, 1049, 1093, alternating a `harvesting` project (objective harvesting_10009) and `resolve_blocker` (blocker_node_10009), node 10009; harvesting begins at tick 732. These were the only meat-only node transfers in the run.
 - Seed 45: spider 32 completed 4, at ticks 977, 1011, 1058, 1066, node 10001 (herb).
-- Not measured: the number of ticks spent walking to and channelling the node (the probe logged completions only). The re-measure should add "meat-only node-INTERACT ticks" so before and after compare.
+- Not measured: the number of ticks spent walking to and channelling the node (the probe logged completions only).
 
 ## Related Tickets
 - TCK-20261019-V4-COUNTS-CONSUMPTION-NOT-ACQUISITION, TCK-20261014-EVERY-COMPILED-LIVING-BODY-RESOLVES-TO-A-DECLARED-DIET-OR-THE-WORLD-DOES-NOT-COMPILE (D74)
@@ -61,24 +64,25 @@ agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NOD
 src/ai/goals/scorers.py (HarvestScorer, _may_gather), src/systems/strategic_systems/intelligence.py (goal selection, blocker_node), src/engine/interaction.py.
 
 ## Assumptions / Open Questions
-- Where the gather capability is declared (body model or species content) is the designer's call.
+- Ruled: the species' `tool_user` trait. The visit scene needs PR #1424, not yet in origin/main (2026-12-26).
 
 ## Durable state, lifecycle and clocks
-No new durable field. One content trait on species, read through the catalog (immutable per species).
+No new durable field and no content change. The existing species trait `tool_user` is read through the catalog (immutable per species).
 
 ## Problem
 Taking a non-food item from a resource node is open to every body; a wolf or spider cuts wood or picks herbs.
 
 ## Approach
-A species trait in content says the kind gathers materials; one predicate, read at selection and at authoritative apply. See the plan.
+Materials need the existing `tool_user` species trait, food follows diet; one predicate, read at selection and at authoritative apply. See the plan.
 
 ## Revert Path
-Revert the PR: a trait, a predicate and its call sites; no saved state depends on it.
+Revert the PR: a predicate and its call sites; no saved state depends on it.
 
 ## Implementation Notes
 - Planned 2026-12-26 on rpg-planner's brief (back from the cognition-rework backlog note below).
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: a rule gap with no liveness or conservation effect; the V4 hits were a false positive.
-None yet.
+- Divergence number: 2.305.
+- Watch after merge: wood and ore taken by animals falls to none; wolves' time with no goal. Wrong if a tool user stops gathering.
 
 ## Test Summary
 None yet.
