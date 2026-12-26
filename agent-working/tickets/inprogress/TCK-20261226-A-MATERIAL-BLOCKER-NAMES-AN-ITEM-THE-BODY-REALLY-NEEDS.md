@@ -15,7 +15,7 @@ tags: []
 A material blocker names "resource", which no item is called, so it can never resolve
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
