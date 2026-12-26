@@ -1,6 +1,8 @@
 """A curious body walks to a place it knows, looks at it and leaves it alone; one that does not know it, or is not curious, stays.
 (TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF)
 
+The last scene is a present danger: a stronger hostile that comes for the body breaks the visit off.
+
 The kinds are two people (a merchant and a village worker, whose own profiles differ in curiosity) and a wolf given a curious drive profile, each the compiled body, alone on calm land with nothing carried. The places are
 copies of a compiled building or node put at chosen tiles, so the body's memory of them is exactly what is staged."""
 from __future__ import annotations
@@ -14,11 +16,15 @@ import pytest
 from src.content.errand_settings import errand_settings
 from src.content.perception_settings import perception_settings
 from src.content.settings_schema import ErrandOptionRow
+from src.content_semantics.faction import are_entities_hostile
+from src.content_semantics.relation import RelationContext
 from src.core.arrival import has_arrived
 from src.core.cognition import KnownPlace
+from src.core.held_intent import HeldAction
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
+from src.core.state import InventoryComponent, TaskComponent
 from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
@@ -29,13 +35,15 @@ from src.core.strategic import (
     ProjectStatus,
 )
 from src.engine import known_places
-from src.engine.appraisal import can_eat_item
+from src.engine.appraisal import can_eat_item, can_overcome
 from src.engine.body_drives import drive_of
 from src.engine.legality import LegalityServiceV2
+from src.engine.perceived_neighbours import uncapped_perceived
 from src.engine.spatial_query import SpatialQueryService
+from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.scenario import compile_world, empty_inventories, run_scenario, run_with_control
-from tests.helpers.staging import at, at_time, stage, with_needs
+from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
 
@@ -312,3 +320,92 @@ def test_a_hungry_body_on_a_visit_eats_first_and_the_visit_does_not_starve_it(ki
     assert meal is not None and (arrival is None or meal < arrival), (meal, arrival)
     assert max(hunger for _, _, hunger in run.trace) < HUNGRY + 5.0
     assert _errands(run.observed)[0][1] is not None, "the visit ended one way or another; it is not held for good"
+
+
+VISIT = "proj_curiosity_0"
+DANGER_ACTS = (HeldAction.FLEE, HeldAction.KEEP_AWAY, HeldAction.STRIKE)
+FOE_ALONG, FOE_ASIDE = 13, (1, -1, 2, -2, 0)    # tiles east of the start and off the straight way: beyond sight from the start
+
+
+def _foe_id() -> int:
+    return pick_body(_compiled(), species="goblin")
+
+
+def _foe_spot() -> Tuple[float, float]:
+    x, y = _sites()[0]
+    return next(p for p in ((x + FOE_ALONG, y + dy) for dy in FOE_ASIDE) if LegalityServiceV2.is_statically_open(p, _compiled()))
+
+
+def _with_a_stronger_foe(body_id: int):
+    """A rested, ready goblin near the way, far stronger than the body, that has chosen to fight it."""
+    def apply(state):
+        body, foe = state.entities[body_id], _compiled().entities[_foe_id()]
+        hp = body.combat.max_hp * 5
+        foe = replace(foe,
+                      identity=replace(foe.identity, group_id=None),
+                      biological=replace(foe.biological, hunger=0.0, sleep_debt=0.0),
+                      inventory=InventoryComponent(),
+                      task=TaskComponent(),
+                      navigation=replace(foe.navigation, target=None, home_position=_foe_spot(), leash_radius=0),
+                      combat=replace(foe.combat, hp=hp, max_hp=hp, atk=body.combat.atk * 4, readiness=100.0))
+        foe = choosing(foe, body_id)
+        entities = {**state.entities, foe.id: foe}
+        return at(foe.id, _foe_spot())(replace(state, entities=entities))
+
+    return apply
+
+
+def _broken_off(body_id: int):
+    """True when the body's last decision was flight or a fight about the foe."""
+    def read(state):
+        held = state.entities[body_id].task.held_intent
+        return held is not None and held.action in DANGER_ACTS and held.subject is not None and _foe_id() in held.subject.ids
+
+    return read
+
+
+@pytest.mark.parametrize("kind", ("merchant", "worker"))
+def test_a_stronger_foe_that_comes_for_it_breaks_the_visit_off_before_the_arrival(kind):
+    body_id, profile = _subject_and_profile(kind)
+    place, foe_id = _remembered(1), _foe_id()
+    scene = stage(_alone(body_id, profile=profile), _standing(1), _knowing(body_id, place), _on_a_visit(body_id, place))
+    broke, ended = _broken_off(body_id), _ended(body_id)
+
+    def check_setup(state, arm):
+        body = state.entities[body_id]
+        assert body.strategic.current_project_id == VISIT and body.navigation.position == _sites()[0]
+        if arm == "control":
+            assert set(state.entities) == {body_id}
+            return True
+        foe = state.entities[foe_id]
+        assert set(state.entities) == {body_id, foe_id} and foe.combat.alive and foe.combat.readiness_speed > 0.0
+        assert are_entities_hostile(body, foe, RelationContext(distance=LegalityServiceV2.get_manhattan_dist(
+            body.navigation.position, foe.navigation.position), combat_engaged=True))
+        assert foe.combat.max_hp > body.combat.max_hp and foe.combat.atk > body.combat.atk and not can_overcome(body, foe, state)
+        assert foe_id not in {b.id for b in uncapped_perceived(body, state)}, "the foe must be out of sight when the visit starts"
+        return True
+
+    def read(state):
+        body, foe = state.entities[body_id], state.entities.get(foe_id)
+        seen = foe is not None and foe_id in {b.id for b in uncapped_perceived(body, state)}
+        return (body.navigation.position, body.strategic.current_project_id, body.task.held_intent, body.task.payload.get("target_position"),
+                seen, None if foe is None else foe.navigation.position, broke(state))
+
+    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=lambda s: ended(s) or broke(s), trace=read,
+                              observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _with_a_stronger_foe(body_id)),
+                              stage_control=scene)
+
+    assert _errands(result.control.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
+    assert has_arrived(result.control.observed.navigation.position, place.position)
+
+    rows = result.treatment.trace
+    table = "\n".join(f"{i} at={r[0]} project={r[1]} held={r[2] and r[2].action.name} walk={r[3]} seen={r[4]} foe={r[5]}" for i, r in enumerate(rows))
+    first_break = next((i for i, row in enumerate(rows) if row[6]), None)
+    assert first_break is not None, f"the visit was never broken off\n{table}"
+    under_way = [i for i, (position, project, _, _, seen, _, _) in enumerate(rows[:first_break])
+                 if project == VISIT and not seen and LegalityServiceV2.get_manhattan_dist(position, place.position) < STEP]
+    assert under_way, f"setup: the visit was under way before they met\n{table}"
+    assert any(row[5] != _foe_spot() for row in rows[:first_break + 1]), f"setup: the foe came for it\n{table}"
+    assert not any(has_arrived(row[0], place.position) for row in rows[:first_break + 1]), table
+    assert rows[first_break][3] != place.position, f"the turn went to the errand's walk\n{table}"
+    assert (place.place_id, ProjectEnd.ARRIVED) not in _errands(result.treatment.observed)
