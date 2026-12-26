@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "82626f450fac8f05274af24d18d6ea4e842c19db",
+  "close_ts": "2026-12-26T10:11:04Z",
+  "closure_id": "TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-b433bee983fe4012",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING",
+    "claude-TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING-1798279863368"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING",
+  "tier": "standard",
+  "writer": "hand"
+}

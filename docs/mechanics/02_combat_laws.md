@@ -157,9 +157,9 @@ A hit is recorded with every body that struck in it. A simultaneous group hit (s
 
 **Company.** Whether a body judges it can win counts its own companions as well as the other's: two or more within 4 tiles of it raise its own band by one; its own are those of the same faction, while the other's side still counts faction or species (the rule is in ch04 §13.2; divergence 2.299).
 
-**Flight or strike.** Which one a body does is decided by their bids in the one comparison (ch04, "One comparison"): an equal or weaker body with a way out flees, a cornered one strikes an attacker in reach, a rested stronger one strikes (divergence 2.295). The recorded combat posture takes no part.
+**Flight or strike.** Which one a body does is decided by their bids in the one comparison (ch04, "One comparison"): an equal or weaker body with a way out flees, a cornered one turns on the attacker that is hitting it, and goes to it if it stands off, a rested stronger one strikes (divergence 2.295). The recorded combat posture takes no part. A way out is a place where the attacker could no longer reach it; a run into a dead end is none. When the straight way is a dead end, the body does not look for another way: neither sideways along the edge nor toward its home, even if that lies clear. A cornered child may strike: nothing keeps a child from striking, and this was already so before. The cautious and the much weaker are not excepted either; a child is weak by its numbers, not by a ban.
 
-**No strike on sight.** A strike answering danger is aimed at a body that is engaged or closing, or at a near one only if the subject chose to fight it (divergence 2.298). A body that hit the fighter within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. Between bodies of the same standing the order is: in swing reach now, the chosen target, the stronger strike weight, the body already held; then the older target order (adjacent, hit the fighter within 10 ticks, a known attacker of an ally, the group's target by trust, lower health, nearer, lower id) (divergence 2.149, as amended). A hostile that targets the fighter but has not hit it has no standing from that.
+**No strike on sight.** A strike answering danger is aimed at a body that is engaged or closing, or at a near one only if the subject chose to fight it (divergence 2.298). A body that hit the fighter within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. Between bodies of the same standing the order is: in swing reach now, on the body (ch04, "Who can be struck"), the chosen target, the stronger strike weight, the body already held; then the older target order (adjacent, hit the fighter within 10 ticks, a known attacker of an ally, the group's target by trust, lower health, nearer, lower id) (divergence 2.149, as amended). A hostile that targets the fighter but has not hit it has no standing from that.
 
 **Permission ends with the engagement.** A recent hit between two bodies permits an attack between them, whatever their factions, for the engagement hold (21 ticks), so permission and engagement end together after a blow: a pair that traded blows may go on striking until 21 ticks after the last hit. The 10-tick window (`ATTACKED_RECENTLY_WINDOW_TICKS`, D-13 in the deferred tuning decisions register) no longer bounds permission. It still orders equal targets, and still dates a hit where a body is judged to be coming for another or is located by the pain it caused.
 
@@ -231,7 +231,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     Friendly-Fire Law intact once species-level hostility feeds attack legality
     (`LegalityServiceV2.verify_attack_legality`, `src/engine/legality.py:243`).
 *   **Range & LoS**: Attacks additionally require the target within `effective_range` (melee: must
-    be exactly adjacent) and unobstructed line of sight.
+    be exactly adjacent) and unobstructed line of sight. A body's range is its worn weapon's, else its own
+    reach (`01_entity_anatomy.md` § "Derived Combat Stats"); a wound or a level does not change it.
 *   **Unrecoverable-Failure Task Reset**: An `ATTACK` task that fails with
     `ReasonCode.TARGET_INCAPACITATED` (the target died or otherwise became inactive since the
     attack was chosen) resets the entity's task to idle (`ActionRoutingPhase.route()`,
@@ -335,6 +336,14 @@ reads the factor: it stays the plain `move_cost / speed` readiness check. The co
 A river stays walkable (3.0). Cave, ruin and river are D33 placeholders. Per-body movement styles
 are a later change (M1). The numbers `terrain.yaml` declared before D72 were read by nothing; they
 are replaced by the ruled values above.
+
+**A badly hurt body is slower (TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS).** A body whose health share (`hp / max_hp`) drops strictly below 0.70 holds the state `injured`, a status
+effect, until the share is 0.80 or more, or it dies. It is entered and left where health is committed (hits, hazard and starving losses, natural healing, a level-up refill, a change of `max_hp`) and
+at world compile (`src/engine/body_states.py`, rule in `src/content/body_states.py`). A step of such a body takes `max(tile cost, 1.0) x 1.4` ticks: a road and plain ground both cost 1.4. With several
+slowing states the slowest pace counts; they do not multiply. A blow slows the next step, not the one being taken. The thresholds and the pace are provisional values in
+`data/content/combat/body_states.yaml`; the same 0.70 is what the brain's wounded term and near rule, how strong a body looks, and
+the `wounded` sign of an opponent estimate read. Two other places keep their own share: the guard-a-wounded-ally branch (an ally below 0.7,
+the leader below 0.8, written in `src/engine/tactical.py`) and the self estimate's `wounded` constraint (below 0.5).
 
 **Routes weigh the cost (D75 route step, divergence 2.128).** The route toward a target is the greedy axis-dominant walk unless a bounded A* over the declared
 terrain cost (`src/engine/route_search.py`, node cap `ROUTE_NODE_CAP`) finds a cheaper one, in which case the entity takes the first tile of that route. A road

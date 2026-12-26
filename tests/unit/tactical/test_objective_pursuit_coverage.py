@@ -185,9 +185,8 @@ def test_objective_kind_reach_resource_arrival_produces_harvest_action():
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero, neighbors=[])
 
     assert update.entity_id == 1
-    assert update.interaction is not None and update.interaction.target_node_id == node.id, (
-        "REACH_RESOURCE objective at arrival did not produce an interaction update "
-        "targeting the resource node — the arrival-transition fix did not fire"
+    assert update.task is not None and update.task.payload_set == {"action": "INTERACT", "target_id": node.id}, (
+        "REACH_RESOURCE objective at arrival did not hold the INTERACT task on the resource node — the arrival-transition fix did not fire"
     )
 
 
@@ -231,9 +230,7 @@ def test_reach_location_arrival_behavior_unchanged():
     assert update_node.task is not None
     assert update_node.task.work_kind_set == "ENTITY_ACT"
     assert update_node.task.payload_set == {"action": "INTERACT", "target_id": node.id}
-    assert update_node.interaction is not None
-    assert update_node.interaction.target_node_id == node.id
-    assert update_node.interaction.progress_delta == 1
+    assert update_node.interaction is None  # the held act starts the work and the interaction phase advances it
 
     tavern = BuildingState(id=701, kind="tavern", position=(20.0, 20.0))
     obj_eat = ObjectiveState(
@@ -430,6 +427,6 @@ def test_reach_location_target_position_fallback_does_not_override_resolvable_no
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero, neighbors=[])
 
     assert update.entity_id == 1
-    assert update.interaction is not None and update.interaction.target_node_id == node.id, (
+    assert update.task is not None and update.task.payload_set == {"action": "INTERACT", "target_id": node.id}, (
         "target_position fallback incorrectly overrode a resolvable int-castable target id"
     )

@@ -8,6 +8,8 @@ import hashlib
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Any, Type, TypeVar, Union
 from pydantic import BaseModel
+from src.core.calendar import TICKS_PER_DAY
+from src.core.life_span import LifeStagesError
 
 
 class RisenProfileError(ValueError):
@@ -16,6 +18,10 @@ class RisenProfileError(ValueError):
 
 class ReproductionProfileError(ValueError):
     """A species declares a reproduction profile it cannot have: the profile does not exist, or the kind's need profile has no hunger, so "well fed" is undefined."""
+
+
+class DefendWeightError(ValueError):
+    """An entity archetype declares no ``defend_weight``: a content error, never a dropped record or a silent 0."""
 
 
 class ContentHotPathViolation(RuntimeError):
@@ -72,6 +78,7 @@ from src.content.schema import (
     ActivitySettingsDefinition,
     InterruptionSettingsDefinition,
     NavigationExperienceSettingsDefinition,
+    OwnLandSettingsDefinition,
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
@@ -87,6 +94,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
+from src.content.settings_schema import BodyStateDefinition, UpkeepSettingsDefinition
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
@@ -164,8 +172,10 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("defaults", "defaults.yaml", DefaultCompileProfile, "defaults", required=False),
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("combat.body_states", "combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.hazard_settings", "world/hazard_settings.yaml", HazardSettingsDefinition, "hazard_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
+    ContentFamilySpec("world.upkeep_settings", "world/upkeep_settings.yaml", UpkeepSettingsDefinition, "upkeep_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("perception.danger_settings", "perception/danger_settings.yaml", DangerSettingsDefinition, "danger_settings", required=False),  # town defence step A: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.decision_settings", "strategy/decision_settings.yaml", DecisionSettingsDefinition, "decision_settings", required=False),  # scored brain slice 1: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
@@ -173,6 +183,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.engagement_settings", "strategy/engagement_settings.yaml", EngagementSettingsDefinition, "engagement_settings", required=False),  # PERC-02b: a one-record family, so its value is in the catalog fingerprint
+    ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
@@ -189,9 +200,12 @@ from src.core.species import SenseProfileError
 
 
 def _schema_error_text(family: str, item: dict, err: Exception) -> str:
-    """The schema error to record for a rejected record; a species declaring ``sense_profile: null`` raises the typed ``SenseProfileError`` naming it (PERC-02a), else the schema error would drop it and a later lookup would die with a bare ``KeyError``."""
+    """The schema error to record for a rejected record. Two omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
+    (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``) and an entity archetype with no ``defend_weight`` (``DefendWeightError``)."""
     if family == "living.species" and "sense_profile" in item and item["sense_profile"] is None:
         raise SenseProfileError(f"species {item.get('id')!r} declares no sense profile (sense_profile: null)") from err
+    if family == "entities.entity_archetypes" and item.get("defend_weight") is None:
+        raise DefendWeightError(f"entity archetype {item.get('id')!r} declares no defend_weight (write 0.0 for one that never answers)") from err
     return str(err)
 
 
@@ -242,6 +256,28 @@ def _check_newborn_roles(repo: "CatalogRepository") -> None:
         if species is not None and species.reproduction_profile is not None and archetype.newborn_role is None:
             raise ReproductionProfileError(
                 f"archetype {archetype_id!r} has species {archetype.species!r}, which breeds, but declares no newborn_role (MONSTER or CITIZEN)")
+
+
+def check_life_stages(repo: "CatalogRepository") -> None:
+    """Refuse, typed: stages out of order (adult < old < death), a species with a reproduction profile and no life stages, or a pregnancy not shorter than its childhood."""
+    for species_id, species in repo.species.items():
+        stages = species.life_stages
+        if stages is not None and not stages.adult < stages.old < stages.death:
+            raise LifeStagesError(f"species {species_id!r} life_stages need adult < old < death, not {stages.adult}, {stages.old}, {stages.death}")
+        if species.reproduction_profile is None:
+            continue
+        if stages is None:
+            raise LifeStagesError(f"species {species_id!r} has births but declares no life_stages")
+        gestation = repo.reproduction_profiles[species.reproduction_profile].gestation_ticks
+        if gestation >= stages.adult * TICKS_PER_DAY:
+            raise LifeStagesError(f"species {species_id!r}: pregnancy ({gestation} ticks) is not shorter than childhood ({stages.adult} days)")
+
+
+def check_species_declarations(repo: "CatalogRepository") -> None:
+    """The cross-file refusals on what a species declares, in load order."""
+    check_reproduction_profiles(repo)
+    check_life_stages(repo)
+    check_risen_profiles(repo)
 
 
 def check_risen_profiles(repo: "CatalogRepository") -> None:
@@ -386,12 +422,15 @@ class CatalogRepository(ProfileLookups):
         self.engagement_settings: Dict[str, EngagementSettingsDefinition] = {}
         self.activity_settings: Dict[str, ActivitySettingsDefinition] = {}
         self.interruption_settings: Dict[str, InterruptionSettingsDefinition] = {}
+        self.own_land_settings: Dict[str, OwnLandSettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
+        self.body_states: Dict[str, BodyStateDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
         self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
+        self.upkeep_settings: Dict[str, UpkeepSettingsDefinition] = {}
         self.danger_settings: Dict[str, DangerSettingsDefinition] = {}
         self.decision_settings: Dict[str, DecisionSettingsDefinition] = {}
 
@@ -545,8 +584,7 @@ class CatalogRepository(ProfileLookups):
             if schema_errors:
                 raise ValueError(f"Schema validation errors found: {schema_errors}")
 
-        check_reproduction_profiles(self)
-        check_risen_profiles(self)
+        check_species_declarations(self)
 
         # Detect ignored files
         ignored_files = self._find_ignored_files()
@@ -725,12 +763,15 @@ class CatalogRepository(ProfileLookups):
             "engagement_settings": self.engagement_settings,
             "activity_settings": self.activity_settings,
             "interruption_settings": self.interruption_settings,
+            "own_land_settings": self.own_land_settings,
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
+            "body_states": self.body_states,
             "power_settings": self.power_settings,
             "hazard_settings": self.hazard_settings,
+            "upkeep_settings": self.upkeep_settings,
             "danger_settings": self.danger_settings,
             "decision_settings": self.decision_settings,
             "legacy_enemy_projection": self.legacy_enemy_projections,

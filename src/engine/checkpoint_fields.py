@@ -174,6 +174,7 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("wayround_last_tick", _navigations, "wayround_last_tick", fill=lambda state, owner: None, ruling="2.213 F1: a state that predates the pursuit-anchored count had no last-event tick", record="NavigationComponent"),
     FieldRule("giveup_records", _navigations, "giveup_records", fill=lambda state, owner: (), ruling="F2: a state that predates the give-up records held none", record="NavigationComponent"),
     FieldRule("service_refusals", _navigations, "service_refusals", fill=lambda state, owner: (), ruling="K2 fix B: a state that predates the typed service refusals held none", record="NavigationComponent"),
+    FieldRule("home_fed_tick", _navigations, "home_fed_tick", fill=lambda state, owner: None, ruling="own land: a state that predates the fact never recorded a meal on a land; None counts from tick 0", record="NavigationComponent"),
     FieldRule("target_purpose", _navigations, "target_purpose", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-23, experience memory (#715 7091099713): a target that predates the purpose was chosen for none that is known; None is exactly that state", record="NavigationComponent"),
     FieldRule("target_gated", _navigations, "target_gated", fill=lambda state, owner: False, ruling="rpg-designer 2026-11-23, experience memory (#715 7091099713): a target that predates the latch flag was not recorded as gated; False is exactly that state", record="NavigationComponent"),
     FieldRule("arrived_this_attempt", _navigations, "arrived_this_attempt", fill=lambda state, owner: False, ruling="rpg-designer ruling 476631fe, owner #715 7130852946 and 7130979190: a state that predates the arrived-this-attempt flag did not record that the body had reached its target; False is exactly that state", record="NavigationComponent"),
@@ -202,6 +203,8 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("pregnancy", _lifecycles, "pregnancy", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, Q-G1: a state that predates gestation had no pregnancy", record="LifecycleComponent"),
     # Levelling step 2 (fight XP): a state that predates the fight record had no fight open, so None is exactly that state.
     FieldRule("fight_record", _combats, "fight_record", fill=lambda state, owner: None, ruling="rpg-planner ruling 1 on levelling step 2 (owner #1045 7367991071, Q1 A): a state that predates the fight record had no fight open", record="CombatComponent"),
+    # Own reach: a state that predates it recomputed every body from reach 1, so 1 is exactly that state.
+    FieldRule("base_range", _combats, "base_range", fill=lambda state, owner: 1, ruling="TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH: a state that predates the own-reach field recomputed every body from reach 1", record="CombatComponent"),
     # M1 item 4 S1 (the known-places writer): a state that predates it remembered no place, so an empty mapping is exactly that state (a pure function of the loaded state).
     FieldRule("known_places", _spatial_memories, "known_places", fill=lambda state, owner: {}, ruling="rpg-planner ruling 4 on the M1 item 4 S1 plan: a state that predates the known-places writer remembered no place", record="SpatialMemory"),
     # M1 item 4 S2a (the SEARCH cell rule): a state that predates it had swept no cell, so an empty mapping is exactly that state.
