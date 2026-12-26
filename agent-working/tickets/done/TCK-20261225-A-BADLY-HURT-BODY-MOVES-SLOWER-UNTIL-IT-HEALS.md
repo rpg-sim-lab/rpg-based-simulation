@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A badly hurt body walks and runs slower until it heals
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -50,13 +50,13 @@ New gameplay designed by rpg-designer on 2026-12-25. Owner: yes, #1093 806163794
 
 ## Acceptance Criteria
 - [ ] Design-fit reply on the plan before code; sent to the lead.
-- [ ] The movement code names no health share and no state by name; it asks for the pace of the body's states.
-- [ ] A body enters the state once and leaves it once while it heals (no flipping), read from typed events.
-- [ ] Real kernel, in the open far from any edge, wolf and human, each on a small plant eater, rows by the share left (rpg-designer, 2026-12-26): a blow that leaves the prey under 70% of today's maximum makes it injured and it is run down; a blow that leaves it at 70% or more does not slow it and it gets away; a second blow that takes it under 70% does. Control: the state declared without a movement effect; the prey gets away.
-- [ ] An injured hunter falls behind a healthy quarry.
-- [ ] Health moving between 70% and 80% does not flip the state; at 80% it ends and the pace is normal.
-- [ ] A body never injured travels in exactly as many ticks as before.
-- [ ] The PR body says that hurt townspeople escape less often.
+- [x] The movement code names no health share and no state by name; it asks for the pace of the body's states.
+- [x] A body enters the state once and leaves it once while it heals (no flipping), read from typed events.
+- [x] Real kernel, in the open far from any edge, wolf and human, each on a small plant eater, rows by the share left (rpg-designer, 2026-12-26): a blow that leaves the prey under 70% of today's maximum makes it injured and it is run down; a blow that leaves it at 70% or more does not slow it and it gets away; a second blow that takes it under 70% does. Control: the state declared without a movement effect; the prey gets away.
+- [x] An injured hunter falls behind a healthy quarry.
+- [x] Health moving between 70% and 80% does not flip the state; at 80% it ends and the pace is normal.
+- [x] A body never injured travels in exactly as many ticks as before.
+- [x] The PR body says that hurt townspeople escape less often.
 
 ## Related Tickets
 - TCK-20261225-A-BODY-PINNED-AT-ITS-REGIONS-EDGE-COUNTS-AS-CORNERED-THOUGH-OPEN-LAND-LIES-BEYOND (#1373), which lands first
@@ -66,7 +66,7 @@ New gameplay designed by rpg-designer on 2026-12-25. Owner: yes, #1093 806163794
 - docs/mechanics/ (movement and terrain cost)
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS/ (plan, investigation, test_plan, design_fit_reply)
 
 ## Related Code Areas
 - src/engine/movement.py
@@ -118,25 +118,33 @@ Revert the PR that lands it.
   - After: human (window 80) 6 legs, no idle, dies at 77; plant eater (window 90) 6 ended legs and one open, no idle / 3 ended legs and one open, idles 19 ticks with the wolf after it.
 - 2026-12-26, RULING (rpg-designer): the one-blow rows go by the share left, not by hunter kind, and the share stays against today's maximum: wounds never heal, so against the unwounded maximum a small twice-wounded body could never reach 80%.
 
+- 2026-12-26, after merging main: two older chase scenes were red because their hurt quarry is now injured and slower. the_undead_chases' quarry starts at 56 of 80 hp; the_human_flees' hunted human is a healthy timid equal of the undead. Both rows assert the runner is never injured; no expectation changed.
+- 2026-12-26, the mechanism-registry pin note above is resolved: the two `body_states.py` files are bound to `status_effects` in registries/mechanisms.yaml, the pin is unchanged, and the completeness test passed (q791).
+- 2026-12-26, the "not yet run" and "stays red" notes above are superseded by the runs in Test Summary.
+- The first acceptance criterion stays unchecked: the design-fit reply is recorded (verdict FIT on plan version two; the later seam change `step_cost` was not re-reviewed), but no record in the repo shows it was sent to the lead.
+
 ## Test Summary
-Result: 0 run, 0 failures seen (no host slot: pytest not run; syntax parse, code-health check OK, lint-imports 17 kept).
+Result: q802 on 49318788f: 468 passed, 0 failed (54 scene and branch tests, architecture 406, arena quests 3, traceability 5, the last two run serially); mypy gate, code health and import contracts green.
+Earlier q791 touched run: 9750 passed, 5 failed and 2 errors in arena quests and traceability; the same ids passed on base and passed serially in q802 (parallel-run effects: memory envelope in a long-lived xdist worker, shared run id). Its 4 failures in two older chase scenes were fixed by the healthy runners.
+Known gap: a slowed body still weighs flight as if it could run (TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN).
+Known gap: one blow from a person does not injure or slow a small plant eater.
 
 ## Files Changed
 - data/content/combat/body_states.yaml
 - src/content/body_states.py, schema.py, repository.py, matrix.py
-- src/engine/body_states.py, apply.py, movement.py, decision/threat_reading.py
+- src/engine/body_states.py, apply.py, movement.py, decision/threat_reading.py, decision/danger_reading.py
 - src/domains/combat_engagement/power.py
 - src/worldbuilding/compiler.py
 - src/observability/extraction/body_states.py, bodies.py
 - src/api/presenters/state_presenter.py
+- registries/mechanisms.yaml
 - docs/mechanics/02_combat_laws.md, content_usage_matrix.md
 - docs/engine/authoritative_pipeline.md, known_limitations.md, contracts/observability_contract.md
 - tests/unit/content/test_body_states.py, tests/unit/engine/test_body_states.py
-- tests/mechanic_scenarios/test_a_badly_hurt_body_walks_slower_until_it_heals.py
-- tests/mechanic_scenarios/test_a_badly_hurt_quarry_is_run_down.py, tests/mechanic_scenarios/test_a_badly_hurt_body_eats_no_later.py
-- tests/mechanic_scenarios/test_fleeing_body_decides_again_when_its_leg_ends.py
+- tests/mechanic_scenarios/test_a_badly_hurt_body_walks_slower_until_it_heals.py, test_a_badly_hurt_quarry_is_run_down.py, test_a_badly_hurt_body_eats_no_later.py
+- tests/mechanic_scenarios/test_fleeing_body_decides_again_when_its_leg_ends.py, test_entity_target_navigation_tracks_live_position_through_kernel.py
 - tests/architecture/tuning_literal_allowlist.yaml
 - agent-working/stored_artifacts/TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS/{plan,investigation,test_plan,design_fit_reply}.md
 
 ## Completion Summary
-A body below 70% health holds the state `injured` until 80% or death, its steps take 1.4 times as long, the change is reported as typed events and shown in the entity views. The values are in a content file, which is also the one source of "wounded". No test has been run.
+A body below 70% health holds the state `injured` until 80% or death, and its steps take 1.4 times as long. The change is reported as typed events and shown in the entity views. The values are in a content file, which is also the one source of "wounded". Hurt townspeople escape less often.
