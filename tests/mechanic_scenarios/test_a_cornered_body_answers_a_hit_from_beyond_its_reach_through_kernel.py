@@ -6,6 +6,7 @@ typed records a landed hit writes (the hit record and the open fight's damage ta
 The first rows run twice. ``widened`` is the code as it is. ``reach_test`` is the control: only the old reach test of the cornered question is put back.
 The way-out rows (a flight point counts only when it is out of every engaged attacker's reach) run as ``ruled`` and, as their control, as
 ``point_only``: any flight point is a way out again. The pursuer rows run as ``ruled`` and ``engaged_only``: every engaged threat counts, hit or not.
+The ranking row (which body the strike is aimed at) runs as ``ruled`` and ``old_ranking``: being on the body does not order the candidates.
 Every decision of the subject is printed (-s) and recorded as a junit property: tick, winning action, its target, distance to the archer, tile, the
 archer's tile.
 """
@@ -386,3 +387,64 @@ def test_a_flight_point_that_clears_only_one_of_two_attackers_is_no_way_out(
     decisions, _ = _run(monkeypatch, record_property, "widened", state)
     assert decisions, "the subject never compared"
     assert decisions[0][1] == ("FLEE" if arm == "point_only" else "STRIKE"), decisions
+
+
+def _rank_without_on_me(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The old ranking: "on me" answers no while the defence candidate is picked, and only then."""
+    pick = decide_module._defence_candidate
+
+    def old(*args: Any) -> Any:
+        with monkeypatch.context() as patch:
+            patch.setattr(decide_module, "_cornered_by", lambda entity, state, reading, candidate: False)
+            return pick(*args)
+
+    monkeypatch.setattr(decide_module, "_defence_candidate", old)
+
+
+def _aimed_at(state: AuthoritativeState) -> list[int]:
+    """The bodies the subject's strike proposals are aimed at."""
+    subject = state.entities[SUBJECT_ID]
+    scored = decide_module.decide(subject, state, read_danger(subject, state)).choice.scored
+    return [s.proposal.subject.ids[0] for s in scored if s.proposal.action is HeldAction.STRIKE]
+
+
+def _with_a_weaker_pursuer(kind: str) -> AuthoritativeState:
+    """A flight held from a body 2 tiles west that has just stepped closer and never hit, and a stronger archer 4 tiles west that has."""
+    state = _scene(kind, EDGE, reach=LONG_REACH, stronger=True)
+    other = next(k for k in PEOPLES if k != kind)
+    x, y = EDGE[0] - 2, EDGE[1]
+    pursuer = _body(BESIDE_ID, other, PEOPLES[other], (x, y))
+    pursuer = replace(pursuer, navigation=replace(pursuer.navigation, last_position=(x - 1.0, y), last_moved_tick=FIGHT_START))
+    subject = state.entities[SUBJECT_ID]
+    held = HeldIntent(HeldAction.FLEE, IntentSubject(SubjectKind.BODY, (BESIDE_ID,)), FIGHT_START - 5)
+    subject = replace(subject, task=replace(subject.task, held_intent=held))
+    return replace(state, entities={**state.entities, SUBJECT_ID: subject, BESIDE_ID: pursuer})
+
+
+@pytest.mark.parametrize("arm", ["ruled", "old_ranking"])
+@pytest.mark.parametrize("kind", list(PEOPLES))
+def test_the_archer_that_hit_is_gone_for_ahead_of_a_weaker_pursuer_that_never_did(
+    monkeypatch: pytest.MonkeyPatch, record_property: Callable[[str, object], None], kind: str, arm: str,
+) -> None:
+    """Both are engaged and beyond swing reach. Without "on me" in the ranking the strike goes to the pursuer, no danger is put on it, and nothing wins."""
+    state = _with_a_weaker_pursuer(kind)
+    subject = state.entities[SUBJECT_ID]
+    threats = {t.body.id: t for t in read_danger(subject, state).threats}
+    assert {i: t.standing for i, t in threats.items()} == {LIZARDFOLK_ID: ThreatStanding.ENGAGED, BESIDE_ID: ThreatStanding.ENGAGED}
+    assert threats[BESIDE_ID].band_gap > threats[LIZARDFOLK_ID].band_gap, "the pursuer is not the weaker of the two"
+    for other in (LIZARDFOLK_ID, BESIDE_ID):
+        body = state.entities[other]
+        assert may_start_on(subject, body, state) and pair_permitted(subject, body, state) and not in_swing_reach(state, subject, body)
+    point = _flight_point(state, LIZARDFOLK_ID, BESIDE_ID)
+    assert point is None or not _clears(state, point, LIZARDFOLK_ID), point
+    with monkeypatch.context() as patch:
+        _rank_without_on_me(patch)
+        assert _aimed_at(state) == [BESIDE_ID], "the pursuer would not otherwise win"
+    if arm == "old_ranking":
+        _rank_without_on_me(monkeypatch)
+    decisions, _ = _run(monkeypatch, record_property, "widened", state)
+    assert decisions, "the subject never compared"
+    if arm == "old_ranking":
+        assert decisions[0][1] is None, decisions
+        return
+    assert (decisions[0][1], decisions[0][2]) == ("STRIKE", LIZARDFOLK_ID), decisions

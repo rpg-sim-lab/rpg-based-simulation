@@ -342,8 +342,9 @@ def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
     """The one body the defence strike is aimed at. It answers engaged and closing threats only: the highest of those standings present, and none when
     no body of that standing is a candidate. With neither present a near body is answered only if it is the chosen target (no attack on sight). A body
     the attack law refuses for want of line of sight is not answered. Then: in
-    reach now, the chosen target, the larger strike weight, the body a held STRIKE names, ``tie_break``, the nearer body, the lower id. The held body
-    gets no bonus here: the head start is ``choose``'s."""
+    swing reach now, on me (``_on_me``), the chosen target, the larger strike weight, the body a held STRIKE names, ``tie_break``, the nearer body, the
+    lower id. A body in swing reach is already on me, and an engaged body that is neither exists only through a held flight, so "on me" reorders nothing
+    else. The held body gets no bonus here: the head start is ``choose``'s."""
     standing_now = {t.standing for t in reading.threats}
     top = next((s for s in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING) if s in standing_now), ThreatStanding.NEAR)
     pool = [c for c in candidates if c.standing is top and (top is not ThreatStanding.NEAR or c.body.id == chosen) and not sight_blocked(entity, c.body, state)]
@@ -354,8 +355,8 @@ def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
     def order(candidate: _Candidate) -> Tuple[Any, ...]:
         other = candidate.body
         weight = answer_bids(reading.total, body, _strike_inputs(entity, reading, candidate, chosen, rules), rules).strike_weight
-        return (not in_swing_reach(state, entity, other), other.id != chosen, -weight, other.id not in struck_at,
-                0 if tie_break is None else tie_break(other), distance_to(entity, other.navigation.position), other.id)
+        return (not in_swing_reach(state, entity, other), not _cornered_by(entity, state, reading, candidate), other.id != chosen, -weight,
+                other.id not in struck_at, 0 if tie_break is None else tie_break(other), distance_to(entity, other.navigation.position), other.id)
 
     return min(pool, key=order, default=None)
 
