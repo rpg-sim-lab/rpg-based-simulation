@@ -108,7 +108,7 @@ def _evaluate(monkeypatch: pytest.MonkeyPatch, entity: EntityState, scores: list
 
 
 def _route(update: object = None, orphan: object = None) -> Callable:
-    return lambda *_args: SimpleNamespace(update=update, existing=False, orphan=orphan)
+    return lambda *_args, **_kwargs: SimpleNamespace(update=update, existing=False, orphan=orphan)
 
 
 _NO_BANDWIDTH = SimpleNamespace(leads_remove=[], concerns_remove=[], overload_source_set=None, overload_tick_set=None)
@@ -122,8 +122,7 @@ _CONTEST = {
 _RETURNS = {
     "route_update": ([_HUNGRY, _TIRED], {**_CONTEST, "route_live_record": _route(StrategicUpdate(current_project_id_set="routed"))},
                      lambda up: up.current_project_id_set == "routed"),
-    "no_capacity": ([_HUNGRY, _TIRED], {**_CONTEST, "has_project_capacity": lambda *_a: False, "escalated_need_wins": lambda *_a: False,
-                                         "detour__enforce_bandwidth": _TRIMS},
+    "no_capacity": ([_HUNGRY, replace(_TIRED, target_id=None, target_pos=None)], {**_CONTEST, "has_project_capacity": lambda *_a: False, "detour__enforce_bandwidth": _TRIMS},
                     lambda up: not up.projects_add_or_update and not up.leads_remove),
     "switch": ([_HUNGRY, _TIRED], {**_CONTEST, "system__evaluate_project_switch": lambda *_a, **_k: StrategicUpdate(current_project_id_set="won")},
                lambda up: up.current_project_id_set == "won"),
@@ -146,6 +145,13 @@ def test_every_return_after_the_goals_are_scored_carries_the_refresh(
     assert update.project_scores_set == {PID: LIVE}
 
 
+def test_a_pass_with_no_winner_carries_both_the_lead_cleanup_and_the_boredom(monkeypatch: pytest.MonkeyPatch) -> None:
+    update = _evaluate(monkeypatch, _entity(_project()), [replace(_TIRED, target_id=None, target_pos=None)],
+                       detour__suppress_exhausted_leads=lambda *_a: StrategicUpdate(leads_remove=["old"]))
+    assert update.leads_remove == ["old"]
+    assert update.boredom_delta
+
+
 def test_the_empty_return_carries_the_refresh_too(monkeypatch: pytest.MonkeyPatch) -> None:
     """A suspended current project earns no boredom, so a pass with no winner returns an otherwise empty update."""
     entity = _entity(_project(status=ProjectStatus.SUSPENDED))
@@ -158,3 +164,29 @@ def test_the_empty_return_carries_the_refresh_too(monkeypatch: pytest.MonkeyPatc
 def test_nothing_is_written(monkeypatch: pytest.MonkeyPatch, project: ProjectState, utility: float) -> None:
     update = _evaluate(monkeypatch, _entity(project), [replace(_TIRED, utility=utility, target_id=None, target_pos=None)])
     assert update.project_scores_set == {}
+
+
+@pytest.mark.parametrize("first,switches", [(GoalKind.ADVENTURE_ROUTE, False), (GoalKind.HARVESTING, True)], ids=["served_by_the_current", "unmapped_goal_left_out"])
+def test_at_full_places_a_current_adventure_project_goes_on_only_when_the_top_goal_is_one_it_serves(
+    monkeypatch: pytest.MonkeyPatch, first: GoalKind, switches: bool,
+) -> None:
+    """The adventure route's project is stored under a ProjectKind, so its goal has no record of its own kind: it needs no new place and no lower
+    goal is tried. An unmapped goal is left out and the next one contests the current project; the unlocked switch check compares raw scores
+    (30 of 100 against 1.7 of 2.9), so it wins."""
+    travel = _project(kind=ProjectKind.TRAVEL, score=1.7)
+    rest = _project("rest", status=ProjectStatus.SUSPENDED)
+    entity = _entity(travel)
+    strategic = replace(entity.strategic, projects={travel.id: travel, rest.id: rest, "other": _project("other", GoalKind.SOCIAL, ProjectStatus.SUSPENDED)})
+    update = _evaluate(monkeypatch, replace(entity, strategic=strategic), [_score(first, 95.0), _score(GoalKind.FATIGUE, 30.0)])
+    assert update.current_project_id_set == ("rest" if switches else None)
+    assert sorted(p.id for p in update.projects_add_or_update) == (sorted([PID, "rest"]) if switches else [])
+
+
+def test_an_escalated_need_below_a_served_goal_is_still_let_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    travel = _project(kind=ProjectKind.TRAVEL, score=1.7)
+    entity = _entity(travel)
+    entity = replace(entity, biological=replace(entity.biological, hunger=90.0))
+    strategic = replace(entity.strategic, projects={travel.id: travel, "rest": _project("rest", status=ProjectStatus.SUSPENDED),
+                                                    "other": _project("other", GoalKind.SOCIAL, ProjectStatus.SUSPENDED)})
+    update = _evaluate(monkeypatch, replace(entity, strategic=strategic), [_score(GoalKind.ADVENTURE_ROUTE, 95.0), _score(GoalKind.HUNGER, 90.0)])
+    assert update.current_project_id_set == "proj_hunger_500"

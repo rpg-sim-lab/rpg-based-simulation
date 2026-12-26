@@ -59,7 +59,7 @@ sequentially; an index is a later ticket if a reader needs random access).
   "tick": <int>,
   "entity_id": <int>,
   "floor": <float>,                 // the winner floor (20.0), read from the constant the competition uses
-  "winner": <candidate|null>,       // the sort winner, or null when no candidate clears the floor with a target
+  "winner": <candidate|null>,       // the competition's winner, or null (see `outcome`)
   "candidates": [<candidate>, ...], // every kind with utility > 0 after the passes, in the competition's own order
   "n_nonpositive_utility": <int>    // kinds scored 0 or less: counted, not listed
 }
@@ -75,7 +75,7 @@ Candidate:
   "rank": 1,                         // 1-based position in the competition's sort order (-utility, kind)
   "target_id": "inn",                // string or null
   "has_position": false,             // whether the candidate carries a target position
-  "outcome": "winner",               // winner | lower_rank | below_floor | no_target
+  "outcome": "winner",               // winner | lower_rank | below_floor | no_target | no_free_place | served_by_current
   "from_committed_intention": false  // the candidate synthesised from a due committed intention
 }
 ```
@@ -83,6 +83,8 @@ Candidate:
 `outcome`: `winner` is the first candidate in order that is at or above the floor and has a target id or a position (the winner rule at
 `intelligence.py`, `TIER5_WINNER_UTILITY_FLOOR`, defined in `src/core/active_goal_choice_trace.py`); `below_floor` and `no_target` name why a candidate above the winner did not win;
 `lower_rank` is a candidate that would qualify but sits below the winner.
+With every project place taken, two more outcomes name a qualifying candidate that did not win: `no_free_place` (it would need a new place, so it was left out before the pick) and
+`served_by_current` (the live current project already serves it, so that project goes on; only an escalated need below it can still win).
 
 `kind` values are the `GoalKind` values (`src/core/strategic.py`). The adventure goal kind is `z_adventure_route`.
 

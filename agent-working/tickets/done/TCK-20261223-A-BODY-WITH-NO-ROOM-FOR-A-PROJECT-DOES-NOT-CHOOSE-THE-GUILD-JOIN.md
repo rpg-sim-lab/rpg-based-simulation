@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-A-BODY-WITH-NO-ROOM-FOR-A-PROJECT-DOES-NOT-CHOOSE-THE-GUILD-JOIN
-phase: open
+phase: done
 date: 2026-12-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body with no room for another project does not choose the guild join it cannot start
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -64,7 +64,7 @@ overlap scan: by file text only (todos for the project cap), no duplicate; searc
 - docs/mechanics/07_social_political_dynamics.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE/
 
 ## Related Code Areas
 - src/ai/goals/guild_join_scorer.py, src/systems/strategic_systems/intelligence.py
@@ -85,9 +85,13 @@ Count, ask rpg-designer, then give the join the visit's own capacity check.
 Revert the one commit.
 
 ## Implementation Notes
+Closed by TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE (rpg-planner, 2026-12-26): the general rule it asks for replaces this ticket's scope 2 (and lifts its "Out of Scope" line on a general rule). No count was made, so acceptance criterion 1 is dropped. The join scorer is unchanged: the competition leaves the join out when no place is free.
 
 ## Test Summary
+tests/mechanic_scenarios/test_guild_join_through_kernel.py: a full body leaves the join out and resumes its rest; it fails without the change.
 
 ## Files Changed
+See TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE.
 
 ## Completion Summary
+A body with no free place no longer chooses a guild join it cannot start.
