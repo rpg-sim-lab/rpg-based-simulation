@@ -83,7 +83,7 @@ The arrival adjustment runs over the whole step by which a need's way is reached
 
 **Starvation that is taking health is itself a present threat (SURV-07 amendment, memo row 83, TCK-20261019-STARVATION-PAST-ITS-LINE-IS-A-PRESENT-THREAT-WEIGHED-IN-GOAL-SELECTION).** Past the starvation line (95, where health drains, `src/engine/starvation.py` `STARVING_LINE`) a present threat no longer drops the hunger goal (`_hunger_escalated_unless_threatened`, `src/ai/goals/scorers.py`); in the tactical pass a meal and the threat are bids in the one comparison. The weighing is by immediacy, not by score magnitude: at the goal level the starving pull (155-160) is weighed against the retreat goal's bid, which is the comparison's flight bid and at most 200 plus the head start. Below the line the gate above stands, fatigue is unchanged, and there is no timer. A starving subject may therefore leave a fight it chose in order to eat; an attacker that is engaged with it outbids the meal.
 
-**The dead are not threats (SURV-07, memo row 84 (1), TCK-20261020-A-DEAD-BODY-IS-NOT-A-PERCEIVED-THREAT).** Threat perception, emotional appraisal (hostile, ally, nemesis) and saliency read only the living: a dead body is in the neighbour view, but it is no perceived threat (the danger reading), it is no hostile or ally in `AppraisalSystem.evaluate_emotional_state`, and it earns no hostility bonus in `SensoryFilter.filter_saliency` (`src/engine/cognition.py`). Grief, mourning and vengeance are unchanged: they read the death record, the relationship store and the corpse, not appraisal. (Measured: a raider kept fleeing three townsfolk who had died of a hazard, and starved.) Divergence 2.136, parity STRAT-285.
+**The dead are not threats (SURV-07, memo row 84 (1), TCK-20261020-A-DEAD-BODY-IS-NOT-A-PERCEIVED-THREAT).** Threat perception, emotional appraisal (hostile, ally, nemesis) and saliency read only the living: a dead body is in the neighbour view, but it is no perceived threat (the danger reading), it is no hostile or ally in `AppraisalSystem.evaluate_emotional_state`, and it earns no hostility bonus in `SensoryFilter.filter_saliency` (`src/engine/perceived_neighbours.py`). Grief, mourning and vengeance are unchanged: they read the death record, the relationship store and the corpse, not appraisal. (Measured: a raider kept fleeing three townsfolk who had died of a hazard, and starved.) Divergence 2.136, parity STRAT-285.
 
 **An escalated need is never refused for capacity (SURV-07, memo row 84 (2), TCK-20261020-A-ESCALATED-NEED-IS-NEVER-REFUSED-FOR-CAPACITY).** A hunger or sleep goal that wins scoring at or past its escalation onset (0.6 of its line for hunger, 0.85 for sleep: `need_pull.need_is_pressing`) is admitted even when the subject's project capacity is full (`escalated_need_wins`, `src/ai/goals/escalation.py`, read by the capacity gate in `evaluate_strategic_intent()`). Nothing is evicted, abandoned or resumed to make room. Below the onset the cap applies as before. Divergence 2.137, parity STRAT-286. Both readings make the code do what this section and SURV-07 already say.
 
@@ -327,20 +327,24 @@ never the raw four-value `Faction` enum. The materialized `ProjectState.kind` st
 means "an enemy in a fight, or within 5 tiles". Choosing a fight reads the row that way, as tactics and the
 engagement phase do (`COMB-367`): nobody walks over to start a fight with a contextual enemy. "In a fight" is `is_engaged`:
 the body already targets the other, either hit the other lately, or the other is coming for it (a step closer, within 4 tiles). Two peoples that
-should seek each other out are declared hostile. Every other goal-feeding site asks as if a fight were on, so it
-counts a contextual enemy as far as the site looks. That is on purpose, and none of them starts a fight:
-*   **Present and acting threats** (`perceived_hostiles`): a danger is noticed before it strikes, so a retreat can start in time.
+should seek each other out are declared hostile. A site that only notices a danger asks as if a fight were on, so it
+counts a contextual **threat** as far as the site looks: a danger is noticed before it strikes. An **intruder** label speaks of ground, not danger,
+so those sites count it only in a real fight: one with the body itself (`is_engaged`), or, as far as the body knows, with its own side (a live danger report, seen or heard, that names the intruder as the attacker of a body on its own side; it ends with the report, and permits no strike). The six sites share one context (`noticing_context`), so they give one answer:
+*   **Present and acting threats** (`perceived_hostiles`), so a retreat can start in time.
 *   **Saliency** (`filter_saliency`): a possible enemy must not be crowded out of the few bodies a decision sees.
-*   **Danger concern** (`evaluate_salience`): it looks 3 tiles far, where a contextual row counts anyway.
+*   **Danger concern** (`evaluate_salience`): it looks 3 tiles far, where a contextual threat counts anyway.
 *   **End of a survival lock** (`_threat_resolved`): what started the retreat is what must be gone to end it.
 *   **The danger reading** (flight, retreat, and what wakes a worker off a shift): one reading of threats, so flight and retreat agree. A worker is woken only by a threat that is engaged or closing.
+*   **Outnumbered panic** (`evaluate_emotional_state`): the count of enemies around.
+
+Other readers still ask as if fighting for every contextual row, the intruder label included:
 *   **Lead confirmation** (the arrival check): seeing a possible enemy does confirm a rumour of danger.
 *   **Partner choice** (`get_candidates`): a possible enemy is no partner.
-
-The first five keep one answer among themselves.
+*   **Report answering** (`danger_reports`): a reported attacker the body is hostile to may be answered.
+*   **Splash damage, flanking and melee engagement** (combat and legality): an intruder standing by counts.
 
 **Limits.** A perspective that calls another people an intruder has no 5-tile rule: an intruder counts only in a fight or
-when trespass is known, and nothing detects trespass. So such a body leaves the other alone at any distance until one of them attacks or the other comes for it: the swamp tribe toward the town, even though its row says `high`, and the beast pack toward the peoples it
+when trespass is known, and nothing detects trespass. So such a body leaves the other alone at any distance, and does not count it as a danger, until one of them attacks, the other comes for it, or it learns that the other attacked its own side (a first shot from afar comes unannounced): the swamp tribe toward the town, even though its row says `high`, and the beast pack toward the peoples it
 only lives beside (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A hungry animal's hunt does not depend on this: it comes from predation. A held flight keeps a pursuer engaged while it keeps coming; once it stops the flight can lapse while the hunter
 is near, and the body may then rest or walk back toward it (TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS).
 

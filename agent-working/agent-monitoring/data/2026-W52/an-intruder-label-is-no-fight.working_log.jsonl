@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-26T05:47:24.477851Z", "ticket_id": "TCK-20261226-AN-INTRUDER-LABEL-IS-READ-AS-A-FIGHT-ALREADY-ON", "title": "An intruder that only stands there is counted as a danger", "status": "DONE", "summary": "Noticing sites count an intruder label only in a real fight.", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

@@ -120,7 +120,7 @@ from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry, escalated_need_wins
-from src.ai.goals.perceived_view import perceived_nearby, perceived_nearby_with_ids
+from src.ai.goals.perceived_view import noticing_context_for, perceived_nearby, perceived_nearby_with_ids
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
@@ -186,9 +186,9 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     if hp_ratio <= 0.8:
         return False
     has_hostile = any(
-        are_entities_hostile(hero, e, RelationContext(
+        are_entities_hostile(hero, e, noticing_context_for(
+            hero, e, state,
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
-            combat_engaged=True,
         ))
         for e in perceived_nearby(hero, state, 10.0)
     )
@@ -741,7 +741,9 @@ class StrategicIntelligenceSystem:
         entity: EntityState,
         world_time: int,
         projects: List[ProjectState],
-        neighbors: List[EntityState] = []
+        neighbors: List[EntityState] = [],
+        *,
+        context: AuthoritativeState,
     ) -> List[ProjectState]:
         from src.systems.routine import RoutineService
         from src.systems.learning import StrategicLearningService
@@ -755,7 +757,7 @@ class StrategicIntelligenceSystem:
         
         # 3. Emotional Appraisal (Short-term) Biasing
         # We need neighbors for full appraisal, but can use defaults if empty
-        emotion = AppraisalSystem.evaluate_emotional_state(entity, neighbors)
+        emotion = AppraisalSystem.evaluate_emotional_state(entity, neighbors, context=context)
         
         biased_projects = []
         for p in projects:
