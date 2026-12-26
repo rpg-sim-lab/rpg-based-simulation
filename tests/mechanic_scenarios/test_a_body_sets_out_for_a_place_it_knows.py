@@ -252,9 +252,18 @@ def _node():
     return node, KnownPlace(f"node:{node.id}", node.kind, node.position, 0, known_places.node_sign(node, perception_settings()))
 
 
-@pytest.mark.parametrize("kind", KINDS)
-def test_a_second_option_row_sends_the_body_to_a_node_and_it_harvests_nothing(kind, monkeypatch):
-    body_id, profile = _subject_and_profile(kind)
+def _full_bag(body_id: int):
+    """The body's one slot holds a stack of ore: it has no room for what the node yields, so it cannot use the node."""
+    def apply(state):
+        body = state.entities[body_id]
+        inventory = replace(body.inventory, max_slots=1, items=[ItemStack(item_id="iron_ore", quantity=1)])
+        return replace(state, entities={**state.entities, body_id: replace(body, inventory=inventory)})
+
+    return apply
+
+
+def _by_the_node(body_id: int, profile):
+    """The body alone, knowing only a node with charges at the first site: (node, place, scene)."""
     node, place = _node()
 
     def apply(state):
@@ -262,24 +271,53 @@ def test_a_second_option_row_sends_the_body_to_a_node_and_it_harvests_nothing(ki
 
     scene = stage(_alone(body_id, profile=profile), apply, _knowing(body_id, place))(_compiled())
     assert scene.resource_nodes[node.id].remaining_charges > 0 and _setup(scene, body_id)
+    return node, place, scene
 
-    def go():
-        return run_scenario(scene, ticks=WALK, seed=SEED, until=_ended(body_id), observe=lambda s: s)
 
-    without = go()
-    assert _errands(without.observed.entities[body_id]) == []
-
+def _visiting_nodes(monkeypatch):
+    """A second errand option row, the first one's copy, that visits nodes."""
     record = errand_settings()
     row = record.options[0].model_dump() | {"id": "visit_node", "places": [CLASS_NODE]}
     extended = record.model_copy(update={"options": [*record.options, ErrandOptionRow(**row)]})
     # Patched where it is read: Kernel warmup reloads the catalog, so a row put into the catalog is lost.
     for module in ("src.ai.goals.curiosity_scorer", "src.strategy.errand"):
         monkeypatch.setattr(f"{module}.errand_settings", lambda catalog=None: extended)
-    with_row = go().observed
+
+
+def _until_the_visit_ends(scene, body_id: int):
+    return run_scenario(scene, ticks=WALK, seed=SEED, until=_ended(body_id), observe=lambda s: s).observed
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_second_option_row_ends_the_visit_arrived_for_a_body_that_cannot_use_the_node(kind, monkeypatch):
+    body_id, profile = _subject_and_profile(kind)
+    node, place, scene = _by_the_node(body_id, profile)
+    scene = _full_bag(body_id)(scene)
+    bag = scene.entities[body_id].inventory
+    assert len(bag.items) == bag.max_slots and node.yields_item not in {i.item_id for i in bag.items}
+
+    assert _errands(_until_the_visit_ends(scene, body_id).entities[body_id]) == []
+
+    _visiting_nodes(monkeypatch)
+    with_row = _until_the_visit_ends(scene, body_id)
 
     assert _errands(with_row.entities[body_id]) == [(place.place_id, ProjectEnd.ARRIVED)]
     assert with_row.resource_nodes[node.id].remaining_charges == node.remaining_charges
-    assert not with_row.entities[body_id].inventory.items
+    assert with_row.entities[body_id].inventory.items == bag.items
+
+
+@pytest.mark.parametrize("kind", ("merchant", "worker"))    # not the wolf: what it may gather is TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-...
+def test_a_body_that_can_use_the_node_harvests_it_on_the_visit(kind, monkeypatch):
+    body_id, profile = _subject_and_profile(kind)
+    node, place, scene = _by_the_node(body_id, profile)
+
+    _visiting_nodes(monkeypatch)
+    after = _until_the_visit_ends(scene, body_id)
+
+    body = after.entities[body_id]
+    assert [target for target, _ in _errands(body)] == [place.place_id], "the body set out for the node"
+    assert node.yields_item in {i.item_id for i in body.inventory.items}
+    assert after.resource_nodes[node.id].remaining_charges < node.remaining_charges
 
 
 HUNGRY = 80.0

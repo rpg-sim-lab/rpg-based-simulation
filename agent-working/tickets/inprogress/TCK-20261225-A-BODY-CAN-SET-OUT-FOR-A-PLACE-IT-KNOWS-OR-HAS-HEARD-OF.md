@@ -90,6 +90,7 @@ Limits:
 - A walking body (errand or any walk) rethinks every 10 ticks and nothing wakes it when a hostile closes in (probe 2026-12-26: a hunger walk does the same). TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET covers the wake.
 - A foe only seen does not weigh on the choice of a visit; only held danger reports do.
 - Adventurers do not visit until their drive rows exist.
+- A visit broken off on the spot within 50 ticks may be made again.
 
 
 ## Test Summary
