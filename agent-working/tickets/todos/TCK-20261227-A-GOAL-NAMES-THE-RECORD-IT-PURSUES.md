@@ -30,7 +30,7 @@ P1
 R3
 
 ## Estimate
-files 10; src M; layers 3
+files 37; src 101-400; layers 4
 
 ## Request Summary
 First of four pull requests of cognition slice 5 (plans that surely resume). The design review of 2026-12-27 (findings 1, 5, 10 and 11) found that a goal finds "its" project by kind, so a nearer node's bid ends the step of a plan, and that a detour resumes whichever suspended project comes first. No new record is made here.
@@ -39,7 +39,7 @@ First of four pull requests of cognition slice 5 (plans that surely resume). The
 1. A typed `project_id` on the goal score, set by a goal that already holds its record (a held quest now, a plan step later). Routing looks at it first.
 2. The lookup by kind skips a record that belongs to something else (a quest, later a plan) unless the score names it.
 3. A detour resumes the project it interrupted, not the first suspended one.
-4. Two untyped ends get a typed reason: five rejections in a row, and a dead shop.
+4. Two untyped ends get a typed reason: twenty rejections in a row (`_MAX_CONSECUTIVE_REJECTIONS`), and a dead shop.
 5. Remove the reader of `CommittedIntention` (nothing writes it; its empty hash entry stays) and the unfed `goal_queue` bonus in the scoring; the campaign record stays.
 
 ## Out of Scope
@@ -80,6 +80,7 @@ As in Scope; the plan decides the code.
 Revert the pull request; no migration.
 
 ## Implementation Notes
+- 2026-12-27 (rpg-planner): plan read and approved as written (two build steps, one pull request). The two parity-ledger rows may be edited in this pull request, because the tests they name are deleted with their rule. Divergence 2.315. Start only when quests PR 2 is on main.
 
 ## Test Summary
 
