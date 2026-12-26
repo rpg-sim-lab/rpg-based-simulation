@@ -85,13 +85,13 @@ Revert the commit.
 Changed: `_hit_between` (new) and `_reports_after` in `src/engine/danger_reports.py`. A "landed hit" is what `_attacks` already counts (a combat update with a hit tick; refused and hazard outcomes are not).
 Built as its own PR, ahead of the rest of step B (PR 3 of the step B plan), so the Ruling section's "Built in ... step B" no longer holds. It was built from step 1, first bullet, and scenario C of that plan.
 
-Held until PR #1405 is merged (not edited here):
+Written after PR #1405 merged, in chapter 04 section 14 and as divergence 2.301 (2.300 is taken by PR #1411). The text as planned:
 - Chapter 04 section 14, "Limits of the report itself": delete the bullet that starts "A fight that lasts `danger_report_forget_ticks`" and add to the "Report" bullet list: "A landed hit either way between the holder and the source a report names sets its `last_tick` to that tick, a sleeping holder included; place, sense, source and first tick stay. So a report is forgotten `danger_report_forget_ticks` after the last known strike. A miss, a hit with another body and a report with no source renew nothing."
 - `docs/guidelines/intentional_divergences.md`, next free number: "A danger report is renewed by hits between its holder and its named source. Before: only attacks on other bodies refreshed it, so a defender did not take the fight up again when the attacker came back 300 ticks after the last attack on another body. Now: a damaging hit either way counts as the last known strike (owner #1093 8067514804). Class: Intentional Gameplay Change. Verification: `tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py`, `tests/unit/engine/test_danger_reports.py`."
 - Parity ledger: at the milestone.
 
 ## Test Summary
-Result: the present scenario file is not run (syntax checked only). Earlier host run (run_renewal_v2.sh, previous scenario): architecture 406 passed; scenarios 602 passed, 4 xfailed, 2 failed; naming 163 passed; touched 70 passed, 2 failed (the same two: the control's last blows were 476 and 421, so the fight went on without renewal).
+Result: host run q749 green on the present scenario file (on 19ee87751, before the last merge of main). Earlier host run (run_renewal_v2.sh, previous scenario): architecture 406 passed; scenarios 602 passed, 4 xfailed, 2 failed; naming 163 passed; touched 70 passed, 2 failed (the same two: the control's last blows were 476 and 421, so the fight went on without renewal).
 
 Run kit for the present scenario: /mnt/data2/rpg-measure/defender-companions/run_renewal_v3.sh.
 
@@ -100,13 +100,15 @@ Run kit for the present scenario: /mnt/data2/rpg-measure/defender-companions/run
 - tests/unit/engine/test_danger_reports.py
 - tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py (new)
 - docs/world_rules/capability-progression/conflict-combat.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/guidelines/intentional_divergences.md
 - agent-working/tickets/todos/TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT.md (moved to inprogress/)
 - agent-working/stored_artifacts/TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT/investigation.md
 - agent-working/stored_artifacts/TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT/plan.md
 - agent-working/stored_artifacts/TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT/test_plan.md
 
 ## Completion Summary
-A held report that names its source is now renewed by a damaging hit either way between the holder and that source, before the forget check. The changed scenario file is not yet run; the chapter 04 and divergence text waits for PR #1405. The ticket is closed later.
+A held report that names its source is now renewed by a damaging hit either way between the holder and that source, before the forget check. The changed scenario file passed on host run q749; the chapter 04 and divergence text is written. The ticket is closed later.
 
 ## Ruling 2026-12-25
 Each hit in the fight counts as the last known strike, so a defender still landing hits fights on past 300 ticks. This changes what the 300 ticks of #1093 8030563932 count from. (Owner, #1093 8067514804.)

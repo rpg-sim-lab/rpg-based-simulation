@@ -4346,3 +4346,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a party of mixed factions is not company. The remembered strength estimate moves when companions come and go. With exactly two companions, one step away from the other body by one of them can turn the judgement for `closing_recent_ticks`. The other body's company still counts faction or species. Two bodies without a people both read `neutral` and count for each other, as on the other body's side. Company alone does not make a defender stand against a stronger attacker. Packs of three now judge lone people beatable.
 - **Verification**: `tests/unit/engine/test_power_judgement_own_company.py`, `tests/mechanic_scenarios/test_a_body_counts_its_own_companions.py`.
+
+### 2.301 A Danger Report Is Renewed By Hits Between Its Holder And Its Named Source (ch04 §14; TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT)
+- **Legacy Behavior**: only attacks on other bodies refreshed a report, so a defender did not take the fight up again when the attacker came back 300 ticks after the last attack on another body.
+- **New Behavior**: a damaging hit either way between the holder and the report's named source counts as the last known strike (owner #1093 8067514804).
+- **Rationale**: **Intentional Gameplay Change**.
+- **Verification**: `tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py`, `tests/unit/engine/test_danger_reports.py`.
