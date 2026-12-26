@@ -229,6 +229,11 @@ mechanisms:
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::rest_in_place_update
       - src/engine/tactical_rest.py::food_at_hand
+      - src/engine/tactical_rest.py::gear_at_hand
+      - src/engine/wear.py::wear_choice
+      - src/engine/wear.py::wear_update
+      - src/engine/wear.py::take_off_what_left
+      - src/content/wear_fields.py::WearFields
       - src/strategy/resting_in_place.py::walk_left_over
       - src/strategy/resting_in_place.py::end_walk
       - src/engine/tactical_avoid.py::flight_from
@@ -2973,24 +2978,23 @@ mechanisms:
 
   - id: equipment_scoring
     layer: world
-    summary: "Would rank gear, swap in better items and repair equipment. The code exists, but nothing runs it, so creatures do not do this today."
+    summary: "Ranks the gear a creature carries, so that it puts on the better piece when nothing threatens it. Repairing gear is written but nothing runs it."
     systems: [economy]
     depends_on: [inventory_trade_conservation]
-    state: orphan
+    state: partial
     implemented_by:
       - src/core/equipment.py::EquipmentService
+      - src/engine/wear.py::wear_choice
     verified:
-      instrument: corpus_run
+      instrument: code_trace
       verdict: observed
-      date: "2026-09-30"
+      date: "2026-12-26"
       note: >-
-        Runtime (corpus_run, all 21 corpus worlds x 1000 ticks, seed 42, TCK-20260930-MECHANISM-
-        ABSENCE-VERDICTS-NEED-RUNTIME-EVIDENCE): no EquipmentService method (get_gear_score,
-        rank_item, should_replace, auto_equip, repair_equipment) was called, from inside or outside
-        src/core/equipment.py -- confirms orphan: real, well-built code nothing runs. Supersedes the
-        2026-09-20 code_trace/contradicted verdict. Evidence:
-        agent-working/stored_artifacts/TCK-20260930-MECHANISM-ABSENCE-VERDICTS-NEED-RUNTIME-
-        EVIDENCE/runtime_probe_output_1000ticks.jsonl (probe: runtime_probe.py, same folder).
+        TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES: the wear reflex (src/engine/wear.py)
+        calls best_wear, which uses get_gear_score; the kernel scene
+        test_a_body_puts_on_the_better_thing_it_carries shows it. auto_equip and repair_equipment still
+        have no caller, and should_replace is called only by auto_equip (static read). Supersedes the
+        2026-09-30 corpus run, which found no method called.
   - id: inventory_trade_conservation
     layer: world
     summary: "Items and gold are never created or lost in a trade or transfer: whatever one side gives up, the other side receives."
