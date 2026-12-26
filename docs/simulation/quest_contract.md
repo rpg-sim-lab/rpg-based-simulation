@@ -97,19 +97,21 @@ All methods are `@staticmethod` and return a new `QuestState` — they do not mu
 
 ## Quest Generation Contract (generator.py)
 
-`QuestGenerator.generate(seed, level, tick, existing_ids=None, pressure_profile=None, origin_pos=None) → Optional[QuestState]`
+`QuestGenerator.generate(seed, level, tick, existing_ids=None, pressure_profile=None, origin_pos=None, max_gold=None, is_open=None) → Optional[QuestState]`
 
 **Determinism:** Uses `DeterministicRNG(seed)` — same `(seed, level, tick)` inputs always produce the same quest (or `None`).
 
 **Template selection:**
-1. Filter `TEMPLATES` by level band (`min_level <= level <= max_level`).
+1. Take the catalog templates (`strategy.quest_templates`, file order) whose level band holds `level` and that have a progress rule: EXPLORE, and HUNT with a `target_kind`. With `max_gold`, drop those whose reward gold is above it.
 2. Exclude templates whose `id` is in `existing_ids` (prevents quest duplicates).
 3. If no candidates remain: returns `None`.
 4. Select from candidates using `DeterministicRNG.choice(Domain.QUEST, tick, level, candidates)`
    (or `DeterministicRNG.weighted_choice(...)` when `pressure_profile` differentiates the
    candidates' weights).
 
-**Reward scaling:** Linear — 10% increase per level above `template.min_level`.
+**Rewards:** gold and goal grow 10% and 5% per level above `min_level`; experience is one number for every quest and level (`guild_settings.quest_reward_xp`, 33).
+
+**Objective:** every offered quest carries one objective, set as its `active_objective_id`: `REACH_LOCATION` at `target_pos` (EXPLORE) or `DEFEAT_ENEMY` naming the species (HUNT). Nothing pursues it yet: no goal makes a quest project current, so it advances only through what the body does anyway.
 
 **Metadata population (TCK-20260807-QUEST-EVALUATOR-GATHER-BOUNTY-LIBERATE-GAP,
 TCK-20260807-QUEST-HUNT-TARGET-METADATA-GAP):**
@@ -118,40 +120,37 @@ completion (`target_pos` for EXPLORE, `target_archetype_id`/`target_faction_id`/
 `target_projected_label`/`target_kind` for HUNT). Prior to these fixes, `generate()` never
 populated `metadata` for any kind, making every generated quest permanently uncompletable.
 
-- **EXPLORE**: when the drawn template is `QuestKind.EXPLORE` and the caller supplies `origin_pos`
-  (the requesting entity's position — `GuildAction.visit()` passes `entity.navigation.position`),
-  `generate()` computes a deterministic target position offset `[15.0, 40.0]` tiles from
-  `origin_pos` (random angle/distance via `DeterministicRNG`) and sets
-  `metadata={"target_pos": (x, y)}`. Without `origin_pos`, `metadata` stays without a
-  `target_pos` key.
-- **HUNT**: `QuestTemplate` gained a `target_kind: Optional[str] = None` field — a real,
-  corpus-grounded `EntityState.kind` value (derived from the archetype's `species` catalog entry,
-  e.g. `"wolf"` for both `hungry_wolf`/`alpha_wolf`) a killed entity must match for
-  `evaluate_combat_victory()`'s legacy `target_kind` fallback path to advance the quest. Only
-  `q_wolf_hunt` has one set (`"wolf"`) — `q_slime_cull` deliberately has none: no `"slime"`
-  species/archetype exists anywhere in the real content corpus
-  (`data/content/entities/entity_archetypes.yaml`), so this quest stays honestly uncompletable
-  rather than matching against a fabricated kind string. When set, `generate()` sets
-  `metadata={"target_kind": template.target_kind}` for HUNT templates.
-- **GATHER/BOUNTY/LIBERATE/ESCORT remain uncompletable**: they have no `evaluate_*` method in
-  `QuestResolutionSystem` at all (out of scope for both tickets above). `ESCORT`
-  (TCK-20260828-REPUTATION-WITNESSED-EVENT-WIRING) is architecturally different from the other
-  three, though: `QuestResolutionSystem.enforce()` reacts to an ESCORT quest's generic
-  ACTIVE→COMPLETED transition (the same `is_newly_completed` check every kind gets) by calling
-  `ReputationUpdateService.process_witnessed_event(..., "successful_escort")` — it does not itself
-  *detect* completion the way HUNT/EXPLORE's evaluators do. No live driver (generator template or
-  world-content compiler) currently advances `current_value` toward `goal_value` for a compiled or
-  generated ESCORT quest, so this reaction is real and correctly wired but not yet reachable in a
-  live simulation run — see `docs/simulation/domains/commitment_contract.md`'s "Engine Pipeline
-  Phase" section for the reputation side of this wiring.
+- **EXPLORE**: with `origin_pos` (the body's position), a seeded angle and a distance in `[explore_min_distance, explore_max_distance]` (`guild_settings`, 15 and 40). With `is_open`, a closed tile moves to the nearest open one within `explore_target_snap_tiles` (3); with none, nothing is offered.
+- **HUNT**: the template's `target_kind` is the species a kill must be of (`"wolf"` for both `hungry_wolf` and `alpha_wolf`), written to `metadata["target_kind"]`.
+- **GATHER, BOUNTY, LIBERATE** are in the catalog and never offered: no `evaluate_*` method advances them. **ESCORT** has no template; `QuestResolutionSystem.enforce()` reacts to an ESCORT quest's completion (`ReputationUpdateService.process_witnessed_event(..., "successful_escort")`), and nothing advances one yet (`docs/simulation/domains/commitment_contract.md`, "Engine Pipeline Phase").
 
-**Built-in templates by tier:**
+**Built-in templates:**
 
-| Tier | Level range | Templates |
-|---|---|---|
-| Tier 1 | 1–8 | `q_slime_cull` (HUNT), `q_wood_survey` (EXPLORE) |
-| Tier 2 | 4–12 | `q_wolf_hunt` (HUNT), `q_herb_gather` (GATHER) |
-| Tier 3 | 11–100 | `q_bandit_bounty` (BOUNTY), `q_camp_liberate` (LIBERATE) |
+| Template | Kind | Level range | Offered |
+|---|---|---|---|
+| `q_wood_survey` | EXPLORE | 1–8 | yes |
+| `q_wolf_hunt` | HUNT | 6–12 | yes |
+| `q_herb_gather` | GATHER | 4–10 | no |
+| `q_bandit_bounty` | BOUNTY | 11–100 | no |
+| `q_camp_liberate` | LIBERATE | 15–100 | no |
+
+A body of level 13 or more is offered nothing.
+
+## Who is offered a quest
+
+`src/town/quest_offer.py`. All of these hold, or no quest is offered:
+
+- the body keeps and trades coin (`can_take_quest`, the species trait; never a role);
+- it has room for a project and holds fewer than `quest_hold_max` (1) live quests;
+- the hall has a holder (`reward_payer`: the owner of the hall's ground) and the holder's treasury covers the reward gold at that moment. No coin is reserved.
+
+The posting hall is the quest's `source_building_id`, so its holder pays. `GuildNeedScorer` bids for a hall visit only when the hall can give a quest or a vein lead the body does not hold.
+
+Limits:
+
+- A treasury that offers quests has less for wages. A treasury short at payment records an owed debt.
+- Nothing pursues or expires a quest, so a body that holds one is offered no other and visits the hall for veins only.
+- A quest in an old save with no objective, or the removed slime cull, keeps its one slot.
 
 ---
 
