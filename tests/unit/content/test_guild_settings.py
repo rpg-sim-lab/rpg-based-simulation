@@ -6,7 +6,7 @@ import pytest
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.guild_affinity import GuildSettingsError, guild_settings
-from src.content.schema import GuildSettingsDefinition
+from src.content.guild_schema import GuildSettingsDefinition
 from src.engine import behavior_consumers
 from src.engine.behavior_consumers import (
     configure_behavior_consumers,

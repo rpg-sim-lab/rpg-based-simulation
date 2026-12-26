@@ -1,0 +1,78 @@
+"""TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD, PR 1, in the real kernel: a body takes a survey at the town hall, is walked to its place and is paid
+from the holder's treasury. No coin appears or vanishes. The control is a treasury that cannot pay: nothing is offered.
+
+Nothing pursues a quest yet, so the walk to the place is staged.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.core.enums import Faction
+from src.core.state import BuildingState, RegionState
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectState,
+    ProjectStatus,
+)
+from src.core.treasury import total_coin, treasury_key
+from tests.helpers.entities import make_entity, make_state
+from tests.helpers.scenario import run_scenario, run_with_control
+
+pytestmark = [pytest.mark.domain("quest"), pytest.mark.level("mechanic_scenario")]
+
+BODY, HALL, SEED = 1, 100, 42
+FLAGS = {"no_frame_pacing": True, "no_replay": True}
+KEY = treasury_key(Faction.TOWN_COUNCIL)
+
+
+def _town(kind: str, gold: float):
+    body = make_entity(BODY, kind=kind, pos=(48.0, 50.0), faction=Faction.TOWN_COUNCIL)
+    hall = BuildingState(id=HALL, kind="town_hall", position=(50.0, 50.0), hp=500, max_hp=500, functional=True)
+    region = RegionState(id="hometown", name="hometown", kind="town", bounds=(0, 0, 120, 120), owner_faction_id=Faction.TOWN_COUNCIL)
+    return make_state(entities=[body], seed=SEED, buildings=[hall], regions={region.id: region}, town_center=(50.0, 50.0), global_resources={KEY: gold})
+
+
+def _quest(state):
+    return next((p for p in state.entities[BODY].strategic.projects.values() if p.kind == "quest"), None)
+
+
+@pytest.mark.parametrize("kind", ["human", "elf"])
+def test_a_survey_is_paid_from_the_holders_treasury(kind):
+    taken = run_with_control(
+        lambda: _town(kind, 100.0), ticks=30, seed=SEED, flags=FLAGS, observe=_quest, until=lambda s: _quest(s) is not None,
+        stage_treatment=lambda s: s, stage_control=lambda s: replace(s, global_resources={KEY: 0.0}),
+        check_setup=lambda s, arm: _quest(s) is None)
+    assert taken.treatment.observed is not None
+    assert taken.control.observed is None  # control: a holder that cannot pay offers nothing
+
+    held = taken.treatment.final_state
+    quest, body = _quest(held), held.entities[BODY]
+    tx, ty = quest.metadata["target_pos"]
+    walk = ProjectState(id="walk", kind=GoalKind.GUILD, status=ProjectStatus.ACTIVE, score=100.0, lock_until_tick=held.tick + 100,
+                        objectives=[ObjectiveState(id="step", kind=ObjectiveKind.REACH_LOCATION, target_position=(tx, ty), status=ObjectiveStatus.ACTIVE)],
+                        active_objective_id="step")
+    body = replace(body, navigation=replace(body.navigation, position=(tx - 4.0, ty), target=None),
+                   strategic=replace(body.strategic, projects={quest.id: quest, "walk": walk}, current_project_id="walk", current_objective_id="step"))
+    near = replace(held, entities={BODY: body})
+
+    paid = run_scenario(near, ticks=40, seed=SEED, flags=FLAGS, observe=lambda s: s, until=lambda s: _quest(s).quest_status.name == "REWARDED").observed
+
+    assert _quest(paid).quest_status.name == "REWARDED"
+    assert paid.global_resources[KEY] == near.global_resources[KEY] - quest.reward.gold
+    assert paid.entities[BODY].inventory.gold == near.entities[BODY].inventory.gold + quest.reward.gold
+    assert total_coin(paid) == total_coin(near)
+    assert paid.entities[BODY].identity.evolution_points == near.entities[BODY].identity.evolution_points + 33
+
+
+@pytest.mark.parametrize("kind", ["human", "elf"])
+def test_a_quest_record_that_is_not_current_moves_nobody(kind):
+    taken = run_scenario(_town(kind, 100.0), ticks=30, seed=SEED, flags=FLAGS, observe=_quest, until=lambda s: _quest(s) is not None)
+    assert taken.observed is not None
+    after = run_scenario(taken.final_state, ticks=30, seed=SEED, flags=FLAGS, observe=lambda s: s.entities[BODY],
+                         trace=lambda s: s.entities[BODY].strategic.current_project_id)
+    assert taken.observed.id not in after.trace

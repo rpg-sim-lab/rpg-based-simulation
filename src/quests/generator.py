@@ -1,33 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import List, Dict, Any, Optional, Set
+import math
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, List, Optional, Set
 
 from src.core.quests import QuestState, QuestKind, QuestStatus, RewardState
-from src.core.strategic import ProjectKind
-from src.core.state import EntityState
+from src.content.common_knowledge_seed import warmed_catalog
+from src.content.guild_affinity import guild_settings
+from src.content.guild_schema import QuestTemplateDefinition
 from src.core.enums import Domain
+from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind
 from src.platform.rng import DeterministicRNG
-
-@dataclass(frozen=True, slots=True)
-class QuestTemplate:
-    id: str
-    name: str
-    kind: QuestKind
-    min_level: int
-    max_level: int
-    base_goal: float
-    base_xp: int
-    base_gold: int
-    items: List[str] = field(default_factory=list)
-    # HUNT-kind target (TCK-20260807-QUEST-HUNT-TARGET-METADATA-GAP): the real entity.kind value
-    # (an EntityIdentityResolver-independent field, derived from the archetype's `species` catalog
-    # entry -- e.g. "wolf") a killed entity must match for QuestResolutionSystem
-    # .evaluate_combat_victory()'s legacy target_kind fallback to advance this quest. None for
-    # HUNT templates with no real corpus content backing them yet (see q_slime_cull below) --
-    # left unset rather than guessed at, so the quest stays honestly uncompletable instead of
-    # matching against a fabricated kind string. Ignored for non-HUNT templates.
-    target_kind: Optional[str] = None
 
 @dataclass(frozen=True, slots=True)
 class QuestPressureProfile:
@@ -58,51 +41,72 @@ PRESSURE_AFFINITY: Dict[QuestKind, str] = {
     QuestKind.GATHER: "scarcity",
     QuestKind.EXPLORE: "none",
 }
-PRESSURE_WEIGHT_SCALE = 2.0  # max additive bonus at signal strength 1.0
+
+
+def quest_templates() -> List[QuestTemplateDefinition]:
+    """The templates of the warmed catalog, in file order (the draw order)."""
+    return list(warmed_catalog().quest_templates.values())
+
+
+def level_candidates(level: int) -> List[QuestTemplateDefinition]:
+    """The templates of this level's band that have a progress rule: EXPLORE, and HUNT with a species to kill."""
+    return [t for t in quest_templates()
+            if t.min_level <= level <= t.max_level and (t.quest_kind == "EXPLORE" or (t.quest_kind == "HUNT" and t.target_kind))]
+
+
+def reward_gold(template: QuestTemplateDefinition, level: int) -> int:
+    """The coin the template pays at `level`: 10% more for each level above its minimum."""
+    return int(template.base_gold * (1.0 + (level - template.min_level) * 0.1))
+
+
+def _open_tile_near(point: tuple[float, float], is_open: Callable[[tuple[int, int]], bool], snap: int) -> Optional[tuple[int, int]]:
+    """The open tile nearest `point` within `snap` tiles each way, or None."""
+    x, y = int(point[0]), int(point[1])
+    offsets = sorted(((dx, dy) for dx in range(-snap, snap + 1) for dy in range(-snap, snap + 1)), key=lambda o: (abs(o[0]) + abs(o[1]), o))
+    return next(((x + dx, y + dy) for dx, dy in offsets if is_open((x + dx, y + dy))), None)
+
+
+def _objective_for(
+    template: QuestTemplateDefinition, rng: DeterministicRNG, draw_key: tuple[int, int],
+    origin_pos: Optional[tuple[float, float]], is_open: Optional[Callable[[tuple[int, int]], bool]],
+) -> Optional[tuple[Dict[str, Any], Optional[ObjectiveState]]]:
+    """The quest's metadata and objective, or None when an EXPLORE target has no open tile in reach.
+
+    EXPLORE: a place at a seeded angle and distance from `origin_pos` (draws sub_id 1 and 2, apart from the template draw).
+    HUNT: the species to kill, read by `QuestResolutionSystem.evaluate_combat_victory`."""
+    tick, level = draw_key  # the quest id and the draws are keyed on these
+    quest_id = f"{template.id}_{tick}"
+    if template.quest_kind == "HUNT" and template.target_kind:
+        objective = ObjectiveState(id=f"{quest_id}_defeat", kind=ObjectiveKind.DEFEAT_ENEMY, target=template.target_kind, status=ObjectiveStatus.ACTIVE)
+        return {"target_kind": template.target_kind}, objective
+    if template.quest_kind != "EXPLORE" or origin_pos is None:
+        return {}, None
+    settings = guild_settings()
+    angle = rng.get_float(Domain.QUEST, tick, level, sub_id=1) * 2.0 * math.pi
+    dist = settings.explore_min_distance + rng.get_float(Domain.QUEST, tick, level, sub_id=2) * (settings.explore_max_distance - settings.explore_min_distance)
+    target = (origin_pos[0] + dist * math.cos(angle), origin_pos[1] + dist * math.sin(angle))
+    if is_open is not None:
+        tile = _open_tile_near(target, is_open, settings.explore_target_snap_tiles)
+        if tile is None:
+            return None
+        target = (float(tile[0]), float(tile[1]))
+    return {"target_pos": target}, ObjectiveState(id=f"{quest_id}_reach", kind=ObjectiveKind.REACH_LOCATION, target_position=target, status=ObjectiveStatus.ACTIVE)
+
 
 class QuestGenerator:
     """
     Deterministic quest generator based on hero level and world state.
     """
-    
-    TEMPLATES = [
-        # TIER 1: Levels 1-5
-        # q_slime_cull has NO target_kind: no "slime" species/archetype exists anywhere in the real
-        # content corpus (data/content/entities/entity_archetypes.yaml's species values are wolf/
-        # goblin/human/elf/spider/orc/undead/spirit/dragonkin/lizardfolk/troll/dwarf -- no
-        # slime), confirmed by a corpus-wide grep, not assumed. Left unset rather than guessed
-        # at (TCK-20260807-QUEST-HUNT-TARGET-METADATA-GAP) -- this quest remains honestly
-        # uncompletable until real slime content is authored, a content decision out of this
-        # ticket's scope.
-        QuestTemplate("q_slime_cull", "Clear the Slimes", QuestKind.HUNT, 1, 5, 5.0, 100, 50),
-        QuestTemplate("q_wood_survey", "Survey the Woods", QuestKind.EXPLORE, 1, 8, 1.0, 80, 30),
-
-        # TIER 2: Levels 6-10
-        # target_kind="wolf": both hungry_wolf and alpha_wolf archetypes declare species: "wolf"
-        # (entity_archetypes.yaml), which contract_builder.py maps to EntityState.kind at spawn
-        # time -- real, grounded corpus content (TCK-20260807-QUEST-HUNT-TARGET-METADATA-GAP).
-        QuestTemplate("q_wolf_hunt", "Wolf Cull", QuestKind.HUNT, 6, 12, 8.0, 300, 150, target_kind="wolf"),
-        QuestTemplate("q_herb_gather", "Gather Herbs", QuestKind.GATHER, 4, 10, 5.0, 200, 100),
-        
-        # TIER 3: Levels 11+
-        QuestTemplate("q_bandit_bounty", "Bounty: Bandit Leader", QuestKind.BOUNTY, 11, 100, 1.0, 1000, 500, ["iron_sword"]),
-        QuestTemplate("q_camp_liberate", "Liberate the Outpost", QuestKind.LIBERATE, 15, 100, 1.0, 2500, 1200, ["leather_armor"]),
-    ]
 
     @staticmethod
-    def _pressure_weight(template: "QuestTemplate", profile: Optional["QuestPressureProfile"]) -> float:
+    def _pressure_weight(template: QuestTemplateDefinition, profile: Optional["QuestPressureProfile"]) -> float:
         if profile is None:
             return 1.0
-        signal_name = PRESSURE_AFFINITY.get(template.kind, "none")
+        signal_name = PRESSURE_AFFINITY.get(QuestKind[template.quest_kind], "none")
         if signal_name == "none":
             return 1.0
         signal_value = getattr(profile, signal_name, 0.0)
-        return 1.0 + PRESSURE_WEIGHT_SCALE * max(0.0, min(1.0, signal_value))
-
-    # Deterministic EXPLORE target: offset distance range from origin_pos, in tiles
-    # (TCK-20260807-QUEST-EVALUATOR-GATHER-BOUNTY-LIBERATE-GAP).
-    _EXPLORE_TARGET_MIN_DIST = 15.0
-    _EXPLORE_TARGET_MAX_DIST = 40.0
+        return 1.0 + guild_settings().quest_pressure_weight_scale * max(0.0, min(1.0, signal_value))
 
     @staticmethod
     def generate(
@@ -112,9 +116,13 @@ class QuestGenerator:
         existing_ids: Set[str] | None = None,
         pressure_profile: Optional["QuestPressureProfile"] = None,
         origin_pos: Optional[tuple[float, float]] = None,
+        max_gold: Optional[float] = None,
+        is_open: Optional[Callable[[tuple[int, int]], bool]] = None,
     ) -> Optional[QuestState]:
         """
         Generate a level-appropriate quest deterministically.
+
+        `max_gold` drops templates the giver cannot pay. `is_open` moves an EXPLORE target to an open tile; with none within reach, nothing is offered.
 
         `origin_pos` (TCK-20260807-QUEST-EVALUATOR-GATHER-BOUNTY-LIBERATE-GAP): the requesting
         entity's current position, used ONLY to compute a deterministic EXPLORE-kind target
@@ -125,7 +133,9 @@ class QuestGenerator:
         disclosed limitation, not silently masked).
         """
         # 1. Filter by level band
-        candidates = [t for t in QuestGenerator.TEMPLATES if t.min_level <= level <= t.max_level]
+        candidates = level_candidates(level)
+        if max_gold is not None:
+            candidates = [t for t in candidates if reward_gold(t, level) <= max_gold]
         if existing_ids:
             candidates = [t for t in candidates if t.id not in existing_ids]
 
@@ -148,60 +158,36 @@ class QuestGenerator:
             template = rng.weighted_choice(Domain.QUEST, tick, level, candidates, weights)
 
         # 3. Scale rewards and goal
-        # Linear scaling for now: 10% increase per level above min_level
-        scale_factor = 1.0 + (level - template.min_level) * 0.1
-        
         scaled_goal = round(template.base_goal * (1.0 + (level - template.min_level) * 0.05), 1)
-        scaled_xp = int(template.base_xp * scale_factor)
-        scaled_gold = int(template.base_gold * scale_factor)
+        settings = guild_settings()
         
-        # 3b. EXPLORE-kind target position (TCK-20260807-QUEST-EVALUATOR-GATHER-BOUNTY-LIBERATE-
-        # GAP): QuestResolutionSystem.evaluate_explore() reads metadata["target_pos"] to detect
-        # arrival -- previously never set by this generator, making every real EXPLORE quest
-        # permanently unfulfillable. Deterministic offset from origin_pos: a random angle and
-        # distance in [_EXPLORE_TARGET_MIN_DIST, _EXPLORE_TARGET_MAX_DIST], using the same
-        # DeterministicRNG instance/seed already used for template selection (sub_id
-        # differentiates the draws so they don't collide).
-        quest_metadata: Dict[str, Any] = {}
-        if template.kind == QuestKind.EXPLORE and origin_pos is not None:
-            import math
-            angle = rng.get_float(Domain.QUEST, tick, level, sub_id=1) * 2.0 * math.pi
-            dist = QuestGenerator._EXPLORE_TARGET_MIN_DIST + rng.get_float(
-                Domain.QUEST, tick, level, sub_id=2,
-            ) * (QuestGenerator._EXPLORE_TARGET_MAX_DIST - QuestGenerator._EXPLORE_TARGET_MIN_DIST)
-            quest_metadata["target_pos"] = (
-                origin_pos[0] + dist * math.cos(angle),
-                origin_pos[1] + dist * math.sin(angle),
-            )
-
-        # 3c. HUNT-kind target_kind (TCK-20260807-QUEST-HUNT-TARGET-METADATA-GAP):
-        # QuestResolutionSystem.evaluate_combat_victory()'s legacy target_kind fallback
-        # (src/engine/quests.py) matches this against the killed entity's raw .kind string.
-        # Only set when the template declares a real, corpus-grounded target_kind -- templates
-        # without one (e.g. q_slime_cull) stay without this key, same as before this fix, rather
-        # than matching against a fabricated kind string.
-        if template.kind == QuestKind.HUNT and template.target_kind:
-            quest_metadata["target_kind"] = template.target_kind
+        # 3b. What the quest asks of the body: an explore place or a species to kill.
+        quest_kind = QuestKind[template.quest_kind]
+        quest_id = f"{template.id}_{tick}"
+        asked = _objective_for(template, rng, (tick, level), origin_pos, is_open)
+        if asked is None:
+            return None
+        quest_metadata, objective = asked
 
         # 4. Build QuestState
         # ID is template_id + tick to ensure uniqueness if needed,
         # but in strategic state we use ID as key.
-        quest_id = f"{template.id}_{tick}"
-
         return QuestState(
             id=quest_id,
             kind=ProjectKind.QUEST,
-            quest_kind=template.kind,
+            quest_kind=quest_kind,
             quest_status=QuestStatus.ACTIVE,
             goal_value=scaled_goal,
             current_value=0.0,
             metadata=quest_metadata,
             reward=RewardState(
-                xp=scaled_xp,
-                gold=scaled_gold,
+                xp=settings.quest_reward_xp,
+                gold=reward_gold(template, level),
                 items=list(template.items)
             ),
-            name=template.name,
+            name=template.display_name,
+            objectives=[objective] if objective else [],
+            active_objective_id=objective.id if objective else None,
             created_tick=tick
         )
 
@@ -214,6 +200,8 @@ class QuestGenerator:
         count: int = 1,
         pressure_profile: Optional["QuestPressureProfile"] = None,
         origin_pos: Optional[tuple[float, float]] = None,
+        max_gold: Optional[float] = None,
+        is_open: Optional[Callable[[tuple[int, int]], bool]] = None,
     ) -> List[QuestState]:
         """Generate multiple quests for a building.
 
@@ -224,7 +212,7 @@ class QuestGenerator:
         quests = []
         for i in range(count):
             q = QuestGenerator.generate(
-                seed + i, level, tick, pressure_profile=pressure_profile, origin_pos=origin_pos,
+                seed + i, level, tick, pressure_profile=pressure_profile, origin_pos=origin_pos, max_gold=max_gold, is_open=is_open,
             )
             if q:
                 # Add source info

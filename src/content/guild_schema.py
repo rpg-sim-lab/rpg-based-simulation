@@ -1,0 +1,33 @@
+"""Schemas for the guild's catalog families: its settings record and the quests it can post."""
+from __future__ import annotations
+
+from typing import List, Literal, Optional
+
+from pydantic import Field
+
+from src.content.schema import CatalogBaseDefinition
+
+
+class GuildSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the guild goals' tuning values (item 8 JOIN; ORG-05): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint.
+    That the join is above the visit is checked when a catalog is installed, by `src.content.guild_affinity.guild_settings`, which names the file and both values."""
+    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, above the guild visit")
+    visit_utility: float = Field(..., gt=0.0, description="Goal utility of the quest visit to the town hall; must be below join_utility")
+    join_reach: float = Field(..., ge=0.0, description="Walking distance to the hall within which a body has arrived")
+    quest_reward_xp: int = Field(..., ge=0, strict=True, description="Experience a guild quest pays, the same for every quest and level")
+    quest_hold_max: int = Field(..., ge=1, strict=True, description="Live quests a body may hold at once")
+    explore_min_distance: float = Field(..., gt=0.0, description="Nearest an explore target is drawn, in tiles from the body")
+    explore_max_distance: float = Field(..., gt=0.0, description="Farthest an explore target is drawn, in tiles from the body")
+    explore_target_snap_tiles: int = Field(..., ge=0, strict=True, description="How far an explore target may move to an open tile; past it the quest is not offered")
+    quest_pressure_weight_scale: float = Field(..., ge=0.0, description="Largest extra draw weight region pressure gives a quest kind it drives")
+
+
+class QuestTemplateDefinition(CatalogBaseDefinition):
+    """Schema for one quest a guild can post. File order is the draw order."""
+    quest_kind: Literal["HUNT", "GATHER", "EXPLORE", "LIBERATE", "BOUNTY", "ESCORT"]
+    min_level: int = Field(..., ge=1, strict=True)
+    max_level: int = Field(..., ge=1, strict=True)
+    base_goal: float = Field(..., gt=0.0, description="Goal value at min_level")
+    base_gold: int = Field(..., ge=0, strict=True, description="Coin paid at min_level, from the posting hall's holder")
+    items: List[str] = Field(default_factory=list)
+    target_kind: Optional[str] = Field(None, description="HUNT: the species a kill must be of; a HUNT with none is not offered")
