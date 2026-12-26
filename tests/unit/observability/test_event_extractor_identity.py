@@ -5,8 +5,10 @@ entity_faction_changed/recipe_learned/skill_cooldown_started event coverage.
 codebase (faction reassignment is defined but never mutated anywhere; skill-use cooldowns are
 real, wired code with no live AI driver — see this ticket's own investigation.md) — verified via
 this repo's own precedented hand-built-state pattern, same as the sibling vitals/attributes/
-equipment tickets. `recipe_learned` IS reachable through a real Kernel.tick_once() loop
-(BlacksmithSystem.enforce is an unconditional pipeline phase) and is verified that way.
+equipment tickets. `recipe_learned` is checked through a real Kernel.tick_once() in
+tests/integration/domains/progression/test_recipe_reachability_under_real_kernel_tick.py, on a hand-built smithy tile: compiled worlds
+have no `building_tiles`, so no body learns a recipe this way there
+(TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD).
 `entity_role_changed` is ALSO now reachable through a real Kernel.tick_once() loop as of
 TCK-20260824-OCCUPATION-CHANGE-TRIGGER (OccupationChangeGoalScorer -> ActionIntentAdapter's
 CHANGE_OCCUPATION branch -> the authoritative IdentityPatch.apply path) -- see
@@ -18,7 +20,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from tools.calibrate_simq import _load_world_state  # noqa: E402
-from src.config.profiles import PROD_SMALL  # noqa: E402
 from src.core.enums import EntityRole  # noqa: E402
 from src.engine.kernel import Kernel  # noqa: E402
 from src.observability.event_extractor import EventExtractor  # noqa: E402
@@ -165,36 +166,6 @@ def test_identity_events_suppressed_in_light_and_long_run_modes():
         events = extractor.extract(state, new_state, None, mode=mode)
         matches = [e for e in events if e.event_type == "entity_role_changed"]
         assert not matches, f"entity_role_changed fired in {mode}, should be suppressed"
-
-
-def test_recipe_learned_fires_through_real_kernel_tick_once():
-    state, _report = _load_world_state("sandbox_world", 42)
-    rng = DeterministicRNG(state.seed)
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=rng, flags={"no_frame_pacing": True})
-    try:
-        extractor = EventExtractor()
-        prior = kernel.state
-        found = False
-        for _ in range(500):
-            kernel.tick_once()
-            events = extractor.extract(prior, kernel.state, None, mode=None)
-            if any(e.event_type == "recipe_learned" for e in events):
-                found = True
-                break
-            prior = kernel.state
-    finally:
-        kernel.shutdown()
-    # Documented, not asserted: BlacksmithSystem.enforce is unconditional, but whether any
-    # entity actually occupies a functional blacksmith tile with empty known_recipes within
-    # 500 ticks depends on real pathing/AI behavior in this specific calibration world -- not
-    # forced. The hand-built-state test above already covers the diff logic itself.
-    if not found:
-        import warnings
-        warnings.warn(
-            "recipe_learned did not fire through a real 500-tick loop on sandbox_world -- "
-            "no entity happened to visit a functional blacksmith tile with empty known_recipes "
-            "in this window; diff logic itself is covered by test_recipe_learned_fires_on_new_entry"
-        )
 
 
 def test_entity_role_changed_event_fires_on_real_occupation_transition():

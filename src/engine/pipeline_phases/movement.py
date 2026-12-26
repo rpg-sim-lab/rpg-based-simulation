@@ -2,22 +2,24 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
+from src.core.cognition_write import read_through_cognition
 from src.core.lodging_rules import is_lodged, outside_entity
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import walk_is_orphaned
 from src.core.strategic import ContractKind, ContractStatus
-from src.core.cognition_write import read_through_cognition
 from src.core.updates import (
     EntityUpdate,
     NavigationUpdate,
-    StrategicUpdate,
     StaminaUpdate,
+    StrategicUpdate,
 )
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.closing_step import quarry_of
 from src.engine.killed_this_tick import applied_this_tick, killed_this_tick, left_dead
 from src.engine.movement import MovementSystem, SlidingTick
+from src.engine.mover_checks import verify_mover
 from src.engine.policy import GovernorPolicy
 
 if TYPE_CHECKING:
@@ -155,6 +157,7 @@ class MovementPhase:
 
             if not MovementPhase._can_attempt_position_swap_pair(
                 state,
+                update,
                 a,
                 b,
             ):
@@ -170,21 +173,8 @@ class MovementPhase:
                 and b_next == a_old
             )
 
-            active_contract = None
-
-            if not mutual_swap:
-                if a_next == b_old:
-                    active_contract = MovementPhase._find_valid_position_swap_contract(
-                        state=state,
-                        requester_id=a_id,
-                        responder_id=b_id,
-                    )
-                elif b_next == a_old:
-                    active_contract = MovementPhase._find_valid_position_swap_contract(
-                        state=state,
-                        requester_id=b_id,
-                        responder_id=a_id,
-                    )
+            active_contract = None if mutual_swap else MovementPhase._one_sided_swap_contract(
+                state, a_id, b_id, a_wants=a_next == b_old, b_wants=b_next == a_old)
 
             if not mutual_swap and active_contract is None:
                 continue
@@ -361,6 +351,7 @@ class MovementPhase:
     @staticmethod
     def _can_attempt_position_swap_pair(
         state: AuthoritativeState,
+        update: StateUpdate,
         a: EntityState,
         b: EntityState,
     ) -> bool:
@@ -378,7 +369,14 @@ class MovementPhase:
         a_pos = a.navigation.position
         b_pos = b.navigation.position
         dist = abs(a_pos[0] - b_pos[0]) + abs(a_pos[1] - b_pos[1])
-        return dist == 1
+        return dist == 1 and MovementPhase._may_swap(state, update, a) and MovementPhase._may_swap(state, update, b)
+
+    @staticmethod
+    def _may_swap(state: AuthoritativeState, update: StateUpdate, entity: EntityState) -> bool:
+        """A swap is a step of both bodies: each must pass its own mover check, at the speed of the mode it moves in this tick."""
+        ent_upd = update.entity_updates.get(entity.id)
+        mode = ent_upd.navigation.movement_mode_set if ent_upd and ent_upd.navigation else None
+        return verify_mover(entity, MovementSystem._move_speed_mult(entity, mode or entity.navigation.movement_mode, state))[0]
 
     @staticmethod
     def _desired_next_step_for_swap(
@@ -390,6 +388,8 @@ class MovementPhase:
         if ent_upd and ent_upd.new_position is not None:
             return tuple(ent_upd.new_position)
         target_pos = None
+        if ent_upd and ent_upd.navigation and ent_upd.navigation.target_clear and ent_upd.navigation.target_set is None and walk_is_orphaned(entity):
+            return None  # a cleared walk whose goal is gone takes no last step here; a clear on a walk whose goal is held keeps its step
         if ent_upd and ent_upd.navigation and ent_upd.navigation.target_set is not None:
             target_pos = ent_upd.navigation.target_set
         if target_pos is None and ent_upd and ent_upd.task and ent_upd.task.payload_set:
@@ -425,6 +425,15 @@ class MovementPhase:
             current_pos[0],
             current_pos[1] + (1.0 if dy > 0 else -1.0),
         )
+
+    @staticmethod
+    def _one_sided_swap_contract(state: AuthoritativeState, a_id: int, b_id: int, *, a_wants: bool, b_wants: bool) -> Optional[Any]:
+        """The accepted POSITION_SWAP contract when only one of the two wants the other's tile (that one is the requester), else None."""
+        if a_wants:
+            return MovementPhase._find_valid_position_swap_contract(state=state, requester_id=a_id, responder_id=b_id)
+        if b_wants:
+            return MovementPhase._find_valid_position_swap_contract(state=state, requester_id=b_id, responder_id=a_id)
+        return None
 
     @staticmethod
     def _find_valid_position_swap_contract(

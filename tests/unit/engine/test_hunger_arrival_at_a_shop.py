@@ -60,6 +60,7 @@ def test_the_open_earn_step_and_the_shop_arrival_agree_on_the_same_state(shop_go
     # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the subject knows the shop it stands beside (S1's record constructor), and the step opens by the SIGN (the shop hires); the purse is read at the DOOR. So the
     # old claim "the step and the arrival agree" is kept in the form the new design gives it: the step is open exactly when the shop shows work, and the arrival dispatches the shift exactly when the door's own predicate (``shift_payable``) passes;
     # a shop that cannot pay its wage is refused at the door (``arrival_refusals``), and one that hires no one opens no step and dispatches no shift.
+    from src.core.cognition import RefusalPurpose
     from src.engine.known_places import arrival_refusals
     from src.engine.work_shift import shift_payable
     ent = _knows_work(ent, state)
@@ -73,7 +74,7 @@ def test_the_open_earn_step_and_the_shop_arrival_agree_on_the_same_state(shop_go
     from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
     ent = walking_to(ent, SHOP_ID)
     state = replace(state, entities={ent.id: ent})
-    verdict = arrival_refusals(state, ent).get(f"building:{SHOP_ID}")
+    verdict = arrival_refusals(state, ent).get((f"building:{SHOP_ID}", RefusalPurpose.TRADE_OR_WORK))
     assert (verdict is not None) is (hires and not payable) or not hires
 
 

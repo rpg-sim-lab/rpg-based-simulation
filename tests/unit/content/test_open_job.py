@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.content.life_stages import life_stages
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.open_job import open_job_of
 from src.content.schema import OpenJobSettings, RoleDefinition
@@ -47,7 +48,7 @@ def _applied(entity, updates):
 
 
 def _come_of_age():
-    child = V2EntityBuilder(1).kind("human").identity(role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL, life_stage=LifeStage.CHILD).lifecycle(age_ticks=3456000, max_age_ticks=99999999, parent_a_entity_id=8, parent_b_entity_id=9, birth_tick=1).build()
+    child = V2EntityBuilder(1).kind("human").identity(role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL, life_stage=LifeStage.CHILD).lifecycle(age_ticks=life_stages("human").adult_ticks, max_age_ticks=99999999, parent_a_entity_id=8, parent_b_entity_id=9, birth_tick=1).build()
     state = AuthoritativeState(tick=100, seed=42, entities={1: child})
     return state, LifecycleSystem.resolve_lifecycle(state, StateUpdate())
 

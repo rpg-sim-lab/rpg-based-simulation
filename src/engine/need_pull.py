@@ -9,7 +9,7 @@ with a way to meet it to reach that way before the line. Only a present threat t
 
 The curve and its constants are engineering's (the Rule leaves them to engineering). Justification, measured on the corpus
 (`crowded_frontier` and `frontier_living_world`, seed 42, 1500 ticks, `audit_mode`): the highest ordinary goal utilities are
-region_stabilization 100.0 (flat), resolve_blocker 103.8, harvesting 95, and the need goals themselves are only the raw need
+resolve_blocker 103.8, harvesting 95, and the need goals themselves are only the raw need
 (hunger 0 to 100, fatigue sleep_debt plus 30 at night), so no need ever won. The ramp below takes a need above 104 by about
 75% of its line, and above town_return's 134.8 by 85%; the worst walk to an inn is about 190 tiles, so the margin is the need
 the subject will have ON ARRIVAL, not the need it has now. Pure functions: no state, no randomness.

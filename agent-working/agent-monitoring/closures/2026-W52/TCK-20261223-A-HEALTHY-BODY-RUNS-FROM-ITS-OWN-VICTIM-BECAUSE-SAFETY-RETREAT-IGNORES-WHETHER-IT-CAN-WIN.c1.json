@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e5ba1823ee29baf9bee12a31e16d0d753d82d4c0",
+  "close_ts": "2026-12-25T13:46:10Z",
+  "closure_id": "TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN",
+    "claude-TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN-1798206366921"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a7900e13-8848-40e4-abe7-819d7167e0b1": "rpg-implementer-3"
+  },
+  "session_ids": [
+    "a7900e13-8848-40e4-abe7-819d7167e0b1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -154,8 +154,8 @@ def test_main_arm_the_worker_eats_from_what_it_carries_and_pays_nothing(main_arm
     for before, after in eaten:
         assert before[3] - after[3] == 1  # one carried item per meal
         assert after[1] < before[1] - 5  # hunger falls
-        assert after[2] == before[2] == 0  # gold unchanged, so no inn meal was bought
-    assert all(row[2] == 0 for row in main_arm.ticks)
+        assert after[2] == before[2]  # gold unchanged, so no inn meal was bought
+    assert all(b[2] >= a[2] for a, b in zip(main_arm.ticks, main_arm.ticks[1:]))  # it never pays; it may earn by selling what else it gathered
     assert _gathered(main_arm) - _eaten(main_arm) == main_arm.ticks[-1][3]  # held = gathered - eaten, nothing created or lost
 
 

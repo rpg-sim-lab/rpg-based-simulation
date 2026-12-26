@@ -6,6 +6,7 @@ from src.core.enums import Faction
 from src.core.movement_modes import MovementMode
 
 from src.core.builder import V2EntityBuilder
+from tests.helpers.chosen_fight import choosing, struck_by
 from tests.helpers.clock import DAY_WORLD_TIME
 
 def test_mob_beyond_leash_returns_home():
@@ -54,6 +55,7 @@ def test_mob_within_chase_radius_continues():
           .combat(readiness=100.0)
           .task(work_kind="ENTITY_ACT", payload={"target_id": 2})
           .build())
+    m1 = choosing(m1, 2)
     
     h1 = (V2EntityBuilder(2)
           .kind("hero")
@@ -108,3 +110,23 @@ def test_mob_beyond_chase_radius_returns_home():
     assert update.task.payload_set["reason"] == "LEASH_RETURN"
     
     print("\nSuccessfully verified mob beyond chase radius returns home.")
+
+def test_mob_beyond_chase_radius_fights_a_hero_that_struck_it():
+    """With danger above 0 the comparison goes first; the leash is part of carrying on."""
+    m1 = (V2EntityBuilder(1)
+          .kind("monster")
+          .location(8.0, 0.0)
+          .identity(faction=Faction.MONSTER_HORDE)
+          .combat(hp=100)
+          .navigation(home_position=(0.0, 0.0), leash_radius=5.0)
+          .combat(readiness=100.0)
+          .build())
+    h1 = V2EntityBuilder(2).kind("hero").location(9.0, 0.0).identity(faction=Faction.HERO_GUILD).combat(hp=100).build()
+    m1 = struck_by(m1, 2, tick=100)
+    state = replace(AuthoritativeState(world_time=DAY_WORLD_TIME, tick=100, seed=42), entities={1: m1, 2: h1})
+
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, m1)
+
+    assert update.task.payload_set["action"] == "ATTACK"
+    assert update.task.payload_set["target_id"] == 2
+    assert update.task.payload_set.get("reason") != "LEASH_RETURN"

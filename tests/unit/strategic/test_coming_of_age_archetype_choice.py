@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from src.content.life_stages import life_stages
 from src.ai.coming_of_age import (
     choose_archetype,
     compute_role_weights,
@@ -37,10 +38,10 @@ def _child_at_boundary(eid: int, pos: tuple = (5.0, 5.0), **identity_kwargs):
     identity_kwargs.setdefault("faction", Faction.TOWN_COUNCIL)
     identity_kwargs.setdefault("life_stage", LifeStage.CHILD)
     return (V2EntityBuilder(eid)
-            .kind("citizen")
+            .kind("human")
             .location(*pos)
             .identity(**identity_kwargs)
-            .lifecycle(age_ticks=3456000, max_age_ticks=99999999,
+            .lifecycle(age_ticks=life_stages("human").adult_ticks, max_age_ticks=99999999,
                        parent_a_entity_id=1000 + eid, parent_b_entity_id=2000 + eid, birth_tick=1)
             .build())
 
@@ -118,10 +119,10 @@ def test_coming_of_age_handles_missing_or_inactive_parent_entity():
                         .identity(role=EntityRole.WORKER)
                         .lifecycle(active=False)
                         .build())
-    child = V2EntityBuilder(1).kind("citizen").location(5.0, 5.0).identity(
+    child = V2EntityBuilder(1).kind("human").location(5.0, 5.0).identity(
         role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL, life_stage=LifeStage.CHILD
     ).lifecycle(
-        age_ticks=3456000, max_age_ticks=99999999, parent_a_entity_id=99, parent_b_entity_id=100
+        age_ticks=life_stages("human").adult_ticks, max_age_ticks=99999999, parent_a_entity_id=99, parent_b_entity_id=100
     ).build()
     state = _state(entities={1: child, 100: inactive_parent})
 
@@ -134,10 +135,10 @@ def test_coming_of_age_parentless_child_uses_neutral_parental_term():
     """A Natural-Creature-path-style parentless CHILD (both parent ids None, nonzero birth_tick)
     still receives a valid weighted roll -- the parental term must not crash or zero out every
     role's probability."""
-    child = V2EntityBuilder(1).kind("citizen").location(5.0, 5.0).identity(
+    child = V2EntityBuilder(1).kind("human").location(5.0, 5.0).identity(
         role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL, life_stage=LifeStage.CHILD
     ).lifecycle(
-        age_ticks=3456000, max_age_ticks=99999999,
+        age_ticks=life_stages("human").adult_ticks, max_age_ticks=99999999,
         parent_a_entity_id=None, parent_b_entity_id=None, birth_tick=50,
     ).build()
     state = _state(entities={1: child})

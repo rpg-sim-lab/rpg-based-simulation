@@ -3,7 +3,7 @@
 A source test over ``src/``. It checks three things, each with a planted mutant the checker must catch (`test_the_mutants_are_caught`):
 
  1. every call of a gate function (`propose_target`, `destination_open`, `destination_suppressed`, `suppression_anchors`, `retreat_destination`, `suppressed_move_to`, `_open_or_none`) and of a builder that
-    writes a target from one (`regroup_to_town_update`, `_walk_to`, `_retreat`, `stalemate_break_update`) passes its ``purpose`` argument (the position the signature gives it);
+    writes a target from one (`_walk_to`, `_retreat`, `stalemate_break_update`) passes its ``purpose`` argument (the position the signature gives it);
  2. every ``target_set=<non-None>`` write names a ``target_purpose_set`` and a ``target_gated_set`` in the same call (a re-emission at the executor carries the stored pair; ``redirection.enforce`` is not wired);
  3. a ``target_purpose_set`` that is a Name is bound in the same function, by name identity with a gate call's purpose argument, from ``purpose_of`` / ``ungated_purpose`` / ``stored_purpose`` / ``_purpose_and_gated``,
     or is the function's own parameter (a builder). A literal or an unbound name is not accepted.
@@ -18,7 +18,7 @@ from typing import Dict, List, Optional, Tuple
 REPO = Path(__file__).resolve().parents[3]
 PURPOSE_ARG_INDEX = {  # callee -> index of its positional `purpose` argument
     "propose_target": 3, "destination_open": 3, "destination_suppressed": 3, "suppression_anchors": 3, "retreat_destination": 3, "suppressed_move_to": 4, "_open_or_none": 3,
-    "regroup_to_town_update": 3, "_walk_to": 2, "_retreat": 4, "stalemate_break_update": 3,
+    "_walk_to": 2, "_retreat": 4, "stalemate_break_update": 3,
 }
 BINDERS = {"purpose_of", "ungated_purpose", "stored_purpose", "_purpose_and_gated"}
 UNWIRED = {("src/systems/strategic_systems/redirection.py", "enforce")}

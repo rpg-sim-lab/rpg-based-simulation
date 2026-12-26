@@ -244,7 +244,8 @@ def test_a_record_on_a_body_in_no_dirty_set_survives_a_checkpoint_round_trip_and
 
 def test_an_older_checkpoint_without_the_field_is_filled_with_none(monkeypatch):
     from src.core.state import CombatComponent
-    monkeypatch.setattr(CombatComponent, "__getstate__", lambda self: [getattr(self, f.name) for f in dataclasses.fields(self) if f.name != "fight_record"], raising=False)
+    # The old state predates fight_record, and so also base_range, which was appended after it.
+    monkeypatch.setattr(CombatComponent, "__getstate__", lambda self: [getattr(self, f.name) for f in dataclasses.fields(self) if f.name not in ("fight_record", "base_range")], raising=False)
     blob = pickle.dumps(_state(_body(GOBLIN, "goblin")))
     monkeypatch.undo()
     old = pickle.loads(blob)

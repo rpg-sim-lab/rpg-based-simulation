@@ -134,3 +134,21 @@ Writes two files into `--out`: `cognition_metrics.json` (every number) and `cogn
 ## Cause record reader (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES)
 
 `cause_record_reader.py` answers the usual behaviour-kit questions from one run's cause record (trail of a body, deaths by cause and killer, meals by source, refusals, bodies at the starving line with the food then known, need-harm, compare two runs); standard library only, and it refuses a record with no footer or with lost rows. Rows, switch and limits: `docs/observability/cause_record.md`. Tests: `tests/tools/test_cause_record_reader.py`.
+
+## Review record reader: one body's timeline from a run's review record
+
+`review_record_reader.py` reads a `review_record.jsonl` (docs/observability/review_record.md) with the standard library only.
+
+    python3 tools/rpg_measure/review_record_reader.py itinerary FILE --entity ID [--from T] [--to T]
+    python3 tools/rpg_measure/review_record_reader.py route FILE --entity ID [--format jsonl|csv]
+    python3 tools/rpg_measure/review_record_reader.py world FILE [--every N]
+
+Exit code: 0 whole record; 3 not whole (a gap, not closed, size cap, a counted loss), with what was read printed; 1 unreadable; 2 wrong command line.
+
+What the reader derives, because the record does not carry it:
+
+- **Arrival**: the position equals the target. A target that changes or clears first gives no arrival line. Lodging is its own line.
+- **Fight**: hits of one unordered pair, ending at the last hit before 3 quiet ticks. The record has one hit row per victim a tick, credited to the first attacker, so a second attacker can be missing.
+- **Gaps**: "ticks A to B missing"; a fight cut by one is "unknown after tick N", and a change first seen after one is "by tN".
+- `level` is shown when the record carries it; a record written before it says UNKNOWN.
+- A route's `action` column is the record's `work_kind`. Places have no names in the record: `kind#id`.

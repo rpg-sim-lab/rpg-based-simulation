@@ -17,8 +17,6 @@ rows:
 - {file: src/ai/goals/opening_steps.py, symbol: SCAVENGE_RADIUS, value: 20.0, count: 1, class: unruled}
 - {file: src/ai/goals/scorers.py, symbol: EatScorer.score, value: 20.0, count: 1, class: unruled}
 - {file: src/ai/goals/scorers.py, symbol: RecoverScorer.score, value: 0.9, count: 2, class: unruled}
-- {file: src/ai/life_stage.py, symbol: LifeStageService.get_stage_for_age, value: 17280000, count: 1, class: unruled}
-- {file: src/ai/life_stage.py, symbol: LifeStageService.get_stage_for_age, value: 3456000, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 0.2, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 0.25, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 50.0, count: 1, class: unruled}
@@ -104,7 +102,6 @@ rows:
 - {file: src/domains/combat_engagement/learning_outcome.py, symbol: _SEVERITY_WON_EASY, value: 0.3, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/memory_store.py, symbol: MAX_OPPONENT_MODELS_PER_ENTITY, value: 8, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/perception.py, symbol: OpponentPerceptionService.estimate, value: 0.3, count: 1, class: unruled}
-- {file: src/domains/combat_engagement/perception.py, symbol: OpponentPerceptionService.estimate, value: 0.7, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/perception.py, symbol: OpponentPerceptionService.estimate, value: 4, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/perception.py, symbol: OpponentPerceptionService.estimate, value: 70.0, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_HIGH_MAX, value: 0.8, count: 1, class: unruled}
@@ -118,7 +115,6 @@ rows:
 - {file: src/domains/combat_engagement/power.py, symbol: UNCERTAINTY_FLOOR, value: 0.05, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _APPARENT_POWER_CRITICAL_HP_RATIO, value: 0.3, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _APPARENT_POWER_CRITICAL_MULTIPLIER, value: 0.6, count: 1, class: unruled}
-- {file: src/domains/combat_engagement/power.py, symbol: _APPARENT_POWER_WOUNDED_HP_RATIO, value: 0.7, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _APPARENT_POWER_WOUNDED_MULTIPLIER, value: 0.85, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _GAP_SHARPNESS_BASE, value: 0.05, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _PERCEPTION_SCALE_MAX, value: 99.0, count: 1, class: unruled}
@@ -298,7 +294,6 @@ rows:
 - {file: src/engine/tactical.py, symbol: PROTECTOR_GUARD_DISTRESS_THRESHOLD, value: 5.0, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: SCAR_DISTRESS_HP_THRESHOLD_BUMP_CAP, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: SCAR_DISTRESS_HP_THRESHOLD_BUMP_PER_POINT, value: 0.01, count: 1, class: unruled}
-- {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.15, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.7, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.8, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 10, count: 1, class: unruled}
@@ -311,10 +306,7 @@ rows:
 - {file: src/engine/tactical_destinations.py, symbol: WANDER_RADIUS, value: 5.0, count: 1, class: unruled}
 - {file: src/engine/tactical_destinations.py, symbol: _EPSILON, value: 1.0e-09, count: 1, class: unruled}
 - {file: src/engine/tactical_destinations.py, symbol: OPEN_TILE_SEARCH_RADIUS, value: 3, count: 1, class: not_tuning, reason: "work bound of a tile search: how many rings around a blocked point are tried before the shorter step; no game choice"}
-- {file: src/engine/tactical_rest.py, symbol: EAT_CARRIED_MIN_HUNGER, value: 40.0, count: 1, class: unruled}
 - {file: src/engine/decision/threat_reading.py, symbol: ADJACENT_DISTANCE, value: 1.0, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: ADJACENT_DISTANCE}}
-- {file: src/engine/decision/threat_reading.py, symbol: CAUTIOUS_SAFETY_PRESSURE, value: 0.75, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: CAUTIOUS_SAFETY_PRESSURE}}
-- {file: src/engine/decision/threat_reading.py, symbol: WOUNDED_HP_RATIO, value: 0.7, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: WOUNDED_HP_RATIO}}
 - {file: src/engine/town_resolution.py, symbol: PASSIVE_HEAL_AMT, value: 1, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: SHIFT_TICKS, value: 200, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: WAGE_GOLD, value: 6, count: 1, class: unruled}
@@ -322,9 +314,6 @@ rows:
 - {file: src/engine/work_units.py, symbol: LEAD_MS, value: 7.42, count: 1, class: unruled}
 - {file: src/engine/work_units.py, symbol: THREAD_CHUNK_CAP, value: 50, count: 1, class: unruled}
 - {file: src/engine/world_dynamics.py, symbol: HAZARD_GROWTH_STEP, value: 0.01, count: 1, class: unruled}
-- {file: src/quests/generator.py, symbol: PRESSURE_WEIGHT_SCALE, value: 2.0, count: 1, class: unruled}
-- {file: src/quests/generator.py, symbol: QuestGenerator._EXPLORE_TARGET_MAX_DIST, value: 40.0, count: 1, class: unruled}
-- {file: src/quests/generator.py, symbol: QuestGenerator._EXPLORE_TARGET_MIN_DIST, value: 15.0, count: 1, class: unruled}
 - {file: src/strategy/cognition_capacity.py, symbol: CapacityService.derive_profile, value: 40, count: 2, class: unruled}
 - {file: src/strategy/cognition_capacity.py, symbol: CapacityService.derive_profile, value: 70, count: 2, class: unruled}
 - {file: src/strategy/leads.py, symbol: LeadService.create_lead, value: 0.4, count: 1, class: unruled}
@@ -355,7 +344,6 @@ rows:
 - {file: src/systems/social_systems/consequence_events.py, symbol: LEGENDARY_REP_THRESHOLD, value: 0.9, count: 1, class: unruled}
 - {file: src/systems/social_systems/consequence_events.py, symbol: OLD_DEBT_SCORE_THRESHOLD, value: 0.5, count: 1, class: unruled}
 - {file: src/systems/social_systems/consequence_events.py, symbol: TRAITOR_HOSTILITY_THRESHOLD, value: 0.5, count: 1, class: unruled}
-- {file: src/systems/social_systems/contracts.py, symbol: COOPERATION_OFFER_COOLDOWN_TICKS, value: 15, count: 1, class: unruled}
 - {file: src/systems/social_systems/memory.py, symbol: SocialMemoryService.check_nemesis_promotion, value: 3.0, count: 1, class: unruled}
 - {file: src/systems/social_systems/party_composition.py, symbol: PartyCompositionScorer.OCEAN_COMPAT_WEIGHT, value: 0.4, count: 1, class: unruled}
 - {file: src/systems/social_systems/party_composition.py, symbol: PartyCompositionScorer.ROLE_AFFINITY_WEIGHT, value: 0.1, count: 1, class: unruled}
@@ -372,7 +360,7 @@ rows:
 - {file: src/systems/strategic_systems/blocker_lifecycle.py, symbol: infer_blockers, value: 5, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/detour.py, symbol: DetourSuggestionSystem.suggest_detours, value: 3, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/detour.py, symbol: DetourSuggestionSystem.suppress_exhausted_leads, value: 3, count: 1, class: unruled}
-- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 20.0, count: 1, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
+- {file: src/systems/strategic_systems/intelligence.py, symbol: _purpose_is_met, value: 20.0, count: 1, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 50.0, count: 3, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.process_project_outcome, value: 15.0, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: _ADVENTURE_ROUTE_SCORE_MAX, value: 2.9, count: 1, class: unruled}
@@ -385,7 +373,6 @@ rows:
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 3, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 5, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 80.0, count: 3, class: unruled}
-- {file: src/systems/world_systems/events.py, symbol: EventInterpreter.compute_danger_urgency, value: 0.7, count: 1, class: unruled}
 - {file: src/systems/world_systems/events.py, symbol: EventInterpreter.interpret_directive_event, value: 0.8, count: 2, class: unruled}
 - {file: src/systems/world_systems/events.py, symbol: EventInterpreter.interpret_directive_event, value: 0.95, count: 1, class: unruled}
 - {file: src/systems/world_systems/generator.py, symbol: _SPAWN_FREE_TILE_RADIUS, value: 5, count: 1, class: unruled}

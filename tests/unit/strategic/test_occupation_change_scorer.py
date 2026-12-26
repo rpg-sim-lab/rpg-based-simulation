@@ -4,8 +4,7 @@ Unit tests for OccupationChangeGoalScorer (TCK-20260824-OCCUPATION-CHANGE-TRIGGE
 Covers AC1 (registration + reachability), the role-gate/open-slot/skill-check algorithm, and the
 tier-5 materialization branch in StrategicIntelligenceSystem.evaluate_strategic_intent(), which
 must use metadata["raw_score"], never best_candidate.utility (the same
-TCK-20260811-INTERRUPTION-BYPASS-RETENTION-MARGIN-SCALE-BUG class RegionStabilizationGoalScorer's
-own tests re-check). Also covers the CAREER_CHANGE per-tick completion check.
+TCK-20260811-INTERRUPTION-BYPASS-RETENTION-MARGIN-SCALE-BUG class). Also covers the CAREER_CHANGE per-tick completion check.
 """
 from __future__ import annotations
 

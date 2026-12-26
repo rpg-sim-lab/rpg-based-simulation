@@ -247,7 +247,7 @@ declares nothing: write paths. On the 50-PR replay the flagged PRs went from 17 
 (`agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md`).
 Limits: the generator list is read from the PR head; `docs/mechanics/content_usage_matrix.md` is written by a test, so
 it still flags (`TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN`); a flag line
-lists only five paths (`TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS`).
+lists only the first five paths.
 
 **Adding a job to test.yml.** `close-check` needs every other job, so a new job is either added to its `needs`
 list or put on the exclusion list in `tests/tools/test_post_close_check.py` (empty today). The needs-drift test
@@ -553,6 +553,7 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 
 **Watch line (#1093 8039611449; optional, blocks nothing).** A PR that changes game behaviour can add to `## Review notes`, as a plain line (the bracket part is optional):
 `Watch: <what a full world should show>. Wrong if: <what would be wrong> [count=<event>; wrong=<event>]`
+The event after `wrong=` must be one that should never happen; otherwise leave the bracket out.
 
 **Ride-along (owner rule, 2026-11-11, #715 6793205403).** Small no-code changes ride in the next PR on their track instead of a PR of their own: doc wording, monitoring week close-outs and re-closes, and glossary, registry or summary text. Each still closes its own ticket. A PR stands alone only when it changes `src/` behaviour, carries evidence (a measurement or proof run the PR is for), unblocks a seat that is waiting on it, or is the only open PR on its track. Why: every merge costs a full CI run, an owner merge, and a REGISTRY resync for every other open PR.
 
@@ -688,6 +689,10 @@ ticket's real diff (code paths only, not `docs/` or `agent-working/`), then
 - or spawn doc-updater with the same command, which is what the pipeline does.
 The search and its classes are defined once in `tools/gate_checks/docs_search.py`; doc-updater's rules for candidates are in
 `.claude/agents/doc-updater.md` ("Satellite step").
+
+**No line numbers in durable docs.** Name the mechanism id or the code symbol, never a line number; where code lives is held by
+`implemented_by` in the mechanism registry. Records (dated reports, results, the behaviour-change log) keep theirs.
+`python3 tools/gate_checks/doc_line_references.py --base origin/main` lists what a change adds; report-only.
 
 **Known defects and limits (P3).** When an audit or a ticket finds a behaviour defect, the same change adds a line to the
 subsystem's limits section, or to `docs/engine/known_limitations.md`, citing the defect ticket. When the fix lands, the fix PR moves

@@ -59,6 +59,21 @@ def test_asking_seats_planner_approves_a_plain_job(tmp_path: Path) -> None:
     assert side["approver_instance"] == PLANNER.instance and side["ticket"] == "TCK-X"
 
 
+def test_a_job_asked_with_a_measurement_script_is_rpg_planners(tmp_path: Path) -> None:
+    """The kit's text is plain; the job's own value makes it run a measurement."""
+    root = make_root(tmp_path)
+    kit = write_kit(tmp_path, "kit.sh")
+    add_row(root, "q1", ASKER, kit, extra={6: "TESTS_WANT=tests/tools MEASURE_WANT=tools/count.py"})
+    add_row(root, "q2", ASKER, kit, extra={6: "TESTS_WANT=tests/tools"})
+    with pytest.raises(Refusal, match="MEASURE_WANT=tools/count.py") as err:
+        _approve(root, "q1")
+    assert err.value.rule == "class"
+    with pytest.raises(Refusal) as err:  # a plain job waits for it, as for any measure job
+        _approve(root, "q2")
+    assert err.value.rule == "measure-active"
+    assert _approve(root, "q1", RPG).job_class == "measure"
+
+
 @pytest.mark.parametrize("text, rule", [
     (GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=9G"), "planner-path"),
     (GOOD_KIT.replace("-p MemoryMax=2G ", ""), "planner-path"),
@@ -185,10 +200,7 @@ def test_per_ticket_role_cannot_approve(tmp_path: Path, monkeypatch: pytest.Monk
 
 def test_identity_reads_the_roster_lifetime_field_when_it_exists() -> None:
     """Identity reads the roster lifetime field when it exists."""
-    if "lifetime" in roster_mod.Role.__dataclass_fields__:
-        assert identity.lifetime_of(ROSTER.roles[0]) in {"long_lived", "per_ticket"}
-    else:
-        assert identity.lifetime_of(ROSTER.roles[0]) == "long_lived"  # interim: the field arrives with the headless-implementer ticket
+    assert identity.lifetime_of(ROSTER.roles[0]) in {"long_lived", "per_ticket"}
 
 
 # ---- sidecars ----------------------------------------------------------------------------------------------

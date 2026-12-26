@@ -16,29 +16,8 @@ from typing import Any, Dict, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.content.profile_lookups import drive_level
 from src.content.repository import CatalogRepository
-
-# ---------------------------------------------------------------------------
-# Level → float mapping
-# ---------------------------------------------------------------------------
-
-_LEVEL_TO_FLOAT: Dict[str, float] = {
-    "very_high": 1.0,
-    "high": 0.9,
-    "medium_high": 0.75,
-    "medium": 0.6,
-    "low_medium": 0.45,
-    "low": 0.3,
-    "very_low": 0.1,
-    "none": 0.0,
-}
-
-
-def _level(val: Optional[str]) -> float:
-    if val is None:
-        return 0.0
-    return _LEVEL_TO_FLOAT.get(val.lower().replace("-", "_"), 0.0)
-
 
 # ---------------------------------------------------------------------------
 # Output model
@@ -50,7 +29,6 @@ class MotivationPressureSet(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     hunger_pressure: float = Field(0.0, ge=0.0, le=1.0)
-    safety_pressure: float = Field(0.0, ge=0.0, le=1.0)
     territory_pressure: float = Field(0.0, ge=0.0, le=1.0)
     duty_pressure: float = Field(0.0, ge=0.0, le=1.0)
     wealth_pressure: float = Field(0.0, ge=0.0, le=1.0)
@@ -85,6 +63,16 @@ class MotivationPressureResolver:
     def __init__(self, catalog: CatalogRepository) -> None:
         self._catalog = catalog
 
+    def caution_safety(self, entity: Any) -> float:
+        """The safety trait as the scored brain reads it: the average of the need and the drive profile's safety, the one there is when only one
+        names it, 0 with neither. It is the one safety number a decision reads; ``resolve_pressures`` carries none."""
+        props = entity.identity.properties or {}
+        need_id, drive_id = props.get("need_profile_id"), props.get("drive_profile_id")
+        need = self._catalog.get_need_profile(need_id) if need_id else None
+        drive = self._catalog.get_drive_profile(drive_id) if drive_id else None
+        declared = [drive_level(values["safety"]) for values in (need.needs if need else {}, drive.drives if drive else {}) if "safety" in values]
+        return min(1.0, sum(declared) / len(declared)) if declared else 0.0
+
     def resolve_pressures(
         self,
         entity: Any,
@@ -111,10 +99,10 @@ class MotivationPressureResolver:
 
         # Build composite pressure: max(need, drive) per dimension
         needs: Dict[str, float] = {
-            k: _level(v) for k, v in (need_defn.needs if need_defn else {}).items()
+            k: drive_level(v) for k, v in (need_defn.needs if need_defn else {}).items()
         }
         drives: Dict[str, float] = {
-            k: _level(v) for k, v in (drive_defn.drives if drive_defn else {}).items()
+            k: drive_level(v) for k, v in (drive_defn.drives if drive_defn else {}).items()
         }
 
         def _merge(key: str) -> float:
@@ -130,7 +118,6 @@ class MotivationPressureResolver:
 
         return MotivationPressureSet(
             hunger_pressure=_merge("hunger"),
-            safety_pressure=_merge("safety"),
             territory_pressure=_merge("territory"),
             duty_pressure=_merge("duty"),
             wealth_pressure=_merge("wealth"),

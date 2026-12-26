@@ -5,6 +5,7 @@ TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE, plan sections 3, 6 and 9
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -12,8 +13,10 @@ from pathlib import Path
 
 import yaml
 
-from tools.agent_working_paths import STAGING_ARTIFACTS, TICKETS
+from tools.agent_working_paths import STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS
+from tools.delivery.host_test_caps import host_tag
 from tools.sessions import headless_runs as hr
+from tools.sessions.headless_sandbox import HostPaths
 from tools.sessions.launch import Target, build_command
 
 HEADLESS_DIR = Path("registries/headless")
@@ -27,22 +30,24 @@ REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", 
 
 WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
-- A refused call means: report `blocked`. Never work around it.
-- Tests run only through the light script or a queued job, each called by its full path with no `VAR=` prefix (PY,
-  RPG_LIGHT_CACHE_DIR and SEAT are already set; a bare script name or a prefix is refused):
-  - `/mnt/data2/rpg-measure/lib/rpg_light.sh <worktree> <test paths under tests/tools or tests/static>`
-  - `/mnt/data2/rpg-measure/lib/host_ask.sh <kit> <full head sha>` (queued job; prints its id)
-  - `/mnt/data2/rpg-measure/lib/host_wait.sh <job id> 540` (give that Bash call a 600000 ms timeout; rc 3 = still
-    waiting, call it again or report `waiting_host` with the id)
-- One refused part refuses the whole compound command: run each test call alone, with no `&&`, `;` or pipe.
-- ruff has no allow rule: do not try it, and say in the report that it was not run.
-- Do not quote refused commands (pytest, headless_cli end) in the report text: the report call can be refused.
+- After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat it in
+  another form and do not finish the same work with another tool.
+- Change files only with Edit and Write, never with an inline Python or heredoc script: a long one is refused and
+  ends your run.
+<check_rules>
+- One plain command per call, searches too: no `&&`, `;`, pipe, loop or output to a file. One refused part refuses
+  the whole command and ends your run.
+- Do not quote refused commands (pytest, headless_cli end) word for word in the report, describe them: the report
+  call can be refused.
 - Run git in your own directory: `git -C` and `git -c` are refused.
 - Commit locally. Never push or open a PR: the planner does both. You have no GitHub credentials; do not fetch.
 - Last action: `python3 -m tools.sessions.headless_cli report --status <ok|question|waiting_host|blocked|failed>`.
   There is no `--summary`: put the report text, quoted, in `--evidence` (repeatable, as are `--command` and
   `--open-question`); single values: `--question`, `--question-for`, `--next-step-safe`, `--waiting-job`.
 """
+
+CLOSED_TICKET_NOTE = """This ticket is closed (it is in `done/`) and its PR is open: correct its Implementation Notes and
+Test Summary, do not move it, do not run close_ticket.py; the planner does."""
 
 
 @dataclass(frozen=True)
@@ -51,13 +56,23 @@ class Limits:
     pack_cap_tokens: int
     phases: Mapping[str, tuple[int, float]]  # phase -> (timeout seconds, budget USD)
     worker_env: Mapping[str, str]  # extra variables of the worker
+    sandbox: HostPaths
+    max_open_runs_per_planner: int
+    check_rules: str = ""  # the worker rules' lines that name this host's check commands
 
 
 def load_limits(root: Path, ref: str | None = None) -> Limits:
+    """The limits of this host; a host with no entry starts no worker."""
     raw = yaml.safe_load(git_show(root, ref or LIMITS_REF, LIMITS_FILE.as_posix()))
     phases = {name: (int(p["timeout_min"]) * 60, float(p["budget_usd"])) for name, p in raw["phases"].items()}
-    return Limits(int(raw["max_open_runs_per_host"]), int(raw["pack_cap_tokens"]), phases,
-                  {str(k): str(v) for k, v in raw.get("worker_env", {}).items()})
+    tag = host_tag(root)
+    host = raw.get("hosts", {}).get(tag)
+    if host is None:
+        raise hr.RunRefused(f"host {tag!r} has no entry under hosts in {LIMITS_FILE.as_posix()}")
+    paths = HostPaths(tuple(map(str, host.get("writable", []))), tuple(map(str, host.get("read_only", []))))
+    return Limits(int(host["max_open_runs"]), int(raw["pack_cap_tokens"]), phases,
+                  {str(k): str(v) for k, v in host.get("worker_env", {}).items()}, paths,
+                  int(raw["max_open_runs_per_planner"]), str(host.get("check_rules", "")))
 
 
 def git_show(root: Path, ref: str, path: str) -> str:
@@ -87,10 +102,22 @@ def read_ref_files(root: Path, ref: str, role: str) -> RefFiles:
 def write_run_files(folder: Path, files: RefFiles, pack: str) -> None:
     (folder / "pack").mkdir(parents=True, exist_ok=True)
     (folder / "gh").mkdir(exist_ok=True)  # an empty gh config: no login
+    (folder / "tmp").mkdir(exist_ok=True)  # the worker's /tmp
+    _copy_claude_json(folder)
     (folder / "pack" / "pack.md").write_text(pack, encoding="utf-8")
     (folder / "settings.json").write_text(files.settings, encoding="utf-8")
     (folder / "project_settings.json").write_text(files.project_settings, encoding="utf-8")
     (folder / "mcp.json").write_text(files.mcp, encoding="utf-8")
+
+
+def _copy_claude_json(folder: Path) -> None:
+    """A private copy of `~/.claude.json`: others replace it by rename, which a file mount cannot follow."""
+    real = Path.home() / ".claude.json"
+    if not real.is_file():
+        return
+    fd = os.open(folder / hr.CLAUDE_COPY, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as out:
+        out.write(real.read_bytes())
 
 
 def worker_env(base: Mapping[str, str], seat: str, run_id: str, folder: Path,
@@ -100,7 +127,9 @@ def worker_env(base: Mapping[str, str], seat: str, run_id: str, folder: Path,
     env.update(extra or {})
     env.update({
         "SESSION_ROLE": seat, "SEAT": seat, hr.MARKER: run_id, "GH_CONFIG_DIR": str(folder / "gh"),
-        "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0",
+        "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0", "TMPDIR": "/tmp",
+        # automatic git cleanup writes to the shared git folder, which the sandbox keeps read-only
+        "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0",
     })
     return env
 
@@ -125,6 +154,15 @@ def _read(path: Path) -> str | None:
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
+def _artifact(worktree: Path, ticket_id: str, name: str) -> str | None:
+    """A ticket's artifact from `stored_artifacts/`, else from `staging_artifacts/` (older tickets)."""
+    for folder in (STORED_ARTIFACTS, STAGING_ARTIFACTS):
+        text = _read(worktree / folder / ticket_id / name)
+        if text is not None:
+            return text
+    return None
+
+
 def _previous_run(root: Path, ticket_id: str) -> str | None:
     ended = [r for r in hr.all_runs(root) if r.ticket_id == ticket_id and r.ended_at]
     if not ended:
@@ -135,20 +173,38 @@ def _previous_run(root: Path, ticket_id: str) -> str | None:
     return "\n".join(f"- {k}: {getattr(last, k)}" for k in keys)
 
 
+def closed_ticket(worktree: Path, ticket_id: str) -> Path | None:
+    """The ticket in `done/` or one folder down, when it is not in progress any more."""
+    if (worktree / TICKETS / "inprogress" / f"{ticket_id}.md").is_file():
+        return None
+    done = worktree / TICKETS / "done"
+    found = [done / f"{ticket_id}.md", *sorted(done.glob(f"*/{ticket_id}.md"))]
+    return next((p for p in found if p.is_file()), None)
+
+
+def worker_rules(worktree: Path, check_rules: str) -> str:
+    """The common rules with this host's check commands, for this worktree."""
+    return WORKER_RULES.replace("<check_rules>", check_rules.strip("\n")).replace("<worktree>", str(worktree))
+
+
 def build_pack(state_root: Path, worktree: Path, ticket_id: str, phase: str, step: str, *,
-               cap_tokens: int, rulings: Path | None = None) -> str:
+               cap_tokens: int, rulings: Path | None = None, check_rules: str = "") -> str:
     """The worker's one input. Ticket, plan and step must fit; later items are cut and named."""
     ticket = _read(worktree / TICKETS / "inprogress" / f"{ticket_id}.md")
+    closed = closed_ticket(worktree, ticket_id) if phase == "fix" else None
+    if closed is not None:
+        ticket = _read(closed)
+        step = f"{CLOSED_TICKET_NOTE}\n{step}"
     if ticket is None:
         raise hr.RunRefused(f"no in-progress ticket {ticket_id} in {worktree}")
-    plan = _read(worktree / STAGING_ARTIFACTS / ticket_id / "plan.md")
+    plan = _artifact(worktree, ticket_id, "plan.md")
     if plan is None and phase == "build":
         raise hr.RunRefused(f"a build run needs a plan.md for {ticket_id}")
-    must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{WORKER_RULES.replace('<worktree>', str(worktree))}")]
+    must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{worker_rules(worktree, check_rules)}")]
     later = [
         ("Previous run", _previous_run(state_root, ticket_id)),
         ("Rulings", _read(rulings) if rulings else None),
-        ("Test plan", _read(worktree / STAGING_ARTIFACTS / ticket_id / "test_plan.md")),
+        ("Test plan", _artifact(worktree, ticket_id, "test_plan.md")),
     ]
     room = cap_tokens * CHARS_PER_TOKEN
     parts = [f"# {title}\n\n{text}\n" for title, text in must if text]

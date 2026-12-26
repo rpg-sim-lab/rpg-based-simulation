@@ -168,9 +168,9 @@ def test_real_registry_enumeration_and_binding_counts_pinned():
     """
     data = _real_registry_data()
     report = build_report(data)
-    assert report.total_targets == 62  # 61 -> 62 on 2026-12-25: +systems/strategic_systems/goal_end (TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS, bound under goal_hierarchy, rpg-planner ruling); 60 -> 61 on 2026-11-26: +systems/strategic_systems/project_switch_rules (TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH, bound under goal_hierarchy, rpg-planner ruling, from the check's own output); 59 -> 60 on 2026-11-23: +systems/strategic_systems/navigation_experience_step (TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON, bound under strategic_intelligence_core, from the check's own output); 65 -> 63 on 2026-10-26: economy_systems/chests and world_systems/quest_generator deleted (dead); 58 -> 59 on 2026-11-18: +systems/strategic_systems/blocker_lifecycle (TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION, bound under strategic_intelligence_core)
+    assert report.total_targets == 61  # 62 -> 61 on 2026-12-25: systems/strategic_systems/town_targeting deleted with its exclusion row (TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN, rpg-planner ruling); 61 -> 62 on 2026-12-25: +systems/strategic_systems/goal_end (TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS, bound under goal_hierarchy, rpg-planner ruling); 60 -> 61 on 2026-11-26: +systems/strategic_systems/project_switch_rules (TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH, bound under goal_hierarchy, rpg-planner ruling, from the check's own output); 59 -> 60 on 2026-11-23: +systems/strategic_systems/navigation_experience_step (TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON, bound under strategic_intelligence_core, from the check's own output); 65 -> 63 on 2026-10-26: economy_systems/chests and world_systems/quest_generator deleted (dead); 58 -> 59 on 2026-11-18: +systems/strategic_systems/blocker_lifecycle (TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION, bound under strategic_intelligence_core)
     assert len(report.bound) == 58  # 57 -> 58 on 2026-12-25: strategic_systems/goal_end bound by goal_hierarchy; 56 -> 57 on 2026-11-26: strategic_systems/project_switch_rules bound by goal_hierarchy (the same ticket, from the check's own output); 55 -> 56 on 2026-11-23: strategic_systems/navigation_experience_step bound by strategic_intelligence_core (the same ticket, from the check's own output); 53 -> 54 on 2026-10-26: domains/motivation bound by `role_fit_preference`; 54 -> 55 on 2026-11-18: strategic_systems/blocker_lifecycle bound by strategic_intelligence_core
-    assert len(report.excluded) == 4
+    assert len(report.excluded) == 3  # 4 -> 3 on 2026-12-25: the town_targeting exclusion row is deleted with its module
     assert len(report.unbound) == 0  # 5 -> 0 on 2026-10-27: the five dead classes are deleted
 
 
@@ -318,14 +318,32 @@ def test_wider_scope_numbers_pinned():
     # 284 -> 285 on 2026-12-22: src/content/danger_settings.py (see scope_files above); confirmed from the check's own output 2026-12-23.
     # 284 -> 283 on 2026-12-24: the deleted src/engine/combat_rewards.py was cited by no mechanism.
     # 284 on the same merge, from the check's own output.
-    assert wider["unbound_files"] == 284
+    # 284 -> 285 on 2026-12-25 (TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK): +src/engine/mover_checks.py, an unbound helper (a pure function, no mechanism of its own).
+    # 284 -> 283 on 2026-12-25: the deleted src/ai/goals/region_stabilization_scorer.py was cited by no mechanism (from the check's own output).
+    # 284 on the same merge, from the check's own output.
+    # 284 -> 283 on 2026-12-26 (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND): src/core/arrival.py is now cited by `own_land` (own_land_walk_ended), from the check's own output.
+    # 284 -> 287 on 2026-12-26 (TCK-20261127): +src/content/life_stages.py, src/core/life_span.py and src/worldbuilding/founder_content.py, unbound
+    # helpers (a reader of declared values, pure functions and a compile helper; no mechanism of their own).
+        # 287 -> 286 on the merge of the two (both of the above), from the check's own output.
+    # 284 -> 286 on 2026-12-26 (TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE): +src/engine/town_upkeep.py (the upkeep block moved out of the
+    # unbound town_resolution.py) and +src/engine/upkeep_settings.py (a data reader); rpg-planner binds them.
+    # 288 on the merge of 2026-12-26, from the check's own output.
+    # 288 -> 290 (same batch): +src/content/matrix_entry.py and src/content/settings_schema.py, split out so matrix.py and schema.py stay within
+    # the module length limit (rpg-planner-ubuntu names; no behaviour).
+    # 290 -> 291 (rpg-planner 2026-12-26): +src/content/matrix_settings.py, a table of file rows split from matrix.py; no mechanism, unbound like matrix.py.
+    # 291 -> 291 on 2026-12-26 (TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID): +src/content/guild_schema.py, an unbound schema helper; -src/engine/domain/movement_actions.py, deleted. quest_offer.py is bound under `guilds`.
+    # 291 -> 293 on the merge with TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH: +src/core/ask_memory.py and
+    # +src/content/ask_settings.py, not yet cited by a mechanism (rpg-planner binds).
+    # 293 as counted from the registry with both changes.
+    assert wider["unbound_files"] == 293
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.
     # 71 -> 70 on 2026-10-11 (treasury batch): GoldSinkSystem is gone.
     # 70 -> 71 on 2026-10-14 (D70, 2.125): RaidService is no longer cited (`faction_raid` is a gap), so it is an unbound candidate again.
     # 67 -> 66 on 2026-12-24: CombatRewardClassificationService, the class of the deleted src/engine/combat_rewards.py.
-    assert wider["candidates"] == 66  # 68 -> 67 on 2026-10-28 (TCK-20261027-LEGACY-RECIPE-REGISTRY-AND-BLACKSMITH-ACTION-UNREACHED): src/town/blacksmith.py::BlacksmithService is deleted (its name ends in "Service"; RecipeRegistry never counted, "Registry" is not a wider suffix); 69 -> 68 on 2026-10-28: the deleted SkillScalingService twin; unbound mechanism-shaped classes, wired or not (71 -> 70: PerceptionGate; 70 -> 69: RegionalSovereigntyService)
+    # 66 -> 67 on 2026-12-26 (TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE): TownUpkeepSystem, unbound; rpg-planner binds it.
+    assert wider["candidates"] == 67  # 68 -> 67 on 2026-10-28 (TCK-20261027-LEGACY-RECIPE-REGISTRY-AND-BLACKSMITH-ACTION-UNREACHED): src/town/blacksmith.py::BlacksmithService is deleted (its name ends in "Service"; RecipeRegistry never counted, "Registry" is not a wider suffix); 69 -> 68 on 2026-10-28: the deleted SkillScalingService twin; unbound mechanism-shaped classes, wired or not (71 -> 70: PerceptionGate; 70 -> 69: RegionalSovereigntyService)
     assert len(wider["wired"]) == 19  # ... of which referenced from another top-level package (21 -> 20, same; 20 -> 19 on 2026-10-28, same twin)
     assert len(WIDER_EXCLUSIONS) == 18 and len(WIDER_PENDING) == 1  # PerceptionGate bound 2026-10-26; 2 -> 1 on 2026-10-28: the deleted SkillScalingService twin (src/progression/skills.py), only the CapacityService twin stays pending
 

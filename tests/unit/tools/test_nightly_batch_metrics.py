@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections import Counter
 from types import SimpleNamespace
 
 import pytest
 
 from tools.rpg_measure import cause_record_reader as reader
-from tools.test_architecture import cause_tally, nightly_batch_metrics as metrics
+from tools.test_architecture import cause_tally, nightly_batch_activity as activity, nightly_batch_land_towns as land_towns, nightly_batch_metrics as metrics
 from tools.test_architecture import nightly_batch_repeat as repeat
 
 PERSONS = {"human": True, "wolf": False}
@@ -103,6 +104,45 @@ def test_hard_law_rows_are_counted_and_observability_off_is_refused(tmp_path, mo
         metrics.hard_law(tmp_path)
 
 
+class _LiveCount:
+    """Living ticks per goal and tiles walked, read from the live state; it shares only the settings' name-to-row list with the summary."""
+
+    def __init__(self, state):
+        self.settings = activity.load_settings()
+        self.row_of = {name: row for row, names in self.settings.rows.items() for name in names}
+        self.at = {eid: tuple(e.navigation.position) for eid, e in state.entities.items() if e.combat.alive}
+        self.ticks, self.tiles = Counter(), Counter()
+
+    def _row(self, entity):
+        strategic = entity.strategic
+        project = strategic.projects.get(strategic.current_project_id) if strategic.current_project_id is not None else None
+        if project is None:
+            return self.settings.no_goal_row
+        objective = next((o for o in project.objectives if o.id == strategic.current_objective_id), None)
+        kind = str(getattr(project.kind, "value", project.kind))
+        if kind in self.settings.generic_project_kinds and objective is not None:
+            kind = str(getattr(objective.kind, "value", objective.kind))
+        return self.row_of.get(kind, self.settings.other_row)
+
+    def tick(self, state):
+        for eid, entity in state.entities.items():
+            now = tuple(entity.navigation.position)
+            # The step taken on the tick a body dies was walked, so it counts, as in the record.
+            if eid in self.at:
+                self.tiles[entity.kind] += int(abs(now[0] - self.at[eid][0]) + abs(now[1] - self.at[eid][1]))
+            if entity.combat.alive:
+                self.ticks[(entity.kind, self._row(entity))] += 1
+                self.at[eid] = now
+            else:
+                self.at.pop(eid, None)
+
+    def assert_equals(self, summed):
+        assert {(species, row): n for species, rows in summed["ticks"].items() for row, n in rows.items()} == dict(self.ticks)
+        assert {species: sum(tiles for _, tiles, _ in bodies) for species, bodies in summed["bodies"].items()} == {
+            species: self.tiles[species] for species in summed["bodies"]}
+        assert len({row for _, row in self.ticks}) > 2, "the slice of ticks has too few goals to show anything"
+
+
 def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell(tmp_path, monkeypatch):
     from src.observability.hard_law_monitor import HardLawMonitor, HardLawViolation
     from tools.test_architecture.rpg_gate_run import RunArtifacts, build_kernel
@@ -116,19 +156,31 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
         return [HardLawViolation(law_id="LAW-PLANTED", entity_id=1, severity="ERROR", message="planted")]
 
     monkeypatch.setenv("OBS_CAUSE_RECORD_DIR", str(tmp_path))
+    monkeypatch.setenv("OBS_REVIEW_RECORD", "1")
     monkeypatch.setattr(HardLawMonitor, "check", staticmethod(check))
     run_id = f"test-nightly-batch-{tmp_path.name}"
     run_dir = metrics.Path("data") / "runs" / run_id
     try:
         kernel = build_kernel("crowded_frontier", 42, run_id)
         try:
+            live = _LiveCount(kernel.state)
             for _ in range(150):
                 kernel.tick_once()
+                live.tick(kernel.state)
         finally:
             kernel.shutdown()
+        record_rows = [json.loads(line) for line in (run_dir / "review_record.jsonl").read_text(encoding="utf-8").splitlines()]
+        live.assert_equals(activity.of_rows(record_rows))  # what each body did, counted a second way from the live state at every tick
         (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, 150, "sha", kernel.state, run_dir, (42,)))
         bodies = repeat.initial_bodies("crowded_frontier", 42)
         repeat.walk(run_dir, bodies, 150)
+        # the land and towns values carried from the same replay are the final ones, and a replay that lost a place is refused
+        records = list(land_towns.iter_updates(run_dir))
+        start = land_towns.initial_land("crowded_frontier", 42)
+        assert any(update.get("nodes_add") for _tick, update in records)
+        with pytest.raises(land_towns.ReplayError, match="places"):
+            land_towns.measure(start, [(tick, {**update, "nodes_add": []}) for tick, update in records],
+                               land_towns.land_of(kernel.state), 150, land_towns.settings())
         # the walk rebuilt from the replay must agree with the run's own final state
         rebuilt = {eid: (b.position, b.mode, b.work_kind, b.payload.get("reason")) for eid, b in bodies.items() if b.active and b.alive}
         final = {eid: (tuple(e.navigation.position), e.navigation.movement_mode, e.task.work_kind, e.task.payload.get("reason"))
@@ -137,6 +189,7 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
     finally:
         shutil.rmtree(run_dir, ignore_errors=True)  # exactly this test's run, by id
     assert cell["hard_law"] and cell["hard_law"][0][:3] == ["LAW-PLANTED", "ERROR", 1]
+    assert "not_read" not in cell["land_towns"] and 0 <= cell["land_towns"]["livable_land"] <= 100
     assert cell["species"] and cell["person_ticks"] > 0 and len(cell["final_hash"]) == 64
     assert "not_read" not in cell["hard_rules"] and set(cell["hard_rules"]) == {"V1", "V2", "V6", "V8"}
     assert "not_read" not in cell["repeated_moves"] and "not_read" not in cell["state_digests"] and "terrain" in cell["state_digests"]

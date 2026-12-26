@@ -42,6 +42,8 @@ class GoalScore:
     # Set only by a scorer whose goal is about a specific moving entity; copied into
     # ObjectiveState.target_entity_id at objective creation.
     target_entity_id: Optional[int] = None
+    # Set only by a scorer whose goal is an errand (`ErrandAct` value); copied into ObjectiveState.errand_act at objective creation.
+    errand_act: Optional[str] = None
     # Set by need goals (hunger): whether a way to meet the need is within reach for this subject.
     need_access: Optional[NeedAccess] = None
     # Decision 27, set only when need_access says no way is open: the opening step this goal's target belongs to, or
@@ -88,9 +90,21 @@ class GoalRegistry:
         cls._sorted_keys = None
 
     @classmethod
-    def get_all_scores(cls, entity: EntityState, state: AuthoritativeState) -> List[GoalScore]:
+    def get_all_scores(cls, entity: EntityState, state: AuthoritativeState, reading: Optional[Any] = None) -> List[GoalScore]:
+        """Every scorer's candidate. A scorer with a ``danger_reader`` is handed one danger reading of the subject, shared among them: ``reading``
+        when the caller already holds it, else read here once."""
         # Return sorted by key to ensure deterministic order across ticks
         if cls._sorted_keys is None or len(cls._sorted_keys) != len(cls._scorers) or any(k not in cls._scorers for k in cls._sorted_keys):
             cls._sorted_keys = sorted(cls._scorers.keys())
-        return [cls._scorers[k].score(entity, state) for k in cls._sorted_keys]
+        scores: List[GoalScore] = []
+        for key in cls._sorted_keys:
+            scorer: Any = cls._scorers[key]
+            reader = getattr(scorer, "danger_reader", None)
+            if reader is None:
+                scores.append(scorer.score(entity, state))
+                continue
+            if reading is None:
+                reading = reader(entity, state)
+            scores.append(scorer.score(entity, state, reading))
+        return scores
 

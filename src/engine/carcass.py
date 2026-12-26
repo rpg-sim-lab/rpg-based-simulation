@@ -13,7 +13,7 @@ from src.core.items import ItemRegistry
 from src.core.models.inventory import ItemKind, ItemStack
 from src.core.species import species_of
 from src.engine.appraisal import kind_can_eat_item, refuses_body
-from src.engine.behavior_consumers import get_kind_properties
+from src.engine.behavior_consumers import get_catalog, get_kind_properties
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, CorpseState, EntityState
@@ -30,6 +30,18 @@ def body_meat(entity: "EntityState") -> List[ItemStack]:
     if body is None or body.meat_yield <= 0 or "meat" not in (body.edible_as or ()):
         return []
     return [ItemStack(item_id=RAW_MEAT_ITEM, quantity=int(body.meat_yield))]
+
+
+def body_yield(entity: "EntityState") -> List[ItemStack]:
+    """The other stacks a dead ``entity`` leaves, by what its body is made of: the species' ``yields``, else its body model's, each in the item's quantity for
+    the body's size (none for a size the item gives nothing)."""
+    species, body = get_kind_properties(species_of(entity))
+    if body is None:
+        return []
+    catalog = get_catalog()
+    item_ids = species.yields if species.yields is not None else body.yields
+    amounts = [(item_id, int((catalog.get_item(item_id).quantity_by_size or {}).get(body.size, 0))) for item_id in item_ids]
+    return [ItemStack(item_id=item_id, quantity=quantity) for item_id, quantity in amounts if quantity > 0]
 
 
 @dataclass(frozen=True)

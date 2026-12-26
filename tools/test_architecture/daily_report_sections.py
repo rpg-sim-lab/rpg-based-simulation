@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
+from tools.test_architecture import daily_report_activity
 from tools.test_architecture import daily_report_pick as picker
 from tools.test_architecture import daily_report_score as score
 
@@ -45,9 +46,30 @@ class Facts:
     days: Optional[int]
 
 
-def facts(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], records: picker.Records, ref_records: picker.Records,
-          date: str, settings: Optional[score.Settings] = None) -> Facts:
+@dataclass(frozen=True)
+class Batch:
+    """One batch as read: its summary and its cause records."""
+
+    summary: Mapping[str, Any]
+    records: picker.Records
+
+
+@dataclass(frozen=True)
+class Trust:
+    """What the trust section says about the run itself. ``batches`` is how many batches can be compared, today's included."""
+
+    repo: str
+    merges: Optional[Sequence[Mapping[str, Any]]]
+    why: str
+    minutes: Optional[int]
+    batches: int
+    problems: Sequence[str] = ()
+
+
+def facts(today: Batch, before: Optional[Batch], date: str, settings: Optional[score.Settings] = None) -> Facts:
     """Compute everything the sections read, today and for the batch before."""
+    summary, records = today.summary, today.records
+    reference, ref_records = (None, {}) if before is None else (before.summary, before.records)
     settings = settings or score.load_settings()
     side = picker.cells(summary)
     old = None if reference is None else picker.cells(reference)
@@ -215,16 +237,16 @@ def _how(f: Facts) -> List[str]:
             f"- Each part is 0 to 100. More than 100 counts as 100. **Life:** creatures, kinds and townspeople left after {days} days as a share of "
             "the start, and newcomers per 100 deaths. A half is the average of its parts, and a world's score is the average of its two halves, both "
             f"runs added together. The score at the top is the average of the {len(f.compare.counted)} worlds that both days have.",
-            "- **Land and towns**, once recorded: **resources** = what food places and material places can still give, as a share of the start, and "
-            "the lower of the two counts; **livable land** = the share of the land whose danger has not grown since the start; **working buildings** "
-            "= open buildings as a share of the start.",
+            "- **Land and towns**, once recorded: **resources** = how full food places and material places were over the last day, as a share of the "
+            "start, and the lower of the two (a world with one sort counts that one); **livable land** = the share of the land whose danger has not "
+            "grown by more than 0.1 since the start; **working buildings** = open buildings as a share of the start.",
             "- When the second half is first recorded the score will jump for that reason alone. The report will say so on that day and show the Life "
             "half next to it, so days stay comparable.",
             f"- **Livable land** will probably stay near 100 in {days}-day runs. It starts to matter in longer ones.",
             "- Money, prices, weather and who owns a region are left out: they swing back. They belong in \"World at a glance\".",
             f"- **Generations** cannot be tested yet. A newborn needs 1,440 game days to grow up and a run lasts {days}. A high score means "
-            f"\"nothing is being lost for good in {days} days\", not \"this lasts for generations\". The choice is being prepared in "
-            "TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS.",
+            f"\"nothing is being lost for good in {days} days\", not \"this lasts for generations\". It was decided on 2026-12-25 that bodies age in "
+            "days, not years; that is being built in TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES.",
             "- SimQ grades how rich and correct the behaviour is. This score asks only whether the world can go on.",
             "- The parts, their equal weight and the colours are a first proposal.", "", "</details>"]
 
@@ -333,10 +355,9 @@ def glance_section(f: Facts, ref_day: str = "") -> List[str]:
         lines.append(f"The same numbers every day, also when nothing changed. \"Last\" is {when}. Both columns cover the {len(f.keys)} runs that both "
                      f"days have{out}.")
     lines += [""] + _kind_table(f) + _death_table(f) + _fight_table(f) + _food_tables(f) + _two_runs(f)
+    lines += daily_report_activity.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference))
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
                     "| Level-ups and where experience came from | Recorded since #1359, not in this report yet |",
-                    "| Time per goal, time with no goal, distance moved | After new recording is built |",
-                    "| Different goals per creature | After new recording is built |",
                     "| Share of attacks that miss | Not recorded; only hits are |", "", "</details>"]
 
 
@@ -350,15 +371,18 @@ def history_section(rows: Sequence[Mapping[str, Any]]) -> List[str]:
     """Section 4: one row per batch."""
     lines = ["## 4. History", "", "| Day | Stability score | Life | Land and towns | Starved | Hazard deaths | Combat deaths |",
              "|---|---|---|---|---|---|---|"]
+    days = [str(row.get("day", "")) for row in rows]
     for row in rows:
         day = str(row.get("day", ""))[5:] or NONE
+        if days.count(str(row.get("day", ""))) > 1:  # two batches of one date are told apart by their run
+            day += f" (run {row['run']})"
         lines.append(f"| {day} | " + " | ".join(num(row.get(name)) for name in HISTORY_FIELDS) + " |")
     return lines + ["", "One row per batch, over the runs it shares with the batch before it."]
 
 
-def trust_section(f: Facts, hard: bool, repo: str, merges: Optional[Sequence[Mapping[str, Any]]], why: str, minutes: Optional[int],
-                  batches: int, problems: Sequence[str] = ()) -> List[str]:
-    """``batches`` is how many batches can be compared, today's included."""
+def trust_section(f: Facts, hard: bool, run: Trust) -> List[str]:
+    """Section 5: the hard checks, what ran, what it is compared with and what could not be read."""
+    repo, merges, why, minutes, batches, problems = run.repo, run.merges, run.why, run.minutes, run.batches, run.problems
     cells = f.summary.get("cells", [])
     ran = picker.cells(f.summary)
     worlds = {c["world"] for c in cells}

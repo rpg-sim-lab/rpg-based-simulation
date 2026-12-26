@@ -5,12 +5,14 @@
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.core.calendar import is_night
 from src.core.models.inventory import ItemStack
 from src.core.movement_modes import MovementMode
 from src.core.species import species_of
@@ -23,10 +25,11 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
 )
-from src.engine.appraisal import THREAT_RANGE, WARY_DISTANCE
+from src.engine.appraisal import THREAT_RANGE, WARY_DISTANCE, perceives
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from src.engine.observed_acts import closed_the_distance
 from src.engine.tile_distance import manhattan_tile_distance
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAWN_WORLD_TIME
@@ -37,7 +40,7 @@ pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
 WORLD = "frontier_living_world"
 CADENCE = 10
-CARRIED_ITEM = "iron_ore"  # not food: the carried load is what makes the town walk ask the subject back
+CARRIED_ITEM = "iron_ore"  # not food: a carried load that no goal asks about
 FLIGHT = MovementCandidateSelector.FLIGHT_REASONS
 RETREATING = str(MovementMode.RETREAT)
 # Seeds are picked only for non-vacuity (the predator closes inside THREAT_RANGE in the sated, starving and carrying scenes), never on a result: first three from 42 that pass (screen of 2026-12-22, run q277).
@@ -45,16 +48,12 @@ SEEDS = {"goblin": (42, 43, 49), "small_plant_eater": (43, 44, 45)}
 CASES = [(prey, seed) for prey, seeds in SEEDS.items() for seed in seeds]
 case = pytest.mark.parametrize("prey_species,seed", CASES)
 
-NEED_WALK = "TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE"
 FLIGHT_HOLDS = "TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS"
-REGROUP_ROW = ("TCK-20261225-A-REGROUP-STEP-IS-READ-AS-A-PULL-TOWARD-A-FINISHED-GOAL: the step at tick 19 goes to the group anchor, "
-               "east like the finished target; the row reads it as a pull")
+# goblin-49 is not listed: its flight holds from tick 49 to the end of the window (80).
 # Known reds, one strict xfail per case (rpg-planner 2026-12-23), each with the ticket that owns it: test name and case id -> ticket.
 KNOWN_REDS = {
-    "test_a1_a_still_predator_outside_threat_range_gives_no_flight": {NEED_WALK: ("goblin-43",)},
     "test_a3_a_decided_flight_holds_while_the_threat_holds": {
-        FLIGHT_HOLDS: ("goblin-43", "goblin-49", "small_plant_eater-43", "small_plant_eater-45")},
-    "test_a4_a_resolved_objective_gives_no_direction": {REGROUP_ROW: ("6-True-goblin-43",)},
+        FLIGHT_HOLDS: ("small_plant_eater-43", "small_plant_eater-45")},
 }
 XFAILS = {f"{name}[{case_id}]": ticket for name, by_ticket in KNOWN_REDS.items() for ticket, ids in by_ticket.items() for case_id in ids}
 
@@ -99,7 +98,7 @@ def _stage(prey_species: str, seed: int, scene: Scene) -> Stage:
         prey = replace(prey, strategic=replace(prey.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id="o1"))
     if scene.asleep:
         prey = replace(prey, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "REST", "reason": "REST_IN_PLACE"}),
-                       biological=replace(prey.biological, sleep_debt=50.0), combat=replace(prey.combat, hp=100000, max_hp=100000, readiness=0.0))
+                       biological=replace(prey.biological, sleep_debt=50.0), combat=replace(prey.combat, readiness=0.0))
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=scene.wolf_hunger),
                    navigation=replace(wolf.navigation, position=(x + float(scene.gap), y), home_position=None, leash_radius=0.0))
     staged = replace(state, world_time=DAWN_WORLD_TIME, entities={prey.id: prey, wolf.id: wolf}, buildings={}, building_tiles={}, resource_nodes={})
@@ -118,7 +117,8 @@ def _run(stage: Stage, seed: int, ticks: int = 50, *, pin_wolf: bool = False) ->
                 now = kernel.state
                 wolf = replace(now.entities[wolf_id], navigation=pinned.navigation, task=pinned.task)
                 object.__setattr__(now, "entities", {**now.entities, wolf_id: wolf})
-            before = kernel.state.entities
+            seen_at = kernel.state  # what this tick's decision reads
+            before = seen_at.entities
             kernel.tick_once()
             prey, wolf = kernel.state.entities[prey_id], kernel.state.entities.get(wolf_id)
             if not prey.combat.alive or wolf is None:
@@ -131,6 +131,9 @@ def _run(stage: Stage, seed: int, ticks: int = 50, *, pin_wolf: bool = False) ->
                 "closed": manhattan_tile_distance(was, wolf.navigation.position) < manhattan_tile_distance(was, was_wolf),
                 "stepped_closer": manhattan_tile_distance(prey.navigation.position, was_wolf) < manhattan_tile_distance(was, was_wolf),
                 "hit": prey.combat.last_hit_tick,
+                # ch04: the pursuer this decision perceives took a recent step closer, at any distance.
+                "pursued": (perceives(before[prey_id], before[wolf_id], night=is_night(seen_at.world_time), tick=seen_at.tick)
+                            and closed_the_distance(before[wolf_id], before[prey_id], seen_at.tick, within=math.inf)),
             })
     finally:
         kernel.shutdown()
@@ -164,6 +167,18 @@ def _breaks(rows: list[Row]) -> list[tuple[int, str]]:
         else:
             started, gap = False, []
     return breaks
+
+
+def _ends_while_pursued(rows: list[Row]) -> list[tuple[int, str]]:
+    """Ticks where a flight ended although the pursuer had taken a recent step closer: ch04's hold, whether or not flight later resumes."""
+    ends: list[tuple[int, str]] = []
+    flying = False
+    for r in rows:
+        in_flight = r["reason"] in FLIGHT or (flying and r["reason"] == "KEEP_DISTANCE")
+        if flying and not in_flight and r["pursued"]:
+            ends.append((r["tick"], r["reason"] or r["action"]))
+        flying = in_flight
+    return ends
 
 
 def _assert_flees(rows: list[Row]) -> None:
@@ -200,6 +215,8 @@ def test_a3_a_decided_flight_holds_while_the_threat_holds(prey_species: str, see
     assert any(r["reason"] in FLIGHT for r in rows), f"non-vacuity: no flight: {_trail(rows)}"
     breaks = _breaks(rows)
     assert not breaks, f"flight broke and resumed at {breaks}: {_trail(rows)}"
+    ends = _ends_while_pursued(rows)
+    assert not ends, f"flight ended while the pursuer took a recent step closer at {ends}: {_trail(rows)}"
 
 
 def _toward(rows: list[Row], start: tuple[float, float], target: tuple[float, float]) -> list[int]:

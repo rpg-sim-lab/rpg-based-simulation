@@ -68,7 +68,8 @@ def test_cautious_commoner_produces_safety_and_duty_pressure(resolver):
     )
     result = resolver.resolve_pressures(entity)
 
-    assert result.safety_pressure > 0.5, f"Expected high safety pressure, got {result.safety_pressure}"
+    safety = resolver.caution_safety(entity)
+    assert safety > 0.5, f"Expected high safety, got {safety}"
     assert result.duty_pressure > 0.0, f"Expected non-zero duty pressure, got {result.duty_pressure}"
     assert result.source == "need_and_drive_profile"
 

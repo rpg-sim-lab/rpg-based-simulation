@@ -57,6 +57,12 @@ def _make_entity_legacy(eid: int, faction: Faction, pos=(0.0, 0.0)):
     )
 
 
+def _struck_by(entity, attacker_id: int):
+    """``entity`` just hit by ``attacker_id``: an idle neighbour is struck only once it has landed a blow or been chosen."""
+    return replace(entity, combat=replace(entity.combat, last_hit_tick=1, last_attacker_id=attacker_id, last_hit_attackers=(attacker_id,),
+                                          last_hit_damages=(1,), last_hit_damage=1))
+
+
 # ---------------------------------------------------------------------------
 # EntityIdentityResolver unit tests (no catalog required)
 # ---------------------------------------------------------------------------
@@ -119,7 +125,7 @@ def test_projection_source_in_attack_payload_clean_metadata():
     Entity with clean_metadata identity selects a goblin as hostile.
     Task payload must include target_identity_source == clean_metadata.
     """
-    attacker = _make_entity_clean(1, "hero_guild", "soldier", (0.0, 0.0))
+    attacker = _struck_by(_make_entity_clean(1, "hero_guild", "soldier", (0.0, 0.0)), 2)
     enemy = _make_entity_clean(2, "goblin_warband", "raider", (1.0, 0.0))
 
     state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: enemy})
@@ -134,7 +140,7 @@ def test_projection_source_in_payload_legacy_entity():
     """
     Legacy enum entity still produces a valid combat decision with target_identity_source present.
     """
-    attacker = _make_entity_legacy(1, Faction.HERO_GUILD, (0.0, 0.0))
+    attacker = _struck_by(_make_entity_legacy(1, Faction.HERO_GUILD, (0.0, 0.0)), 2)
     enemy = _make_entity_legacy(2, Faction.MONSTER_HORDE, (1.0, 0.0))
 
     state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: enemy})

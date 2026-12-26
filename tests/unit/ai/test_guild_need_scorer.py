@@ -4,14 +4,17 @@ from __future__ import annotations
 from src.ai.goals.scorers import GuildNeedScorer
 from src.content.guild_affinity import guild_settings
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, BuildingState
+from src.core.enums import Faction
+from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.core.treasury import treasury_key
 
 
 def _state_with_town_hall(entities: dict, flags: dict | None = None) -> AuthoritativeState:
     building = BuildingState(id=20000, kind="town_hall", position=(50.0, 50.0), hp=500, max_hp=500, functional=True)
+    region = RegionState(id="town", name="town", bounds=(0, 0, 100, 100), owner_faction_id=Faction.TOWN_COUNCIL)  # its holder can pay a quest
     return AuthoritativeState(
-        tick=1, seed=42, entities=entities, buildings={20000: building},
-        feature_flags=flags or {},
+        tick=1, seed=42, entities=entities, buildings={20000: building}, regions={region.id: region},
+        global_resources={treasury_key(Faction.TOWN_COUNCIL): 100.0}, feature_flags=flags or {},
     )
 
 
@@ -93,12 +96,13 @@ class TestRealRaidMobNeverScoresGuild:
 
     def test_real_spawned_raid_mob_scores_zero_guild_utility(self):
         from dataclasses import replace
+
         from src.systems.world_systems.generator import EntityGenerator
 
         # D70: `RaidService.spawn_raid` is retired, so the raid mob is composed the way it was: a goblin_raider with no project capacity.
         generator = EntityGenerator(seed=42)
         state = AuthoritativeState(tick=500, seed=42, maturity=0)
-        mob = generator.spawn_monster(pos=(120, 120), state=state, species="goblin_raider", occupation="goblin_raider", difficulty_tier=4)
+        mob = generator.spawn_monster(pos=(120, 120), state=state, species="goblin", occupation="goblin_raider", difficulty_tier=4)
         mob = replace(mob, navigation=replace(mob.navigation, target=(130.0, 130.0)),
                       strategic=replace(mob.strategic, profile=replace(mob.strategic.profile, max_active_projects=0)))
         update = type("U", (), {"entities_add": [mob]})()

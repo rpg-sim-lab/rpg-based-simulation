@@ -57,7 +57,8 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
             "committed_intentions": [asdict(ci) for ci in self.strategic.committed_intentions],
             "boredom": dict(sorted(self.strategic.boredom.items())),
             "beliefs": {k: asdict(v) for k, v in sorted(self.strategic.beliefs.items())},
-            "marriages": {k: asdict(v) for k, v in sorted(self.strategic.marriages.items())}
+            "marriages": {k: asdict(v) for k, v in sorted(self.strategic.marriages.items())},
+            **({} if not self.strategic.ask_again_at else {"ask_again_at": dict(sorted(self.strategic.ask_again_at.items()))}),
         },
         "social": {
             "trust_history": {str(k): v for k, v in sorted(self.social.trust_history.items())},
@@ -90,6 +91,12 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
             **({} if self.task.approach is None else {"approach": {
                 "quarry_id": self.task.approach.quarry_id, "distance": self.task.approach.distance,
                 "quarry_position": list(self.task.approach.quarry_position), "own_position": list(self.task.approach.own_position)}}),
+            # the held intent, present only when there is one, written out here so the reference does not share the code it checks
+            **({} if self.task.held_intent is None else {"held_intent": {
+                "action": self.task.held_intent.action.value,
+                "subject": None if self.task.held_intent.subject is None else {
+                    "kind": self.task.held_intent.subject.kind.value, "ids": list(self.task.held_intent.subject.ids)},
+                "since_tick": self.task.held_intent.since_tick}}),
         },
         "group_id": self.identity.group_id,
         "properties": dict(sorted(self.identity.properties.items())),

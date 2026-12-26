@@ -83,3 +83,6 @@ N/A until a change is proposed.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20260917-XP-LEVEL-UP-THRESHOLD-VS-CORPUS-COMBAT-VOLUME: when pace is re-measured, run its own measurement again on the new fight volume before any XP or threshold change, scope a change only with a measured kill-to-level ratio, revisit the level's exclusion from true power, and say whether equipment and skill stagnation share the cause.

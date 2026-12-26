@@ -87,6 +87,21 @@ def test_pilot_lines(repo: Path, monkeypatch: pytest.MonkeyPatch, window: bool, 
     assert [_kind(_say(repo, context)) for context in reads] == expected
 
 
+@pytest.mark.parametrize(("window", "ending"), [
+    (True, "; compaction follows by itself near 250k; do not ask for /clear"),
+    (False, "; compaction or reset follows at 250k"),
+])
+def test_the_note_line_announces_a_reset_only_without_the_window(repo: Path, monkeypatch: pytest.MonkeyPatch, window: bool,
+                                                                 ending: str) -> None:
+    """A seat that compacts by itself must not read the line as a reason to ask the owner for /clear."""
+    _seated(monkeypatch, PILOT)
+    if window:
+        monkeypatch.setenv(cs.PILOT_WINDOW_ENV, str(cs.PILOT_AUTOCOMPACT_WINDOW))
+    line = _say(repo, 226_000)
+    assert line is not None and line.endswith(ending)
+    assert ("reset" in line) == (not window)
+
+
 @pytest.mark.parametrize("seat", [None, "rpg-implementer-4", "rpg-designer-ubuntu", "agent-working-implementer-u24-3"])
 def test_other_seats_are_unchanged(repo: Path, monkeypatch: pytest.MonkeyPatch, seat: str | None) -> None:
     _seated(monkeypatch, seat)

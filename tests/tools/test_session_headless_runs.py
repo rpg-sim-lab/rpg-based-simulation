@@ -20,7 +20,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from tools import search_shared  # noqa: E402
-from tools.agent_working_paths import STAGING_ARTIFACTS, TICKETS  # noqa: E402
+from tools.agent_working_paths import STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS  # noqa: E402
 from tools.sessions import headless_cli as hc  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
@@ -38,6 +38,8 @@ _TAG = ""
 def _own_run_ids(monkeypatch):
     """Run ids no other test can have: ``marked_processes`` scans the whole host for the id, and CI runs tests in parallel."""
     monkeypatch.setattr(sys.modules[__name__], "_TAG", uuid.uuid4().hex[:8])
+    for module in (hr, hw):  # CI's hostname has no entry in limits.yaml
+        monkeypatch.setattr(module, "host_tag", lambda *a, **k: "u24desktop")
 
 
 def _rid(n: int = 1) -> str:
@@ -57,7 +59,7 @@ def _me() -> st.ProcessId:
 
 
 def _claim(root: Path, n: int = 1, supervisor: st.ProcessId | None = None, **kw) -> hr.RunRecord:
-    return hr.claim(root, _request(n, **kw), supervisor or _me(), 3, 3)
+    return hr.claim(root, _request(n, **kw), supervisor or _me(), 3, 3, 9)
 
 
 def _dead() -> st.ProcessId:
@@ -124,7 +126,7 @@ def test_claim_refuses_a_second_run_for_a_ticket_or_a_worktree(tmp_path, kw, why
 def test_claim_refuses_at_the_host_limit_and_on_a_lease_held_by_another(tmp_path):
     _claim(tmp_path, 1)
     with pytest.raises(hr.RunRefused, match="open on this host"):
-        hr.claim(tmp_path, _request(2), _me(), 3, 1)
+        hr.claim(tmp_path, _request(2), _me(), 3, 1, 9)
     st.take_lease(tmp_path, tmp_path / "leased", "someone-else", "sid", None)
     with pytest.raises(hr.RunRefused, match="writer lease"):
         _claim(tmp_path, 3, worktree=str((tmp_path / "leased").resolve()))
@@ -140,7 +142,7 @@ def test_a_slot_with_a_live_session_is_not_free(tmp_path):
 def _race(args) -> str:
     root, n = args
     try:
-        hr.claim(Path(root), _request(n, ticket_id="TCK-same"), _me_of_parent(), 3, 3)
+        hr.claim(Path(root), _request(n, ticket_id="TCK-same"), _me_of_parent(), 3, 3, 9)
     except hr.RunRefused:
         return "refused"
     return "claimed"
@@ -224,19 +226,38 @@ def test_a_hook_refusal_is_not_ours():
     assert not hs.is_own_limit(hs.Denial("Bash", "ls", "r", "hook"), _settings_deny(), _ask_rules())
 
 
-def test_the_settings_file_keeps_the_four_edit_guards_and_the_three_queue_allows():
+def test_the_settings_file_keeps_the_four_edit_guards_and_allows_only_the_queue_scripts_and_ruff_check():
     settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
     assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)",
             "Bash(git -C *)", "Bash(git -c *)", "Bash(python3 *headless_cli stop*)"} <= set(settings["deny"])
-    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)"]
+    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)", "ruff check *)"]
 
 
-def test_every_script_and_report_flag_the_worker_rules_name_is_one_the_worker_may_use():
-    settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
-    allowed = [rule[len("Bash("):-1] for rule in settings["allow"] if rule.startswith("Bash(")]
-    scripts = re.findall(r"[^\s`]*\b\w+\.sh\b[^`\n]*", hw.WORKER_RULES)
-    assert {s.split()[0].rsplit("/", 1)[-1] for s in scripts} == {"rpg_light.sh", "host_ask.sh", "host_wait.sh"}
-    assert all(any(fnmatch.fnmatch(s, rule) for rule in allowed) for s in scripts), scripts
+@pytest.mark.parametrize("tag,roles,scripts", [
+    ("u24desktop", (ROLE, "rpg-implementer", "testing-implementer"),
+     {"ruff", "rpg_light.sh", "host_ask.sh", "host_wait.sh"}),
+    ("ubuntu", ("rpg-implementer-ubuntu",), {"ruff", "worker_tests.sh"}),
+])
+def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monkeypatch, tag, roles, scripts):
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
+    rules = hw.load_limits(_REPO_ROOT, "HEAD").check_rules
+    commands = [c for c in re.findall(r"`(/[^`]+)`", rules)]
+    assert {c.split()[0].rsplit("/", 1)[-1] for c in commands} == scripts
+    for role in roles:
+        settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{role}.json").read_text(encoding="utf-8"))
+        allowed = [r[len("Bash("):-1] for r in settings["permissions"]["allow"] if r.startswith("Bash(")]
+        assert all(any(fnmatch.fnmatch(c, rule) for rule in allowed) for c in commands), (role, commands)
+
+
+def test_every_repository_script_in_the_check_rules_is_executable() -> None:
+    """A worker calls it by its full path, so without the mode bit it gets "Permission denied" (rc 126)."""
+    limits = (_REPO_ROOT / hw.HEADLESS_DIR / "limits.yaml").read_text(encoding="utf-8")
+    scripts = {_REPO_ROOT / rest for rest in re.findall(r"/rpg-based-simulation/(tools/[^\s`]+)", limits)}
+    assert _REPO_ROOT / "tools/sessions/worker_tests.sh" in scripts
+    assert [str(s) for s in scripts if not os.access(s, os.X_OK)] == []
+
+
+def test_every_report_flag_the_worker_rules_name_is_one_report_takes():
     for flag in set(re.findall(r"`(--[a-z-]+)`", hw.WORKER_RULES)) - {"--summary"}:
         value = "ok" if flag == "--status" else "x"
         hc._parser().parse_args(["report", "--status", "ok", flag, value])
@@ -392,6 +413,25 @@ def test_the_worker_env_carries_the_light_test_settings_of_limits_yaml(tmp_path)
     assert env["PY"].endswith("/python") and "rpg-measure" in env["RPG_LIGHT_CACHE_DIR"]
 
 
+def test_claim_refuses_a_second_open_run_of_one_planner(tmp_path):
+    hr.claim(tmp_path, _request(1), _me(), 3, 3, 1)
+    with pytest.raises(hr.RunRefused, match=f"{PLANNER} already has the open run {_rid(1)}"):
+        hr.claim(tmp_path, _request(2), _me(), 3, 3, 1)
+    assert hr.claim(tmp_path, _request(2, planner="rpg-planner"), _me(), 3, 3, 1).ended_at is None
+
+
+@pytest.mark.parametrize("tag,lead", [("u24desktop", "lead-planner-u24"), ("ubuntu", "lead-planner")])
+def test_the_host_lead_follows_the_host_not_the_role_name(tmp_path, monkeypatch, tag, lead):
+    monkeypatch.setattr(hr, "host_tag", lambda *a, **k: tag)
+    assert _claim(tmp_path, role="rpg-implementer").host_lead == lead
+
+
+def test_an_unlisted_host_is_refused_with_its_tag(monkeypatch):
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: "elsewhere")
+    with pytest.raises(hr.RunRefused, match="host 'elsewhere' has no entry"):
+        hw.load_limits(_REPO_ROOT, "HEAD")
+
+
 def test_seat_status_shows_open_runs_only(tmp_path):
     _claim(tmp_path, 1)
     _claim(tmp_path, 2, supervisor=_dead())
@@ -428,6 +468,46 @@ def test_a_build_without_a_plan_and_an_oversized_plan_are_refused(tmp_path):
         hw.build_pack(tmp_path / "s", _tree(tmp_path / "b", plan="p" * 9000), "TCK-1", "build", "x", cap_tokens=500)
 
 
+@pytest.mark.parametrize("folders,expected", [
+    ((STORED_ARTIFACTS,), "stored_artifacts"), ((STAGING_ARTIFACTS,), "staging_artifacts"),
+    ((STAGING_ARTIFACTS, STORED_ARTIFACTS), "stored_artifacts"),
+])
+def test_the_pack_takes_plan_and_test_plan_from_either_folder_and_the_stored_one_first(tmp_path, folders, expected):
+    wt = _tree(tmp_path, plan=None)
+    for folder in folders:
+        for name in ("plan.md", "test_plan.md"):
+            path = wt / folder / "TCK-1" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"{name} from {folder.name}", encoding="utf-8")
+    pack = hw.build_pack(tmp_path / "s", wt, "TCK-1", "build", "x", cap_tokens=20000)
+    assert f"plan.md from {expected}" in pack and f"test_plan.md from {expected}" in pack
+    assert pack.count("plan.md from") == 2
+
+
+def test_the_pack_says_a_worker_stops_after_any_refused_command_and_carries_the_host_checks(tmp_path):
+    pack = hw.build_pack(tmp_path / "s", _tree(tmp_path), "TCK-1", "build", "x", cap_tokens=20000,
+                         check_rules="- run `<worktree>/check.sh`\n")
+    flat = " ".join(pack.split())
+    assert "Change files only with Edit and Write" in flat
+    assert "One plain command per call, searches too" in flat
+    assert ("After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat "
+            "it in another form and do not finish the same work with another tool.") in flat
+    assert "may be repeated" not in flat and "<check_rules>" not in pack
+    assert f"- run `{tmp_path / 'tree'}/check.sh`" in pack
+
+
+@pytest.mark.parametrize("folder", ["done", "done/some-batch"])
+def test_a_fix_run_takes_a_closed_ticket_and_says_so_and_a_build_run_does_not(tmp_path, folder):
+    wt = _tree(tmp_path)
+    ticket = wt / TICKETS / folder / "TCK-1.md"
+    ticket.parent.mkdir(parents=True)
+    (wt / TICKETS / "inprogress" / "TCK-1.md").rename(ticket)
+    pack = hw.build_pack(tmp_path / "s", wt, "TCK-1", "fix", "x", cap_tokens=20000)
+    assert "the ticket" in pack and "do not run close_ticket.py" in " ".join(pack.split())
+    with pytest.raises(hr.RunRefused, match="no in-progress ticket"):
+        hw.build_pack(tmp_path / "s", wt, "TCK-1", "build", "x", cap_tokens=20000)
+
+
 def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_path):
     base = {"PATH": "/bin", "CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "p", "AI_AGENT": "a", "SEAT": "planner",
             "SESSION_ROLE": "planner", "GH_TOKEN": "t", "GITHUB_TOKEN": "t", "SSH_AUTH_SOCK": "/s",
@@ -435,4 +515,5 @@ def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_pa
     env = hw.worker_env(base, "seat-3", "r1", tmp_path)
     assert env == {"PATH": "/bin", "HOST_QUEUE_ROOT": "/q", "ANTHROPIC_BASE_URL": "u", "SEAT": "seat-3",
                    "SESSION_ROLE": "seat-3", hr.MARKER: "r1", "GH_CONFIG_DIR": str(tmp_path / "gh"),
-                   "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0"}
+                   "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0", "TMPDIR": "/tmp",
+                   "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0"}

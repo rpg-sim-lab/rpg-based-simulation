@@ -1,12 +1,25 @@
 import pytest
-from src.core.state import AuthoritativeState, ResourceNodeState, RegionState
+
 from src.core.builder import V2EntityBuilder
+from src.core.enums import Faction
 from src.core.registries import ResourceRegistry
-from src.town.guild import GuildAction, GUILD_LEAD_RESOURCE_KIND
+from src.core.state import (
+    AuthoritativeState,
+    BuildingState,
+    RegionState,
+    ResourceNodeState,
+)
+from src.core.treasury import treasury_key
 from src.engine.apply import ApplyPath
+from src.town.guild import GUILD_LEAD_RESOURCE_KIND, GuildAction
 
 # M1 S3: the guild tells of every vein that lies in a region, by region only, so the worlds here hold one region with the guild (the visitor) and the vein.
 GUILD_REGION = {"guild_land": RegionState(id="guild_land", name="Guild Land", bounds=(0, 0, 60, 60))}
+
+HALL = 100
+TOWN_HALL = {HALL: BuildingState(id=HALL, kind="town_hall", position=(50, 51), hp=500, max_hp=500, functional=True)}
+TREASURY = {treasury_key(Faction.TOWN_COUNCIL): 100.0}
+
 
 @pytest.mark.v2_contract
 def test_guild_visit_leads():
@@ -74,14 +87,15 @@ def test_guild_lead_subject_derives_from_the_catalog_not_a_second_hardcode():
 def test_guild_visit_quests():
     # 1. Setup
     entity = (V2EntityBuilder(99)
-        .kind("hero")
-        .location(0, 0)
+        .kind("human")
+        .location(50, 50)
         .strategic()
         .build())
-    state = AuthoritativeState(tick=1, seed=42, entities={99: entity})
+    town = RegionState(id="town", name="Town", bounds=(0, 0, 100, 100), owner_faction_id=Faction.TOWN_COUNCIL)
+    state = AuthoritativeState(tick=1, seed=42, entities={99: entity}, buildings=TOWN_HALL, regions={"town": town}, global_resources=TREASURY)
     
     # 2. Guild Visit
-    upd = GuildAction.visit(entity, state)
+    upd = GuildAction.visit(entity, state, HALL)
     assert upd is not None
     strat_upd = upd.entity_updates[99].strategic
     assert len(strat_upd.projects_add_or_update) == 1
@@ -118,17 +132,17 @@ def test_guild_visit_determinism():
 def test_guild_visit_quest_reflects_region_pressure():
     # 1. Setup: entity located in a region with high trauma (above the 50.0
     # instability threshold, normalizes to 1.0), no resource nodes.
-    region = RegionState(id="dark_forest", name="Dark Forest", bounds=(0, 0, 10, 10), trauma_score=60.0)
+    region = RegionState(id="dark_forest", name="Dark Forest", bounds=(0, 0, 100, 100), trauma_score=60.0, owner_faction_id=Faction.TOWN_COUNCIL)
     entity = (V2EntityBuilder(99)
-        .kind("hero")
-        .location(0, 0)
+        .kind("human")
+        .location(50, 50)
         .navigation(region_id="dark_forest")
         .strategic()
         .build())
-    state = AuthoritativeState(tick=1, seed=42, entities={99: entity}, regions={"dark_forest": region})
+    state = AuthoritativeState(tick=1, seed=42, entities={99: entity}, buildings=TOWN_HALL, regions={"dark_forest": region}, global_resources=TREASURY)
 
     # 2. Guild Visit
-    upd = GuildAction.visit(entity, state)
+    upd = GuildAction.visit(entity, state, HALL)
     assert upd is not None
     strat_upd = upd.entity_updates[99].strategic
     assert len(strat_upd.projects_add_or_update) == 1

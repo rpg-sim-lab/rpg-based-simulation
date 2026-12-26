@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "859499e69d25d79337616c54bf373c2e9cc1d08f",
+  "close_ts": "2026-12-25T10:03:59Z",
+  "closure_id": "TCK-20261020-DISK-FILL-ALERT-TUNING#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261020-DISK-FILL-ALERT-TUNING",
+    "claude-TCK-20261020-DISK-FILL-ALERT-TUNING-1798193038002"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "fc1f0989-5893-4eb3-94fb-e6cc40ccb523": "platform-implementer"
+  },
+  "session_ids": [
+    "fc1f0989-5893-4eb3-94fb-e6cc40ccb523"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261020-DISK-FILL-ALERT-TUNING",
+  "tier": "hotfix",
+  "writer": "hand"
+}

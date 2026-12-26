@@ -51,6 +51,7 @@ Until divergence 2.293 the fight goal hid this, because it asked as if a fight w
 - `src/content_semantics/relation.py`, `src/content_semantics/faction.py`, `src/engine/body_verdicts.py`
 - `data/content/social/perspectives.yaml`
 ## Assumptions / Open Questions
+- When the intruder label gets its real meaning, four readers still take it as a fight already on: splash damage (`combat.py`), flanking and melee engagement (`legality.py`), and whether a report may be answered (`danger_reports._relation`).
 - The row and the perspective disagree for the swamp tribe toward the town; the ruling should say which one wins.
 ## Durable state, lifecycle and clocks
 None expected: trespass is read from positions and region holders.
@@ -64,3 +65,8 @@ Revert the PR.
 ## Test Summary
 ## Files Changed
 ## Completion Summary
+
+## Ruling 2026-12-25
+A people may attack strangers for standing on its ground: only a people whose own data calls that group intruders, only in the region it holds, only by a member who sees them. The same rule holds for wolves. (Owner, #1093 8067514804.)
+
+Its own PR, after wolves and spiders hold their land and after parents guard their young. The design is the section "Intruders" of docs/plans/systemic_world/own_land_goal_design.md. Two points are settled (rpg-designer, rpg-planner, 2026-12-25): who is an intruder is read from the observer's own kind and group data, not from whether that body has land of its own; and the merge ask says plainly that people gathering near wolves can then be attacked.

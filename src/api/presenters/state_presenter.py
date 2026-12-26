@@ -7,7 +7,7 @@ from src.content_semantics.faction import get_faction_semantics_service
 from src.core.enums import Faction
 from src.core.species import species_of
 from src.core.lodging_rules import lodged_in_field
-from src.core.strategic import ContractStatus, is_live_project
+from src.core.strategic import ContractStatus, StrategicComponent, is_live_project
 
 # The entity read model is bounded by construction (TCK-20261020-ENTITY-LIST-RETURNS-A-BOUNDED-SUMMARY-NOT-THE-FULL-DETAIL): an entity's finished records
 # (terminal quests, resolved blockers, closed contracts) pile up for its whole life, so the detail model carries the live ones plus at most this many of the
@@ -110,11 +110,21 @@ def _faction_name(entity: EntityState) -> str:
         return str(entity.identity.faction)
 
 
+def _conditions(entity: EntityState) -> List[str]:
+    """The names of the states the body holds (its status effect kinds), for the views that show its condition."""
+    return [effect.kind for effect in entity.combat.status_effects]
+
+
 def _species_and_size(entity: EntityState) -> Dict[str, Optional[str]]:
     """The entity's species id and the species' declared power band (small, medium, large), or null for both. Never derived here."""
     species_id = species_of(entity)
     species = get_faction_semantics_service().repo.get_species(species_id) if species_id else None
     return {"species": species_id, "size": None if species is None else species.power}
+
+
+def _memory_fields(strategic: StrategicComponent) -> dict:
+    """The boredom map and the ask memory, as the read model shows them."""
+    return {"boredom": strategic.boredom, "ask_again_at": dict(strategic.ask_again_at)}
 
 
 class StatePresenter:
@@ -186,7 +196,7 @@ class StatePresenter:
             "occupation": entity.identity.occupation,  # M1: the role label; kind is the species id
             **_species_and_size(entity),
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
-            "readiness": entity.readiness,
+            "readiness": entity.readiness, "conditions": _conditions(entity),
             "combat": {
                 "hp": entity.combat.hp,
                 "max_hp": entity.combat.max_hp,
@@ -209,7 +219,7 @@ class StatePresenter:
                 "current_project": entity.strategic.current_project_id,
                 "current_objective": entity.strategic.current_objective_id,
                 "project_count": len(entity.strategic.projects),
-                "boredom": entity.strategic.boredom,
+                **_memory_fields(entity.strategic),
                 "primary_overload": entity.strategic.primary_overload_source,
                 "blockers": [
                     {"id": b.id, "kind": b.kind, "subject": b.subject, "severity": b.severity, "resolved": b.resolved, "failure_count": b.failure_count}
@@ -272,6 +282,7 @@ class StatePresenter:
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
             # range and faction_name: the live map's first load draws a body from this summary exactly as a delta's slim record draws it
             "combat": {"hp": entity.combat.hp, "max_hp": entity.combat.max_hp, "alive": entity.combat.alive, "range": entity.combat.range},
+            "conditions": _conditions(entity),
             "biological": {"hunger": entity.biological.hunger, "sleep_debt": entity.biological.sleep_debt},
             "identity": {"faction": entity.identity.faction, "faction_name": _faction_name(entity), "role": entity.identity.role, "level": entity.identity.evolution_level, "class": entity.identity.class_id},
             "inventory": {"gold": entity.inventory.gold, "item_count": len(entity.inventory.items)},
@@ -306,6 +317,7 @@ class StatePresenter:
             "y": y,
             "hp": entity.combat.hp,
             "max_hp": entity.combat.max_hp,
+            "conditions": _conditions(entity),
             "level": entity.identity.evolution_level,
             "faction": faction,
             "weapon_range": entity.combat.range,

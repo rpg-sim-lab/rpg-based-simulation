@@ -1,7 +1,9 @@
 """The review record's rows, marks, loss rule, size cap and switch (TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE)."""
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import threading
 import time
 from dataclasses import replace
@@ -279,15 +281,28 @@ def test_the_switch_reads_the_env_with_its_prefixes(monkeypatch, key, value, on)
 
 
 @pytest.mark.parametrize("command", ["cli", "serve"])
-def test_the_review_record_flag_switches_the_record_on_for_the_process(monkeypatch, command):
+@pytest.mark.parametrize("before", [None, "0"])
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_review_record_flag_is_on_while_the_command_runs_and_as_before_afterwards(monkeypatch, command, before, fails):
     for name in SWITCH_KEYS:
-        monkeypatch.delenv(name, raising=False)
-    args = entry._build_parser().parse_args([command, "--review-record"])
-    entry._switch_review_record(args)
-    assert ObservabilityConfig.review_record_enabled()
-    monkeypatch.delenv("OBS_REVIEW_RECORD")
-    entry._switch_review_record(entry._build_parser().parse_args([command]))
-    assert not ObservabilityConfig.review_record_enabled()
+        monkeypatch.setenv(name, "x")  # registers the clean-up even when the name was unset
+        monkeypatch.delenv(name)
+    if before is not None:
+        monkeypatch.setenv("OBS_REVIEW_RECORD", before)
+    seen = []
+
+    def run(args):
+        seen.append(ObservabilityConfig.review_record_enabled())
+        if fails:
+            raise RuntimeError("the run failed")
+
+    monkeypatch.setattr(entry, f"_run_{command}", run)
+    for flags, on in (([], False), (["--review-record"], True)):
+        monkeypatch.setattr("sys.argv", ["src", command, *flags])
+        with pytest.raises(RuntimeError) if fails else contextlib.nullcontext():
+            entry.main()
+        assert seen[-1] is on
+        assert os.environ.get("OBS_REVIEW_RECORD") == before
 
 
 def test_the_run_folder_names_the_file():
@@ -352,3 +367,14 @@ def test_when_the_review_record_refuses_to_start_the_cause_record_opened_before_
     assert set(threading.enumerate()) == before  # no drain thread left
     (cause_file,) = causes_dir.iterdir()
     assert _read(str(cause_file))[-1]["type"] == "footer"
+
+
+def test_the_header_names_every_faction_and_a_body_carries_its_own_written_again_only_when_it_changes(tmp_path):
+    scout, stray = _body(1), _body(2)
+    stray = replace(stray, identity=replace(stray.identity, properties={"species_id": "human"}))
+    turned = replace(scout, identity=replace(scout.identity, properties={**scout.identity.properties, "faction_id": "goblin_warband"}))
+    rows = _Run(tmp_path).tick(_state(0, [scout, stray]), _state(1, [scout, stray])).tick(_state(1, [scout, stray]), _state(2, [turned, stray])).close()
+    assert rows[0]["schema"] == 1 and rows[0]["peoples"]["town_council"] == "Town Council"
+    key = _at(rows, 0)["bodies"]
+    assert key["1"]["faction_id"] == "town_council" and key["2"]["faction_id"] is None
+    assert _at(rows, 1)["bodies"] == {} and _at(rows, 2)["bodies"] == {"1": {"faction_id": "goblin_warband"}}

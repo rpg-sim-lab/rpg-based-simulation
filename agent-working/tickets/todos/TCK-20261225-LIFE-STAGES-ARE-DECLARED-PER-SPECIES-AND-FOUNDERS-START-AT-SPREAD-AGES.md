@@ -137,6 +137,22 @@ Left at today's values on purpose: deaths are too high to space births wider, an
 - Each loading refusal has a failing case.
 
 
+### The stage multipliers name goals that do not exist (rpg-implementer-2, read from source, nothing run)
+
+`LifeStageService.get_goal_multipliers` is applied as `mods.life_stage.get(score.kind, 1.0)` to goal scores, and `score.kind` is a `GoalKind`.
+
+| table key | stages | matches a goal kind? |
+|---|---|---|
+| `social`, `fatigue`, `harvesting` | child, elder | yes |
+| `exploration` 1.5 | child | no (`exploration` is a project kind; the goal is `z_adventure_route`) |
+| `combat` 0.2 / 0.5 | child, elder | no (the goals are `combat_engage`, `combat_retreat`) |
+
+So children are not held back from fights, nor elders, and a child's exploration is not raised at goal scoring. Rule 4 above relies on that raise. The routine system's young boost does work: it matches the project kind.
+
+**Plan: repair the names, keep the table where it is.** Key it by `GoalKind` members, so a name no goal has cannot be written; `exploration` becomes `ADVENTURE_ROUTE` and `combat` becomes `COMBAT_ENGAGE` (not retreat: the table means "avoid fighting"). A unit test that every key is a goal kind, and a real-kernel row: a child beside an enemy does not take the fight that an equal adult takes. Moving the multipliers to data is not in this ticket. This is a behaviour change of its own (children and elders start avoiding fights), so it can be a separate small PR ahead of the data work.
+
+Beside it, not this ticket: `PersonalityService.get_goal_modifiers` also writes `combat`, `loot`, `trade`, `flee` and `crafting`, none of them a goal kind.
+
 ## Test Summary
 
 

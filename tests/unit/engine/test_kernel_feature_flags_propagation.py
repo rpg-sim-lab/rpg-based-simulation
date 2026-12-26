@@ -109,8 +109,8 @@ def test_guild_quest_generation_fires_in_unmodified_corpus_profile_without_env_v
     visit_calls = []
     orig_visit = guild_mod.GuildAction.visit
 
-    def patched_visit(entity, state):
-        result = orig_visit(entity, state)
+    def patched_visit(entity, state, building_id=None):
+        result = orig_visit(entity, state, building_id)
         if result is not None:
             visit_calls.append((state.tick, entity.id))
         return result

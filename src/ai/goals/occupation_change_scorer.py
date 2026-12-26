@@ -12,7 +12,7 @@ from src.world.occupation_config import MIN_OCCUPATION_SLOTS
 def _holders_by_job(state: AuthoritativeState, region: RegionState, jobs: Tuple[JobCandidate, ...], region_of: Callable) -> Dict[str, int]:
     """The living bodies of this region counted by the open job their occupation fills.
 
-    One pass over all entities, however many jobs are checked (same per-entity-per-tick cost class as RegionStabilizationGoalScorer).
+    One pass over all entities, however many jobs are checked.
     """
     counts = {job.role_id: 0 for job in jobs}
     for other in state.entities.values():
@@ -32,8 +32,7 @@ class OccupationChangeGoalScorer(GoalScorer):
     GoalScorer for a body whose occupation may take up work, taking an open, skill-matched job
     (the roles the catalog declares open_job), registered under GoalKind.OCCUPATION_CHANGE as one candidate among
     many in tier 5 of StrategicIntelligenceSystem.evaluate_strategic_intent()
-    (src/systems/strategic_systems/intelligence.py). Structured to mirror
-    RegionStabilizationGoalScorer exactly -- see plan.md TCK-20260824-OCCUPATION-CHANGE-TRIGGER,
+    (src/systems/strategic_systems/intelligence.py). See plan.md TCK-20260824-OCCUPATION-CHANGE-TRIGGER,
     Design Decisions 1-3.
     """
 
@@ -69,7 +68,7 @@ class OccupationChangeGoalScorer(GoalScorer):
             _GOAL_UTILITY_SCORE_MAX,
         )
 
-        # Design Decision: unlike RegionStabilizationGoalScorer's urgency-proportional score, this
+        # Design Decision: this
         # trigger is a binary match/no-match condition, not a graduated signal -- a flat
         # near-ceiling constant honestly represents "conditions met, fire now" without inventing
         # a fake continuous metric.

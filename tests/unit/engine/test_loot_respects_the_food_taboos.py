@@ -30,7 +30,7 @@ from src.engine.domain.core_actions import eat_at_corpse_update
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.interaction import InteractionSystem
 from src.engine.pipeline_phases.interactions import InteractionPhase
-from src.engine.tactical_rest import eat_at_corpse_in_place_update
+from src.engine.tactical_rest import food_at_hand
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.systems.world_systems.generator import EntityGenerator
 
@@ -212,7 +212,7 @@ def _hungry_at_a_person(faction_id: str) -> tuple:
 def test_eating_in_place_skips_a_persons_carcass_only_for_a_declaring_culture(faction_id: str, eats: bool) -> None:
     """A starving body on the carcass: a declaring culture is offered no meal, a non-declaring one is."""
     eater, state = _hungry_at_a_person(faction_id)
-    update = eat_at_corpse_in_place_update(state, eater, [])
+    update = food_at_hand(state, eater)
     assert (update is not None) is eats
 
 

@@ -12,11 +12,12 @@ no present threat to it holds (`read_threats`, AGENCY-07's predicate, is the "in
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, Tuple
 
 from src.content.activity_settings import sleep_numbers
+from src.content.decision_settings import decision_settings
+from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.items import food_hunger_recovery
-from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.strategic import (
     GoalKind,
     ProjectStatus,
@@ -30,10 +31,8 @@ from src.engine.decision.threat_reading import read_threats
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
-from src.engine.sleep_debt import SLEEP_DEBT, is_rested_enough
-from src.engine.starvation import STARVING_LINE
-from src.engine.tactical_reflex import note_reflex
-from src.engine.tactical_threat import need_yields
+from src.engine.sleep_debt import is_rested_enough
+from src.engine.wear import wear_choice
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -67,18 +66,8 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
 
 def in_danger(entity: EntityState, hostiles: Sequence[EntityState], state: AuthoritativeState) -> bool:
     """The "in danger" test of the survival steps that happen in the open: a perceived hostile makes a present threat (`read_threats`, AGENCY-07: wounded, adjacent,
-    targeted, closing, outmatched). Resting in place keeps these full terms, pressing or not (memo row 88, shape S1), and so does eating in place below the starving line
-    (`meal_is_held_back`); the fatigue arrival under a pressing need reads the same predicate."""
+    targeted, closing, outmatched). Resting in place keeps these full terms, pressing or not (memo row 88, shape S1); the fatigue arrival under a pressing need reads the same predicate."""
     return read_threats(entity, list(hostiles), state).is_present  # tick: a hit the subject felt within the window makes its hitter a threat even when it stands still
-
-
-def meal_is_held_back(entity: EntityState, hostiles: Sequence[EntityState], state: AuthoritativeState) -> bool:
-    """True when a hostile holds the subject off food it can eat where it stands (carried, or a carcass beside it). At or past `STARVING_LINE` only a hostile
-    ACTING on the subject does (`need_yields`): health is already going, so one merely in view costs the subject more by waiting than by eating. Below the line,
-    or with no tick to judge an act by, the full `in_danger` terms hold."""
-    if state.tick is not None and entity.biological.hunger >= STARVING_LINE:
-        return need_yields(entity, hostiles, state.tick)
-    return in_danger(entity, hostiles, state)
 
 
 def rest_in_place_update(
@@ -106,40 +95,40 @@ def rest_in_place_update(
     )
 
 
-# Hunger at or above which a subject carrying food eats it (SURV-06: carried food is a way to eat that needs no building).
-# One meal removes a food item's `hunger_recovery`, so below this a carried meal would be wasted.
-EAT_CARRIED_MIN_HUNGER = 40.0
+Meal = Tuple[IntentSubject, EntityUpdate]
 
 
-def eat_carried_update(entity: EntityState, hostiles: Sequence[EntityState], state: AuthoritativeState) -> Optional[EntityUpdate]:
-    """An eat-what-you-carry update for a hungry subject holding food, or None. No building is needed; `meal_is_held_back` says when a hostile outranks it."""
-    if entity.biological.hunger < EAT_CARRIED_MIN_HUNGER:
+def food_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Meal]:
+    """The meal a hungry subject can eat where it stands, as (what it eats, the eat update), or None: food it carries (SURV-06: no building is needed),
+    else a carcass at or just beside it (decision 44, so a kill leads to the meal). Offered from ``at_hand_food_line`` hunger (data); a kind never eats a
+    carcass of its own species. Whether a threat outranks the meal is the scored brain's comparison, not asked here."""
+    if entity.biological.hunger < decision_settings().at_hand_food_line:
         return None
-    if not any(food_hunger_recovery(stack.item_id) > 0.0 and stack.quantity > 0 and can_eat_item(entity, stack.item_id)
-               for stack in entity.inventory.items):
+    carried = tuple(sorted({stack.item_id for stack in entity.inventory.items
+                            if stack.quantity > 0 and food_hunger_recovery(stack.item_id) > 0.0 and can_eat_item(entity, stack.item_id)}))
+    if carried:
+        return IntentSubject(SubjectKind.ITEM, carried), _act_here_update(entity, {"action": "EAT", "reason": "EAT_CARRIED"})
+    if (corpse_id := _carcass_beside(state, entity)) is None:
         return None
-    if meal_is_held_back(entity, hostiles, state):
-        return None
-    return EntityUpdate(
-        entity_id=entity.id,
-        navigation=NavigationUpdate(target_clear=True),
-        task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "EAT", "reason": "EAT_CARRIED"}),
-    )
+    return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _act_here_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
 
 
-def eat_at_corpse_in_place_update(
-    state: AuthoritativeState, entity: EntityState, hostiles: Sequence[EntityState]
-) -> Optional[EntityUpdate]:
-    """Decision 44: a hungry subject at, or just beside, a carcass whose food its diet allows eats it where it lies (within a stride of it), at
-    the same hunger a carried meal would be eaten (one gate for the hunt and the meal). This is what makes a kill
-    lead to the meal: the killer is beside its own fresh kill. A kind never eats a carcass of its own species; `meal_is_held_back` says when a hostile outranks it."""
-    if entity.biological.hunger < EAT_CARRIED_MIN_HUNGER or not state.corpses:
+def gear_at_hand(entity: EntityState) -> Optional[EntityUpdate]:
+    """The EQUIP task of a body that carries something better than what it wears, or None. No goal bids on it: it costs one turn where the body stands."""
+    if wear_choice(entity) is None:
         return None
-    if meal_is_held_back(entity, hostiles, state):
-        return None
+    return _act_here_update(entity, {"action": "EQUIP", "reason": "EQUIP_CARRIED"})
+
+
+def _act_here_update(entity: EntityState, payload: Dict[str, Any]) -> EntityUpdate:
+    return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True),
+                        task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
+
+
+def _carcass_beside(state: AuthoritativeState, entity: EntityState) -> Optional[int]:
     px, py = entity.navigation.position
     best, best_distance = None, 0.0
-    for corpse_id in sorted(state.corpses):
+    for corpse_id in sorted(state.corpses or {}):
         corpse = state.corpses[corpse_id]
         distance = abs(px - corpse.position[0]) + abs(py - corpse.position[1])
         if distance > CARCASS_NEAR or not any(i.quantity > 0 and can_eat_item(entity, i.item_id) for i in corpse.items):
@@ -149,23 +138,4 @@ def eat_at_corpse_in_place_update(
             continue
         if best is None or distance < best_distance:
             best, best_distance = corpse, distance
-    if best is None:
-        return None
-    return EntityUpdate(
-        entity_id=entity.id,
-        navigation=NavigationUpdate(target_clear=True),
-        task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": best.id}),
-    )
-
-
-def in_place_survival_update(
-    state: AuthoritativeState, entity: EntityState, hostiles: Sequence[EntityState]
-) -> Optional[EntityUpdate]:
-    """A survival action that needs no building: rest in place, else eat carried food; None to decide as usual."""
-    if (rest := rest_in_place_update(state, entity, hostiles)) is not None:
-        return note_reflex(state, entity, ReflexId.REST_IN_PLACE, (ReflexInput("sleep_debt", entity.biological.sleep_debt, SLEEP_DEBT.wake_line, ">="),), rest)
-    if (carried := eat_carried_update(entity, hostiles, state)) is not None:
-        return note_reflex(state, entity, ReflexId.EAT_CARRIED, (ReflexInput("hunger", entity.biological.hunger, EAT_CARRIED_MIN_HUNGER, ">="),), carried)
-    if (corpse := eat_at_corpse_in_place_update(state, entity, hostiles)) is not None:
-        return note_reflex(state, entity, ReflexId.EAT_AT_CORPSE, (ReflexInput("hunger", entity.biological.hunger, EAT_CARRIED_MIN_HUNGER, ">="),), corpse)
-    return None
+    return None if best is None else best.id

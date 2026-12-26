@@ -10,7 +10,7 @@ tags: [platform, security]
 
 Owner-run. No agent runs these steps, reads `docker/secrets/ntfy_topic` or `docker/secrets/ntfy_token`, or sees the new value: the new topic is set by you in the secret file and never appears in git, #715, tickets, handovers or agent output. Ticket: `TCK-20261112-ROTATE-LOCAL-NTFY-TOPIC`. The alerting setup this changes is in the header of `compose.yaml` and in [alerting-pipeline.md](alerting-pipeline.md).
 
-**Run from:** the checkout that holds your `docker/secrets/` files (on this host: `/data/vboxuser/Work/rpg-based-simulation/.claude/worktrees/platform`). The compose project name comes from the directory name, because `compose.yaml` sets no top-level `name:`, so that checkout is project `platform`. Running `docker compose` from any other checkout (the main checkout `rpg-based-simulation`, or another worktree) creates a SECOND project. It gets its own fresh volumes, for example `rpg-based-simulation_ntfy_data`, and fails on the missing secret files. This happened on 2026-11-12. Before the first compose command, confirm where you are:
+**Run from:** a checkout of this repository whose `docker/secrets` holds your secret files (on this host they are kept in `/data/vboxuser/platform-secrets`, outside git; link it with `ln -s /data/vboxuser/platform-secrets docker/secrets` when `docker/secrets` does not exist). `compose.yaml` sets `name: platform`, so every checkout uses the same project and volumes unless `-p` or `COMPOSE_PROJECT_NAME` overrides it; a checkout without the secret files still fails on them. Before the first compose command, confirm where you are:
 
 ```
 pwd

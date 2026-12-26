@@ -40,6 +40,19 @@ since the last completed batch.
 `known_losses` in the config names losses already on record, with their tickets or the reason there is none. They are listed in the report and
 change nothing else. File no new balance ticket for them.
 
+## Land and towns
+
+Each cell's `land_towns` block holds three numbers from 0 to 100 against the start of the run, listed and never an alarm. The settings are
+`land_towns` in the config.
+
+- `resources`: how full the places are over the last day, as a share of the start. Food places and material places are read apart and the lower
+  one counts. Places that appear during the run count.
+- `livable_land`: the share of the land, by region area, whose danger grew by no more than the smallest change.
+- `working_buildings`: of the buildings that worked at the start, the share not closed at every reading of the last day and not wrecked.
+
+A number that nothing in the world can carry is left out and `counts` says why; a run that cannot be read is `not_read`. The values are carried
+forward from the replay and must equal the run's final state. That catches a stream that is missing or wrong at the end, not every missed change.
+
 ## The added checks
 
 - `known_rule_breaks: {world: {V6: TCK-...}}` names an open ticket given by rpg-planner. It starts empty.
@@ -68,7 +81,7 @@ line, in the Review notes; lines in HTML comments or code fences do not count):
 
 ```
 Watch: hungry bodies eat at carcasses. Wrong if: a body eats with no food in reach [count=record:meal; wrong=InvariantViolation]
-Watch: nobody is refused at the inn for good. Wrong if: a body is refused all day [wrong=record:refusal]
+Watch: nobody is refused at the inn for good. Wrong if: a body is refused all day [count=record:refusal]
 ```
 
 A plain name is an event type; `record:<kind>` is a cause-record row kind. Both names and the whole bracket part are optional. Per world the report
@@ -76,16 +89,37 @@ says one of:
 
 | Result | Meaning |
 |---|---|
-| seen and wrong | the `wrong` name occurred |
+| seen and wrong | the `wrong` name occurred, and the last good batch did not have it |
+| cannot be judged by this event | the `wrong` name occurred, and the last good batch had it too, or there is none, or its counts cannot be read: read by hand, never red |
 | seen and fine | the `count` name occurred and the named `wrong` did not |
 | seen, read by hand | the `count` name occurred and no `wrong` is named |
 | never happened | the `count` name did not occur (the name is printed: check the spelling) |
 | wrong not seen | only `wrong` is named and it did not occur |
 | not read | a cell of the world has no counts, so nothing can be said |
 
-A line with no bracket part (read by hand), a malformed line and an unknown name are listed once. A name is known when a cell counted it or it is a
+The event after `wrong=` must be one that should never happen; otherwise leave the bracket out. A line with no bracket part (read by hand), a malformed line and an unknown name are listed once. A name is known when a cell counted it or it is a
 string literal in `src/`; there is no event registry, so a mistyped name that equals another literal reads "never happened". A line that the batch
 does not settle is carried for 7 batches, then listed once as "never seen" and dropped. None of this turns the report red.
+
+## Review records
+
+Every shard cell runs with the review record on ([`review_record.md`](../observability/review_record.md)): where every body is on every tick, so
+a finding can be looked up without a new run. The hash pair cell runs with the same setting. The batch's governor is pinned, so the record does
+not change a state hash. Each world's records are an artifact of its own, `nightly-batch-review-records-<world>`, packed as
+`<world>__s<seed>.review_record.jsonl.gz` and kept 14 days. The report lists per world how many are whole; a `missing`, `size_cap`, `gap`, `cut`
+or `copy_failed` record is named there and is no alarm. A crashed or timed-out cell's record is kept as far as it got.
+
+Download one and unpack it:
+
+```
+gh run download <run id> -n nightly-batch-review-records-<world> -D records
+gunzip records/<world>__s<seed>.review_record.jsonl.gz
+```
+
+The review page that plays this file is not built yet (TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY). Once it
+is, open the unpacked file in it. Until then read the JSON lines by the reader rule in `review_record.md`.
+
+A shard must stay under 45 min (its job limit is 90). If one does not, the record is kept for the first seed only.
 
 ## Worlds
 
@@ -102,7 +136,7 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
 |---|---|
 | 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
 | 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world, and how the score works |
-| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ |
+| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do |
 | 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
 | 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
 
@@ -125,6 +159,22 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
   shows "–" for every number that comes from them; numbers from its summary stay.
 - History rows are carried in each report's folded key numbers, so they outlive the artifacts. The rows of 12-24 and 12-25 are in
   `nightly_batch/daily_report_history.json`.
+
+### What creatures do
+
+Summed per run from its review record while the record is packed, and carried in `summary.json` as the cell's `activity` block; the report job does
+not download the records. Goal names, the rows they fall in and the kind columns are in `nightly_batch/daily_report_activity.yaml`.
+
+- **Living time** is every tick from tick 1 in which a body is alive; the death tick is not counted. A row's share is its part of the living ticks of
+  that column. "No long-term goal" is a row of its own and is not the same as idle: such a body can still eat, flee or fight.
+- "Stuck, looking for a way" is a body that cannot get what its goal needs: a material, a partner or a free path.
+- The project's kind names what a body is doing; its objective's kind does only when the project name is missing or generic. A party follower's
+  project can carry its leader's objective kind, so a follower reads as doing what the leader does.
+- **Tiles walked** is each body's steps (along the two axes) per living day; the column shows the median body. **Different goals** counts the rows
+  (not "No long-term goal") a body had, over bodies that lived a full day: the median and the lowest. A column with fewer than three such bodies
+  shows "–".
+- A run whose record is missing, not whole, or stops before the run's end is not measured and is left out; the line above the table says how many
+  runs it covers. With an earlier batch that has the numbers, both days cover the runs measured on both.
 
 ### The items
 

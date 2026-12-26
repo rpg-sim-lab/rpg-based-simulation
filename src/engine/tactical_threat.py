@@ -1,25 +1,15 @@
 """
 src/engine/tactical_threat.py
 ───────────────────────────────────────────────────────────────────────────────
-TCK-20261007-SAFETY-DISPOSITION-TRIGGERS-RETREAT-ON-SIGHT-AGENCY-07
-
-World Rule AGENCY-07 (docs/world_rules/knowledge-agency/agency-decision.md): a cautious disposition
-lowers the bar at which a threat makes a subject run, and never makes it run by itself. Flight needs a
-present threat to the subject: its own wounds, a hostile adjacent or closing on it, being targeted, or
-being clearly outmatched. Merely seeing a hostile somewhere is not such a threat.
-
-`safety_retreat_warranted` is the gate of the tactical SAFETY_PRESSURE_RETREAT branch. The disposition is
-`safety_pressure` (a static trait from the entity's need and drive profiles); the present threat is
-`decision.threat_reading.read_threats`. Pure reads of already-perceived entities: no state is written here.
+Who the catalog calls a perceived neighbour hostile (`perceived_threats`), and whether a hostile ACTS on the subject (`need_yields`, SURV-07 LAW P).
+Pure reads of already-perceived entities: no state is written here.
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, List, Sequence
 
 from src.content_semantics.faction import are_entities_hostile
-from src.content_semantics.relation import RelationContext
 from src.core.state import EntityState
-from src.engine.decision.threat_reading import CAUTIOUS_SAFETY_PRESSURE, read_threats
 from src.engine.need_wake import NEED_WAKE_CADENCE
 
 # What another body can be observed doing lives in the leaf module ``observed_acts``; imported back so existing imports from here keep working.
@@ -31,28 +21,22 @@ from src.engine.observed_acts import (  # noqa: F401
     coming_for,
     distance_to,
 )
+from src.engine.perceived_neighbours import noticing_context_for
 from src.engine.starvation import STARVING_LINE
 
 if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
 
 
-def perceived_threats(entity: EntityState, neighbors: List[EntityState]) -> List[EntityState]:
+def perceived_threats(entity: EntityState, neighbors: List[EntityState], state: "JudgementContext") -> List[EntityState]:
     """Perceived LIVING neighbors the entity's appraisal counts as hostile (same predicate as
     AppraisalSystem.evaluate_emotional_state), so a retreat flees what the panic gate saw. A dead body is in the neighbour view but is not a threat."""
     sx, sy = entity.navigation.position
     return [
         n for n in neighbors
-        if n.combat.alive and are_entities_hostile(entity, n, RelationContext(
-            distance=abs(n.navigation.position[0] - sx) + abs(n.navigation.position[1] - sy),
-            combat_engaged=True,
-        ))
+        if n.combat.alive and are_entities_hostile(entity, n, noticing_context_for(
+            entity, n, state, distance=abs(n.navigation.position[0] - sx) + abs(n.navigation.position[1] - sy)))
     ]
-
-
-def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float, state: "JudgementContext") -> bool:
-    """A cautious subject retreats only from a present threat; it never retreats from a hostile merely seen."""
-    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and read_threats(entity, hostiles, state).is_present
 
 
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:

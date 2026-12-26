@@ -1,0 +1,36 @@
+== 2026-12-25T08:56:26Z rule as Grafana loaded it
+DiskWillFillIn24h for 30m noData OK
+predict_linear(node_filesystem_avail_bytes{mountpoint=~"^(/|/data)$"}[6h], 86400) and (100 * node_filesystem_avail_bytes{mountpoint=~"^(/|/data)$"} / node_filesystem_size_bytes{mountpoint=~"^(/|/data)$"} < 25)
+state pending health ok ''
+== 2026-12-25T08:56:26Z free percent
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 20.810785937787593
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 19.885915994694486
+== 2026-12-25T08:56:26Z unguarded
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 10910535468.44298
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 668514919.9780655
+== 2026-12-25T08:56:26Z guarded at 25 (the rule)
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 10910535462.924078
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 668509053.0044212
+== 2026-12-25T08:56:26Z negative control, bound 10
+== 2026-12-25T08:56:26Z positive control, bound 101 (every mount passes the guard)
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 10910535449.693611
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 668494972.2676582
+== 2026-12-25T08:56:26Z synthetic falling series: predict_linear below 0, unguarded
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    for r in json.load(sys.stdin)["data"]["result"]: print(r["metric"], r["value"][1])
+             ~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'data'
+== 2026-12-25T08:56:26Z same, guarded by /data's live free percent (kept only if it is under 25)
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    for r in json.load(sys.stdin)["data"]["result"]: print(r["metric"], r["value"][1])
+             ~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'data'
+== 2026-12-25T08:56:26Z lowest unguarded value over the run
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 10809297463.37792
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} -262662339565.3221
+== 2026-12-25T08:56:26Z oldest node_filesystem sample kept (15 d range, 5 m step)
+<string>:3: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+/ first 2026-12-25T08:56:26Z last 2026-12-25T08:56:26Z points 1
+/data first 2026-12-25T08:56:26Z last 2026-12-25T08:56:26Z points 1
