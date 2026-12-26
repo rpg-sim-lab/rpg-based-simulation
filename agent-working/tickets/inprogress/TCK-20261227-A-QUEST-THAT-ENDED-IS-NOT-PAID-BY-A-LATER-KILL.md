@@ -15,7 +15,7 @@ tags: [bug]
 A quest that ended is not advanced or paid by a later kill
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
