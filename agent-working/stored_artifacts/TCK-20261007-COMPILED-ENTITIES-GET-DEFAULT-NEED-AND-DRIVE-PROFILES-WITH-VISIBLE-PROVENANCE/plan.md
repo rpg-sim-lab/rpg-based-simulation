@@ -51,3 +51,9 @@ The chapter 04 limit line "its drive-based caution does not" goes. Ticket text: 
 2. Writers and tests.
 3. `pressure_dist_mod` removal.
 4. Docs.
+
+## Changes after main moved (rpg-planner, 2026-12-26)
+- Stacked on the goblin/orc rows branch; #1412 is taken in once merged; the PR opens after both.
+- Writer 3 (boss, lair, calamity bodies) is out of this PR: it follows TCK-20261226-LIVE-SPAWN-PATHS-STAMP-AN-ARCHETYPE-ID.
+- This is PR A: protector safety low, the id writers, the `pressure_dist_mod` removal.
+- PR B (content only, after PR A and after #1424): adventurer_hero's own profile (protector values with safety low, duty medium, curiosity high, wealth medium); curiosity medium for raiders and ritual_fixated, low for disciplined_protector and warband_leader. Scene: two kinds, one a raider, with a control; a raider that walks into town and starts a fight is reported first. Its plan lists every reader of wealth and duty in one line each.
