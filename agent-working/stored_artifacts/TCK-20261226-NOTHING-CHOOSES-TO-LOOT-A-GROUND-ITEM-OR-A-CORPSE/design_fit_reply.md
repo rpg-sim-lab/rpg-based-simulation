@@ -3,7 +3,7 @@ status: active
 layer: strategy
 authority: P2
 audience: agent
-artifact_type: plan
+artifact_type: report
 ticket_id: TCK-20261226-NOTHING-CHOOSES-TO-LOOT-A-GROUND-ITEM-OR-A-CORPSE
 phase: open
 date: 2026-12-26
