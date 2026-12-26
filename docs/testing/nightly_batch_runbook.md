@@ -135,7 +135,7 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
 |---|---|
 | 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
 | 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world, and how the score works |
-| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ |
+| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do |
 | 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
 | 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
 
@@ -158,6 +158,21 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
   shows "–" for every number that comes from them; numbers from its summary stay.
 - History rows are carried in each report's folded key numbers, so they outlive the artifacts. The rows of 12-24 and 12-25 are in
   `nightly_batch/daily_report_history.json`.
+
+### What creatures do
+
+Summed per run from its review record while the record is packed, and carried in `summary.json` as the cell's `activity` block; the report job does
+not download the records. Goal names, the rows they fall in and the kind columns are in `nightly_batch/daily_report_activity.yaml`.
+
+- **Living time** is every tick from tick 1 in which a body is alive; the death tick is not counted. A row's share is its part of the living ticks of
+  that column. "No long-term goal" is a row of its own and is not the same as idle: such a body can still eat, flee or fight.
+- The project's kind names what a body is doing; its objective's kind does only when the project name is missing or generic. A party follower's
+  project can carry its leader's objective kind, so a follower reads as doing what the leader does.
+- **Tiles walked** is each body's steps (along the two axes) per living day; the column shows the median body. **Different goals** counts the rows
+  (not "No long-term goal") a body had, over bodies that lived a full day: the median and the lowest. A column with fewer than three such bodies
+  shows "–".
+- A run whose record is missing, not whole, or stops before the run's end is not measured and is left out; the line above the table says how many
+  runs it covers. With an earlier batch that has the numbers, both days cover the runs measured on both.
 
 ### The items
 
