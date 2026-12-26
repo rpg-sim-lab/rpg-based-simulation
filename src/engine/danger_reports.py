@@ -3,6 +3,8 @@
 This module is the one place that reads or writes ``MemoryModel.dangers``, apart from the record's own method the wake-up read calls. ``DangerReportPhase`` is the one writer (the sim tick is its clock). Every other function is a pure read used
 by the goal scorer, target order, the strategic pass, the work queue and the scheduler. Nothing here forces an action and nothing reads a kind, role or name.
 
+A landed hit either way between the holder and the source a report names renews that report's ``last_tick``.
+
 A report ends for one of four named causes, each counted in ``StateUpdate.metric_counters`` as ``danger_report_end_<cause>``: ``source_dead_seen``, ``place_reached_empty``,
 ``forgotten`` and ``evicted``."""
 from __future__ import annotations
@@ -128,6 +130,8 @@ def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tup
     settings = danger_settings()
     reports: List[DangerReport] = []
     for report in held:
+        if report.source_id is not None and _hit_between(holder.id, report.source_id, attacks):
+            report = replace(report, last_tick=state.tick)  # before the end check, so a hit on the tick it would be forgotten keeps it
         cause = _end_cause(state, holder, report, settings)
         if cause is None:
             reports.append(report)
@@ -138,6 +142,11 @@ def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tup
         if incoming is not None:
             _merge(reports, incoming, settings, ends, holder)
     return tuple(reports)
+
+
+def _hit_between(holder_id: int, source_id: int, attacks: Sequence[_Attack]) -> bool:
+    """True when this tick either of the two took a damaging hit from the other. A sleeping holder is not excluded: it felt the hit."""
+    return any((a.victim.id == source_id and holder_id in a.attacker_ids) or (a.victim.id == holder_id and source_id in a.attacker_ids) for a in attacks)
 
 
 def _current_step(holder: "EntityState") -> Optional[Tuple["ProjectState", "ObjectiveState"]]:

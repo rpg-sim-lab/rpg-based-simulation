@@ -39,6 +39,7 @@ from src.core.quests import QuestState, QuestStatus
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
 from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.biological_needs import hunger_after_accrual, need_rates
+from src.engine.body_states import settle_body_states
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.core.inventory import InventoryService
@@ -268,7 +269,7 @@ class ApplyPath:
                 new_region_id = new_region.id if new_region is not None else None
                 if nav.region_id != new_region_id:
                     changes["navigation"] = replace(nav, region_id=new_region_id)
-
+        settle_body_states(entity, changes)  # after every health writer of the tick: the passive step, the update, the max-health recompute and the refill
         return changes
 
     @staticmethod
