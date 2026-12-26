@@ -201,7 +201,7 @@ def test_an_arrival_on_the_deadline_tick_wins():
 @pytest.mark.parametrize("believed, dared", [(1, True), (3, False)], ids=["medium", "extreme"])
 def test_a_hunt_the_body_would_not_dare_is_not_offered(monkeypatch, believed, dared):
     monkeypatch.setattr(quest_offer, "believed_danger_level", lambda entity, species: believed)
-    state = _world()
+    state = replace(_world(), global_resources={treasury_key(Faction.TOWN_COUNCIL): 1000.0})  # a level 9 hunt pays 195: the hall must hold it
     body = state.entities[1]
     body = replace(body, inventory=replace(body.inventory, gold=20), identity=replace(body.identity, evolution_level=9))
     (template,) = [t for t in level_candidates(9) if t.quest_kind == "HUNT"]
