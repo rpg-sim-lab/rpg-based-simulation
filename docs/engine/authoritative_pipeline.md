@@ -42,7 +42,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | 13 | `action_routing` | Resolves combat, skills, and tactical ability interactions (`TOWN-149`). |
 | 14 | `walk_ownership` | Clears a stored walk whose project kind the body no longer holds, unless it holds an intent; ends a held move for it. |
 | 15 | `position_swaps` | Resolves adjacent position exchange contracts and mutual passing (`COMB-028`), only between two bodies that may both step. |
-| 16 | `movement_routing` | Calculates movement steps, terrain costs, and obstacle avoidance (`COMB-046`). |
+| 16 | `movement_routing` | Calculates movement steps, terrain costs, the pace of a body's held states (`src/engine/body_states.py`), and obstacle avoidance (`COMB-046`). |
 | 17 | `combat_engagement` | Enhanced RPG: resolves full combat engagement sequences (`ENABLE_COMBAT_ENGAGEMENT`). |
 | 18 | `interaction_routing` | Routes interaction intents to domain handlers (`TOWN-165`). |
 | 19 | `interaction_enforcement` | Enforces harvesting, chest opening, and node usage rules. |

@@ -1184,11 +1184,11 @@ mechanisms:
         directly.
   - id: status_effects
     layer: entity
-    summary: "Lasting conditions laid on a creature are designed and their data structures exist, but nothing in the world applies one yet."
+    summary: "Lasting conditions laid on a creature. One is in play: a badly hurt body holds the state injured and walks slower until it has healed. Stun, freeze and the like are designed, and nothing causes them yet."
     systems: [combat]
     depends_on: []
-    state: orphan
-    implemented_by: [src/core/updates.py::StatusEffectUpdate, src/engine/patches.py::StatusEffectPatch]
+    state: partial
+    implemented_by: [src/core/updates.py::StatusEffectUpdate, src/engine/patches.py::StatusEffectPatch, src/content/body_states.py::with_body_states, src/engine/body_states.py::settle_body_states, src/engine/body_states.py::step_cost]
     verified:
       instrument: code_trace
       verdict: observed
@@ -1246,6 +1246,9 @@ mechanisms:
         status plus the dependent list this registry already holds is sufficient input, once
         someone wants to build it -- not attempted here, this ticket's own scope was the coverage
         batch, not a new detector.
+        2026-12-25: the list has its first producer in play (the state injured, from data). Read in the source
+        (with_body_states, settle_body_states, step_cost); the scenario test_a_badly_hurt_body_walks_slower_until_it_heals
+        drives it through the kernel. No stun or freeze has a producer, so ATTACKER_STATUS_BLOCKED still cannot trigger.
 
   # ── Entity layer — Cognition (18, atlas `entity-cognition`) ─────────────────────────────────
 

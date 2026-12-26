@@ -12,7 +12,7 @@ from src.core.held_intent import HeldAction
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose
 from src.core.species import species_of
-from src.core.strategic import ProjectKind, ProjectState, ProjectStatus, suspend_record
+from src.core.strategic import GoalKind, ProjectKind, ProjectState, ProjectStatus, suspend_record
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario
 from tests.helpers.staging import at, at_time, stage, with_needs
@@ -83,7 +83,7 @@ def test_control_the_same_walk_is_walked_while_its_project_is_held(kind):
 
 def _flight(kind):
     state, body_id = _world(kind, walk_of="resolve_blocker", threat="wolf", hp_share=0.25)
-    errand = ProjectState(id="p_filed", kind=ProjectKind.RESOLVE_BLOCKER, status=ProjectStatus.ACTIVE, created_tick=state.tick - ERRAND_AGE)
+    errand = ProjectState(id="p_filed", kind=GoalKind.RESOLVE_BLOCKER, status=ProjectStatus.ACTIVE, created_tick=state.tick - ERRAND_AGE)
     body = state.entities[body_id]
     body = replace(body, strategic=replace(body.strategic, projects={errand.id: errand}, current_project_id=errand.id))
     return replace(state, entities={**state.entities, body_id: body}), body_id
