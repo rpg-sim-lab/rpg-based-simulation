@@ -36,7 +36,7 @@ def test_the_record_loads_with_its_lesson_values():
     settings = strength_settings()
     row, lesson = settings.options[0], settings.acts.lesson
 
-    assert (row.id, row.act, row.bid_base, row.bid_per_gain, row.bid_cap) == ("lesson", ErrandAct.LESSON, 20.0, 10.0, 40.0)
+    assert (row.id, row.act, row.bid_base, row.bid_per_gain, row.bid_cap) == ("lesson", ErrandAct.LESSON, 40.0, 10.0, 45.0)
     assert (lesson.price, lesson.xp, lesson.talk_tiles) == (10, 30, 2)
 
 
