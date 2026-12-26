@@ -12,7 +12,9 @@ phase: open
 
 # Slice 3 baseline: what wins, how often bodies think, saved moments
 
-Base `316a69d823a7027fa1674d1e14fb9d87f4161376` (main before scored brain PR 2), tools `594074032a666ea7a9c0d824e36573def0723454`, host job q664, seed 42, 7,200 ticks, `sandbox_world` and `crowded_frontier`. Tables: `goal_baseline_tables.md`. Life stories: `life_stories.md`.
+Base `316a69d823a7027fa1674d1e14fb9d87f4161376` (main before scored brain PR 2), tools `594074032a666ea7a9c0d824e36573def0723454`, host job q664, seed 42, 7,200 ticks, `sandbox_world` and `crowded_frontier`.
+
+**Date of the table:** measured at main `316a69d82`, before the blocker and errand changes (#1424, #1430). Read the `resolve_blocker` share and the blocker table as of that commit. Tables: `goal_baseline_tables.md`. Life stories: `life_stories.md`.
 
 ## Checks
 - The recording changes nothing: each world's final state hash is equal with and without it (`sandbox_world` 91dc5c33…, `crowded_frontier` 2d6aa38d…). No trace row dropped.
@@ -63,17 +65,18 @@ A resolve_blocker project 50 ticks old is abandoned and its blocker suppressed f
 **Guess, not measured:** a merchant mostly meets the partner blocker: a new id each tick escapes the suppression, and nothing removes the old ones. The next shares run records kind and subject.
 
 ## Limits
-One seed, two worlds, main before scored brain PR 2, #1365 and #1352. The shares are to be taken again after those three merge.
+One seed, two worlds, main before scored brain PR 2, #1365, #1352, #1424 and #1430. A fresh table is taken just before slice 5, with these tools.
+
+No world places a hunter, so there is no hunter's life story.
 
 The start-of-run placement scan flags a body standing on a resource node's tile when a mid-run state is loaded; the tick itself does not.
 
 ## Saved moments
-60 moments (30 per world, same tick numbers in both), 120 MB, `/mnt/data2/rpg-measure/goal-sweep/out_goalbase_1/<world>/moments/`. Kept until the timing has read them.
+60 moments (30 per world, same tick numbers in both), 120 MB, `/mnt/data2/rpg-measure/goal-sweep/out_goalbase_1/<world>/moments/`. Kept until the pull request for this report is merged, then deleted with the run data.
 
 ## Sixty game days (host job q668)
 4,800 ticks of `sandbox_world` took 246 s at the base, so 144,000 ticks take about 7,370 s (2 h 3 min); 7,380 s at the last half's rate. 24 bodies at start and end. This assumes the population and the cost per tick stay as in the first two days.
 
-## Not yet done
-- Timing of one whole tick from the moments, base against PR 2's final head. It covers only the "at most twice" limit, beside the +31%, +48% and +37% that PR 2 already carries.
-- No world places a hunter.
+## Not done
+- The whole-tick timing against scored brain PR 2 was dropped (planner's ruling): PR 2 stayed long on main, and the cost of fight ticks has its own ticket.
 - The trace files were removed with the archived trees; a new table needs a new run.
