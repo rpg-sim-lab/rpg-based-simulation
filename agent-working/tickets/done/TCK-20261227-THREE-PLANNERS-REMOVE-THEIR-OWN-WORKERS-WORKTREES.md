@@ -27,7 +27,7 @@ chore
 P2
 
 ## Route
-R2
+R1
 
 ## Estimate
 files 10; src 0; layers 1
@@ -74,7 +74,7 @@ One grant entry per planner covers start and end, with both answers of the owner
 Revert the commit; the end command then refuses the three planners again.
 
 ## Implementation Notes
-Written by the planner by hand. The second action put two cards over their limit, so the cards no longer show the date of a grant (it stays in the file) and "counts; see route" is now "see route". The card test checked the date; it now checks the exact list of granted actions.
+Written by the planner by hand. The second action put two cards over their limit, so the cards no longer show the date of a grant (it stays in the file) and "counts; see route" is now "see route". The card test checked the date; it now checks the exact list of granted actions. The ticket first declared route R2 by guess and the close check failed for missing artifacts; the route script computes R1, so the route was corrected.
 
 ## Test Summary
 Light script, every tools and static test file that names the changed files: 1382 passed, 2 failed. The 2 (test_session_record_seat.py, `test_state_root_flag_*`) fail the same way without this change: a finished worker left a dangling link in the live run folder of u24 and the tests read that folder. `validate`: 0 findings; generated cards: 0 drift.
