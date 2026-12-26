@@ -10,7 +10,7 @@ tags: [cognition]
 
 # Test Plan
 
-Nothing has been run. Host slot needed before any run.
+Written before any run. Run record (added at close): scene file 22 passed on 402e1f08b (q842); unit, architecture, mypy, health and import contracts on 56f9da11a (q834). The ticket's Test Summary has the counts.
 
 - T1 `tests/unit/content/test_errand_settings.py`: loads; a changed value changes the catalog fingerprint; unknown act or place class refused.
 - T2 `tests/unit/engine/test_errand_step.py`: each end (done, refused, gone, way closed) with its status and `ProjectEnd`; no end while walking or before `look_ticks`; `last_moved_tick` None; rest window boundaries; supersede and suspension ends do not rest a place; `node:`/`building:` target yields no INTERACT or door act.

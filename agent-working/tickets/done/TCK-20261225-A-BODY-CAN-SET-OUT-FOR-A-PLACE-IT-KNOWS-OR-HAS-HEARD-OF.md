@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A body can set out for a place it knows or has heard of
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -49,8 +49,14 @@ Added by rpg-planner, 2026-12-26 (owner #1093 8086210617: actions before ambitio
 Plans and ambitions (slices 5 and 6). Learning places from others (C4). Searching for an unknown building.
 
 ## Acceptance Criteria
-- Real kernel, two kinds: a body that knows a far place and is asked for it by a goal arrives; a body that does not know it never sets out; a remembered place that is gone ends the step.
-- A second, different case is added by a data row only, with no code change.
+- [x] Real kernel, two kinds: a body that knows a far place and is asked for it by a goal arrives; a body that does not know it never sets out; a remembered place that is gone ends the step. (Scene file, merchant, village worker and wolf.)
+- [x] A second, different case is added by a data row only, with no code change. (A `visit_node` option row, a copy of the shipped row with node places; the scene injects it by patching the loaded settings, not by editing the yaml.)
+
+Narrower than the Scope text:
+- Scope 1: known places only; places only heard of (leads) are not read until C4 (planner ruling Q2).
+- Scope 2: the way-closed end is tested at unit level only; no kernel scene.
+- Scope 4: own-land rounds were not moved onto the step; plan.md says why.
+- Scope 5: only the "visit" option ships (building places); searching and asking for news are later.
 
 ## Related Tickets
 - TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1
@@ -79,12 +85,16 @@ Aims beyond the body's sight have no act that serves them.
 It is a step, not a wish: it has no score of its own, ever (rpg-designer, 2026-12-25). The goal or plan that asks for it brings the bid. It reads places through the existing reader.
 An errand is an ordinary project with one walk objective that names a place and an act. One call in the strategic pass ends it; an ended record rests the place. `CURIOSITY` (visit a building, look) is the first user. Left out: places only heard of, any act but look, drive rows for more bodies.
 
-
 ## Revert Path
 Revert the merge commit.
 
 ## Implementation Notes
-`src/strategy/errand.py` (`errand_end`, `errand_closed`, `resting`, `ERRAND_ACTS`), `CuriosityScorer`, `ObjectiveState.errand_act`, `ErrandAct`, the errand settings family, `drive_of`, `feared_places`. Departures from the plan are under Deviations in plan.md. A data row naming an unknown place class fails at load. The bid for an errand under way finds its option by the place id's prefix, so a node errand keeps its held bid.
+`src/strategy/errand.py` (`errand_end`, `errand_closed`, `resting`, `ERRAND_ACTS`), `CuriosityScorer` (goal `CURIOSITY`), `ObjectiveState.errand_act`, `ErrandAct`, the errand settings family, `drive_of`, `feared_places`. Departures from the plan are under Deviations in plan.md.
+
+- A data row naming an unknown place class fails at load.
+- The bid for an errand under way finds its option by the place id's prefix, so a node errand keeps its held bid.
+- With a node row, a body that cannot use the node ends the visit arrived; one that can is outbid and harvests it.
+- Docs: ch04 section 16, divergence 2.302, content usage matrix, `errand_step` in `registries/mechanisms.yaml`.
 
 Limits:
 - A walking body (errand or any walk) rethinks every 10 ticks and nothing wakes it when a hostile closes in (probe 2026-12-26: a hunger walk does the same). TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET covers the wake.
@@ -92,18 +102,18 @@ Limits:
 - Adventurers do not visit until their drive rows exist.
 - A visit broken off on the spot within 50 ticks may be made again.
 
-
 ## Test Summary
-Result: not run (the host queue runs them); 0 passed, 0 failed, syntax parse only.
+Result: scene file 22 passed on 402e1f08b (host q842); 3779 unit passed on 56f9da11a (host q834); CI runs all.
 
-Written: the unit files for settings, step and goal, and the kernel scenes. The acceptance criteria are unverified until they run.
-
+- q834, on 56f9da11a: 3779 unit, mechanism caller 11, architecture 406, phase inventory match, mypy 0, code health, import contracts 17 kept.
+- q842, on 402e1f08b: scene file 22 passed.
+- The q834 set was not rerun after the later merge of main (07afb600b, which changes src) and the two test-only commits.
+- Not run here: integration, tools, @slow, SimQ sample (planner ruling on the plan).
 
 ## Files Changed
 - agent-working/stored_artifacts/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF/investigation.md
 - agent-working/stored_artifacts/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF/plan.md
 - agent-working/stored_artifacts/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF/test_plan.md
-- agent-working/tickets/inprogress/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF.md
 - data/content/strategy/activity_settings.yaml
 - data/content/strategy/errand_settings.yaml
 - docs/guidelines/intentional_divergences.md
@@ -115,23 +125,25 @@ Written: the unit files for settings, step and goal, and the kernel scenes. The 
 - src/ai/goals/curiosity_scorer.py
 - src/ai/goals/live_record_route.py
 - src/content/errand_settings.py
-- src/content/matrix.py
+- src/content/matrix_settings.py
 - src/content/repository.py
-- src/content/schema.py
+- src/content/settings_schema.py
 - src/core/strategic.py
 - src/engine/body_drives.py
 - src/engine/checkpoint_fields.py
 - src/engine/danger_reports.py
-- src/strategy/errand.py
 - src/engine/own_land.py
+- src/strategy/errand.py
 - src/systems/strategic_systems/goal_end.py
 - src/systems/strategic_systems/intelligence.py
 - tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py
 - tests/unit/ai/goals/test_curiosity_scorer.py
 - tests/unit/content/test_errand_settings.py
+- tests/unit/engine/decision/test_near_when_weighed.py
+- tests/unit/engine/test_checkpoint_group_fields.py
 - tests/unit/engine/test_errand_step.py
-
+- agent-working/tickets/done/TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF.md
+- agent-working/agent-monitoring/ (this close's records)
 
 ## Completion Summary
-The errand step, the `CURIOSITY` goal, their data, tests and docs are implemented. Nothing has been run; the ticket stays INPROGRESS until the kit is green.
-
+A body can set out for a place it knows: the shared errand step and its first user, the `CURIOSITY` goal (visit a known building and look), with data, tests and docs. Both acceptance criteria are met on the scene file; places only heard of, more options and own land on the step are not in this ticket. The full suite is left to CI.

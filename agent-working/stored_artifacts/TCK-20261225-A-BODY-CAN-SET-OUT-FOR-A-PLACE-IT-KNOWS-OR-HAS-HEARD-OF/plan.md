@@ -84,6 +84,7 @@ No bid in `strategy/errand.py`. No bare numeric target. Behaviour moves for vill
 - `drive_of` is in its own module, `engine/body_drives.py`.
 - `WAY_CLOSED` is checked only while the body has not arrived.
 - `fear_cost` is per option row; dullness counts known places of the row's classes only.
+- The node scenes do not show "harvests nothing" for every body (test plan T4): one that cannot use the node ends arrived, one that can is outbid and harvests it.
 
 ## Limits
 
