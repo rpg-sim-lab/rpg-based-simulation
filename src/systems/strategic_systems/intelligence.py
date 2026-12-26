@@ -20,7 +20,7 @@ from functools import partial
 import logging
 from src.core.cognition import known_place
 
-from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
+from src.core.active_goal_choice_trace import EVERY_CANDIDATE_OPEN, TIER5_WINNER_UTILITY_FLOOR, NotTaken, get_active_goal_choice_writer
 from src.content.activity_settings import is_rested_enough
 from src.ai.job_eligibility import may_take_open_job
 
@@ -32,12 +32,12 @@ logger = logging.getLogger(__name__)
 # failures to self-resolve. STRAT-234.
 _MAX_CONSECUTIVE_REJECTIONS: int = 20
 
-def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winner: Any) -> None:
+def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winner: Any, not_taken: NotTaken = EVERY_CANDIDATE_OPEN) -> None:
     """Report-only (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP): hand the finished competition to the active goal-choice
     trace writer (``scores`` is the pair (base scores, final scores)). With the OBS_GOAL_CHOICE_TRACE flag off the slot is empty and this is one global read. Reads only; changes nothing."""
     writer = get_active_goal_choice_writer()
     if writer is not None:
-        writer.write_competition(entity_id, tick, scores, winner)
+        writer.write_competition(entity_id, tick, scores, winner, not_taken)
 
 
 def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> List[Any]:
@@ -119,13 +119,14 @@ from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orph
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
-from src.ai.goals import GoalRegistry, escalated_need_wins
+from src.ai.goals import GoalRegistry
+from src.ai.goals.escalation import escalated_need_wins
 from src.ai.goals.perceived_view import noticing_context_for, perceived_nearby, perceived_nearby_with_ids
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
 from src.core.arrival import own_land_walk_ended
-from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win
+from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win, needs_a_new_place, current_project_serves
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
@@ -1305,14 +1306,27 @@ class StrategicIntelligenceSystem:
         modified_scores = _rank_tier5_candidates(entity, state, all_scores)
         scored.extend(modified_scores)
         
+        # With no place free, a goal that would need one is left out BEFORE the pick, so the next one can be taken.
+        full = not has_project_capacity(strat.projects, strat.profile.max_active_projects)
+        left_out = [s for s in modified_scores if full and needs_a_new_place(entity, s) and not current_project_serves(entity, s)]
+        served: List[Any] = []  # the goal the current project already serves: it goes on, and only an escalated need is still tried
         best_candidate = None
+        passed_over = False  # a goal that would have won was left out
         for g_score in modified_scores:
             if g_score.floor_utility < TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
+                continue
+            if g_score in left_out:
+                passed_over = True
+                continue
+            if full and current_project_serves(entity, g_score):
+                served.append(g_score)
+                continue
+            if served and not escalated_need_wins(entity, g_score.kind):
                 continue
             best_candidate = g_score
             break
 
-        _trace_goal_choice(entity.id, state.tick, (all_scores, modified_scores), best_candidate)
+        _trace_goal_choice(entity.id, state.tick, (all_scores, modified_scores), best_candidate, NotTaken(left_out, served))
             
         # Observability: Trace chosen goal and rejected alternatives
         if modified_scores:
@@ -1327,7 +1341,7 @@ class StrategicIntelligenceSystem:
             
         if best_candidate:
             # TCK-20261027-CAPACITY-GATE-FIRST-RECORD-OF-KIND-IS-DEAD-SO-LIVE-SIBLING-NEVER-RESUMED: a goal continues, resumes or contests the LIVE record of its kind (live_record_route), never the first stored one.
-            route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project, state)
+            route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project, state, contest_suspended=passed_over)
             if route.update is not None:
                 return replace(route.update, boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
 
@@ -1448,11 +1462,6 @@ class StrategicIntelligenceSystem:
                 )
 
             candidate_proj = orphan_switch_candidate(route, candidate_proj, best_candidate.utility, current_tick)
-
-            if not route.existing and not has_project_capacity(strat.projects, strat.profile.max_active_projects) and not escalated_need_wins(entity, best_candidate.kind):
-                if boredom_upd:
-                    return StrategicUpdate(boredom_delta=boredom_upd)
-                return StrategicUpdate()
 
             switch_up = StrategicIntelligenceSystem.evaluate_project_switch(with_live_current_score(entity, modified_scores), candidate_proj, current_tick, state=state)
             switch_up = supersede_on_win(switch_up, route, candidate_proj, current_tick, entity.strategic.blockers)

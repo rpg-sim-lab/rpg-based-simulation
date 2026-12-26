@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
+from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, NotTaken
 
 SCHEMA_VERSION = 1
 _ROUND = 4
@@ -29,6 +29,8 @@ class GoalChoiceOutcome(str, Enum):
     LOWER_RANK = "lower_rank"  # passes the floor and has a target, but a candidate above it won
     BELOW_FLOOR = "below_floor"  # utility under the floor
     NO_TARGET = "no_target"  # at or over the floor, but no target id and no target position
+    NO_FREE_PLACE = "no_free_place"
+    SERVED_BY_CURRENT = "served_by_current"  # would qualify, but it needs a new project place and none is free: left out before the pick
 
 
 @dataclass(frozen=True)
@@ -105,17 +107,21 @@ def _base_utilities(base_scores: Sequence[Any]) -> Dict[str, float]:
     return {key: values[key] for key, n in counts.items() if n == 1}
 
 
-def _outcome(score: Any, winner: Any, floor: float) -> GoalChoiceOutcome:
+def _outcome(score: Any, winner: Any, floor: float, not_taken: NotTaken) -> GoalChoiceOutcome:
     if score is winner:
         return GoalChoiceOutcome.WINNER
     if score.floor_utility < floor:
         return GoalChoiceOutcome.BELOW_FLOOR
     if score.target_id is None and score.target_pos is None:
         return GoalChoiceOutcome.NO_TARGET
+    if score in not_taken.served_by_current:
+        return GoalChoiceOutcome.SERVED_BY_CURRENT
+    if score in not_taken.no_free_place:
+        return GoalChoiceOutcome.NO_FREE_PLACE
     return GoalChoiceOutcome.LOWER_RANK
 
 
-def build_record(entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequence[Any]], winner: Optional[Any]) -> GoalChoiceRecord:
+def build_record(entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequence[Any]], winner: Optional[Any], not_taken: NotTaken = NotTaken()) -> GoalChoiceRecord:
     """Build the record from the competition's own lists (read only). ``scores`` is (base scores, final scores); the final scores must already be in the
     competition's sort order and ``winner`` one of its elements (or None). The floor is the competition's own ``TIER5_WINNER_UTILITY_FLOOR``."""
     base_scores, final_scores = scores
@@ -136,7 +142,7 @@ def build_record(entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequenc
             rank=rank,
             target_id=None if score.target_id is None else str(score.target_id),
             has_position=score.target_pos is not None,
-            outcome=_outcome(score, winner, floor),
+            outcome=_outcome(score, winner, floor, not_taken),
             from_committed_intention=committed,
         )
         candidates.append(row)

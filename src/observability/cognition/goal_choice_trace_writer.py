@@ -17,6 +17,7 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, cast
 
+from src.core.active_goal_choice_trace import NotTaken
 from src.core.reflex_id import PreemptedGoal, ReflexId, ReflexInput
 from src.observability.cognition.goal_choice_trace import SCHEMA_VERSION, build_record
 from src.observability.cognition.reflex_trace import (
@@ -75,12 +76,12 @@ class GoalChoiceTraceWriter:
         self._worker = QueueDrainWorker(queue=self._queue, file_write_fn=self._write_item_to_file)
         self._worker.start()
 
-    def write_competition(self, entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequence[Any]], winner: Optional[Any]) -> None:
+    def write_competition(self, entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequence[Any]], winner: Optional[Any], not_taken: NotTaken = NotTaken()) -> None:
         """Build the record from the competition's lists and enqueue it. No file I/O here; never raises into the caller."""
         if not self._goal_enabled:
             return
         try:
-            record = build_record(entity_id, tick, scores, winner)
+            record = build_record(entity_id, tick, scores, winner, not_taken)
             line = json.dumps(record.to_dict(), sort_keys=True)
             kinds = tuple(c.kind for c in record.candidates)
             self._queue.try_push(cast(Any, _GoalChoiceQueueItem(line=line, kinds=kinds)))  # the queue is typed for event envelopes; it only needs .severity
