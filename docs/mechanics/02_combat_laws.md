@@ -292,7 +292,9 @@ perceive it. When there is no attack target, a posture and posture target stored
     occupied tile, the refused step fell to the sidestep ladder (`MovementSystem._find_sidestep`) and the attacker stepped off
     adjacency and took an opportunity attack (COMB-009/272). The cost: an attacker whose target steps away no longer closes the gap
     through live tracking; it closes after OUT_OF_RANGE returns it to the brain, which for an idle entity runs once per
-    `strategic_intelligence` cadence (10 in the live NORMAL policy, `policy.py:92`).
+    `strategic_intelligence` cadence (10 in the live NORMAL policy, `policy.py:92`). A body holding STRIKE does not wait for that
+    turn once its quarry is in its reach: it strikes or goes on. It is woken while the quarry stands in reach, and on the tick after the quarry steps out of reach (the way a pursuit that just ended on reaching it
+    loses it again). Beside a quarry it never reached, with no way to it, it still waits for its turn (`docs/engine/contracts/tactical_contract.md` section 5, "Wakes of a fight").
     A target that this tick's OWN update clears and does not set (`navigation.target_clear`: a typed wait's HOLD, an ATTACK or
     SKILL emission, a kill, a collapse) is not walked on that tick either: the movement phase reads the tick-start entity, which
     still carries the target the update is removing, so `movement_target` returns no target for such an update
