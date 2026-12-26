@@ -201,7 +201,7 @@ mechanisms:
 
   - id: tactical_decision
     layer: entity
-    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. With danger, or a chosen fight in view, the tactical pass compares flight or keeping away, the strike, eating here and carrying on once (the scored decision); the winner is carried out and no later step picks another action. Each firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267). A creature neither hunts nor fears a body it will not eat: its declared food taboos, and for a people culture any person (divergence 2.278)."
+    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. It starts no fight without a reason: a chosen target, a hit it took, or danger. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. With danger, or a chosen fight in view, the tactical pass compares flight or keeping away, the strike, eating here and carrying on once (the scored decision); the winner is carried out and no later step picks another action. Each firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267). A creature neither hunts nor fears a body it will not eat: its declared food taboos, and for a people culture any person (divergence 2.278)."
     systems: [combat]
     depends_on: []
     state: done
@@ -384,7 +384,7 @@ mechanisms:
         TCK-20261008-A-SUBJECT-NOTICES-AN-UNENGAGED-HOSTILE-COMING-ADJACENT-AND-DECIDES-DECISION-32.
   - id: movement
     layer: entity
-    summary: "Moves creatures across the map tile by tile. A creature standing next to an enemy cannot simply wander off: walking away gives that enemy a free swing. A step that fails records why; the next successful step clears that record, so strategy never acts on an old failure."
+    summary: "Moves creatures across the map tile by tile. A creature standing next to an enemy cannot simply wander off: walking away gives that enemy a free swing. A step that fails records why; the next successful step clears that record, so strategy never acts on an old failure. A blocked creature may step aside, swap places or take another way; swapping places or being moved aside gives no free swing. A chaser that steps aside does not count its quarry as a body to keep away from."
     systems: [combat, world]
     depends_on: []
     state: done
@@ -3810,7 +3810,7 @@ mechanisms:
 
   - id: corpse_goods_conservation
     layer: world
-    summary: "A dead body's goods are never lost: its coin becomes a purse, its meat leaves through decay, and every other item is left on the ground where it lies."
+    summary: "A dead body's goods are never lost: its coin becomes a purse, its meat and the items that rot with a body leave through decay or when the corpse rises, and every other item is left on the ground where it lies."
     systems: [economy]
     depends_on: [inventory_trade_conservation]
     state: partial

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P2
 audience: agent
 ticket_id: TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS
-phase: open
+phase: done
 date: 2026-12-23
 tags: []
 ---
@@ -15,7 +15,17 @@ tags: []
 A decided flight from a hostile holds while the same hostile holds
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The hold module this ticket would have extended was removed by PR #1394. The chosen action is held with a head start for every body and every threat, so there is no predator-only hold left to widen, and no diet, faction or kind is read there.
+
+Shown by the brave-body scenario: no change between fight and flight while nothing changed. Not shown: a guard's approach to an attacker before and after; that is measured with town defence step B. The predator rows still marked as known failures stay with TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS.
+
+Owner approval to close with the scored brain: #1093 8067514804 (2026-12-25). Checked by rpg-planner against main 19770e06f by reading source and tests; nothing was run for this check.
 
 ## Tier
 standard
@@ -79,8 +89,10 @@ Revert the PR; no stored field changes.
 ## Test Summary
 
 ## Files Changed
+none of its own (built by PR #1394).
 
 ## Completion Summary
+Closed as superseded by TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (PR #1394), 2026-12-26; see Disposition Rationale.
 
 ## Closes With
 Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
