@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 
 from src.content_semantics.faction import are_entities_hostile
+from src.content_semantics.relation import RelationContext
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.held_intent import HeldAction, HeldIntent
@@ -165,7 +166,7 @@ def test_two_hostile_bodies_that_both_stop_still_trade_places():
 
     a, b = fighter(1, Faction.HERO_GUILD, AT, FAR), fighter(2, Faction.MONSTER_HORDE, (11.0, 10.0), (0.0, 10.0))
     state = AuthoritativeState(tick=7, seed=42, entities={1: a, 2: b})
-    assert are_entities_hostile(a, b, state)
+    assert are_entities_hostile(a, b, RelationContext(distance=1.0, combat_engaged=True))
     stop = {eid: EntityUpdate(entity_id=eid, navigation=NavigationUpdate(target_clear=True)) for eid in (1, 2)}
     out = MovementPhase.resolve_position_swaps(state, StateUpdate(entity_updates=stop)).entity_updates
     assert (out[1].new_position, out[2].new_position) == (b.navigation.position, a.navigation.position)
