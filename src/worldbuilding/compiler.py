@@ -31,7 +31,7 @@ from src.core.state import (
 )
 from src.core.builder import V2EntityBuilder
 from src.core.registries import ResourceRegistry
-from src.worldbuilding.founder_content import with_declared_content
+from src.worldbuilding.founder_content import populations_in_order, with_declared_content
 from src.core.enums import EntityRole, Faction
 from src.core.treasury import treasury_key
 from src.replay.fingerprint import StateFingerprinter
@@ -714,7 +714,7 @@ class WorldCompiler:
         occupied_entity_tiles: Set[tuple[int, int]] = set(blocked_tiles) | {
             (int(node.position[0]), int(node.position[1])) for node in resource_nodes.values()
         }
-        for pop_idx, pop_spec in enumerate(spec.entities):
+        for pop_idx, pop_spec in populations_in_order(spec.entities, context):
             region_id = pop_spec.spawn_region
             region = regions.get(region_id)
             if region:

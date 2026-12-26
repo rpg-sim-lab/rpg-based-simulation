@@ -1,10 +1,23 @@
 """What content declares for a founder of a compiled world: the start of its life and its inventory."""
 from __future__ import annotations
 
-from typing import Any, Optional
+import logging
+from typing import Any, Iterator, Optional, Sequence, Tuple
 
 from src.content.life_stages import stamp_founder_life
 from src.core.state import ItemStack
+
+logger = logging.getLogger(__name__)
+
+
+def populations_in_order(populations: Sequence[Any], context: Any) -> Iterator[Tuple[int, Any]]:
+    """The populations to compile, numbered in authoring order. One with no species declared is said once here: its bodies keep the role label as kind."""
+    for index, spec in enumerate(populations):
+        population_id = getattr(spec, "id", f"pop_{index}")
+        profile = context.entities.get(population_id) if context is not None else None
+        if not getattr(profile, "species_id", None):
+            logger.warning("compile of population %r: content declares no species; its bodies keep kind %r, never change life stage and never die of age", population_id, spec.role.lower())
+        yield index, spec
 
 
 def with_declared_content(builder: Any, context: Any, declared_species: Optional[str], population_id: str) -> Any:

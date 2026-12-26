@@ -41,8 +41,8 @@ An inactive entity (`active=False`) is removed from tick processing. Death is pe
 | Hazard death | EntityUpdate with `combat.outcome_kind == "HAZARD"` and `combat.alive_set is False` (regional hazard drain itself took HP to 0, no terminal combat outcome already held the slot) | "HAZARD" |
 | Passive biological death | persisted `lifecycle.passive_death_cause` (written by the passive drain on the tick HP reached zero) | `"STARVATION"` / `"SLEEP_DEPRIVATION"` |
 
-Limit: two paths do not refuse a kind that has no species row, the `EntityGenerator` spawns and `species_builder`. Such a body declares no life stages (it
-never changes stage and never dies of age), and `species_builder` says so in a warning (TCK-20261220-WORLD-BOSS-AND-MAGICAL-DEMONIC-KINDS-BECOME-SPECIES-IN-CONTENT).
+Limit: three paths do not refuse a kind that has no species row, the `EntityGenerator` spawns, `species_builder` and a world compile of a population that content declares no species for. Such a body declares no life stages (it
+never changes stage and never dies of age), and `species_builder` and the compile (once per population) say so in a warning (TCK-20261220-WORLD-BOSS-AND-MAGICAL-DEMONIC-KINDS-BECOME-SPECIES-IN-CONTENT).
 
 Same-tick attribution (Mechanics Bible 01 §4): the first cause in phase order whose own effect reached 0 HP
 wins -- `WorldDynamicsSystem` never overwrites a terminal combat outcome (`TERMINAL_COMBAT_OUTCOME_KINDS`) and
