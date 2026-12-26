@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Dict, List, Optional
 
 from src.content.guild_affinity import guild_affinity_of, guild_settings
+from src.core.guild_state import is_guild_hall
 from src.core.strategic import (
     GoalKind,
     ObjectiveStatus,
@@ -105,7 +106,7 @@ class GuildJoinPhase:
             hall = state.buildings.get(int(obj.target))
         except (TypeError, ValueError):
             return None
-        if hall is None or hall.id not in getattr(state.guilds.get(hall.kind), "building_ids", ()):
+        if hall is None or not is_guild_hall(state, hall):
             return None
         reach = abs(entity.navigation.position[0] - hall.position[0]) + abs(entity.navigation.position[1] - hall.position[1])
         return hall if reach <= guild_settings().join_reach else None

@@ -39,6 +39,7 @@ from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.c
     known_places_of,
 )
 from src.core.cognition_write import read_through_cognition
+from src.core.guild_state import is_guild_hall
 from src.core.items import food_class, food_hunger_recovery
 from src.core.species import species_of
 from src.core.updates import EntityUpdate
@@ -674,7 +675,7 @@ def arrival_refusals(state: Any, subject: Any) -> Dict[Tuple[str, RefusalPurpose
     predicate). A subject only passing a building, and one whose project is not walking to it, get no verdict.
     Read-only, no RNG, indexed lookups."""
     hall = _errand_building(state, subject, "guild_join")
-    if hall is not None and hall.id in getattr(state.guilds.get(hall.kind), "building_ids", ()):
+    if hall is not None and is_guild_hall(state, hall):
         return {(f"building:{hall.id}", RefusalPurpose.MEMBERSHIP): None if serves(state, subject, hall) else int(state.tick)}
     shop = _earn_door(state, subject)
     if shop is not None:
