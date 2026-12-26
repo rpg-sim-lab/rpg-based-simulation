@@ -15,6 +15,8 @@ This contract ensures the engine is inspectable without observability itself bec
 - **Waterfall Degradation**: When system pressure hits `DEGRADED`, observability richness must be automatically reduced (e.g., stop tracing, increase sampling interval).
 - **Never-sampled events**: `meal_eaten` and `body_died` are not sampled or dropped when the event recorder is in `PRESSURE` or `DEGRADED` (the SimQ SURVIVAL pillar reads them). With the queue full (`SURVIVAL` mode) they are dropped like every event, the three `WARNING` hunger events included.
 
+- **Body states**: `body_state_entered` and `body_state_left` (payload `kind`, `kind_group`, `state`) are read from every body's prior and current state, so a change made by passive healing or starving drain is seen.
+
 ## 2. Required Runtime Signals
 The following signals must be exposed in a stable `RuntimeSnapshot`:
 - `profile_name`: Current active profile.

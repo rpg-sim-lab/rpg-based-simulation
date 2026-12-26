@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3377b9ea761f55bf126f3a24fe2009024c40139b",
+  "close_ts": "2026-12-26T11:53:48Z",
+  "closure_id": "TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND",
+    "claude-TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND-1798286023751"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9": "rpg-implementer"
+  },
+  "session_ids": [
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -10,6 +10,7 @@ from typing import Optional, Any, Dict, List, Set, Tuple
 from src.platform.rng import DeterministicRNG
 from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
+from src.content.body_states import with_body_states
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
 from src.content.repository import check_sense_profiles
@@ -916,7 +917,7 @@ class WorldCompiler:
         state = AuthoritativeState(
             tick=0,
             seed=seed,
-            entities=entities,
+            entities={eid: with_body_states(e) for eid, e in entities.items()},
             resource_nodes=resource_nodes,
             buildings=buildings,
             regions=regions,
@@ -935,7 +936,7 @@ class WorldCompiler:
             pending_self_model_information_events=pending_self_model_information_events
         )
 
-        # M1 item 4 S1 (KNOW-05): t0 starting knowledge, before the fingerprint. Lazy import: a real cycle through worldbuilding.compiler (chain in src/engine/known_places.py). An undeclared region
+        # M1 item 4 S1 (KNOW-05): t0 starting knowledge, before the fingerprint. Imported here (see src/engine/known_places.py). An undeclared region
         # type fails the COMPILE, not WorldSpec validation (the world-budget test builds 'forest' specs and never compiles them).
         from src.engine import known_places
 

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "19770e06fb101dd77f0aa3ed4a1ede046b5a29e8",
+  "close_ts": "2026-12-26T05:47:29Z",
+  "closure_id": "TCK-20261226-AN-INTRUDER-LABEL-IS-READ-AS-A-FIGHT-ALREADY-ON#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-AN-INTRUDER-LABEL-IS-READ-AS-A-FIGHT-ALREADY-ON",
+    "claude-TCK-20261226-AN-INTRUDER-LABEL-IS-READ-AS-A-FIGHT-ALREADY-ON-1798264045644"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9": "rpg-implementer"
+  },
+  "session_ids": [
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-AN-INTRUDER-LABEL-IS-READ-AS-A-FIGHT-ALREADY-ON",
+  "tier": "hotfix",
+  "writer": "hand"
+}

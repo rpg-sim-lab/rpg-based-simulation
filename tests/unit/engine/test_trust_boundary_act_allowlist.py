@@ -60,10 +60,10 @@ def test_the_task_and_the_navigation_come_back_unchanged_including_the_bed_claim
     assert out.navigation == src.navigation and out.navigation.lodged_in_set == 20003
 
 
-def test_the_interaction_keeps_its_target_kind_and_reset_but_not_its_progress():
+def test_the_interaction_keeps_its_kind_and_reset_but_neither_its_target_nor_its_progress():
     out = strip_act_proposal(_proposal(interaction=InteractionUpdate(target_node_id=10000, kind="harvest", progress_delta=1.0, reset=False)))
     assert out.interaction is not None
-    assert (out.interaction.target_node_id, out.interaction.kind, out.interaction.reset) == (10000, "harvest", False)
+    assert (out.interaction.target_node_id, out.interaction.kind, out.interaction.reset) == (None, "harvest", False)  # only the routed act starts a work
     assert out.interaction.progress_delta == 0 and type(out.interaction.progress_delta) is int
     assert strip_act_proposal(_proposal(interaction=InteractionUpdate(reset=True, progress_delta=1.0))).interaction.reset is True
 
@@ -76,16 +76,15 @@ def test_the_resource_transfers_are_emptied_whether_or_not_they_would_have_been_
     assert strip_act_proposal(_proposal()).resource_transfers == []
 
 
-def test_the_interaction_survives_the_compactor_with_its_target_and_progress_zero():
-    """The strip runs BEFORE refine, and refine's first step prunes a no-op sub-update (an EMPTY InteractionUpdate would become None and a stunned gatherer would keep its progress).
-    After strip AND compactor an INTERACT proposal still carries its target and progress 0."""
+def test_an_interact_proposal_starts_and_adds_nothing_after_the_compactor():
+    """The strip runs BEFORE refine, and refine's first step prunes a no-op sub-update. An INTERACT proposal starts nothing and adds nothing, pruned or not;
+    a blocked gatherer is reset by the held-work pass (`InteractionPhase.advance_held_gathering`), not by the proposal."""
     from src.core.state import AuthoritativeState
 
     stripped = strip_act_proposal(_proposal())
     compacted = StateUpdateCompactor.compact_with_metrics(AuthoritativeState(tick=1, seed=1, entities={}), StateUpdate(entity_updates={7: stripped}))[0]
-    kept = compacted.entity_updates[7]
-    assert kept.interaction is not None and kept.interaction.target_node_id == 10000
-    assert kept.interaction.progress_delta == 0 and type(kept.interaction.progress_delta) is int
+    kept = compacted.entity_updates[7].interaction
+    assert kept is None or (kept.target_node_id, kept.progress_delta) == (None, 0)
 
 
 def test_a_work_proposals_reset_survives_the_strip_and_the_compactor():

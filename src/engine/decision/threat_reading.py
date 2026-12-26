@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, Sequence, Tuple
 
+from src.content.body_states import wounded_health_share
 from src.content.power_settings import power_settings
 from src.core.state import EntityState
 from src.engine.observed_acts import THREAT_RANGE, coming_for, distance_to
@@ -22,10 +23,6 @@ from src.engine.power_judgement import judge_power
 if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
 
-# A subject counts itself wounded below this fraction of max HP. It matches the apparent-power
-# "wounded" boundary (power.py), and it is deliberately looser than the panic gate's 0.4 first term: the
-# disposition is what lowers the bar.
-WOUNDED_HP_RATIO = 0.7
 # A hostile this close (Manhattan) is adjacent: it can strike the subject now (melee reach is orthogonal, MOV-07).
 ADJACENT_DISTANCE = 1.0
 # Near hostiles outmatch the subject when their summed band weights reach ``outmatch_ratio`` (data: ``power_settings.yaml``); each weighs ``band_step`` to the band difference.
@@ -70,7 +67,7 @@ def read_threats(entity: EntityState, hostiles: Sequence[EntityState], state: "J
     full health is not a threat)."""
     facts = tuple(_facts(entity, hostile, state.tick) for hostile in hostiles)
     terms = []
-    if entity.combat.hp / max(1, entity.combat.max_hp) < WOUNDED_HP_RATIO:
+    if entity.combat.hp / max(1, entity.combat.max_hp) < wounded_health_share():  # one "wounded" for judgement and state (data: body_states.yaml)
         terms.append(ThreatTerm.WOUNDED)
     if any(f.adjacent for f in facts):
         terms.append(ThreatTerm.ADJACENT)

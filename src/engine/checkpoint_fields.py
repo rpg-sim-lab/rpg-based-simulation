@@ -123,6 +123,12 @@ def _projects(state: Any) -> Iterable[Any]:
             yield (f"project {project.id} of entity {e.id}", project)
 
 
+def _objectives(state: Any) -> Iterable[Any]:
+    for label, project in _projects(state):
+        for objective in project.objectives:
+            yield (f"{label} {objective.id}", objective)
+
+
 def _blockers(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         for blocker in ((getattr(getattr(e, "strategic", None), "blockers", None)) or {}).values():
@@ -188,6 +194,8 @@ FIELD_RULES: List[FieldRule] = [
     # N10 (2.212): a state that predates the suspension clock stamped none; `expire_suspended` stamps a SUSPENDED record on first sight.
     FieldRule("ended_tick", _projects, "ended_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, churn: a project that ended before the field kept no end tick", record="ProjectState"),
     FieldRule("suspended_since", _projects, "suspended_since", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-16, N10: a state that predates the suspension clock had none", record="ProjectState"),
+    # A state that predates errands held none: None is exactly that state. After the project rows, which fill the records that hold the objectives.
+    FieldRule("errand_act", _objectives, "errand_act", fill=lambda state, owner: None, ruling="TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF: a state that predates errands had no errand", record="ObjectiveState"),
     # 2.214: a state that predates the blocker lifecycle never timed a blocker out and never stamped when one was last inferred.
     FieldRule("failure_count", _blockers, "failure_count", fill=lambda state, owner: 0, ruling="rpg-designer 2026-11-17, blocker churn: a state that predates the blocker lifecycle had no timeouts", record="BlockerState"),
     FieldRule("last_project_end_tick", _blockers, "last_project_end_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, churn: a blocker that predates the field had no project end recorded", record="BlockerState"),
@@ -203,6 +211,8 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("pregnancy", _lifecycles, "pregnancy", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, Q-G1: a state that predates gestation had no pregnancy", record="LifecycleComponent"),
     # Levelling step 2 (fight XP): a state that predates the fight record had no fight open, so None is exactly that state.
     FieldRule("fight_record", _combats, "fight_record", fill=lambda state, owner: None, ruling="rpg-planner ruling 1 on levelling step 2 (owner #1045 7367991071, Q1 A): a state that predates the fight record had no fight open", record="CombatComponent"),
+    # Own reach: a state that predates it recomputed every body from reach 1, so 1 is exactly that state.
+    FieldRule("base_range", _combats, "base_range", fill=lambda state, owner: 1, ruling="TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH: a state that predates the own-reach field recomputed every body from reach 1", record="CombatComponent"),
     # M1 item 4 S1 (the known-places writer): a state that predates it remembered no place, so an empty mapping is exactly that state (a pure function of the loaded state).
     FieldRule("known_places", _spatial_memories, "known_places", fill=lambda state, owner: {}, ruling="rpg-planner ruling 4 on the M1 item 4 S1 plan: a state that predates the known-places writer remembered no place", record="SpatialMemory"),
     # M1 item 4 S2a (the SEARCH cell rule): a state that predates it had swept no cell, so an empty mapping is exactly that state.

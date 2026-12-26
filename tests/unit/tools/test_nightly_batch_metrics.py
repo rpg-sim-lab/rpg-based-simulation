@@ -127,10 +127,11 @@ class _LiveCount:
     def tick(self, state):
         for eid, entity in state.entities.items():
             now = tuple(entity.navigation.position)
+            # The step taken on the tick a body dies was walked, so it counts, as in the record.
+            if eid in self.at:
+                self.tiles[entity.kind] += int(abs(now[0] - self.at[eid][0]) + abs(now[1] - self.at[eid][1]))
             if entity.combat.alive:
                 self.ticks[(entity.kind, self._row(entity))] += 1
-                if eid in self.at:
-                    self.tiles[entity.kind] += int(abs(now[0] - self.at[eid][0]) + abs(now[1] - self.at[eid][1]))
                 self.at[eid] = now
             else:
                 self.at.pop(eid, None)

@@ -25,6 +25,7 @@
     occupation_change: {active: 1.0, rest: 0.2}
     town_return: {active: 1.0, rest: 0.2}
     own_land: {active: 1.0, rest: 0.2}
+    curiosity: {active: 1.0, rest: 0.2}
     hunger: {active: 1.0, rest: 1.0}
     combat_engage: {active: 1.0, rest: 1.0}
     combat_retreat: {active: 1.0, rest: 1.0}

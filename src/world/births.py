@@ -199,8 +199,6 @@ def _birth_at_term(check: _Check, mother: EntityState, profile: ReproductionProf
     region = SpatialQueryService.get_region_at(state, mother.navigation.position)
     home_region_id = mother.strategic.home_region_id or (region.id if region is not None else None)
     newborns: List[EntityState] = []
-    # Imported here, not at module level: a real cycle, known_places -> core.updates -> engine.intent.action_intent -> engine.domain.action_router -> engine.work_shift -> engine.work_wake
-    # -> engine.perceived_neighbours -> engine.cognition -> engine.world_dynamics -> world.births -> known_places (full chain in src/engine/known_places.py).
     from src.engine.known_places import starting_places, with_known_places
     _known_settings = perception_settings()
     unplaced: List[Any] = []

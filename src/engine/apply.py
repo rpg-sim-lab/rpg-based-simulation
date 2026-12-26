@@ -39,6 +39,8 @@ from src.core.quests import QuestState, QuestStatus
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
 from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.biological_needs import hunger_after_accrual, need_rates
+from src.engine.body_states import settle_body_states
+from src.engine.wear import take_off_what_left
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.core.inventory import InventoryService
@@ -268,7 +270,7 @@ class ApplyPath:
                 new_region_id = new_region.id if new_region is not None else None
                 if nav.region_id != new_region_id:
                     changes["navigation"] = replace(nav, region_id=new_region_id)
-
+        settle_body_states(entity, changes)  # after every health writer of the tick: the passive step, the update, the max-health recompute and the refill
         return changes
 
     @staticmethod
@@ -662,7 +664,7 @@ class ApplyPath:
         # PH8 Derived Stats Re-calc
         curr_id = changes.get("identity", entity.identity)
         stats_dirty = (
-            update.attributes is not None or 
+            take_off_what_left(entity, changes) or update.attributes is not None or  # take-off first: it edits `changes`, so it runs on every apply
             update.equipment is not None or 
             (update.identity is not None and (
                 update.identity.learned_skills or
@@ -694,7 +696,7 @@ class ApplyPath:
                 base_atk=new_com.base_atk,
                 base_def=new_com.base_def,
                 base_evasion=new_com.base_evasion,
-                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus,
+                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
             )
             
             new_com = replace(new_com,

@@ -43,6 +43,7 @@ PR 1, partner:
 - An own open offer, or the wait after one, is waiting, not "no partner".
 - One live agreement per task stops further asking for that task (number per task in data, value 1); asking starts again when the agreement ends.
 - A blocker of any kind without a place offers no walk: the town centre fallback goes completely, and the scorer looks at the next blocker that has a place.
+- PR 1 restores `FED_WINDOW` to 600 in `tests/mechanic_scenarios/test_a_territorial_body_holds_its_own_land.py` (420 since TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING: the fed wolf now meets the town-centre walk at about tick 440).
 PR 2, the need behind it: OPEN until the count is in; rpg-designer then rules. The first cause (one near-death memory creates the need "combat support") is withdrawn: nothing in src was found that writes a "near_death" turning point (read, not run), so that branch is probably never true and is only a clean-up.
 PR 3, material and shops: a record is written only when the real item is known AND the body needs it for what it is doing; one per item. A harvest that failed at a node is a give-up record on that place. "out_of_stock" and "liquidity" are failed errands to that shop, not items.
 Before PR 1: count the choices by blocker kind and subject for one day, to show which of these is the merchants' 51%.

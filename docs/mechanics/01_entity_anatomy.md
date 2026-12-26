@@ -45,7 +45,24 @@ Evasion = base_evasion + (agility * 0.001) + gear_evasion
 
 # Movement
 Move_Cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
+
+# Reach
+Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
+
+`base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
+profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a
+range replaces it only while worn; taking it off, or the weapon breaking, gives the own reach back. It is left
+out of the canonical dict when it is 1. A state restored from before the field reads 1.
+
+**Putting on carried gear.** A worn slot is a reference to an item in the bag, so wearing adds and removes no item. A body with nothing to
+compare (no danger, no chosen fight in view) and no meal at hand puts on the one carried weapon or armour that gains most over what is worn
+there, one item per turn, at the cost of a turn (reflex `EQUIP_CARRIED`; no goal bids on it). Who can is the body model's `equipment_slots`;
+the gain must exceed its `wear_min_gain` (`data/content/living/body_models.yaml`). An empty slot scores 0, so equal items never trade places.
+A broken slot takes nothing, because durability belongs to the slot. The change is applied only if the item is in the bag at apply, and a slot
+is cleared when the last unit of its item leaves the bag. A weapon whose reach is shorter than the body's own reach loses the body model's
+`wear_reach_loss` in score per tile lost, carried or worn alike: at 6, a reach-3 body leaves a sword worth 12 or less in the bag. A longer
+reach than the body's own earns nothing.
 
 `base_hp`, `base_atk`, `base_def` and `base_evasion` are per-entity durable state on the combat
 component, written once at spawn and never mutated afterwards. A stat profile declares the FINAL
@@ -56,6 +73,11 @@ contribution` (it may be negative); entities built without a profile keep the ge
 is the sole definition of the four derived stats; the formulas above are unchanged. The recalculation
 is currently unreachable in corpus play and must not be activated before spawn and derivation agree on
 `Move_Cost`, attack range, readiness speed and tactical role (see parity ledger `PROG-127`).
+
+Limits (TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH): attack range now agrees between spawn and recalculation.
+`Move_Cost` still does not: a spawned body carries the component default 10.0 until its first recalculation.
+A campaign survivor is rebuilt from a carry-forward record that holds no reach, so it comes back with reach 1
+unless a weapon it wears states another.
 
 ### Tactical Role Selection
 An entity's `TacticalRole` is derived from its highest attribute. To prevent "flickering" between roles, a **5-point hysteresis** is applied.

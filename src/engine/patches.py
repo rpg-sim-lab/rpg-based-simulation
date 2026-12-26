@@ -533,6 +533,8 @@ class EquipmentPatch(ComponentPatch):
             new_eq = changes.get("equipment", entity.equipment)
             new_slots = dict(new_eq.slots)
             new_slots.update(u_eq.slot_updates)
+            held = {stack.item_id for stack in changes.get("inventory", entity.inventory).items if stack.quantity > 0}
+            new_slots.update({slot: item_id for slot, item_id in u_eq.wear.items() if item_id in held})
             
             new_durability = dict(new_eq.durability)
             for slot, delta in u_eq.durability_delta.items():
