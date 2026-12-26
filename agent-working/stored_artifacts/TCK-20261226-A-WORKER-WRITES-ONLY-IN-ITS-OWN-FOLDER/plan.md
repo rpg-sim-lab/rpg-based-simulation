@@ -34,13 +34,18 @@ Tried by the planner on u24, 2026-12-26: with the list below a commit works, sha
 - `worker_env`: set `TMPDIR=/tmp` and `GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=gc.auto`, `GIT_CONFIG_VALUE_0=0` (automatic git cleanup writes to the shared folder).
 
 ## 3. `limits.yaml` (the PLANNER writes this file; read it, do not edit it)
-`hosts.<tag>`: `max_open_runs`, `worker_env`, `writable`, `read_only`. `max_open_runs_per_planner: 1`. The tag is `host_names[hostname]` from `registries/session_project.yaml`, else the hostname; reuse an existing reader if there is one (search `host_names`). An unknown host is refused with its tag in the message. `load_limits` keeps its signature; `Limits` gets `sandbox: HostPaths` and `max_open_runs_per_planner`.
+`hosts.<tag>`: `max_open_runs`, `worker_env`, `writable`, `read_only`. `max_open_runs_per_planner: 1`. The tag is `host_names[hostname]` from `registries/session_project.yaml`, else the hostname; reuse `host_tag(root)` in `tools/delivery/host_test_caps.py`. An unknown host is refused with its tag in the message. `load_limits` keeps its signature; `Limits` gets `sandbox: HostPaths` and `max_open_runs_per_planner`.
 Update every reader (search `load_limits`, `worker_env`, `max_open_runs_per_host` in tools/ and tests/, also `validate.py`).
 
 ## 4. Start checks
-- In `claim_and_prepare`: refuse unless `request.planner` is in `role.accepts_dispatch_from`.
+- In `claim_and_prepare`: refuse unless `request.planner` is in `role.accepts_dispatch_from`; map a numbered seat (`-2`) to its base role first.
 - In `hr.claim`: refuse when the planner has as many open runs as `max_open_runs_per_planner`.
 - `host_lead_for`: from the host tag: `u24desktop` -> `lead-planner-u24`, else `lead-planner`. rpg-implementer and testing-implementer run on u24 without a suffix, so the role name gives the wrong lead today.
 
 ## Scope guards
 No edit under `.claude/`, `registries/`, `CLAUDE.md` or `guard.py`. No flag or variable that turns the sandbox off. Search the readers of every field you rename.
+
+## Found by the first run (2026-12-26, no change made)
+- Tests on CI or in a tmp repository have an unlisted host: patch the host tag in the test fixtures. The code itself refuses an unlisted host.
+- `test_session_headless_runs.py` and the fourth-open-run test in `_end.py` claim several runs with one planner: pass the per-planner limit as an argument of `hr.claim` and give those tests a high value, plus one new test with the value 1.
+- The host lead asserted there depends on the host tag: patch it.

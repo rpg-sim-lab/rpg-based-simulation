@@ -14,7 +14,7 @@ tags: [process-improvement, agent-monitoring]
 Starts after TCK-20261226-A-WORKER-WRITES-ONLY-IN-ITS-OWN-FOLDER is committed on this branch.
 
 ## 1. Kit `tools/sessions/host_queue/worker_check_kit.sh`
-Read one existing kit and the kit rules in the queue README first (`host_noop_kit.sh`, `README_host_queue.md` in /mnt/data2/rpg-measure/lib); keep their gate and VERDICT form.
+Read the repository's own copies of the queue scripts and README under `tools/sessions/host_queue/` first, not the installed ones; keep their gate and VERDICT form.
 - Called: `host_ask.sh <installed kit> <sha> RUFF_WANT=<paths> MYPY_WANT=<paths> TESTS_WANT=<paths> MEASURE_WANT=<script>`; each optional, paths joined with `:`, at least one given. The queue allows only `A-Za-z0-9._/:-` in values, so no test ids.
 - Refuse (rc 21, nothing run): a path that is absolute, has `..`, does not exist at the sha; TESTS_WANT outside `tests/`, or `tests` itself (never the whole suite); MEASURE_WANT not a committed `.py`.
 - Tree: `git clone -q --shared --no-checkout` of the queue repository into the job folder, then check out the sha (an archive copy fails tests that call git). Remove the tree at the end, keep the logs.
