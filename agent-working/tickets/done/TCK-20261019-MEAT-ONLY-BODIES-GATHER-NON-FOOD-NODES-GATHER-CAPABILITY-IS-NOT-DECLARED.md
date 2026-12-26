@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED
-phase: inprogress
+phase: done
 date: 2026-10-19
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A meat-only body gets a `harvesting` goal at a non-food node: harvesting is open to every body; it must be open only to a kind that declares the capability (D56).
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -87,7 +87,7 @@ Revert the PR: a predicate and its call sites; no saved state depends on it.
 - The wolf and human scene runs on main alone (rpg-planner): both stand beside the node from the start, no visit.
 
 ## Test Summary
-Result: not run (host queue only); syntax checked by `ast.parse`.
+Result: tests not run (host queue only); syntax checked by `ast.parse`. After the merge of main (5f60d6ae54, gathering as one held work): code health OK (rc 0).
 Approved test edit: the last assert of `tests/unit/ai/test_hunt_steps.py::test_a_meat_only_body_does_not_harvest_a_berry_thicket_through_the_generic_harvest_goal`.
 - Old: `assert HarvestScorer().score(_knowing(wolf, st_ww), st_ww).utility > 0.0` (a wolf beside a wood node).
 - New: that score is `== 0.0`, and beside it a person on the same node scores `> 0.0`.
@@ -103,4 +103,4 @@ Limits: a non-gatherer holding a material blocker still walks to the town centre
 - agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/investigation.md, plan.md, test_plan.md
 
 ## Completion Summary
-A resource node's non-food item is now taken only by a species with `tool_user` (unknown species ungated); food follows diet as before. One predicate is read at selection, arrival, dispatch and authoritative apply. Code and tests are written; no test or gate has been run.
+A resource node's non-food item is now taken only by a species with `tool_user` (unknown species ungated); food follows diet as before. One predicate is read at selection, arrival, dispatch and authoritative apply. Code and tests are written; no test has been run; code health passes on the head merged with main.
