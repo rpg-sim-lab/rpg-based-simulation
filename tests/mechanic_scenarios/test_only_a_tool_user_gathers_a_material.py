@@ -56,16 +56,14 @@ def _scene(wolf_id, human_id):
 
 @contextmanager
 def _wolves_use_tools():
-    read = appraisal.get_kind_properties
+    read = appraisal.kind_facts
 
     def with_the_trait(species_id):
-        species, body = read(species_id)
-        if species_id == "wolf":
-            species = species.model_copy(update={"natural_traits": [*species.natural_traits, "tool_user"]})
-        return species, body
+        facts = read(species_id)
+        return replace(facts, tool_user=True) if species_id == "wolf" else facts
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(appraisal, "get_kind_properties", with_the_trait)
+        patch.setattr(appraisal, "kind_facts", with_the_trait)
         yield
 
 
