@@ -1,6 +1,7 @@
-"""An intruder that strikes a body's fellow is a danger to that body, though it never touches it (ch04, "Whom a body goes to fight").
+"""An intruder that has struck a body's fellow is a danger to that body, though it never touches it (ch04, "Whom a body goes to fight").
 
-Real kernel ticks, default flags. The bystander stands beside its fellow; the intruder is already striking the fellow (an attack task and the hit record).
+Real kernel ticks, default flags. The bystander stands beside its fellow; the intruder has just struck the fellow (the hit record and its attack task), and
+is never ready again, so it neither steps nor strikes: what the bystander does next rests on what it was told, not on a second blow.
 MAIN    from the tick the bystander knows of the attack it holds the report to the end of the window and lists the intruder as hostile.
 CONTROL the same three bodies with the intruder idle and nobody struck: no report, not listed, no reaction.
 """
@@ -36,10 +37,10 @@ def _body(eid, who, at, *, hp=100, atk=10, readiness=100.0):
 
 
 def _run(kind, stranger, *, striking):
-    """Per tick: (the bystander holds a report naming the intruder, lists it as hostile, its held action, the fellow's hp)."""
+    """Per tick: (the bystander holds a report naming the intruder, lists it as hostile, its held action)."""
     bystander = _body(BYSTANDER, kind, (21.0, 21.0), readiness=0.0)  # never ready, so it stays where the report is
     fellow = _body(FELLOW, kind, (21.0, 20.0), hp=500, readiness=0.0)
-    intruder = _body(INTRUDER, stranger, (20.0, 20.0), atk=10, readiness=100.0 if striking else 0.0)
+    intruder = _body(INTRUDER, stranger, (20.0, 20.0), atk=10, readiness=0.0)
     if striking:
         intruder = replace(intruder, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": FELLOW}),
                            combat=replace(intruder.combat, last_attacker_id=FELLOW, last_hit_tick=START - 1, last_hit_damage=1,
@@ -54,8 +55,7 @@ def _run(kind, stranger, *, striking):
         intent = me.task.held_intent
         return (any(r.source_id == INTRUDER for r in me.cognition.memory.dangers),
                 INTRUDER in [b.id for b in perceived_hostiles(me, now)],
-                None if intent is None else intent.action,
-                now.entities[FELLOW].combat.hp)
+                None if intent is None else intent.action)
 
     return run_scenario(state, ticks=TICKS, trace=_row, observe=_row, flags={"no_frame_pacing": True, "no_replay": True}).trace
 
@@ -63,8 +63,6 @@ def _run(kind, stranger, *, striking):
 @pytest.mark.parametrize("kind,stranger", SCENES)
 def test_the_bystander_keeps_the_report_and_lists_who_strikes_its_fellow(kind, stranger):
     rows = _run(kind, stranger, striking=True)
-    hps = [hp for *_, hp in rows]
-    assert len(set(hps)) >= 2, f"setup: the intruder did not strike again, hp {hps}"
     first = next((i for i, row in enumerate(rows) if row[0]), None)
     assert first is not None, "the bystander never learnt of the attack"
     assert all(row[0] for row in rows[first:]), f"the report ended on arrival: {[row[0] for row in rows]}"
@@ -74,5 +72,5 @@ def test_the_bystander_keeps_the_report_and_lists_who_strikes_its_fellow(kind, s
 @pytest.mark.parametrize("kind,stranger", SCENES)
 def test_control_the_same_intruder_idle_is_no_danger(kind, stranger):
     rows = _run(kind, stranger, striking=False)
-    assert not any(reported or listed for reported, listed, *_ in rows)
-    assert not {action for _, _, action, _ in rows} & REACTIONS
+    assert not any(reported or listed for reported, listed, _ in rows)
+    assert not {action for _, _, action in rows} & REACTIONS

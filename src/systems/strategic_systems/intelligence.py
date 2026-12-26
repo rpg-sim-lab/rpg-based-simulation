@@ -185,7 +185,7 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
         return False
     has_hostile = any(
         are_entities_hostile(hero, e, noticing_context(
-            hero, e, tick=state.tick,
+            hero, e, tick=state.tick, bodies=state.entities,
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
         ))
         for e in perceived_nearby(hero, state, 10.0)
