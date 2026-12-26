@@ -39,10 +39,19 @@ def controlling_faction(state: Any, position: Any) -> Optional[str]:
         return None
 
 
+def _hostile_holder(subject: Any, holder: Optional[str]) -> bool:
+    """The one hostility question about a holder: True when `holder` is a faction hostile to `subject`; nobody (None) is not."""
+    return holder is not None and get_faction_semantics_service().is_hostile_compat(get_faction_id_str(subject), holder)
+
+
 def held_against(state: Any, subject: Any, position: Any) -> bool:
     """True when the faction controlling `position` is hostile to `subject`; a place nobody controls is held against nobody."""
-    controller = controlling_faction(state, position)
-    return controller is not None and get_faction_semantics_service().is_hostile_compat(get_faction_id_str(subject), controller)
+    return _hostile_holder(subject, controlling_faction(state, position))
+
+
+def sign_serves(subject: Any, sign: Any) -> bool:
+    """`serves` as a remembered `PlaceSign` answers it: `subject` keeps coin, and the holder the sign recorded is unknown, nobody, or not hostile to it. Reads no world state."""
+    return keeps_coin(subject) and not _hostile_holder(subject, sign.holder)
 
 
 def serves(state: Any, subject: Any, building: Any) -> bool:
