@@ -93,7 +93,7 @@ def test_a_bwrap_step_that_cannot_be_read_is_refused(cmd: str) -> None:
     assert run(kit(step(cmd))).refusals
 
 
-@pytest.mark.parametrize("m, ok",[("2G", True), ("2048M", True), ("2147483648", True), ("1G", True), ("3G", False), ("infinity", False)])
+@pytest.mark.parametrize("m, ok", [("2G", True), ("2048M", True), ("2147483648", True), ("1G", True), ("3G", False), ("infinity", False)])
 def test_memory_max_forms(m: str, ok: bool) -> None:
     """Memory max forms."""
     a = run(kit(step("pytest tests/tools", m=m)))

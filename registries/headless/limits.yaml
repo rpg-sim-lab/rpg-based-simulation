@@ -19,7 +19,7 @@ hosts:
         - `/mnt/data/venv-sync2/bin/ruff check <paths>`
         - `/mnt/data2/rpg-measure/lib/rpg_light.sh <worktree> <test paths under tests/tools or tests/static>`
         - other test folders, mypy and one committed measurement script, as a queued job on a commit (prints its id; paths
-          joined with `:`; the planner approves it): `/mnt/data2/rpg-measure/lib/host_ask.sh /mnt/data2/rpg-measure/lib/worker_check_kit.sh <full head sha> TESTS_WANT=<paths> MYPY_WANT=<paths> MEASURE_WANT=<script>`
+          joined with `:`; your planner approves it, rpg-planner when MEASURE_WANT is given): `/mnt/data2/rpg-measure/lib/host_ask.sh /mnt/data2/rpg-measure/lib/worker_check_kit.sh <full head sha> TESTS_WANT=<paths> MYPY_WANT=<paths> MEASURE_WANT=<script>`
         - `/mnt/data2/rpg-measure/lib/host_wait.sh <job id> 540` (give that Bash call a 600000 ms timeout; rc 3 = still
           waiting, call it again or report `waiting_host` with the id)
     worker_env:

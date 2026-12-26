@@ -169,13 +169,13 @@ Start, wait and review:
   checked for you.
 
 Tests, two routes (u24desktop): the light script for `tests/tools` and `tests/static`; for other folders, mypy and one
-committed measurement script, the queue kit `worker_check_kit.sh` on a commit, which **you approve** (install it beside
-the queue scripts first). On ubuntu the worker runs `tools/sessions/worker_tests.sh`; it has no mypy or measurement form.
+committed measurement script, the queue kit `worker_check_kit.sh` on a commit. **You approve** that job; one with a measurement is
+rpg-planner's to approve (#1093 7921008571). On ubuntu the worker runs `tools/sessions/worker_tests.sh`; it has no mypy or measurement form.
 
 When the run ends with:
 
 - `blocked`: read the refused command. If the worker hit its own limit, fix the step or rulings and start a new run;
-  otherwise the host lead has the owner's sentence. Do not let another worker repeat it around.
+  otherwise the host lead has the owner's sentence. Do not let another worker do the refused work another way.
 - `question`: answer it in the next run's rulings. `waiting_host`: approve or wait for the job, then start a new run.
 - `ok`: review, run what it could not, push the exact sha and open the PR. The worker never pushes.
 
@@ -184,7 +184,7 @@ Limits: one open run per planner; time and budget per phase in `limits.yaml`; on
 Stopping the trial (#1093 8084210641, one day): the owner, `lead-planner-u24` or the ubuntu lead may stop it at any
 time. Critical: lost or overwritten work, a write outside the worker's folder, a worker going around a refused
 command, a push or merge by a worker, a worker's change breaking main, a worker blocking the host for the seats. Then
-run `headless_cli runs` and `headless_cli stop <run_id>`, tell your host lead at once, leave the worktree as it is, and
+run `python3 -m tools.sessions.headless_cli runs` and `python3 -m tools.sessions.headless_cli stop <run_id>`, tell your host lead at once, leave the worktree as it is, and
 start no other worker until the owner says so.
 
 Lessons: search the readers of a field before writing the plan; choose tests by searching for the changed names.
