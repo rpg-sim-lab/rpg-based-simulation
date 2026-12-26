@@ -27,7 +27,7 @@ bug
 P1
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 3; src 0; layers 1
@@ -81,13 +81,15 @@ Revert the commit and reinstall the earlier kit beside the queue scripts.
 - The kit's mypy part runs with `--explicit-package-bases --no-error-summary`. On mypy rc 0 or 1 a second sandboxed step runs `codebase.gates.mypy_gate --mypy-output` and its code becomes `mypy=`; any other code is kept and the tail of `mypy.log` is printed.
 - One change to the plan: the filter step also binds `mypy.log` read-only, because a job folder under `/tmp` (the tests) is hidden by the private `/tmp`.
 - `python3 -m` ends with rc 1 when a module is missing, the same code as found errors. When mypy ends with 1 and `mypy.log` has no `: error:` line, the kit sets `mypy=2`, does not filter and prints the tail of `mypy.log`.
+- mypy shows errors only in the named files: the tree is on `PYTHONPATH`, so mypy treats imported modules as installed packages and hides their errors (q877 read `src/core/state.py`, which has 35 baseline rows, and printed none). Kept, and stated in the guide: a worker names the files it changed, and CI's gate checks all of `src/`.
 
 ## Test Summary
 - Old kit, new tests: 3 failed ("Source file found twice under different module names", mypy rc 2), 31 passed. The fourth new test (mypy cannot check) already passed there.
 - New kit, `test_worker_check_kit.py`, `test_host_queue_classify.py`, `test_host_queue_approve.py`, `test_host_queue_vendored.py`: 191 passed, 1 skipped.
 - Missing-mypy test (a committed stand-in `mypy.py` that ends like a missing module): red before the guard (`mypy=0`), green after.
 - ruff on the test file: 31 findings, all on functions that were there before; none on the new ones.
-- mypy and a live queue job: not run (the planner's step).
+- Live queue job q877 at 444bf6798, two `tools/` and two game files: `mypy=0` in 10 s. Both logs were empty, so its cache was read: mypy had checked all four files under their full module names. None of the four has a baseline error.
+- Live queue job q880, two game files with baseline errors: PENDING.
 
 ## Files Changed
 - `tools/sessions/host_queue/worker_check_kit.sh`
