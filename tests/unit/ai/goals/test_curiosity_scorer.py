@@ -6,8 +6,10 @@ from dataclasses import replace
 import pytest
 
 from src.ai.goals.curiosity_scorer import CuriosityScorer
+from src.content.errand_settings import errand_settings
+from src.content.settings_schema import ErrandOptionRow
 from src.core.builder import V2EntityBuilder
-from src.core.cognition import DangerKind, DangerReport, DangerSense, KnownPlace
+from src.core.cognition import CLASS_NODE, DangerKind, DangerReport, DangerSense, KnownPlace
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
     GoalKind,
@@ -100,6 +102,16 @@ def test_a_place_that_rests_is_not_chosen_again():
 
 def test_the_errand_under_way_keeps_its_place():
     near, held = _place(1, 20), _place(2, 30)
+    assert _score(_body(near, held, projects=[_errand(held)])).target_id == held.place_id
+
+
+def test_a_node_errand_under_way_keeps_its_place(monkeypatch):
+    record = errand_settings()
+    row = record.options[0].model_dump() | {"id": "visit_node", "places": [CLASS_NODE]}
+    extended = record.model_copy(update={"options": [*record.options, ErrandOptionRow(**row)]})
+    monkeypatch.setattr("src.ai.goals.curiosity_scorer.errand_settings", lambda catalog=None: extended)
+    near, held = (KnownPlace(f"node:{n}", "herb_patch", (HERE[0] + dx, HERE[1]), 0) for n, dx in ((1, 20), (2, 30)))
+    assert _score(_body(near, held)).target_id == near.place_id
     assert _score(_body(near, held, projects=[_errand(held)])).target_id == held.place_id
 
 

@@ -84,7 +84,12 @@ An errand is an ordinary project with one walk objective that names a place and 
 Revert the merge commit.
 
 ## Implementation Notes
-`src/strategy/errand.py` (`errand_end`, `errand_closed`, `resting`, `ERRAND_ACTS`), `CuriosityScorer`, `ObjectiveState.errand_act`, `ErrandAct`, the errand settings family, `drive_of`, `feared_places`. Departures from the plan are under Deviations in plan.md.
+`src/strategy/errand.py` (`errand_end`, `errand_closed`, `resting`, `ERRAND_ACTS`), `CuriosityScorer`, `ObjectiveState.errand_act`, `ErrandAct`, the errand settings family, `drive_of`, `feared_places`. Departures from the plan are under Deviations in plan.md. A data row naming an unknown place class fails at load. The bid for an errand under way finds its option by the place id's prefix, so a node errand keeps its held bid.
+
+Limits:
+- A walking body (errand or any walk) rethinks every 10 ticks and nothing wakes it when a hostile closes in (probe 2026-12-26: a hunger walk does the same). TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET covers the wake.
+- A foe only seen does not weigh on the choice of a visit; only held danger reports do.
+- Adventurers do not visit until their drive rows exist.
 
 
 ## Test Summary

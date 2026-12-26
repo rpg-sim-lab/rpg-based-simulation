@@ -1,7 +1,8 @@
 """A curious body walks to a place it knows, looks at it and leaves it alone; one that does not know it, or is not curious, stays.
 (TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF)
 
-The last scene is a present danger: a stronger hostile that comes for the body breaks the visit off.
+The last scene is a present danger: at the first brain turn on which a stronger hostile is coming for the body, flight or fight wins over the visit. A walking body
+rethinks only every 10 ticks and nothing wakes it when a hostile closes in, so the scene's place is farther off than the others', for that turn to fall before the arrival.
 
 The kinds are two people (a merchant and a village worker, whose own profiles differ in curiosity) and a wolf given a curious drive profile, each the compiled body, alone on calm land with nothing carried. The places are
 copies of a compiled building or node put at chosen tiles, so the body's memory of them is exactly what is staged."""
@@ -40,8 +41,10 @@ from src.engine import known_places
 from src.engine.appraisal import can_eat_item, can_overcome
 from src.engine.body_drives import drive_of
 from src.engine.legality import LegalityServiceV2
+from src.engine.observed_acts import coming_for
 from src.engine.perceived_neighbours import uncapped_perceived
 from src.engine.spatial_query import SpatialQueryService
+from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.scenario import compile_world, empty_inventories, run_scenario, run_with_control
@@ -326,6 +329,7 @@ def test_a_hungry_body_on_a_visit_eats_first_and_the_visit_does_not_starve_it(ki
 
 VISIT = "proj_curiosity_0"
 DANGER_ACTS = (HeldAction.FLEE, HeldAction.KEEP_AWAY, HeldAction.STRIKE)
+FAR = (24, 23, 22)    # tiles east to the danger scene's place, the first usable: the second brain turn after the start falls well before the arrival
 FOE_ALONG, FOE_ASIDE = 13, (1, -1, 2, -2, 0)    # tiles east of the start and off the straight way: beyond sight from the start
 
 
@@ -336,6 +340,35 @@ def _foe_id() -> int:
 def _foe_spot() -> Tuple[float, float]:
     x, y = _sites()[0]
     return next(p for p in ((x + FOE_ALONG, y + dy) for dy in FOE_ASIDE) if LegalityServiceV2.is_statically_open(p, _compiled()))
+
+
+def _far_building():
+    """The copied building, put ``FAR`` tiles east of the start."""
+    state, (x, y) = _compiled(), _sites()[0]
+    spot = next(p for p in ((x + along, y) for along in FAR)
+                if SpatialQueryService.get_region_at(state, p) is not None and LegalityServiceV2.is_statically_open(p, state))
+    return replace(_building(1), position=spot)
+
+
+def _far_standing(state):
+    built = _far_building()
+    tile = (int(built.position[0]), int(built.position[1]))
+    return replace(state, buildings={**state.buildings, built.id: built}, building_tiles={**state.building_tiles, tile: built.kind})
+
+
+def _record_brain_turns(monkeypatch, body_id: int, foe_id: int):
+    """(decision tick, the foe is coming for the body) for each brain turn the body takes with the foe in the world. It passes through and only records."""
+    turns = []
+    evaluate = TacticalDecisionSystem.evaluate_entity_intent
+
+    def brain(state, entity, neighbors=None, region_trauma=None):
+        foe = state.entities.get(foe_id)
+        if entity.id == body_id and foe is not None:
+            turns.append((state.tick, coming_for(foe, entity, state.tick)))
+        return evaluate(state, entity, neighbors, region_trauma)
+
+    monkeypatch.setattr(TacticalDecisionSystem, "evaluate_entity_intent", staticmethod(brain))
+    return turns
 
 
 def _remembering_the_foe(body):
@@ -377,15 +410,18 @@ def _broken_off(body_id: int):
 
 
 @pytest.mark.parametrize("kind", ("merchant", "worker"))
-def test_a_stronger_foe_that_comes_for_it_breaks_the_visit_off_before_the_arrival(kind):
+def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_visit_gives_way(kind, monkeypatch):
     body_id, profile = _subject_and_profile(kind)
-    place, foe_id = _remembered(1), _foe_id()
-    scene = stage(_alone(body_id, profile=profile), _standing(1), _knowing(body_id, place), _on_a_visit(body_id, place))
+    built, foe_id = _far_building(), _foe_id()
+    place = KnownPlace(f"building:{built.id}", built.kind, built.position, 0, known_places.building_sign(built, perception_settings()))
+    scene = stage(_alone(body_id, profile=profile), _far_standing, _knowing(body_id, place), _on_a_visit(body_id, place))
     broke, ended = _broken_off(body_id), _ended(body_id)
+    turns = _record_brain_turns(monkeypatch, body_id, foe_id)
 
     def check_setup(state, arm):
         body = state.entities[body_id]
         assert body.strategic.current_project_id == VISIT and body.navigation.position == _sites()[0]
+        assert LegalityServiceV2.get_manhattan_dist(body.navigation.position, place.position) > STEP
         if arm == "control":
             assert set(state.entities) == {body_id}
             return True
@@ -398,12 +434,15 @@ def test_a_stronger_foe_that_comes_for_it_breaks_the_visit_off_before_the_arriva
         return True
 
     def read(state):
-        body, foe = state.entities[body_id], state.entities.get(foe_id)
-        seen = foe is not None and foe_id in {b.id for b in uncapped_perceived(body, state)}
-        return (body.navigation.position, body.strategic.current_project_id, body.task.held_intent, body.task.payload.get("target_position"),
-                seen, None if foe is None else foe.navigation.position, broke(state))
+        body = state.entities[body_id]
+        seen = foe_id in state.entities and foe_id in {b.id for b in uncapped_perceived(body, state)}
+        return (state.tick, body.navigation.position, body.strategic.current_project_id, body.task.held_intent,
+                body.task.payload.get("target_position"), seen, broke(state))
 
-    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=lambda s: ended(s) or broke(s), trace=read,
+    def until(state):
+        return ended(state) or (foe_id in state.entities and any(coming for _, coming in turns))
+
+    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=until, trace=read,
                               observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _with_a_stronger_foe(body_id, remembered=kind == "worker")),
                               stage_control=scene)
 
@@ -411,13 +450,16 @@ def test_a_stronger_foe_that_comes_for_it_breaks_the_visit_off_before_the_arriva
     assert has_arrived(result.control.observed.navigation.position, place.position)
 
     rows = result.treatment.trace
-    table = "\n".join(f"{i} at={r[0]} project={r[1]} held={r[2] and r[2].action.name} walk={r[3]} seen={r[4]} foe={r[5]}" for i, r in enumerate(rows))
-    first_break = next((i for i, row in enumerate(rows) if row[6]), None)
-    assert first_break is not None, f"the visit was never broken off\n{table}"
-    under_way = [i for i, (position, project, _, _, seen, _, _) in enumerate(rows[:first_break])
-                 if project == VISIT and not seen and LegalityServiceV2.get_manhattan_dist(position, place.position) < STEP]
+    table = f"turns={turns}\n" + "\n".join(
+        f"tick={r[0]} at={r[1]} project={r[2]} held={r[3] and r[3].action.name} walk={r[4]} seen={r[5]}" for r in rows)
+    decided = next((tick for tick, coming in turns if coming), None)
+    assert decided is not None, f"setup: a brain turn on which the foe is coming\n{table}"
+    turn = next(i for i, row in enumerate(rows) if row[0] == decided + 1)    # the row that shows what the turn decided
+    assert not any(has_arrived(row[1], place.position) for row in rows[:turn + 1]), f"setup: the turn falls before the arrival\n{table}"
+    under_way = [row for row in rows[:turn]
+                 if row[2] == VISIT and not row[5] and LegalityServiceV2.get_manhattan_dist(row[1], place.position)
+                 < LegalityServiceV2.get_manhattan_dist(_sites()[0], place.position)]
     assert under_way, f"setup: the visit was under way before they met\n{table}"
-    assert any(row[5] != _foe_spot() for row in rows[:first_break + 1]), f"setup: the foe came for it\n{table}"
-    assert not any(has_arrived(row[0], place.position) for row in rows[:first_break + 1]), table
-    assert rows[first_break][3] != place.position, f"the turn went to the errand's walk\n{table}"
+    assert rows[turn][6], f"flight or fight about the foe wins that turn\n{table}"
+    assert rows[turn][4] != place.position, f"the turn went to the errand's walk\n{table}"
     assert (place.place_id, ProjectEnd.ARRIVED) not in _errands(result.treatment.observed)

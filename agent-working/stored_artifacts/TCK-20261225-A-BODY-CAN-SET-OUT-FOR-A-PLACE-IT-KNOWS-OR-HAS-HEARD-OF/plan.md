@@ -84,3 +84,9 @@ No bid in `strategy/errand.py`. No bare numeric target. Behaviour moves for vill
 - `drive_of` is in its own module, `engine/body_drives.py`.
 - `WAY_CLOSED` is checked only while the body has not arrived.
 - `fear_cost` is per option row; dullness counts known places of the row's classes only.
+
+## Limits
+
+- A walking body (errand or any walk) rethinks every 10 ticks and nothing wakes it when a hostile closes in (probe 2026-12-26: a hunger walk does the same). TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET covers the wake.
+- A foe only seen does not weigh on the choice of a visit; only held danger reports do.
+- Adventurers do not visit until their drive rows exist.
