@@ -83,7 +83,6 @@ from src.content.schema import (
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
     HazardSettingsDefinition,
-    UpkeepSettingsDefinition,
     PowerSettingsDefinition,
     DangerSettingsDefinition,
     DecisionSettingsDefinition,
@@ -95,6 +94,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
+from src.content.settings_schema import UpkeepSettingsDefinition
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
