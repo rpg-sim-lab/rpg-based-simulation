@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import List, Literal, Optional
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from src.content.schema import CatalogBaseDefinition
 
@@ -21,6 +21,12 @@ class GuildSettingsDefinition(CatalogBaseDefinition):
     explore_target_snap_tiles: int = Field(..., ge=0, strict=True, description="How far an explore target may move to an open tile; past it the quest is not offered")
     quest_pressure_weight_scale: float = Field(..., ge=0.0, description="Largest extra draw weight region pressure gives a quest kind it drives")
 
+    @model_validator(mode="after")
+    def _explore_range_is_ordered(self) -> "GuildSettingsDefinition":
+        if self.explore_min_distance > self.explore_max_distance:
+            raise ValueError(f"explore_min_distance {self.explore_min_distance} is above explore_max_distance {self.explore_max_distance}")
+        return self
+
 
 class QuestTemplateDefinition(CatalogBaseDefinition):
     """Schema for one quest a guild can post. File order is the draw order."""
@@ -31,3 +37,9 @@ class QuestTemplateDefinition(CatalogBaseDefinition):
     base_gold: int = Field(..., ge=0, strict=True, description="Coin paid at min_level, from the posting hall's holder")
     items: List[str] = Field(default_factory=list)
     target_kind: Optional[str] = Field(None, description="HUNT: the species a kill must be of; a HUNT with none is not offered")
+
+    @model_validator(mode="after")
+    def _level_band_is_ordered(self) -> "QuestTemplateDefinition":
+        if self.min_level > self.max_level:
+            raise ValueError(f"min_level {self.min_level} is above max_level {self.max_level}")
+        return self

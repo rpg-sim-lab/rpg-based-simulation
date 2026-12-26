@@ -202,7 +202,7 @@ class QuestResolutionSystem:
                 is_retry_pending = (project.quest_status == QuestStatus.REWARD_PENDING)
                 
                 if is_newly_completed or is_retry_pending:
-                    reward_intent = _reward_intent(state, q_id, project, updated_quest)
+                    reward_intent = _reward_intent(state, e_id, q_id, project, updated_quest)
 
                     # Transition to REWARD_PENDING (if not already)
                     current_resource_transfers.append(reward_intent)
@@ -246,14 +246,16 @@ class QuestResolutionSystem:
         return replace(update, entity_updates=refined_entity_updates, information_providers_update=providers_update)
 
 
-def _reward_intent(state: "AuthoritativeState", q_id: str, project: QuestState, updated_quest: QuestState) -> ResourceTransferIntent:
+def _reward_intent(state: "AuthoritativeState", holder_id: int, q_id: str, project: QuestState, updated_quest: QuestState) -> ResourceTransferIntent:
     """The reward transfer for a finished quest, funded by its one real giver (ruling 61): the treasury of the faction holding the ground of the
     building it was posted at. A quest with no identifiable giver pays experience only: no coin and no item."""
     from src.core.state import ItemStack
     from src.core.updates import RewardUpdate
     payer = reward_payer(state, project.source_building_id)
     funded = payer is not None
+    # A quest id is only template and tick, so two bodies can hold the same one: the holder is part of the payment's id.
+    payment = f"quest:{q_id}:{holder_id}:reward"
     return ResourceTransferIntent(
         source_id=q_id, source_kind="QUEST", items_add=[ItemStack(item_id=tid, quantity=1) for tid in updated_quest.reward.items] if funded else [],
         gold_delta=updated_quest.reward.gold if funded else 0, reward_upd=RewardUpdate(xp_gain=updated_quest.reward.xp), transfer_kind="QUEST_REWARD",
-        transaction_id=f"quest:{q_id}:reward", group_id=f"quest:{q_id}:reward", is_group_required=True, treasury_faction=payer, treasury_pays=funded)
+        transaction_id=payment, group_id=payment, is_group_required=True, treasury_faction=payer, treasury_pays=funded)

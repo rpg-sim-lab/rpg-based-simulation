@@ -153,6 +153,8 @@ Limits:
 - A treasury that offers quests has less for wages. A treasury short at payment records an owed debt.
 - Nothing pursues or expires a quest, so a body that holds one is offered no other and visits the hall for veins only.
 - A quest in an old save with no objective, or the removed slime cull, keeps its one slot.
+- A survey place is an open tile, not a proven route: an unreachable one holds the slot until a quest deadline ends it.
+- The hall can give nothing after `has_quest_to_offer` said yes, when no open tile lies near the drawn place.
 
 ---
 

@@ -20,6 +20,10 @@ class ReproductionProfileError(ValueError):
     """A species declares a reproduction profile it cannot have: the profile does not exist, or the kind's need profile has no hunger, so "well fed" is undefined."""
 
 
+class QuestTemplateError(ValueError):
+    """A hunt template names a species that is not declared."""
+
+
 class DefendWeightError(ValueError):
     """An entity archetype declares no ``defend_weight``: a content error, never a dropped record or a silent 0."""
 
@@ -280,6 +284,14 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_reproduction_profiles(repo)
     check_life_stages(repo)
     check_risen_profiles(repo)
+    check_hunt_targets(repo)
+
+
+def check_hunt_targets(repo: "CatalogRepository") -> None:
+    """A hunt is of a declared species: a quest template with an unknown ``target_kind`` could never be completed."""
+    for template_id, template in repo.quest_templates.items():
+        if template.target_kind is not None and template.target_kind not in repo.species:
+            raise QuestTemplateError(f"quest template {template_id!r} names species {template.target_kind!r}, which is not declared")
 
 
 def check_risen_profiles(repo: "CatalogRepository") -> None:

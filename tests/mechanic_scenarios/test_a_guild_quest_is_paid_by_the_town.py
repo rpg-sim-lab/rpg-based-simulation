@@ -93,6 +93,17 @@ def test_a_body_is_offered_a_quest_at_the_town_hall_of_a_compiled_world():
 def test_a_quest_record_that_is_not_current_moves_nobody(kind):
     taken = run_scenario(_town(kind, 100.0), ticks=30, seed=SEED, flags=FLAGS, observe=_quest, until=lambda s: _quest(s) is not None)
     assert taken.observed is not None
-    after = run_scenario(taken.final_state, ticks=30, seed=SEED, flags=FLAGS, observe=lambda s: s.entities[BODY],
-                         trace=lambda s: s.entities[BODY].strategic.current_project_id)
-    assert taken.observed.id not in after.trace
+    held, quest = taken.final_state, taken.observed
+    tx, ty = quest.metadata["target_pos"]
+    body = held.entities[BODY]
+    body = replace(body, navigation=replace(body.navigation, position=(tx - 4.0, ty), target=None),
+                   strategic=replace(body.strategic, projects={quest.id: quest}, current_project_id=None, current_objective_id=None))
+    current = replace(body, strategic=replace(body.strategic, current_project_id=quest.id, current_objective_id=quest.active_objective_id))
+
+    def closest(staged):
+        run = run_scenario(replace(held, entities={BODY: staged}), ticks=3, seed=SEED, flags=FLAGS, observe=lambda s: s,
+                           trace=lambda s: abs(s.entities[BODY].navigation.position[0] - tx) + abs(s.entities[BODY].navigation.position[1] - ty))
+        return min(run.trace)
+
+    assert closest(current) < 4.0  # control: as the current project the same record walks the body to its place
+    assert closest(body) >= 4.0
