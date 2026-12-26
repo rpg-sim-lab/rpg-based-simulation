@@ -64,7 +64,8 @@ def start_of(kind: str, origin: LifeOrigin, where: str, catalog: Optional[Any] =
     return start_of_life(life_stages(kind, catalog), origin)
 
 
-def stamp_founder_life(builder: Any, context: Optional[Any], kind: str, where: str) -> None:
-    """Stamp a compiled founder. A compile with no context is the legacy path: its kind is a role label, which is no species and declares no life stages."""
-    if context is not None:
-        builder.life(start_of(kind, LifeOrigin.FOUNDER, where))
+def stamp_founder_life(builder: Any, declared_species: Optional[str], where: str) -> None:
+    """Stamp a compiled founder. With no species declared for its population (no compile context, or one that does not cover it) its kind is a role label, which
+    is no species and declares no life stages."""
+    if declared_species is not None:
+        builder.life(start_of(declared_species, LifeOrigin.FOUNDER, where))

@@ -1,15 +1,15 @@
 """What content declares for a founder of a compiled world: the start of its life and its inventory."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 from src.content.life_stages import stamp_founder_life
 from src.core.state import ItemStack
 
 
-def with_declared_content(builder: Any, context: Any, kind: str, population_id: str) -> Any:
+def with_declared_content(builder: Any, context: Any, declared_species: Optional[str], population_id: str) -> Any:
     """The start of its life and its inventory, as declared."""
-    stamp_founder_life(builder, context, kind, f"compile of population '{population_id}'")
+    stamp_founder_life(builder, declared_species, f"compile of population '{population_id}'")
     return _with_declared_inventory(builder, context, population_id)
 
 

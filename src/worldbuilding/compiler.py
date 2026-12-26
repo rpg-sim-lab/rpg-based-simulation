@@ -815,7 +815,7 @@ class WorldCompiler:
                         .spawn_combat_stats_are_final().replace_self_model(default_self_model())
                         .lifecycle(active=True)
                     )
-                    builder = with_declared_content(builder, context, species_kind, pop_key)
+                    builder = with_declared_content(builder, context, declared_species, pop_key)
                     entities[next_entity_id] = builder.build()
                     if region.kind == "TOWN":
                         town_entity_ids.add(next_entity_id)
