@@ -22,7 +22,6 @@ class LifeStageService:
         """
         multipliers = {
             LifeStage.CHILD: {
-                GoalKind.ADVENTURE_ROUTE: 1.5,
                 GoalKind.CURIOSITY: 1.5,
                 GoalKind.SOCIAL: 1.2,
                 GoalKind.HARVESTING: 0.5, # Children don't like work

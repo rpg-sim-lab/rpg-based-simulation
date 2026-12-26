@@ -15,8 +15,11 @@ def stamina_share(entity: "EntityState") -> float:
     return entity.stamina.current / entity.stamina.max_stamina if entity.stamina.max_stamina > 0 else 0.0
 
 
+def fight_wish(entity: "EntityState") -> float:
+    """The wish for a fight from the body's bravery and stamina alone: what an answer to a report starts from, as it has its own life-stage factor."""
+    return motive_for_engaging(entity.identity.personality.bravery, stamina_share(entity), decision_settings())
+
+
 def engage_motive(entity: "EntityState") -> float:
-    """The motive of a chosen engagement, from the body's bravery, stamina and life stage."""
-    rules = decision_settings()
-    factor = rules.engage_motive_life_stage_factor[entity.identity.life_stage]
-    return motive_for_engaging(entity.identity.personality.bravery, stamina_share(entity), factor, rules)
+    """The motive of a chosen engagement: the fight wish, turned down by the body's life stage."""
+    return fight_wish(entity) * decision_settings().engage_motive_life_stage_factor[entity.identity.life_stage]

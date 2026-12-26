@@ -213,10 +213,10 @@ def answer_bids(danger_value: float, body: BodyInputs, strike: Optional[StrikeIn
     return AnswerBids(flee, share + motive_term + grudge_term, flee_weight, strike_weight, chance, win, motive_term, grudge_term)
 
 
-def motive_for_engaging(bravery: float, stamina_share: float, life_stage_factor: float, rules: BidRules) -> float:
-    """How much a body wants a fight it picks; ``life_stage_factor`` turns it down for the young and the old."""
+def motive_for_engaging(bravery: float, stamina_share: float, rules: BidRules) -> float:
+    """How much a body wants a fight it picks."""
     wish = rules.engage_motive_base + rules.engage_motive_bravery_weight * bravery + rules.engage_motive_stamina_weight * stamina_share
-    return max(0.0, wish) * life_stage_factor
+    return max(0.0, wish)
 
 
 def score_scale_max(kind: object, rules: BidRules) -> float:

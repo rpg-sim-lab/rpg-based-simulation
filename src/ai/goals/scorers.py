@@ -27,7 +27,7 @@ from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
-from src.engine.decision.motive import engage_motive
+from src.engine.decision.motive import engage_motive, fight_wish
 from src.engine.hostility import Relation, is_engaged, relation
 from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
 from src.engine.need_pull import (
@@ -284,9 +284,10 @@ def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
 def _seen_or_reported(
     entity: EntityState, state: AuthoritativeState, seen: GoalScore, neighbors: list, reading: Optional[DangerReading]
 ) -> GoalScore:
-    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it.
+    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the fight wish times a factor in [0, 1]: the report's factor already reads
+    the hearer's life stage, so the engage motive's factor is left out. For an adult it never exceeds the seen score; for a child or an elder it may.
     A reported source that is now in view must be worth engaging, like a seen one."""
-    base = _engage_base(entity)
+    base = fight_wish(entity)
     in_view = {n.id: n for n in neighbors}
     answers = [a for a in reported_dangers(entity, state)
                if a.report.source_id not in in_view or still_worth_engaging(entity, in_view[a.report.source_id], state, reading)]
