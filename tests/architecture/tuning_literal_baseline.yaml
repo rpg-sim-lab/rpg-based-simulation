@@ -321,6 +321,9 @@ rows:
 - {file: src/engine/work_units.py, symbol: THREAD_CHUNK_CAP, value: 50, count: 1}
 - {file: src/engine/world_dynamics.py, symbol: HAZARD_GROWTH_STEP, value: 0.01, count: 1}
 - {file: src/progression/leveling.py, symbol: LevelingService.process_progression, value: 99, count: 1}
+- {file: src/quests/generator.py, symbol: PRESSURE_WEIGHT_SCALE, value: 2.0, count: 1}
+- {file: src/quests/generator.py, symbol: QuestGenerator._EXPLORE_TARGET_MAX_DIST, value: 40.0, count: 1}
+- {file: src/quests/generator.py, symbol: QuestGenerator._EXPLORE_TARGET_MIN_DIST, value: 15.0, count: 1}
 - {file: src/strategy/cognition_capacity.py, symbol: CapacityService.derive_profile, value: 40, count: 2}
 - {file: src/strategy/cognition_capacity.py, symbol: CapacityService.derive_profile, value: 70, count: 2}
 - {file: src/strategy/leads.py, symbol: LeadService.create_lead, value: 0.4, count: 1}

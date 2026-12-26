@@ -1,13 +1,15 @@
 """A body walks to a town only when the town serves it: the guild visit and the return to town (real kernel, default flags).
 
 A town hall stands in a region a faction holds. A human, whose side holds it, takes the visit. A wolf keeps no coin and a goblin's side is hostile
-to the holder: neither takes the visit or a return to town. The goblin's control is the same scene with a region nobody holds.
+to the holder: neither takes the visit or a return to town. The goblin's control is the same scene with a town its own side holds (a region nobody
+holds has no treasury to pay a quest, so it gives no reason to walk to its hall).
 """
 from __future__ import annotations
 
 from src.core.enums import Faction
 from src.core.state import BuildingState, RegionState
 from src.core.strategic import GoalKind
+from src.core.treasury import treasury_key
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 
@@ -29,7 +31,8 @@ def _hall(hall_id, pos):
 
 def _town_goals(body, regions, halls, town=TOWN):
     """Every town goal the body holds on any tick, with the place its first objective names."""
-    state = make_state(entities=[body], seed=SEED, buildings=halls, regions={r.id: r for r in regions}, town_center=town)
+    rich = {treasury_key(f): 100.0 for f in Faction}  # every holder can pay a quest: these scenes are about whom a town serves
+    state = make_state(entities=[body], seed=SEED, buildings=halls, regions={r.id: r for r in regions}, town_center=town, global_resources=rich)
 
     def read(now):
         return [(p.kind, tuple(p.objectives[0].target_position or ())) for p in now.entities[BODY].strategic.projects.values() if p.kind in TOWN_GOALS]
@@ -56,7 +59,7 @@ def test_a_goblin_takes_no_town_goal_where_the_town_is_held_against_it():
     goblin = make_entity(BODY, kind="goblin", pos=(3.0, 10.0), faction=Faction.MONSTER_HORDE, properties={"faction_id": "goblin_warband"})
 
     assert _one_town(goblin, Faction.TOWN_COUNCIL) == set()
-    assert (GoalKind.GUILD, TOWN) in _one_town(goblin, None)  # control: the same scene with a region nobody holds
+    assert (GoalKind.GUILD, TOWN) in _one_town(goblin, Faction.MONSTER_HORDE)  # control: the same scene with its own side holding the town
 
 
 def test_a_human_passes_a_nearer_hostile_hall_for_a_serving_one():

@@ -17,7 +17,7 @@ from src.town.guild import GUILD_LEAD_RESOURCE_KIND, GuildAction
 GUILD_REGION = {"guild_land": RegionState(id="guild_land", name="Guild Land", bounds=(0, 0, 60, 60))}
 
 HALL = 100
-TOWN_HALL = {HALL: BuildingState(id=HALL, kind="town_hall", position=(0, 1), hp=500, max_hp=500, functional=True)}
+TOWN_HALL = {HALL: BuildingState(id=HALL, kind="town_hall", position=(50, 51), hp=500, max_hp=500, functional=True)}
 TREASURY = {treasury_key(Faction.TOWN_COUNCIL): 100.0}
 
 
@@ -88,7 +88,7 @@ def test_guild_visit_quests():
     # 1. Setup
     entity = (V2EntityBuilder(99)
         .kind("human")
-        .location(0, 0)
+        .location(50, 50)
         .strategic()
         .build())
     town = RegionState(id="town", name="Town", bounds=(0, 0, 100, 100), owner_faction_id=Faction.TOWN_COUNCIL)
@@ -135,7 +135,7 @@ def test_guild_visit_quest_reflects_region_pressure():
     region = RegionState(id="dark_forest", name="Dark Forest", bounds=(0, 0, 100, 100), trauma_score=60.0, owner_faction_id=Faction.TOWN_COUNCIL)
     entity = (V2EntityBuilder(99)
         .kind("human")
-        .location(0, 0)
+        .location(50, 50)
         .navigation(region_id="dark_forest")
         .strategic()
         .build())

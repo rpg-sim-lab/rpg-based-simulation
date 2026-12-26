@@ -27,22 +27,29 @@ def test_a_catalog_with_no_record_is_refused_by_name():
         guild_settings(SimpleNamespace(guild_settings={}))
 
 
-@pytest.mark.parametrize("bad", [
-    {"join_utility": 0.0, "visit_utility": 25.0, "join_reach": 1.0},
-    {"join_utility": 26.0, "visit_utility": 0.0, "join_reach": 1.0},
-    {"join_utility": 26.0, "visit_utility": 25.0, "join_reach": -1.0},
-    {"join_utility": 26.0, "visit_utility": 25.0},
-    {"join_utility": 26.0, "join_reach": 1.0},
-])
-def test_a_bad_or_missing_value_is_refused_by_the_schema(bad):
+def _values(**changed):
+    """A whole valid record with `changed` applied."""
+    values = {"join_utility": 26.0, "visit_utility": 25.0, "join_reach": 1.0, "quest_reward_xp": 33, "quest_hold_max": 1,
+              "explore_min_distance": 15.0, "explore_max_distance": 40.0, "explore_target_snap_tiles": 3, "quest_pressure_weight_scale": 2.0}
+    return {**values, **changed}
+
+
+@pytest.mark.parametrize("bad", [{"join_utility": 0.0}, {"visit_utility": 0.0}, {"join_reach": -1.0}, {"quest_hold_max": 0}, {"quest_reward_xp": -1}])
+def test_a_bad_value_is_refused_by_the_schema(bad):
     with pytest.raises(ValueError):
-        GuildSettingsDefinition(id="guild_settings", **bad)
+        GuildSettingsDefinition(id="guild_settings", **_values(**bad))
+
+
+@pytest.mark.parametrize("missing", ["join_reach", "visit_utility", "quest_reward_xp"])
+def test_a_missing_value_is_refused_by_the_schema(missing):
+    with pytest.raises(ValueError):
+        GuildSettingsDefinition(id="guild_settings", **{k: v for k, v in _values().items() if k != missing})
 
 
 def _catalog_with(join: float, visit: float):
     """The shipped catalog with another pair of utilities in its guild record."""
     catalog = copy(warmed_catalog())
-    catalog.guild_settings = {"guild_settings": GuildSettingsDefinition(id="guild_settings", join_utility=join, visit_utility=visit, join_reach=1.0)}
+    catalog.guild_settings = {"guild_settings": GuildSettingsDefinition(id="guild_settings", **_values(join_utility=join, visit_utility=visit))}
     return catalog
 
 
