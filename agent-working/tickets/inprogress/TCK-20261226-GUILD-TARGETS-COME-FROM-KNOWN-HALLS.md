@@ -99,6 +99,9 @@ Revert the PR. A checkpoint written with the new field is refused by the older c
 
 ## Test Summary
 New: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py` (4 cases, real kernel), `tests/unit/engine/test_guild_hall_from_known_places.py`. Extended: the guild join phase and scorer tests, the known-places writer tests.
+Worker runs: `tests/unit/engine` 3124 passed, 3 skipped; `unit/ai` 252; `unit/strategic` 1205 passed, 1 failed; `unit/core` 553; `unit/world` 834; the edited integration and mechanic-scenario files 53.
+The one failure is `test_project_end_sites.py::test_the_files_that_end_a_project_are_the_known_ones`: `engine/pipeline_phases/guild_join.py` now calls `end_record` and is not on the known list. Left red pending rpg-planner.
+Not run by the worker: `tests/unit/tools`, `tests/architecture`, the rest of `tests/mechanic_scenarios`, mypy.
 
 ## Files Changed
 - src: `ai/goals/guild_join_scorer.py`, `core/cognition.py`, `core/strategic.py`, `engine/checkpoint_fields.py`, `engine/known_places.py`, `engine/pipeline_phases/guild_join.py`, `engine/serves.py`
