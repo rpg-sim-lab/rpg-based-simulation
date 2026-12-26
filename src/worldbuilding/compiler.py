@@ -12,6 +12,7 @@ from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
+from src.content.life_stages import start_of
 from src.content.repository import check_sense_profiles
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.state import (
@@ -30,6 +31,7 @@ from src.core.state import (
     CampState,
 )
 from src.core.builder import V2EntityBuilder
+from src.core.life_span import LifeOrigin
 from src.core.registries import ResourceRegistry
 from src.core.enums import EntityRole, Faction
 from src.core.treasury import treasury_key
@@ -824,6 +826,8 @@ class WorldCompiler:
                         .spawn_combat_stats_are_final().replace_self_model(default_self_model())
                         .lifecycle(active=True)
                     )
+                    if context is not None:  # the context-less legacy path writes a role label as kind, which is no species and declares no life stages
+                        builder.life(start_of(species_kind, LifeOrigin.FOUNDER, f"compile of population '{pop_key}'"))
                     builder = _with_declared_inventory(builder, context, pop_key)
                     entities[next_entity_id] = builder.build()
                     if region.kind == "TOWN":

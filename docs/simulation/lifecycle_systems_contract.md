@@ -35,7 +35,7 @@ An inactive entity (`active=False`) is removed from tick processing. Death is pe
 
 | Trigger | Condition | death_reason |
 |---|---|---|
-| Old age | `age_ticks >= max_age_ticks` | "OLD_AGE" |
+| Old age | `max_age_ticks` set and `age_ticks >= max_age_ticks` (stamped at creation from the species' declared `death` age; unset: no death of age) | "OLD_AGE" |
 | Combat death | EntityUpdate with `combat.outcome_kind == "KILL"` | "COMBAT" |
 | Terminal defeat | EntityUpdate with `combat.outcome_kind == "DEFEAT"` (non-lethal zeroing) | "DEFEAT" |
 | Hazard death | EntityUpdate with `combat.outcome_kind == "HAZARD"` and `combat.alive_set is False` (regional hazard drain itself took HP to 0, no terminal combat outcome already held the slot) | "HAZARD" |
