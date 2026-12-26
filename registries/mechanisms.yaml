@@ -3974,6 +3974,7 @@ mechanisms:
       - src/engine/errand.py::resting
       - src/ai/goals/curiosity_scorer.py::CuriosityScorer
       - src/content/errand_settings.py::errand_settings
+      - src/engine/body_drives.py::drive_of
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)
