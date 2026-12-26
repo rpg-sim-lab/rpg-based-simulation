@@ -2792,6 +2792,7 @@ mechanisms:
       - src/worldassembly/resolver.py::WorldAssemblyResolver
       - src/worldassembly/resolver.py::CompileProfileResolver
       - src/worldassembly/region_precedence.py::order_regions
+      - src/worldassembly/recipe_checks.py::require_recipe_content
       - src/worldassembly/building_profile.py::building_profile
     verified:
       instrument: corpus_run

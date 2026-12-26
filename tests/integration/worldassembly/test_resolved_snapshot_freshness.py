@@ -7,10 +7,13 @@ production actually loads.
 """
 from pathlib import Path
 
+import json
+
 import pytest
 import yaml
 
 from src.content.repository import CatalogRepository
+from src.worldassembly.context import CompileContext
 from src.worldassembly.resolve_io import load_composition_spec, resolve_composition
 from src.worldbuilding.repository import WorldRepository
 from src.worldmodules.repository import WorldModuleRepository
@@ -57,6 +60,20 @@ def test_committed_snapshot_equals_fresh_resolve(world_id, repos):
     assert snapshot.read_text(encoding="utf-8") == _fresh_resolve(world_id, repos), (
         f"{world_id}: committed resolved/ snapshot is stale; run `make world-resolve WORLD={world_id}`"
     )
+
+
+@pytest.mark.parametrize("world_id", _composition_world_ids())
+def test_committed_compile_context_entities_equal_fresh_resolve(world_id, repos):
+    """`compile_context.json` is what the spawner builds bodies from, and `world.resolved.yaml` holds none of its fields (role_id among them)."""
+    cat, mod = repos
+    bundle, _ = resolve_composition(load_composition_spec(WORLDS_DIR / world_id / "world.yaml"), cat, mod)
+    snapshot = json.loads((WORLDS_DIR / world_id / "resolved" / "compile_context.json").read_text(encoding="utf-8"))
+    committed = CompileContext.from_dict(snapshot).entities
+    fresh = CompileContext.from_dict(json.loads(json.dumps(bundle.compile_context.to_dict()))).entities
+    assert committed.keys() == fresh.keys()
+    stale = {key: {field: (value, fresh[key].model_dump()[field]) for field, value in profile.model_dump().items() if value != fresh[key].model_dump()[field]}
+             for key, profile in committed.items() if profile != fresh[key]}
+    assert not stale, f"{world_id}: committed compile_context.json is stale (committed, fresh): {stale}; run `make world-resolve WORLD={world_id}`"
 
 
 def test_fresh_resolve_is_byte_deterministic(repos):

@@ -93,6 +93,12 @@ Revert the merge commit.
 - `resolver.py` writes one field per line and is under its ceilings because the two pieces above moved out.
 - The q773 body diff's occupation and role_id change is not from this change: main's committed `compile_context.json` files hold `role_id: null` for these populations (not regenerated since `role_id=pop_spec.role` landed, #1314), while the branch side was freshly resolved. Applying a regenerated `compile_context.json` would still give spawner-built bodies that occupation; decide that before applying `regen.patch`.
 - Not done: the resolved worlds and the reachability baseline are not regenerated (it needs `src` imported, and this run could not). The kit writes them as `regen.patch`; apply and commit it before review.
+- What each reader of `properties.archetype_id` changes for the labelled bodies (read from source, not run):
+  - `danger_reports._defend_weight`: the weight was 0.0 (no id). It is now 0.8 for `town_hero`, 0.1 for `traveling_merchant`, and stays 0.0 for `bandit_scout` (none declared), so heroes and merchants now weigh held reports (designer-ruled that heroes help; the scenario expects the merchant not to set out).
+  - Birth path: a newborn's archetype comes from its species (`newborn_archetype`), not from the mother's id. The mother's id decides only the newborn's role (`declared_newborn_role`); all three rows declare CITIZEN, the same role as the no-id default, so only the recorded source changes (`NO_ARCHETYPE_DEFAULT` to `ARCHETYPE`).
+  - `quests.py`: the victim's id is matched against a HUNT quest's `target_archetype_id` before the faction match. No code in `src/` and no file in `data/` writes `target_archetype_id`, so shipped quests are unaffected.
+- `recipe_checks.py` is bound under `world_composition_assembly` in `registries/mechanisms.yaml` (planner-approved); `unbound_files` reads 284.
+- `test_every_shipped_population_names_an_archetype` is red on `data/world_modules/populations/standard_villagers.yaml` (its `hero` and `worker` populations name none); reported to rpg-planner, not worked around.
 
 ## Test Summary
 Result: no pytest run (0 passed, 0 failed, all unrun). Run here: ast.parse, lint-imports (17 kept, 0 broken), codebase.health check (exit 0; 2 new and 2 worse, all report-only duplicate blocks outside the changed files), mypy gate (exit 0).
