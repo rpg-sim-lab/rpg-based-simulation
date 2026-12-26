@@ -53,6 +53,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("information_propagation", "src.engine.faction_decision:InformationPropagationService.compute_propagation_events", ('factions', 'tick'), ('su:world_events_add',), "feasibility_review_s2", False)),
     _d(("military_conflict", "src.engine.military_conflict:MilitaryConflictPhase.execute", ('factions', 'regions', 'tick'), ('su:faction_updates', 'su:world_events_add'), "feasibility_review_s2", False)),
     _d(("action_routing", "src.engine.pipeline_phases.actions:ActionRoutingPhase.route", ('entities', 'tick'), ('eu:new_position', 'eu:moved_this_tick', 'eu:combat', 'eu:interaction', 'eu:task', 'eu:navigation', 'eu:strategic'), "phase_graph", True)),
+    _d(("walk_ownership", "src.engine.walk_ownership:clear_orphaned_walks", ('entities',), ('eu:navigation', 'eu:task'), "phase_graph", True)),
     _d(("position_swaps", "src.engine.pipeline_phases.movement:MovementPhase.resolve_position_swaps", ('entities',), ('eu:new_position', 'eu:moved_this_tick'), "phase_graph", True)),
     _d(("movement_routing", "src.engine.pipeline_phases.movement:MovementPhase.route_movement_intent", ('entities',), ('eu:new_position', 'eu:moved_this_tick', 'eu:navigation'), "phase_graph", True)),
     # world_time still read via select_candidate(state=) -> appraisal is_night; outside the entry-only scan
