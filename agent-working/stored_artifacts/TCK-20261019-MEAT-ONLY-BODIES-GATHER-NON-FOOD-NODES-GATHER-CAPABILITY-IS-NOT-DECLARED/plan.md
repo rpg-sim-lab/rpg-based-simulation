@@ -112,3 +112,8 @@ Triggered: no new durable field, but a shared predicate used across goals, world
 
 ## Unresolved Questions
 None. No full-world run before the merge (#1093 8024911069).
+
+## Deviations (implementation, 2026-12-26)
+- Step 3: the arrival check calls `interact_target_unavailable` (through `_cannot_gather`) instead of reading the node in `tactical_objective`, so the true-map lookup allowlist needs no new entry. The cannot-gather reason is returned before the depleted one.
+- Step 2: the material gate is in `selected_lead` and `_material_wanted`; `known_node_of` and `told_area.py` are unchanged.
+- T6: per rpg-planner, the scene is on main alone, without a visit: both bodies start beside the node.

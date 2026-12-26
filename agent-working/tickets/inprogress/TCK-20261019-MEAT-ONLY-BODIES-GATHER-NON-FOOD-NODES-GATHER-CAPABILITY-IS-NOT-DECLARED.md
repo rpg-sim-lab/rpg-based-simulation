@@ -83,12 +83,19 @@ Revert the PR: a predicate and its call sites; no saved state depends on it.
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: a rule gap with no liveness or conservation effect; the V4 hits were a false positive.
 - Divergence number: 2.305.
 - Watch after merge: wood and ore taken by animals falls to none; wolves' time with no goal. Wrong if a tool user stops gathering.
+- Implemented 2026-12-26: `appraisal.can_gather_item`; read in `HarvestScorer.score` (as `accept=`), `ResourceOpportunityProvider`, `lead_search.selected_lead` and `_material_wanted`, `interact_target_unavailable` (now takes the entity, returns `CANNOT_GATHER`), `tactical_objective` arrival (`_way_closed`, `_cannot_gather`), `InteractionSystem._offered_items` (counted as `INTERACTION_CANNOT_GATHER`). Deviations are in the plan.
+- The wolf and human scene runs on main alone (rpg-planner): both stand beside the node from the start, no visit.
 
 ## Test Summary
-None yet.
+Result: not run (host queue only); syntax checked by `ast.parse`.
+Expected red, not edited: the last assert of `tests/unit/ai/test_hunt_steps.py::test_a_meat_only_body_does_not_harvest_a_berry_thicket_through_the_generic_harvest_goal` (a wolf at a wood node now scores 0).
 
 ## Files Changed
-None yet.
+- src/engine/appraisal.py, src/engine/interaction.py, src/engine/lead_search.py, src/engine/tactical_objective.py, src/engine/domain/core_actions.py, src/engine/pipeline_phases/actions.py
+- src/ai/goals/scorers.py, src/world/providers/resources.py, src/core/enums.py
+- tests/unit/engine/test_gather_capability.py, tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py
+- docs/mechanics/03_economic_laws.md, docs/guidelines/intentional_divergences.md (2.305)
+- agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/investigation.md, plan.md, test_plan.md
 
 ## Completion Summary
-None yet.
+A resource node's non-food item is now taken only by a species with `tool_user` (unknown species ungated); food follows diet as before. One predicate is read at selection, arrival, dispatch and authoritative apply. Code and tests are written; no test or gate has been run.

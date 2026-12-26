@@ -4360,3 +4360,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: a damaging hit either way between the holder and the report's named source counts as the last known strike (owner #1093 8067514804).
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py`, `tests/unit/engine/test_danger_reports.py`.
+
+### 2.305 Only A Tool User Takes A Material From A Node (ch03 §3; TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED)
+- **Legacy Behavior**: only food was gated, by diet; every body could take wood, ore or herbs from a node.
+- **New Behavior**: a food item follows the diet as before; any other item needs the species trait `tool_user`. An unknown species is not gated.
+- **Rationale**: **Enforced**.
+- **Limits**: a kind that gathers without tools needs its own property when one exists. A material blocker held by a body that cannot gather gives no destination from leads; the blocker-resolution goal still falls back to the town centre, as for any blocker naming no place.
+- **Verification**: `tests/unit/engine/test_gather_capability.py`, `tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py`.
