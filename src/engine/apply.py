@@ -40,6 +40,7 @@ from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
 from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.biological_needs import hunger_after_accrual, need_rates
 from src.engine.body_states import settle_body_states
+from src.engine.wear import take_off_what_left
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.core.inventory import InventoryService
@@ -663,7 +664,7 @@ class ApplyPath:
         # PH8 Derived Stats Re-calc
         curr_id = changes.get("identity", entity.identity)
         stats_dirty = (
-            update.attributes is not None or 
+            take_off_what_left(entity, changes) or update.attributes is not None or  # take-off first: it edits `changes`, so it runs on every apply
             update.equipment is not None or 
             (update.identity is not None and (
                 update.identity.learned_skills or
