@@ -13,10 +13,8 @@ class SocialContractGoalScorer(GoalScorer):
     of StrategicIntelligenceSystem.evaluate_strategic_intent()
     (src/systems/strategic_systems/intelligence.py). See plan.md
     TCK-20260811-SOCIAL-CONTRACT-GOAL-SCORER, Design Decision #1: this scorer reads
-    entity.strategic.contracts directly and is therefore reachable in live production via
-    src/engine/domain/core_actions.py's execute_recruit() (which constructs ACTIVE-status
-    RECRUITMENT contracts directly), even though ContractService.accept_contract() itself has no
-    production caller.
+    entity.strategic.contracts directly. Only a LOAN bids here; a recruitment is worked by the
+    helper's own agreed task (SOC-05, src/ai/goals/agreed_task.py).
     """
 
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
@@ -28,8 +26,7 @@ class SocialContractGoalScorer(GoalScorer):
                 continue
             mapping = ContractService.get_project_mapping(contract)
             if mapping is None:
-                # PROTECTION/MERCHANT/POSITION_SWAP: preserve accept_contract()'s pre-existing
-                # 2-of-5 coverage -- do not widen (plan.md Scope Guards).
+                # Every kind but LOAN spawns no project.
                 continue
             raw_score = SocialContractGoalScorer._raw_score(entity, contract, state.tick)
             candidates.append((raw_score, contract, mapping))
@@ -81,27 +78,22 @@ class SocialContractGoalScorer(GoalScorer):
     def _is_active_with_a_counterparty(entity: EntityState, contract: ContractState) -> bool:
         """True for an ACTIVE contract whose counterparty is someone other than the holder.
 
-        The objective targets ``contract.source_id``. A contract the holder itself sourced has the holder as that id, so its
-        objective would send the entity to its own position. Every contract the cooperation domain creates is of that kind:
-        ``domains/cooperation/services.py`` (REQUEST_HELP / HIRE_SUPPORT) builds it with ``source_id=entity.id`` and adds it
-        only to that entity, and it is the only production producer (``execute_recruit`` would also give the recruit a copy,
-        but nothing in ``src`` issues RECRUIT). Measured: both contract projects the corpus produced were self-targeted
-        (TCK-20261005-SOCIAL-CONTRACT-OBJECTIVE-TARGETS-A-MOVING-COUNTERPARTY-AS-A-FIXED-POINT). Design Decision #8's capture
-        of the counterparty's position still applies to the other holder, which nothing in ``src`` produces today.
+        The objective targets ``contract.source_id``, so a contract the holder itself sourced would send it to its own
+        position (TCK-20261005-SOCIAL-CONTRACT-OBJECTIVE-TARGETS-A-MOVING-COUNTERPARTY-AS-A-FIXED-POINT).
         """
         return contract.status == ContractStatus.ACTIVE and contract.source_id != entity.id
 
     @staticmethod
     def _raw_score(entity: EntityState, contract: ContractState, current_tick: int) -> float:
         """
-        raw_score = clamp(trust*1.0 + urgency*1.0 + value*0.9 - risk_weight*0.3, 0.0, 2.9)
+        raw_score = clamp(trust*1.0 + urgency*1.0 + value*0.9, 0.0, 2.9)
         Calibrated to the SAME 0-2.9 ceiling _ADVENTURE_ROUTE_SCORE_MAX already declares
         (Design Decision #2 -- reuse, do not extend, _score_scale_max()). See plan.md Design
         Decision #3 for the full per-term rationale and Anti-Drift Notes for the explicit
         disclosure that these weights/baselines are an initial, not empirically validated,
         calibration.
         """
-        from src.core.strategic import ContractKind, RiskLevel
+        from src.core.strategic import ContractKind
 
         bond = entity.social.bonds.get(contract.source_id)
         if bond:
@@ -116,25 +108,14 @@ class SocialContractGoalScorer(GoalScorer):
         else:
             urgency = 0.5
 
-        if contract.kind == ContractKind.RECRUITMENT:
-            # terms.get("payout", ...) fallback: execute_recruit()-originated contracts use
-            # "payout", not "daily_pay" (Design Decision #9) -- disclosed degradation, not a
-            # schema unification.
-            pay = contract.terms.get("daily_pay", contract.terms.get("payout", 0))
-            expected_pay = 10 * max(1, entity.identity.evolution_level)
-            value = min(1.0, pay / expected_pay)
-            risk = contract.terms.get("risk_level", RiskLevel.NORMAL)
-            risk_weight = 1.0 if risk == "HIGH" else (0.5 if risk == "NORMAL" else 0.1)
-        elif contract.kind == ContractKind.LOAN:
+        if contract.kind == ContractKind.LOAN:
             amount = contract.terms.get("amount", 0)
             expected_amount = 50 * max(1, entity.identity.evolution_level)
             value = min(1.0, amount / expected_amount)
-            risk_weight = 0.0  # LOAN terms carry no risk_level key (contracts.py, confirmed).
         else:
-            # Defensively unreachable: score()'s caller already filters to RECRUITMENT/LOAN via
+            # Defensively unreachable: score()'s caller already filters to LOAN via
             # get_project_mapping() before calling this. Kept for safety, not exercised by tests.
             value = 0.0
-            risk_weight = 0.0
 
-        raw = (trust * 1.0) + (urgency * 1.0) + (value * 0.9) - (risk_weight * 0.3)
+        raw = (trust * 1.0) + (urgency * 1.0) + (value * 0.9)
         return max(0.0, min(2.9, raw))

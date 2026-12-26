@@ -823,7 +823,7 @@ MAX`-anchored 2.9-ceiling scale, not the 100.0 one.
 
 The same constant has a third consumer as of TCK-20260811-SOCIAL-CONTRACT-GOAL-SCORER:
 `SocialContractGoalScorer` (`src/ai/goals/social_contract_scorer.py`) normalizes its own raw contract
-score (`clamp(trust*1.0 + urgency*1.0 + value*0.9 - risk_weight*0.3, 0.0, 2.9)`, independently
+score (`clamp(trust*1.0 + urgency*1.0 + value*0.9, 0.0, 2.9)`, for a `LOAN` only, independently
 calibrated to the same 0-2.9 ceiling) onto the same `GoalScore.utility` 0-100 scale via the same
 `utility = (raw_score / _ADVENTURE_ROUTE_SCORE_MAX) * _GOAL_UTILITY_SCORE_MAX` formula. This constant
 is therefore now shared by two structurally unrelated raw-score domains (adventure routing, social
@@ -834,7 +834,7 @@ materialization branch for a winning `SOCIAL_CONTRACT` candidate (`intelligence.
 `elif best_candidate.kind == GoalKind.SOCIAL_CONTRACT:` branch) commits `ProjectState.score` from
 `metadata["raw_score"]`, never from `best_candidate.utility`.
 
-A winning `SOCIAL_CONTRACT` candidate is held to two further rules (`TCK-20261005-SOCIAL-CONTRACT-OBJECTIVE-TARGETS-A-MOVING-COUNTERPARTY-AS-A-FIXED-POINT`). **Whose contract it is:** the scorer ignores a contract the holder itself sourced, because the objective targets `contract.source_id` and for such a contract that is the holder's own position. The cooperation domain (`domains/cooperation/services.py`, REQUEST_HELP and HIRE_SUPPORT) is the only production producer and creates its contracts that way, so none of them materializes an objective (the corpus previously produced two, both self-targeted). **When it ends:** a project that serves a contract (`proj_contract_<contract id>_t<tick>`) ends when its contract is no longer `ACTIVE`: `FULFILLED` completes it; any other status, or the contract gone from the entity, abandons it (`entity_target_objective.contract_objective_outcome`, applied by `evaluate_strategic_intent` and scheduled by the strategic work queue through the shared `objective_outcome`).
+Only a `LOAN` bids as a `SOCIAL_CONTRACT` candidate. A recruitment does not: the helper works on the task it was told (SOC-05, section 17), and no one is sent to the other party's position. A winning candidate is held to two further rules (`TCK-20261005-SOCIAL-CONTRACT-OBJECTIVE-TARGETS-A-MOVING-COUNTERPARTY-AS-A-FIXED-POINT`). **Whose contract it is:** the scorer ignores a contract the holder itself sourced, because the objective targets `contract.source_id` and for such a contract that is the holder's own position. **When it ends:** a project that serves a contract (`proj_contract_<contract id>_t<tick>`) ends when its contract is no longer `ACTIVE`: `FULFILLED` completes it; any other status, or the contract gone from the entity, abandons it (`entity_target_objective.contract_objective_outcome`, applied by `evaluate_strategic_intent` and scheduled by the strategic work queue through the shared `objective_outcome`).
 
 ---
 
