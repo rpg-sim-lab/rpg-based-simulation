@@ -36,7 +36,7 @@ files 5; src S; layers 2
 A body keeps its walk target after the goal that wrote it has ended. An idle body then walks to it, and back to it when moved off it.
 
 ## Scope
-One rule in the walk layer: a stored walk whose goal the body no longer holds is cleared.
+One rule in the walk layer: a stored walk whose goal the body no longer holds is cleared, unless the body holds an intent.
 
 ## Out of Scope
 Arrival completion for goals that have none. Group walk ownership.
@@ -44,6 +44,7 @@ Arrival completion for goals that have none. Group walk ownership.
 ## Acceptance Criteria
 - Two kinds and two goals: after the goal ends the body holds no target and stays where it is, also when pushed off; the control without the rule walks back.
 - A suspended goal keeps its walk.
+- A body whose project ends in mid-flight, with the threat still there, goes on fleeing and does not come closer to it.
 - The leftover town walk scene stays green.
 
 ## Related Tickets
@@ -69,7 +70,7 @@ No new saved field. The stored target and its purpose are cleared earlier than b
 Nothing clears a walk when its goal ends.
 
 ## Approach
-A pipeline step before position swaps and movement routing clears a stored target whose purpose names a project kind the body no longer holds.
+A pipeline step before position swaps and movement routing clears a stored target whose purpose names a project kind the body no longer holds, when the body also holds no intent.
 
 ## Revert Path
 Revert the merge commit.
