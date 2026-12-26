@@ -31,6 +31,8 @@ Found by the v1 gate's V4 hits (frontier_living_world seeds 44 and 45, run 39212
 
 Origin: `HarvestScorer.score` (src/ai/goals/scorers.py:19-49) scores the nearest resource node at 50/distance, and its only diet gate is `_may_gather` (scorers.py:52-54): "a food item the subject's diet cannot eat is not gathered; **anything that is not food is gathered as before**". Herb is not food (`food_class("herb")` is None), so a meat-only body passes, the goal wins when nothing scores 20 or more above it (intelligence.py ~1584-1613), a `harvesting` project is made, and `interaction.py:157-166` completes the node transfer for any body. Wolf 49's project started at tick 732 (no project at tick 712, hunger 22, so not a hunger goal).
 
+Seen again in the real kernel on 2026-12-26 (job q837): a wolf standing on a wood node takes up harvesting with a bid of 68.7, more than four times a merchant's 16.1 on the same node, and cuts one piece of wood in about 90 ticks. The merchant's bid is cut from 80.7 to a fifth by the modifiers that follow the scorer (routine, role); the wolf's is not cut. It weighs more once animals visit places they know (TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF): the visit brings them to such nodes.
+
 ## Scope
 - Replace `_may_gather`'s "anything that is not food" with a declared gather capability on the kind, read from content (D56: no species names in code), so harvesting is open only to a body whose kind declares it.
 - Measure as its own step after v1, one variable, paired against v1 (D76).
