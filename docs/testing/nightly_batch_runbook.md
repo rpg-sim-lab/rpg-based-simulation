@@ -100,6 +100,26 @@ A line with no bracket part (read by hand), a malformed line and an unknown name
 string literal in `src/`; there is no event registry, so a mistyped name that equals another literal reads "never happened". A line that the batch
 does not settle is carried for 7 batches, then listed once as "never seen" and dropped. None of this turns the report red.
 
+## Review records
+
+Every shard cell runs with the review record on ([`review_record.md`](../observability/review_record.md)): where every body is on every tick, so
+a finding can be looked up without a new run. The hash pair cell runs with the same setting. The batch's governor is pinned, so the record does
+not change a state hash. Each world's records are an artifact of its own, `nightly-batch-review-records-<world>`, packed as
+`<world>__s<seed>.review_record.jsonl.gz` and kept 14 days. The report lists per world how many are whole; a `missing`, `size_cap`, `gap`, `cut`
+or `copy_failed` record is named there and is no alarm. A crashed or timed-out cell's record is kept as far as it got.
+
+Download one and unpack it:
+
+```
+gh run download <run id> -n nightly-batch-review-records-<world> -D records
+gunzip records/<world>__s<seed>.review_record.jsonl.gz
+```
+
+The review page that plays this file is not built yet (TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY). Once it
+is, open the unpacked file in it. Until then read the JSON lines by the reader rule in `review_record.md`.
+
+A shard must stay under 45 min (its job limit is 90). If one does not, the record is kept for the first seed only.
+
 ## Worlds
 
 `wilderness_survival` (animals only, no people) is the spare. A world whose cell does not fit the 3,000 s limit is replaced by it, after asking

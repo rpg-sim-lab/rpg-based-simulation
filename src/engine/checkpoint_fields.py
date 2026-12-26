@@ -13,7 +13,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, List, Optional
 
-from src.core.cognition import PLACE_ID_PREFIX, known_places_of
+from src.core.cognition import (
+    PLACE_ID_PREFIX,
+    PlaceRefusal,
+    RefusalPurpose,
+    known_places_of,
+)
 from src.core.navigation_experience import NavigationExperienceMemory
 from src.core.state import seeded_next_group_id
 
@@ -38,6 +43,8 @@ class FieldRule:
     fill: Optional[Callable[[Any, Any], Any]] = None
     ruling: str = ""
     record: str = ""  # qualname of the class that carries ``field``: the schema check accepts an appended field only where a row names its class
+    replaces: str = ""  # the field name ``field`` took the position of: the schema check accepts it, and the old value arrives in ``field`` for ``upgrade`` to convert
+    upgrade: Optional[Callable[[Any], Any]] = None  # a loaded value of ``field`` in the current shape (the same object when it already is)
 
 
 def _navigations(state: Any) -> Iterable[Any]:
@@ -61,6 +68,13 @@ def _known_places(state: Any) -> Iterable[Any]:
         for place_class in sorted(PLACE_ID_PREFIX):
             for place in known_places_of(e, place_class):
                 yield (f"entity {e.id} {place.place_id}", place)
+
+
+def _refusals_from_tick(value: Any) -> Any:
+    """A saved ``refused_tick`` (an int or None) as ``refusals``; a ``refusals`` tuple is returned as it is."""
+    if isinstance(value, tuple):
+        return value
+    return () if value is None else (PlaceRefusal(RefusalPurpose.TRADE_OR_WORK, value),)
 
 
 def _leads(state: Any) -> Iterable[Any]:
@@ -191,7 +205,7 @@ FIELD_RULES: List[FieldRule] = [
     # M1 item 4 S1 (the known-places writer): a state that predates it remembered no place, so an empty mapping is exactly that state (a pure function of the loaded state).
     FieldRule("known_places", _spatial_memories, "known_places", fill=lambda state, owner: {}, ruling="rpg-planner ruling 4 on the M1 item 4 S1 plan: a state that predates the known-places writer remembered no place", record="SpatialMemory"),
     # M1 item 4 S2a (the SEARCH cell rule): a state that predates it had swept no cell, so an empty mapping is exactly that state.
-    FieldRule("refused_tick", _known_places, "refused_tick", fill=lambda state, owner: None, ruling="owner #1045 7580116693 (S2b: KnownPlace.refused_tick, omitted when None): a state that predates the refusal memory had no arrival refusal, so None is exactly that state", record="KnownPlace"),
+    FieldRule("refusals", _known_places, "refusals", fill=lambda state, owner: (), replaces="refused_tick", upgrade=_refusals_from_tick, ruling="owner #1045 7580116693 (S2b refusal memory) and rpg-planner's design-fit reply on TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES: refused_tick becomes the trade-or-work entry of KnownPlace.refusals; a state with none, or that predates the memory, had no arrival refusal", record="KnownPlace"),
     FieldRule("swept_cells", _spatial_memories, "swept_cells", fill=lambda state, owner: {}, ruling="owner #1045 7509610684 (S2a package v2: swept_cells, the durable field): a state that predates the cell rule had swept no cell", record="SpatialMemory"),
     # 2.270: a state that predates the approach memory had remembered no quarry distance, so None is exactly that state.
     # Item 8 stage 8b: a state that predates the guild record had no guild and no membership, so an empty mapping is exactly that state.
@@ -218,11 +232,23 @@ def check_group_counter(state: Any) -> None:
         raise GroupCounterBehindStoreError(f"next_group_id {state.next_group_id} is not above the highest non-squad group id in the store (needs >= {floor})")
 
 
+def _upgrade_present(rule: FieldRule, owners: Iterable[Any]) -> None:
+    """``rule.upgrade`` applied to every record that carries the field."""
+    if rule.upgrade is None:
+        return
+    for _, owner in owners:
+        value = getattr(owner, rule.field, _UNSET)
+        if value is not _UNSET:
+            object.__setattr__(owner, rule.field, rule.upgrade(value))
+
+
 def fill_missing_fields(state: Any, rules: Optional[List[FieldRule]] = None) -> Any:
     """Fill (or refuse) every field in ``rules`` that the unpickled ``state`` lacks. Returns ``state`` (records are mutated in place: they are frozen, so the slot is set through
     ``object.__setattr__``, the same way the unpickle itself set the others)."""
     for rule in (FIELD_RULES if rules is None else rules):
-        missing = [(label, owner) for label, owner in rule.records(state) if getattr(owner, rule.field, _UNSET) is _UNSET]
+        owners = list(rule.records(state))
+        missing = [(label, owner) for label, owner in owners if getattr(owner, rule.field, _UNSET) is _UNSET]
+        _upgrade_present(rule, owners)
         if not missing:
             continue
         if rule.fill is None:

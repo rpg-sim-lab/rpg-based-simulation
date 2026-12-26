@@ -174,7 +174,10 @@ def test_recover_scorer(base_state):
 
     inn = BuildingState(id=10, kind="inn", position=(5.0, 5.0))
     state_with_inn = replace(base_state, buildings={10: inn})
-    
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    entity_weak = with_known_places(entity_weak, [_building_place(inn, int(state_with_inn.tick), perception_settings())], 8)  # the goal chooses among the inns the body knows
+
     score = scorer.score(entity_weak, state_with_inn)
     assert score.utility > 0.0
     assert score.target_id == "10"
