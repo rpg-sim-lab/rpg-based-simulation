@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND
-phase: open
+phase: done
 date: 2026-12-26
 tags: [cognition, content]
 ---
@@ -15,7 +15,7 @@ tags: [cognition, content]
 Goblins and orcs hold their own land
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -77,7 +77,11 @@ Revert the merge commit.
 
 ## Test Summary
 - An existing expectation changed (rpg-planner ruling): the leftover-town-target scene now allows a walk target equal to the body's own tile without a goal. Evidence: the goblin reaches its rounds point, the goal ends at tick 39, the walk rule clears the target at tick 40, and it never moves. A walk to any other tile without a goal is still red.
+- A second existing expectation changed: the fed-body walk scene runs 420 ticks with the body re-fed every 70 (was 600 and 100), still needing 2 points. A fed body now gathers on a node (#1423) and blocks before 600.
+- Short kit on 687807ee7 (main 3377b9ea merged): mypy 0, 92 scene rows, unit ai, engine and content green.
 
 ## Files Changed
+`data/content/living/drive_profiles.yaml`, `data/content/entities/entity_archetypes.yaml`, tests (own land, walk ownership, two scenes), ch04 and divergence 2.136 wording, comments in `known_places.py`, `births.py`, `compiler.py`, `movement.py`.
 
 ## Completion Summary
+Goblins, orc brutes and the orc warchief have a land and walk its rounds; a guard and a human bandit do not. Watch: goblin and orc kills near camps; wrong if a hungry one stays and starves.
