@@ -30,7 +30,7 @@ P1
 R2
 
 ## Estimate
-files 8; src M; layers 2
+files 11; src M; layers 2
 
 ## Request Summary
 Slice 4, second PR: no goal takes a body to a place just to be there. Seeing the world, finding new land and reaching prey out of sight all need this one step. Approved by the owner on 2026-12-25 (#1093 8062534127).

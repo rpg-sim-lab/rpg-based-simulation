@@ -69,9 +69,9 @@ About 11 src files (3 new), 260 src lines; 2 data, 3 docs/registry. Above the ti
 ## Anti-Drift Notes
 No bid in `engine/errand.py`. No bare numeric target. Behaviour moves for villagers and merchants: run the whole unit, integration, mechanic_scenarios and tools trees, the @slow tests of touched domains, and a SimQ anchor sample. K-eviction can drop a stale target on the way and read as "gone" (accepted, T2 notes it).
 
-## Unresolved Questions (rpg-planner)
-- Q1. "Not been to" has no record. Accept the `last_seen_tick` rule, or add a visited tick (new field)?
-- Q2. "Heard of": only what is in `known_places` today (no told places before C4). Enough?
-- Q3. Rest from project records, which a later retention bound must keep for a day, or a new `KnownPlace` field?
-- Q4. Adventurers have no curiosity; the designer says the drive rows change first. This ticket, or its own?
-- Q5. Feared places rank last but are still visited when nothing else is left. Or never?
+## Rulings (rpg-planner, 2026-12-26; these override anything above that differs)
+- Approved at 871f77615. Q1: the `last_seen_tick` rule, no visit record. Q2: `known_places` only until C4. Q3: project records plus the tripwire test; no new `KnownPlace` field. Q4: no drive rows here; the PR body says adventurers do not visit until then.
+- Q5: no feared-first sort key and no exclusion. `cost = distance + fear_cost` (tiles, in data) when a held danger report is near the place; eligible when `cost <= reach`; choose by (cost, place id).
+- One more scene: a hungry body with a visit in progress eats first and then goes on, or ends the errand, so no visit starves anyone.
+- Evidence, one kit: the two new unit files, the scenes, tests/unit/{ai,engine,content}, tests/architecture, mypy, code health, import contracts. CI runs the rest. No SimQ sample, no @slow round (#1093 8024911069). This replaces the wider test list above.
+- PR body: Watch: villagers and merchants away from home or work; time with no goal should fall. Wrong if: starvation or deaths outside town rise. Step and first user are one PR.
