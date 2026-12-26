@@ -4364,5 +4364,5 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: nothing in play started wearing carried gear, so a guard carried a sword and leather and fought bare.
 - **New Behavior**: with nothing to compare and no meal at hand, a body wears the best carried item, one per turn; a slot clears when its item leaves the bag.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: worn weight slows steps. The first stat recompute also replaces a spawned body's default step cost 10.0 with the formula's value, so taking everything off gives 10 - agility/10, not 10.0. The score ignores range.
+- **Limits**: worn weight slows steps. The first stat recompute also replaces a spawned body's default step cost 10.0 with the formula's value, so taking everything off gives 10 - agility/10, not 10.0. A weapon shorter than the body's own reach loses 6 score per tile (a weight, not a ban, #1093 7651336050); a longer reach earns nothing, which role start gear (archers with a basic bow) needs looked at. Plain `slot_updates` are not ownership-checked.
 - **Verification**: `tests/unit/engine/test_wear.py`, `tests/mechanic_scenarios/test_a_body_puts_on_the_better_thing_it_carries.py`.

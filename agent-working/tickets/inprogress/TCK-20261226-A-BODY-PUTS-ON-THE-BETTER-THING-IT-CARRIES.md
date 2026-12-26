@@ -72,7 +72,7 @@ Worn gear changes attack, defence and health, but nothing ever starts wearing: t
 
 ## Approach
 An at-hand reflex, not a goal: with nothing to compare and no meal at hand the body gets an EQUIP task, and the action puts one carried item on.
-Left out: any bid, held action or new durable field; range in the gear score.
+Left out: any bid, held action or new durable field; a reward for a longer reach.
 
 ## Revert Path
 Revert the pull request; no migration.
@@ -87,8 +87,11 @@ Merges after the own-reach PR (TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH, br
 - `engine/wear.py`: `wear_choice`, `wear_update` (the EQUIP handler), `take_off_what_left`. `EquipmentService.best_wear` ranks the bag.
 - `tactical_rest.gear_at_hand`; `tactical._act_at_hand` (meal first); reflex `EQUIP_CARRIED`; "EQUIP" in the survival tuples.
 - Ownership: the handler picks only from the bag, and `EquipmentUpdate.wear` (a transient update field) is dropped at apply when the item is
-  not in the post-update bag. Plain `slot_updates` are NOT checked: three existing tests and the flag-off progression resolver set a slot with
-  no bag item. Checking them would change those expectations; for the planner to rule.
+  not in the post-update bag. Plain `slot_updates` stay unchecked (rpg-planner read of b94598ef1): three existing tests and the flag-off
+  progression resolver set a slot with no bag item.
+- Reach weight (#1093 7651336050, not a ban): `EquipmentService._wear_score` takes `wear_reach_loss` (6, body model) off a weapon per tile it
+  is short of `base_range`, carried and worn alike. `get_gear_score` is unchanged, so shops and bosses do not move.
+- The two body model fields are in `content/wear_fields.py`; `content/schema.py` is at its module-length ceiling.
 - `execute_survival` handles EQUIP in its final return, to keep `CoreActions` inside its class-length ceiling.
 - Body model field `wear_min_gain` (0 for the three humanoid models).
 
@@ -98,12 +101,14 @@ PR body facts (computed from `int(atk^2/(atk+2*def+1))` and spawn stat profiles,
   warlord 30/8 -> 10/10 (was a loss, now even).
 - Watch after merge: guards killed, and killed by guards.
 
-Limits: a goblin archer (own reach 3) given a sword wears it and reaches 1 while it does; a broken slot takes nothing until repaired; a body
+Limits: a reach-3 archer leaves a sword worth 12 or less in the bag and wears a stronger one, reaching 1 while it does; a longer reach than
+the body's own earns nothing, which role start gear (archers with a basic bow) needs looked at; plain `slot_updates` are not ownership-checked
+(see above); a broken slot takes nothing until repaired; a body
 with no declared body model wears nothing; a spawned body's step cost is 10.0 until its first recompute, and 10 - agility/10 after taking all off.
 
 ## Test Summary
 Result: not run (no host slot). Static only: code health no new or worse blocking row, import contracts 17 kept, mypy 0 new, mechanism checks OK.
-Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/wear_gear_kit_v1.sh
+Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/wear_gear_kit_v2.sh
 
 ## Files Changed
 - data/content/living/body_models.yaml
@@ -112,6 +117,7 @@ Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/wear_gear_kit_v1.sh
 - docs/mechanics/01_entity_anatomy.md
 - registries/mechanisms.yaml
 - src/content/schema.py
+- src/content/wear_fields.py
 - src/core/equipment.py
 - src/core/reflex_id.py
 - src/core/update_models/combat.py

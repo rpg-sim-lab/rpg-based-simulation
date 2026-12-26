@@ -60,8 +60,9 @@ compare (no danger, no chosen fight in view) and no meal at hand puts on the one
 there, one item per turn, at the cost of a turn (reflex `EQUIP_CARRIED`; no goal bids on it). Who can is the body model's `equipment_slots`;
 the gain must exceed its `wear_min_gain` (`data/content/living/body_models.yaml`). An empty slot scores 0, so equal items never trade places.
 A broken slot takes nothing, because durability belongs to the slot. The change is applied only if the item is in the bag at apply, and a slot
-is cleared when the last unit of its item leaves the bag. The score ignores a weapon's range: a body with a long own reach that wears a
-short weapon shoots no further than the weapon while it wears it.
+is cleared when the last unit of its item leaves the bag. A weapon whose reach is shorter than the body's own reach loses the body model's
+`wear_reach_loss` in score per tile lost, carried or worn alike: at 6, a reach-3 body leaves a sword worth 12 or less in the bag. A longer
+reach than the body's own earns nothing.
 
 `base_hp`, `base_atk`, `base_def` and `base_evasion` are per-entity durable state on the combat
 component, written once at spawn and never mutated afterwards. A stat profile declares the FINAL

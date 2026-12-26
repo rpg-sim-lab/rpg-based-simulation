@@ -1,6 +1,6 @@
 """Putting on carried gear, and letting go of gear that left the bag. A worn slot is a reference into the bag: wearing adds and removes no item.
 
-Who can wear is the body model's ``equipment_slots``; the gain worth a turn is its ``wear_min_gain``. A body with no declared model wears nothing on its own."""
+Who can wear is the body model's ``equipment_slots``; the gain worth a turn is its ``wear_min_gain``, and ``wear_reach_loss`` weighs a weapon that would shorten its reach. A body with no declared model wears nothing on its own."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -19,7 +19,7 @@ def wear_choice(entity: EntityState) -> Optional[Tuple[EquipSlot, str]]:
     _, body = get_kind_properties(species_of(entity))
     if body is None:
         return None
-    return EquipmentService.best_wear(entity, body.equipment_slots, body.wear_min_gain)
+    return EquipmentService.best_wear(entity, body.equipment_slots, body.wear_min_gain, body.wear_reach_loss)
 
 
 def wear_update(entity: EntityState) -> EntityUpdate:

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, ConfigDict, field_validator, model_valida
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.enums import ReasonCode
 from src.core.food_taboos import validate_taboos
+from src.content.wear_fields import WearFields
 
 
 class CatalogBaseDefinition(BaseModel):
@@ -135,12 +136,11 @@ BODY_SIGNAL_KEYS = ("visibility", "noise", "scent", "vibration", "life", "magic"
 SIGNAL_LEVELS = ("very_high", "high", "medium_high", "medium", "low_medium", "low", "very_low", "none")
 
 
-class BodyModelDefinition(CatalogBaseDefinition):
+class BodyModelDefinition(CatalogBaseDefinition, WearFields):
     """Schema for anatomical structures and equipment slots."""
     traits: List[str] = Field(default_factory=list)
     movement_modes: List[str] = Field(default_factory=list)
     equipment_slots: List[str] = Field(default_factory=list)
-    wear_min_gain: float = Field(0.0, ge=0.0, description="Gear score a carried item must gain over the worn one before this body spends a turn putting it on")
     size: Optional[str] = Field(None, description="Coarse body size band: small, medium or large (absent = undeclared)")
     diet: Optional[List[str]] = Field(None, description="Food classes this body can eat; [] declares none, absent is undeclared (decision 44)")
     edible_as: Optional[List[str]] = Field(None, description="Food classes this body feeds when eaten; [] declares none, absent is undeclared (decision 44)")

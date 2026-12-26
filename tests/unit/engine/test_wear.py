@@ -71,6 +71,23 @@ def test_a_broken_slot_takes_nothing() -> None:
     assert wear_choice(_body(WORSE, BETTER, worn={HAND: WORSE}, durability={HAND: 0.0})) is None
 
 
+@pytest.mark.parametrize("sword", [WORSE, BETTER])
+def test_an_archer_does_not_trade_its_reach_for_an_ordinary_sword(sword: str) -> None:
+    assert wear_choice(_body(sword, attack_range=3)) is None
+
+
+def test_an_archer_wears_a_weapon_worth_more_than_the_reach_it_costs(monkeypatch: pytest.MonkeyPatch) -> None:
+    great = "great_sword_of_the_test"
+    monkeypatch.setitem(ItemRegistry._items, great, replace(ItemRegistry.get(BETTER), id=great, properties={**ItemRegistry.get(BETTER).properties, "atk_bonus": 13}))
+
+    assert wear_choice(_body(great, attack_range=3)) == (HAND, great)
+
+
+def test_a_worn_sword_is_judged_by_the_same_rule() -> None:
+    assert wear_choice(_body(BETTER, BOW, attack_range=3, worn={HAND: BETTER})) == (HAND, BOW)
+    assert wear_choice(_body(BETTER, BOW, worn={HAND: BETTER})) is None
+
+
 @pytest.mark.parametrize("kind", ["wolf", "no_such_kind"])
 def test_a_body_with_no_place_for_it_wears_nothing(kind: str) -> None:
     assert wear_choice(_body(BETTER, ARMOR, kind=kind)) is None

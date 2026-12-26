@@ -22,3 +22,4 @@ Shape ruled by rpg-planner 2026-12-26: act on the spot, the wish to buy is the g
 
 ## Deviations
 Plain `slot_updates` are not ownership-checked (see the ticket). `execute_survival` returns the EQUIP update from its final line.
+A weapon shorter than the own reach is weighed down (`wear_reach_loss`, body model), after rpg-planner's read of the first commit.

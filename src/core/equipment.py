@@ -242,13 +242,23 @@ class EquipmentService:
         )
 
     @staticmethod
-    def best_wear(entity: EntityState, worn_kinds: Collection[str], min_gain: float) -> Optional[Tuple[EquipSlot, str]]:
+    def _wear_score(entity: EntityState, item_defn: ItemDefinition, reach_loss: float) -> float:
+        """The gear score, less `reach_loss` per tile a weapon's reach is short of the body's own. A longer reach earns nothing."""
+        score = EquipmentService.get_gear_score(entity, item_defn)
+        if item_defn.kind is not ItemKind.WEAPON:
+            return score
+        own = entity.combat.base_range
+        return score - reach_loss * max(0, own - item_defn.properties.get("range", own))
+
+    @staticmethod
+    def best_wear(entity: EntityState, worn_kinds: Collection[str], min_gain: float, reach_loss: float) -> Optional[Tuple[EquipSlot, str]]:
         """
         The single change most worth making from the bag, or None.
 
         A carried weapon or armour counts when `worn_kinds` (a body model's equipment_slots) names its kind. It must score more than
         `min_gain` above what is worn there (an empty slot scores 0), so equal items never trade places. A broken slot takes nothing:
-        durability belongs to the slot, so the new item would give nothing there. Ties go to the lower item id.
+        durability belongs to the slot, so the new item would give nothing there. Ties go to the lower item id. Carried and worn items are
+        both scored by `_wear_score`.
         """
         candidates = []
         for stack in entity.inventory.items:
@@ -262,7 +272,7 @@ class EquipmentService:
             if worn_id == stack.item_id:
                 continue
             worn = ItemRegistry.get(worn_id) if worn_id else None
-            gain = EquipmentService.get_gear_score(entity, item_defn) - (EquipmentService.get_gear_score(entity, worn) if worn else 0.0)
+            gain = EquipmentService._wear_score(entity, item_defn, reach_loss) - (EquipmentService._wear_score(entity, worn, reach_loss) if worn else 0.0)
             if gain > min_gain:
                 candidates.append((-gain, stack.item_id, slot))
         if not candidates:
