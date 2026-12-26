@@ -107,7 +107,7 @@ from src.core.strategic import (
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
     CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, live_current_score, LiveScore
 )
-from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
+from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -596,18 +596,6 @@ class StrategicIntelligenceSystem:
         return replace(update, entity_updates=refined_entity_updates)
 
     @staticmethod
-    def resolve_blockers(
-        state: AuthoritativeState,
-        update: StateUpdate,
-        cadence: SystemCadence = None
-    ) -> StateUpdate:
-        """Resolve strategic blockers satisfied by the current or pending inventory state (body in `blocker_lifecycle.resolve_blockers`)."""
-        cadence = cadence or SystemCadence()
-        return resolve_blockers(state, update, cadence)
-
-
-
-    @staticmethod
     def evaluate_all_concerns(
         state: AuthoritativeState,
         update: StateUpdate,
@@ -969,8 +957,8 @@ class StrategicIntelligenceSystem:
         """
         `evaluate_strategic_intent` after the suspension expiry pass: the one entry every production caller uses (a static test pins it).
 
-        N10 (divergence 2.212): first the suspension expiry pass, so a freed slot counts on this same call (goal selection and the capacity gate see the ended records), and before the worker
-        fast-path, the objective-resolve return and the detour block, any of which would otherwise starve it. The pass is staged as a StrategicUpdate (never written here); the body runs on a
+        N10 (divergence 2.212): first the suspension expiry pass, so a freed slot counts on this same call (goal selection and the capacity gate see the ended records), and before the
+        objective-resolve return and the detour block, any of which would otherwise starve it. The pass is staged as a StrategicUpdate (never written here); the body runs on a
         view of the subject with the expired records ended.
         """
         if not entity.lifecycle.active or not entity.combat.alive:
@@ -1028,22 +1016,6 @@ class StrategicIntelligenceSystem:
         # Legality Guard: Incapacitated entities skip strategic cycles
         if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
             return StrategicUpdate()
-
-        # Worker Fast-Path: If entity is a worker with an active, unblocked harvesting project and navigation target,
-        # and biological needs are low, short-circuit redundant strategic evaluation.
-        curr_proj_id = entity.strategic.current_project_id
-        if curr_proj_id and entity.navigation.target:
-            bio = entity.biological
-            if bio.hunger < 50.0 and bio.sleep_debt < 50.0 and not entity.strategic.blockers:
-                proj = entity.strategic.projects.get(curr_proj_id)
-                if proj and proj.status == ProjectStatus.ACTIVE and proj.kind == "harvesting" and proj.active_objective_id:
-                    try:
-                        nid = int(proj.active_objective_id.split("_")[-1])
-                        place = known_place(entity, f"node:{nid}")   # the subject's own record (M1 item 4 S2a): last seen harvestable, never the world's live node
-                        if place is not None and place.seen_state.open:
-                            return StrategicUpdate()
-                    except Exception:
-                        pass
 
         # 0. Strategic Memory (PH6: Lead Suppression)
         memory_upd = DetourSuggestionSystem.suppress_exhausted_leads(entity, state.tick)
@@ -1448,7 +1420,8 @@ class StrategicIntelligenceSystem:
                     target=best_candidate.target_id,
                     target_position=best_candidate.target_pos,
                     target_entity_id=best_candidate.target_entity_id, errand_act=best_candidate.errand_act,
-                    status=ObjectiveStatus.ACTIVE
+                    status=ObjectiveStatus.ACTIVE,
+                    blocker_ids=[best_candidate.target_id] if best_candidate.kind == GoalKind.RESOLVE_BLOCKER else [],  # so the project ends with its blocker
                 )
                 candidate_proj = ProjectState(
                     id=f"proj_{cand_kind_str}_{current_tick}",

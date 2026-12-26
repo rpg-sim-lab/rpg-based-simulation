@@ -166,15 +166,6 @@ def test_nothing_is_written(monkeypatch: pytest.MonkeyPatch, project: ProjectSta
     assert update.project_scores_set == {}
 
 
-def test_the_worker_fast_path_keeps_the_old_value(monkeypatch: pytest.MonkeyPatch) -> None:
-    project = replace(_project(kind=GoalKind.HARVESTING), active_objective_id="node_1")
-    entity = _entity(project)
-    entity = replace(entity, navigation=replace(entity.navigation, target=(5.0, 5.0)))
-    update = _evaluate(monkeypatch, entity, [_score(GoalKind.HARVESTING, LIVE)],
-                       known_place=lambda *_a: SimpleNamespace(seen_state=SimpleNamespace(open=True)))
-    assert update == StrategicUpdate()
-
-
 @pytest.mark.parametrize("first,switches", [(GoalKind.ADVENTURE_ROUTE, False), (GoalKind.HARVESTING, True)], ids=["served_by_the_current", "unmapped_goal_left_out"])
 def test_at_full_places_a_current_adventure_project_goes_on_only_when_the_top_goal_is_one_it_serves(
     monkeypatch: pytest.MonkeyPatch, first: GoalKind, switches: bool,
