@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD
-phase: open
+phase: done
 date: 2026-12-08
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Bodies pursue the quests they hold
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ feature
 
 ## Priority
 P1
+
+## Route
+R3
+
+## Estimate
+files 40; src 200-400; layers 3
 
 ## Request Summary
 Quests are created but nobody ever pursues one. The goal-variety baseline (#1045 7505307378; 3 gate worlds, s42, 5000 ticks on main 64a9bd5e4) shows quests created vs ever current at 15/0, 17/0 and 8/0, and an ambition share of 0.6-1.3%.
@@ -100,7 +106,7 @@ Bodies hold quests they never pursue, so the ambition share stays near zero.
 rpg-designer's design (sha a374c283), built after M1 inside the cognition milestone.
 
 ## Revert Path
-The new goal is behind its own flag, or reverted by commit.
+Revert the PR's commits; there is no off switch (#1093 8024911069).
 
 ## Implementation Notes
 PR 1 (plan in stored_artifacts, approved at 40132849a): templates and numbers in the catalog, offer rules in `src/town/quest_offer.py`, the visited hall pays, an objective per offered quest. Old saves: a slime cull or an objective-less quest keeps its slot until PR 2.
@@ -133,5 +139,9 @@ PR 2 plan rows and their tests (`tests/unit/quest/test_quest_pursuit.py`):
 - give-up of a closed way ends a current quest: the existing `DESTINATION_GIVEN_UP` rule for the current project; no new test.
 
 ## Files Changed
+Pursuit: `src/ai/goals/quest_scorer.py`, `live_record_route.py`, `src/quests/quest_value.py`, `src/economy/coin_want.py`, `src/core/strategic.py`, `src/engine/pipeline_phases/quests.py`, `src/town/quest_offer.py`, `guild.py`, `data/content/strategy/guild_settings.yaml`, tests and docs.
 
 ## Completion Summary
+A body takes a quest by its worth, walks to it, is paid, and drops it after its expiry. Watch: quests current, completed and expired; wrong if holders walk while starving, one quest shows as two records, or nobody pursues.
+Known gap: the acceptance rows on the three gate worlds (quests current and completed above 0, no rise in hunger rows) were not measured; a behaviour PR runs no full world (#1093 8024911069).
+Known gap: no separate "3 path failures" or "target extinct" abandonment; the approved plan uses expiry and the existing rejection backoff.
