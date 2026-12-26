@@ -6,6 +6,7 @@ from src.ai.goals.guild_join_scorer import GuildJoinScorer
 from src.ai.goals.social_contract_scorer import SocialContractGoalScorer
 from src.ai.goals.occupation_change_scorer import OccupationChangeGoalScorer
 from src.ai.goals.own_land_scorer import OwnLandScorer
+from src.ai.goals.quest_scorer import QuestGoalScorer
 from src.ai.goals.scorers import (
     HarvestScorer, SleepScorer, EatScorer, SocialScorer, TownScorer,
     CombatEngageScorer, CombatRetreatScorer, RecoverScorer, ResolveBlockerScorer,
@@ -28,4 +29,5 @@ GoalRegistry.register(GoalKind.ADVENTURE_ROUTE, AdventureGoalScorer())
 GoalRegistry.register(GoalKind.SOCIAL_CONTRACT, SocialContractGoalScorer())
 GoalRegistry.register(GoalKind.OCCUPATION_CHANGE, OccupationChangeGoalScorer())
 GoalRegistry.register(GoalKind.OWN_LAND, OwnLandScorer())
+GoalRegistry.register(GoalKind.QUEST, QuestGoalScorer())
 

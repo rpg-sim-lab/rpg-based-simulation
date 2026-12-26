@@ -26,9 +26,11 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
     ended_blocker_stamps,
+    is_live_project,
     is_rest_here,
     live_projects,
     project_target_matches,
+    same_kind,
     same_kind_record,
     supersede_record,
 )
@@ -193,7 +195,36 @@ def _resumed_at_candidate(update: Optional[StrategicUpdate], project_id: str, be
     return replace(update, projects_add_or_update=moved)
 
 
+def walk_at(record: ProjectState, target_pos: Optional[tuple[float, float]]) -> ProjectState:
+    """``record`` with its active objective walking to ``target_pos``, for a record with an identity of its own: its place can move while it
+    stays the same effort. Any other record, and one already walking there, is returned as it is."""
+    if record.identity_target is None or target_pos is None:
+        return record
+    objectives = [replace(o, target_position=target_pos) if o.id == record.active_objective_id and o.target_position != target_pos else o for o in record.objectives]
+    return record if all(a is b for a, b in zip(objectives, record.objectives)) else replace(record, objectives=objectives)
+
+
+def _walking(route: LiveRecordRoute, target_pos: Optional[tuple[float, float]]) -> LiveRecordRoute:
+    """``route`` with the record it continues, resumes, makes current or contests walking to the candidate's place."""
+    record = route.existing
+    if record is None or record.identity_target is None:
+        return route
+    if route.orphan is not None:
+        return replace(route, orphan=walk_at(route.orphan, target_pos))
+    if route.update is None:
+        return route
+    written = [walk_at(p, target_pos) if p.id == record.id else p for p in route.update.projects_add_or_update]
+    if record.id not in [p.id for p in written] and walk_at(record, target_pos) is not record:
+        written.append(walk_at(record, target_pos))
+    return replace(route, update=replace(route.update, projects_add_or_update=written))
+
+
 def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any) -> LiveRecordRoute:
+    """`_route`, with a record that has an identity of its own walking to the candidate's place (`walk_at`)."""
+    return _walking(_route(entity, best_candidate, resume, state), best_candidate.target_pos)
+
+
+def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any) -> LiveRecordRoute:
     """The live record a goal of `best_candidate.kind` continues, resumes, makes current or contests the current project with (see the module docstring).
 
     The record is the current project when it is of the kind, else the newest live one (`same_kind_record`); a COMPLETED or ABANDONED record and storage order take no part. A
@@ -202,7 +233,9 @@ def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable
     A different target returns the record with `update` None: the caller's candidate may supersede it, except that a current NEED project on an earn objective is re-pointed to the
     open consume way (`repoint_earn_to_consume`; `state` is required: a default would silently disable the re-point)."""
     strat = entity.strategic
-    existing = same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
+    own = next((p for p in strat.projects.values() if p.identity_target is not None and p.identity_target == str(best_candidate.target_id)
+                and same_kind(p, best_candidate.kind) and is_live_project(p)), None)  # the record the candidate names, before the kind's
+    existing = own or same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
     matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id)
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)

@@ -53,6 +53,10 @@ class QuestState(ProjectState):
         return replace(self, **kwargs)
 
     @property
+    def identity_target(self) -> Optional[str]:
+        return self.id
+
+    @property
     def progress_ratio(self) -> float:
         if self.goal_value <= 0:
             return 1.0

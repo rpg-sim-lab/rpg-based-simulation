@@ -10,9 +10,8 @@ from src.content.schema import CatalogBaseDefinition
 
 class GuildSettingsDefinition(CatalogBaseDefinition):
     """Schema for the guild goals' tuning values (item 8 JOIN; ORG-05): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint.
-    That the join is above the visit is checked when a catalog is installed, by `src.content.guild_affinity.guild_settings`, which names the file and both values."""
-    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, above the guild visit")
-    visit_utility: float = Field(..., gt=0.0, description="Goal utility of the quest visit to the town hall; must be below join_utility")
+    That the join is above the quest bid base is checked when a catalog is installed, by `src.content.guild_affinity.guild_settings`, which names the file and both values."""
+    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, above the quest bid base")
     join_reach: float = Field(..., ge=0.0, description="Walking distance to the hall within which a body has arrived")
     quest_reward_xp: int = Field(..., ge=0, strict=True, description="Experience a guild quest pays, the same for every quest and level")
     quest_hold_max: int = Field(..., ge=1, strict=True, description="Live quests a body may hold at once")
@@ -20,6 +19,15 @@ class GuildSettingsDefinition(CatalogBaseDefinition):
     explore_max_distance: float = Field(..., gt=0.0, description="Farthest an explore target is drawn, in tiles from the body")
     explore_target_snap_tiles: int = Field(..., ge=0, strict=True, description="How far an explore target may move to an open tile; past it the quest is not offered")
     quest_pressure_weight_scale: float = Field(..., ge=0.0, description="Largest extra draw weight region pressure gives a quest kind it drives")
+    quest_bid_base: float = Field(..., gt=0.0, description="Goal utility of a quest before its value and penalties; also the bid of a hall visit for leads alone")
+    quest_bid_per_value: float = Field(..., ge=0.0, description="Utility added at value 1")
+    quest_bid_cap: float = Field(..., gt=0.0, description="Largest quest bid")
+    quest_bid_penalty: float = Field(..., ge=0.0, description="Utility taken per unit of risk plus distance")
+    quest_reserve_meals: int = Field(..., ge=0, strict=True, description="Coin a body wants to hold, in inn meals")
+    quest_far_tiles: float = Field(..., gt=0.0, description="Distance at which the distance penalty is largest")
+    quest_far_weight: float = Field(..., ge=0.0, description="Distance term at or past quest_far_tiles")
+    quest_risk_weight: float = Field(..., ge=0.0, description="Risk term at the highest believed danger")
+    quest_expiry_ticks: int = Field(..., ge=1, strict=True, description="Ticks after it was taken at which an unfinished quest ends")
 
 
 class QuestTemplateDefinition(CatalogBaseDefinition):

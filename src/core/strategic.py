@@ -62,6 +62,7 @@ class ProjectEnd(str, Enum):
     DEATH = "DEATH"
     GOAL_RETIRED = "GOAL_RETIRED"
     ARRIVED = "ARRIVED"
+    EXPIRED = "EXPIRED"  # ABANDONED: the record passed its own deadline
 
 
 class ObjectiveStatus(str, Enum):
@@ -178,6 +179,7 @@ class GoalKind(str, Enum):
     COMBAT_ENGAGE = "combat_engage"
     COMBAT_RETREAT = "combat_retreat"
     OWN_LAND = "own_land"  # a territorial body's rounds of its own land
+    QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"
@@ -487,6 +489,11 @@ class ProjectState:
             extra["ended_tick"] = self.ended_tick
         return extra
 
+    @property
+    def identity_target(self) -> Optional[str]:
+        """The target id that names this very record, for a record with an identity of its own; None for one told apart by its objective's target."""
+        return None
+
     def canonical_objectives(self) -> List[Dict[str, Any]]:
         """The objectives for the canonical dict: every field, `target_entity_id` omitted while None."""
         return [{f: val for f, val in dataclasses.asdict(o).items() if not (f == "target_entity_id" and val is None)} for o in self.objectives]
@@ -534,7 +541,9 @@ def same_kind_record(projects: Mapping[str, ProjectState], kind: Any, current_pr
 
 def project_target_matches(project: ProjectState, target_id: Any, target_entity_id: Optional[int]) -> bool:
     """True when the project's typed target equals the candidate's: ``target_entity_id`` when either side has one, else ``target_id``; both None is a match, so a kind with no
-    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active)."""
+    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active). A record with an identity of its own matches only it."""
+    if project.identity_target is not None:
+        return str(target_id) == project.identity_target
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None) or (project.objectives[0] if project.objectives else None)
     record_target, record_entity = (objective.target, objective.target_entity_id) if objective is not None else (None, None)
     if record_entity is not None or target_entity_id is not None:
@@ -579,6 +588,10 @@ def suspend_record(project: ProjectState, tick: int) -> ProjectState:
     return dataclasses.replace(project, status=ProjectStatus.SUSPENDED, suspended_since=tick)
 
 
+# Kinds whose records end by a deadline of their own, so the suspension clock does not apply to them.
+SELF_CLOCKED_PROJECT_KINDS = frozenset({GoalKind.QUEST})
+
+
 def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[ProjectState]:
     """The records the expiry pass writes for ``projects`` at ``tick``: every live record of a retired kind ends ABANDONED / `GOAL_RETIRED`; and, for the SUSPENDED ones (N10), a SUSPENDED record with no clock (an old checkpoint) is stamped ``tick``; one suspended for at least
     `SUSPENSION_TTL_TICKS` ends ABANDONED / `SUSPENSION_EXPIRED` through `end_record`. Any other record, and a younger SUSPENDED one, yields nothing. Reads only; the caller writes."""
@@ -587,7 +600,7 @@ def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[Pr
         if project.kind in RETIRED_PROJECT_KINDS and is_live_project(project) and project.ended_by is None:
             out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.GOAL_RETIRED, tick))
             continue
-        if project.status != ProjectStatus.SUSPENDED:
+        if project.status != ProjectStatus.SUSPENDED or project.kind in SELF_CLOCKED_PROJECT_KINDS:
             continue
         if project.suspended_since is None:
             out.append(dataclasses.replace(project, suspended_since=tick))

@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Optional
 from src.core.state import AuthoritativeState, EntityState
 from src.quests.generator import QuestGenerator, QuestPressureProfile
-from src.town.quest_offer import has_quest_to_offer, quest_budget
+from src.town.quest_offer import dares, has_quest_to_offer, quest_budget
 from src.core.registries import ResourceRegistry
 from src.core.strategic import LeadState, LeadCertainty
 from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate
@@ -108,6 +108,7 @@ class GuildAction:
                 origin_pos=entity.navigation.position,
                 max_gold=budget,
                 is_open=lambda tile: LegalityServiceV2.is_statically_open(tile, state),
+                dares=lambda template: dares(entity, template),
             )
             new_projects.extend(quests)
             

@@ -65,7 +65,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("town_upkeep", "src.engine.town_upkeep:TownUpkeepSystem.resolve", ('buildings', 'entities', 'global_resources', 'owed', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:inventory'), "phase_graph", True)),
     _d(("world_dynamics", "src.engine.world_dynamics:WorldDynamicsSystem.resolve_dynamics", ('chests', 'entities', 'feature_flags', 'next_entity_id', 'regions', 'tick'), ('su:*',), "phase_graph", True)),
     _d(("world_emergence", "src.domains.world_emergence.phase:WorldEmergencePhase.execute", ('entities', 'seed', 'tick'), ('su:*',), "phase_graph", False)),
-    _d(("quest_rewards", "src.engine.pipeline_phases.quests:QuestRewardPhase.resolve", (), ('eu:reward', 'eu:identity', 'eu:inventory', 'eu:resource_transfers'), "phase_graph", True)),
+    _d(("quest_rewards", "src.engine.pipeline_phases.quests:QuestRewardPhase.resolve", (), ('eu:reward', 'eu:identity', 'eu:inventory', 'eu:resource_transfers', 'eu:strategic'), "phase_graph", True)),
     _d(("guild_visit", "src.engine.pipeline_phases.guild_visit:GuildVisitPhase.resolve", ('buildings', 'entities', 'feature_flags'), ('su:quest_registry_add', 'eu:strategic'), "first_pass", False)),
     _d(("guild_join", "src.engine.pipeline_phases.guild_join:GuildJoinPhase.resolve", ('entities', 'guilds', 'tick'), ('su:guild_updates', 'eu:strategic'), "first_pass", False)),
     _d(("shop", "src.engine.shop:ShopSystem.enforce", ('buildings', 'entities', 'tick'), ('eu:inventory', 'eu:social', 'su:resource_updates'), "phase_graph", True)),

@@ -13,7 +13,7 @@ from src.core.strategic import (
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
-    ProjectKind,
+    GoalKind,
 )
 from src.platform.rng import DeterministicRNG
 
@@ -83,7 +83,8 @@ def _objective_for(
     tick, level = draw_key  # the quest id and the draws are keyed on these
     quest_id = f"{template.id}_{tick}"
     if template.quest_kind == "HUNT" and template.target_kind:
-        objective = ObjectiveState(id=f"{quest_id}_defeat", kind=ObjectiveKind.DEFEAT_ENEMY, target=template.target_kind, status=ObjectiveStatus.ACTIVE)
+        # A walk to where the species is seen; the quest goal sets the place. The fight is the engage goal's and the kill counts wherever it happens.
+        objective = ObjectiveState(id=f"{quest_id}_reach", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE)
         return {"target_kind": template.target_kind}, objective
     if template.quest_kind != "EXPLORE" or origin_pos is None:
         return {}, None
@@ -124,17 +125,20 @@ class QuestGenerator:
         origin_pos: Optional[tuple[float, float]] = None,
         max_gold: Optional[float] = None,
         is_open: Optional[Callable[[tuple[int, int]], bool]] = None,
+        dares: Optional[Callable[[QuestTemplateDefinition], bool]] = None,
     ) -> Optional[QuestState]:
         """
         Generate a level-appropriate quest deterministically.
 
-        `max_gold` drops templates the giver cannot pay. `origin_pos` is where an EXPLORE place is measured from; without it the quest names no place
+        `max_gold` drops templates the giver cannot pay, `dares` those the taker would not pursue. `origin_pos` is where an EXPLORE place is measured from; without it the quest names no place
         and carries no objective. `is_open` moves that place to an open tile; with none within reach, nothing is offered.
         """
         # 1. Filter by level band
         candidates = level_candidates(level)
         if max_gold is not None:
             candidates = [t for t in candidates if reward_gold(t, level) <= max_gold]
+        if dares is not None:
+            candidates = [t for t in candidates if dares(t)]
         if existing_ids:
             candidates = [t for t in candidates if t.id not in existing_ids]
 
@@ -173,7 +177,7 @@ class QuestGenerator:
         # but in strategic state we use ID as key.
         return QuestState(
             id=quest_id,
-            kind=ProjectKind.QUEST,
+            kind=GoalKind.QUEST,
             quest_kind=quest_kind,
             quest_status=QuestStatus.ACTIVE,
             goal_value=scaled_goal,
@@ -201,6 +205,7 @@ class QuestGenerator:
         origin_pos: Optional[tuple[float, float]] = None,
         max_gold: Optional[float] = None,
         is_open: Optional[Callable[[tuple[int, int]], bool]] = None,
+        dares: Optional[Callable[[QuestTemplateDefinition], bool]] = None,
     ) -> List[QuestState]:
         """Generate multiple quests for a building.
 
@@ -211,7 +216,7 @@ class QuestGenerator:
         quests = []
         for i in range(count):
             q = QuestGenerator.generate(
-                seed + i, level, tick, pressure_profile=pressure_profile, origin_pos=origin_pos, max_gold=max_gold, is_open=is_open,
+                seed + i, level, tick, pressure_profile=pressure_profile, origin_pos=origin_pos, max_gold=max_gold, is_open=is_open, dares=dares,
             )
             if q:
                 # Add source info

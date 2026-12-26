@@ -1,14 +1,13 @@
 # data/content/strategy/guild_settings.yaml
 # Tuning values of the guild join and the guild visit (item 8 JOIN; ORG-05; divergence 2.280). A one-record catalog family, so the values are part of the catalog fingerprint; read through the
 # warmed catalog by src/content/guild_affinity.py, never from the file at tick time.
-# join_utility: a moderate, non-urgent want: strong hunger, tiredness or danger outscores it, a mild need under it waits until it grows. It must be above visit_utility (checked when a catalog is installed): on a tie the visit would win by name and nobody would join.
-# visit_utility: the quest visit to the town hall (ENABLE_GUILD_QUEST_GENERATION). join_reach: the walking distance guild_visit also uses to count as arrived.
+# join_utility: a moderate, non-urgent want: strong hunger, tiredness or danger outscores it, a mild need under it waits until it grows. It must be above quest_bid_base (checked when a catalog is installed), so a body with its coin joins before it takes a quest.
+# join_reach: the walking distance guild_visit also uses to count as arrived.
 - id: "guild_settings"
   display_name: "Guild settings"
   description: "Tuning values of joining and visiting a guild"
   schema_version: "guildsettings.v1"
-  join_utility: 26.0
-  visit_utility: 25.0
+  join_utility: 31.0
   join_reach: 1.0
   # Guild quests. quest_reward_xp: one plain number for every quest, about a third of a level 1 level-up (owner, 2026-12-26; the levelling rework sets it again).
   quest_reward_xp: 33
@@ -17,3 +16,15 @@
   explore_max_distance: 40.0
   explore_target_snap_tiles: 3
   quest_pressure_weight_scale: 2.0
+  # What a quest is worth as a goal utility, at the hall and while pursuing it (src/quests/quest_value.py): base + per_value x value - penalty x (risk + distance), at most cap.
+  # value: the better of the XP share of the next level and the wanted coin the pay covers. Wanted coin: the shortfall of a reserve of quest_reserve_meals inn meals.
+  # distance: far_weight x min(1, tiles / far_tiles). risk: risk_weight x believed danger of a hunted species (0 to 1). A hall visit for vein leads alone bids quest_bid_base.
+  quest_bid_base: 25.0
+  quest_bid_per_value: 15.0
+  quest_bid_cap: 40.0
+  quest_bid_penalty: 20.0
+  quest_reserve_meals: 4
+  quest_far_tiles: 60.0
+  quest_far_weight: 0.2
+  quest_risk_weight: 0.6
+  quest_expiry_ticks: 4800
