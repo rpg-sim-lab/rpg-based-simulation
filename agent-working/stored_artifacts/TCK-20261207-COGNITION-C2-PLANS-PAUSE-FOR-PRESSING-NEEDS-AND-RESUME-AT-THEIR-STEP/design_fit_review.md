@@ -68,3 +68,5 @@ Gather and sell: fits, after selling lands. Hold land: fits as N rounds; needs a
 **Principles** (design_principles.md): P2 met if finding 4's pass list is data. P3, P5, P7 met. P6 met after finding 1.
 **Not checked:** wolf and person mind values in a compiled world (they decide how often finding 2 bites), and live frequencies of any of this.
 
+## Correction, 2026-12-27 (rpg-planner)
+Finding 2 reads the capacity formula as live. It is not: nothing in src calls it (TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER), so every body has three places at any hunger. The exempt place for a plan stays in the design, because the trim deletes a record without an end when a body holds more than three, and because the formula is to be connected before slice 6.

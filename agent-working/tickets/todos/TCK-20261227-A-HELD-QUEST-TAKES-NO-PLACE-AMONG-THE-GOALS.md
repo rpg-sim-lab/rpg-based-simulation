@@ -24,18 +24,18 @@ standard
 bug
 
 ## Priority
-P1
+P2
 
 ## Route
 R3
 
 ## Estimate
-files 9; src 1-50; layers 2
+files 14; src 1-50; layers 3
 
 ## Request Summary
-Follow-up of #1443, asked by the lead's review. A body's places for projects are 1 + mind // 5, times 0.8 above hunger or sleep debt 40, times 0.5 above 70, at least 1. Compiled people carry the default mind (intelligence 5, wisdom 5; read from the code, not counted in a world), so they have two places, and ONE for a good part of every day. With a quest held in that one place:
-- the body takes up no goal that needs a new project, the fight with its own quarry included;
-- with another project current, the capacity trim deletes the suspended quest without an end, as soon as hunger passes 40.
+Follow-up of #1443, asked by the lead's review. **Corrected on 2026-12-27:** the capacity formula (1 + mind // 5, cut by hunger and sleep debt) is written but nothing in src calls it (TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER). Every body has the default three places. So today a held quest matters only to a body with three live projects: it then takes up no goal that needs a new project, the fight with its own quarry included, and the capacity trim may delete the suspended quest without an end.
+
+Once the formula is connected most bodies have two places or one, and this becomes common. So this ticket lands before that connection. Order: this one, TCK-20261227-A-KINDS-MIND-COMES-FROM-ITS-SPECIES-DATA, then part 2 of TCK-20261027. All three before slice 6 of the cognition work.
 
 ## Scope
 1. One live record with its own clock (`runs_own_clock`: a held quest now, a plan step later) stays outside the count and outside the trim, the way one hunger and one sleep project already do in `live_projects_in_the_trim`. Which one, when there are several: the current one, else the newest by `created_tick`, ties by id.
@@ -47,8 +47,8 @@ Follow-up of #1443, asked by the lead's review. A body's places for projects are
 The numbers of the capacity formula, plans, a limit on how many quests a body holds.
 
 ## Acceptance Criteria
-- [ ] Real kernel, two kinds of body with one place and a held hunt: the body walks to its quarry and takes up the fight; the control (the same record as a plain project) does not.
-- [ ] A body with one place, another project current and hunger above 40 still holds its quest after the trim, and goes back to it; the control loses it.
+- [ ] Real kernel, two kinds of body with one place and a held hunt: the body walks to its quarry and takes up the fight; the control (the same record with the exemption switched off) does not.
+- [ ] A body with one place, another project current still holds its quest after the trim, and goes back to it; the control loses it.
 - [ ] A body with one place that holds a quest is offered no second one.
 - [ ] A body with no quest behaves as before.
 
@@ -67,7 +67,7 @@ The numbers of the capacity formula, plans, a limit on how many quests a body ho
 src/core/strategic.py; src/systems/strategic_systems/intelligence.py; src/systems/strategic_systems/detour.py; src/engine/pipeline_phases/capacity_enforcement.py; src/town/quest_offer.py; src/ai/goals/scorers.py
 
 ## Assumptions / Open Questions
-None open. The lead offered "no hunt for a body with one place" as the fallback; that would shut out most people for part of each day, so the count is changed instead.
+None open. The lead offered "no hunt for a body with one place" as the fallback; once the formula is connected that would shut out most people for part of each day, so the count is changed instead.
 
 ## Durable state, lifecycle and clocks
 No new state. A held quest ends only by its own ends (done, paid, its deadline), never by the trim.
