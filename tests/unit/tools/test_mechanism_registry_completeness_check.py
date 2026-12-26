@@ -335,7 +335,9 @@ def test_wider_scope_numbers_pinned():
     # 291 -> 293 on the merge with TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH: +src/core/ask_memory.py and
     # +src/content/ask_settings.py, not yet cited by a mechanism (rpg-planner binds).
     # 293 as counted from the registry with both changes.
-    assert wider["unbound_files"] == 293
+    # 293 -> 294 (TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST): +src/content/life_stage_factors.py, a settings row
+    # shape; rpg-planner binds it with the life stage files.
+    assert wider["unbound_files"] == 294
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

@@ -153,6 +153,7 @@ def test_the_command_carries_every_limit_and_the_prompt_follows_p(world):
     folder = hr.run_dir(world[1], "TCK-1", record.run_id)
     argv = hw.worker_argv(target, record, folder, _REPO_ROOT, 90)
     assert argv[:6] == ["timeout", "-k", "1", "90", "claude", "-p"] and "pack.md" in argv[6]
+    assert "with the Read tool" in argv[6] and "one plain command per shell call" in argv[6]
     pairs = dict(zip(argv, argv[1:], strict=False))
     assert pairs["--permission-mode"] == "dontAsk" and pairs["--setting-sources"] == "user,project"
     assert pairs["--tools"] == "Bash,Read,Edit,Write" and pairs["--name"] == f"{ROLE}-3"
