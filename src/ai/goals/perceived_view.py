@@ -9,7 +9,10 @@ from typing import TYPE_CHECKING, List, Tuple
 
 from src.core.calendar import is_night
 from src.engine.appraisal import perceives
-from src.engine.perceived_neighbours import noticing_context_for as _noticing_context_for, perceived_neighbours
+from src.engine.perceived_neighbours import (
+    noticing_context_for as _noticing_context_for,
+)
+from src.engine.perceived_neighbours import perceived_neighbours
 
 if TYPE_CHECKING:
     from src.content_semantics.relation import RelationContext
