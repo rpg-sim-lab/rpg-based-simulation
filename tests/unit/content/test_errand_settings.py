@@ -64,3 +64,11 @@ def test_an_unknown_act_or_place_class_is_refused_at_load(tmp_path, name, option
     assert field in str(report.schema_errors)
     with pytest.raises(ErrandSettingsError):
         errand_settings(repo)
+
+
+def test_a_row_naming_an_unknown_place_class_fails_at_load_naming_the_row_and_the_class(tmp_path):
+    repo, report = _load(tmp_path, "unknown_class", option={"places": ["node"]})
+    errors = str(report.schema_errors)
+    assert "visit_building" in errors and "unknown place class" in errors and "node" in errors
+    with pytest.raises(ErrandSettingsError):
+        errand_settings(repo)

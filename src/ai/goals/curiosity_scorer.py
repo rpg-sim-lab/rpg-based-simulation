@@ -9,7 +9,7 @@ from src.ai.goals.base import GoalScore, GoalScorer
 from src.content.errand_settings import errand_settings
 from src.content.settings_schema import ErrandOptionRow, ErrandSettingsDefinition
 from src.core.arrival import has_arrived
-from src.core.cognition import KnownPlace, known_places_of
+from src.core.cognition import PLACE_ID_PREFIX, KnownPlace, known_places_of
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import GoalKind, ObjectiveKind, same_kind_record
 from src.engine.body_drives import drive_of
@@ -73,7 +73,8 @@ def _held_bid(entity: EntityState, settings: ErrandSettingsDefinition, tick: int
     objective = None if record is None else errand_objective(record)
     if objective is None or objective.target is None or objective.target_position is None:
         return None
-    option = next((o for o in settings.options if o.act.value == objective.errand_act and objective.target.partition(":")[0] in o.places), None)
+    target = objective.target
+    option = next((o for o in settings.options if o.act.value == objective.errand_act and any(target.startswith(PLACE_ID_PREFIX[c]) for c in o.places)), None)
     return None if option is None else _bid(entity, settings, option, tick, (objective.target, objective.target_position))
 
 
