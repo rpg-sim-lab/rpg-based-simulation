@@ -49,11 +49,12 @@ def claim_and_prepare(state_root: Path, request: hr.RunRequest, settings_ref: st
         raise hr.RunRefused(f"{request.role} does not accept dispatch from {request.planner}")
     files = hw.read_ref_files(_REPO_ROOT, settings_ref, request.role)
     pack = hw.build_pack(state_root, Path(request.worktree), request.ticket_id, request.phase, request.step,
-                         cap_tokens=limits.pack_cap_tokens, rulings=rulings)
+                         cap_tokens=limits.pack_cap_tokens, rulings=rulings, check_rules=limits.check_rules)
     me = st.process_identity(os.getpid())
     if me is None:
         raise hr.RunRefused("the supervisor's own process identity is not readable from /proc")
     sb.check_sandbox()
+    sb.require_host_paths(limits.sandbox, Path.home())
     record = hr.claim(state_root, request, me, role.max_sessions, limits.max_open_runs_per_host,
                       limits.max_open_runs_per_planner)
     try:

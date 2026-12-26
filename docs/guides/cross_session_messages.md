@@ -118,7 +118,11 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 - The worker commits locally and never pushes: it has no GitHub credentials. The planner pushes the exact sha.
 - Limits: timeouts and budgets in `registries/headless/limits.yaml`; permissions in
   `registries/headless/<role>.json`, read from `origin/main` (never from the worker's tree). They stop mistakes, not a
-  hostile program: `python3` is allowed.
+  hostile program: `python3` is allowed. Writes are confined by the sandbox below, whatever command makes them.
+- Each shared `writable` path must exist, or `start` is refused and names it (a missing `.lock` file in an existing
+  folder is created empty). A `read_only` pattern with no match is allowed.
+- A `fix` run also starts when the ticket is in `done/` (or one folder down), if the worktree's branch has an open PR
+  (`gh`, run by `start`). No PR, a merged one, a failing `gh` and every other phase are refused.
 - The worker runs inside bubblewrap (`tools/sessions/headless_sandbox.py`): everything is read-only except its
   worktree, its run folder, the git `objects`, `refs`, `logs`, `session-roles`, monitoring store and the worktree's own
   git folder, a private `/tmp` (kept in the run folder until pruned), a private copy of `~/.claude.json` (deleted when
@@ -135,8 +139,8 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 - A quiet worker (20 minutes without output) is `stalled` but still open; `stop` ends every process that carries its
   `HEADLESS_RUN_ID`. A command that drops the environment escapes that marker.
 - `wait --through-quiet` does not return for a quiet run; it returns only when the run has ended (or does not exist).
-- A worker may repeat a refused command only in a form its rules already name; anything else refused is reported as
-  `blocked` (#1093 8062177695).
+- After any refused command a worker stops and reports `blocked` (#1093 8066747749). Its check commands are
+  `hosts.<tag>.check_rules` in `limits.yaml`.
 - The start pack takes `plan.md` and `test_plan.md` from `agent-working/stored_artifacts/<ticket>/`, else from
   `agent-working/staging_artifacts/<ticket>/`, each file on its own.
 - A worker's SessionStart prints its role card, the binding result and a writer-lease warning, nothing else.
@@ -148,6 +152,42 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 - Known limit: a permission probe can no longer use `start` in a remote-less throwaway repository. It needs one with
   its own local `origin/main` that holds the grant (`tests/tools/test_session_headless_end.py` builds one). There is
   no flag that skips the check.
+
+### Before your first worker
+
+You need, before `start`:
+
+- the grant `start_headless_worker` for your seat on `origin/main`, and the role's permission file there;
+- a clean worktree with `origin/main` merged, one Claude Code already trusts;
+- the ticket in `inprogress/` there, with `plan.md` (a `build` run is refused without it);
+- a rulings file (`--rulings`): your decisions for this step. It must not contradict the worker rules.
+
+Start, wait and review:
+
+- `start`, then `wait <run_id>` in the background (commands above);
+- read `report.json` and `run.json` in the run folder, then the diff of the worker's commits. Nothing it says is
+  checked for you.
+
+Tests, two routes (u24desktop): the light script for `tests/tools` and `tests/static`; for other folders, mypy and one
+committed measurement script, the queue kit `worker_check_kit.sh` on a commit, which **you approve** (install it beside
+the queue scripts first). On ubuntu the worker runs `tools/sessions/worker_tests.sh`; it has no mypy or measurement form.
+
+When the run ends with:
+
+- `blocked`: read the refused command. If the worker hit its own limit, fix the step or rulings and start a new run;
+  otherwise the host lead has the owner's sentence. Do not let another worker repeat it around.
+- `question`: answer it in the next run's rulings. `waiting_host`: approve or wait for the job, then start a new run.
+- `ok`: review, run what it could not, push the exact sha and open the PR. The worker never pushes.
+
+Limits: one open run per planner; time and budget per phase in `limits.yaml`; one worker per step.
+
+Stopping the trial (#1093 8084210641, one day): the owner, `lead-planner-u24` or the ubuntu lead may stop it at any
+time. Critical: lost or overwritten work, a write outside the worker's folder, a worker going around a refused
+command, a push or merge by a worker, a worker's change breaking main, a worker blocking the host for the seats. Then
+run `headless_cli runs` and `headless_cli stop <run_id>`, tell your host lead at once, leave the worktree as it is, and
+start no other worker until the owner says so.
+
+Lessons: search the readers of a field before writing the plan; choose tests by searching for the changed names.
 
 ### Pruning old run logs
 

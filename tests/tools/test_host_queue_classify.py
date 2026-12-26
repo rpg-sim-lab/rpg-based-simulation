@@ -77,7 +77,23 @@ def test_allowlisted_commands_need_no_scope() -> None:
     assert a.refusals == []
 
 
-@pytest.mark.parametrize("m, ok", [("2G", True), ("2048M", True), ("2147483648", True), ("1G", True), ("3G", False), ("infinity", False)])
+BWRAP = "bwrap --ro-bind / / --bind /w /w --setenv A b --die-with-parent"
+
+
+def test_the_command_behind_bwrap_is_read_and_judged() -> None:
+    """Bwrap is a wrapper: the reader judges what it runs."""
+    assert run(kit(step(f"{BWRAP} -- python3 -B -m pytest tests/tools"))).planner_ok
+    assert run(kit(step(f"{BWRAP} -- rpg_measure --run"))).rpg_only
+
+
+@pytest.mark.parametrize("cmd", [f"{BWRAP} python3 -m pytest tests/tools", "bwrap --unknown x -- python3 -m pytest tests/tools",
+                                 f"{BWRAP} -- $PY -m pytest tests/tools"])
+def test_a_bwrap_step_that_cannot_be_read_is_refused(cmd: str) -> None:
+    """No `--`, an unknown option or a variable command word."""
+    assert run(kit(step(cmd))).refusals
+
+
+@pytest.mark.parametrize("m, ok",[("2G", True), ("2048M", True), ("2147483648", True), ("1G", True), ("3G", False), ("infinity", False)])
 def test_memory_max_forms(m: str, ok: bool) -> None:
     """Memory max forms."""
     a = run(kit(step("pytest tests/tools", m=m)))

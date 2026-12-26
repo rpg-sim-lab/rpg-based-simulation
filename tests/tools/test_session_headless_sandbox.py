@@ -106,6 +106,17 @@ def test_a_missing_path_is_skipped_and_a_glob_expands(scratch):
     assert str(scratch.common / AGENT_MONITORING.name) not in argv
 
 
+@pytest.mark.parametrize("pattern", ["~/gone", "~/no/*.d", "~/no/rpg.lock"])
+def test_a_missing_shared_path_refuses_the_start_by_name(scratch, pattern):
+    with pytest.raises(hr.RunRefused, match=pattern.replace("*", r"\*")):
+        sb.require_host_paths(sb.HostPaths(("~/.claude", pattern)), scratch.home)
+
+
+def test_a_missing_lock_file_is_created_empty_and_a_missing_read_only_path_is_allowed(scratch):
+    sb.require_host_paths(sb.HostPaths(("~/rpg.lock",), ("~/nothing",)), scratch.home)
+    assert (scratch.home / "rpg.lock").read_bytes() == b""
+
+
 def test_paths_under_tmp_are_bound_again_after_the_tmp_mount(scratch):
     bound = _binds(scratch.argv(), "--bind")
     tmp = bound.index(str(Path(sb.TMP_MOUNT).resolve()))

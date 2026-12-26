@@ -349,6 +349,27 @@ def test_start_refuses_a_stale_worktree_and_a_second_run_and_wait_knows_no_run(c
     assert hc.main(["wait", "nothing"]) == 2 and hr.all_runs(root) == []
 
 
+@pytest.mark.parametrize("answer,code,why", [
+    ('echo \'[{"number": 7}]\'', 0, ""),
+    ("echo '[]'", 1, "has no open PR"),  # no PR, or a merged one: `--state open` lists neither
+    ("echo 'no auth' >&2; exit 1", 1, "gh cannot list the PR"),
+])
+def test_a_fix_run_on_a_closed_ticket_needs_an_open_pr(cli, world, capsys, answer, code, why):
+    args, root = cli
+    wt = world[0]
+    closed = wt / TICKETS / "done" / "TCK-1.md"
+    closed.parent.mkdir(parents=True)
+    (wt / TICKETS / "inprogress" / "TCK-1.md").rename(closed)
+    gh = wt / ".git" / "fakebin" / "gh"
+    gh.write_text(f'#!/usr/bin/env bash\ncase "$*" in *"--head topic --state open"*) {answer} ;; *) exit 9 ;; esac\n',
+                  encoding="utf-8")
+    gh.chmod(0o755)
+    args[args.index("build")] = "fix"
+    assert hc.main(args) == code
+    assert why in capsys.readouterr().err
+    assert len(hr.all_runs(root)) == (1 if code == 0 else 0)
+
+
 def test_wait_returns_three_for_a_quiet_open_run(cli, monkeypatch):
     args, root = cli
     monkeypatch.setenv("FAKE_MODE", "hang")

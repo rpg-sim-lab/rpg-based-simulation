@@ -37,6 +37,19 @@ def _existing(patterns: Iterable[str], home: Path) -> list[Path]:
     return found
 
 
+def require_host_paths(host: HostPaths, home: Path) -> None:
+    """Refuse a start when a shared writable path is missing: the mount list would drop it without a word, and the
+    worker would find out at its first test. A missing `.lock` file in an existing folder is created empty."""
+    for pattern in host.writable:
+        if _existing([pattern], home):
+            continue
+        path = Path(f"{home}{pattern[1:]}" if pattern.startswith("~/") else pattern)
+        if path.suffix == ".lock" and path.parent.is_dir():
+            path.touch()
+            continue
+        raise hr.RunRefused(f"the shared path {pattern} does not exist on this host")
+
+
 def _git_dir(worktree: Path) -> Path:
     out = subprocess.run(["git", "-C", str(worktree), "rev-parse", "--absolute-git-dir"], capture_output=True,
                          text=True, timeout=30)

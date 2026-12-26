@@ -233,12 +233,23 @@ def test_the_settings_file_keeps_the_four_edit_guards_and_allows_only_the_queue_
     assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)", "ruff check *)"]
 
 
-def test_every_script_and_report_flag_the_worker_rules_name_is_one_the_worker_may_use():
-    settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
-    allowed = [rule[len("Bash("):-1] for rule in settings["allow"] if rule.startswith("Bash(")]
-    scripts = re.findall(r"[^\s`]*\b\w+\.sh\b[^`\n]*", hw.WORKER_RULES)
-    assert {s.split()[0].rsplit("/", 1)[-1] for s in scripts} == {"rpg_light.sh", "host_ask.sh", "host_wait.sh"}
-    assert all(any(fnmatch.fnmatch(s, rule) for rule in allowed) for s in scripts), scripts
+@pytest.mark.parametrize("tag,roles,scripts", [
+    ("u24desktop", (ROLE, "rpg-implementer", "testing-implementer"),
+     {"ruff", "rpg_light.sh", "host_ask.sh", "host_wait.sh"}),
+    ("ubuntu", ("rpg-implementer-ubuntu",), {"ruff", "worker_tests.sh"}),
+])
+def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monkeypatch, tag, roles, scripts):
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
+    rules = hw.load_limits(_REPO_ROOT, "HEAD").check_rules
+    commands = [c for c in re.findall(r"`(/[^`]+)`", rules)]
+    assert {c.split()[0].rsplit("/", 1)[-1] for c in commands} == scripts
+    for role in roles:
+        settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{role}.json").read_text(encoding="utf-8"))
+        allowed = [r[len("Bash("):-1] for r in settings["permissions"]["allow"] if r.startswith("Bash(")]
+        assert all(any(fnmatch.fnmatch(c, rule) for rule in allowed) for c in commands), (role, commands)
+
+
+def test_every_report_flag_the_worker_rules_name_is_one_report_takes():
     for flag in set(re.findall(r"`(--[a-z-]+)`", hw.WORKER_RULES)) - {"--summary"}:
         value = "ok" if flag == "--status" else "x"
         hc._parser().parse_args(["report", "--status", "ok", flag, value])
@@ -465,10 +476,26 @@ def test_the_pack_takes_plan_and_test_plan_from_either_folder_and_the_stored_one
     assert pack.count("plan.md from") == 2
 
 
-def test_the_pack_says_a_refused_command_is_repeated_only_in_a_named_form(tmp_path):
-    pack = " ".join(hw.build_pack(tmp_path / "s", _tree(tmp_path), "TCK-1", "build", "x", cap_tokens=20000).split())
-    assert ("A refused command may be repeated only in a form these rules already name. Anything else that is "
-            "refused: report `blocked`, never work around it.") in pack
+def test_the_pack_says_a_worker_stops_after_any_refused_command_and_carries_the_host_checks(tmp_path):
+    pack = hw.build_pack(tmp_path / "s", _tree(tmp_path), "TCK-1", "build", "x", cap_tokens=20000,
+                         check_rules="- run `<worktree>/check.sh`\n")
+    flat = " ".join(pack.split())
+    assert ("After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat "
+            "it in another form and do not finish the same work with another tool.") in flat
+    assert "may be repeated" not in flat and "<check_rules>" not in pack
+    assert f"- run `{tmp_path / 'tree'}/check.sh`" in pack
+
+
+@pytest.mark.parametrize("folder", ["done", "done/some-batch"])
+def test_a_fix_run_takes_a_closed_ticket_and_says_so_and_a_build_run_does_not(tmp_path, folder):
+    wt = _tree(tmp_path)
+    ticket = wt / TICKETS / folder / "TCK-1.md"
+    ticket.parent.mkdir(parents=True)
+    (wt / TICKETS / "inprogress" / "TCK-1.md").rename(ticket)
+    pack = hw.build_pack(tmp_path / "s", wt, "TCK-1", "fix", "x", cap_tokens=20000)
+    assert "the ticket" in pack and "do not run close_ticket.py" in " ".join(pack.split())
+    with pytest.raises(hr.RunRefused, match="no in-progress ticket"):
+        hw.build_pack(tmp_path / "s", wt, "TCK-1", "build", "x", cap_tokens=20000)
 
 
 def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_path):

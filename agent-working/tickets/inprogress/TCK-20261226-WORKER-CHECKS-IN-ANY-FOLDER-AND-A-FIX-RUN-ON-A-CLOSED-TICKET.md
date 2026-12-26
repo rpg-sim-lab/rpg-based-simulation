@@ -82,9 +82,29 @@ A queue kit for all heavier checks, a narrow second place to find the ticket, co
 Revert the commit.
 
 ## Implementation Notes
+- Kit: `worker_check_kit.sh`; job folder is the one holding the kit copy, only its `work/` is writable in the sandbox, so
+  the checks cannot touch `kit.sh`, the logs or the queue. "Moved sha": `HEAD_WANT` must be a full 40-character commit of
+  the repository and the checkout must be at it.
+- **Deviation (needs review):** the planner-path reader (`classify.py`) refused `pytest` behind `bwrap`, so the planner
+  could not have approved the kit. `classify.py` now reads `bwrap` as a wrapper (known options then `--`, else refused)
+  and judges the inner command. This also detects rpg-only commands behind `bwrap`, which were missed before. The inner
+  command is `python3` with `PY`'s folder first on `PATH`, because a variable command word is refused.
+- Rules: common lines in `WORKER_RULES`, host lines from `limits.yaml` `check_rules`. The "do not quote refused
+  commands" line stays, reworded: the report call still matches the deny rules.
+- Closed ticket: `build_pack` reads `done/` for phase `fix`; `headless_cli start` requires an open PR (`gh`).
+- A missing shared writable path refuses the start (`require_host_paths`), except a `.lock` file that is created.
 
 ## Test Summary
+Light script, this worktree: kit, reader, headless runs/worker/sandbox/end and path-guard tests passed (184 and 154,
+overlapping); host queue, session, settings-rule and doc-drift files 834 passed, 1 skipped. Not run: ruff, mypy, a real
+queue job, a real worker run, the remaining test files that only mention a changed name, `make knowledge-index-update`.
 
 ## Files Changed
+- `tools/sessions/host_queue/worker_check_kit.sh`, `tools/sessions/worker_tests.sh` (new)
+- `tools/sessions/host_queue/classify.py`
+- `tools/sessions/headless_worker.py`, `headless_supervisor.py`, `headless_sandbox.py`, `headless_cli.py`
+- `docs/guides/cross_session_messages.md`, `docs/guides/host_queue.md`
+- `tests/tools/test_worker_check_kit.py` (new), `test_host_queue_classify.py`, `test_session_headless_runs.py`,
+  `test_session_headless_worker.py`, `test_session_headless_sandbox.py`
 
 ## Completion Summary

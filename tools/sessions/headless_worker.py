@@ -30,23 +30,21 @@ REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", 
 
 WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
-- A refused command may be repeated only in a form these rules already name. Anything else that is refused: report
-  `blocked`, never work around it.
-- Tests run only through the light script or a queued job, each called by its full path with no `VAR=` prefix (PY,
-  RPG_LIGHT_CACHE_DIR and SEAT are already set; a bare script name or a prefix is refused):
-  - `/mnt/data2/rpg-measure/lib/rpg_light.sh <worktree> <test paths under tests/tools or tests/static>`
-  - `/mnt/data2/rpg-measure/lib/host_ask.sh <kit> <full head sha>` (queued job; prints its id)
-  - `/mnt/data2/rpg-measure/lib/host_wait.sh <job id> 540` (give that Bash call a 600000 ms timeout; rc 3 = still
-    waiting, call it again or report `waiting_host` with the id)
-- One refused part refuses the whole compound command: run each test call alone, with no `&&`, `;` or pipe.
-- ruff has no allow rule: do not try it, and say in the report that it was not run.
-- Do not quote refused commands (pytest, headless_cli end) in the report text: the report call can be refused.
+- After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat it in
+  another form and do not finish the same work with another tool.
+<check_rules>
+- One refused part refuses the whole compound command: run each check alone, with no `&&`, `;` or pipe.
+- Do not quote refused commands (pytest, headless_cli end) word for word in the report, describe them: the report
+  call can be refused.
 - Run git in your own directory: `git -C` and `git -c` are refused.
 - Commit locally. Never push or open a PR: the planner does both. You have no GitHub credentials; do not fetch.
 - Last action: `python3 -m tools.sessions.headless_cli report --status <ok|question|waiting_host|blocked|failed>`.
   There is no `--summary`: put the report text, quoted, in `--evidence` (repeatable, as are `--command` and
   `--open-question`); single values: `--question`, `--question-for`, `--next-step-safe`, `--waiting-job`.
 """
+
+CLOSED_TICKET_NOTE = """This ticket is closed (it is in `done/`) and its PR is open: correct its Implementation Notes and
+Test Summary, do not move it, do not run close_ticket.py; the planner does."""
 
 
 @dataclass(frozen=True)
@@ -57,6 +55,7 @@ class Limits:
     worker_env: Mapping[str, str]  # extra variables of the worker
     sandbox: HostPaths
     max_open_runs_per_planner: int
+    check_rules: str = ""  # the worker rules' lines that name this host's check commands
 
 
 def load_limits(root: Path, ref: str | None = None) -> Limits:
@@ -70,7 +69,7 @@ def load_limits(root: Path, ref: str | None = None) -> Limits:
     paths = HostPaths(tuple(map(str, host.get("writable", []))), tuple(map(str, host.get("read_only", []))))
     return Limits(int(host["max_open_runs"]), int(raw["pack_cap_tokens"]), phases,
                   {str(k): str(v) for k, v in host.get("worker_env", {}).items()}, paths,
-                  int(raw["max_open_runs_per_planner"]))
+                  int(raw["max_open_runs_per_planner"]), str(host.get("check_rules", "")))
 
 
 def git_show(root: Path, ref: str, path: str) -> str:
@@ -171,16 +170,34 @@ def _previous_run(root: Path, ticket_id: str) -> str | None:
     return "\n".join(f"- {k}: {getattr(last, k)}" for k in keys)
 
 
+def closed_ticket(worktree: Path, ticket_id: str) -> Path | None:
+    """The ticket in `done/` or one folder down, when it is not in progress any more."""
+    if (worktree / TICKETS / "inprogress" / f"{ticket_id}.md").is_file():
+        return None
+    done = worktree / TICKETS / "done"
+    found = [done / f"{ticket_id}.md", *sorted(done.glob(f"*/{ticket_id}.md"))]
+    return next((p for p in found if p.is_file()), None)
+
+
+def worker_rules(worktree: Path, check_rules: str) -> str:
+    """The common rules with this host's check commands, for this worktree."""
+    return WORKER_RULES.replace("<check_rules>", check_rules.strip("\n")).replace("<worktree>", str(worktree))
+
+
 def build_pack(state_root: Path, worktree: Path, ticket_id: str, phase: str, step: str, *,
-               cap_tokens: int, rulings: Path | None = None) -> str:
+               cap_tokens: int, rulings: Path | None = None, check_rules: str = "") -> str:
     """The worker's one input. Ticket, plan and step must fit; later items are cut and named."""
     ticket = _read(worktree / TICKETS / "inprogress" / f"{ticket_id}.md")
+    closed = closed_ticket(worktree, ticket_id) if phase == "fix" else None
+    if closed is not None:
+        ticket = _read(closed)
+        step = f"{CLOSED_TICKET_NOTE}\n{step}"
     if ticket is None:
         raise hr.RunRefused(f"no in-progress ticket {ticket_id} in {worktree}")
     plan = _artifact(worktree, ticket_id, "plan.md")
     if plan is None and phase == "build":
         raise hr.RunRefused(f"a build run needs a plan.md for {ticket_id}")
-    must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{WORKER_RULES.replace('<worktree>', str(worktree))}")]
+    must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{worker_rules(worktree, check_rules)}")]
     later = [
         ("Previous run", _previous_run(state_root, ticket_id)),
         ("Rulings", _read(rulings) if rulings else None),
