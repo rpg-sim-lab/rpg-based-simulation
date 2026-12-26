@@ -48,7 +48,7 @@ Written by rpg-planner from source on main 48958418380d21e3043f036c8c44a274d4ed6
 ## Expected side effects
 The catalog fingerprint moves, and with it the pins that hold it. World hashes move only where a child or an elder lives. Re-pin nothing silently: list each moved pin with its cause and send the list to rpg-planner.
 
-With these numbers a child with a full bravery trait and full stamina wants a fight at 20, exactly the floor; every other child is below it. An elder wants it at 20 to 50.
+With these numbers a child with a full bravery trait and full stamina wants a fight at 20, exactly the floor; every other child is below it. That is the motive alone: a chosen strike also carries the body's share of the enemy's danger, so a child still strikes a clearly weaker chosen enemy close by (about 7.5 + 16). An elder wants it at 20 to 50.
 
 ## Check of the design
 No new durable state, no new shared mechanism, no seam between domains: `Design-fit: not triggered, because it adds one data row to an existing settings record`. Future readers: life stages per species may replace the three keys by the species' own row; that changes one lookup.

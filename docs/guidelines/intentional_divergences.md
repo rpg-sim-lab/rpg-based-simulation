@@ -4374,3 +4374,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
 - **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.
+
+### 2.312 Children And Elders Start Fewer Fights, And Children Are More Curious (ch04, "One comparison"; TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST)
+- **Legacy Behavior**: the life-stage goal table named `exploration` and `combat`, which match no goal, so a child's exploration was not raised and neither children nor elders were held back from fights.
+- **New Behavior**: the wish to start a fight is multiplied by the body's life stage (child 0.2, adult 1, elder 0.5), for the engage goal and the chosen strike alike. A child's adventure and curiosity goals are multiplied by 1.5. The answer to a threat (flee or strike back) is unchanged.
+- **Rationale**: **Bug Fix**.
+- **Limits**: a child still strikes a clearly weaker chosen enemy close by (near-danger share about 7.5 plus motive 16 is above the floor of 20). A hunt for food is unchanged.
+- **Verification**: `tests/mechanic_scenarios/test_a_child_starts_fewer_fights_through_kernel.py`, `tests/unit/engine/decision/test_strike_candidates.py`, `tests/unit/ai/test_life_stage_goal_multipliers.py`.

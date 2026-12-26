@@ -79,9 +79,21 @@ Key the table by goal kind members.
 Revert the PR.
 
 ## Implementation Notes
+- `decision_settings.yaml` carries `engage_motive_life_stage_factor`; `engage_motive` passes the body's factor to `motive_for_engaging`. The goal table is keyed by `GoalKind`; its `combat` rows are gone and `exploration` became `ADVENTURE_ROUTE` and `CURIOSITY`.
+- The life-stage row's shape and check are in `src/content/life_stage_factors.py`, shared with the danger settings (`schema.py` is at its line cap).
+- Limit (rpg-planner): a child still strikes a clearly weaker chosen enemy close by, since its share of the near danger (about 7.5) plus the motive 16 passes the floor of 20. Acceptance 2 is about an equal enemy.
 
 ## Test Summary
+- New: the key check of the goal table; the motive by life stage; the schema refusals; scenes in `test_a_child_starts_fewer_fights_through_kernel.py` (child against adult, and against the factor at 1; a hit child runs or strikes back).
+- The hit-child scenes guard behaviour this change leaves alone, so they pass with and without it.
+- Run results: the queued check in the build report.
 
 ## Files Changed
+- `data/content/strategy/decision_settings.yaml`
+- `src/content/life_stage_factors.py`, `src/content/schema.py`, `src/content/decision_settings.py`
+- `src/core/decision_bids.py`, `src/engine/decision/motive.py`, `src/ai/life_stage.py`
+- `tests/unit/ai/test_life_stage_goal_multipliers.py`, `tests/unit/content/test_decision_settings.py`, `tests/unit/core/test_decision_bids.py`, `tests/unit/engine/decision/test_strike_candidates.py`
+- `tests/mechanic_scenarios/test_a_child_starts_fewer_fights_through_kernel.py`
+- `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md`
 
 ## Completion Summary
