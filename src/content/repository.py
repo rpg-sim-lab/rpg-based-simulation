@@ -86,7 +86,6 @@ from src.content.schema import (
     DangerSettingsDefinition,
     DecisionSettingsDefinition,
     PursuitSettingsDefinition,
-    BodyStateDefinition,
     DefaultCompileProfile,
     ItemDefinition,
     RecipeDefinition,
@@ -94,6 +93,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
+from src.content.settings_schema import BodyStateDefinition
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
