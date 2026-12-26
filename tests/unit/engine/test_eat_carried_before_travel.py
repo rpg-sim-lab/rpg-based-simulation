@@ -9,13 +9,13 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.decision_settings import decision_settings
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, ItemStack, ResourceNodeState
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
 from src.engine.tactical import TacticalDecisionSystem
-from src.engine.tactical_rest import EAT_CARRIED_MIN_HUNGER
 
 FAR_NODE_ID = 10003
 
@@ -54,19 +54,19 @@ def _action(update):
 
 
 def test_a_released_hungry_gatherer_with_food_eats_before_walking_to_another_node():
-    hero = _gatherer(hunger=EAT_CARRIED_MIN_HUNGER + 20.0, walking_to_node=True)
+    hero = _gatherer(hunger=decision_settings().at_hand_food_line + 20.0, walking_to_node=True)
     update = TacticalDecisionSystem.evaluate_entity_intent(_state(hero), hero, [], 0.0)
     assert _action(update) == "EAT" and update.task.payload_set["reason"] == "EAT_CARRIED"
     assert update.navigation.target_clear  # the walk to the far node is dropped for this tick
 
 
 def test_the_same_gatherer_without_food_keeps_walking_to_the_node():
-    hero = _gatherer(hunger=EAT_CARRIED_MIN_HUNGER + 20.0, berries=0, walking_to_node=True)
+    hero = _gatherer(hunger=decision_settings().at_hand_food_line + 20.0, berries=0, walking_to_node=True)
     update = TacticalDecisionSystem.evaluate_entity_intent(_state(hero), hero, [], 0.0)
     assert _action(update) != "EAT"  # no engine charity: with nothing in its pocket it gets no relief from EAT
 
 
 def test_a_gatherer_that_is_not_hungry_enough_keeps_its_food_and_its_walk():
-    hero = _gatherer(hunger=EAT_CARRIED_MIN_HUNGER - 5.0, walking_to_node=True)
+    hero = _gatherer(hunger=decision_settings().at_hand_food_line - 5.0, walking_to_node=True)
     update = TacticalDecisionSystem.evaluate_entity_intent(_state(hero), hero, [], 0.0)
     assert _action(update) != "EAT"

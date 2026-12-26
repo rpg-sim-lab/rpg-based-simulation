@@ -9,6 +9,7 @@ from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.engine import behavior_consumers
+from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.hostility import ATTACK_RELATIONS, Relation, attack_allowed, is_wild_creature, relation
 from src.engine.legality import LegalityServiceV2
 from tests.helpers.judgement import DAY_WORLD_TIME, clock, with_kind_band
@@ -185,7 +186,7 @@ def test_b5_no_forced_reflex_the_prey_does_not_choose_its_predator_as_a_target(p
     assert not perceived_hostile(prey, predator, state=clock(False, None))
 
 
-# ---- a recent hit keeps the pair engaged while the attacker repositions between blows (tactical_threat.attacked_me_recently, both directions)
+# ---- a recent hit keeps the pair engaged while the attacker repositions between blows (the engagement hold, read both ways)
 NOW = 100
 
 
@@ -219,12 +220,27 @@ def test_a_fed_attacker_that_hit_5_ticks_ago_and_is_repositioning_is_still_engag
     assert _legal_at(predator, prey, seed) and _legal_at(prey, predator, seed)
 
 
-@pytest.mark.parametrize("seed", SEEDS)
+def _permitted_both_ways(predator_kind, prey_kind, hit_the_prey, ago):
+    """`attack_allowed` in both directions for a fed, repositioning pair whose only possible permission is one hit `ago` ticks old."""
+    predator, prey = _repositioning_fed_pair(predator_kind, prey_kind, 42)
+    if hit_the_prey:
+        prey = _hit(prey, predator, ago)
+    else:
+        predator = _hit(predator, prey, ago)
+    return (attack_allowed(predator, prey, False, state=clock(False, NOW)), attack_allowed(prey, predator, False, state=clock(False, NOW)))
+
+
+@pytest.mark.parametrize("hit_the_prey", [True, False], ids=["the_prey_was_hit", "the_predator_was_hit"])
+@pytest.mark.parametrize("ago_of", [lambda hold: 10, lambda hold: hold - 1, lambda hold: hold], ids=["10_ticks", "one_before_the_last_tick", "the_last_tick"])
 @pytest.mark.parametrize("predator_kind,prey_kind", PAIRS)
-def test_the_same_pair_11_ticks_after_the_last_hit_with_no_target_named_is_refused_both_ways(predator_kind, prey_kind, seed):
-    predator, prey = _repositioning_fed_pair(predator_kind, prey_kind, seed)
-    prey = _hit(prey, predator, ago=11)
-    assert not _legal_at(predator, prey, seed) and not _legal_at(prey, predator, seed)
+def test_permission_after_a_hit_lasts_the_engagement_hold_both_ways(predator_kind, prey_kind, ago_of, hit_the_prey):
+    assert _permitted_both_ways(predator_kind, prey_kind, hit_the_prey, ago_of(engagement_hold_ticks())) == (True, True)
+
+
+@pytest.mark.parametrize("hit_the_prey", [True, False], ids=["the_prey_was_hit", "the_predator_was_hit"])
+@pytest.mark.parametrize("predator_kind,prey_kind", PAIRS)
+def test_permission_is_refused_both_ways_one_tick_after_the_engagement_hold(predator_kind, prey_kind, hit_the_prey):
+    assert _permitted_both_ways(predator_kind, prey_kind, hit_the_prey, engagement_hold_ticks() + 1) == (False, False)
 
 
 @pytest.mark.parametrize("seed", SEEDS)

@@ -14,6 +14,7 @@ from src.config.profiles import PROD_SMALL
 from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, TaskComponent
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.domain.action_router import ActionRouter
 from src.engine.executor import LocalSequentialExecutor
@@ -22,6 +23,7 @@ from src.engine.pipeline_phases.actions import ActionRoutingPhase
 from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world, empty_inventories
 from tests.helpers.judgement import clock
 
@@ -70,8 +72,18 @@ def _staged() -> AuthoritativeState:
     return state
 
 
+def _with_a_chosen_fight(state: AuthoritativeState) -> AuthoritativeState:
+    """F chose to fight H: an idle body two tiles off is a target only when something chose the fight."""
+    objective = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(H), target_entity_id=H, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, status=ProjectStatus.ACTIVE, score=100.0, objectives=[objective], active_objective_id="step")
+    f = state.entities[F]
+    chosen = replace(f, strategic=replace(f.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"))
+    object.__setattr__(state, "entities", {**state.entities, F: chosen})
+    return state
+
+
 def test_a_vanguard_at_a_chokepoint_with_its_target_out_of_reach_decides_to_hold():
-    state = _staged()
+    state = _with_a_chosen_fight(_staged())
     assert_the_target_is_hostile_and_a_target(state)
     update = TacticalDecisionSystem.evaluate_entity_intent(state, state.entities[F], [state.entities[H]], 0.0)
     assert update.task.payload_set["action"] == "HOLD" and update.task.payload_set["reason"] == "HOLD_CHOKEPOINT"
@@ -110,7 +122,7 @@ def test_in_the_kernel_the_holder_stays_on_its_tile_and_its_brain_keeps_deciding
     ActionRouter.execute_action = staticmethod(route)
     TacticalDecisionSystem.evaluate_entity_intent = staticmethod(decide)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(DEFAULT_SEED),
-                    flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor())
+                    flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
     try:
         positions = set()
         for _ in range(30):
