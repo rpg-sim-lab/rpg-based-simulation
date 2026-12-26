@@ -353,11 +353,14 @@ def test_with_no_strike_possible_the_body_still_runs_the_few_tiles(monkeypatch: 
 def test_in_flight_at_the_edge_the_body_turns_only_on_a_pursuer_that_has_hit_it(
     monkeypatch: pytest.MonkeyPatch, record_property: Callable[[str, object], None], kind: str, landed: bool, arm: str,
 ) -> None:
-    """A pursuer stepping closer holds the flight whether or not it has hit; only a blow makes it one to go for from beyond swing reach."""
-    state = _fleeing(_scene(kind, EDGE, reach=LONG_REACH, stronger=True, hit=landed))
+    """A pursuer stepping closer holds the flight whether or not it has hit; only a blow makes it one to go for from beyond swing reach.
+    Every row has the same place and pursuer; the blow's records on the subject are the only difference. The pursuer has no readiness and regains
+    none, so after the staged blow it neither steps nor strikes."""
+    state = _fleeing(_scene(kind, NEAR_EDGE, reach=LONG_REACH, stronger=True, hit=landed))
     subject, pursuer = state.entities[SUBJECT_ID], state.entities[LIZARDFOLK_ID]
     x, y = pursuer.navigation.position
-    pursuer = replace(pursuer, navigation=replace(pursuer.navigation, last_position=(x - 1.0, y), last_moved_tick=FIGHT_START))
+    pursuer = replace(pursuer, navigation=replace(pursuer.navigation, last_position=(x - 1.0, y), last_moved_tick=FIGHT_START),
+                      combat=replace(pursuer.combat, readiness=0.0, readiness_speed=0.0))
     state = replace(state, entities={**state.entities, LIZARDFOLK_ID: pursuer})
     assert may_start_on(subject, pursuer, state) and pair_permitted(subject, pursuer, state), "the body has no strike to make"
     assert not in_swing_reach(state, subject, pursuer)
@@ -366,12 +369,16 @@ def test_in_flight_at_the_edge_the_body_turns_only_on_a_pursuer_that_has_hit_it(
     assert point is None or not _clears(state, point, LIZARDFOLK_ID), point
     if arm == "engaged_only":
         monkeypatch.setattr(decide_module, "_on_me", lambda entity, state, threat: threat.standing is ThreatStanding.ENGAGED)
-    decisions, _ = _run(monkeypatch, record_property, "widened", state)
+    decisions, ticks = _run(monkeypatch, record_property, "widened", state)
     assert decisions, "the subject never compared"
     if landed or arm == "engaged_only":
         assert (decisions[0][1], decisions[0][2]) == ("STRIKE", LIZARDFOLK_ID), decisions
-    else:
-        assert decisions[0][1] == "FLEE", decisions
+        return
+    assert decisions[0][1] == "FLEE", decisions
+    # No blow and never within the body's own reach, so a strike at any point of the window could only be the rule broken.
+    assert {(row[3], row[2]) for row in ticks} == {((x, y), subject.combat.hp)}, f"the pursuer moved or landed a blow: {ticks}"
+    assert min(row[1] for row in ticks) > subject.combat.range, ticks
+    assert "STRIKE" not in [row[1] for row in decisions], decisions
 
 
 @pytest.mark.parametrize("arm", WAY_OUT_ARMS)
