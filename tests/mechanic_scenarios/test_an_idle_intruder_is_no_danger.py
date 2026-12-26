@@ -11,17 +11,13 @@ from dataclasses import replace
 
 import pytest
 
-from src.config.profiles import PROD_SMALL
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
 from src.core.held_intent import HeldAction
 from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, RegionState
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
-from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
 
@@ -55,18 +51,13 @@ def _run(observer, stranger, *, tiles=7, struck=False):
     them = _body(STRANGER, stranger, 20.0 + tiles, readiness=0.0)  # never ready, so it never steps or strikes
     state = AuthoritativeState(tick=START, seed=42, entities={OBSERVER: me, STRANGER: them}, world_time=DAY_WORLD_TIME,
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True, "no_replay": True},
-                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
-    held = set()
-    try:
-        for _ in range(TICKS):
-            kernel.tick_once()
-            intent = kernel._state.entities[OBSERVER].task.held_intent
-            if intent is not None:
-                held.add(intent.action)
-        return held, kernel._state.entities[OBSERVER].biological.hunger
-    finally:
-        kernel.shutdown()
+
+    def _held_action(now):
+        intent = now.entities[OBSERVER].task.held_intent
+        return None if intent is None else intent.action
+
+    run = run_scenario(state, ticks=TICKS, trace=_held_action, observe=lambda end: end.entities[OBSERVER].biological.hunger, flags={"no_frame_pacing": True, "no_replay": True})
+    return {action for action in run.trace if action is not None}, run.observed
 
 
 @pytest.mark.parametrize("tiles", [7, 3])  # 3 is the control's distance: what draws a reaction there is the blow, not nearness

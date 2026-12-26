@@ -10,17 +10,13 @@ from dataclasses import replace
 
 import pytest
 
-from src.config.profiles import PROD_SMALL
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
 from src.core.held_intent import HeldAction
 from src.core.state import AuthoritativeState, RegionState, TaskComponent
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
 from src.engine.perceived_neighbours import perceived_hostiles
-from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
 
@@ -52,21 +48,16 @@ def _run(kind, stranger, *, striking):
                                                 last_hit_attackers=(INTRUDER,), last_hit_damages=(8,)))
     state = AuthoritativeState(tick=START, seed=42, entities={b.id: b for b in (bystander, intruder, fellow)}, world_time=DAY_WORLD_TIME,
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True, "no_replay": True},
-                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
-    rows = []
-    try:
-        for _ in range(TICKS):
-            kernel.tick_once()
-            me = kernel._state.entities[BYSTANDER]
-            intent = me.task.held_intent
-            rows.append((any(r.source_id == INTRUDER for r in me.cognition.memory.dangers),
-                         INTRUDER in [b.id for b in perceived_hostiles(me, kernel._state)],
-                         None if intent is None else intent.action,
-                         kernel._state.entities[FELLOW].combat.hp))
-        return rows
-    finally:
-        kernel.shutdown()
+
+    def _row(now):
+        me = now.entities[BYSTANDER]
+        intent = me.task.held_intent
+        return (any(r.source_id == INTRUDER for r in me.cognition.memory.dangers),
+                INTRUDER in [b.id for b in perceived_hostiles(me, now)],
+                None if intent is None else intent.action,
+                now.entities[FELLOW].combat.hp)
+
+    return run_scenario(state, ticks=TICKS, trace=_row, observe=_row, flags={"no_frame_pacing": True, "no_replay": True}).trace
 
 
 @pytest.mark.parametrize("kind,stranger", SCENES)
