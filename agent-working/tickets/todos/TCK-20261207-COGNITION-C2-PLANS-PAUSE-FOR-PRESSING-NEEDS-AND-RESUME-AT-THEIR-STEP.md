@@ -43,6 +43,9 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 - Ambitions (C3), body beliefs (C4), can-beat (C5).
 
 ## Acceptance Criteria
+- [ ] Named test with a control (review finding 1): another goal of the same kind, with a nearer target, does not end the step's project.
+- [ ] Named test with a control (review finding 2): a body whose places fall to one from hunger keeps its step's project, and resumes it.
+- [ ] A second species with its own land keeps the same plan by its data row only, as its own test row.
 - Before code: one design review reads the ambition, plan and weariness records together; the reply goes to the lead. Brief: `records_review_page.md` in this ticket's stored artifacts.
 - Real kernel, two kinds: an errand interrupted by hunger and by a danger is resumed at its step and finished; a control without the plan is not. A second kind of plan is added by data only.
 - One test per failure reason, each with a control where the step does not fail.
