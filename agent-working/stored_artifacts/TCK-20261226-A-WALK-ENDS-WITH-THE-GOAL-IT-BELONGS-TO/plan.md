@@ -35,7 +35,7 @@ The purpose holds a kind and a mode. No mode marks the goal's own walk: adoption
 
 ## Same tick
 - A new goal of another kind and its walk apply together at the end of the tick, so the next tick sees a held kind; its set beats the clear (`engine/patches.py` ~277).
-- A new goal of the SAME kind at the same tile and mode, in the tick the step cleared the old walk: the pass would see an equal target and purpose and write nothing, and the clear would win. So the adoption writes when the tile differs, the purpose differs, OR the staged update clears the walk. Tested.
+- A new goal of the SAME kind at the same tile and mode, in the tick the step cleared the old walk: the pass would see an equal target and purpose and write nothing, and the clear would win. So the adoption writes when the tile differs, the purpose differs, OR the stored walk is orphaned (its kind is not held in the tick-start state). Not on any staged clear: lodging, sleep debt and a hold clear on purpose, and a set would beat them. Both cases tested.
 
 ## Behaviour changes
 - A meal, rest or other goal that completes on the way stops the walk there. Wanted (planner).
