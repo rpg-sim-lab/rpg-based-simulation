@@ -4,7 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED
-phase: open
+phase: inprogress
 date: 2026-10-19
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A meat-only body gets a `harvesting` goal at a non-food node: harvesting is open to every body; it must be open only to a kind that declares the capability (D56).
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -55,7 +55,7 @@ Origin: `HarvestScorer.score` (src/ai/goals/scorers.py:19-49) scores the nearest
 - docs/plans/systemic_world/v1_disclosure.md; /mnt/data/scratch-rpg-implementer/v1_gate_fails_A.md (trace)
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/
 
 ## Related Code Areas
 src/ai/goals/scorers.py (HarvestScorer, _may_gather), src/systems/strategic_systems/intelligence.py (goal selection, blocker_node), src/engine/interaction.py.
@@ -63,7 +63,20 @@ src/ai/goals/scorers.py (HarvestScorer, _may_gather), src/systems/strategic_syst
 ## Assumptions / Open Questions
 - Where the gather capability is declared (body model or species content) is the designer's call.
 
+## Durable state, lifecycle and clocks
+No new durable field. One content trait on species, read through the catalog (immutable per species).
+
+## Problem
+Taking a non-food item from a resource node is open to every body; a wolf or spider cuts wood or picks herbs.
+
+## Approach
+A species trait in content says the kind gathers materials; one predicate, read at selection and at authoritative apply. See the plan.
+
+## Revert Path
+Revert the PR: a trait, a predicate and its call sites; no saved state depends on it.
+
 ## Implementation Notes
+- Planned 2026-12-26 on rpg-planner's brief (back from the cognition-rework backlog note below).
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: a rule gap with no liveness or conservation effect; the V4 hits were a false positive.
 None yet.
 
