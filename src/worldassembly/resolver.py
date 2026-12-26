@@ -29,8 +29,8 @@ from src.worldassembly.schema import (
     ProvenanceRecord,
 )
 from src.worldassembly.context import CompileContext
-from src.worldassembly.spawn_position import resolve_spawn_position
-from src.worldassembly.label_archetype import require_recipe_archetype_matches
+from src.worldassembly.spawn_position import resolve_spawn_positions
+from src.worldassembly.recipe_checks import require_recipe_content
 from src.content.resolver import (
     BiomeResolver,
     EcologyResolver,
@@ -42,7 +42,6 @@ from src.content.resolver import (
     ResolverError,
     SocialDefaultsResolver,
 )
-from src.worldbuilding.diet_declaration import require_known_recipe_species
 from src.worldbuilding.recipe import PopulationRecipeSpec
 from src.worldmodules.evaluator import AssemblyParameterError, ModuleParameterEvaluator
 from src.content.pack_manifest import ContentPackManifest
@@ -59,6 +58,7 @@ from src.worldbuilding.schema import (
     QuestDefinition,
     PlaceSpec,
 )
+
 
 
 class AssemblyPackError(ValueError):
@@ -466,12 +466,8 @@ class WorldAssemblyResolver:
                 if pop_id in entity_origins:
                     raise ValueError(f"Duplicate population ID collision '{pop_id}' detected during merge.")
                 
-                if not self.catalog_repo.get_role(pop.role):
-                    raise ResolverError("role", pop.role)
-                if not self.catalog_repo.get_faction(pop.faction):
-                    raise ResolverError("faction", pop.faction)
-                require_known_recipe_species(self.catalog_repo, pop)
-                require_recipe_archetype_matches(self.catalog_repo, pop_id, pop)
+                require_recipe_content(self.catalog_repo, pop_id, pop)
+
                 spawn_region = f"{prefix}{pop.spawn_region}" if pop.spawn_region else ""
                 resolved_count = ModuleParameterEvaluator.evaluate_field(pop.count, param_vals, m_id, "count")
                 entities[pop_id] = PopulationSpec(
@@ -479,7 +475,8 @@ class WorldAssemblyResolver:
                     count=resolved_count,
                     role=pop.role,
                     faction=pop.faction,
-                    spawn_region=spawn_region, archetype_id=pop.archetype_id
+                    spawn_region=spawn_region,
+                    archetype_id=pop.archetype_id
                 )
                 population_recipes_dict[pop_id] = pop
                 entity_origins[pop_id] = m_id
@@ -1004,36 +1001,17 @@ class CompileProfileResolver:
             key = getattr(pop_spec, "id", f"pop_{pop_idx}")
             
             # Resolve combat properties
-            pop_recipe = (population_recipes or {}).get(key)
+            pop_recipe = population_recipes.get(key) if population_recipes else None
             stats_profile_id = getattr(pop_recipe, "stats_profile", None) if pop_recipe else None
             inventory_seed = getattr(pop_recipe, "inventory_profile", None) if pop_recipe else getattr(pop_spec, "inventory_profile", None)
             cognition_seed = getattr(pop_recipe, "cognition_profile", None) if pop_recipe else getattr(pop_spec, "cognition_profile", None)
 
             hp, max_hp, atk, def_stat, attack_range, readiness = self._resolve_entity_stats(pop_spec, stats_profile_id)
 
-            spawn_position = resolve_spawn_position(
-                key, getattr(pop_spec, "spawn_region", None), region_bounds, claimed_positions
-            )
-
-            # TCK-20260911-REGION-DECLARED-POPULATION-SPAWNED-ENTITY-DIVERGENCE: resolve one
-            # deconflicted position per individual in this population (pop_spec.count total), not
-            # just one for the population as a whole -- porting the classic compiler.py pipeline's
-            # per-individual placement into this pipeline. Individual #0 reuses the exact `key`
-            # hash above (unchanged, preserves existing behavior/tests); individuals 1..count-1 use
-            # a distinct sub-key so each gets its own deterministic candidate point, deconflicted
-            # against the SAME shared claimed_positions dict used by every other population in this
-            # resolve() call. A population whose spawn_region doesn't resolve gets spawn_position
-            # None for every individual, same as today's single-position fallback.
             declared_count = getattr(pop_spec, "count", 1)
-            spawn_positions: Tuple[Optional[Tuple[float, float]], ...] = ()
-            if declared_count > 0:
-                extra_positions = [
-                    resolve_spawn_position(
-                        f"{key}#{i}", getattr(pop_spec, "spawn_region", None), region_bounds, claimed_positions
-                    )
-                    for i in range(1, declared_count)
-                ]
-                spawn_positions = (spawn_position, *extra_positions)
+            spawn_position, spawn_positions = resolve_spawn_positions(
+                key, getattr(pop_spec, "spawn_region", None), declared_count, region_bounds, claimed_positions
+            )
 
             # Archetype_id is now explicit on PopulationSpec — no string scan needed
             archetype_id = pop_spec.archetype_id
@@ -1097,8 +1075,10 @@ class CompileProfileResolver:
                     inventory_seed=inventory_seed,
                     cognition_seed=cognition_seed,
                     spawn_position=spawn_position,
-                    count=declared_count, spawn_positions=spawn_positions,
-                    archetype_id=archetype_id, archetype_label_only=bool(archetype_id),  # an id reaches this branch only when label only
+                    count=declared_count,
+                    spawn_positions=spawn_positions,
+                    archetype_id=archetype_id,
+                    archetype_label_only=bool(archetype_id),  # an id reaches this branch only when label only
                     species_id=getattr(pop_recipe, "species_id", None),  # a recipe with no archetype names its body's species (diet slice of SURV-05)
                     role_id=pop_spec.role,  # the population's role is the body's occupation, as the classic compiler writes it
                 )

@@ -215,6 +215,6 @@ Tests: no living body without an archetype at start, after births, after lair, b
 Disclose: 15 more fighters who come to help, 3 in each of 5 worlds; more hero deaths and fewer town deaths are both possible. Not in one daily run with the help values of the other kinds, if the order allows.
 
 ## Deviations (PR 1)
-- Step 2: no `label_only` local; the condition reads the recipe inline, and the recipe-built branch sets `archetype_label_only=bool(archetype_id)` (only a label-only id reaches it). `resolver.py` is at its line and complexity ceilings, so a few statements share a line and `population_recipes.get` lost its ternary.
+- Step 2: no `label_only` local; the condition reads the recipe inline, and the recipe-built branch sets `archetype_label_only=bool(archetype_id)` (only a label-only id reaches it). `resolver.py` was at its ceilings, so `label_archetype.py` became `recipe_checks.py` (all of a recipe's content checks) and per-individual placement moved to `spawn_position.resolve_spawn_positions`.
 - Step 3: not run by the implementer (it needs `src` imported). `archetype_pr1_kit_v1.sh` regenerates and writes `regen.patch`.
 - The exit-rule table still says the scouts get their gear when they lose the flag; rpg-planner's later ruling (worn gear is not behind the flag) overrides that.

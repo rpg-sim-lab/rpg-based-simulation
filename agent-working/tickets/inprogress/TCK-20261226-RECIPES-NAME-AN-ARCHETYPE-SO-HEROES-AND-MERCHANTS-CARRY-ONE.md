@@ -46,6 +46,7 @@ PR 1 of TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE. 51 b
 - Weapons and armour: TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED.
 - Stat models: TCK-20261001-SPAWN-AND-DERIVATION-HOLD-INCOMPATIBLE-DERIVED-STAT-MODELS.
 - Refusing a body without an archetype (parent ticket, PR 3).
+- Giving heroes or merchants a role or occupation they do not have on main: label-only bodies keep both as on main, and giving one would be its own later decision.
 
 ## Acceptance Criteria
 - No shipped population resolves without an archetype.
@@ -88,14 +89,15 @@ Revert the merge commit.
 ## Implementation Notes
 - `town_hero` row added (copy of `adventurer_hero`, faction town_council). The five recipes name their row with `archetype_label_only: true`.
 - `PopulationRecipeSpec.archetype_id` / `.archetype_label_only` (validator: the flag needs an id); `ResolvedEntityProfile.archetype_label_only`, left out of compile_context.json when False.
-- New `src/worldassembly/label_archetype.py` (`require_recipe_archetype_matches`), called in the v1 recipe merge; `CompileProfileResolver.resolve` sends a label-only population to the recipe-built branch; `WorldEntitySpawner` uses the legacy guard for it.
-- `resolver.py` stays at its 1159-line ceiling, so a few statements share a line (see the plan's Deviations).
+- New `src/worldassembly/recipe_checks.py` (`require_recipe_content`: role, faction, species, archetype), called in the v1 recipe merge; per-individual placement moved to `spawn_position.resolve_spawn_positions`; `CompileProfileResolver.resolve` sends a label-only population to the recipe-built branch; `WorldEntitySpawner` uses the legacy guard for it.
+- `resolver.py` writes one field per line and is under its ceilings because the two pieces above moved out.
+- The q773 body diff's occupation and role_id change is not from this change: main's committed `compile_context.json` files hold `role_id: null` for these populations (not regenerated since `role_id=pop_spec.role` landed, #1314), while the branch side was freshly resolved. Applying a regenerated `compile_context.json` would still give spawner-built bodies that occupation; decide that before applying `regen.patch`.
 - Not done: the resolved worlds and the reachability baseline are not regenerated (it needs `src` imported, and this run could not). The kit writes them as `regen.patch`; apply and commit it before review.
 
 ## Test Summary
 Result: no pytest run (0 passed, 0 failed, all unrun). Run here: ast.parse, lint-imports (17 kept, 0 broken), codebase.health check (exit 0; 2 new and 2 worse, all report-only duplicate blocks outside the changed files), mypy gate (exit 0).
 
-Unrun, and until `regen.patch` is applied the snapshot freshness test fails and the new scenario finds no id. Kit (written, not queued): `/mnt/data2/rpg-measure/goal-sweep/help_values/archetype_pr1_kit_v1.sh`. It regenerates, diffs the resolved fields and every body on both build paths against the base (the field diff proof), then runs the tests.
+The q773 kit run predates the latest commit; it was red on two tests in test_reproduction_profiles.py, the mechanism-registry unbound_files pin (285 against 284) and the base-red behavioral 5k. Unrun, and until `regen.patch` is applied the snapshot freshness test fails and the new scenario finds no id. Kit (written, not queued): `/mnt/data2/rpg-measure/goal-sweep/help_values/archetype_pr1_kit_v1.sh`. It regenerates, diffs the resolved fields and every body on both build paths against the base (the field diff proof), then runs the tests.
 
 ## Files Changed
 - data/content/entities/entity_archetypes.yaml
@@ -103,7 +105,7 @@ Unrun, and until `regen.patch` is applied the snapshot freshness test fails and 
 - data/content/world_modules/trading_company_hub.yaml
 - data/content/world_modules/scalable_bandit_camp.yaml
 - src/worldbuilding/recipe.py
-- src/worldassembly/label_archetype.py (new), resolver.py, models.py, context.py, entity_spawner.py
+- src/worldassembly/recipe_checks.py (new), spawn_position.py, resolver.py, models.py, context.py, entity_spawner.py
 - tests/unit/worldassembly/test_label_only_recipes.py (new), test_label_only_populations_may_only_shrink.py (new), test_archetype_less_bodies_take_the_population_role_as_occupation.py
 - tests/mechanic_scenarios/test_a_hero_answers_an_attack_and_a_merchant_does_not.py (new)
 - docs/world/assembly_contract.md
