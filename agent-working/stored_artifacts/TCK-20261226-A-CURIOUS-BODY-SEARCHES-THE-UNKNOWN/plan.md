@@ -45,7 +45,7 @@ A second option of the `CURIOSITY` scorer: an errand whose target is the ground,
 - Do not touch the shopping abandon at :1229 (same draft ticket).
 
 ### 4 — A second target form, declared by the act
-- `ERRAND_ACTS` becomes act id -> `ErrandActSpec` (frozen, code): `present(state, body, objective)`, `at_place(...)`, `on_the_way(...)`, `moving: bool` (the position changes under one target id, so the errand has no one way that can close). One flag only.
+- `ERRAND_ACTS` becomes act id -> `ErrandActSpec` (frozen, code): `present(state, body, objective)`, `at_place(...)`, `on_the_way(...)`, `moving: bool` (the position changes under one target id, so the errand has no one way that can close), `marks_cells: bool` (walking it sweeps the ground it passes; set only by the ground act). Contract: a `moving` act never ends `WAY_CLOSED` on arrival, so its `on_the_way` must bound it itself (the ground act does so with `until_tick`).
 - `errand_end` order: not `present` -> `PLACE_GONE`; `on_the_way` answer; arrived -> `at_place`; else `WAY_CLOSED` only when not `moving`.
 - `look`: present = `known_place(...) is not None`, moving False. Behaviour as now.
 - A ground act: target `UNEXPLORED_TARGET_ID = "unexplored"`; present = the current cell is unswept or another cell remains (so searched out ends `PLACE_GONE`); moving True. The step still names no goal.
@@ -58,7 +58,7 @@ A second option of the `CURIOSITY` scorer: an errand whose target is the ground,
 - The rest is keyed (act, "unexplored"), so any resting end holds the next search for `rest_ticks`.
 
 ### 6 — A searching body marks the cells it walks
-- One predicate `walks_cells(body)`: hunger project active, or the current active project's errand act is `moving`. Use it for the proximity mark (search_cells.py:422, known_places.py `_search_sight`). Settlement and town arrival marks stay hunger-only.
+- One predicate `walks_cells(body)`: hunger project active, or the current active project's errand act has `marks_cells` (not `moving`: a walk to a moving listener would otherwise mark cells and hide them from the hunger search). Use it for the proximity mark (search_cells.py:422, known_places.py `_search_sight`). Settlement and town arrival marks stay hunger-only.
 - The mark needs sight of the food search AND of the brief's classes (the classes alone when the diet has nothing searchable), so a mark still means the food was looked for. Night without that sight: no mark and no bid (same test in the scorer).
 - `swept_cells` has one writer (`with_marks`, in `KnownPlacesPhase`); this adds marks through it only. Hunger will skip cells a curious walk swept: intended.
 - The hunger step (`_search_step`) is not changed.
@@ -83,7 +83,7 @@ PR A: 1 first; 2 and 3 independent. PR B (on PR A, after #1424 is on main): 4 ->
 "Two kinds or more: a curious fed body finds a place it did not know and stops; without the drive it does not set out; hunger or danger ends the walk": steps 4-7, proven by the step 8 scene. "Finds" means: afterwards the place is in its known places and can be the target of a visit. "Without the drive" means: the control never leaves.
 
 ## Seams for design review
-1. **Act registry** (`ERRAND_ACTS` -> `ErrandActSpec`): `present`, `at_place`, `on_the_way`, `moving`. Read by `errand_end`, `_target_position_moves` and `walks_cells`. Is it free of one-use coupling?
+1. **Act registry** (`ERRAND_ACTS` -> `ErrandActSpec`): `present`, `at_place`, `on_the_way`, `moving`, `marks_cells`. Read by `errand_end`, `_target_position_moves` and `walks_cells`. Is it free of one-use coupling?
 2. **New durable record** `ErrandSearch` on `ObjectiveState`: carried from `GoalScore` through the generic project branch; canonical dict and checkpoint rule.
 3. **Cell marks**: `walks_cells` adds a second writer condition to `swept_cells`, which the hunger search, `look_open`, told regions and run_ledger read.
 4. **Cell ranking**: an optional ranking on `next_search_target` (cognition bid -> engine walk).
@@ -99,7 +99,7 @@ PR A: 1 first; 2 and 3 independent. PR B (on PR A, after #1424 is on main): 4 ->
 5. Suspend and resume within its time; no special case.
 6. Two kinds: the existing curious profiles (cautious_commoner, profit_seeker) on two different species.
 7. The leash is a limit: one line in the ticket and in ch04.
-- One flag (`moving`), not `fixed_way` and `moving`.
+- One flag (`moving`), not `fixed_way` and `moving`; `marks_cells` is a different fact (design-fit COUPLED on 50c329da3).
 
 ## Open for the planner
 - Ruling 6 also says "Raiders and heroes get curiosity in PR B; no data row here". This is ambiguous beside the split above, where PR B is the search: it can mean another piece of work's PR B, or rows added in this PR B (`opportunistic_raider`, `disciplined_protector`; both profiles are shared by several species and archetypes). This plan adds no data row. By default only `human` maps to a curious profile, so the scene sets the profile on its second species' body.
