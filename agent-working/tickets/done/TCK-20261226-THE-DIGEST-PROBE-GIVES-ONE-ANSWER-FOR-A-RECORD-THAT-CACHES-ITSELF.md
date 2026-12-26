@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-THE-DIGEST-PROBE-GIVES-ONE-ANSWER-FOR-A-RECORD-THAT-CACHES-ITSELF
-phase: open
+phase: done
 date: 2026-12-26
 tags: [testing, determinism]
 ---
@@ -15,7 +15,7 @@ tags: [testing, determinism]
 The digest probe gives one answer for a record that caches itself
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -81,9 +81,19 @@ Handle the memo by name before the probe decides to follow a value.
 Revert the commit.
 
 ## Implementation Notes
+- The probe knows `_readonly_cache` by name. It never follows the value; a set memo is changed to None, and a None memo is changed as any other empty field.
+- Two rows under "derived caches": `state.resource_nodes[]._readonly_cache` and `state.ground_items[]._readonly_cache`. Both records point the memo at themselves, and a None memo is only computed again, so no decision reads it.
+- Written by a background worker in two runs (r20261226155954-8111ff, r20261226161831-40a104; 0.61 USD together). The first run stopped at a refused read of a queue log, which the planner's rulings had asked for. The planner reviewed both commits and wrote these sections.
 
 ## Test Summary
+- q895 at 92f7716cb (probe change without the rows): 32 passed, 1 failed; the failure named exactly the two missing rows.
+- q896 at c7616f81c (final code): 33 passed, both test files.
+- q897, control at efe429b48 (the new tests on the old probe, never merged): 2 failed, 19 passed. The cases "itself" and "another" fail there; "none" passes, as the old code already reported a None memo.
 
 ## Files Changed
+- `tests/architecture/state_digest_probe.py`
+- `tests/architecture/state_digest_allowlist.yaml`
+- `tests/architecture/test_state_digest_probe_perturb.py`
 
 ## Completion Summary
+The probe now reports the memo of a record the same way whatever the memo holds, so a pull request that only touches a node or an item no longer flips the row. No source file, digest value or other row changed.
