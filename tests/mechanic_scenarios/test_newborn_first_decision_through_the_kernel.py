@@ -2,7 +2,7 @@
 
 TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS. Scenario: a compiled world, its entities replaced by one newborn (born at BIRTH,
 a parent set, a cautious drive) and one hostile that never acts (readiness 0), at DAY. The arena's region is enlarged so there is room to leave
-(one row keeps the small arena and records what the newborn does there). The state tick is BIRTH + 1: the first tick the body exists. One `tick_once`.
+(one row keeps the small arena: with no room to leave, the struck newborn holds a strike). The state tick is BIRTH + 1: the first tick the body exists. One `tick_once`.
 The two ids differ in their cadence turn: (BIRTH + 1 + id) % 10 == 0 for ON_CADENCE (its turn is due), not for OFF_CADENCE (its turn is 8 ticks away).
 
 Expectations (written before the first run):
@@ -19,6 +19,7 @@ import pytest
 from src.config.profiles import PROD_SMALL
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
+from src.core.held_intent import HeldAction
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -85,14 +86,15 @@ def test_agency_07_an_unstruck_unhurt_newborn_does_not_flee_at_its_first_decisio
 
 
 @pytest.mark.parametrize("eid", [ON_CADENCE, OFF_CADENCE])
-def test_record_what_a_struck_newborn_does_with_no_room_to_leave(eid, record_property):
-    """A record, not a claim: the winning action is printed and read by the designer (no action at all is a finding)."""
+def test_a_struck_newborn_with_no_room_to_leave_holds_a_strike(eid, record_property):
+    """A cornered child may strike back (designer ruling 2026-12-26); the winning action is also recorded."""
     body = _first_tick(eid, struck=True, roomy=False)
     held = body.task.held_intent
     seen = (f"newborn {eid}: held={None if held is None else held.action} work_kind={body.task.work_kind} "
             f"action={body.task.payload.get('action')} reason={body.task.payload.get('reason')}")
     record_property("winning_action", seen)
     print(seen)
+    assert held is not None and held.action is HeldAction.STRIKE, seen
 
 
 def test_mutant_without_the_rule_the_off_cadence_newborn_has_not_decided_after_its_first_tick(monkeypatch):

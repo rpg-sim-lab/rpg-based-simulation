@@ -140,7 +140,7 @@ Revert the merge commit.
 - First change: the reach test is gone from `_cornered_by`; its signature is kept, so the control arm can put the old test back. The comment above the call says the same.
 - "No way out" is `chance_to_get_away == 0.0`: no flight point or no step, a felt lethal free swing, or enough counted hits since fleeing.
 - `beats_keeping_away` uses the same comparison, so the goal layer's question about a chosen fight changes with it.
-- Docs are not edited here (open PRs edit these chapters). Text for the same PR or the milestone:
+- Docs: Bible 02 and 04 and divergence 2.300 are edited in this branch, from the text below:
   - Bible 02, "Flight or strike": replace "a cornered one strikes an attacker in reach" with "a cornered one turns on the attacker that is hitting it, and goes to it if it stands off".
   - Bible 04, line 492: replace "a cornered body fights an attacker that is in reach" with "a cornered body turns on the attacker that is hitting it, and goes to it if it stands off".
   - Bible 04, "Who can be struck": replace "turns only on a threat engaged with it and in reach" with "turns only on a threat engaged with it (it struck the body within the hold and is near or within its own range), at whatever distance; one in reach comes first".
@@ -164,7 +164,7 @@ Revert the merge commit.
 - Older scenes: six were red at cb7d061aa only because their 4x4 arena is the whole world. Their region is now widened from (0,0,3,3) to (0,-12,3,3); positions, claims and values are unchanged. Hand-computed flight points (not executed): (1,-9), 11 tiles from the conflict04 / free-swing attacker and 12 from the newborn's hostile, limit 4. CP-S18's main arm uses the larger region too, so its two arms still differ only in disposition.
 
 ## Test Summary
-Run cb7d061aa (kit v2): cornered scene file 39 passed; naming tests 2295 passed, 5 skipped, 2 xfailed; architecture 406 passed; mechanic_scenarios 6 failed, 633 passed (the six above). The scene changes after it are not run (syntax parsed with `ast` only). `src/` is unchanged since cb7d061aa, so the naming tests are not rerun. Host kit `run_cornered_v3.sh` runs the changed scene files, the cornered scene file, `tests/architecture`, code health, mypy and the import check.
+Run cb7d061aa (kit v2): cornered scene file 39 passed; naming tests 2295 passed, 5 skipped, 2 xfailed; architecture 406 passed; mechanic_scenarios 6 failed, 633 passed (the six above). The scene changes after it are not run (syntax parsed with `ast` only). `src/` is unchanged since cb7d061aa, so the naming tests are not rerun. Kit v3 covered the changed scene files. The newborn small-arena row now asserts the held strike (run q776 printed it for ids 29 and 21); host kit `run_cornered_v4.sh` runs the newborn scene file, the reflex trace kernel test, `tests/architecture` (docs changed) and code health.
 
 
 ## Files Changed
@@ -174,6 +174,9 @@ Run cb7d061aa (kit v2): cornered scene file 39 passed; naming tests 2295 passed,
 - tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
 - tests/mechanic_scenarios/test_flight_weighs_free_swing_through_kernel.py
 - tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/guidelines/intentional_divergences.md
 - agent-working/tickets/inprogress/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING.md
 - agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING/investigation.md
 - agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING/plan.md
@@ -182,4 +185,5 @@ Run cb7d061aa (kit v2): cornered scene file 39 passed; naming tests 2295 passed,
 
 ## Completion Summary
 The cornered question no longer asks whether the engaged attacker is in reach, so a body with no way out turns on one that hits it from range; a flight point inside an engaged attacker's reach is no way out. A kernel scenario covers each acceptance row for a wolf and a townsperson with the old reach test as control. At cb7d061aa the cornered scene file passed; the older scenes were then given room to leave and are not yet run, so no acceptance box is ticked.
+The naming tests passed on cb7d061aa; `src/` is unchanged since, so they were not rerun.
 

@@ -4339,3 +4339,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a strike pressed against a body that could eat the attacker is refused until it has cost health in the open fight or can be overcome.
 - **Verification**: `tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py`.
+
+### 2.300 A Cornered Body Answers A Hit From Beyond Its Reach (ch02 §7; ch04, "One comparison"; TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING)
+- **Legacy Behavior**: with no way to get away, only an attacker in reach put the danger on the strike bid; otherwise flight bid 0, the strike fell under the floor and the body did nothing. Any flight point counted as a way out.
+- **New Behavior**: with no way to get away, an engaged threat gets the danger on the strike bid at any distance, and the body closes in. While a strike is possible, a flight point is a way out only if it is farther from every engaged attacker than max(engaged_distance_tiles, its range). Fights of ordinary bodies near walls and edges change (3 tiles from the edge, a body turns and fights).
+- **Rationale**: **Bug Fix**.
+- **Limits**: the comparison has no option of taking cover from an archer. Flight goes straight away from the attacker, or home; a body near the edge does not slip sideways, so it fights where a clever one would slip past. A cornered child may strike, as before.
+- **Verification**: `tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py`.
