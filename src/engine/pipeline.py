@@ -22,6 +22,7 @@ from src.engine.interaction import InteractionSystem
 from src.engine.interruption import woken_ids
 from src.engine.known_places import KnownPlacesPhase
 from src.engine.danger_reports import DangerReportPhase
+from src.engine.agreed_task_phase import AgreedTaskPhase
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
@@ -339,6 +340,7 @@ class AuthoritativeApplyPipeline:
         update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate, judge=judge_power)), "ENABLE_COMBAT_ENGAGEMENT")
         costs["combat_engagement"] = (time.perf_counter_ns() - t_start) / 1e6
         update = run_phase("danger_reports", update, lambda u: DangerReportPhase.apply(state, u))  # always on; after this tick's combat
+        update = run_phase("agreed_tasks", update, lambda u: AgreedTaskPhase.apply(state, u))  # always on; after this tick's combat
 
         # --- Phase 4: Interaction & World Effects ---
         t_start = time.perf_counter_ns()
