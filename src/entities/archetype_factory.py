@@ -15,6 +15,7 @@ from src.core.state import (
 from src.core.models.inventory import InventoryComponent, ItemStack
 from src.core.builder import V2EntityBuilder
 from src.content.home_range import default_leash, keeps_a_home
+from src.core.navigation_component import with_home_given
 from src.content_semantics.personality import build_personality_for_entity, get_action_style_for_bravery
 from src.entities.runtime_contract import ResolvedEntityRuntimeContract
 from src.content.common_knowledge_seed import default_self_model
@@ -183,7 +184,7 @@ class ArchetypeEntityFactory:
             .life(start_of(contract.kind, origin, f"spawn of entity {entity_id}"))
         )
 
-        entity = builder.build()
+        entity = with_home_given(builder.build(), spawn.current_tick)
 
         return _with_spawn_state(entity, items, contract, spawn)
 
@@ -216,7 +217,7 @@ class ArchetypeEntityFactory:
         personality = build_personality_for_entity(entity_id, properties.get("faction_id"), birth.seed)
         role = birth.newborn_role
 
-        return (
+        newborn = (
             V2EntityBuilder(entity_id)
             .kind(contract.kind)
             .location(*birth.position)
@@ -241,6 +242,7 @@ class ArchetypeEntityFactory:
             .life(start_of(contract.kind, LifeOrigin.NEWBORN, f"birth of entity {entity_id}"))
             .build()
         )
+        return with_home_given(newborn, birth.tick)
 
 
 def _newborn_properties(contract: ResolvedEntityRuntimeContract, mother: EntityState) -> dict:
