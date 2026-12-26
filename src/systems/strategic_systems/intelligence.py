@@ -1434,7 +1434,8 @@ class StrategicIntelligenceSystem:
                     target=best_candidate.target_id,
                     target_position=best_candidate.target_pos,
                     target_entity_id=best_candidate.target_entity_id, errand_act=best_candidate.errand_act,
-                    status=ObjectiveStatus.ACTIVE
+                    status=ObjectiveStatus.ACTIVE,
+                    blocker_ids=[best_candidate.target_id] if best_candidate.kind == GoalKind.RESOLVE_BLOCKER else [],  # so the project ends with its blocker
                 )
                 candidate_proj = ProjectState(
                     id=f"proj_{cand_kind_str}_{current_tick}",
