@@ -69,13 +69,18 @@ def test_the_profile_equals_the_unnamed_one_but_for_the_id_and_the_flag(catalog,
         assert profile.model_dump(exclude=skip) == plain[key].model_dump(exclude=skip)
 
 
+def _module_ids(composition):
+    """The modules a composition takes, in either authoring form (`module_refs` entries or a `modules` list of ids)."""
+    return {ref["module_id"] for ref in composition.get("module_refs", [])} | set(composition.get("modules", []))
+
+
 def _labelled_worlds():
     """Every shipped composition world that takes a module with a label-only recipe."""
     modules = WorldModuleRepository()
     modules.load_all()
     labelling = {m.module_id for m in modules.list_modules() if any(r.archetype_label_only for r in m.population_recipes)}
     return [path.parent.name for path in sorted(Path("data/worlds").glob("*/world.yaml"))
-            if labelling & {ref.get("module_id") for ref in (yaml.safe_load(path.read_text()) or {}).get("module_refs", [])}]
+            if labelling & _module_ids(yaml.safe_load(path.read_text()) or {})]
 
 
 def _resolved_world(catalog, world_id, *, named):
@@ -88,7 +93,22 @@ def _resolved_world(catalog, world_id, *, named):
 
 
 def test_shipped_worlds_with_labelled_recipes_are_found():
-    assert len(_labelled_worlds()) > 10
+    assert _labelled_worlds() == [
+        "crowded_frontier",
+        "dungeon_crawl",
+        "frontier_extended",
+        "frontier_living_world",
+        "frontier_marches",
+        "hero_guild_routing",
+        "lifecycle_full_coverage_world",
+        "simq_routing_test",
+        "swamp_border_world",
+        "unit_information_density",
+        "unit_information_routing_pilot",
+        "unit_information_source",
+        "unit_selfmodel_pilot",
+        "urban_political",
+    ]
 
 
 @pytest.mark.parametrize("world_id", _labelled_worlds())
