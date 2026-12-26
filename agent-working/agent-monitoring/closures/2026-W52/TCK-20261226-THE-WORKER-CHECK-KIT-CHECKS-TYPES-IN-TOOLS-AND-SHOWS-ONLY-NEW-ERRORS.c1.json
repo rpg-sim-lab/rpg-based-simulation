@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "059e9d805e7ed5fcd3c95728c0bb7c2a3845670f",
+  "close_ts": "2026-12-26T14:16:59Z",
+  "closure_id": "TCK-20261226-THE-WORKER-CHECK-KIT-CHECKS-TYPES-IN-TOOLS-AND-SHOWS-ONLY-NEW-ERRORS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-THE-WORKER-CHECK-KIT-CHECKS-TYPES-IN-TOOLS-AND-SHOWS-ONLY-NEW-ERRORS",
+    "claude-TCK-20261226-THE-WORKER-CHECK-KIT-CHECKS-TYPES-IN-TOOLS-AND-SHOWS-ONLY-NEW-ERRORS-1798294617456"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-THE-WORKER-CHECK-KIT-CHECKS-TYPES-IN-TOOLS-AND-SHOWS-ONLY-NEW-ERRORS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

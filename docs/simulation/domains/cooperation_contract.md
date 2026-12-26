@@ -113,7 +113,7 @@ The domain selects one posture from an enum of 12 options. The four primary post
 
 | Posture | Trigger context | Output produced |
 |---|---|---|
-| `DEFER_NO_PARTNER` | Help-need trigger active but no eligible partner found | `BlockerState` — records that cooperation was blocked and logs the reason |
+| `DEFER_NO_PARTNER` | Help-need trigger active but no eligible partner found | Nothing: no record is stored |
 | `REQUEST_HELP` | Partner found; entity is in combat-risk or near-death; commitment pressure allows | `ContractState` via `ContractService` |
 | `HIRE_SUPPORT` | Partner found; `gold_surplus` trigger active; entity has sufficient gold | `ResourceTransferIntent` (gold transfer amount) + `ContractState` |
 | `COOPERATE` | Partner found; `unknown_region` trigger active or doctrine cooperation_bias is high | `StrategicUpdate` aligning entity's active project with partner's active project |
@@ -141,7 +141,6 @@ All primary mutations are emitted as typed intents — never applied directly in
 | `ContractState` | cooperation contract record (parties, terms, duration) | Consumed by social systems layer |
 | `ResourceTransferIntent` | gold transfer amount (source entity, target entity, amount) | Consumed by economic resolution |
 | `StrategicUpdate` | `current_project_id_set` aligned to partner's project | Consumed by strategy system |
-| `BlockerState` | blocker reason, blocking entity or condition | Consumed by adventure domain for route re-evaluation |
 | `entity.timeline` | Direct `entity.timeline.append()` call | Known direct-write pattern — see architecture note below |
 
 ### Architecture Note: entity.timeline Direct Write
@@ -168,7 +167,7 @@ All primary mutations are emitted as typed intents — never applied directly in
 | **Emotion domain** | Fear level from the emotion domain adjusts the near-death trigger threshold. A frightened entity will detect near-death at a higher HP value than a calm entity. |
 | **Motivation domain** | `cooperation_bias` from entity doctrine modulates posture scoring. Doctrine-flagged cooperative entities weight COOPERATE higher than DEFER when a partner is available. |
 | **Social systems layer** | `ContractState` output is consumed by the social systems layer to register the active cooperation agreement and update bilateral trust over time. |
-| **Adventure domain** | `BlockerState` from DEFER_NO_PARTNER is read by the adventure domain on the next tick to inject a blocker penalty on FORM_PARTY routes, preventing repeated fruitless cooperation attempts. Cooperative commitments that produce project locks (`lock_until_tick`) are respected by the shared `StrategicIntelligenceSystem.evaluate_project_switch()` locked-branch gate that every `GoalKind` candidate's commit routes through, including `AdventureGoalScorer`'s (formerly `AdventureDecisionPhase`, deleted by TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE). |
+| **Adventure domain** | DEFER_NO_PARTNER stores nothing. FORM_PARTY routes read only social blockers with a numeric subject, which this domain does not write. |
 | **Economic system** | `ResourceTransferIntent` from HIRE_SUPPORT is applied by the economic resolution system — gold is not deducted inside this domain. |
 
 ---
@@ -186,7 +185,7 @@ Tests must cover:
 | Scenario | Required |
 |---|---|
 | No trigger active → no posture selected, no intent emitted | Yes |
-| Trigger active, no eligible candidates → DEFER_NO_PARTNER + BlockerState | Yes |
+| Trigger active, no eligible candidates → DEFER_NO_PARTNER, nothing stored | Yes |
 | Partner scoring formula: trust × 0.35 + capability × 0.3 + alignment × 0.2 + (1 − risk) × 0.15 | Yes |
 | REQUEST_HELP → ContractState produced via ContractService | Yes |
 | HIRE_SUPPORT → ResourceTransferIntent + ContractState both emitted | Yes |

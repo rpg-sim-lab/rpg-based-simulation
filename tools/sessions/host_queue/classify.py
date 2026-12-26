@@ -32,6 +32,9 @@ _WRAPPER_OPTIONS = {
     "stdbuf": (re.compile(r"(?!)"), ("-i", "-o", "-e", "--input", "--output", "--error")),
 }
 _SYSTEM_BINS = ("/usr/bin/", "/bin/")  # a wrapper named by one of these paths is the same wrapper
+# The `bwrap` options that are read, with how many words each takes; any other one makes the step unparsable.
+_BWRAP_ARITY = {"--die-with-parent": 0, "--proc": 1, "--dev": 1, "--tmpfs": 1, "--chdir": 1,
+                "--bind": 2, "--ro-bind": 2, "--dev-bind": 2, "--setenv": 2}
 
 
 @dataclass
@@ -150,9 +153,22 @@ def _skip_options(name: str, words: list[str]) -> list[str] | None:
     return words[i:] if i <= len(words) else None
 
 
+def _after_bwrap(words: list[str]) -> list[str] | None:
+    """The command `bwrap` runs: the words after its `--`. None = an option that is not read, or no `--`."""
+    i = 1
+    while i < len(words):
+        if words[i] == "--":
+            return words[i + 1:]
+        arity = _BWRAP_ARITY.get(words[i])
+        if arity is None:
+            return None
+        i += 1 + arity
+    return None
+
+
 def _unwrap(  # noqa: C901, PLR0912 - one pass over the wrapper words; the order of the cases is the rule
     words: list[str], step: Step) -> list[str] | None:
-    """Strip env assignments and timeout/systemd-run/env/nice/setsid/exec wrappers, recording limits. None = unparsable."""
+    """Strip env assignments and timeout/systemd-run/env/nice/setsid/exec/bwrap wrappers, recording limits. None = unparsable."""
     while words:
         w = words[0]
         name = next((w[len(d):] for d in _SYSTEM_BINS if w.startswith(d)), w)
@@ -160,6 +176,11 @@ def _unwrap(  # noqa: C901, PLR0912 - one pass over the wrapper words; the order
             words = words[1:]
         elif name in {"exec", "env", "nice", "setsid", "command", "stdbuf"}:
             after = _skip_options(name, words)
+            if after is None:
+                return None
+            words = after
+        elif name == "bwrap":
+            after = _after_bwrap(words)
             if after is None:
                 return None
             words = after

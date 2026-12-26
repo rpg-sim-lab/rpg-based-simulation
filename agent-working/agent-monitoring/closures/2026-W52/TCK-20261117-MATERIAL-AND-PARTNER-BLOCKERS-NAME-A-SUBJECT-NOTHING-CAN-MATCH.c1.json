@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3377b9ea761f55bf126f3a24fe2009024c40139b",
+  "close_ts": "2026-12-26T13:17:44Z",
+  "closure_id": "TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH",
+    "claude-TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH-1798291062207"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH",
+  "tier": "standard",
+  "writer": "hand"
+}

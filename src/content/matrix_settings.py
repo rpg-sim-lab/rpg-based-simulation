@@ -6,6 +6,20 @@ from typing import Dict
 from src.content.matrix_entry import ContentFamilyMatrixEntry
 
 RULE_SETTINGS_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
+    "strategy/ask_settings": ContentFamilyMatrixEntry(
+        file_path="strategy/ask_settings.yaml",
+        schema_class="AskSettingsDefinition",
+        repository_index="ask_settings",
+        validator_coverage="None (the schema validates integers >= 1)",
+        resolver_component="None (read through the warmed catalog by src.content.ask_settings)",
+        compile_runtime_consumer="CooperationIntentBridge.map_decision (the ask memory written with a recruitment offer)",
+        test_coverage="tests/unit/content/test_ask_settings.py",
+        evidence_tests="tests/unit/content/test_ask_settings.py::test_changing_the_wait_changes_the_catalog_fingerprint",
+        resolver_evidence="None",
+        runtime_consumer_evidence="map_decision stamps ask_again_at with wait_days and drops the oldest entry over max_entries; PartnerCandidateProvider leaves out a body not yet due",
+        implementation_state="RESOLVED_PARTIALLY",
+        content_maturity="REDESIGNED-CORE",
+    ),
     "strategy/blocker_settings": ContentFamilyMatrixEntry(
         file_path="strategy/blocker_settings.yaml",
         schema_class="BlockerSettingsDefinition",
@@ -31,6 +45,20 @@ RULE_SETTINGS_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
         evidence_tests="tests/unit/content/test_guild_settings.py::test_the_shipped_values",
         resolver_evidence="None",
         runtime_consumer_evidence="GuildJoinScorer scores join_utility; GuildNeedScorer scores visit_utility; GuildJoinPhase opens a record within join_reach of a hall",
+        implementation_state="RESOLVED_PARTIALLY",
+        content_maturity="REDESIGNED-CORE",
+    ),
+    "strategy/quest_templates": ContentFamilyMatrixEntry(
+        file_path="strategy/quest_templates.yaml",
+        schema_class="QuestTemplateDefinition",
+        repository_index="quest_templates",
+        validator_coverage="the schema validates: quest kind, level band, goal > 0, gold >= 0",
+        resolver_component="None (read through the warmed catalog by src.quests.generator)",
+        compile_runtime_consumer="QuestGenerator (guild quest offers)",
+        test_coverage="tests/unit/quest/test_quest_offer.py",
+        evidence_tests="tests/unit/quest/test_quest_offer.py::test_each_offered_quest_carries_an_objective",
+        resolver_evidence="None",
+        runtime_consumer_evidence="QuestGenerator draws the templates that have a progress rule and that the hall can pay for",
         implementation_state="RESOLVED_PARTIALLY",
         content_maturity="REDESIGNED-CORE",
     ),

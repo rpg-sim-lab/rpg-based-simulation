@@ -136,7 +136,7 @@ def _knowing(body_id: int, *places: KnownPlace):
 
 def _remembered(number: int) -> KnownPlace:
     b = _building(number)
-    return KnownPlace(f"building:{b.id}", b.kind, b.position, 0, known_places.building_sign(b, perception_settings()))
+    return KnownPlace(f"building:{b.id}", b.kind, b.position, 0, known_places.building_sign(_compiled(), b, perception_settings()))
 
 
 def _errands(body):
@@ -452,7 +452,7 @@ def _broken_off(body_id: int):
 def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_visit_gives_way(kind, monkeypatch):
     body_id, profile = _subject_and_profile(kind)
     built, foe_id = _far_building(), _foe_id()
-    place = KnownPlace(f"building:{built.id}", built.kind, built.position, 0, known_places.building_sign(built, perception_settings()))
+    place = KnownPlace(f"building:{built.id}", built.kind, built.position, 0, known_places.building_sign(_compiled(), built, perception_settings()))
     scene = stage(_alone(body_id, profile=profile), _far_standing, _knowing(body_id, place), _on_a_visit(body_id, place))
     broke, ended = _broken_off(body_id), _ended(body_id)
     turns = _record_brain_turns(monkeypatch, body_id, foe_id)

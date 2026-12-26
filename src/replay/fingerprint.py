@@ -7,7 +7,7 @@ from src.core.state import GROUP_ID_BASE, AuthoritativeState
 
 if TYPE_CHECKING:
     from src.core.state import NavigationComponent
-    from src.core.strategic import BlockerState
+    from src.core.strategic import BlockerState, ContractState, StrategicComponent
 
 
 def _navigation_tail(nav: "NavigationComponent") -> str:
@@ -30,6 +30,18 @@ def _blocker_ident(blockers: "Dict[str, BlockerState]") -> str:
         f"{blocker.resolved}"
         for blocker_id, blocker in sorted(blockers.items())
     )
+
+
+def _task_ident(contract: ContractState) -> str:
+    """Empty while the contract names no task, so older fingerprints stay as they were."""
+    return "" if contract.task is None else f":{contract.task.kind}:{contract.task.target}"
+
+
+def _memory_ident(strategic: StrategicComponent) -> str:
+    """The boredom map, then the ask memory only while it holds something (older fingerprints stay as they were)."""
+    boredom = "|".join(f"{kind}:{value:.3f}" for kind, value in sorted(strategic.boredom.items()))
+    asked = "|".join(f"{key}:{tick}" for key, tick in sorted(strategic.ask_again_at.items()))
+    return f"boredom=[{boredom}]" + (f";ask_again_at=[{asked}]" if asked else "")
 
 
 class StateFingerprinter:
@@ -229,12 +241,8 @@ class StateFingerprinter:
             f"{contract.kind}:"
             f"{contract.status}:"
             f"{contract.target_id}"
+            f"{_task_ident(contract)}"
             for contract_id, contract in sorted(strategic.contracts.items())
-        )
-
-        boredom_ident = "|".join(
-            f"{kind}:{value:.3f}"
-            for kind, value in sorted(strategic.boredom.items())
         )
 
         marriage_ident = "|".join(
@@ -260,7 +268,7 @@ class StateFingerprinter:
             f"concerns=[{concern_ident}];"
             f"contracts=[{contract_ident}];"
             f"marriages=[{marriage_ident}];"
-            f"boredom=[{boredom_ident}]"
+            f"{_memory_ident(strategic)}"
         )
 
     @staticmethod

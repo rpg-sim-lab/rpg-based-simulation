@@ -8,6 +8,7 @@ import pytest
 from src.content.decision_settings import decision_settings
 from src.core.fight import FightOpponent, FightRecord
 from src.core.held_intent import HeldAction
+from src.core.state import LifeStage
 from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
@@ -71,6 +72,15 @@ def test_the_engage_motive_is_the_engage_goals_own_base_score(world, templates):
 
     me = fighter(templates, ME, 10)
     assert engage_motive(me) == pytest.approx(_engage_base(me))
+
+
+@pytest.mark.parametrize("stage, share", [(LifeStage.CHILD, 0.2), (LifeStage.ADULT, 1.0), (LifeStage.ELDER, 0.5)], ids=["child", "adult", "elder"])
+def test_the_wish_to_start_a_fight_is_turned_down_by_life_stage(world, templates, stage, share):
+    adult = fighter(templates, ME, 10)
+    adult = replace(adult, identity=replace(adult.identity, life_stage=LifeStage.ADULT))
+    body = replace(adult, identity=replace(adult.identity, life_stage=stage))
+    assert engage_motive(adult) > 0
+    assert engage_motive(body) == pytest.approx(share * engage_motive(adult))
 
 
 def test_the_data_row_moves_the_engage_goals_score_and_the_chosen_fights_bid(world, templates, monkeypatch):

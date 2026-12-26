@@ -95,7 +95,7 @@ class World:
         request = hr.RunRequest(run_id="r1", ticket_id="TCK-1", role=ROLE, phase="build", step="s", planner=PLANNER,
                                 session_id="s", worktree=str(worktree or self.wt), branch="topic",
                                 base_sha=self.head, timeout_s=60, max_budget_usd=1.0)
-        hr.claim(self.state, request, st.process_identity(os.getpid()), 3, 3)
+        hr.claim(self.state, request, st.process_identity(os.getpid()), 3, 3, 9)
         return hr.update(self.state, "r1", ended_at="2026-12-23T01:00:00Z", status="ok") if ended \
             else hr.find_run(self.state, "r1")
 
@@ -112,6 +112,12 @@ class World:
     def files(self) -> dict:
         return {str(p): p.read_bytes() for tree in (self.wt, self.caller) for p in sorted(tree.rglob("*"))
                 if p.is_file()}
+
+
+@pytest.fixture(autouse=True)
+def _listed_host(monkeypatch):
+    for module in (hr, hw):  # CI's hostname has no entry in limits.yaml
+        monkeypatch.setattr(module, "host_tag", lambda *a, **k: "u24desktop")
 
 
 @pytest.fixture
@@ -282,7 +288,7 @@ def test_a_fourth_open_run_is_refused(make):
                                 planner=PLANNER, session_id="s", worktree=f"/w{n}", branch="b", base_sha="0",
                                 timeout_s=60, max_budget_usd=1.0)
         if n < limit:
-            hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit)
+            hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit, 9)
         else:
             with pytest.raises(hr.RunRefused, match="limit is 3"):
-                hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit)
+                hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit, 9)

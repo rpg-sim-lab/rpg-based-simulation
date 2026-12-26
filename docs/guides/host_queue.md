@@ -22,8 +22,8 @@ settings: `registries/host_queue.yaml` (`v6:` block). Ticket: `TCK-20261222-SEAT
 
 ## What the planner-path check reads
 
-`classify.py` reads a kit's text and runs nothing. It judges the command behind `timeout`, `systemd-run`, `env`, `nice` and
-`stdbuf`, and refuses a wrapper option it does not know (`env -S` included) and a command word that starts with `-`. rpg-planner's:
+`classify.py` reads a kit's text and runs nothing. It judges the command behind `timeout`, `systemd-run`, `env`, `nice`,
+`stdbuf` and `bwrap` (only known `bwrap` options followed by `--`; anything else is refused), and refuses a wrapper option it does not know (`env -S` included) and a command word that starts with `-`. rpg-planner's:
 every `python -m src ...` (`serve` included), a script under `src/`, and the measure, SimQ, probe and spy commands in
 `registries/host_queue.yaml`; `python -X ...` and `uv run python ...` are read through. A heavy step behind any other command
 (`ionice`, `taskset`, `nohup`, `xargs`, `flock`, `time`, `coverage`, `systemd-run --unit x`, ...) is refused when a later word is
@@ -31,6 +31,17 @@ python, pytest or uv, or `-m` with an rpg-only module. **Not read, so the approv
 `bash other.sh`, `python -c`, `bash -c "..."` or a plain script runs; a script reached by `cd` or `env -C` into `src/`; a module
 run by another module (`python -m cProfile ...`, `python -m coverage run ...`); and a simulation script run behind an unread
 command without the word `python` (`nohup tools/evaluate_simq.py`).
+
+## The worker check kit
+
+`worker_check_kit.sh` (repository folder `tools/sessions/host_queue/`, installed beside the queue scripts) runs ruff,
+mypy, pytest paths or one committed measurement script at an exact sha, for headless workers:
+`host_ask.sh <installed kit> <sha> [RUFF_WANT=a:b] [MYPY_WANT=a:b] [TESTS_WANT=a:b] [MEASURE_WANT=script.py]`. It clones
+the repository into the job's `work/` folder, runs each part in a 2G scope inside bubblewrap (read-only except `work/`),
+keeps the logs in the job folder and ends with `VERDICT: ...`; rc 21 is a refusal with nothing run.
+The mypy part leaves out errors that are in the committed baseline, and a mypy code of 2 or more means nothing was checked. It reports
+errors only in the files you name, not in files they import: name every file you changed. CI checks the rest.
+A job asked with `MEASURE_WANT` counts as a measure job: only rpg-planner approves it.
 
 ## What a job inherits
 

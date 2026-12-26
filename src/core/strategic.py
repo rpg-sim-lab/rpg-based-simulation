@@ -43,7 +43,7 @@ class ProjectEnd(str, Enum):
     Each value names the terminal status it pairs with:
       `SUPERSEDED_BY_TARGET` (ABANDONED): a candidate of the same kind at a different target replaced this live record (`supersede_record`).
       `THREAT_CLEARED` (COMPLETED): a COMBAT_RETREAT project whose threat is gone.
-      `WAY_CLOSED` (ABANDONED): a fatigue or recover project whose subject reached the building and found no bed for it (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218).
+      `WAY_CLOSED` (ABANDONED): a fatigue or recover project whose subject reached the building and found no bed for it (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218), or a guild_join project whose subject reached a hall that does not serve it (divergence 2.313).
       `SUSPENSION_EXPIRED` (ABANDONED): a SUSPENDED project that stayed suspended for `SUSPENSION_TTL_TICKS` without resuming (N10, divergence 2.212); every project kind.
       `BLOCKER_TIMEOUT` (ABANDONED): a resolve_blocker project that ran for the 50-tick window without its blocker resolving (divergence 2.214).
       `BLOCKER_CLEARED` (COMPLETED): a resolve_blocker project whose blocker was removed after a quiet spell (divergence 2.214).
@@ -264,6 +264,15 @@ class RiskLevel(str, Enum):
 
 
 @dataclass(frozen=True, slots=True)
+class ContractTask:
+    """What a helper was asked for: the asker's objective kind and its target ("" if none). Compared only through ``task_key``
+    (``src.core.ask_memory``). A generic goal can give a node and a building the same bare id, so one ask may be missed while
+    that agreement lives."""
+    kind: str
+    target: str
+
+
+@dataclass(frozen=True, slots=True)
 class ContractState:
     """
     A formal obligation between two or more parties.
@@ -278,6 +287,7 @@ class ContractState:
     status: ContractStatus = ContractStatus.OFFERED
     created_tick: int = 0
     negotiation_count: int = 0
+    task: Optional[ContractTask] = None  # appended last; omitted from the canonical dict while None
 
 
 def contract_is_due(contract: ContractState, tick: int) -> bool:
@@ -838,3 +848,6 @@ class StrategicComponent:
 
     # Boredom (PH5 M2)
     boredom: Dict[str, float] = field(default_factory=dict) # GoalKind -> score
+
+    # Whom this body asked, and the tick from which it may ask again (src/core/ask_memory.py). LAST field: its FIELD_RULES row fills {}.
+    ask_again_at: Dict[str, int] = field(default_factory=dict)

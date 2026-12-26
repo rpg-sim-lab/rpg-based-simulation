@@ -20,6 +20,10 @@ class ReproductionProfileError(ValueError):
     """A species declares a reproduction profile it cannot have: the profile does not exist, or the kind's need profile has no hunger, so "well fed" is undefined."""
 
 
+class QuestTemplateError(ValueError):
+    """A hunt template names a species that is not declared."""
+
+
 class DefendWeightError(ValueError):
     """An entity archetype declares no ``defend_weight``: a content error, never a dropped record or a silent 0."""
 
@@ -37,6 +41,7 @@ class ContentHotPathViolation(RuntimeError):
 _tick_context_active: threading.local = threading.local()
 
 from src.content.profile_lookups import ProfileLookups
+from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.schema import (
     BIRTH_CHECK_INTERVAL_TICKS,
     CatalogBaseDefinition,
@@ -73,7 +78,6 @@ from src.content.schema import (
     SpawnTableDefinition,
     ClassTableDefinition,
     BlockerSettingsDefinition,
-    GuildSettingsDefinition,
     EngagementSettingsDefinition,
     ActivitySettingsDefinition,
     InterruptionSettingsDefinition,
@@ -94,7 +98,13 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
-from src.content.settings_schema import BodyStateDefinition, CuriositySettingsDefinition, ErrandSettingsDefinition, UpkeepSettingsDefinition
+from src.content.settings_schema import (
+    AskSettingsDefinition,
+    BodyStateDefinition,
+    CuriositySettingsDefinition,
+    ErrandSettingsDefinition,
+    UpkeepSettingsDefinition,
+)
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
@@ -178,8 +188,10 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("world.upkeep_settings", "world/upkeep_settings.yaml", UpkeepSettingsDefinition, "upkeep_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("perception.danger_settings", "perception/danger_settings.yaml", DangerSettingsDefinition, "danger_settings", required=False),  # town defence step A: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.decision_settings", "strategy/decision_settings.yaml", DecisionSettingsDefinition, "decision_settings", required=False),  # scored brain slice 1: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("strategy.ask_settings", "strategy/ask_settings.yaml", AskSettingsDefinition, "ask_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.guild_settings", "strategy/guild_settings.yaml", GuildSettingsDefinition, "guild_settings", required=False),  # item 8 JOIN: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("strategy.quest_templates", "strategy/quest_templates.yaml", QuestTemplateDefinition, "quest_templates", required=False),
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.engagement_settings", "strategy/engagement_settings.yaml", EngagementSettingsDefinition, "engagement_settings", required=False),  # PERC-02b: a one-record family, so its value is in the catalog fingerprint
@@ -280,6 +292,14 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_reproduction_profiles(repo)
     check_life_stages(repo)
     check_risen_profiles(repo)
+    check_hunt_targets(repo)
+
+
+def check_hunt_targets(repo: "CatalogRepository") -> None:
+    """A hunt is of a declared species: a quest template with an unknown ``target_kind`` could never be completed."""
+    for template_id, template in repo.quest_templates.items():
+        if template.target_kind is not None and template.target_kind not in repo.species:
+            raise QuestTemplateError(f"quest template {template_id!r} names species {template.target_kind!r}, which is not declared")
 
 
 def check_risen_profiles(repo: "CatalogRepository") -> None:
@@ -418,8 +438,10 @@ class CatalogRepository(ProfileLookups):
 
     def _init_settings_indices(self) -> None:
         """The indices of the one-record settings families (values that move a run, kept in data)."""
+        self.ask_settings: Dict[str, AskSettingsDefinition] = {}
         self.blocker_settings: Dict[str, BlockerSettingsDefinition] = {}
         self.guild_settings: Dict[str, GuildSettingsDefinition] = {}
+        self.quest_templates: Dict[str, QuestTemplateDefinition] = {}
         self.navigation_experience_settings: Dict[str, NavigationExperienceSettingsDefinition] = {}
         self.engagement_settings: Dict[str, EngagementSettingsDefinition] = {}
         self.activity_settings: Dict[str, ActivitySettingsDefinition] = {}
@@ -761,8 +783,10 @@ class CatalogRepository(ProfileLookups):
             "spawn_table": self.spawn_tables,
             "class_table": self.class_tables,
             "defaults": self.defaults,
+            "ask_settings": self.ask_settings,
             "blocker_settings": self.blocker_settings,
             "guild_settings": self.guild_settings,
+            "quest_templates": self.quest_templates,
             "navigation_experience_settings": self.navigation_experience_settings,
             "engagement_settings": self.engagement_settings,
             "activity_settings": self.activity_settings,
