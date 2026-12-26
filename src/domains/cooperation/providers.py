@@ -92,6 +92,23 @@ def _holds_live_record(holder: EntityState, other_id: int, tick: int) -> bool:
     )
 
 
+def _can_be_asked(state: AuthoritativeState, entity: EntityState, cand: EntityState, manhattan: float) -> bool:
+    """No open record between the two in either direction, not hostile, and (last, the dearest) a body that can be told."""
+    if _holds_live_record(entity, cand.id, state.tick) or _holds_live_record(cand, entity.id, state.tick):
+        return False
+    if are_entities_hostile(entity, cand, RelationContext(distance=manhattan, combat_engaged=True)):
+        return False
+    return can_be_told(state, entity, cand)
+
+
+def _availability(cand: EntityState, dist: float, radius: float) -> float:
+    """Nearer is more available; a body with contracts or an agreed task of its own is less so."""
+    availability = max(0.1, min(1.0 - (dist / radius) if dist > 0.0 else 1.0, 1.0))
+    if cand.strategic.contracts or cand.strategic.agreed_tasks:
+        return max(0.05, availability - 0.3)
+    return availability
+
+
 class PartnerCandidateProvider:
     @staticmethod
     def build_index(state: AuthoritativeState, budget: CandidateBudget = CandidateBudget()) -> PartnerCandidateIndex:
@@ -126,26 +143,11 @@ class PartnerCandidateProvider:
                 continue
             familiarity = entity.social.familiarity_history.get(cand_id, 0.0)
 
-            # One open record between the two, in either direction, is enough.
-            if _holds_live_record(entity, cand_id, state.tick) or _holds_live_record(cand, entity.id, state.tick):
-                continue
-
-            # Exclude hostiles
-            manhattan = abs(dx) + abs(dy)
-            if are_entities_hostile(entity, cand, RelationContext(distance=float(manhattan), combat_engaged=True)):
-                continue
-
-            # Last, the dearest: only a body that can be told is worth asking.
-            if not can_be_told(state, entity, cand):
+            if not _can_be_asked(state, entity, cand, float(abs(dx) + abs(dy))):
                 continue
 
             # Score compatibility components
-            availability = 1.0 - (dist / budget.spatial_radius) if dist > 0.0 else 1.0
-            availability = max(0.1, min(availability, 1.0))
-
-            # Check active contract load
-            if cand.strategic.contracts or cand.strategic.agreed_tasks:
-                availability = max(0.05, availability - 0.3)
+            availability = _availability(cand, dist, budget.spatial_radius)
 
             role_fit = 0.5
             if cand.combat.tactical_role == "SUPPORT":

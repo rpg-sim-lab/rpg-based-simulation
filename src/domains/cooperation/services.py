@@ -117,8 +117,8 @@ def _helpers_at_work(entity: EntityState, task: ContractTask, state: Authoritati
 
 
 def _offer_result(entity: EntityState, candidate: PartnerCandidate, report: PartnerFitReport, state: AuthoritativeState,
-                  trace: Dict[str, Any], task: Optional[ContractTask]) -> CooperationDecisionResult:
-    """A good partner is preferred: ask it, unless there is no task and place to tell or enough help is agreed for it."""
+                  task: Optional[ContractTask]) -> CooperationDecisionResult:
+    """A good partner is preferred: ask it, unless there is no task and place to tell or enough help is agreed for it. ``trace`` holds the reason of a refusal only."""
     if task is not None and _helpers_at_work(entity, task, state) < ask_settings().helpers_per_task:
         return CooperationDecisionResult(
             entity_id=entity.id,
@@ -126,20 +126,20 @@ def _offer_result(entity: EntityState, candidate: PartnerCandidate, report: Part
             selected_partner_id=report.candidate_id,
             fit_score=report.fit_score,
             rejected_partners={},  # the caller sets it
-            trace=trace,
+            trace={},
             task=task
         )
     if task is not None:
-        trace["reason"] = "Enough help is agreed for this task."
+        reason = "Enough help is agreed for this task."
     else:
-        trace["reason"] = "No task to ask for." if current_task(entity) is None else "No place to tell of."
+        reason = "No task to ask for." if current_task(entity) is None else "No place to tell of."
     return CooperationDecisionResult(
         entity_id=entity.id,
         selected_posture=CooperationPosture.SOLO,
         selected_partner_id=None,
         fit_score=0.0,
         rejected_partners={},  # the caller sets it
-        trace=trace
+        trace={"reason": reason}
     )
 
 
@@ -317,7 +317,8 @@ class CooperationDecisionService:
             trace["partner_fit_score"] = best_report.fit_score
             if coop_score + best_report.fit_score * 0.5 > solo_score:
                 best_cand = next(c for c in candidates if c.entity_id == best_report.candidate_id)
-                return replace(_offer_result(entity, best_cand, best_report, state, trace, task), rejected_partners=rejected)
+                offer = _offer_result(entity, best_cand, best_report, state, task)
+                return replace(offer, rejected_partners=rejected, trace={**trace, **offer.trace})
 
         # No suitable partner or solo preferred. A need too severe to solo with no partner defers.
         return CooperationDecisionResult(

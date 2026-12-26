@@ -22,6 +22,16 @@ def _contract_dict(contract: Any) -> Dict[str, Any]:
     return data
 
 
+def _strategic_when_held(strategic: "StrategicComponent") -> Dict[str, Any]:
+    """The strategic records omitted while empty, so a state that never held one hashes as before."""
+    held: Dict[str, Any] = {}
+    if strategic.ask_again_at:
+        held["ask_again_at"] = dict(sorted(strategic.ask_again_at.items()))
+    if strategic.agreed_tasks:
+        held["agreed_tasks"] = {k: asdict(v) for k, v in sorted(strategic.agreed_tasks.items())}
+    return held
+
+
 def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
     """The canonical dict of an entity's strategic stratum (moved verbatim out of `EntityState.to_canonical_dict`, TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK; the same value, so the digest is unchanged)."""
     canonical: Dict[str, Any] = {
@@ -52,12 +62,9 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
         "committed_intentions": [asdict(ci) for ci in strategic.committed_intentions],
         "boredom": dict(sorted(strategic.boredom.items())),
         "beliefs": {k: asdict(v) for k, v in sorted(strategic.beliefs.items())},
-        "marriages": {k: asdict(v) for k, v in sorted(strategic.marriages.items())}
+        "marriages": {k: asdict(v) for k, v in sorted(strategic.marriages.items())},
+        **_strategic_when_held(strategic),
     }
-    if strategic.ask_again_at:  # omitted while empty, so a state that never asked hashes as before
-        canonical["ask_again_at"] = dict(sorted(strategic.ask_again_at.items()))
-    if strategic.agreed_tasks:  # omitted while empty, likewise
-        canonical["agreed_tasks"] = {k: asdict(v) for k, v in sorted(strategic.agreed_tasks.items())}
     return canonical
 
 

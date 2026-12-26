@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from src.core.strategic import ContractKind, ContractStatus
-from src.core.updates import EntityUpdate, StrategicUpdate
+from src.core.updates import EntityUpdate, SocialUpdate, StrategicUpdate
 from src.systems.social_systems.contracts import (
     ContractService,
     SocialContractSystem,
@@ -23,6 +23,17 @@ def _lost_a_party(state: AuthoritativeState, contract: ContractState) -> bool:
         return False
     parties = (state.entities.get(contract.source_id), state.entities.get(contract.target_id))
     return any(party is None or not party.combat.alive for party in parties)
+
+
+def _merge_entity_update(
+    entity_updates: dict[int, EntityUpdate],
+    entity_id: int,
+    strategic_upd: StrategicUpdate | None = None,
+    social_upd: SocialUpdate | None = None,
+) -> None:
+    """Merge a strategic and a social change into the entity's staged update."""
+    addition = EntityUpdate(entity_id=entity_id, strategic=strategic_upd, social=social_upd)
+    entity_updates[entity_id] = entity_updates.get(entity_id, EntityUpdate(entity_id=entity_id)).merge(addition)
 
 
 class ContractLifecyclePhase:
@@ -68,34 +79,6 @@ class ContractLifecyclePhase:
         """
         entity_updates = dict(update.entity_updates)
 
-        def _merge_entity_update(entity_id: int, strategic_upd=None, social_upd=None):
-            existing = entity_updates.get(
-                entity_id,
-                EntityUpdate(entity_id=entity_id),
-            )
-
-            merged_strategic = existing.strategic
-            if strategic_upd is not None:
-                merged_strategic = (
-                    merged_strategic.merge(strategic_upd)
-                    if merged_strategic is not None
-                    else strategic_upd
-                )
-
-            merged_social = existing.social
-            if social_upd is not None:
-                merged_social = (
-                    merged_social.merge(social_upd)
-                    if merged_social is not None
-                    else social_upd
-                )
-
-            entity_updates[entity_id] = replace(
-                existing,
-                strategic=merged_strategic,
-                social=merged_social,
-            )
-
         for entity_id in sorted(state.entities.keys()):
             entity = state.entities[entity_id]
             for contract_id in sorted(entity.strategic.contracts.keys()):
@@ -104,7 +87,7 @@ class ContractLifecyclePhase:
                     cancelled, _ = SocialContractSystem.transition_contract(
                         entity, contract.id, ContractStatus.CANCELLED, state.tick
                     )
-                    _merge_entity_update(entity_id, strategic_upd=cancelled)
+                    _merge_entity_update(entity_updates, entity_id, strategic_upd=cancelled)
                     continue
 
                 if not contract_is_due(contract, state.tick):
@@ -126,6 +109,7 @@ class ContractLifecyclePhase:
                     if strat_upd.contracts_add_or_update:
                         my_social_upd, other_social_upd = social_ups[0], social_ups[1]
                         _merge_entity_update(
+                            entity_updates,
                             entity_id,
                             strategic_upd=strat_upd,
                             social_upd=my_social_upd,
@@ -138,6 +122,7 @@ class ContractLifecyclePhase:
                         )
                         if other_id in state.entities:
                             _merge_entity_update(
+                                entity_updates,
                                 other_id,
                                 social_upd=other_social_upd,
                             )
@@ -152,6 +137,7 @@ class ContractLifecyclePhase:
                     )
 
                     _merge_entity_update(
+                        entity_updates,
                         entity_id,
                         strategic_upd=StrategicUpdate(
                             contracts_add_or_update=[expired_contract],
