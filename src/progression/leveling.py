@@ -51,7 +51,7 @@ class LevelingService:
         base_atk: int = 10,
         base_def: int = 5,
         base_evasion: float = 0.05,
-        permanent_max_hp_bonus: int = 0
+        permanent_max_hp_bonus: int = 0, base_range: int = 1
     ) -> Dict[str, Any]:
         """
         Derive combat stats from attributes, equipment, and passive skills.
@@ -73,7 +73,7 @@ class LevelingService:
         def_stat = base_def + def_term
         evasion = base_evasion + evasion_term
         readiness_speed = max(1.0, DEFAULT_READINESS_SPEED + (attributes.agility - 5) * 1.0)
-        atk_range = 1
+        atk_range = base_range  # the body's own reach; a worn, unbroken weapon replaces it below
         
         # 2. Add Equipment Bonuses
         # VERIFIED v2: equipment_bonus_application
