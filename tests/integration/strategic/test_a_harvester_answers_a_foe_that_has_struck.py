@@ -18,7 +18,7 @@ from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
 
 SEED = 42
-FOE_OF = {"human": "goblin", "wolf": "human"}
+FOE_OF = {"human": "goblin", "goblin": "human"}
 
 
 def _node(node_id, x):
@@ -79,7 +79,7 @@ def _answer(kind, *, harvesting):
         kernel.shutdown()
 
 
-@pytest.mark.parametrize("kind", ["human", "wolf"])
+@pytest.mark.parametrize("kind", ["human", "goblin"])
 def test_a_harvester_on_its_second_walk_answers_a_foe_that_has_struck_as_another_walker_does(kind):
     control = _answer(kind, harvesting=False)
     assert None not in control

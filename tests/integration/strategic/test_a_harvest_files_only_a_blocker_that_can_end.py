@@ -17,7 +17,7 @@ from tests.helpers.clock import DAY_WORLD_TIME
 SEED = 42
 
 
-@pytest.mark.parametrize("kind", ["human", "wolf"])
+@pytest.mark.parametrize("kind", ["human", "goblin"])
 def test_a_successful_harvest_files_no_blocker(kind):
     body = V2EntityBuilder(1).kind(kind).location(10.0, 10.0).combat(hp=100, max_hp=100).lifecycle(active=True).build()
     node = ResourceNodeState(id=101, kind="stone_outcrop", position=(11.0, 10.0), yields_item="stone", remaining_charges=3,

@@ -101,12 +101,17 @@ Test reds found after close, fixed on rpg-planner's rulings (not re-run):
 Limits: a material blocker held by a non-gatherer gives no destination, so it is no errand (since main's #1430 removed the town-centre fallback).
 
 Merge of origin/main (1f93a1874): one text conflict, the divergence list; both entries kept, 2.304 (main) before 2.305 (this ticket).
-Open conflict with main (not edited, needs a planner ruling): #1431's scenes in `tests/integration/strategic/` have a wolf gather a `stone_outcrop`, which this ticket forbids. Expected red from reading them, not run: `test_a_successful_harvest_files_no_blocker[wolf]`, `test_a_harvester_on_its_second_walk_answers_a_foe_that_has_struck_as_another_walker_does[wolf]` and the four cases of `test_a_wolf_on_its_way_to_a_node_takes_up_a_hunt_it_sees`.
+Scenes of main's #1431 in `tests/integration/strategic/`, changed on rpg-planner's ruling (not run). The harvester is a non-human tool user in the 6 cases; every claim, count and control is unchanged.
+- Old: a `wolf` gathers a `stone_outcrop` in `test_a_successful_harvest_files_no_blocker[wolf]`, `test_a_harvester_on_its_second_walk_answers_a_foe_that_has_struck_as_another_walker_does[wolf]` (`FOE_OF["wolf"] = "human"`) and the four cases of `test_a_wolf_on_its_way_to_a_node_takes_up_a_hunt_it_sees`.
+- New: the body is a `goblin` in all three (`FOE_OF["goblin"] = "human"`); the last test and its module docstring are renamed to say goblin.
+- Why: the wolf at a stone node is what this ticket forbids, so the scenes were wrong, not the code. `test_a_resolve_blocker_project_ends_when_its_blocker_is_cleared` stays on the wolf: it has no harvest.
+- Deer, from reading: `deer` is not a catalog species, so no diet preys on it. The body takes it up as a faction foe (`MONSTER_HORDE` against `HERO_GUILD`), for the goblin by the same path as for the wolf. No score, hunger or faction was changed.
 
 ## Files Changed
 - src/engine/appraisal.py, src/engine/interaction.py, src/engine/lead_search.py, src/engine/tactical_objective.py, src/engine/domain/core_actions.py, src/engine/pipeline_phases/actions.py
 - src/ai/goals/scorers.py, src/world/providers/resources.py, src/core/enums.py, src/core/food_taboos.py, src/engine/body_verdicts.py
 - tests/unit/engine/test_gather_capability.py, tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py, tests/unit/ai/test_hunt_steps.py, tests/unit/engine/test_tactical_objective_arrival_rule.py
+- tests/integration/strategic/test_a_harvester_weighs_its_goals_on_its_way.py, tests/integration/strategic/test_a_harvester_answers_a_foe_that_has_struck.py, tests/integration/strategic/test_a_harvest_files_only_a_blocker_that_can_end.py
 - docs/mechanics/03_economic_laws.md, docs/guidelines/intentional_divergences.md (2.305)
 - agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/investigation.md, plan.md, test_plan.md
 
