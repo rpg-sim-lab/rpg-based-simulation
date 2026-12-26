@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-THE-CAUSE-RECORD-SAYS-HOW-MUCH-HEALTH-A-HIT-LEFT
-phase: open
+phase: done
 date: 2026-12-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The cause record says how much health a hit left
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -79,7 +79,10 @@ Revert the commit; readers treat the fields as absent.
 ## Implementation Notes
 
 ## Test Summary
+None: no code changed.
 
 ## Files Changed
+None.
 
 ## Completion Summary
+Closed on 2026-12-26 without a build (rpg-planner). The check that the ticket asks for was made by reading `docs/observability/review_record.md` on main 489584183: every batch run now writes every body's `hp`, `max_hp` and `level` on each tick, and a `fight` mark names attacker, victim and damage. One health value per tick was enough by this ticket's own rule. A level gained in the same tick shows in `level`. No code was written and no test was run.
