@@ -8,8 +8,10 @@ from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceRefusal, PlaceSign, RefusalPurpose
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState, GuildState, RegionState
-from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus
+from src.core.updates import StateUpdate
 from src.engine.known_places import arrival_refusals, with_known_places, with_refusals
+from src.engine.pipeline_phases.guild_join import GuildJoinPhase
 from src.engine.serves import sign_serves
 
 
@@ -52,6 +54,16 @@ def _arrived():
 def test_arriving_at_a_hall_that_does_not_serve_the_body_is_a_membership_refusal():
     body = _arrived()
     assert arrival_refusals(_state(body, Faction.MONSTER_HORDE), body) == {("building:20000", RefusalPurpose.MEMBERSHIP): 7}
+
+
+def test_the_door_refuses_and_the_project_ends_in_the_tick_the_refusal_is_written():
+    body = _arrived()
+    state = _state(body, Faction.MONSTER_HORDE)
+    update = GuildJoinPhase.resolve(state, StateUpdate())
+    ended = update.entity_updates[1].strategic.projects_add_or_update[0]
+    assert update.guild_updates == []
+    assert (ended.status, ended.ended_by, ended.ended_tick) == (ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, 7)
+    assert arrival_refusals(state, body)[("building:20000", RefusalPurpose.MEMBERSHIP)] == 7
 
 
 def test_a_served_arrival_clears_the_membership_refusal_and_keeps_the_other_purposes():

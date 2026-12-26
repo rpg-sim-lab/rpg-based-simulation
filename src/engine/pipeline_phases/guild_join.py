@@ -5,12 +5,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Dict, List, Optional
 
 from src.content.guild_affinity import guild_affinity_of, guild_settings
-from src.core.strategic import GoalKind, ObjectiveStatus, ProjectStatus
+from src.core.strategic import GoalKind, ObjectiveStatus, ProjectEnd, ProjectStatus, end_record
 from src.core.update_models.world import GuildUpdate
 from src.core.updates import EntityUpdate, StrategicUpdate
+from src.engine.serves import serves
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
+    from src.core.state import AuthoritativeState, BuildingState, EntityState
     from src.core.updates import StateUpdate
 
 class GuildJoinPhase:
@@ -18,7 +19,8 @@ class GuildJoinPhase:
 
     Unflagged: it is not the quest visit. the flagged quest visit (``GuildVisitPhase``, ``town_hall``) is untouched, and this phase never calls it or the quest-visit action.
 
-    - Join: a body with an ACTIVE ``guild_join`` project, within reach of a hall of a guild, stages a join and completes the project the way ``guild_visit`` does (never clears it).
+    - Join: a body with an ACTIVE ``guild_join`` project, within reach of a hall of a guild that serves it (``serves``), stages a join and completes the project the way ``guild_visit`` does (never clears it).
+    - Refused: a hall that does not serve the body gives no join; the project ends ABANDONED, ``ProjectEnd.WAY_CLOSED``, in that tick (the known-places writer remembers the refusal in the same tick).
     - Leave: a living member whose occupation no longer declares this guild leaves. Leaving needs no permission (ORG-05); live traffic starts when 8c lets an adventurer lose its occupation.
     - Death: every open record of a body that is dead in the state, or whose update sets ``alive_set`` False this tick, closes in the death tick (the clan's ``is_alive`` pattern).
     """
@@ -62,28 +64,28 @@ class GuildJoinPhase:
         joins: Dict[str, List[int]] = {}
         completions: Dict[int, EntityUpdate] = {}
         for eid, entity in state.entities.items():
-            hall_kind = GuildJoinPhase._hall_reached(state, entity)
-            if hall_kind is None or GuildJoinPhase._dies_this_tick(entity, update):
+            hall = GuildJoinPhase._hall_reached(state, entity)
+            if hall is None or GuildJoinPhase._dies_this_tick(entity, update):
                 continue
             project_id = entity.strategic.current_project_id
             if project_id is None:
                 continue
             project = entity.strategic.projects[project_id]
-            obj = next(o for o in project.objectives if o.id == project.active_objective_id)
-            joins.setdefault(hall_kind, []).append(eid)
+            if serves(state, entity, hall):
+                obj = next(o for o in project.objectives if o.id == project.active_objective_id)
+                joins.setdefault(hall.kind, []).append(eid)
+                ended = replace(project, objectives=[replace(obj, status=ObjectiveStatus.RESOLVED)], status=ProjectStatus.COMPLETED)
+            else:
+                ended = end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)
             completions[eid] = EntityUpdate(
                 entity_id=eid,
-                strategic=StrategicUpdate(
-                    projects_add_or_update=[replace(project, objectives=[replace(obj, status=ObjectiveStatus.RESOLVED)], status=ProjectStatus.COMPLETED)],
-                    current_project_id_set="",
-                    current_objective_id_set="",
-                ),
+                strategic=StrategicUpdate(projects_add_or_update=[ended], current_project_id_set="", current_objective_id_set=""),
             )
         return joins, completions
 
     @staticmethod
-    def _hall_reached(state: "AuthoritativeState", entity: "EntityState") -> Optional[str]:
-        """The guild id of the hall a living body with an ACTIVE guild_join project stands at, or None."""
+    def _hall_reached(state: "AuthoritativeState", entity: "EntityState") -> Optional["BuildingState"]:
+        """The guild hall a living body with an ACTIVE guild_join project stands at, or None."""
         if not entity.lifecycle.active or not entity.combat.alive:
             return None
         strat = entity.strategic
@@ -100,4 +102,4 @@ class GuildJoinPhase:
         if hall is None or hall.id not in getattr(state.guilds.get(hall.kind), "building_ids", ()):
             return None
         reach = abs(entity.navigation.position[0] - hall.position[0]) + abs(entity.navigation.position[1] - hall.position[1])
-        return hall.kind if reach <= guild_settings().join_reach else None
+        return hall if reach <= guild_settings().join_reach else None
