@@ -1,0 +1,82 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO
+phase: open
+date: 2026-12-26
+tags: [cognition]
+---
+
+# TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO
+
+## Title
+A walk ends with the goal it belongs to
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P2
+
+## Route
+R2
+
+## Estimate
+files 5; src S; layers 2
+
+## Request Summary
+A body keeps its walk target after the goal that wrote it has ended. An idle body then walks to it, and back to it when moved off it.
+
+## Scope
+One rule in the strategic pass: a stored walk whose goal the body no longer holds is cleared.
+
+## Out of Scope
+Arrival completion for goals that have none. Flight targets.
+
+## Acceptance Criteria
+- Two kinds and two goals: after the goal ends the body holds no target and stays where it is, also when pushed off; the control without the rule walks back.
+- A suspended goal keeps its walk.
+- The leftover town walk scene stays green.
+
+## Related Tickets
+- TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND
+- TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+agent-working/stored_artifacts/TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO/
+
+## Related Code Areas
+`src/systems/strategic_systems/intelligence.py`, `src/core/navigation_purpose.py`
+
+## Assumptions / Open Questions
+
+## Durable state, lifecycle and clocks
+No new saved field. The stored target and its purpose are cleared earlier than before.
+
+## Problem
+Nothing clears a walk when its goal ends.
+
+## Approach
+In the strategic pass, clear a stored target whose purpose names a project kind the body no longer holds.
+
+## Revert Path
+Revert the merge commit.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
