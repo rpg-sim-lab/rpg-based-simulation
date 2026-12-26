@@ -114,6 +114,8 @@ the body's own earns nothing, which role start gear (archers with a basic bow) n
 with no declared body model wears nothing; a spawned body's step cost is 10.0 until its first recompute, and 10 - agility/10 after taking all off.
 
 ## Test Summary
+
+CI on #1423: the live counter in test_nightly_batch_metrics.py dropped the step a body took on the tick it died, which the record counts; the test is corrected (ruled by rpg-planner). The wear change moves fights so that a body now steps and dies on one tick.
 Result: q829 passed on 2245a2792: wear unit and scene 54 passed; tests/unit/engine 3028 passed, 3 skipped; tests/architecture 406 passed; mypy 0 new; code health OK; import contracts 17 kept.
 q824 (earlier head): 3026 passed, 1 red, a fight row whose wolf shared the body's faction and so was no threat; the scene was fixed, the assertion kept.
 Known gap: the fight case is not run through the real kernel.
