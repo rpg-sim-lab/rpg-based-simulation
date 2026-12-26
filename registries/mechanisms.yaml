@@ -233,6 +233,7 @@ mechanisms:
       - src/engine/wear.py::wear_choice
       - src/engine/wear.py::wear_update
       - src/engine/wear.py::take_off_what_left
+      - src/content/wear_fields.py::WearFields
       - src/strategy/resting_in_place.py::walk_left_over
       - src/strategy/resting_in_place.py::end_walk
       - src/engine/tactical_avoid.py::flight_from
