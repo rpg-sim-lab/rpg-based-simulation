@@ -65,7 +65,7 @@ None open.
 N/A: no src change.
 
 ## Problem
-A worker saw only the verdict line of its red queue job (tests=1), not the failing test. Reading the log lies outside its folder: run r20261226155954-8111ff was blocked on it, and a second run (r20261226161831-40a104, 0.24 USD, about 18 minutes) was needed.
+A worker saw only the verdict line of its red queue job (tests=1), not the failing test (tools/sessions/host_queue/v6/host_wait.sh:18 printed the ledger line alone). Reading the log lies outside its folder: run r20261226155954-8111ff was blocked on it, and a second run (r20261226161831-40a104, 0.24 USD, about 18 minutes) was needed.
 
 ## Approach
 The wait script, which workers may already run, prints the end of the log of a job that failed.
