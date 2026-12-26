@@ -45,22 +45,22 @@ authority:
         source: "#1093 7978657505"
   testing-planner:
     grants:
-      - action: [start_headless_worker]
-        scope: "testing-implementer workers on u24 only; one at a time, 90 minutes and 15 USD per run, never raised; no end date; no worktree removal"
-        date: 2026-12-26
-        quote: "why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf"
-        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300"
+      - action: [start_headless_worker, end_headless_worktree]
+        scope: "testing-implementer workers on u24 only; start: one at a time, 90 minutes and 15 USD per run, never raised, no end date; end: its own worker's worktree, run closed, PR merged at its head, status clean, never forced, the branch stays; every other worktree or data delete still asks the user"
+        date: 2026-12-27
+        quote: "start: why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf; end: yes"
+        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300 (start); #1093 8098623062 (end)"
   rpg-planner:
     grants:
-      - action: [start_headless_worker]
-        scope: "rpg-implementer workers on u24 only; one at a time, 90 minutes and 15 USD per run, never raised; no end date; no worktree removal"
-        date: 2026-12-26
-        quote: "why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf"
-        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300"
+      - action: [start_headless_worker, end_headless_worktree]
+        scope: "rpg-implementer workers on u24 only; start: one at a time, 90 minutes and 15 USD per run, never raised, no end date; end: its own worker's worktree, run closed, PR merged at its head, status clean, never forced, the branch stays; every other worktree or data delete still asks the user"
+        date: 2026-12-27
+        quote: "start: why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf; end: yes"
+        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300 (start); #1093 8098623062 (end)"
   rpg-planner-ubuntu:
     grants:
-      - action: [start_headless_worker]
-        scope: "rpg-implementer-ubuntu workers on ubuntu only; one at a time, 90 minutes and 15 USD per run, never raised; no end date; no worktree removal"
-        date: 2026-12-26
-        quote: "why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf"
-        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300"
+      - action: [start_headless_worker, end_headless_worktree]
+        scope: "rpg-implementer-ubuntu workers on ubuntu only; start: one at a time, 90 minutes and 15 USD per run, never raised, no end date; end: its own worker's worktree, run closed, PR merged at its head, status clean, never forced, the branch stays; every other worktree or data delete still asks the user"
+        date: 2026-12-27
+        quote: "start: why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf; end: yes"
+        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300 (start); #1093 8098623062 (end)"
