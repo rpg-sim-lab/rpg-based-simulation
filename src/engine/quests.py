@@ -1,7 +1,7 @@
 # Compliance IDs: DATA-100, DATA-101, DATA-102, STRAT-046, STRAT-077, STRAT-078, STRAT-081, STRAT-082, STRAT-083, STRAT-084, STRAT-085, STRAT-086, STRAT-087, STRAT-088, STRAT-089, STRAT-100, STRAT-122, STRAT-123, STRAT-124, STRAT-125, STRAT-126, STRAT-127, STRAT-128, STRAT-129, STRAT-130, STRAT-131, STRAT-132, STRAT-133, STRAT-134, STRAT-135, STRAT-144, STRAT-147, STRAT-148
 # src/engine/quests.py
 from __future__ import annotations
-from typing import TYPE_CHECKING, List, Dict, Optional
+from typing import TYPE_CHECKING, List, Dict, Optional, TypeGuard
 
 from src.core.quests import QuestState, QuestKind, QuestStatus
 from src.core.strategic import is_live_project
@@ -85,11 +85,7 @@ class QuestResolutionSystem:
 
         # Phase 9 Fix: Sort projects by ID for deterministic progress evaluation
         for q_id, project in sorted(attacker.strategic.projects.items()):
-            if not isinstance(project, QuestState):
-                continue
-            if project.quest_status != QuestStatus.ACTIVE or not is_live_project(project):
-                continue  # an ended record (abandoned, or given up) keeps quest_status ACTIVE
-            if project.quest_kind != QuestKind.HUNT:
+            if not _open_hunt(project):
                 continue
 
             matched = False
@@ -245,6 +241,17 @@ class QuestResolutionSystem:
             refined_entity_updates[e_id] = replace(ent_upd, **replace_kwargs)
                 
         return replace(update, entity_updates=refined_entity_updates, information_providers_update=providers_update)
+
+
+def _open_hunt(project: object) -> TypeGuard[QuestState]:
+    """True for a HUNT quest that a kill can still advance. An ended record (abandoned, or given up) keeps
+    quest_status ACTIVE, so the project record itself must be live too."""
+    return (
+        isinstance(project, QuestState)
+        and project.quest_kind == QuestKind.HUNT
+        and project.quest_status == QuestStatus.ACTIVE
+        and is_live_project(project)
+    )
 
 
 def _reward_intent(state: "AuthoritativeState", holder_id: int, q_id: str, project: QuestState, updated_quest: QuestState) -> ResourceTransferIntent:
