@@ -112,7 +112,7 @@ Seen in the scenes: a meal carried in the bag is eaten without a goal of its own
 
 ## Test Summary
 
-Rest of step 3: the scorer, materialization and objective tests stage a LOAN where a recruitment was only an example, and assert that a recruitment spawns no project. The leadership influence tests are removed.
+Rest of step 3: the scorer, materialization and objective tests stage a LOAN where a recruitment was only an example, and assert that a recruitment spawns no project. The leadership influence tests are removed, among them `test_a_member_of_a_living_leader_still_takes_the_leaders_objective_in_the_second_choice`.
 
 New: `tests/unit/ai/goals/test_agreed_task_scorer.py`, `tests/unit/strategic/test_agreed_task_walk.py`, additions in `tests/unit/content/test_ask_settings.py`, and the real-kernel scenes `tests/mechanic_scenarios/test_a_helper_walks_to_the_told_place.py` (sequential and worker routes, two kinds). The pin of unbound files moved from 296 to 297.
 

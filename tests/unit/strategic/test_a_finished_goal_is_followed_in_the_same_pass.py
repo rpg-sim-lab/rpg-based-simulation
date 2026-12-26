@@ -371,28 +371,13 @@ def _under_contract(hero, contract: ContractState):
 
 
 def test_a_contract_holder_that_is_its_own_source_does_not_adopt_a_copy_of_the_goal_it_just_ended(monkeypatch):
-    """The holder is its own leader, so the party pass must read the body it was handed: the stored one still follows the project this pass is ending."""
+    """The holder sourced the contract itself: nothing offers it the project this pass is ending, though the stored body still follows it."""
     hero = _under_contract(_hero(_project("detour", position=HERE, target="30.0,30.0")), _recruitment(1, 2))
     monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
 
     after = _applied(hero, _decide(hero))
 
     assert after.current_project_id in (None, "")
-
-
-def test_a_member_of_a_living_leader_still_takes_the_leaders_objective_in_the_second_choice(monkeypatch):
-    leader = _hero(_project("exploration", pid="lead", target="40.0,40.0"))
-    leader = replace(leader, id=2)
-    hero = _under_contract(_hero(_project("detour", position=HERE)), _recruitment(2, 1))
-    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
-    state = AuthoritativeState(tick=T0, seed=1, world_time=T0, entities={hero.id: hero, leader.id: leader})
-
-    update = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, hero, force=True)
-    after = ApplyPath.apply_partial(state, StateUpdate(entity_updates={hero.id: EntityUpdate(entity_id=hero.id, strategic=update)})).entities[hero.id].strategic
-
-    chosen = after.projects[after.current_project_id]
-    assert chosen.objectives[0].target == "40.0,40.0"
-    assert state.entities[hero.id].strategic.current_project_id == "p1", "the state the pass read is not written"
 
 
 def test_a_holder_that_is_its_own_source_is_not_offered_the_goal_that_just_expired(monkeypatch):
