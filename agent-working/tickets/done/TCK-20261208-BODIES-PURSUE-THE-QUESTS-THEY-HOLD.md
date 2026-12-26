@@ -151,6 +151,12 @@ Limits (design-fit notes not done here):
 - `quest_gated` vetoes instead of competing; not a pattern for duties.
 - A reward still unpayable at the quest deadline is never paid.
 
+Guild join scenes (`tests/mechanic_scenarios/test_guild_join_through_kernel.py`, all but one `@slow`): two were red on a702cf33b (q909; first seen in q905), missed because q894 and q899 ran `-m "not slow"`.
+- Old: a hero always joined before a quest visit, so the scenes ran it with an empty purse. New: a hero short of its coin reserve takes paid work first, then joins. Why: coin it is short of is part of a quest's worth, and a join pays none (2.306).
+- `test_a_hero_joins_first_and_then_goes_on_visiting` and `test_a_hero_whose_hall_cannot_be_reached_still_visits`: the hero now carries its coin reserve; the claims are unchanged, and the walled scene is xfailed on its own claim again.
+- New: `test_a_hero_with_no_coin_takes_paid_work_first_and_joins_later`. It asserts a paid quest is held before the hero turns to the join and that it joins later, not that the quest is finished first.
+- q911 (bb0aa2b33, every guild and quest scene file, no marker filter): 45 passed, 1 xfailed.
+
 ## Files Changed
 Pursuit: `src/ai/goals/quest_scorer.py`, `live_record_route.py`, `src/quests/quest_value.py`, `src/economy/coin_want.py`, `src/core/strategic.py`, `src/engine/pipeline_phases/quests.py`, `src/town/quest_offer.py`, `guild.py`, `data/content/strategy/guild_settings.yaml`, tests and docs.
 
