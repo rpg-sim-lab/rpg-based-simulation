@@ -145,6 +145,7 @@ Revert the merge commit.
 - Way out (ruling in Scope): `_body_inputs` refuses a flight point inside `within_engaged_reach` of any engaged attacker. That function is `_in_reach`'s distance test made public, on a spot instead of the body's tile; the attacker is the perceived one of the reading. `retreat_destination` is unchanged, so keeping away and the walk are as before. "A strike is possible" is read as: an engaged candidate the body may start on and has sight of.
 - Scene faults of run c2bccf4da: the archer now holds hp lost to the body in its open fight, so it may start on an equal wolf and keeps shooting (inferred: the probe `probe_cornered_v1.py` had not run, so the cause was not confirmed); the walked-out archer is held by blocked tiles; the beside-and-at-range row is walled in on every side.
 - First change: the reach test is gone from `_cornered_by`; its signature is kept, so the control arm can put the old test back. The comment above the call says the same.
+- Limit (edge, no contact): a body at the edge with no flight point, whose pursuer has not hit it and is beyond its swing reach, can neither flee nor strike: flight and strike both bid 0, no action wins and it stands until it is hit or the pursuer comes into reach. Seen in the probe `probe_noblow_v1.py` (`winner=None`, report only). This ticket adds no rule for it.
 - "No way out" is `chance_to_get_away == 0.0`: no flight point or no step, a felt lethal free swing, or enough counted hits since fleeing.
 - `beats_keeping_away` uses the same comparison, so the goal layer's question about a chosen fight changes with it.
 - Docs: Bible 02 and 04 and divergence 2.300 are edited in this branch, from the text below:
@@ -171,6 +172,7 @@ Revert the merge commit.
 - Older scenes: six were red at cb7d061aa only because their 4x4 arena is the whole world. Their region is now widened from (0,0,3,3) to (0,-12,3,3); positions, claims and values are unchanged. Hand-computed flight points (not executed): (1,-9), 11 tiles from the conflict04 / free-swing attacker and 12 from the newborn's hostile, limit 4. CP-S18's main arm uses the larger region too, so its two arms still differ only in disposition.
 
 ## Test Summary
+The flight-at-the-edge rows were changed afterwards (both at the near-edge place, the pursuer given no readiness) and main was merged; neither has been run.
 After the review repair, nothing has been run yet (syntax parsed only). The runs below are for the commits they name, not for the repaired code.
 Host runs, per the run logs; nothing was run while closing.
 - q772 on cb7d061aa: cornered scene file 39 passed; naming tests 2295 passed, 5 skipped, 2 xfailed; architecture 406 passed; mypy delta 0; mechanic_scenarios 633 passed, 6 red.
