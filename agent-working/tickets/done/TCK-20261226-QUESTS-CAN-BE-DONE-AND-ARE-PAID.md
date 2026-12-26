@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID
-phase: open
+phase: done
 date: 2026-12-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Quests can be done and are paid
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -81,7 +81,10 @@ Design-fit: not triggered, because no new durable field, no shared mechanism and
 
 ## Test Summary
 tests/unit/quest/test_quest_offer.py and tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py (staged town with control; offer on the compiled frontier world).
+Short kit on 7d90e2a48 (before main 5f60d6ae5 was merged in); its result and CI are in the PR.
 
 ## Files Changed
+`data/content/strategy/guild_settings.yaml`, `data/content/strategy/quest_templates.yaml`, `registries/mechanisms.yaml`, `src/ai/goals/scorers.py`, `src/content/guild_affinity.py`, `src/content/guild_schema.py`, `src/content/matrix_settings.py`, `src/content/repository.py`, `src/content/schema.py`, `src/engine/domain/movement_actions.py`, `src/engine/domain_logic.py`, `src/engine/pipeline_phases/guild_visit.py`, `src/engine/pipeline_phases/quests.py`, `src/quests/generator.py`, `src/town/guild.py`, `src/town/quest_offer.py`, tests and docs.
 
 ## Completion Summary
+Only survey and wolf cull are offered, each with its objective, paid by the town from its treasury. Watch: wages where quests are paid; wrong if wages stop there.

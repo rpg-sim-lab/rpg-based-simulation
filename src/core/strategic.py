@@ -50,7 +50,9 @@ class ProjectEnd(str, Enum):
       `DESTINATION_GIVEN_UP` (ABANDONED): the subject gave up reaching this project's destination ACCESS_GIVEUP_LIMIT times (give-up-filed ACCESS blocker, F2, divergence 2.220); every project kind.
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
-      `ARRIVED` (COMPLETED): an own-land walk reached its point. Only that arrival writes it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
+      `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
+      `PLACE_GONE` (ABANDONED): the errand's place is no longer in the body's known places.
+      `REFUSED` (ABANDONED): the errand's act said no at its place.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -63,6 +65,13 @@ class ProjectEnd(str, Enum):
     GOAL_RETIRED = "GOAL_RETIRED"
     ARRIVED = "ARRIVED"
     EXPIRED = "EXPIRED"  # ABANDONED: the record passed its own deadline
+    PLACE_GONE = "PLACE_GONE"
+    REFUSED = "REFUSED"
+
+
+class ErrandAct(str, Enum):
+    """The one thing an errand does at its place. A new act is a new value here and its function in `strategy.errand.ERRAND_ACTS`."""
+    LOOK = "look"
 
 
 class ObjectiveStatus(str, Enum):
@@ -179,6 +188,7 @@ class GoalKind(str, Enum):
     COMBAT_ENGAGE = "combat_engage"
     COMBAT_RETREAT = "combat_retreat"
     OWN_LAND = "own_land"  # a territorial body's rounds of its own land
+    CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
     QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
@@ -442,6 +452,9 @@ class ObjectiveState:
     # or leaves perception. None for every place-targeted objective, and then omitted from the
     # canonical dict (EntityState.to_canonical_dict) so unrelated state hashes do not move.
     target_entity_id: Optional[int] = None
+    # The act of an errand (`ErrandAct` value): an objective with one set is an errand to the place `target` names. None for every other objective, and then omitted from the
+    # canonical dict. Appended LAST.
+    errand_act: Optional[str] = None
 
 
 def is_rest_here(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:
@@ -495,8 +508,8 @@ class ProjectState:
         return None
 
     def canonical_objectives(self) -> List[Dict[str, Any]]:
-        """The objectives for the canonical dict: every field, `target_entity_id` omitted while None."""
-        return [{f: val for f, val in dataclasses.asdict(o).items() if not (f == "target_entity_id" and val is None)} for o in self.objectives]
+        """The objectives for the canonical dict: every field, `target_entity_id` and `errand_act` omitted while None."""
+        return [{f: val for f, val in dataclasses.asdict(o).items() if not (f in ("target_entity_id", "errand_act") and val is None)} for o in self.objectives]
 
 
 # TCK-20261007-STRATEGIC-CAPACITY-GATE-COUNTS-TERMINAL-PROJECTS-SO-NO-NEW-PROJECT-KIND-CAN-START: ONE rule for which projects
@@ -539,13 +552,15 @@ def same_kind_record(projects: Mapping[str, ProjectState], kind: Any, current_pr
     return max(live, key=lambda p: (p.status == ProjectStatus.ACTIVE, p.created_tick, p.id))
 
 
-def project_target_matches(project: ProjectState, target_id: Any, target_entity_id: Optional[int]) -> bool:
+def project_target_matches(project: ProjectState, target_id: Any, target_entity_id: Optional[int], errand_act: Optional[str] = None) -> bool:
     """True when the project's typed target equals the candidate's: ``target_entity_id`` when either side has one, else ``target_id``; both None is a match, so a kind with no
-    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active). A record with an identity of its own matches only it."""
+    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active). A second act on the same place is another target. A record with an identity of its own matches only it."""
     if project.identity_target is not None:
         return str(target_id) == project.identity_target
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None) or (project.objectives[0] if project.objectives else None)
     record_target, record_entity = (objective.target, objective.target_entity_id) if objective is not None else (None, None)
+    if (None if objective is None else objective.errand_act) != errand_act:
+        return False
     if record_entity is not None or target_entity_id is not None:
         return record_entity == target_entity_id
     return (None if record_target is None else str(record_target)) == (None if target_id is None else str(target_id))

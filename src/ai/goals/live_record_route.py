@@ -236,7 +236,7 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
     own = next((p for p in strat.projects.values() if p.identity_target is not None and p.identity_target == str(best_candidate.target_id)
                 and same_kind(p, best_candidate.kind) and is_live_project(p)), None)  # the record the candidate names, before the kind's
     existing = own or same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
-    matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id)
+    matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id, best_candidate.errand_act)
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)
                   or repoint_rest_here_to_bed(entity, existing, best_candidate) or repoint_report_to_seen(entity, existing, best_candidate))
