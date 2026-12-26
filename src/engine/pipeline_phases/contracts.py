@@ -3,13 +3,26 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from src.core.strategic import ContractStatus
+from src.core.strategic import ContractKind, ContractStatus
 from src.core.updates import EntityUpdate, StrategicUpdate
-from src.systems.social_systems.contracts import ContractService, contract_is_due
+from src.systems.social_systems.contracts import (
+    ContractService,
+    SocialContractSystem,
+    contract_is_due,
+)
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
+    from src.core.strategic import ContractState
     from src.core.updates import StateUpdate
+
+
+def _lost_a_party(state: AuthoritativeState, contract: ContractState) -> bool:
+    """True for an ACTIVE recruitment agreement whose asker or helper is dead or gone."""
+    if contract.kind != ContractKind.RECRUITMENT or contract.status != ContractStatus.ACTIVE:
+        return False
+    parties = (state.entities.get(contract.source_id), state.entities.get(contract.target_id))
+    return any(party is None or not party.combat.alive for party in parties)
 
 
 class ContractLifecyclePhase:
@@ -27,6 +40,10 @@ class ContractLifecyclePhase:
 
         LAW:
             OFFERED / COUNTERED contracts that expire are EXPIRED.
+
+            An ACTIVE RECRUITMENT contract whose asker or helper is dead or missing is
+            CANCELLED, checked before expiry, with no social consequence for anyone.
+            Other kinds are not touched by a death.
 
             ACTIVE contracts that reach expiry_tick are treated as successfully
             completed duration contracts and become FULFILLED / COMPLETED.
@@ -46,7 +63,7 @@ class ContractLifecyclePhase:
               tick progression (this phase always ran first and already transitioned the
               contract away from ACTIVE) and, when it did run in edge cases, only applied
               consequences to one party, never the other.
-            - OFFERED / COUNTERED -> EXPIRED is status-only.
+            - OFFERED / COUNTERED -> EXPIRED and ACTIVE -> CANCELLED are status-only.
             - No movement, inventory transfer, or world mutation happens here.
         """
         entity_updates = dict(update.entity_updates)
@@ -83,6 +100,13 @@ class ContractLifecyclePhase:
             entity = state.entities[entity_id]
             for contract_id in sorted(entity.strategic.contracts.keys()):
                 contract = entity.strategic.contracts[contract_id]
+                if _lost_a_party(state, contract):
+                    cancelled, _ = SocialContractSystem.transition_contract(
+                        entity, contract.id, ContractStatus.CANCELLED, state.tick
+                    )
+                    _merge_entity_update(entity_id, strategic_upd=cancelled)
+                    continue
+
                 if not contract_is_due(contract, state.tick):
                     continue
 

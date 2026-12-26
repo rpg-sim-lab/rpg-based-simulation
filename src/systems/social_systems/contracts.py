@@ -54,7 +54,7 @@ class SocialContractSystem:
             ContractStatus.OFFERED: [ContractStatus.ACCEPTED, ContractStatus.ACTIVE, ContractStatus.CANCELLED, ContractStatus.COUNTERED, ContractStatus.EXPIRED],
             ContractStatus.COUNTERED: [ContractStatus.ACCEPTED, ContractStatus.ACTIVE, ContractStatus.CANCELLED, ContractStatus.EXPIRED],
             ContractStatus.ACCEPTED: [ContractStatus.ACTIVE, ContractStatus.CANCELLED],
-            ContractStatus.ACTIVE: [ContractStatus.FULFILLED, ContractStatus.FAILED, ContractStatus.BETRAYED, ContractStatus.EXPIRED],
+            ContractStatus.ACTIVE: [ContractStatus.FULFILLED, ContractStatus.FAILED, ContractStatus.BETRAYED, ContractStatus.EXPIRED, ContractStatus.CANCELLED],
             ContractStatus.FULFILLED: [], # Terminal
             ContractStatus.FAILED: [],    # Terminal
             ContractStatus.BETRAYED: [],  # Terminal

@@ -10,6 +10,8 @@ from dataclasses import replace
 from src.core.state import AuthoritativeState, EntityState, SocialComponent, SocialBond
 from src.core.builder import V2EntityBuilder
 from src.core.strategic import ContractState, ContractKind, ContractStatus
+from src.core.updates import StateUpdate
+from src.engine.pipeline_phases.contracts import ContractLifecyclePhase
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
 from src.systems.social_systems.contracts import ContractService
 
@@ -157,6 +159,37 @@ def test_contract_betrayal_produces_clan_reputation_clan_update():
 
     new_state = ApplyPath.apply_partial(state, StateUpdate(clan_updates=[clan_update]))
     assert new_state.clans["ironfang"].clan_reputation < 1.0
+
+
+def _resolved(contract: ContractState, *, dead: int = 0, present: tuple = (1, 2)) -> dict:
+    """The contracts phase at tick 100 over a holder (1) and a helper (2); ``dead`` names the party that died."""
+    bodies = {i: V2EntityBuilder(i).kind("ACTOR").location(0, 0).combat(alive=i != dead).build() for i in present}
+    bodies[1] = replace(bodies[1], strategic=replace(bodies[1].strategic, contracts={contract.id: contract}))
+    state = AuthoritativeState(entities=bodies, tick=100, seed=1)
+    return ContractLifecyclePhase.resolve_expirations(state, StateUpdate()).entity_updates
+
+
+def _active(kind: ContractKind = ContractKind.RECRUITMENT, expiry: int = 200) -> ContractState:
+    return ContractState(id="c", kind=kind, source_id=1, target_id=2, status=ContractStatus.ACTIVE, expiry_tick=expiry)
+
+
+@pytest.mark.parametrize("dead, present, expiry", [
+    (1, (1, 2), 200),   # the asker died
+    (2, (1, 2), 200),   # the helper died
+    (0, (1,), 200),     # the helper is gone from the world
+    (2, (1, 2), 100),   # died and due in one tick: cancelled, not fulfilled
+])
+def test_a_recruitment_that_lost_a_party_is_cancelled_with_no_consequence(dead: int, present: tuple, expiry: int) -> None:
+    """A death ends the agreement without trust or reputation moving for anyone."""
+    updates = _resolved(_active(expiry=expiry), dead=dead, present=present)
+    (ended,) = updates[1].strategic.contracts_add_or_update
+    assert ended.status == ContractStatus.CANCELLED
+    assert list(updates) == [1] and updates[1].social is None
+
+
+def test_a_loan_is_not_cancelled_by_a_death() -> None:
+    """Other kinds keep running."""
+    assert _resolved(_active(ContractKind.LOAN), dead=2) == {}
 
 
 def test_contract_betrayal_with_no_clan_produces_no_clan_update():

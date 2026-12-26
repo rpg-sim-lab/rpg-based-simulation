@@ -93,6 +93,15 @@ def test_a_group_formed_at_tick_t_holds_no_election_before_t_plus_100():
     assert event is not None and updated.leader_id == 2
 
 
+@pytest.mark.parametrize("asker, helper", [(1, 2), (2, 1)])
+def test_the_asker_of_a_band_it_starts_is_its_leader(asker: int, helper: int) -> None:
+    """The one holding the agreement leads, whichever of the two has the lower id."""
+    ents = {asker: _ent(asker, 0.0, 0.1, {"r1": _contract("r1", asker, helper)}), helper: _ent(helper, 0.5, 0.9)}
+    state = AuthoritativeState(tick=50, seed=1, entities=ents)
+    (group,) = ApplyPath.apply_generation(state, GroupSystem.update_groups(state)).groups.values()
+    assert (group.leader_id, group.contract_holder_id, group.member_ids) == (asker, asker, {1, 2})
+
+
 def test_a_pair_keeps_its_group_until_the_contract_ends_across_many_ticks():
     c = _contract(expiry=GATE + 40)
     state = _state(GATE + 1, contract=c, group=_bound_group(last_leadership_check_tick=GATE + 1))
