@@ -87,7 +87,7 @@ Revert the merge commit.
 - Control: the walk rows that end a goal fail on main, where the body walks on.
 
 ## Files Changed
-- `src/engine/walk_ownership.py`, `src/core/navigation_purpose.py`, `src/engine/pipeline.py`, `src/engine/access_audit/declarations.py`, `src/systems/strategic_systems/intelligence.py`
+- `src/engine/walk_ownership.py`, `src/engine/pipeline_phases/movement.py`, `src/core/navigation_purpose.py`, `src/engine/pipeline.py`, `src/engine/access_audit/declarations.py`, `src/systems/strategic_systems/intelligence.py`
 - `docs/engine/authoritative_pipeline.md`, `docs/mechanics/04_strategic_cognition.md`, `registries/mechanisms.yaml`
 - `tests/mechanic_scenarios/test_a_walk_ends_with_its_goal.py`, `tests/unit/engine/test_walk_ownership.py`, the live-signal golden
 
