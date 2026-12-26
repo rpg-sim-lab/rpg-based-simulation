@@ -12,7 +12,7 @@ tags: []
 # TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH
 
 ## Title
-Material blockers (subject "resource") and social blockers (subject "suitable_partner") can never resolve, because no item or partner matches those subject strings
+A social blocker with subject "suitable_partner" can never resolve, and a blocker with no place sends the body to the town centre
 
 ## Status
 OPEN
@@ -37,6 +37,8 @@ rpg-designer ruled these OUT of the churn fix: with its merge, typed timeout and
 
 ## Scope
 RULED by rpg-designer, 2026-12-25 (source read, nothing run). Three PRs, one behaviour each:
+
+Narrowed 2026-12-26 (rpg-planner): this ticket is PR 1, partner. The material half (the material text of the Request Summary, PR 2, PR 3 and the no-unsatisfiable-subject criterion) moved to TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS.
 PR 1, partner:
 - No partner found writes no blocker. Nothing useful reads it: its subject matches no goal, its only effect found is the walk to the town centre. Confirm the reader list (detour, export, tests). The posture stays in the trace.
 - The body does nothing special; its other goals decide. It asks again when it meets somebody it has not asked, or the same person after one day (number in data; today 15 ticks after an expired offer).
@@ -44,21 +46,19 @@ PR 1, partner:
 - One live agreement per task stops further asking for that task (number per task in data, value 1); asking starts again when the agreement ends.
 - A blocker of any kind without a place offers no walk: the town centre fallback goes completely, and the scorer looks at the next blocker that has a place.
 - PR 1 restores `FED_WINDOW` to 600 in `tests/mechanic_scenarios/test_a_territorial_body_holds_its_own_land.py` (420 since TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING: the fed wolf now meets the town-centre walk at about tick 440).
-PR 2, the need behind it: OPEN until the count is in; rpg-designer then rules. The first cause (one near-death memory creates the need "combat support") is withdrawn: nothing in src was found that writes a "near_death" turning point (read, not run), so that branch is probably never true and is only a clean-up.
-PR 3, material and shops: a record is written only when the real item is known AND the body needs it for what it is doing; one per item. A harvest that failed at a node is a give-up record on that place. "out_of_stock" and "liquidity" are failed errands to that shop, not items.
-Before PR 1: count the choices by blocker kind and subject for one day, to show which of these is the merchants' 51%.
-Also: a test that every blocker kind a writer can produce has a reachable resolution path.
+Before PR 1: count the choices by blocker kind and subject for one day, to show which of these is the merchants' 51%. (Done: the count of 2026-12-25 is in the stored plan.)
 
 ## Out of Scope
 - The congestion blocker (handled in the churn fix).
+- Material, shop and need work: TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS.
 
 ## Acceptance Criteria
 - Real kernel, two kinds: a body that finds no partner for 500 ticks holds no partner blocker and does not walk to the town centre for it; control: a blocker with a place is still walked to.
 - Real kernel: a body with several willing neighbours gets one helper for a task; control: when that agreement ends, it asks the next one.
-- The share of resolve_blocker wins per kind before and after, from the goal baseline tool.
-- No blocker writer produces a subject its resolver can never satisfy (a static or unit test).
+- The share of resolve_blocker wins per kind: no long run (rpg-planner, 2026-12-26). The scenes show that a body with no partner holds no partner blocker and makes no walk for it; the share is read from the daily batch.
 
 ## Related Tickets
+- TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS (the material half)
 - TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED (same writer, domains/cooperation/services.py: agree the order)
 - TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION
 - TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK
@@ -90,3 +90,4 @@ Also: a test that every blocker kind a writer can produce has a reachable resolu
 
 ## Carried From Closed Tickets
 - Carries TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK: stop a new no-partner blocker being written every tick; counts with run, seed and commit, rpg-designer's ruling recorded before the fix, and a positive control.
+  - Covered by this change (2026-12-26): no writer files a no-partner blocker at all (tests/unit/domains/cooperation/test_cooperation_intent_bridge.py, tests/integration/domains/cooperation/test_asking_again.py, with controls); the counts are the goal baseline q664 (base 316a69d82, seed 42, 7,200 ticks) and the count of 2026-12-25 in the stored plan; rpg-designer's ruling is recorded above. Not covered, carried to TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS: why a resolve_blocker project outlives the blocker it names (its 2026-12-23 note).
