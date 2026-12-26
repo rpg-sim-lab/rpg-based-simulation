@@ -9,28 +9,17 @@ from __future__ import annotations
 from dataclasses import dataclass, fields, replace
 from typing import TYPE_CHECKING
 
-from src.core.navigation_purpose import NO_PROJECT_KIND, stored_purpose
-from src.core.strategic import ProjectStatus
+from src.core.navigation_purpose import walk_is_orphaned
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate
 
-_HOLDS = (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED)
-
 
 @dataclass(frozen=True, slots=True)
 class WalkEndedWithItsGoal(EntityUpdate):
     """The typed end of a held ``ENTITY_MOVE`` whose walk has no owner left: target cleared, idle ``ENTITY_ACT``. Its own type, so it is not counted as a suppression."""
-
-
-def walk_is_orphaned(entity: "EntityState") -> bool:
-    """Whether the stored walk names a project kind the body no longer holds, at tick start. The held intent is judged by the caller."""
-    purpose = stored_purpose(entity)
-    if entity.navigation.target is None or purpose is None or purpose.project_kind == NO_PROJECT_KIND:
-        return False
-    return not any(p.status in _HOLDS and str(getattr(p.kind, "value", p.kind)) == purpose.project_kind for p in entity.strategic.projects.values())
 
 
 def _holds_intent(entity: "EntityState", staged: EntityUpdate) -> bool:

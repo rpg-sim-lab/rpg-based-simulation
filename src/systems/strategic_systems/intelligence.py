@@ -114,9 +114,8 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
-from src.engine.walk_ownership import walk_is_orphaned
 from src.strategy.resting_in_place import end_walk, staged_current_step, walk_left_over
-from src.core.navigation_purpose import purpose_of, stored_purpose
+from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem

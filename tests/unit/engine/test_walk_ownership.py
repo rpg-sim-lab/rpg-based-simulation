@@ -86,3 +86,14 @@ def test_a_held_move_ends_with_its_walk():
     out = _run(_body(move=True))
     assert isinstance(out, WalkEndedWithItsGoal) and _clears(out)
     assert (out.task.work_kind_set, dict(out.task.payload_set)) == ("ENTITY_ACT", {})
+
+
+@pytest.mark.parametrize("restarted", [True, False])
+def test_a_goal_that_ends_and_restarts_in_one_tick_keeps_the_walk(restarted):
+    """The step judges the tick-start state, so the swap tick leaves the walk; the next tick it is kept only if a new project of the kind is held."""
+    old = _project(ProjectKind.HUNGER)
+    assert _run(_body(projects=[old])) is None  # the tick of the swap: the old project is still held at tick start
+    ended = replace(old, status=ProjectStatus.COMPLETED)
+    held = [ended, replace(old, id="p_hunger_2")] if restarted else [ended]
+    out = _run(_body(projects=held))
+    assert out is None if restarted else _clears(out)
