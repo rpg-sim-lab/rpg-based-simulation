@@ -43,6 +43,7 @@ from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
 from src.engine.domain.core_actions import interact_target_unavailable
+from src.engine.gear_ways import way_of
 from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge, uses_a_bed
@@ -114,6 +115,11 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         if propose_target(entity, target_pos, state.tick, purpose) is None:
             return ObjectiveDestinationSuppressed(entity_id=entity.id)
         return _walk_to(entity, target_pos, purpose)
+    way = way_of(project.kind, obj.errand_act)
+    if way is not None:
+        payload = way.door_task(state, entity, project, obj)
+        # Nothing to do there: idle, and the strategic pass ends the errand.
+        return EntityUpdate(entity_id=entity.id) if payload is None else EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
     if node_id is not None:
         if _cannot_gather(state, entity, node_id):
             return _way_closed(entity, project, state.tick)

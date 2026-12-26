@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 
 #: Whether any ground is left to walk now for this body, walk purpose, held leg and searched classes: the engine's cell walk, handed in because this layer is below the engine.
 GroundRemains = Callable[["AuthoritativeState", "EntityState", TargetPurpose, Tuple[float, float], Tuple[str, ...]], bool]
+#: ``(state, body, project, objective)``: whether the way this errand goes about has something to do at its place now (the engine's row for the project kind and act).
+Offer = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState], bool]
 #: ``(state, asker, teller_id)``: whether the asker perceives that body now and can ask it.
 CanAsk = Callable[["AuthoritativeState", "EntityState", int], bool]
 #: ``(state, asker, teller_id, brief)``: whether the asker stands by that body, can ask it, and it has no place for the brief to tell.
@@ -44,6 +46,7 @@ class ErrandWorld:
     ground_remains: GroundRemains
     can_ask: CanAsk
     nothing_to_tell: NothingToTell
+    offer: Optional[Offer] = None
 
 
 ActFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState, Optional[ErrandWorld]], Optional[ProjectEnd]]
@@ -133,11 +136,29 @@ def _ask(state: "AuthoritativeState", body: "EntityState", project: ProjectState
     return ProjectEnd.REFUSED if world.nothing_to_tell(state, body, body_target_id(objective.target), brief) else None
 
 
+def buy_transaction_id(body_id: int, project_id: str) -> str:
+    """The id of this errand's one purchase: an accepted transfer leaves it in ``processed_transaction_ids``, so it is the proof the buy happened."""
+    return f"errand_buy:{body_id}:{project_id}"
+
+
+def _bought(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
+    """Done once this errand's purchase was accepted. A task's outcome is not proof: it is written before the transfer is judged."""
+    return ProjectEnd.ARRIVED if buy_transaction_id(body.id, project.id) in state.processed_transaction_ids else None
+
+
+def _buy(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
+    """At the place: go on while there is something to buy (the objective step issues the purchase), else refused. The act issues nothing."""
+    if world is None or world.offer is None:
+        raise ValueError(f"project {project.id}: a buy errand needs the engine's offer to say whether there is something to buy")
+    return None if world.offer(state, body, project, objective) else ProjectEnd.REFUSED
+
+
 #: Act id -> its spec. A new act is a new ``ErrandAct`` value and its row here.
 ERRAND_ACTS: Mapping[str, ErrandActSpec] = MappingProxyType({
     ErrandAct.LOOK.value: ErrandActSpec(present=_place_known, at_place=_look, on_the_way=_not_yet),
     ErrandAct.EXPLORE.value: ErrandActSpec(present=_ground_left, at_place=_not_yet, on_the_way=_explore, moving=True, marks_cells=True),
     ErrandAct.ASK.value: ErrandActSpec(present=_teller_here, at_place=_not_yet, on_the_way=_ask, moving=True, rests_the_act=frozenset({ProjectEnd.REFUSED})),
+    ErrandAct.BUY.value: ErrandActSpec(present=_place_known, at_place=_buy, on_the_way=_bought),
 })
 
 
