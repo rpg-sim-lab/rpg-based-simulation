@@ -4395,3 +4395,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
 - **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.
+
+### 2.318 A Quest That Ended Is Not Advanced Or Paid By A Later Kill (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261227-A-QUEST-THAT-ENDED-IS-NOT-PAID-BY-A-LATER-KILL)
+- **Legacy Behavior**: a quest record that ended (expired, or given up) kept its quest status active, so a later matching kill advanced the hunt and the hall paid for it.
+- **New Behavior**: the kill rule advances only a live record (active or suspended), as the explore rule does.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/unit/quest/test_an_ended_quest_is_not_advanced.py`, `tests/mechanic_scenarios/test_a_hunt_that_ended_is_not_paid.py`.

@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List, Dict, Optional
 
 from src.core.quests import QuestState, QuestKind, QuestStatus
+from src.core.strategic import is_live_project
 from src.core.updates import QuestUpdate, ResourceTransferIntent
 from src.engine.place_tax import reward_payer
 
@@ -86,8 +87,8 @@ class QuestResolutionSystem:
         for q_id, project in sorted(attacker.strategic.projects.items()):
             if not isinstance(project, QuestState):
                 continue
-            if project.quest_status != QuestStatus.ACTIVE:
-                continue
+            if project.quest_status != QuestStatus.ACTIVE or not is_live_project(project):
+                continue  # an ended record (abandoned, or given up) keeps quest_status ACTIVE
             if project.quest_kind != QuestKind.HUNT:
                 continue
 

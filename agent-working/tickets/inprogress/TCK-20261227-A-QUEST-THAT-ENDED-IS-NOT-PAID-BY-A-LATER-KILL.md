@@ -74,9 +74,16 @@ One condition in the kill rule.
 Revert the pull request.
 
 ## Implementation Notes
+`evaluate_combat_victory` skips a record for which `is_live_project` is false. No other src change. Divergence 2.318.
 
 ## Test Summary
+Unrun: no test was run in the build step. `ruff check` passes on the two new test files; `src/engine/quests.py` reports findings that predate this change (complexity, imports).
 
 ## Files Changed
+- src/engine/quests.py
+- tests/unit/quest/test_an_ended_quest_is_not_advanced.py
+- tests/mechanic_scenarios/test_a_hunt_that_ended_is_not_paid.py
+- docs/mechanics/04_strategic_cognition.md
+- docs/guidelines/intentional_divergences.md
 
 ## Completion Summary
