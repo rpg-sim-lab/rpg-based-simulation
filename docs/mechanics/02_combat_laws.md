@@ -231,7 +231,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     Friendly-Fire Law intact once species-level hostility feeds attack legality
     (`LegalityServiceV2.verify_attack_legality`, `src/engine/legality.py:243`).
 *   **Range & LoS**: Attacks additionally require the target within `effective_range` (melee: must
-    be exactly adjacent) and unobstructed line of sight.
+    be exactly adjacent) and unobstructed line of sight. A body's range is its worn weapon's, else its own
+    reach (`01_entity_anatomy.md` § "Derived Combat Stats"); a wound or a level does not change it.
 *   **Unrecoverable-Failure Task Reset**: An `ATTACK` task that fails with
     `ReasonCode.TARGET_INCAPACITATED` (the target died or otherwise became inactive since the
     attack was chosen) resets the entity's task to idle (`ActionRoutingPhase.route()`,
