@@ -153,10 +153,10 @@ def recording_blocker_wins() -> Iterator[List[Dict[str, Any]]]:
         current[:] = [state, entity]
         return evaluate(state, entity, *args, **kwargs)
 
-    def tracing(entity_id: int, tick: int, scores: Any, winner: Any) -> None:
+    def tracing(entity_id: int, tick: int, scores: Any, winner: Any, *rest: Any) -> None:
         if winner is not None and str(getattr(winner.kind, "value", winner.kind)) == "resolve_blocker":
             rows.append(_blocker_win(current[0], current[1], str(winner.target_id)))
-        trace(entity_id, tick, scores, winner)
+        trace(entity_id, tick, scores, winner, *rest)
 
     try:
         system.evaluate_strategic_intent = staticmethod(evaluating)
