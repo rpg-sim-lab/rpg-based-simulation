@@ -108,7 +108,7 @@
       ],
       "archetype_id": null,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "scout",
       "faction_id": null,
       "traits": [],
       "themes": [],
