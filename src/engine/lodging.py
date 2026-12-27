@@ -10,7 +10,8 @@ leaver steps out (`leave_tile`). It writes no state.
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from functools import lru_cache
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import is_lodged, is_lodged_stayer, keeps_lodging  # noqa: F401  (the stay-or-leave predicates live in core so the decision layers can read them)
@@ -297,6 +298,22 @@ def suppress_stayer_movement(entity: Any, update: Any) -> Any:
     return replace(update, navigation=replace(nav, target_set=None, movement_mode_set=None, path_set=None))
 
 
+@lru_cache(maxsize=None)
+def _ring_offsets(first: int, last: int) -> Tuple[Tile, ...]:
+    """The (dx, dy) offsets ``first``..``last`` tiles away (Manhattan), by distance, then row, then column."""
+    ring = sorted((abs(dx) + abs(dy), dy, dx) for dx in range(-last, last + 1) for dy in range(-last, last + 1) if first <= abs(dx) + abs(dy) <= last)
+    return tuple((dx, dy) for _, dy, dx in ring)
+
+
+def nearest_tile(origin: Tile, accept: Callable[[Tile], bool], first: int, last: int) -> Optional[Tile]:
+    """The nearest tile ``first``..``last`` tiles from ``origin`` that ``accept`` takes (distance, then row, then column), or None."""
+    for dx, dy in _ring_offsets(first, last):
+        tile = (origin[0] + dx, origin[1] + dy)
+        if accept(tile):
+            return tile
+    return None
+
+
 def leave_tile(state: Any, origin: Tile, taken: Iterable[Tile]) -> Optional[Tile]:
     """Where a leaver steps out: the first free orthogonal tile beside ``origin`` in the fixed reach order (without the building tile itself), else the nearest free walkable tile
     within ``LEAVE_RING_RADIUS`` (Manhattan distance, then row, then column), else None. Free = not statically obstructed (world extent, terrain, building) and not in ``taken``."""
@@ -309,13 +326,7 @@ def leave_tile(state: Any, origin: Tile, taken: Iterable[Tile]) -> Optional[Tile
         tile = (origin[0] + dx, origin[1] + dy)
         if free(tile):
             return tile
-    ring = sorted(((abs(dx) + abs(dy), dy, dx) for dx in range(-LEAVE_RING_RADIUS, LEAVE_RING_RADIUS + 1) for dy in range(-LEAVE_RING_RADIUS, LEAVE_RING_RADIUS + 1)
-                   if 2 <= abs(dx) + abs(dy) <= LEAVE_RING_RADIUS))
-    for _, dy, dx in ring:
-        tile = (origin[0] + dx, origin[1] + dy)
-        if free(tile):
-            return tile
-    return None
+    return nearest_tile(origin, free, 2, LEAVE_RING_RADIUS)
 
 
 def _drop_for_leaver(e_id: int, entity: Any, upd: Any, drops: _DropLog) -> Optional[Any]:

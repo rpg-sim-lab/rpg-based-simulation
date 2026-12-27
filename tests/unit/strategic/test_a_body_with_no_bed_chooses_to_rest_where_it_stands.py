@@ -3,12 +3,13 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from src.ai.goals import scorers
 from src.ai.goals.base import GoalScore
 from src.ai.goals.live_record_route import repoint_rest_here_to_bed, retarget_search_objective
 from src.ai.goals.scorers import SleepScorer
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState
-from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.state import AuthoritativeState, BuildingState
+from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.tactical_rest import rest_in_place_update
 
 
@@ -27,6 +28,15 @@ def test_with_no_bed_the_sleep_goal_points_at_the_bodys_own_tile():
     body = _sleeper()
     score = SleepScorer().score(body, _state(body))
     assert (score.target_id, score.target_pos) == (REST_HERE_TARGET_ID, (10.0, 10.0))
+
+
+def test_on_a_door_tile_the_sleep_goal_names_the_spot_to_walk_to_and_with_none_is_not_offered(monkeypatch):
+    body = _sleeper()
+    state = replace(_state(body), buildings={10: BuildingState(id=10, kind="inn", position=(10.0, 11.0))})
+    score = SleepScorer().score(body, state)
+    assert score.target_id == REST_SPOT_TARGET_ID and score.target_pos != (10.0, 10.0)
+    monkeypatch.setattr(scorers, "rest_tile_for", lambda *a: None)
+    assert SleepScorer().score(body, state).utility == 0.0
 
 
 def test_a_new_sleep_is_still_not_proposed_below_debt_20_but_a_chosen_one_is_until_rested():

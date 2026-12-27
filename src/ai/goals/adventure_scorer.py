@@ -257,13 +257,16 @@ class AdventureGoalScorer(GoalScorer):
         from src.domains.adventure.schema import RouteFamily as _RF
 
         if family == _RF.RECOVER:
-            # The recover goal's own bed selection; with none the body rests on its own tile, and, like the recover
+            # The recover goal's own bed selection; with none the body rests on an allowed tile, and, like the recover
             # goal, not beside a threat.
             from src.ai.goals.ways import known_bed  # noqa: PLC0415  # lazy like its neighbours
+            from src.engine.rest_tile import rest_tile_for  # noqa: PLC0415
             bed = known_bed(entity, state)
             if bed:
                 return bed.position
-            return None if present_threat_to(entity, state) else entity.navigation.position
+            if present_threat_to(entity, state):
+                return None
+            return rest_tile_for(state, entity, GoalKind.ADVENTURE_ROUTE, walk_id=f"adventure:{family.value}")
 
         if family == _RF.ASK_INFORMATION:
             # Same source as TownScorer's target_pos (scorers.py:98): information-gathering is a

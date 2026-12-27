@@ -95,9 +95,20 @@ See plan.md. One predicate for "may I rest on this tile", read by the goal and b
 Revert the PR.
 
 ## Implementation Notes
+Step A (plan steps 1-4). New `src/engine/rest_tile.py` (`may_rest_at`, `rest_tile_for`); `no_bed_in_reach` takes a tile; the tile search is `lodging.nearest_tile`, used by `leave_tile` too.
+`tactical_destinations._nearest_open_tile` is not reused: it orders by square ring then (x, y), so sharing it would change flight results.
+`rest_tile_for` takes the goal kind (walk-record purpose, kept tile) and the walk's target id (`adventure:recover` for the adventure route).
+Open for step B: routing of `rest_spot` (live_record_route, strategic pass), the REST act (`tactical_rest`), Bible chapter 04, divergence 2.319, mechanism row, scenarios. `tactical_rest` does not yet know `rest_spot`.
+
+Existing tests changed: `test_recover_goes_only_to_a_bed_in_reach.py`, the `cannot_pay` and `no_coin_trait` rows and the all-beds-held test move the inn from 2 to 3 tiles off, because at 2 the body's own tile has no door clearance and it now walks.
 
 ## Test Summary
+Unrun (pytest and mypy are the planner's). New `tests/unit/engine/test_rest_tile.py`; one row each in the two no-bed scorer test files. ruff: `rest_tile.py` clean.
 
 ## Files Changed
+- src/engine/rest_tile.py (new), src/engine/{lodging,building_services,sleep_debt}.py
+- src/ai/goals/{scorers,adventure_scorer}.py, src/core/strategic.py, src/content/{schema,activity_settings}.py
+- data/content/strategy/activity_settings.yaml
+- tests/unit/engine/test_rest_tile.py, tests/unit/strategic/test_{a_body_with_no_bed_chooses_to_rest_where_it_stands,recover_goes_only_to_a_bed_in_reach}.py
 
 ## Completion Summary

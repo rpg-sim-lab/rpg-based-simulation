@@ -1,0 +1,110 @@
+"""Where a tired or hurt body with no usable bed rests (TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR, divergence 2.319).
+
+A body is never sent to rest where its rest is refused, nor onto a door tile (an orthogonal neighbour of a building tile). The goals ask `rest_tile_for`; the REST act asks `may_rest_at`, so both
+read the one refusal test (`building_services.no_bed_in_reach`). Reads only: no state is written and no RNG drawn.
+"""
+from __future__ import annotations
+
+from typing import Any, Iterable, List, Optional, Set, Tuple
+
+from src.core.cognition import CLASS_BUILDING, known_places_of
+from src.core.lodging_rules import is_lodged
+from src.core.navigation_purpose import objective_walk_purpose
+from src.core.strategic import REST_SPOT_TARGET_ID, ObjectiveStatus
+from src.engine.building_services import no_bed_in_reach
+from src.engine.legality import static_obstruction
+from src.engine.lodging import nearest_tile
+from src.engine.perceived_neighbours import uncapped_perceived
+from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
+from src.engine.spatial_query import SpatialQueryService
+from src.engine.way_in_range import way_in_range
+from src.strategy.destination_suppression import destination_open
+
+Tile = Tuple[int, int]
+Position = Tuple[float, float]
+
+HARD_CLEARANCE = 1  # "not a door tile": the part of the rule that is never given up
+
+
+def _distance(a: Tile, b: Tile) -> int:
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+
+def _clear_of(tile: Tile, buildings: Iterable[Tile], clearance: int) -> bool:
+    """True when ``tile`` is at least ``clearance`` tiles from every door tile of ``buildings``: a door is one step from its building, so no building may be within ``clearance``."""
+    return all(_distance(tile, b) > clearance for b in buildings)
+
+
+def _true_buildings_near(state: Any, tile: Tile, radius: int) -> List[Tile]:
+    """The building tiles within ``radius`` of ``tile``, as they are (what a body standing there has beside it)."""
+    around = ((tile[0] + dx, tile[1] + dy) for dx in range(-radius, radius + 1) for dy in range(abs(dx) - radius, radius - abs(dx) + 1))
+    return [t for t in around if SpatialQueryService.get_building_at(state, t) is not None]
+
+
+def may_rest_at(state: Any, entity: Any, tile: Tile, clearance: int = HARD_CLEARANCE) -> bool:
+    """True when ``entity``, standing on ``tile``, may rest there: its REST is not refused and the tile has ``clearance`` from every door beside it."""
+    return no_bed_in_reach(state, entity, tile) is None and _clear_of(tile, _true_buildings_near(state, tile, clearance), clearance)
+
+
+def _hazard_level(state: Any, tile: Tile) -> float:
+    region = SpatialQueryService.get_region_at(state, tile)
+    return 0.0 if region is None else float(region.hazard_level)
+
+
+class _Elsewhere:
+    """The test of a tile to walk to. It knows only what the subject does: the buildings it remembers and the bodies it perceives (the true map for what can never be stood on, as every walk)."""
+
+    def __init__(self, state: Any, entity: Any, here: Tile, kind: Any) -> None:
+        self.state, self.entity = state, entity
+        self.purpose = objective_walk_purpose(kind)
+        self.buildings = [(int(p.position[0]), int(p.position[1])) for p in known_places_of(entity, CLASS_BUILDING)]
+        self.bodies: Set[Tile] = {(int(b.navigation.position[0]), int(b.navigation.position[1])) for b in uncapped_perceived(entity, state) if b.combat.alive}
+        self.ranged = way_in_range(entity, here)  # a body already outside its range is not limited by it
+        self.hazard = _hazard_level(state, here)
+
+    def allows(self, tile: Tile, clearance: int) -> bool:
+        return (
+            _clear_of(tile, self.buildings, clearance)
+            and tile not in self.bodies
+            and static_obstruction(tile, self.state) is None
+            and (not self.ranged or way_in_range(self.entity, tile))
+            and destination_open(self.entity, tile, self.state.tick, self.purpose)
+            and _hazard_level(self.state, tile) <= self.hazard
+        )
+
+    def nearest(self, here: Tile, clearance: int) -> Optional[Tile]:
+        return nearest_tile(here, lambda t: self.allows(t, clearance), 1, SLEEP_DEBT.rest_search)
+
+
+def _walked_to(entity: Any, kind: Any, walk_id: str) -> Optional[Tile]:
+    """The tile the subject's current ``kind`` project already walks to under ``walk_id``, or None."""
+    project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
+    if project is None or project.kind != kind:
+        return None
+    for objective in project.objectives:
+        if objective.id == project.active_objective_id and objective.status == ObjectiveStatus.ACTIVE and objective.target == walk_id and objective.target_position:
+            return (int(objective.target_position[0]), int(objective.target_position[1]))
+    return None
+
+
+def rest_tile_for(state: Any, entity: Any, kind: Any, walk_id: str = REST_SPOT_TARGET_ID) -> Optional[Position]:
+    """The tile a subject with no usable bed rests on for a ``kind`` goal: its own, else the one it already walks to, else the nearest allowed; None when there is none, so the goal is not offered.
+
+    The data clearance is asked of the whole search first; only when no tile has it is the bare "not a door tile" asked. A sleeping or lodged subject keeps its place."""
+    here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
+    own = (float(here[0]), float(here[1]))
+    if is_asleep(entity) or is_lodged(entity):
+        return own
+    elsewhere: Optional[_Elsewhere] = None
+    for clearance in (SLEEP_DEBT.door_clearance, HARD_CLEARANCE):
+        if may_rest_at(state, entity, here, clearance):
+            return own
+        elsewhere = elsewhere or _Elsewhere(state, entity, here, kind)
+        walked = _walked_to(entity, kind, walk_id)
+        if walked is not None and elsewhere.allows(walked, clearance):
+            found: Optional[Tile] = walked
+        else:
+            found = elsewhere.nearest(here, clearance)
+        if found is not None:
+            return (float(found[0]), float(found[1]))
+    return None
