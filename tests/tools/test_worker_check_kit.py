@@ -69,6 +69,7 @@ def job(tmp_path):
     repo = tmp_path / "repo"
     files = {
         "tests/unit/test_good.py": "def test_good():\n    pass\n",
+        "tests/unit/test_empty.py": "",
         "tests/unit/test_bad.py": "def test_bad():\n    assert False\n",
         "tests/unit/test_writes.py": (
             "import pathlib\n\nimport pytest\n\n\ndef test_writes():\n"
@@ -141,7 +142,7 @@ def test_all_passing_parts_give_rc_zero_and_one_verdict_line_and_the_tree_is_rem
     run, folder = job
     done = run(TESTS_WANT="tests/unit/test_good.py", MEASURE_WANT="measure.py")
     assert done.returncode == 0, done.stdout + done.stderr
-    assert done.stdout.splitlines()[-1] == "VERDICT: ruff=- mypy=- tests=0 measure=0"
+    assert done.stdout.splitlines()[-1].startswith('VERDICT: ruff=- mypy=- tests=0 measure=0 counts="1 passed')
     assert done.stdout.count("VERDICT") == 1 and "measured" in done.stdout
     assert not (folder / "work" / "tree").exists() and (folder / "tests.log").is_file()
 
@@ -151,7 +152,16 @@ def test_one_failing_part_fails_the_job_and_the_other_parts_still_run(job):
     run, _ = job
     done = run(TESTS_WANT="tests/unit/test_bad.py:tests/unit/test_good.py", MEASURE_WANT="measure.py")
     assert done.returncode == 1, done.stdout + done.stderr
-    assert done.stdout.splitlines()[-1] == "VERDICT: ruff=- mypy=- tests=1 measure=0"
+    assert done.stdout.splitlines()[-1].startswith('VERDICT: ruff=- mypy=- tests=1 measure=0 counts="1 failed, 1 passed')
+
+
+@needs_bwrap
+def test_a_run_in_which_no_test_ran_shows_no_passed_count(job: Job) -> None:
+    run, _ = job
+    done = run(TESTS_WANT="tests/unit/test_empty.py")
+    assert done.returncode == 1, done.stdout + done.stderr
+    last = done.stdout.splitlines()[-1]
+    assert last.startswith('VERDICT: ruff=- mypy=- tests=5 measure=- counts="') and "passed" not in last
 
 
 @needs_bwrap

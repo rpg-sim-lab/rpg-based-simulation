@@ -87,7 +87,7 @@ def _points_reached(trace):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_fed_body_walks_round_its_land_and_stays_on_it(kind):
-    """Two periods, the body never hungry. The window is short and the floor two points: later a fed wolf takes up gathering stone and blocks on it, which is not the land's rule (TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED)."""
+    """Two periods, the body never hungry. The window is short and the floor two points. They were set when a fed wolf still took up gathering stone later on (closed by divergence 2.305) and have not been widened since."""
     state, body_id = _alone(kind)
     body = state.entities[body_id]
     assert land_of(body) is not None

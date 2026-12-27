@@ -4389,6 +4389,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: levels 13 and above are offered nothing. Pursuit and expiry are 2.306.
 - **Verification**: `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/unit/quest/test_quest_offer.py`.
 
+### 2.305 Only A Tool User Takes A Material From A Node (ch03 §3; TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED)
+- **Legacy Behavior**: only food was gated, by diet; every body could take wood, ore or herbs from a node.
+- **New Behavior**: a food item follows the diet as before; any other item needs the species trait `tool_user`. An unknown species is not gated.
+- **Rationale**: **Enforced**.
+- **Limits**: a kind that gathers without tools needs its own property when one exists. A material blocker held by a body that cannot gather gives no destination from leads, so it is no errand. The detour suggestion (`DetourSuggestionSystem.suggest_detours`) asks the same rule once per lead (`LeadRoutingSystem.can_act_on_material`), so it gives such a body no detour to a material lead. No compiled world produces such a blocker today.
+- **Verification**: `tests/unit/engine/test_gather_capability.py`, `tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py`.
+
 ### 2.306 A Held Quest Is Pursued, Weighed By What It Is Worth, And Expires (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD)
 - **Legacy Behavior**: a held quest was never made current and never ended unless its progress happened by chance. A hall visit bid a flat 25 and a join 26.
 - **New Behavior**: a quest goal walks the body to the survey place or to the seen quarry; the hall visit and the pursuit bid the same value (reward against next level and coin short, less danger and distance, floor to 40). An unfinished quest ends after 4800 ticks, compiled worlds' quests included. A join bids 31.
@@ -4426,6 +4433,11 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
 - **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.
+
+### 2.321 A Body Starts With The Gear Of Its Role, And A Caster's Staff Reaches 3 (ch02 §3; TCK-20261226-A-BODY-STARTS-WITH-THE-GEAR-OF-ITS-ROLE)
+- **Change**: heroes start with an iron sword and leather armour, goblin raiders and orc brutes with a rusted sword; a recipe's own inventory profile now reaches its bodies. `wooden_staff` and `apprentice_staff` have range 3 (was 2), so a town healer or forest druid holding a wooden staff goes from attack 4 to 9 and reach 1 to 3.
+- **Rationale**: **Intentional Gameplay Change** (owner decision #1093 8067514804): placed heroes and raiders fought bare-handed.
+- **Verification**: `tests/mechanic_scenarios/test_a_hero_and_a_raider_wear_the_gear_of_their_role.py`, `tests/unit/worldassembly/test_recipe_inventory_profile.py`, `tests/mechanic_scenarios/test_a_staff_keeps_a_casters_reach.py`
 
 ### 2.318 A Quest That Ended Is Not Advanced Or Paid By A Later Kill (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261227-A-QUEST-THAT-ENDED-IS-NOT-PAID-BY-A-LATER-KILL)
 - **Legacy Behavior**: a quest record that ended (expired, or given up) kept its quest status active, so a later matching kill advanced the hunt and the hall paid for it.

@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_4e55cc8f1eb6446f",
+  "manifest_id": "prov_fef32bebd70bcc50",
   "world_id": "frontier_extended",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
+  "catalog_fingerprint": "aacb64c0a29469a0d0fb55c94f1c46593f6369fff4a050f58c77e2a27fcf72e6",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
@@ -17,8 +17,8 @@
   },
   "composition_fingerprint": "a62991178376e649d5be280513bd87c7fa10d32851f622abdb7affc7cec0cb65",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "4e55cc8f1eb6446f7a9090d4cdf80f50d1f77f18b47d19df7c4a740d65bd6d98",
-  "created_at": "2026-12-26T01:56:55.625102Z",
+  "content_fingerprint": "fef32bebd70bcc5014f9575f8f83b1ee32d04f9f7b7e0c6bf0448656b039440e",
+  "created_at": "2026-12-27T03:28:07.001503Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -775,7 +775,7 @@
         "role": "raider",
         "faction": "goblin_warband",
         "stats_profile": "goblin_raider_base",
-        "inventory_profile": "goblin_looter_pouch",
+        "inventory_profile": "raider_kit",
         "cognition_profile": "opportunistic_humanoid",
         "compatibility_projection": {
           "legacy_engine_role": "MONSTER",
@@ -1117,7 +1117,7 @@
         "role": "raider",
         "faction": "orc_clan",
         "stats_profile": "orc_brute_base",
-        "inventory_profile": "goblin_looter_pouch",
+        "inventory_profile": "raider_kit",
         "cognition_profile": "opportunistic_humanoid",
         "compatibility_projection": {
           "legacy_engine_role": "MONSTER",

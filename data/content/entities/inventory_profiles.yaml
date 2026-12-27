@@ -69,3 +69,19 @@
   starting_items:
     ancient_fragment: 1
   starting_gold: 200.0
+
+# STATE: ADDITIONAL
+# Gear of the role (owner decision #1093 8067514804): a raider fights with a rusted sword and keeps the looter's token and coin.
+- id: "raider_kit"
+  starting_items:
+    rusted_sword: 1
+    goblin_token: 1
+  starting_gold: 5.0
+
+# STATE: ADDITIONAL
+# Gear of the role: an adventurer (role hero) starts with a plain blade and leather, and no coin or potion.
+- id: "adventurer_kit"
+  starting_items:
+    iron_sword: 1
+    leather_armor: 1
+  starting_gold: 0.0
