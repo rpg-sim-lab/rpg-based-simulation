@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-A-WORKER-START-WITHOUT-ITS-RULINGS-FILE-IS-REFUSED-AND-TWO-SMALL-WORKER-FIXES
-phase: open
+phase: done
 date: 2026-12-27
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 A worker start is refused when its rulings file is missing, and three more small worker fixes
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -69,7 +69,7 @@ None open.
 N/A: no src change.
 
 ## Problem
-1. `start` only resolves the path, and the pack builder's `_read` returns nothing for a missing file, so the pack has no Rulings part and nobody is told. Ubuntu run r20261227135339-1e4bcf started that way (reported).
+1. `start` only resolves the path (`tools/sessions/headless_cli.py:115` at e674c1aae), and the pack builder's `_read` returns nothing for a missing file, so the pack has no Rulings part and nobody is told. Ubuntu run r20261227135339-1e4bcf started that way (reported).
 2. On ubuntu the tests and the type check share one lock and the type check refuses when it is held. Two runs in a row ended `blocked` on this, the last r20261227131930-1adbd4 (reported).
 3. After a merge of main the list held 114 files in run r20261227125857-c34592: 8.2k of the pack's 42.8k characters.
 4. Run r20261227173126-008152 finished and committed its work, but its report call was refused because the evidence said where ruff found old findings, and the run ended `failed`.
@@ -88,6 +88,8 @@ Revert the commit.
 ## Test Summary
 The `test_session_headless*` files, `test_worker_check_kit.py` and `test_agent_working_paths_guard.py`: 279 passed. New tests cover a missing file, a folder, an empty value, a real file, 20 and 21 changed files and the ubuntu shared-lock line. One pinned test gained an assertion for the new rules text: `test_the_pack_says_a_worker_stops_after_any_refused_command_and_carries_the_host_checks`. Ruff: the findings left in the two source files are on code this ticket did not add.
 
+The 34 `tests/tools` files that name a changed module or guide, both tickets together: 1,213 passed, 2 failed. The two failures are in `test_session_record_seat.py` and come from a dangling link in this host's live run folder, not from this change. `test_retrieval_baseline_metrics.py` was left out: it needs more than the 1 GB of a light run; CI runs it. Type check: host job q969 is waiting; CI type-checks only `src/`.
+
 ## Files Changed
 - `tools/sessions/headless_cli.py`
 - `tools/sessions/headless_worker.py`
@@ -97,3 +99,4 @@ The `test_session_headless*` files, `test_worker_check_kit.py` and `test_agent_w
 - `registries/headless/limits.yaml` (committed by the planner)
 
 ## Completion Summary
+A start with an unreadable rulings file is refused before a run exists, the pack lists at most 20 changed files, and the worker rules name the shared lock (ubuntu) and the file name that gets a report refused.

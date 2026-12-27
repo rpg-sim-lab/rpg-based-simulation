@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-TWO-SEATS-TRY-COMPACTION-AT-ABOUT-180K-FOR-ONE-DAY
-phase: open
+phase: done
 date: 2026-12-28
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 Two u24 seats compact at about 180k context for a one-day trial
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -84,9 +84,12 @@ Empty the list of trial seats (or revert the commit) and relaunch the two seats.
 ## Test Summary
 The context pilot, session launch, session start compaction, pilot report, agent-working paths guard, context size, monitoring shard, token usage and monitoring store test files under `tests/tools`: 289 passed. Ruff reports nothing on `context_size.py`; what it reports on `launch.py` and the two test files is in code or style that was there before (the three new tests carry docstrings).
 
+The 34 `tests/tools` files that name a changed module or guide, both tickets together: 1,213 passed, 2 failed. The two failures are in `test_session_record_seat.py` and come from a dangling link in this host's live run folder, not from this change. `test_retrieval_baseline_metrics.py` was left out: it needs more than the 1 GB of a light run; CI runs it. Type check: host job q969 is waiting; CI type-checks only `src/`.
+
 ## Files Changed
 - `tools/sessions/context_size.py`, `tools/sessions/launch.py`
 - `tests/tools/test_context_pilot.py`, `tests/tools/test_session_launch.py`
 - `docs/guides/agent_session_reset_boundaries.md`, `docs/agent-monitoring/README.md`, `docs/agent-monitoring/schema.md`
 
 ## Completion Summary
+The launcher gives rpg-planner and lead-planner-u24 a 213,000 window, and a seat launched with it gets its note, carry-on and reset lines at 140k, 180k and 205k. Both seats must have this on their own branch and be relaunched. The trial ends by emptying the seat list.
