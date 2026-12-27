@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0d46379f8890e23311fae461d04981c004918b55",
+  "close_ts": "2026-12-27T10:55:43Z",
+  "closure_id": "TCK-20261227-A-PLACED-BODY-CARRIES-ITS-ARCHETYPES-NEED-AND-DRIVE-PROFILE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-A-PLACED-BODY-CARRIES-ITS-ARCHETYPES-NEED-AND-DRIVE-PROFILE",
+    "claude-TCK-20261227-A-PLACED-BODY-CARRIES-ITS-ARCHETYPES-NEED-AND-DRIVE-PROFILE-1798368939516"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9": "rpg-implementer"
+  },
+  "session_ids": [
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-A-PLACED-BODY-CARRIES-ITS-ARCHETYPES-NEED-AND-DRIVE-PROFILE",
+  "tier": "standard",
+  "writer": "hand"
+}
