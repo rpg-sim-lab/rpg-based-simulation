@@ -37,7 +37,8 @@ from src.engine import search_cells as sc
 from src.engine.checkpoint_fields import FIELD_RULES, fill_missing_fields
 from src.engine.ground_walk import ground_remains
 from src.engine.known_places import KnownPlacesPhase
-from src.strategy.errand import errand_closed, resting
+from src.engine.news import can_ask, nothing_to_tell
+from src.strategy.errand import ErrandWorld, errand_closed, resting
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.unit.strategic.experience_fixture import refuse
@@ -93,7 +94,7 @@ def _state(body, tick=TICK, world_time=DAY_WORLD_TIME):
 
 def _closed(body, tick=TICK):
     project = next(iter(body.strategic.projects.values()))
-    return errand_closed(_state(body, tick), body, project, ground=ground_remains)
+    return errand_closed(_state(body, tick), body, project, world=ErrandWorld(ground_remains, can_ask, nothing_to_tell))
 
 
 def _score(body, **world):
@@ -140,7 +141,7 @@ def test_a_walk_is_spent_at_its_tick_suspended_ticks_included_and_then_rests():
     ended = _closed(_body(project=project), TICK + 10)
     assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.TIME_SPENT)
     body = _body(project=ended)
-    assert resting(body, "explore", UNEXPLORED_TARGET_ID, TICK + 10 + errand_settings().rest_ticks - 1)
+    assert resting(body, GoalKind.CURIOSITY, "explore", UNEXPLORED_TARGET_ID, TICK + 10 + errand_settings().rest_ticks - 1)
     assert _score(body, tick=TICK + 11).utility == 0.0
 
 
@@ -148,12 +149,12 @@ def test_a_walk_is_spent_at_its_tick_suspended_ticks_included_and_then_rests():
 def test_a_walk_ends_at_dusk_for_a_body_that_cannot_see_to_search_and_goes_on_for_one_that_can(kind, goes_on):
     body = _body(project=_walk(), kind=kind)
     assert _closed(body) is None
-    ended = errand_closed(_state(body, world_time=NIGHT_START_TICK), body, _walk(), ground=ground_remains)
+    ended = errand_closed(_state(body, world_time=NIGHT_START_TICK), body, _walk(), world=ErrandWorld(ground_remains, can_ask, nothing_to_tell))
     if goes_on:
         assert ended is None
         return
     assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE)
-    assert resting(_body(project=ended), "explore", UNEXPLORED_TARGET_ID, TICK + 1)
+    assert resting(_body(project=ended), GoalKind.CURIOSITY, "explore", UNEXPLORED_TARGET_ID, TICK + 1)
 
 
 def test_the_walk_goes_toward_where_the_body_knows_least_not_to_the_nearest_unseen_cell():

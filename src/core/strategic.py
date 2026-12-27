@@ -80,6 +80,21 @@ class ErrandAct(str, Enum):
     """The one thing an errand does at its place. A new act is a new value here and its function in `strategy.errand.ERRAND_ACTS`."""
     LOOK = "look"
     EXPLORE = "explore"
+    ASK = "ask"
+
+
+#: An ``ask`` errand's ``target``: the body asked. Not ``target_entity_id``, which runs the combat and contract lifecycles.
+BODY_TARGET_PREFIX = "body:"
+
+
+def body_target(entity_id: int) -> str:
+    """The errand target naming this body."""
+    return f"{BODY_TARGET_PREFIX}{int(entity_id)}"
+
+
+def body_target_id(target: str) -> int:
+    """The body an errand target names."""
+    return int(target.removeprefix(BODY_TARGET_PREFIX))
 
 
 class ObjectiveStatus(str, Enum):
@@ -470,7 +485,7 @@ class DirectiveState:
 
 @dataclass(frozen=True, slots=True)
 class ErrandSearch:
-    """What a walk over unseen cells was set out for, fixed when its objective is made and never rewritten."""
+    """What a walk over unseen cells, or an ask, was set out to learn, fixed when its objective is made and never rewritten."""
     classes: Tuple[str, ...]        # the known-place classes it looks for
     known_before: Tuple[str, ...]   # sorted ids of the places of those classes known when it set out
     until_tick: int                 # spent from this tick on (suspended ticks count)
@@ -492,10 +507,10 @@ class ObjectiveState:
     # or leaves perception. None for every place-targeted objective, and then omitted from the
     # canonical dict (EntityState.to_canonical_dict) so unrelated state hashes do not move.
     target_entity_id: Optional[int] = None
-    # The act of an errand (`ErrandAct` value): an objective with one set is an errand to the place `target` names. None for every other objective, and then omitted from the
+    # The act of an errand (`ErrandAct` value): an objective with one set is an errand to the place (or, for an ask, the body) `target` names. None for every other objective, and then omitted from the
     # canonical dict.
     errand_act: Optional[str] = None
-    # The brief of a ground errand. None for every other objective, and then omitted from the canonical dict. Appended LAST.
+    # The brief of a ground errand or an ask. None for every other objective, and then omitted from the canonical dict. Appended LAST.
     errand_search: Optional[ErrandSearch] = None
 
 

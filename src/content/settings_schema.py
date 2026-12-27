@@ -65,21 +65,24 @@ class CuriosityOptionRow(BaseModel):
     nearby_tiles: float = Field(..., ge=0.0, description="the reach of 'how little is new nearby'")
     fear_tiles: float = Field(0.0, ge=0.0, description="visit only: a held danger report this near a place makes it cost more")
     fear_cost: float = Field(0.0, ge=0.0, description="visit only: tiles added to the cost of a feared place")
-    give_up_ticks: int = Field(0, ge=0, strict=True, description="explore only: ticks a walk may take before it is spent")
+    give_up_ticks: int = Field(0, ge=0, strict=True, description="explore and ask: ticks the errand may take before it is spent")
+    talk_tiles: int = Field(0, ge=0, strict=True, description="ask only: how near the asker must be to hear")
     bid_per_bravery: float = Field(0.0, ge=0.0, description="added to the bid per unit of bravery above neutral_bravery, taken off below it")
 
     @model_validator(mode="after")
     def validate_act_fields(self) -> "CuriosityOptionRow":
-        """A visit must give its reach and fear numbers, an explore its time."""
-        if self.act == ErrandAct.EXPLORE:
-            needed: Tuple[str, ...] = ("give_up_ticks",)
+        """A visit must give its reach and fear numbers, an explore its time, an ask its time and talking distance."""
+        timed = {ErrandAct.EXPLORE: ("give_up_ticks",), ErrandAct.ASK: ("give_up_ticks", "talk_tiles")}
+        if self.act in timed:
+            needed: Tuple[str, ...] = timed[self.act]
         else:
             needed = ("reach_base", "reach_per_drive", "fear_tiles", "fear_cost")
         missing = [name for name in needed if name not in self.model_fields_set]
         if missing:
             raise ValueError(f"errand option {self.id!r}: act {self.act.value!r} needs {', '.join(missing)}")
-        if self.act == ErrandAct.EXPLORE and self.give_up_ticks < 1:
-            raise ValueError(f"errand option {self.id!r}: give_up_ticks must be at least 1")
+        short = [name for name in timed.get(self.act, ()) if getattr(self, name) < 1]
+        if short:
+            raise ValueError(f"errand option {self.id!r}: {', '.join(short)} must be at least 1")
         return self
 
     @field_validator("places")

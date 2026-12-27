@@ -230,7 +230,7 @@ def test_an_errand_ended_by_the_backoff_rests_its_place():
                                status=ObjectiveStatus.ACTIVE, errand_act="look")
     entity, upd = _backed_off(GoalKind.CURIOSITY, objectives=[objective])
     ended = replace(entity, strategic=replace(entity.strategic, projects={p.id: p for p in upd.projects_add_or_update}))
-    assert resting(ended, "look", "building:7", 101)
+    assert resting(ended, GoalKind.CURIOSITY, "look", "building:7", 101)
 
 
 def test_the_backoff_end_writes_no_blocker():

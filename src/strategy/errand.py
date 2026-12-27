@@ -1,4 +1,4 @@
-"""The errand step: walk to a place the body knows, do one act there, end with a typed result, then leave that place alone for a while.
+"""The errand step: walk to a place the body knows, do one act there, end with a typed result, then leave that place alone for a while. An ``ask`` walks to a body instead.
 
 An errand is a project whose active objective has ``errand_act`` set. Its ``target`` is the known place's id (never a bare number, which would harvest a node or run a door act) and
 ``target_position`` the remembered position; or, for an act on the ground, ``UNEXPLORED_TARGET_ID`` and the current leg of the walk. The walk is the ordinary objective step. This module holds
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Callable, Mapping, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, FrozenSet, Mapping, Optional, Tuple
 
 from src.content.errand_settings import errand_settings
 from src.core.arrival import has_arrived
@@ -21,17 +21,33 @@ from src.core.strategic import (
     ProjectEnd,
     ProjectState,
     ProjectStatus,
+    body_target_id,
     end_record,
 )
 from src.strategy.destination_suppression import propose_target
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
+    from src.core.strategic import ErrandSearch
 
-ActFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState], Optional[ProjectEnd]]
 #: Whether any ground is left to walk now for this body, walk purpose, held leg and searched classes: the engine's cell walk, handed in because this layer is below the engine.
 GroundRemains = Callable[["AuthoritativeState", "EntityState", TargetPurpose, Tuple[float, float], Tuple[str, ...]], bool]
-PresentFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState, Optional[GroundRemains]], bool]
+#: ``(state, asker, teller_id)``: whether the asker perceives that body now and can ask it.
+CanAsk = Callable[["AuthoritativeState", "EntityState", int], bool]
+#: ``(state, asker, teller_id, classes)``: whether the asker stands by that body, can ask it, and it has no place of ``classes`` to tell.
+NothingToTell = Callable[["AuthoritativeState", "EntityState", int, Tuple[str, ...]], bool]
+
+
+@dataclass(frozen=True)
+class ErrandWorld:
+    """The engine reads an errand may need, handed in because this layer is below the engine. An act that needs a read it was not given raises."""
+    ground_remains: GroundRemains
+    can_ask: CanAsk
+    nothing_to_tell: NothingToTell
+
+
+ActFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState, Optional[ErrandWorld]], Optional[ProjectEnd]]
+PresentFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState, Optional[ErrandWorld]], bool]
 
 
 @dataclass(frozen=True)
@@ -40,12 +56,15 @@ class ErrandActSpec:
     ARRIVED (done), another end, or None (not yet).
 
     ``moving``: the position changes under one target id, so the errand has no one way that can close. Such an act never ends ``WAY_CLOSED``, so its ``on_the_way`` must bound it itself.
-    ``marks_cells``: walking it sweeps the ground it passes."""
+    ``marks_cells``: walking it sweeps the ground it passes.
+    ``rests_the_act``: an errand of this act that ended in one of these rests the act whatever its target, not only that target. A refused ask rests every ask, whatever was asked for (a later act
+    could key it on the brief's classes)."""
     present: PresentFn
     at_place: ActFn
     on_the_way: ActFn
     moving: bool = False
     marks_cells: bool = False
+    rests_the_act: FrozenSet[ProjectEnd] = frozenset()
 
 
 # The ends after which the place rests. A superseded, suspended or dead body's record does not rest it: the body did not finish with the place.
@@ -53,40 +72,66 @@ class ErrandActSpec:
 _RESTING_ENDS = frozenset({ProjectEnd.ARRIVED, ProjectEnd.REFUSED, ProjectEnd.PLACE_GONE, ProjectEnd.DESTINATION_GIVEN_UP, ProjectEnd.REJECTED_OUT, ProjectEnd.TIME_SPENT})
 
 
-def _not_yet(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState) -> Optional[ProjectEnd]:
+def _not_yet(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
     return None
 
 
-def _place_known(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, ground: Optional[GroundRemains]) -> bool:
+def _place_known(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> bool:
     return objective.target is not None and known_place(body, objective.target) is not None
 
 
-def _look(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState) -> Optional[ProjectEnd]:
+def _look(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
     """Done once the body has stood still for ``look_ticks`` (a body that never stepped counts as still). It never refuses."""
     moved = body.navigation.last_moved_tick
     return ProjectEnd.ARRIVED if moved is None or state.tick - moved >= errand_settings().look_ticks else None
 
 
-def _ground_left(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, ground: Optional[GroundRemains]) -> bool:
-    if ground is None or objective.target_position is None or objective.errand_search is None:
+def _ground_left(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> bool:
+    if world is None or objective.target_position is None or objective.errand_search is None:
         raise ValueError(f"project {project.id}: a ground errand needs a leg, a brief and the cell walk to say whether ground remains")
-    return ground(state, body, objective_walk_purpose(project.kind), objective.target_position, objective.errand_search.classes)
+    return world.ground_remains(state, body, objective_walk_purpose(project.kind), objective.target_position, objective.errand_search.classes)
 
 
-def _explore(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState) -> Optional[ProjectEnd]:
+def _explore(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
     """Done once the body knows a place of the brief's classes that it did not know when it set out; else spent at ``until_tick``. A search with no brief has no bound: an error."""
     brief = objective.errand_search
     if brief is None:
         raise ValueError(f"project {project.id}: a search objective with no brief")
-    if any(p.place_id not in brief.known_before for place_class in brief.classes for p in known_places_of(body, place_class)):
+    if learned_since(body, brief):
         return ProjectEnd.ARRIVED
     return ProjectEnd.TIME_SPENT if state.tick >= brief.until_tick else None
+
+
+def learned_since(body: "EntityState", brief: "ErrandSearch") -> bool:
+    """True once the body knows a place of the brief's classes that it did not know when it set out."""
+    return any(p.place_id not in brief.known_before for place_class in brief.classes for p in known_places_of(body, place_class))
+
+
+def _teller_here(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> bool:
+    if world is None or objective.target is None:
+        raise ValueError(f"project {project.id}: an ask needs the engine's reads to say whether the body can be asked")
+    return world.can_ask(state, body, body_target_id(objective.target))
+
+
+def _ask(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
+    """Done once a place of the brief's classes is learned; else spent at ``until_tick``; else refused when the body it stands by has none to tell. No timer and no counter."""
+    brief = objective.errand_search
+    if brief is None:
+        return ProjectEnd.TIME_SPENT
+    if learned_since(body, brief):
+        return ProjectEnd.ARRIVED
+    if state.tick >= brief.until_tick:
+        return ProjectEnd.TIME_SPENT
+    if world is None or objective.target is None:
+        raise ValueError(f"project {project.id}: an ask needs the engine's reads to hear an answer")
+    return ProjectEnd.REFUSED if world.nothing_to_tell(state, body, body_target_id(objective.target), brief.classes) else None
 
 
 #: Act id -> its spec. A new act is a new ``ErrandAct`` value and its row here.
 ERRAND_ACTS: Mapping[str, ErrandActSpec] = MappingProxyType({
     ErrandAct.LOOK.value: ErrandActSpec(present=_place_known, at_place=_look, on_the_way=_not_yet),
     ErrandAct.EXPLORE.value: ErrandActSpec(present=_ground_left, at_place=_not_yet, on_the_way=_explore, moving=True, marks_cells=True),
+    ErrandAct.ASK.value: ErrandActSpec(present=_teller_here, at_place=_not_yet, on_the_way=_ask, moving=True, rests_the_act=frozenset({ProjectEnd.REFUSED})),
 })
 
 
@@ -95,39 +140,44 @@ def errand_objective(project: ProjectState) -> Optional[ObjectiveState]:
     return next((o for o in project.objectives if o.id == project.active_objective_id and o.errand_act is not None), None)
 
 
-def walking_errand(body: "EntityState") -> Optional[ObjectiveState]:
-    """The errand objective of the body's CURRENT, ACTIVE project when its act sweeps the ground it passes, else None."""
+def current_errand(body: "EntityState") -> Optional[ObjectiveState]:
+    """The errand objective of the body's CURRENT, ACTIVE project, else None."""
     strategic = body.strategic
     current = strategic.projects.get(strategic.current_project_id) if strategic.current_project_id else None
     if current is None or current.status != ProjectStatus.ACTIVE:
         return None
-    objective = errand_objective(current)
+    return errand_objective(current)
+
+
+def walking_errand(body: "EntityState") -> Optional[ObjectiveState]:
+    """``current_errand`` when its act sweeps the ground it passes, else None."""
+    objective = current_errand(body)
     return objective if objective is not None and objective.errand_act is not None and ERRAND_ACTS[objective.errand_act].marks_cells else None
 
 
-def errand_end(state: "AuthoritativeState", body: "EntityState", project: ProjectState, ground: Optional[GroundRemains] = None) -> Optional[ProjectEnd]:
+def errand_end(state: "AuthoritativeState", body: "EntityState", project: ProjectState, world: Optional[ErrandWorld] = None) -> Optional[ProjectEnd]:
     """How the errand ends now, or None: the act's answer on the way (so what was found on the last cell counts), then nothing left to walk to, then, once there, its answer at the place, else
     the way closed (never for a moving act)."""
     objective = errand_objective(project)
     if objective is None or objective.target is None or objective.target_position is None or objective.errand_act is None:
         return None
     spec = ERRAND_ACTS[objective.errand_act]
-    answer = spec.on_the_way(state, body, project, objective)
+    answer = spec.on_the_way(state, body, project, objective, world)
     if answer is not None:
         return answer
-    if not spec.present(state, body, project, objective, ground):
+    if not spec.present(state, body, project, objective, world):
         return ProjectEnd.PLACE_GONE
     if has_arrived(body.navigation.position, objective.target_position):
-        return spec.at_place(state, body, project, objective)
+        return spec.at_place(state, body, project, objective, world)
     if spec.moving:
         return None
     purpose = objective_walk_purpose(project.kind)
     return ProjectEnd.WAY_CLOSED if propose_target(body, objective.target_position, state.tick, purpose) is None else None
 
 
-def errand_closed(state: "AuthoritativeState", body: "EntityState", project: ProjectState, ground: Optional[GroundRemains] = None) -> Optional[ProjectState]:
+def errand_closed(state: "AuthoritativeState", body: "EntityState", project: ProjectState, world: Optional[ErrandWorld] = None) -> Optional[ProjectState]:
     """The ended record of ``project``'s errand, or None while it goes on. A done errand completes with its objective resolved; every other end abandons it."""
-    end = errand_end(state, body, project, ground)
+    end = errand_end(state, body, project, world)
     if end is None:
         return None
     if end is not ProjectEnd.ARRIVED:
@@ -136,8 +186,11 @@ def errand_closed(state: "AuthoritativeState", body: "EntityState", project: Pro
     return end_record(replace(project, objectives=objectives), ProjectStatus.COMPLETED, end, state.tick)
 
 
-def resting(body: "EntityState", act: str, place_id: str, tick: int) -> bool:
-    """True while an errand of ``act`` to ``place_id`` ended less than ``rest_ticks`` ago. Read from the ended project records; nothing else is stored."""
+def resting(body: "EntityState", kind: str, act: str, place_id: str, tick: int) -> bool:
+    """True while an errand of a ``kind`` project, of ``act`` to ``place_id``, ended less than ``rest_ticks`` ago; for an end in the act's ``rests_the_act``, also while one that ended so did,
+    whatever its target. Read from the ended project records; nothing else is stored."""
     rest = errand_settings().rest_ticks
-    return any(p.ended_by in _RESTING_ENDS and p.ended_tick is not None and tick - p.ended_tick < rest
-               and any(o.errand_act == act and o.target == place_id for o in p.objectives) for p in body.strategic.projects.values())
+    spec = ERRAND_ACTS.get(act)
+    any_target: FrozenSet[ProjectEnd] = frozenset() if spec is None else spec.rests_the_act
+    return any(p.kind == kind and p.ended_by in _RESTING_ENDS and p.ended_tick is not None and tick - p.ended_tick < rest
+               and any(o.errand_act == act and (o.target == place_id or p.ended_by in any_target) for o in p.objectives) for p in body.strategic.projects.values())
