@@ -11,6 +11,8 @@ tags: []
 
 # Plan: recover rests and ends (shape agreed by rpg-planner-ubuntu)
 
+Refreshed 2026-12-27 against pull request 1448 (5b311383b): the section "Refresh" at the end wins over the text above it.
+
 Ruling: the ticket's Implementation Notes. Order: after PR 1394, the partner PR, and the injured-state PR that adds `data/content/combat/body_states.yaml`.
 
 ## The act
@@ -52,3 +54,27 @@ scorers, adventure_scorer, building_arrival, building_services, tactical_objecti
 ## Conditions from the design-fit reply (FIT)
 - `recovered_rest_ends` acts only when the current project is recover.
 - The winner floor is read from `TIER5_WINNER_UTILITY_FLOOR`, not copied.
+
+## Refresh, 2026-12-27 (read at 5b311383b, nothing run)
+The order is met: 1394, the body states data and the known-bed change are on main. Code starts from the main that holds pull request 1448.
+
+Changed:
+1. **Where it rests.** The goal already names a bed, `rest_here` or `rest_spot` (`rest_tile_for`). `REST_AWAKE` starts on the body's own tile only where `may_rest_at` is true. No second test, and nothing new in `rest_tile.py` or `resting_in_place.py`.
+2. **At the inn.** `_bed_arrival` gives a recover project an idle update today. It becomes the same path as fatigue with the other action: the "served rest stands" guard, the way-closed end and the claim are shared, not copied. The inn service is looked up as "REST" for both actions, through one small mapping from the held action to its service.
+3. **The bid once started** (the ticket's condition, stated wrongly as 20 in point 7): while recover is the current project, the bid is at least 24 while health is below `leave`, else at least 20 while stamina is below its end line. 24 is computed from the start line (`1 - enter`, times the health weight), 20 is `TIER5_WINNER_UTILITY_FLOOR`; neither is a copied number. Nothing is stored.
+4. **Stamina alone never leads to a bed.** The bed is a way when health is below `enter`, or when the current recover project already goes to or lodges at that bed. Otherwise the body rests on the tile `rest_tile_for` gives.
+5. **Start.** With no recover project the goal bids only below `enter` or below the stamina start line (0.50). Today's 0.9 lines go.
+6. **Completion** beside the fatigue end in the actions phase (`_rested_sleep_ends_fatigue`) and in `_purpose_is_met` of the strategic pass. Both ask one function, `is_recovered`. The systems layer already reads `is_rested_enough` from content, so `is_recovered` lives in content too and takes the two shares; no upward import.
+7. **The adventure recovery route is out.** Pull request 1448 already gave it the destination rule. It stops within one step of its spot and does not rest (a known limit in divergence 2.319): not the same rule, so a follow-up ticket is filed in this PR and no line of the route changes.
+
+Readers of the held action at 5b311383b, each decided:
+- Learn `REST_AWAKE`: `core/lodging_rules.keeps_lodging`; `pipeline_phases/actions.py` (survival list, held end reasons, `_survival_action_ends`); `domain/action_router.py`; `domain/core_actions.py`; `building_services.with_service`; `building_arrival._bed_arrival`; `tactical_objective.py` (a walking step ends it); `apply.py` (heal rate, and stamina rate beside HOLD); `scheduler._is_need_woken`.
+- Stay as they are, on purpose, because the body is awake: `is_asleep` and all its readers (sleep debt, danger reports, hit and stimulus wakes, sleep ledger), `rest_tile_for`, `stays_where_it_sleeps`, `_collapse_hold_ends`.
+
+Not touched: the level-up refill; `live_record_route.py` (its re-pointing already covers recover). Pull requests 1443 and 1449 do not change the recover goal.
+
+Divergence 2.320, entered after 2.302. Chapter 04 (the goal, its lines, the act) and chapter 01 (awake resting heals at the resting rate) are updated in the same PR.
+
+Added tests: a hurt body with coin gets its bed and heals there; a body on a tile where `may_rest_at` is false never starts the act; health 0.75 with stamina 0.45 beside an inn pays nothing; a level-up is unchanged.
+
+Two worker steps, one PR: (1) the act, its rates, bed, wake and stay rules, with unit tests; (2) the goal's lines and bid, the end, the real-kernel scenes for two kinds with the control, docs, the follow-up ticket, close.
