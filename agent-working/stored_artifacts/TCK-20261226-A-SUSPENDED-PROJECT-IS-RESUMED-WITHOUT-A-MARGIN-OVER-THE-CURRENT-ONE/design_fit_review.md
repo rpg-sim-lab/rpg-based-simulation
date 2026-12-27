@@ -23,3 +23,9 @@ Verdict: FIT_WITH_CONDITIONS. No new record, key or lifecycle; no coupling to on
 | 6 | A paused retreat meets the lock | test row |
 
 Checked and true: one caller of the route, two uses of the resume (route, detour), two callers of the switch check, no other reader of the removed argument; the paused record is weighed at today's worth; a loss renews no lock; the need rule sees the record; the capacity count is unchanged.
+
+# Check of the finished code (same reviewer, 2026-12-27)
+
+First read, on 7152ee798: DEVIATES. A goal paused by a won flight or strike could be written ACTIVE again by the goal pass of the same tick. Fixed (`behind_suspension`), with rows through the fused pass; the wording and the missing rows it named are in too.
+
+Second read, on 4ac831eb9: **FOLLOWS**, no open finding. Known side effect: a rejection count staged in the same pass for the paused goal is lost (harmless).
