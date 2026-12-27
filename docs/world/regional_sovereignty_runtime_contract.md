@@ -32,7 +32,7 @@ Sovereignty has three runtime effects:
 | Effect | Who it applies to | Mechanism |
 |---|---|---|
 | Taxation | A sale or a wage paid in a building the faction's region holds | A share of the transaction (EXCH-02), not a periodic levy |
-| Sovereignty debuffs | Entities of another faction in a region with `suppression_active` | Stat modifiers applied by `town_resolution.py` |
+| Suppression gate | Everybody in a region with `suppression_active`; no world switches it on | Sabotage, recruiting and theft are refused (`REGIONAL_SUPPRESSION`) |
 | Town access lock | Entities of opposing faction | Structural gate on service opportunities |
 
 ---
@@ -107,11 +107,13 @@ Corrected 2026-10-26 (TCK-20260917-REGIONAL-SOVEREIGNTY-SERVICE-ORPHAN-TAXATION-
 
 ---
 
-## Sovereignty debuffs
+## Suppression
 
-**Today's rule:** `src/engine/town_resolution.py` (`TownResolutionSystem.resolve`, wired in the `town_resolution` phase at `src/engine/pipeline.py:339`). In a region with `suppression_active`, an entity whose faction is not the region owner takes ATK -20%, DEF -20% and SPD -10% (`atk_delta`, `def_delta`, `speed_delta`).
+**Today's rule:** in a region with `suppression_active` nobody can sabotage, recruit or steal. It changes no body's values. Nothing in `src/` switches it on.
 
-**Removed (R3a):** `RegionalSovereigntyService.apply_sovereignty_debuffs` (`src/world/regional_sovereignty.py`, deleted with the whole file) was never called, and returned an `EntityUpdate` without populating the debuff fields. What it declares, kept for the record: a monster-controlled region (influence ≤ −50), non-monster faction entities, ATK × 0.8, DEF × 0.8, SPD × 0.9 (`CONQUERED_ATK_DEF_MOD`, `CONQUERED_SPD_MOD`). Do not treat these constants as the live numbers.
+**Removed (TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT):** strangers lost 20% attack, 20% defence and 10% speed, and everybody lost 5 readiness a tick. The first was taken off the stored values again at every pass and never given back; the second also hit the land's own defenders. If held land shall weigh on strangers later, it comes back as a held state with its factor in data, once regions store their real owner.
+
+**Removed (R3a):** `RegionalSovereigntyService.apply_sovereignty_debuffs` (`src/world/regional_sovereignty.py`, deleted with the whole file) was never called, and returned an `EntityUpdate` without populating the debuff fields. What it declares, kept for the record: a monster-controlled region (influence ≤ −50), non-monster faction entities, ATK × 0.8, DEF × 0.8, SPD × 0.9 (`CONQUERED_ATK_DEF_MOD`, `CONQUERED_SPD_MOD`). No such penalty exists today.
 
 ---
 
@@ -152,16 +154,15 @@ Liberation (influence ≥ +50) removes the stronghold and restores open town acc
 
 - `tests/unit/world/test_a_town_is_held_by_its_council.py`, `tests/integration/worldassembly/test_every_committed_town_is_held_by_its_council.py` — who holds a region at build, after a liberation and in every committed world
 - `tests/unit/resource/test_tax_and_upkeep.py` — the live rule: a tenth of a sale or wage rounded down, nobody taxed where nobody holds the ground, no periodic levy (an idler in a held town is never taxed)
-- `tests/unit/world/test_suppression.py`, `tests/unit/world/test_regional_consequences.py` — the suppression action-legality gate (`REGIONAL_SUPPRESSION`). No test found asserts the stat debuff of `town_resolution.py`.
+- `tests/unit/world/test_suppression.py`, `tests/unit/world/test_regional_consequences.py` — the suppression action-legality gate (`REGIONAL_SUPPRESSION`). A body in a suppressed region keeps its attack, defence, speed and readiness. Test of that: `tests/mechanic_scenarios/test_a_suppressed_region_wears_down_nobody_through_kernel.py`.
 - `tests/integration/world/test_long_run_stability.py` — long-run memory and population stability and determinism parity. It does not cover taxation, gold transfer or the faction lock (corrected 2026-10-26; this line used to cite it for "taxation cadence, gold transfer correctness, faction lock").
 - `tests/unit/worldmodules/test_modules.py` — adjacency graph validity, cross-region movement gate
-- Note: the stat debuff in `town_resolution.py` has no test of its own
 
 ---
 
 ## Extension rules
 
-1. The live debuff is `town_resolution.py`'s `suppression_active` branch. The retired `apply_sovereignty_debuffs()` (deleted in R3a) had different numbers; reviving it would be a behaviour change (document it in intentional_divergences.md first).
+1. No sovereignty penalty on a body's values exists. A new one is a held state with its factor in data, never a change of stored values, and is a behaviour change (document it in intentional_divergences.md first).
 2. To add a new faction type: extend the faction alignment check in taxation and town access lock. The influence threshold (±50) is configurable per-region in the build config.
 3. To add runtime border gating: add a movement pre-check in the movement resolution phase. This would be a significant behavior change — document in intentional_divergences.md and update the adventure routing contract.
 4. Taxation amount (2.0 gold / 10.0 gold) is currently hardcoded. If configurable taxation is needed, move these constants to world config.

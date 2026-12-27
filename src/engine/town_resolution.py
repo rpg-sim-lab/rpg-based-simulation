@@ -43,7 +43,6 @@ class TownResolutionSystem:
         """
         from src.domains.world_emergence.schema import WorldEventCategory
         from src.engine.cadence import SystemCadence as DefaultCadence
-        from src.engine.spatial_query import SpatialQueryService
 
         cadence = cadence or DefaultCadence()
 
@@ -69,16 +68,10 @@ class TownResolutionSystem:
             new_metric_counters[key] = new_metric_counters.get(key, 0) + 1
 
         # 2. Constants & Caches
-        # On every second town pass every body is read, not only the dirty ones (decides who the heal and the suppression see).
+        # On every second town pass every body is read, not only the dirty ones (decides who the heal sees).
         is_full_scan_pass = (state.tick % (cadence.town_resolution * 2) == 0)
 
-        # Pre-filter regions with effects
-        regions_with_effects = [r for r in state.regions.values() if r.owner_faction_id is not None or r.suppression_active]
-        has_regional_effects = len(regions_with_effects) > 0
-
-        # 3. Entity Loop (Town & Regional Effects)
-        # Optimization: Only process entities currently in town OR affected by regions
-        # On a full-scan pass we must check everyone in regions.
+        # 3. Entity Loop (Town healing)
         from src.core.dirty import get_relevant_entity_ids
         if not is_full_scan_pass:
             candidate_ids = get_relevant_entity_ids(state, update, "town")
@@ -95,29 +88,13 @@ class TownResolutionSystem:
             if ent_upd.new_position:
                 pos = ent_upd.new_position
             
-            # --- Part A: Town Logic (Healing). Building services (bed, meal, sale) land with their action: building_services.py ---
+            # Healing on town ground. Building services (bed, meal, sale) land with their action: building_services.py
             tile_pos = (int(pos[0]), int(pos[1]))
             if tile_pos in state.town_tiles:
                 healed = _town_heal_update(entity, ent_upd, state.tick, cadence)
                 if healed is not None:
                     ent_upd = healed
                     refined_entity_updates[e_id] = ent_upd
-
-            # --- Part B: Regional Effects (Tax, Suppression) ---
-            if has_regional_effects:
-                region = SpatialQueryService.get_region_at(state, pos)
-                if region:
-                    # Suppression
-                    if region.suppression_active and entity.identity.faction != region.owner_faction_id:
-                        cb_upd = ent_upd.combat or CombatUpdate()
-                        ent_upd = replace(ent_upd,
-                            combat=cb_upd.merge(CombatUpdate(
-                                atk_delta=int(entity.combat.atk * -0.2),
-                                def_delta=int(entity.combat.def_stat * -0.2),
-                                speed_delta=int(entity.combat.speed * -0.1)
-                            ))
-                        )
-                        refined_entity_updates[e_id] = ent_upd
 
         return replace(update,
             entity_updates=refined_entity_updates,
