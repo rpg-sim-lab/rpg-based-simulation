@@ -1,6 +1,8 @@
 """TCK-20261112-PROJECT-SYNC-DRY-RUN: the ticket-state Project plan is derived by pure functions from fixtures. No network, no real
 repository: git and gh answers are canned."""
 import json
+import os
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -404,6 +406,38 @@ def test_done_item_on_the_board_with_an_unreadable_done_date_gets_a_note():
     item, _ = derive("TCK-20261112-D", main=[c])
     plan = _plan({"TCK-20261112-D": [c]}, [], [item], done_at=lambda p: None)
     assert "done date unreadable: TCK-20261112-D" in plan.notes and not plan.updates and not plan.archives
+
+
+def test_done_dates_reads_all_tickets_in_one_git_call_and_a_later_move_inside_done_counts(tmp_path):
+    def git(*args, day="01"):
+        stamp = f"2026-12-{day}T10:00:00+00:00"
+        env = {**os.environ, "GIT_COMMITTER_DATE": stamp, "GIT_AUTHOR_DATE": stamp}
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True, capture_output=True, env=env)
+
+    tickets = tmp_path / TICKETS
+    (tickets / "todos").mkdir(parents=True)
+    (tickets / "done" / "epic").mkdir(parents=True)
+    git("init", "-q", "-b", "main")
+    for name in ("A", "B"):
+        (tickets / "todos" / f"TCK-{name}.md").write_text(f"{name}\n" * 20)
+    git("add", "-A")
+    git("commit", "-qm", "file")
+    for day, source, target in (("02", "todos/TCK-A.md", "done/TCK-A.md"), ("03", "todos/TCK-B.md", "done/TCK-B.md"),
+                                ("04", "done/TCK-B.md", "done/epic/TCK-B.md")):
+        git("mv", (TICKETS / source).as_posix(), (TICKETS / target).as_posix())
+        git("commit", "-qm", "move", day=day)
+    (tickets / "done" / "TCK-A.md").write_text("edited\n")
+    git("commit", "-qam", "edit", day="05")
+    calls = []
+
+    def run(args, cwd):
+        calls.append(args)
+        return ps.run_command(args, cwd)
+
+    dates = ps.done_dates(tmp_path, run, ref="main")
+    assert len(calls) == 1
+    assert dates[f"{T}/done/TCK-A.md"].day == 2 and dates[f"{T}/done/epic/TCK-B.md"].day == 4
+    assert ps.done_dates(tmp_path, ref="no-such-ref") == {}
 
 
 def test_updates_carry_the_live_item_and_draft_ids():
