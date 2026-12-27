@@ -68,7 +68,7 @@ Within 12 tiles of the first inn of each of the 12 worlds, 287 of 311 walkable t
 Watch: in hero_guild_routing and resource_dense_basin, the share of time all four inn doors are held (77, 77, 74 and 66% in batch 52007441323; 1, 6, 32 and 9% in 51892200015), collapses per run, and sleep goals that end within 12 ticks on a door tile per 10,000 body-ticks (33.4, 31.2, 21.3 and 17.6; before 1.7, 13.8, 11.9 and 5.8). Wrong if: collapses stay above the older batch's level, or bodies with enough coin still wait outside while beds are free.
 
 ## Built in step A (details the plan did not fix)
-- `rest_tile_for(state, entity, kind, walk_id="rest_spot")`: `kind` gives the walk-record purpose and picks the project whose walked tile is kept; `walk_id` is the objective target of that walk (the adventure recover route passes its own `adventure:recover`).
+- `rest_tile_for(state, entity, kind)`: `kind` gives the walk-record purpose and picks the project whose walked tile is kept; the adventure recover route asks with `ProjectKind.RECOVERY`.
 - `may_rest_at(..., clearance=1)` is the act's test (not refused, not a door tile). The goal asks it with the data clearance for the own tile first.
 - `_nearest_open_tile` is not reused: it orders by square ring then (x, y), so sharing it would change flight results. The shared search is `lodging.nearest_tile`.
 

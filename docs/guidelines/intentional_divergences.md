@@ -4398,7 +4398,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.319 A Body With No Usable Bed Rests Only On A Tile Where Its Rest Is Not Refused, And Never On A Door Tile (ch04; SURV-06; TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR; amends 2.267, 2.268)
 - **Legacy Behavior**: with no bed, the goal's target was the tile the body stood on. On an inn's door tile a body that could not pay was refused there, took the same goal again, and held the door until it collapsed.
-- **New Behavior**: the body rests where it stands only on a tile that is not refused and is no door tile; else it walks to the nearest allowed one, away from doors. The goals and the REST act read one test.
+- **New Behavior**: a body never rests on a door tile or where its REST is refused. It also leaves a tile closer than `sleep.door_clearance_tiles` to a door when a tile with that clearance exists within the search, and only if none exists is one step from a door enough. The goals and the REST act read one refusal test.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved.
+- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved. The adventure recover route walks to such a tile but, as every adventure walk, stops within one step of it; it does not REST there.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`.
