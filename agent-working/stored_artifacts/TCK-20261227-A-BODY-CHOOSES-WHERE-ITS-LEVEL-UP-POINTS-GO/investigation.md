@@ -21,14 +21,14 @@ For each open attribute: **weight = its gain in data x (1 + the sum of its reaso
 
 | Reason | Read from | Push at full strength |
 |---|---|---|
-| Kind | new optional species row "growth lean"; no row = 0 | as the row says, e.g. wolf 0.2 to strength, undead 0.2 to vitality |
+| Kind | the species rows that exist, `attribute_tendencies` | low -0.2, low_medium -0.1, medium 0, medium_high +0.1, high +0.2, very_high +0.3; no row = 0. Each attribute reads its own row |
 | Temperament | bravery | 0.6: brave to strength, careful to vitality (as today) |
 | Taste | world seed + body id + attribute, computed, not stored | up to 0.5 for or against each attribute |
 | Fights | remembered fight results (at most 8 opponents x 5): (won easily - nearly died, fled or lost) / max(3, all) | 0.3: easy wins to strength, hard fights to vitality |
 | Wounds | recorded wounds, full at 3 | 0.3 to vitality |
 | Chance | world seed + body id + new level + attribute | up to 0.15 either way |
 
-"To strength" also means the same amount away from vitality. Taste and chance are drawn for each attribute separately.
+For temperament, fights and wounds, "to strength" also means the same amount away from vitality. Kind, taste and chance work on each attribute separately. **Vitality needs its entry in the attribute file;** a species gets a vitality row only when the plan for that kind says so.
 
 **Height already reached:** weight x min(1, 3 x the other open attributes' average / its own). It does nothing until one attribute is three times the others, then slows it smoothly. No body becomes all attack.
 
@@ -59,7 +59,7 @@ At most two, typed (kind, temperament, taste, fights, wounds) with their attribu
 |---|---|---|---|
 | Guard, bravery 0.8, wins easily | +40 | +10 | temperament, taste |
 | Merchant, bravery 0.25, often nearly died, 2 wounds | +10 | +40 | temperament, taste |
-| Wolf, small wits, lean 0.2 | +35 | +15 | kind, taste |
+| Troll, small wits, strength row very_high, some taste for strength | +30 | +20 | kind, taste |
 | Brother A, bravery 0.5 | +30 | +20 | taste |
 | Brother B, bravery 0.5 | +20 | +30 | taste |
 

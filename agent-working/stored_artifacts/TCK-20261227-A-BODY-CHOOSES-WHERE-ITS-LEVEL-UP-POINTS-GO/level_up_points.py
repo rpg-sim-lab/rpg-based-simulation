@@ -7,7 +7,7 @@ FLOOR=0.2; HEIGHT=3
 def terms(b):
     k=WITS[b["wits"]]; t=b.get("taste",(0,0)); f=b.get("fights",0); w=min(1,b.get("wounds",0)/3); br=2*b["bravery"]-1
     s={"kind":k["kind"]*b.get("kind",0),"temper":k["temper"]*W["temper"]*br,"taste":k["taste"]*W["taste"]*t[0],"fights":k["life"]*W["fights"]*f,"wounds":-k["life"]*W["wounds"]*w}
-    v={n:-x for n,x in s.items()}; v["taste"]=k["taste"]*W["taste"]*t[1]
+    v={n:-x for n,x in s.items()}; v["kind"]=k["kind"]*b.get("kind_v",0); v["taste"]=k["taste"]*W["taste"]*t[1]
     return s,v
 def level(b,cur,chance):
     s,v=terms(b); x={"strength":sum(s.values())+chance[0],"vitality":sum(v.values())+chance[1]}
@@ -44,7 +44,7 @@ allS=[grow(dict(wits="medium",bravery=R.random(),taste=(u(),u()),fights=u(),woun
 q=st.quantiles(allS,n=10); print("all medium bodies strength points of 50, deciles",q,"min/max",min(allS),max(allS))
 E={"guard who wins":dict(wits="medium",bravery=.8,taste=(.3,-.2),fights=.8,wounds=0),
 "merchant often hurt":dict(wits="medium",bravery=.25,taste=(-.1,.4),fights=-.7,wounds=2),
-"wolf":dict(wits="small",kind=.2,bravery=.9,taste=(.6,-.4)),
+"troll":dict(wits="small",kind=.3,bravery=.9,taste=(.6,-.4)),
 "brother A":dict(wits="medium",bravery=.5,taste=(.6,-.2)),"brother B":dict(wits="medium",bravery=.5,taste=(-.3,.5)),
 "dragonkin hurt":dict(wits="large",bravery=.8,taste=(0,0),fights=-.7,wounds=3)}
 for n,b in E.items():
