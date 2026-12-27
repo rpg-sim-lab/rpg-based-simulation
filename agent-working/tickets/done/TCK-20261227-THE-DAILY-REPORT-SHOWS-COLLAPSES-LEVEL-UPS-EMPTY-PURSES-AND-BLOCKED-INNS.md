@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-THE-DAILY-REPORT-SHOWS-COLLAPSES-LEVEL-UPS-EMPTY-PURSES-AND-BLOCKED-INNS
-phase: inprogress
+phase: done
 date: 2026-12-27
 tags: [testing, observability]
 ---
@@ -15,7 +15,7 @@ tags: [testing, observability]
 The daily report shows collapses, level-ups, empty purses and blocked inns
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -61,9 +61,10 @@ Four rows in "World at a glance", each last -> now over the runs both days have:
 
 ## Related Docs
 - docs/observability/review_record.md
+- docs/testing/nightly_batch_runbook.md
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20261227-THE-DAILY-REPORT-SHOWS-COLLAPSES-LEVEL-UPS-EMPTY-PURSES-AND-BLOCKED-INNS/
 
 ## Related Code Areas
 - `tools/test_architecture/nightly_batch_activity.py`
@@ -93,12 +94,18 @@ Revert the commit; old summaries stay readable.
   one "Day 1" column of dashes; the bed price in the label is today's, else the last batch's.
 
 ## Test Summary
-New `test_nightly_batch_town.py` and `test_daily_report_town.py`, one page test in `test_daily_report_score.py`. Results: see the queued check.
+New `test_nightly_batch_town.py` and `test_daily_report_town.py`, one page test in `test_daily_report_score.py`. 
+- Host job q926 on c3ce9f902: 66 passed; mypy found four errors, three in the new report module and one older. Fixed; q927 on da28b22f3: 66 passed, mypy clean on the five modules.
+- AC4: purses and inns, per run and day, equal testing-planner's separate count of the raw records in 24 of 24 runs of batch 52007441323 and 24 of 24 of batch 51892200015. The two rates equal the raw counts too (12,031 collapses and 277 level-ups in 1,900 living days).
+- AC5: the rendered page is 13,338 bytes; against the page before the change only the new sub-section and the "Not measured yet" line differ.
+- Known gap: the first batch on main has numbers for today only, so the two shares show a dash for the day before.
 
 ## Files Changed
 - `tools/test_architecture/`: `nightly_batch_town.py` and `daily_report_town.py` (new), `nightly_batch_activity.py`, `nightly_batch_record.py`,
   `daily_report_sections.py`
 - `tests/unit/tools/`: `test_nightly_batch_town.py`, `test_daily_report_town.py` (new), `test_daily_report_score.py`
 - `docs/testing/nightly_batch_runbook.md`
+- `docs/plans/test_architecture/merged_logic_without_an_event.md` (rides along: the list the owner asked for in #1093 8110827018)
 
 ## Completion Summary
+The daily report shows how often creatures collapse from tiredness, how often they gain a level, how many townspeople cannot pay for a bed and how long inns are walled in, each against the batch before.
