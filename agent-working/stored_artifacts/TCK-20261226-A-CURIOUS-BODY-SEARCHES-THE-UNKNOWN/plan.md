@@ -120,3 +120,4 @@ PR A: 1 first; 2 and 3 independent. PR B (on PR A, after #1424 is on main): 4 ->
 - The cell ranking is by eight compass sectors; scorer options are tried from the highest bid (ties by row order); neutral bravery is `neutral_bravery` in `curiosity_settings` data.
 - PR A (steps 1-3) reached main before PR B; this ticket closes with PR B.
 - The kernel scene uses a merchant and a wolf given a curious drive profile, unhomed; the danger arm is the merchant only.
+- Design-fit verdict on the plan: COUPLED at 50c329da3 (`moving` also decided which cells are marked); fixed in b038dbe87 by a separate field `marks_cells`; recheck FIT. Finished code: FOLLOWS THE DESIGN; the three later rules and two events are listed in this section.
