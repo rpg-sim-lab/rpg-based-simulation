@@ -3349,7 +3349,13 @@ mechanisms:
     systems: [social]
     depends_on: []
     state: done
-    implemented_by: [src/domains/cooperation/phase.py::CooperationPhase]
+    implemented_by:
+      - src/domains/cooperation/phase.py::CooperationPhase
+      - src/engine/agreed_task_phase.py::AgreedTaskPhase
+      - src/ai/goals/agreed_task.py::AgreedTaskScorer
+      - src/core/agreed_task.py
+    # 2026-12-27 (rpg-planner, after TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED): the
+    # agreed-task record, the phase that ends or retells it, and the goal that walks to the told place.
     # src/domains/cooperation/phase.py: CooperationPhase, engine pipeline "Phase 7" -- called from
     # engine/pipeline.py:216-217, run_phase("cooperation", ..., "ENABLE_SOCIAL_COOPERATION"),
     # flag default ON (feature_flags.py). Real cohesion/regroup-distance check already cited as a
@@ -3592,10 +3598,10 @@ mechanisms:
     implemented_by:
       - src/systems/social_systems/group_service.py::GroupService
       - src/systems/social_systems/party.py::PartyCoordinationSystem
-    # 2026-10-07 (rpg-feature-planning, row 7 (b)): orphan -> partial. PartyCoordinationSystem is the
-    # live half: apply_leadership_influence() runs in the strategic scoring path
-    # (strategic_systems/intelligence.py:1584) and validate_shared_target() in GroupSystem
-    # (world_systems/groups.py:204-205). GroupService's cohesion half below is still dead.
+    # 2026-10-07: orphan -> partial. 2026-12-27 (rpg-planner): the live half is only
+    # PartyCoordinationSystem.validate_shared_target(), called by GroupSystem; the leadership influence in the
+    # strategic scoring path is deleted (TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED).
+    # GroupService's cohesion half below is still dead.
     # src/systems/social_systems/group_service.py: GroupService.calculate_cohesion() -- checked
     # directly, zero real callers anywhere in src/. Distinct from world_systems/groups.py's
     # GroupSystem (a different class, mapped to cooperation) -- a same-concept-different-file trap.
