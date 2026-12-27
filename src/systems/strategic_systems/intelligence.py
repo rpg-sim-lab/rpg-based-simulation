@@ -116,7 +116,15 @@ from src.ai.goals.perceived_view import noticing_context_for, perceived_nearby, 
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.core.arrival import own_land_walk_ended
-from src.ai.goals.live_record_route import errand_record_closed, orphan_switch_candidate, route_live_record, supersede_on_win, needs_a_new_place, current_project_serves, current_goal_goes_on
+from src.ai.goals.live_record_route import (
+    current_goal_goes_on,
+    current_project_serves,
+    errand_record_closed,
+    needs_a_new_place,
+    orphan_switch_candidate,
+    route_live_record,
+    supersede_on_win,
+)
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order

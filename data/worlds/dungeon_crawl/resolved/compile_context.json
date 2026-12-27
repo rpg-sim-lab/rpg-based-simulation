@@ -116,8 +116,8 @@
       "stat_profile_id": null,
       "combat_profile_id": null,
       "cognition_profile_id": null,
-      "drive_profile_id": null,
-      "need_profile_id": null,
+      "drive_profile_id": "opportunistic_raider",
+      "need_profile_id": "humanoid_survival",
       "sense_profile_id": null,
       "inventory_profile_id": null,
       "skill_profile_id": null

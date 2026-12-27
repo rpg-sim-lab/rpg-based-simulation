@@ -1016,7 +1016,7 @@ class CompileProfileResolver:
             archetype_id = pop_spec.archetype_id
 
             resolved_arch = None
-            if archetype_id and not getattr(pop_recipe, "archetype_label_only", False):
+            if archetype_id:  # a label-only population resolves its row too, for the row's two profile ids
                 try:
                     from src.content.resolver import EntityArchetypeResolver
                     arch_resolver = EntityArchetypeResolver(self.repo)
@@ -1027,7 +1027,7 @@ class CompileProfileResolver:
                         f"population {key!r} names archetype {archetype_id!r}, which did not resolve: {exc}"
                     ) from exc
 
-            if resolved_arch:
+            if resolved_arch and not getattr(pop_recipe, "archetype_label_only", False):
                 resolved_entity = ResolvedEntityProfile(
                     legacy_role=self.role_semantics.get_legacy_entity_role(pop_spec.role),
                     legacy_faction=self.faction_semantics.get_legacy_faction_bucket(pop_spec.faction),
@@ -1078,6 +1078,8 @@ class CompileProfileResolver:
                     spawn_positions=spawn_positions,
                     archetype_id=archetype_id,
                     archetype_label_only=bool(archetype_id),  # an id reaches this branch only when label only
+                    drive_profile_id=resolved_arch.drive_profile.id if resolved_arch else None,
+                    need_profile_id=resolved_arch.need_profile.id if resolved_arch else None,
                     species_id=getattr(pop_recipe, "species_id", None),  # a recipe with no archetype names its body's species (diet slice of SURV-05)
                     **recipe_purse(self.repo, key, pop_recipe),
                     role_id=pop_spec.role,  # the population's role is the body's occupation, as the classic compiler writes it

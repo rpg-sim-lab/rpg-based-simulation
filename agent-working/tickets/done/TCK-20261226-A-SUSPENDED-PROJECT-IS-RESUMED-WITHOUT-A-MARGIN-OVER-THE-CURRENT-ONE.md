@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE
-phase: open
+phase: done
 date: 2026-12-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A suspended project is resumed without a margin over the current one
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -91,7 +91,7 @@ Ruling by rpg-planner with rpg-designer's yes, 2026-12-27. Built before TCK-2026
 - Passed: unit strategic, ai, quest, core, engine, tools; architecture; mechanic scenarios; type, health and import checks.
 - Red: `test_bravery_quartile_combat_rate_2x` (integration scenarios): 1.35x where 1.5x is needed. With both new rules switched off in place it reads 1.41x, still red. Not changed: a known red on main's own limit (TCK-20261227-THE-BRAVERY-TEST-CANNOT-TELL-ITS-LIMIT-FROM-CHANCE).
 - Not run: measurements (no form on this host).
-- Survival, frontier_living_world, seeds 42 to 47, 3000 ticks, governor pinned, main 64421f78f against 4ac831eb9: deaths 160 -> 178 (up in each of the six), alive 213 -> 195, two-parent births 43 -> 43. Causes: fights 116 -> 126, defeat 11 -> 13, hazard 33 -> 39, no starvation. Small plant eaters 32 -> 42, most of it from wolves (2 -> 10) and spiders (9 -> 15); human on human 23 -> 27, no new people pair. With paused retreats resumed outright: 177, so the retreat is not the cause. A paused urgent need that outbid the running goal just before death: 5 on main, 4 here. rpg-planner: a survival shift, disclosed, not a defect. Why hunters kill more is not shown.
+- Survival, frontier_living_world, seeds 42 to 47, 3000 ticks, governor pinned, main 64421f78f against 4ac831eb9: deaths 160 -> 178 (up in each of the six), alive 213 -> 195, two-parent births 43 -> 43. Causes: fights 116 -> 126, defeat 11 -> 13, hazard 33 -> 39, no starvation. Small plant eaters 32 -> 42, most of it from wolves (2 -> 10) and spiders (9 -> 15); human on human 26 -> 27 (three on main died by "defeat", which the first count left out), all in fights: no killer ate from any corpse in the 600 ticks after; no new people pair. With paused retreats resumed outright: 177, so the retreat is not the cause. A paused urgent need that outbid the running goal just before death: 5 on main, 4 here. rpg-planner: a survival shift, disclosed, not a defect. Why hunters kill more is not shown.
 - `test_a_real_birth_produces_a_correctly_blended_genetic_profile_within_range` (extra slow) is red here by chance: TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE.
 
 ## Files Changed
@@ -100,3 +100,4 @@ Ruling by rpg-planner with rpg-designer's yes, 2026-12-27. Built before TCK-2026
 - `docs/guidelines/intentional_divergences.md` (2.322), `docs/mechanics/04_strategic_cognition.md`, `docs/simulation_quality/event_type_coverage.md`
 
 ## Completion Summary
+A paused goal comes back beside a running one only through the switch check (margin, need rule, lock), for every goal kind. A running goal that keeps its place after a lost contest does its next step in the same tick. A goal paused by a won flight or strike is not made active again in that tick. Known limits are in the design-fit reply.

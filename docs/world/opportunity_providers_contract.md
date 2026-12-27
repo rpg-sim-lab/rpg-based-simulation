@@ -114,17 +114,7 @@ This gate determines WHICH signals reach an entity. The perception domain then d
 
 ## Motivation Pressure Resolver — `src/world/motivation/pressure_resolver.py`
 
-Runs before domain phases. Converts catalog `need_profile_id` / `drive_profile_id` into a `MotivationPressureSet` — 8 normalised pressure dimensions.
-
-### 8 pressure dimensions
-
-`survival`, `comfort`, `social`, `achievement`, `curiosity`, `safety`, `greed`, `purpose`
-
-### Resolution algorithm
-
-For each dimension: `max(need_profile[dim], drive_profile[dim])` — the higher of need or drive wins. Values normalised 0.0–1.0.
-
-This output feeds the motivation domain's `MotivationBiasService`, which converts pressures into route scoring multipliers. Agents looking for "what drives entity routing" start here.
+Not part of the opportunity pipeline. It reads catalog `need_profile_id` / `drive_profile_id` for one value, `caution_safety`, which the scored brain reads at decision time.
 
 ---
 
@@ -135,7 +125,6 @@ World state read →
   ResourceOpportunityProvider → opportunity pool
   ServiceOpportunityProvider  → opportunity pool
   PerceptionGate              → filtered signals per entity
-  MotivationPressureResolver  → MotivationPressureSet per entity
   RequirementsFilter          → prune ineligible opportunities
 → Domain logic (the adventure domain reads the filtered opportunity pool)
 ```
@@ -147,7 +136,7 @@ World state read →
 - `tests/unit/resource/test_resource_intelligence_contract.py` — node-to-opportunity mapping, depletion flags, blocker reward scaling
 - `tests/unit/world/test_interaction_system.py` — affordance dispatch, faction lock filtering
 - `tests/unit/domains/perception/test_signal_salience_evaluator.py` — sense channel formula, threshold 0.2, baseline profile fallback
-- `tests/unit/world/test_motivation_pressure_resolver.py` — 8-dimension max-merge, normalisation
+- `tests/unit/engine/decision/test_caution_safety.py` — the average of the two profiles' safety levels
 
 ---
 
@@ -156,5 +145,4 @@ World state read →
 1. To add a new resource node kind: add a mapping in `resources.py`. The LOOT full-depletion rule is special-cased — all other kinds use charge-decrement.
 2. To add a new service affordance: add to the affordance dispatch table in `services.py`.
 3. To add a new sense channel: extend the catalog schema and `gate.py` scoring. Update the baseline humanoid profile.
-4. To add a new pressure dimension: extend `MotivationPressureSet` and update `MotivationPressureResolver`. Update all downstream consumers (motivation domain services) that read pressure dimensions by name.
-5. `GuildInformationProvider` must be replaced with real guild state reads before any new logic is built on top of the mock.
+4. `GuildInformationProvider` must be replaced with real guild state reads before any new logic is built on top of the mock.
