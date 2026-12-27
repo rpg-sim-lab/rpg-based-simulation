@@ -101,6 +101,8 @@ class AgencyShaper:
                             "project_id": qid,
                             "category": classification.category.value,
                             "penalty": classification.penalty,
+                            "project_kind": getattr(qstate.kind, "value", qstate.kind),
+                            "ended_by": qstate.ended_by.value if qstate.ended_by is not None else None,
                             "tick": tick,
                         },
                     ))
