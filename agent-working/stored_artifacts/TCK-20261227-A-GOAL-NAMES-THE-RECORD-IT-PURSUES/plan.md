@@ -46,6 +46,8 @@ Short names: `core` = `src/core/strategic.py`, `route` = `src/ai/goals/live_reco
 ### Step 2 — Typed ends, removals, docs
 **Files (4 in src):** `core`, `intel`, `src/domains/adventure/scoring.py`, `src/domains/adventure/schema.py`
 
+**As built:** main already ends the backoff with `REJECTED_OUT` (divergence 2.307), so items 1 and 2 add no `INTENTS_REJECTED`; only the blocker stamp was added there.
+
 **Change:**
 1. `core:40` `ProjectEnd`: add `INTENTS_REJECTED` with the docstring line "(ABANDONED): every act the body tried for this project was refused, `_MAX_CONSECUTIVE_REJECTIONS` passes in a row". Widen `PLACE_GONE`: "the place it was for is gone, no longer known, or no longer works".
 2. `intel:1094`: `end_record(project, ProjectStatus.ABANDONED, ProjectEnd.INTENTS_REJECTED, current_tick)`, and add `blockers_add_or_update=ended_blocker_stamps(strat.blockers, [abandoned])` to the update. Divergence 2.214 requires the stamp at every typed end that can end a `resolve_blocker`.

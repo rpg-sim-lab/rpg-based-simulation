@@ -10,6 +10,7 @@ from src.ai.goals.live_record_route import pursued_record, route_live_record
 from src.ai.goals.quest_scorer import QuestGoalScorer
 from src.content.guild_affinity import guild_settings
 from src.core.enums import Faction
+from src.core.intent_result import IntentResult
 from src.core.quests import QuestStatus
 from src.core.state import BuildingState, RegionState
 from src.core.strategic import (
@@ -20,6 +21,7 @@ from src.core.strategic import (
     ProjectEnd,
     ProjectState,
     ProjectStatus,
+    end_record,
     expire_suspended,
 )
 from src.core.treasury import treasury_key
@@ -182,6 +184,35 @@ def test_a_bid_routes_to_the_quest_it_names_and_a_bid_of_the_kind_finds_neither(
     body = _holding(_world(), first, second).entities[1]
     assert pursued_record(body, _candidate(first)).id == first.id
     assert pursued_record(body, replace(_candidate(first), project_id=None)) is None
+
+
+@pytest.mark.parametrize("end", [ProjectEnd.EXPIRED, ProjectEnd.REJECTED_OUT])
+def test_an_ended_quest_is_not_bid_and_naming_it_is_an_error(end):
+    quest = _survey()
+    state = _holding(_world(), end_record(quest, ProjectStatus.ABANDONED, end, TAKEN + 1))
+    assert _scored(state).project_id is None
+    with pytest.raises(ValueError, match=quest.id):
+        pursued_record(state.entities[1], _candidate(quest))
+
+
+def test_a_quest_the_pass_ends_is_not_bid_again_in_that_pass(monkeypatch):
+    """The second choice of the pass reads the body with the quest already ended, so its scorer never names it."""
+    quest = _survey()
+    step = ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=quest.id, target_position=quest.metadata["target_pos"], status=ObjectiveStatus.ACTIVE)
+    quest = replace(quest, failure_count=19, objectives=[step], active_objective_id=step.id)
+    state = _holding(_world(), quest, current=quest.id)
+    body = state.entities[1]
+    refused = IntentResult(transaction_id=None, accepted=False, reason="blocked", source_kind="ENTITY", source_id=body.id)
+    body = replace(body, identity=replace(body.identity, latest_intent_results=[refused]))
+    bids, real = [], QuestGoalScorer.score
+    monkeypatch.setattr(QuestGoalScorer, "score", lambda self, entity, world: bids.append(real(self, entity, world)) or bids[-1])
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, body, force=True)
+
+    ended = next(p for p in update.projects_add_or_update if p.id == quest.id)
+    assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.REJECTED_OUT)
+    assert bids and all(b.project_id is None for b in bids)
+    assert update.current_project_id_set != quest.id
 
 
 def test_a_suspended_quest_is_ended_by_its_own_clock_only():

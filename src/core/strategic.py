@@ -53,7 +53,7 @@ class ProjectEnd(str, Enum):
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
-      `PLACE_GONE` (ABANDONED): the errand's place is no longer in the body's known places.
+      `PLACE_GONE` (ABANDONED): the place it was for is gone, no longer known, or no longer works.
       `REFUSED` (ABANDONED): the errand's act said no at its place.
       `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
     A project ended for any other reason keeps `ended_by` None."""
@@ -364,9 +364,7 @@ class BlockerState:
     # The tick this blocker was last inferred (observed); None until then. The quiet spell (`BLOCKER_QUIET_SPELL_TICKS`) counts from it. Refreshed by a re-inference.
     last_seen_tick: Optional[int] = None
     # The tick the latest resolve_blocker project naming this blocker ended (any typed end), written by the SAME update that ends it (`ended_blocker_stamps`), so the quiet spell still holds
-    # when the capacity trim drops the ended record in its end tick. None until a project naming it ends. Appended LAST; omitted from the canonical dict while None.
-    # A `REJECTED_OUT` end does not write it yet (TCK-20261226-A-BACKOFF-END-STAMPS-NO-BLOCKER-AND-A-SHOPPING-ABANDON-IS-UNTYPED).
-    last_project_end_tick: Optional[int] = None
+    # when the capacity trim drops the ended record in its end tick. None until a project naming it ends. Appended LAST; omitted from the canonical dict while None.    last_project_end_tick: Optional[int] = None
 
     def canonical_dict(self) -> Dict[str, Any]:
         """The canonical-dict entry of this blocker: every field, `failure_count`, `last_seen_tick` and `last_project_end_tick` omitted while at their default."""
