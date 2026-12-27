@@ -76,18 +76,18 @@ class _Elsewhere:
         return nearest_tile(here, lambda t: self.allows(t, clearance), 1, SLEEP_DEBT.rest_search)
 
 
-def _walked_to(entity: Any, kind: Any, walk_id: str) -> Optional[Tile]:
-    """The tile the subject's current ``kind`` project already walks to under ``walk_id``, or None."""
+def _walked_to(entity: Any, kind: Any) -> Optional[Tile]:
+    """The tile the subject's current ``kind`` project already walks to as its rest spot, or None."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
     if project is None or project.kind != kind:
         return None
     for objective in project.objectives:
-        if objective.id == project.active_objective_id and objective.status == ObjectiveStatus.ACTIVE and objective.target == walk_id and objective.target_position:
+        if objective.id == project.active_objective_id and objective.status == ObjectiveStatus.ACTIVE and objective.target == REST_SPOT_TARGET_ID and objective.target_position:
             return (int(objective.target_position[0]), int(objective.target_position[1]))
     return None
 
 
-def rest_tile_for(state: Any, entity: Any, kind: Any, walk_id: str = REST_SPOT_TARGET_ID) -> Optional[Position]:
+def rest_tile_for(state: Any, entity: Any, kind: Any) -> Optional[Position]:
     """The tile a subject with no usable bed rests on for a ``kind`` goal: its own, else the one it already walks to, else the nearest allowed; None when there is none, so the goal is not offered.
 
     The data clearance is asked of the whole search first; only when no tile has it is the bare "not a door tile" asked. A sleeping or lodged subject keeps its place."""
@@ -100,7 +100,7 @@ def rest_tile_for(state: Any, entity: Any, kind: Any, walk_id: str = REST_SPOT_T
         if may_rest_at(state, entity, here, clearance):
             return own
         elsewhere = elsewhere or _Elsewhere(state, entity, here, kind)
-        walked = _walked_to(entity, kind, walk_id)
+        walked = _walked_to(entity, kind)
         if walked is not None and elsewhere.allows(walked, clearance):
             found: Optional[Tile] = walked
         else:

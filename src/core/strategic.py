@@ -33,8 +33,9 @@ SEEK_WORK_TARGET_ID = "town_center"
 SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, designer Q5): a need project on it is pre-empted by any step that opens a known way
 
 
-REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open.
+REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open, and each to the other on the same project.
 REST_SPOT_TARGET_ID = "rest_spot"  # the walk of those goals to the tile the body will rest on when its own is not allowed (`rest_tile`): `target_position` IS the destination, unlike rest_here
+RESTING_TARGET_IDS = frozenset({REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID})
 OWN_LAND_TARGET_ID = "own_land"  # the own-land goal's objective target; its position is the current point of the rounds
 
 
@@ -469,6 +470,11 @@ class ObjectiveState:
 def is_rest_here(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:
     """True for a sleep or recover step resting where the body stands (`REST_HERE_TARGET_ID`). Its `target_position` records where the body was, never a destination: resting in place never walks."""
     return objective is not None and objective.target == REST_HERE_TARGET_ID
+
+
+def is_resting_step(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:
+    """True for a sleep or recover step with no bed: resting where the body stands, or walking to the tile it will rest on (`RESTING_TARGET_IDS`)."""
+    return objective is not None and objective.target in RESTING_TARGET_IDS
 
 
 def gives_direction(objective: ObjectiveState) -> bool:

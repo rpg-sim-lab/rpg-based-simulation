@@ -4395,3 +4395,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
 - **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.
+
+### 2.319 A Body With No Usable Bed Rests Only On A Tile Where Its Rest Is Not Refused, And Never On A Door Tile (ch04; SURV-06; TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR; amends 2.267, 2.268)
+- **Legacy Behavior**: with no bed, the goal's target was the tile the body stood on. On an inn's door tile a body that could not pay was refused there, took the same goal again, and held the door until it collapsed.
+- **New Behavior**: the body rests where it stands only on a tile that is not refused and is no door tile; else it walks to the nearest allowed one, away from doors. The goals and the REST act read one test.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`.

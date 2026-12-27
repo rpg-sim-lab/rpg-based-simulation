@@ -125,6 +125,27 @@ def test_a_wild_animal_is_not_refused_a_door_but_moves_for_the_clearance():
     assert _spot(wolf) == FIRST
 
 
+def test_a_body_that_finds_the_building_only_on_arrival_picks_again_and_the_new_tile_holds():
+    body = _body(at=DOOR)
+    state = _state(body)
+    spot = rest_tile_for(state, body, GoalKind.FATIGUE)  # it remembers no building: the refusal beside the true one still counts
+    assert spot != (20.0, 19.0)
+    arrived = replace(body, navigation=replace(body.navigation, position=spot))
+    again = rest_tile_for(state, _knowing(arrived, state), GoalKind.FATIGUE)  # met on arrival, it now keeps the clearance
+    assert may_rest_at(state, arrived, (int(again[0]), int(again[1])), SLEEP_DEBT.door_clearance)
+    there = replace(body, navigation=replace(body.navigation, position=again))
+    assert rest_tile_for(state, _knowing(there, state), GoalKind.FATIGUE) == again
+
+
+def test_two_tiles_occupied_only_seen_from_close_by_do_not_alternate():
+    body = _walking_to(_body(), (20, 17))
+    state = _state(body, _body(at=(20, 17), eid=2), _body(at=(19, 18), eid=3))
+    first = rest_tile_for(state, _knowing(body, state), GoalKind.FATIGUE)
+    assert first not in ((20.0, 17.0), (19.0, 18.0))
+    onward = _walking_to(_body(), (int(first[0]), int(first[1])))
+    assert rest_tile_for(state, _knowing(onward, state), GoalKind.FATIGUE) == first
+
+
 AREA = [(x, y) for x in range(16, 25) for y in range(16, 25) if (x, y) != (20, 20)]
 
 

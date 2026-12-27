@@ -97,18 +97,25 @@ Revert the PR.
 ## Implementation Notes
 Step A (plan steps 1-4). New `src/engine/rest_tile.py` (`may_rest_at`, `rest_tile_for`); `no_bed_in_reach` takes a tile; the tile search is `lodging.nearest_tile`, used by `leave_tile` too.
 `tactical_destinations._nearest_open_tile` is not reused: it orders by square ring then (x, y), so sharing it would change flight results.
-`rest_tile_for` takes the goal kind (walk-record purpose, kept tile) and the walk's target id (`adventure:recover` for the adventure route).
-Open for step B: routing of `rest_spot` (live_record_route, strategic pass), the REST act (`tactical_rest`), Bible chapter 04, divergence 2.319, mechanism row, scenarios. `tactical_rest` does not yet know `rest_spot`.
+`rest_tile_for` takes the project kind (walk-record purpose, kept tile); the adventure route asks with `ProjectKind.RECOVERY`, the kind its record is stored under, and keeps its objective's position.
+
+Step B (plan steps 5-8): `repoint_resting_step` moves one project between `rest_here`, `rest_spot` and a bed; a non-current resting record is taken up under either resting id (`_resting_record_taken_up`).
+The REST act starts a rest only where `may_rest_at` is true (a held sleep goes on). `_reach_location_step` walks the last step onto a `rest_spot`. No walk target for a sleeper or lodger on a `rest_spot`.
+`test_rest_in_place.py`: the market row now expects no rest, because a market's door is a door tile under the new rule; a control one tile off still rests.
+Texts: Bible ch04, divergence 2.319, mechanism `attributes_biology`.
 
 Existing tests changed: `test_recover_goes_only_to_a_bed_in_reach.py`, the `cannot_pay` and `no_coin_trait` rows and the all-beds-held test move the inn from 2 to 3 tiles off, because at 2 the body's own tile has no door clearance and it now walks.
 
 ## Test Summary
-Unrun (pytest and mypy are the planner's). New `tests/unit/engine/test_rest_tile.py`; one row each in the two no-bed scorer test files. ruff: `rest_tile.py` clean.
+Unrun (pytest and mypy are the planner's). New `tests/unit/engine/test_rest_tile.py` and `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`; rows in the no-bed scorer files and `test_rest_in_place.py`.
 
 ## Files Changed
 - src/engine/rest_tile.py (new), src/engine/{lodging,building_services,sleep_debt}.py
 - src/ai/goals/{scorers,adventure_scorer}.py, src/core/strategic.py, src/content/{schema,activity_settings}.py
 - data/content/strategy/activity_settings.yaml
-- tests/unit/engine/test_rest_tile.py, tests/unit/strategic/test_{a_body_with_no_bed_chooses_to_rest_where_it_stands,recover_goes_only_to_a_bed_in_reach}.py
+- src/ai/goals/live_record_route.py, src/engine/{tactical_rest,tactical_objective}.py, src/strategy/resting_in_place.py, src/systems/strategic_systems/intelligence.py
+- docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md, registries/mechanisms.yaml
+- tests/unit/engine/{test_rest_tile,test_rest_in_place}.py, tests/unit/strategic/test_{a_body_with_no_bed_chooses_to_rest_where_it_stands,recover_goes_only_to_a_bed_in_reach}.py
+- tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py
 
 ## Completion Summary

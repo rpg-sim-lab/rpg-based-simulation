@@ -5,7 +5,7 @@ from src.ai.goals.base import GoalScorer, GoalScore
 from src.ai.goals.present_threat import present_threat_to
 from src.content.occupation_roles import is_adventuring, role_of
 from src.core.state import EntityState, AuthoritativeState
-from src.core.strategic import GoalKind
+from src.core.strategic import GoalKind, ProjectKind
 from src.domains.adventure.schema import RouteFamily
 from src.engine.behavior_consumers import get_cognition_profile_definition
 from src.observability.active_decision_trace import get_active_writer as _get_active_writer
@@ -253,6 +253,8 @@ class AdventureGoalScorer(GoalScorer):
         synthetic placeholder position, per the architecture-reviewer's explicit instruction to
         "read RecoverScorer/TownScorer directly to see what real position data they pull from
         entity/state, and use the same kind of real, available field."
+
+        A recover route with no bed gets the tile to rest on (`rest_tile_for`); the route keeps the position its objective was made with.
         """
         from src.domains.adventure.schema import RouteFamily as _RF
 
@@ -266,7 +268,7 @@ class AdventureGoalScorer(GoalScorer):
                 return bed.position
             if present_threat_to(entity, state):
                 return None
-            return rest_tile_for(state, entity, GoalKind.ADVENTURE_ROUTE, walk_id=f"adventure:{family.value}")
+            return rest_tile_for(state, entity, ProjectKind.RECOVERY)   # the kind the route's record is stored under (`RouteToProjectMapper`), so a given-up tile is read for the right walk
 
         if family == _RF.ASK_INFORMATION:
             # Same source as TownScorer's target_pos (scorers.py:98): information-gathering is a

@@ -30,8 +30,9 @@ from src.engine.biological_needs import need_rates
 from src.engine.decision.threat_reading import read_threats
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
+from src.engine.rest_tile import may_rest_at
 from src.engine.service_reach import service_tile
-from src.engine.sleep_debt import is_rested_enough
+from src.engine.sleep_debt import is_asleep, is_rested_enough
 from src.engine.wear import wear_choice
 
 if TYPE_CHECKING:
@@ -73,7 +74,8 @@ def in_danger(entity: EntityState, hostiles: Sequence[EntityState], state: Autho
 def rest_in_place_update(
     state: AuthoritativeState, entity: EntityState, hostiles: Sequence[EntityState]
 ) -> Optional[EntityUpdate]:
-    """A rest-where-you-stand update for a fatigue project that cannot reach a bed in time, or None to decide as usual."""
+    """A rest-where-you-stand update for a fatigue project that cannot reach a bed (or the tile it walks to, to rest on) in time, or None to decide as usual. A rest is started only where
+    `may_rest_at` allows one (never refused, never a door tile; divergence 2.319); a sleep already held goes on where it is."""
     if entity.navigation.lodged_in is not None:  # it already lies in a bed: a fresh in-place rest would replace the rest that bed was granted for
         return None
     has_project, target = _fatigue_target(state, entity)
@@ -88,6 +90,8 @@ def rest_in_place_update(
         travel = abs(px - target[0]) + abs(py - target[1])
         if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < sleep_numbers().pull_full:
             return None  # the bed is reachable in time: keep walking to it
+    if not is_asleep(entity) and not may_rest_at(state, entity, (int(entity.navigation.position[0]), int(entity.navigation.position[1]))):
+        return None  # no rest may start on this tile: go on, and the next decision names another
     return EntityUpdate(
         entity_id=entity.id,
         navigation=NavigationUpdate(target_clear=True),
