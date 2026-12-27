@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-THE-WORKER-CHECK-KIT-VERDICT-SHOWS-THE-TEST-COUNTS
-phase: open
+phase: done
 date: 2026-12-27
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 The verdict line of the worker check kit shows how many tests ran
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
