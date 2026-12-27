@@ -7,11 +7,7 @@ from src.core.health_rule import settle_health
 from src.core.state import AuthoritativeState
 from src.core.strategic import ProjectState, ProjectStatus
 from src.core.updates import StateUpdate
-from src.domains.commitment.abandonment import (
-    AbandonmentCategory,
-    AbandonmentClassification,
-    AbandonmentEvaluator,
-)
+from src.domains.commitment.abandonment import AbandonmentCategory, AbandonmentEvaluator
 from src.observability.config import ObservabilityMode
 from src.observability.events import SimulationEvent
 from src.observability.shapers.current_view import current_projects as _current_projects
@@ -25,7 +21,7 @@ def _health_after_tick(prior_ent: Any, combat_upd: Any) -> tuple[int, int]:
     return (prior_hp if combat_upd is None else settle_health(prior_hp, combat_upd, max_hp)), max_hp
 
 
-def _commitment_abandoned(eid: int, project: ProjectState, classification: AbandonmentClassification, tick: int) -> SimulationEvent:
+def _commitment_abandoned(eid: int, project: ProjectState, category: str, penalty: float, tick: int) -> SimulationEvent:
     """The event of a project that turned ABANDONED: its kind, what ended it, and the behavioural class of the end."""
     return SimulationEvent(
         event_type="commitment_abandoned", event_category="strategy",
@@ -34,8 +30,8 @@ def _commitment_abandoned(eid: int, project: ProjectState, classification: Aband
         payload={
             "entity_id": eid,
             "project_id": project.id,
-            "category": classification.category.value,
-            "penalty": classification.penalty,
+            "category": category,
+            "penalty": penalty,
             "project_kind": getattr(project.kind, "value", project.kind),
             "ended_by": project.ended_by.value if project.ended_by is not None else None,
             "tick": tick,
@@ -114,7 +110,7 @@ class AgencyShaper:
                     is_greed_driven=False,       # Q1: default; see plan decisions
                 )
                 if classification.category != AbandonmentCategory.SURVIVAL:
-                    events.append(_commitment_abandoned(eid, qstate, classification, tick))
+                    events.append(_commitment_abandoned(eid, qstate, classification.category.value, classification.penalty, tick))
 
         # rejection_cascade_tick — population aggregate, update-only, no prior_state needed
         total_rejections = 0
