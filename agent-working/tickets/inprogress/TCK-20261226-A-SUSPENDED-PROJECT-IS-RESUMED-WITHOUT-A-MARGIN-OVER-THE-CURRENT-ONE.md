@@ -43,7 +43,7 @@ The switch check itself; the suspension lifetime.
 
 ## Acceptance Criteria
 - Real kernel: a suspended record under the margin leaves the current project in place; one over it resumes.
-- A locked current project is not displaced by the resume of a suspended one of another kind (the case of TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK: a guild join over a running, locked guild visit).
+- A paused goal meets exactly the lock rule a new goal meets (rpg-planner, 2026-12-27: STRAT-236, the lock does not hold a healthy body with no hostile near; no exception for resumes). So, for a hurt or threatened body, a locked current project is not displaced by the resume of a suspended one of another kind (the case of TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK: a guild join over a running, locked guild visit).
 - A suspended project with no live current project beside it is still resumed at once.
 
 ## Related Tickets
