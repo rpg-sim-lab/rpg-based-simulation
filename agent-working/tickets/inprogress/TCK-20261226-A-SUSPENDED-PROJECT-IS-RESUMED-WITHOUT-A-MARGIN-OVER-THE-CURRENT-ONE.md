@@ -80,9 +80,20 @@ Ruling by rpg-planner with rpg-designer's yes, 2026-12-27. Built before TCK-2026
 - A pressing need that was itself paused (hunger replaced by flight) returns by the need rule, without the margin.
 - Work with its own clock is never lost to the 200 ticks of a suspension: a held quest already (`runs_own_clock`), a plan step later.
 - The return from a detour stays as it is.
+- Built: a paused record beside a live current project is the switch check's candidate (`_resumed_route`); `contest_suspended` and `passed_over` are gone. A resume that gives no record returns an empty update, so no duplicate project is made.
+- Built: after a lost contest `current_goal_goes_on` takes the running goal's own next step, only when it continues the current record.
+- Found: a lock counts as expired for a healthy body with no hostile near (STRAT-236), so it protects a running project only when the body is hurt or threatened.
+- Events: a change of the current project shows as `StrategicProjectChanged` (cognition event mapper). No event shows the end `SUSPENSION_EXPIRED`.
 
 ## Test Summary
+- Kernel scene, human and wolf, two goals crossing by 4: changes of the current goal after the pause, one per kind before, none after. More rows: the paused goal far ahead is taken up; it is taken up when the running one ends.
+- Passed: unit strategic, ai, quest, core, engine, tools; architecture; mechanic scenarios; type, health and import checks.
+- Red: `test_bravery_quartile_combat_rate_2x` (integration scenarios): 1.35x where 1.5x is needed. With both new rules switched off in place it reads 1.41x, still red. Not changed.
+- Not run: measurements (no form on this host).
 
 ## Files Changed
+- `src/ai/goals/live_record_route.py`, `src/systems/strategic_systems/intelligence.py`
+- `tests/unit/strategic/test_project_lookup_live_record_first.py`, `tests/unit/quest/test_quest_pursuit.py`, `tests/mechanic_scenarios/test_a_paused_goal_returns_only_over_the_margin.py`
+- `docs/guidelines/intentional_divergences.md` (2.322), `docs/mechanics/04_strategic_cognition.md`
 
 ## Completion Summary
