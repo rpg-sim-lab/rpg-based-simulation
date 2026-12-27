@@ -87,7 +87,7 @@ Revert the PR: a predicate and its call sites; no saved state depends on it.
 - The wolf and human scene runs on main alone (rpg-planner): both stand beside the node from the start, no visit.
 
 ## Test Summary
-Result: tests not run (host queue only); syntax checked by `ast.parse`. After the merge of main (5f60d6ae54, gathering as one held work): code health OK (rc 0).
+Result: host job q892 (at fd9d4ad0d) had one red, in the new scene's control; host job q906 (at 9336a0401) was green. Changes made after 9336a0401 have not been run (syntax checked by `ast.parse`). After the merge of main (5f60d6ae54, gathering as one held work): code health OK (rc 0).
 Approved test edit: the last assert of `tests/unit/ai/test_hunt_steps.py::test_a_meat_only_body_does_not_harvest_a_berry_thicket_through_the_generic_harvest_goal`.
 - Old: `assert HarvestScorer().score(_knowing(wolf, st_ww), st_ww).utility > 0.0` (a wolf beside a wood node).
 - New: that score is `== 0.0`, and beside it a person on the same node scores `> 0.0`.
@@ -116,4 +116,4 @@ Scenes of main's #1431 in `tests/integration/strategic/`, changed on rpg-planner
 - agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/investigation.md, plan.md, test_plan.md
 
 ## Completion Summary
-A resource node's non-food item is now taken only by a species with `tool_user` (unknown species ungated); food follows diet as before. One predicate is read at selection, arrival, dispatch and authoritative apply. Code and tests are written; no test has been run; code health passes on the head merged with main.
+A resource node's non-food item is now taken only by a species with `tool_user` (unknown species ungated); food follows diet as before. One predicate is read at selection, arrival, dispatch and authoritative apply. Host job q906 was green at 9336a0401; later test and doc changes have not been run. The detour suggestion does not ask the predicate (limits of divergence 2.305).

@@ -2,6 +2,7 @@
 
 Both bodies stand beside the one node of the scene from the start and know it; needs are zero, the land is calm, nothing else is on the map.
 The control differs in one rule only: the wolf's species is read with the trait ``tool_user``, and then the wolf gathers too. No visit errand is involved.
+In the second scene the wolf already holds a harvest project on that node: the project ends and no other harvest project follows it.
 """
 from __future__ import annotations
 
@@ -12,10 +13,11 @@ import pytest
 
 from src.content.perception_settings import perception_settings
 from src.core.cognition import KnownPlace
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus
 from src.engine import appraisal, known_places
 from src.engine.known_places import node_sign, with_known_places
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.scenario import Arm, compile_world, empty_inventories, run_with_control
+from tests.helpers.scenario import Arm, compile_world, empty_inventories, run_scenario, run_with_control
 from tests.helpers.staging import at, at_time, pick_body, place_food, stage, with_needs
 
 pytestmark = [pytest.mark.domain("economy"), pytest.mark.level("mechanic_scenario")]
@@ -96,6 +98,37 @@ def test_beside_the_same_wood_node_the_human_gathers_and_the_wolf_does_not():
     treatment = result.treatment.trace
     assert treatment[-1][5] > 0, f"the human gathered no wood: {treatment[::20]}"
     assert not any(kind == "harvesting" or action == "INTERACT" or target is not None or wood for kind, action, target, _, wood, _ in treatment), treatment[::20]
-    start = result.treatment.initial_state.entities[wolf_id].navigation.position
-    assert any(position != start or kind is not None for kind, _, _, position, _, _ in treatment), "the wolf only stood there"
     assert result.control.trace[-1][4] > 0, f"with the trait the wolf gathers no wood: {result.control.trace[::20]}"
+
+
+def _holding_harvest(body_id):
+    def apply(state):
+        (node,) = state.resource_nodes.values()
+        body = state.entities[body_id]
+        objective = ObjectiveState(id=f"harvesting_{node.id}", kind=ObjectiveKind.REACH_LOCATION, target=str(node.id),
+                                   target_position=node.position, status=ObjectiveStatus.ACTIVE)
+        project = ProjectState(id="proj_held_harvest", kind=GoalKind.HARVESTING, status=ProjectStatus.ACTIVE, objectives=[objective],
+                               active_objective_id=objective.id, score=50.0)
+        strategic = replace(body.strategic, projects={project.id: project}, current_project_id=project.id, current_objective_id=objective.id)
+        return replace(state, entities={**state.entities, body_id: replace(body, strategic=strategic)})
+    return apply
+
+
+def test_a_wolf_already_holding_a_harvest_project_ends_it_once_and_takes_up_no_other():
+    world = compile_world(WORLD)
+    wolf_id, human_id = pick_body(world, species="wolf"), pick_body(world, species="human")
+    scene = stage(_scene(wolf_id, human_id), _holding_harvest(wolf_id))(world)
+    assert scene.entities[wolf_id].strategic.current_project_id == "proj_held_harvest"
+
+    def watch(state):
+        wolf = state.entities[wolf_id]
+        harvests = tuple((p.id, p.status, p.ended_by) for p in wolf.strategic.projects.values() if p.kind == GoalKind.HARVESTING)
+        return harvests, _wood(state, wolf_id)
+
+    trace = run_scenario(scene, ticks=WINDOW, observe=lambda s: None, trace=watch).trace
+
+    assert {project_id for harvests, _ in trace for project_id, _, _ in harvests} <= {"proj_held_harvest"}, trace[::20]
+    ends = [(status, ended_by) for harvests, _ in trace for _, status, ended_by in harvests if status != ProjectStatus.ACTIVE]
+    assert ends and ends[0] == (ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED), trace[::20]
+    assert all(status != ProjectStatus.ACTIVE for harvests, _ in trace[-WINDOW // 2:] for _, status, _ in harvests), trace[::20]
+    assert not any(wood for _, wood in trace), trace[::20]

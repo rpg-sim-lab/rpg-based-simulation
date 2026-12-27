@@ -4386,5 +4386,5 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: only food was gated, by diet; every body could take wood, ore or herbs from a node.
 - **New Behavior**: a food item follows the diet as before; any other item needs the species trait `tool_user`. An unknown species is not gated.
 - **Rationale**: **Enforced**.
-- **Limits**: a kind that gathers without tools needs its own property when one exists. A material blocker held by a body that cannot gather gives no destination from leads, so it is no errand.
+- **Limits**: a kind that gathers without tools needs its own property when one exists. A material blocker held by a body that cannot gather gives no destination from leads, so it is no errand. One path does not ask this rule: the detour suggestion (`DetourSuggestionSystem.suggest_detours`) can still send such a body to a lead with coordinates and mark the material blocker resolved with nothing taken (TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED). It is not seen live: no compiled world produces such a blocker today.
 - **Verification**: `tests/unit/engine/test_gather_capability.py`, `tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py`.
