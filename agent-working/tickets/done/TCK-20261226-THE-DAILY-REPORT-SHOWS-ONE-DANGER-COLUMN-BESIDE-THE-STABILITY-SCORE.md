@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-THE-DAILY-REPORT-SHOWS-ONE-DANGER-COLUMN-BESIDE-THE-STABILITY-SCORE
-phase: open
+phase: done
 date: 2026-12-26
 tags: [testing, observability]
 ---
@@ -15,7 +15,7 @@ tags: [testing, observability]
 The daily report shows one danger column beside the stability score
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -105,9 +105,20 @@ Count blows and living time per day in the sum that already reads each record, a
 Revert the commit. The table has one column less.
 
 ## Implementation Notes
+- Each run's record summary now holds blows and living ticks per 100 ticks; the page adds a world's runs together and takes the rates per day.
+- Beyond the plan: a world whose runs have different day lengths also shows a dash, and the activity settings are read once per page and handed to both users.
+- Built by background worker run r20261227032159-2582c6 (6 minutes, 1.00 USD). It stopped when it tried to open the test log, which its rules forbid; testing-planner committed its runbook text, added one annotation and closed the ticket. No repair to the code.
 
 ## Test Summary
+- Host job q921 on 90cdbf759: 74 passed in the four files that name the changed modules, mypy clean on the three changed modules.
+- AC4: the column computed from the kept records of batch 51892200015 gives the 12 words of the criterion. The same check on batch 52007441323 agrees with testing-planner's separate count in 12 of 12 worlds.
+- AC5: the report of both batches was rendered with the code before and after the change. Every score, part, colour and order is the same; only the column and its sentence are new.
+- Known gap: AC6 (the first batch on main shows the column) can only be read after the merge; testing-planner reads it there.
 
 ## Files Changed
+- `tools/test_architecture/daily_report_danger.py` (new), `nightly_batch_activity.py`, `daily_report_sections.py`, `nightly_batch/daily_report_activity.yaml`
+- `tests/unit/tools/test_daily_report_danger.py` (new), `test_daily_report_score.py`, `test_nightly_batch_activity.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
+The world table of the daily report shows how much the creatures of a world fight on the first and on the last day, with one word: no fights, low, steady, too much or runs out. The stability score is unchanged.
