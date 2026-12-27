@@ -10,14 +10,14 @@ from src.observability.divergence_episode import DivergenceEpisodes, against_top
 from src.observability.events import SimulationEvent
 from src.observability.extraction.leads import BELIEF_STALE_TICKS as _BELIEF_STALE_TICKS
 from src.observability.extraction.leads import CERTAINTY_FLOAT as _CERTAINTY_FLOAT
-from src.observability.extraction.strategy import cognition_update_events
+from src.observability.extraction.strategy import cognition_update_events, search_events
 from src.observability.shapers.current_view import current_leads as _current_leads
 
 
 class StrategyShaper:
     """AGENCY/COGNITION/INFORMATION (+ colocated SOCIAL `cooperation_event`) domain shaper —
     route_selected, action_executed, route_family_first_use, defer_with_reason,
-    self_model_updated, belief_assimilated, belief_updated, route_new_query, cooperation_event,
+    self_model_updated, search_started, search_ended, belief_assimilated, belief_updated, route_new_query, cooperation_event,
     lead_certainty_changed, lead_certainty_updated, belief_stale, decision_diverged_by_belief,
     decision_divergence_detected.
 
@@ -162,6 +162,8 @@ class StrategyShaper:
             prior_strategic = getattr(prior_ent, "strategic", None)
             if prior_strategic is None:
                 continue
+
+            events.extend(search_events(eid, getattr(prior_strategic, "projects", None) or {}, strategic_upd, tick))  # COGNITION: search_started, search_ended
 
             prior_leads = getattr(prior_strategic, "leads", None) or {}
             current_leads = _current_leads(prior_ent, strategic_upd)

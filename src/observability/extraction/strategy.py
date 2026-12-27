@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.core.strategic import ErrandAct, ProjectEnd, is_live_project
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
 
@@ -132,6 +133,41 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int) -> list[SimulationE
             tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="",
             payload={},
+        ))
+    return events
+
+
+#: How a search's typed end reads; any other end, and none, is "given_up".
+_SEARCH_ENDS = {ProjectEnd.ARRIVED: "found", ProjectEnd.TIME_SPENT: "exhausted", ProjectEnd.PLACE_GONE: "exhausted"}
+
+
+def _searching(project: Any) -> bool:
+    return project is not None and is_live_project(project) and any(o.errand_act == ErrandAct.EXPLORE.value for o in project.objectives)
+
+
+def search_events(eid: int, prior_projects: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+    """search_started and search_ended, only when a walk over unseen cells becomes live or stops being live (a suspended one is live). Compared from the records; nothing is stored."""
+    after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
+    after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
+    events: list[SimulationEvent] = []
+    for pid, project in after.items():
+        was, now = _searching(prior_projects.get(pid)), _searching(project)
+        if was == now:
+            continue
+        payload = {"entity_id": eid, "project_id": pid, "tick": tick}
+        if now:  # two literal calls: the emitted-event scan reads the names
+            events.append(SimulationEvent(
+                event_type="search_started", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload=payload,
+            ))
+            continue
+        ended_by = getattr(project, "ended_by", None)
+        events.append(SimulationEvent(
+            event_type="search_ended", event_category="strategy",
+            tick=tick, entity_id=eid, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={**payload, "reason": _SEARCH_ENDS.get(ended_by, "given_up"), "ended_by": getattr(ended_by, "value", None)},
         ))
     return events
 
