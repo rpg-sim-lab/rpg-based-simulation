@@ -34,6 +34,7 @@ Today `_resumed_route` resumes the record outright. Two faults follow: the margi
 ## Tests
 - Route rows: live current project beside a SUSPENDED record gives a candidate and no update; no current project, or an ended one, gives the resume; two goal kinds.
 - Decision rows, real strategic pass: under the margin the current project stays; over it the record resumes and the loser is SUSPENDED with this tick; a locked current project stays (the guild join over a running visit); a paused hunger past its onset returns past the lock, and does not under a present threat; a held quest suspended this way has its own clock.
+- A resume that loses changes nothing: the paused record keeps its own `suspended_since` and its target. The capacity gate is not asked for a record that already has its place (rpg-planner, 2026-12-27).
 - Kernel scene, two kinds of body (a person and another): two goals whose worth crosses by less than the margin several times: at most one change of the current project. Its control is today's code: more changes (number in the report). Controls in the scene: the current goal ends, and the paused one resumes at the next choice; the paused goal gets more than the margin ahead, and the body goes back.
 
 ## Docs
