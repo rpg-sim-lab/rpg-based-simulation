@@ -609,6 +609,8 @@ class SleepNumbers(BaseModel):
     pull_onset: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation starts")
     pull_full: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation is full")
     bed_reach_tiles: float = Field(..., gt=0.0, description="tiles (Manhattan) a body walks for a bed it remembers; a farther one is not a way")
+    door_clearance_tiles: int = Field(..., ge=1, le=5, strict=True, description="tiles a body resting without a bed keeps from every door tile; 1 (not a door tile) only where no tile has this many")
+    rest_search_tiles: int = Field(..., ge=1, le=30, strict=True, description="tiles (Manhattan) a body with no bed searches for a tile to rest on")
 
     @model_validator(mode="after")
     def onset_below_full(self) -> "SleepNumbers":

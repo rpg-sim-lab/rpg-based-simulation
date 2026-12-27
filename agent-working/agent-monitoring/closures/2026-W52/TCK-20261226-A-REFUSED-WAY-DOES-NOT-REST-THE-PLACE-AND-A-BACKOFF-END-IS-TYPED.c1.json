@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5f60d6ae5422840d9d7486fea918c3ca1cf1fa17",
+  "close_ts": "2026-12-26T12:22:04Z",
+  "closure_id": "TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED",
+    "claude-TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED-1798287715564"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a7900e13-8848-40e4-abe7-819d7167e0b1": "rpg-implementer-3"
+  },
+  "session_ids": [
+    "a7900e13-8848-40e4-abe7-819d7167e0b1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED",
+  "tier": "standard",
+  "writer": "hand"
+}

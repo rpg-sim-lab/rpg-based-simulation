@@ -150,16 +150,19 @@ entities:
   role: hero
   faction: town_council
   spawn_region: hometown
+  archetype_id: town_hero
 - id: pop_1
   count: 1
   role: hero
   faction: town_council
   spawn_region: hometown
+  archetype_id: town_hero
 - id: pop_2
   count: 1
   role: hero
   faction: town_council
   spawn_region: hometown
+  archetype_id: town_hero
 resources:
 - id: res_0
   resource_type: wood_node

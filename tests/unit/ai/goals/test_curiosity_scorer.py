@@ -6,10 +6,11 @@ from dataclasses import replace
 import pytest
 
 from src.ai.goals.curiosity_scorer import CuriosityScorer
-from src.content.errand_settings import errand_settings
-from src.content.settings_schema import ErrandOptionRow
+from src.content.curiosity_settings import curiosity_settings
+from src.content.settings_schema import CuriosityOptionRow
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import CLASS_NODE, DangerKind, DangerReport, DangerSense, KnownPlace
+from src.core.navigation_purpose import objective_walk_purpose
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
     GoalKind,
@@ -23,6 +24,7 @@ from src.core.strategic import (
 )
 from src.engine import known_places
 from src.engine.body_drives import drive_of
+from tests.unit.strategic.experience_fixture import refuse
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("unit")]
 
@@ -100,16 +102,30 @@ def test_a_place_that_rests_is_not_chosen_again():
     assert _score(_body(place, projects=[ended]), TICK + 2400).utility > 0.0
 
 
+def test_a_place_whose_way_is_refused_is_not_bid_until_the_refusal_ends():
+    body = refuse(_body(_place(1, 20), _place(2, 30)), (70, 50), purpose=objective_walk_purpose(GoalKind.CURIOSITY), until=TICK + 100)
+    assert _score(body).target_id == "building:2"
+    assert _score(body, TICK + 100).target_id == "building:1"
+
+
+def test_after_a_closed_way_ends_an_errand_the_refusal_alone_holds_the_place_back():
+    place = _place(1, 20)
+    ended = end_record(_errand(place), ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, TICK)
+    body = refuse(_body(place, projects=[ended]), (70, 50), purpose=objective_walk_purpose(GoalKind.CURIOSITY), until=TICK + 100)
+    assert _score(body).utility == 0.0
+    assert _score(body, TICK + 100).target_id == place.place_id
+
+
 def test_the_errand_under_way_keeps_its_place():
     near, held = _place(1, 20), _place(2, 30)
     assert _score(_body(near, held, projects=[_errand(held)])).target_id == held.place_id
 
 
 def test_a_node_errand_under_way_keeps_its_place(monkeypatch):
-    record = errand_settings()
+    record = curiosity_settings()
     row = record.options[0].model_dump() | {"id": "visit_node", "places": [CLASS_NODE]}
-    extended = record.model_copy(update={"options": [*record.options, ErrandOptionRow(**row)]})
-    monkeypatch.setattr("src.ai.goals.curiosity_scorer.errand_settings", lambda catalog=None: extended)
+    extended = record.model_copy(update={"options": [*record.options, CuriosityOptionRow(**row)]})
+    monkeypatch.setattr("src.ai.goals.curiosity_scorer.curiosity_settings", lambda catalog=None: extended)
     near, held = (KnownPlace(f"node:{n}", "herb_patch", (HERE[0] + dx, HERE[1]), 0) for n, dx in ((1, 20), (2, 30)))
     assert _score(_body(near, held)).target_id == near.place_id
     assert _score(_body(near, held, projects=[_errand(held)])).target_id == held.place_id

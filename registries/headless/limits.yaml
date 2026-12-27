@@ -45,7 +45,9 @@ hosts:
       - Checks run only in these forms, each called by its full path with no `VAR=` prefix (PY and WORKER_TEST_TMP are already set):
         - `/data/vboxuser/Work/rpg-based-simulation/.venv/bin/ruff check <paths>`
         - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_tests.sh <worktree> <test paths>`
-      - There is no form for mypy or measurements on this host: say in the report that they were not run.
+        - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_mypy.sh <worktree>` after a change under src/ (types of all of src/, only new errors shown;
+          rc 2 = not checked, say so in the report)
+      - There is no form for measurements on this host: say in the report that they were not run.
     worker_env:
       PY: /data/vboxuser/Work/rpg-based-simulation/.venv/bin/python
       WORKER_TEST_TMP: /data/vboxuser/pt-tmp  # /tmp is a RAM disk there
