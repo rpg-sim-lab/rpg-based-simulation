@@ -13,11 +13,13 @@ from src.ai.goals.live_record_route import retarget_search_objective
 from src.content.errand_settings import errand_settings
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
+from src.core.calendar import NIGHT_START_TICK
 from src.core.cognition import KnownPlace
 from src.core.navigation_purpose import objective_walk_purpose
 from src.core.state import AuthoritativeState, PersonalityComponent, RegionState
 from src.core.strategic import (
     SEARCH_TARGET_ID,
+    SUSPENSION_TTL_TICKS,
     UNEXPLORED_TARGET_ID,
     ErrandSearch,
     GoalKind,
@@ -27,6 +29,7 @@ from src.core.strategic import (
     ProjectEnd,
     ProjectState,
     ProjectStatus,
+    suspend_record,
 )
 from src.core.updates import StateUpdate
 from src.engine import known_places
@@ -35,6 +38,7 @@ from src.engine.checkpoint_fields import FIELD_RULES, fill_missing_fields
 from src.engine.ground_walk import ground_remains
 from src.engine.known_places import KnownPlacesPhase
 from src.strategy.errand import errand_closed, resting
+from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.unit.strategic.experience_fixture import refuse
 
@@ -70,8 +74,8 @@ def _walk(leg=LEG, *, known_before=(), until=TICK + 1200):
     return ProjectState(id="proj_curiosity_1", kind=GoalKind.CURIOSITY, objectives=[objective], active_objective_id=objective.id)
 
 
-def _body(*, project=None, swept=(), places=(), profile=CURIOUS, bravery=0.0):
-    body = V2EntityBuilder(1).kind("human").location(*HERE).identity(properties={"drive_profile_id": profile}).build()
+def _body(*, project=None, swept=(), places=(), profile=CURIOUS, bravery=0.0, kind="human"):
+    body = V2EntityBuilder(1).kind(kind).location(*HERE).identity(properties={"drive_profile_id": profile}).build()
     body = replace(body, identity=replace(body.identity, personality=PersonalityComponent(bravery=bravery)))
     if places:
         body = known_places.with_known_places(body, places, 8)
@@ -128,13 +132,45 @@ def test_a_place_it_did_not_know_finishes_the_walk_and_one_it_knew_does_not():
 
 
 def test_a_walk_is_spent_at_its_tick_suspended_ticks_included_and_then_rests():
-    project = replace(_walk(until=TICK + 10), suspended_since=TICK - 500)
+    suspended = suspend_record(_walk(until=TICK + 10), TICK + 10 - SUSPENSION_TTL_TICKS + 1)
+    update = StrategicIntelligenceSystem.resume_project(_body(project=suspended), suspended.id)
+    (project,) = update.projects_add_or_update
+    assert (project.status, project.suspended_since, update.current_project_id_set) == (ProjectStatus.ACTIVE, None, suspended.id)
     assert _closed(_body(project=project), TICK + 9) is None
     ended = _closed(_body(project=project), TICK + 10)
     assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.TIME_SPENT)
     body = _body(project=ended)
     assert resting(body, "explore", UNEXPLORED_TARGET_ID, TICK + 10 + errand_settings().rest_ticks - 1)
     assert _score(body, tick=TICK + 11).utility == 0.0
+
+
+@pytest.mark.parametrize("kind, goes_on", [("human", False), ("wolf", True)])
+def test_a_walk_ends_at_dusk_for_a_body_that_cannot_see_to_search_and_goes_on_for_one_that_can(kind, goes_on):
+    body = _body(project=_walk(), kind=kind)
+    assert _closed(body) is None
+    ended = errand_closed(_state(body, world_time=NIGHT_START_TICK), body, _walk(), ground=ground_remains)
+    if goes_on:
+        assert ended is None
+        return
+    assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE)
+    assert resting(_body(project=ended), "explore", UNEXPLORED_TARGET_ID, TICK + 1)
+
+
+def test_the_walk_goes_toward_where_the_body_knows_least_not_to_the_nearest_unseen_cell():
+    north = (CELL[0], CELL[1] - 1)    # the first of the four nearest unseen cells in the food search's order
+    known_north = [(CELL[0], cy) for cy in (1, 2, 3)]
+    leg = _score(_body(swept=[CELL, *known_north])).target_pos
+    assert sc.cell_of(leg, S.search_cell_tiles) == (CELL[0] - 1, CELL[1]) != north
+
+
+def test_a_search_with_no_brief_is_an_error_that_names_the_project():
+    project = _walk()
+    bare = replace(project, objectives=[replace(project.objectives[0], errand_search=None)])
+    body = _body(project=bare)
+    with pytest.raises(ValueError, match=project.id):
+        _closed(body)
+    with pytest.raises(ValueError, match=project.id):
+        _score(body)
 
 
 def test_the_leg_moves_under_the_one_target_id_and_the_brief_is_kept():

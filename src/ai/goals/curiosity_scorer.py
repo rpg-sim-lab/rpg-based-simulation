@@ -10,7 +10,6 @@ from typing import List, Optional, Tuple
 from src.ai.goals.base import GoalScore, GoalScorer
 from src.ai.goals.present_threat import present_threat_to
 from src.content.curiosity_settings import curiosity_settings
-from src.content.perception_settings import perception_settings
 from src.content.settings_schema import CuriosityOptionRow, CuriositySettingsDefinition
 from src.core.arrival import has_arrived
 from src.core.cognition import PLACE_ID_PREFIX, KnownPlace, known_places_of
@@ -23,13 +22,13 @@ from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
+    ProjectState,
     same_kind_record,
 )
 from src.engine.body_drives import drive_of
 from src.engine.danger_reports import feared_places
 from src.engine.decision.danger_reading import DangerReading, read_danger
-from src.engine.ground_walk import held_leg, next_leg
-from src.engine.known_places import PROBE_NIGHT, PROBE_OK, walk_probe
+from src.engine.ground_walk import can_see_to_search, held_leg, next_leg
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.tile_distance import manhattan_tile_distance
 from src.strategy.destination_suppression import propose_target
@@ -95,11 +94,6 @@ def _bid(utility: float, option: CuriosityOptionRow, target: Tuple[str, Position
                      metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
 
 
-def _sees(entity: EntityState, state: AuthoritativeState, classes: Tuple[str, ...]) -> bool:
-    """A walk whose cells would not be marked (no sight of food or of what it looks for) is not bid."""
-    return walk_probe(state, entity, perception_settings(), classes) in (PROBE_OK, PROBE_NIGHT)
-
-
 def _visit_bid(entity: EntityState, state: AuthoritativeState, option: CuriosityOptionRow, utility: float) -> Optional[GoalScore]:
     """The bid for the nearest (least costly) known place worth seeing, or None."""
     found = _candidates(entity, option, state.tick)
@@ -113,7 +107,7 @@ def _search_bid(entity: EntityState, state: AuthoritativeState, option: Curiosit
     """The bid for setting out over unseen cells, or None: no drive, a walk just ended, no sight, or no cell left."""
     tick = state.tick
     classes = tuple(option.places)
-    if drive_of(entity, option.drive) <= 0.0 or resting(entity, option.act.value, UNEXPLORED_TARGET_ID, tick) or not _sees(entity, state, classes):
+    if drive_of(entity, option.drive) <= 0.0 or resting(entity, option.act.value, UNEXPLORED_TARGET_ID, tick) or not can_see_to_search(state, entity, classes):
         return None
     leg = next_leg(state, entity, _purpose())
     if leg is None:
@@ -123,11 +117,13 @@ def _search_bid(entity: EntityState, state: AuthoritativeState, option: Curiosit
     return replace(_bid(utility, option, (UNEXPLORED_TARGET_ID, leg)), errand_search=brief)
 
 
-def _held_search(entity: EntityState, state: AuthoritativeState, settings: CuriositySettingsDefinition, objective: ObjectiveState) -> Optional[GoalScore]:
+def _held_search(entity: EntityState, state: AuthoritativeState, settings: CuriositySettingsDefinition, record: ProjectState, objective: ObjectiveState) -> Optional[GoalScore]:
     """The bid for the walk the body is already on: its held leg, or the next one, and its own brief."""
     option = next((o for o in settings.options if o.act.value == objective.errand_act), None)
     brief, leg = objective.errand_search, objective.target_position
-    if option is None or brief is None or leg is None or not _sees(entity, state, brief.classes):
+    if option is None or brief is None:
+        raise ValueError(f"project {record.id}: a search objective needs a brief and an option row for act {objective.errand_act!r}")
+    if leg is None or not can_see_to_search(state, entity, brief.classes):
         return None
     leg = held_leg(state, entity, _purpose(), leg)
     return None if leg is None else replace(_bid(_utility(entity, settings, option, state.tick), option, (UNEXPLORED_TARGET_ID, leg)), errand_search=brief)
@@ -137,10 +133,10 @@ def _held_bid(entity: EntityState, state: AuthoritativeState, settings: Curiosit
     """The bid for the errand the body is already on (a live record): its own place, so it does not change between near places."""
     record = same_kind_record(entity.strategic.projects, GoalKind.CURIOSITY, entity.strategic.current_project_id)
     objective = None if record is None else errand_objective(record)
-    if objective is None or objective.target is None or objective.target_position is None:
+    if record is None or objective is None or objective.target is None or objective.target_position is None:
         return None
     if objective.errand_act == ErrandAct.EXPLORE.value:
-        return _held_search(entity, state, settings, objective)
+        return _held_search(entity, state, settings, record, objective)
     target = objective.target
     option = next((o for o in settings.options if o.act.value == objective.errand_act and any(target.startswith(PLACE_ID_PREFIX[c]) for c in o.places)), None)
     return None if option is None else _bid(_utility(entity, settings, option, state.tick), option, (objective.target, objective.target_position))

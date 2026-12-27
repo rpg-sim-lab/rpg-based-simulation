@@ -111,3 +111,8 @@ PR A: 1 first; 2 and 3 independent. PR B (on PR A, after #1424 is on main): 4 ->
 - `bid_per_bravery` applies to (bravery - 0.5): a term on bravery itself would outbid the visit for every body with any bravery.
 - `stale_ticks` and `nearby_tiles` stay required for the explore row (the dullness reads them); reach and fear fields are visit-only.
 - Divergence 2.308. `make knowledge-index-update` not run.
+- A goal scored 0 is not carried on (`may_carry_on` False at score 0), for every goal kind (approved by rpg-planner).
+- The curiosity utility is 0 under a present threat (approved by rpg-planner).
+- The guild visit still bids at full project capacity when it has its own live record, current or suspended: that record already holds its slot (approved by rpg-planner).
+- `town/quest_offer.quest_budget` rule: the body's own live hall visit does not count against the project limit (approved by rpg-planner).
+- Two events, `search_started` and `search_ended` (approved by rpg-planner).

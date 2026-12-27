@@ -29,8 +29,8 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
 ActFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState], Optional[ProjectEnd]]
-#: Whether any ground is left to walk for this body, walk purpose and held leg: the engine's cell walk, handed in because this layer is below the engine.
-GroundRemains = Callable[["AuthoritativeState", "EntityState", TargetPurpose, Tuple[float, float]], bool]
+#: Whether any ground is left to walk now for this body, walk purpose, held leg and searched classes: the engine's cell walk, handed in because this layer is below the engine.
+GroundRemains = Callable[["AuthoritativeState", "EntityState", TargetPurpose, Tuple[float, float], Tuple[str, ...]], bool]
 PresentFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState, Optional[GroundRemains]], bool]
 
 
@@ -68,16 +68,16 @@ def _look(state: "AuthoritativeState", body: "EntityState", project: ProjectStat
 
 
 def _ground_left(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, ground: Optional[GroundRemains]) -> bool:
-    if ground is None or objective.target_position is None:
-        raise ValueError(f"project {project.id}: a ground errand needs a leg and the cell walk to say whether ground remains")
-    return ground(state, body, objective_walk_purpose(project.kind), objective.target_position)
+    if ground is None or objective.target_position is None or objective.errand_search is None:
+        raise ValueError(f"project {project.id}: a ground errand needs a leg, a brief and the cell walk to say whether ground remains")
+    return ground(state, body, objective_walk_purpose(project.kind), objective.target_position, objective.errand_search.classes)
 
 
 def _explore(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState) -> Optional[ProjectEnd]:
-    """Done once the body knows a place of the brief's classes that it did not know when it set out; else spent at ``until_tick``. A record with no brief has no bound, so it is spent."""
+    """Done once the body knows a place of the brief's classes that it did not know when it set out; else spent at ``until_tick``. A search with no brief has no bound: an error."""
     brief = objective.errand_search
     if brief is None:
-        return ProjectEnd.TIME_SPENT
+        raise ValueError(f"project {project.id}: a search objective with no brief")
     if any(p.place_id not in brief.known_before for place_class in brief.classes for p in known_places_of(body, place_class)):
         return ProjectEnd.ARRIVED
     return ProjectEnd.TIME_SPENT if state.tick >= brief.until_tick else None

@@ -80,7 +80,8 @@ Revert the pull request; no migration.
 - `ErrandSearch` on `ObjectiveState.errand_search` (canonical omit while None; checkpoint rule).
 - `search_cells.walks_cells`, `next_search_target(rank, usable)`; arrival marks stay hunger-only. `known_places.walk_probe` is the sight test for marks and bid.
 - `engine/ground_walk.py`: cell order by compass sector (eight), next and held leg.
-- Scorer: options tried from the highest bid (ties by row order), so the next leg is looked for only when the search would win; neutral bravery is `_NEUTRAL_BRAVERY`. `bid_per_bravery` applies to (bravery - 0.5), as `press_on_bravery_weight` does, so a timid body prefers a visit and a brave one a search.
+- Scorer: options tried from the highest bid (ties by row order), so the next leg is looked for only when the search would win; neutral bravery is `neutral_bravery` in `curiosity_settings` data. `bid_per_bravery` applies to (bravery - 0.5), as `press_on_bravery_weight` does, so a timid body prefers a visit and a brave one a search.
+- A walk ends `PLACE_GONE` once the body cannot see to search (`ground_walk.can_see_to_search`, shared with the bid); a search objective with no brief or option row raises `ValueError`.
 - Leash limit: a homed body searches only inside its leash, so it may soon be searched out.
 - Approved expectation edits (rpg-planner review):
   - `test_errand_settings.py` options: `[visit_building]` -> `[visit_building, search_unknown]` (new data row; test renamed `..._the_two_options`).
@@ -94,7 +95,7 @@ Revert the pull request; no migration.
 - `search_started` / `search_ended` (owner #1093 8111058491): `observability/extraction/strategy._search_events`, emitted through `StrategyShaper` from the tick's project records. No existing event said it (`StrategicProjectChanged` carries ids only and SimQ reads it as `project_started`, also when a project ends).
 
 ## Test Summary
-Result: not run (host queue); code health rc 0.
+Result: nothing run on this head yet; code health rc 0. q866, q901, q902 and q903 ran on the pre-main branch.
 
 ## Files Changed
 - src/core/strategic.py, src/strategy/errand.py, src/ai/goals/base.py, src/ai/goals/curiosity_scorer.py, src/ai/goals/live_record_route.py
@@ -106,8 +107,8 @@ Result: not run (host queue); code health rc 0.
 - src/town/quest_offer.py, src/observability/extraction/strategy.py, src/observability/shapers/strategy.py, src/ai/goals/scorers.py
 - tests/unit/ai/test_guild_need_scorer.py, tests/unit/engine/decision/test_decide.py, tests/unit/engine/test_errand_step.py, tests/unit/tools/test_mechanism_registry_completeness_check.py
 - tests/unit/quest/test_quest_rejection_backoff.py, tests/unit/observability/test_search_events.py (new)
-- docs/simulation/quest_contract.md, docs/event_ledger/entity.yaml, docs/simulation_quality/event_type_coverage.md
+- docs/mechanics/content_usage_matrix.md, docs/simulation/quest_contract.md, docs/event_ledger/entity.yaml, docs/simulation_quality/event_type_coverage.md
 - agent-working/stored_artifacts/TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN/plan.md, agent-working/tickets (todos -> inprogress)
 
 ## Completion Summary
-Implemented: the search_unknown option, its ground errand, brief, ends and cell marks (plan steps 4-8). Not verified: no test, mypy or import-contract run yet.
+Implemented: the search_unknown option, its ground errand, brief, ends and cell marks (plan steps 4-8). Not verified: no test or mypy run on this head yet (q866, q901, q902, q903 ran on the pre-main branch); import contracts and code health pass.

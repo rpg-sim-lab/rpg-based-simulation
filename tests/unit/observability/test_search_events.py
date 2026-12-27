@@ -22,10 +22,10 @@ from tests.helpers.entities import make_entity, make_state
 pytestmark = [pytest.mark.domain("observability"), pytest.mark.level("unit")]
 
 
-def _search(status: ProjectStatus = ProjectStatus.ACTIVE) -> ProjectState:
+def _search(status: ProjectStatus = ProjectStatus.ACTIVE, project_id: str = "search") -> ProjectState:
     leg = ObjectiveState(id="leg", kind=ObjectiveKind.REACH_LOCATION, target="unexplored", target_position=(5.0, 5.0),
                          status=ObjectiveStatus.ACTIVE, errand_act=ErrandAct.EXPLORE.value)
-    return ProjectState(id="search", kind="curiosity", status=status, objectives=[leg], active_objective_id="leg")
+    return ProjectState(id=project_id, kind="curiosity", status=status, objectives=[leg], active_objective_id="leg")
 
 
 def _events(before: ProjectState | None, **change):
@@ -52,10 +52,17 @@ def test_a_search_that_is_written_again_and_stays_live_has_no_event(status):
     (ProjectEnd.TIME_SPENT, ProjectStatus.ABANDONED, "exhausted"),
     (ProjectEnd.PLACE_GONE, ProjectStatus.ABANDONED, "exhausted"),
     (ProjectEnd.REJECTED_OUT, ProjectStatus.ABANDONED, "given_up"),
+    (ProjectEnd.SUSPENSION_EXPIRED, ProjectStatus.ABANDONED, "given_up"),
 ])
 def test_an_ended_search_says_why(end, status, reason):
     (ended,) = _events(_search(), projects_add_or_update=[end_record(_search(), status, end, 2)])
     assert (ended.event_type, ended.payload["reason"], ended.payload["ended_by"]) == ("search_ended", reason, end.value)
+
+
+def test_one_update_can_end_a_search_and_start_another():
+    ended = end_record(_search(), ProjectStatus.COMPLETED, ProjectEnd.ARRIVED, 2)
+    events = _events(_search(), projects_add_or_update=[ended, _search(project_id="next")])
+    assert [(e.event_type, e.payload["project_id"]) for e in events] == [("search_ended", "search"), ("search_started", "next")]
 
 
 def test_a_search_whose_record_is_removed_is_given_up():

@@ -54,7 +54,7 @@ class ProjectEnd(str, Enum):
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
-      `PLACE_GONE` (ABANDONED): the errand's place is no longer in the body's known places.
+      `PLACE_GONE` (ABANDONED): the errand's place is no longer in the body's known places; for a walk over unseen cells, no cell is left or the body cannot see to search now.
       `REFUSED` (ABANDONED): the errand's act said no at its place.
       `TIME_SPENT` (ABANDONED): a walk over unseen cells used up its time without finding a place the body did not know.
       `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.

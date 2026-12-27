@@ -66,7 +66,7 @@ class CuriosityOptionRow(BaseModel):
     fear_tiles: float = Field(0.0, ge=0.0, description="visit only: a held danger report this near a place makes it cost more")
     fear_cost: float = Field(0.0, ge=0.0, description="visit only: tiles added to the cost of a feared place")
     give_up_ticks: int = Field(0, ge=0, strict=True, description="explore only: ticks a walk may take before it is spent")
-    bid_per_bravery: float = Field(0.0, ge=0.0, description="added to the bid per unit of bravery above 0.5, taken off below it")
+    bid_per_bravery: float = Field(0.0, ge=0.0, description="added to the bid per unit of bravery above neutral_bravery, taken off below it")
 
     @model_validator(mode="after")
     def validate_act_fields(self) -> "CuriosityOptionRow":

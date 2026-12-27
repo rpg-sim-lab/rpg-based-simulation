@@ -10,6 +10,7 @@ from typing import Any, Callable, Optional, Tuple
 from src.content.perception_settings import PerceptionSettings, perception_settings
 from src.core.cognition import PLACE_ID_PREFIX, known_places_of
 from src.core.navigation_purpose import TargetPurpose
+from src.engine.known_places import PROBE_NIGHT, PROBE_OK, walk_probe
 from src.engine.search_cells import (
     Cell,
     cell_centre,
@@ -64,6 +65,11 @@ def held_leg(state: Any, body: Any, purpose: TargetPurpose, leg: Position) -> Op
     return next_leg(state, body, purpose)
 
 
-def ground_remains(state: Any, body: Any, purpose: TargetPurpose, leg: Position) -> bool:
-    """True while the held leg or another cell is left to walk to (``strategy.errand.GroundRemains``). No cell is ranked while the held one is unswept."""
-    return held_leg(state, body, purpose, leg) is not None
+def can_see_to_search(state: Any, body: Any, classes: Tuple[str, ...]) -> bool:
+    """True when a cell walked now would be marked: the body sees to search for its food and for ``classes``."""
+    return walk_probe(state, body, perception_settings(), classes) in (PROBE_OK, PROBE_NIGHT)
+
+
+def ground_remains(state: Any, body: Any, purpose: TargetPurpose, leg: Position, classes: Tuple[str, ...]) -> bool:
+    """True while the body can see to search and the held leg or another cell is left to walk to (``strategy.errand.GroundRemains``). No cell is ranked while the held one is unswept."""
+    return can_see_to_search(state, body, classes) and held_leg(state, body, purpose, leg) is not None
