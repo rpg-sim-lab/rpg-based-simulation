@@ -20,9 +20,9 @@ WORLD, SEED, TICKS, AT = "frontier_living_world", 42, 12, (90.0, 50.0)
 BRAVERY = 0.75  # between the two cautions: it stands without the id and leaves with it
 
 
-def _left_the_fight(species: str, *, with_ids: bool) -> bool:
+def _left_the_fight(picks, *, with_ids: bool) -> bool:
     world = compile_world(WORLD, SEED)
-    body = min((e for e in world.entities.values() if species_of(e) == species and e.identity.properties.get("drive_profile_id")), key=lambda e: e.id)
+    body = min((e for e in world.entities.values() if picks(e)), key=lambda e: e.id)
     properties = body.identity.properties if with_ids else {k: v for k, v in body.identity.properties.items() if k not in ("need_profile_id", "drive_profile_id")}
     body = replace(body, navigation=replace(body.navigation, position=AT, target=None),
                    identity=replace(body.identity, properties=properties, personality=replace(body.identity.personality, bravery=BRAVERY)))
@@ -40,5 +40,17 @@ def _left_the_fight(species: str, *, with_ids: bool) -> bool:
 
 @pytest.mark.parametrize("species", ["human", "goblin"])
 def test_with_its_profile_it_leaves_and_without_it_stands(species):
-    assert _left_the_fight(species, with_ids=True)
-    assert not _left_the_fight(species, with_ids=False)  # control
+    def picks(e):
+        return species_of(e) == species and e.identity.properties.get("drive_profile_id")
+
+    assert _left_the_fight(picks, with_ids=True)
+    assert not _left_the_fight(picks, with_ids=False)  # control
+
+
+def test_a_label_only_hero_leaves_with_its_rows_ids_and_stands_without_them():
+    """TCK-20261227-A-PLACED-BODY-CARRIES-ITS-ARCHETYPES-NEED-AND-DRIVE-PROFILE: `town_hero` is named by a label-only recipe."""
+    def picks(e):
+        return e.identity.properties.get("archetype_id") == "town_hero"
+
+    assert _left_the_fight(picks, with_ids=True)
+    assert not _left_the_fight(picks, with_ids=False)  # control

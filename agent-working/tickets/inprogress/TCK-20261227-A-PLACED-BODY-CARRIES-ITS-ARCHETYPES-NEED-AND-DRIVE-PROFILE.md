@@ -74,6 +74,22 @@ Born and spawned bodies carry their row's profile ids; placed bodies carried non
 ## Approach
 Each build path writes the two ids of the row it already names. No default and no computation.
 
+## Behaviour: caution by kind
+Caution is the average of the need profile's and the drive profile's safety (computed from the data files, not measured). Every placed body read 0 before.
+
+| kind (placed) | before | after |
+|---|---|---|
+| heroes (town_hero) | 0 | 0.60 |
+| travelling merchants | 0 | 0.90 |
+| bandit scouts, goblins, orc brutes, swamp troll, lizardfolk scouts | 0 | 0.75 |
+| guards, rangers, druids, dwarven hunters, orc warchief, wolves, spiders, spirits, dragon cult | 0 | 0.60 |
+| workers, smiths, healers, mages, lizardfolk shamans, small plant eaters | 0 | 0.90 |
+| undead | 0 | 0.30 |
+
+The largest change is 0 to 0.90 (merchants, workers, smiths, healers, mages, plant eaters). Born and spawned protectors, which already carried the ids, go from 0.75 to 0.60.
+
+Watch / Wrong if: merchants that never leave town; heroes that flee from fights they used to win.
+
 ## Revert Path
 Revert the PR's commits; there is no off switch.
 
