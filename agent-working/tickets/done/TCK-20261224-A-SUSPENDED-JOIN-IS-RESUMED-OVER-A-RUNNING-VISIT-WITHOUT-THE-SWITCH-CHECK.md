@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK
-phase: open
+phase: done
 date: 2026-12-24
 tags: [strategy]
 ---
@@ -15,7 +15,7 @@ tags: [strategy]
 A suspended join is resumed over a running visit without the switch check
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -88,6 +88,13 @@ Closed by the change of TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MA
 `test_a_paused_guild_join_does_not_displace_a_locked_guild_visit` in `tests/unit/strategic/test_project_lookup_live_record_first.py`. Runs on the standard worlds were not compared: no measurement form on this host.
 
 ## Files Changed
-See the ticket named above.
+none (the change belongs to the ticket named above)
 
 ## Completion Summary
+Done by TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE: a paused join meets the lock and the margin of a running visit.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE makes the same change for every goal kind and holds the plan and the review (the resume through the switch check: commit f702751d2). The case of this ticket is the row `test_a_paused_guild_join_does_not_displace_a_locked_guild_visit` at tests/unit/strategic/test_project_lookup_live_record_first.py:372.

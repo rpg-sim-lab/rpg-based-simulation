@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE
-phase: open
+phase: done
 date: 2026-12-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A suspended project is resumed without a margin over the current one
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -100,3 +100,4 @@ Ruling by rpg-planner with rpg-designer's yes, 2026-12-27. Built before TCK-2026
 - `docs/guidelines/intentional_divergences.md` (2.322), `docs/mechanics/04_strategic_cognition.md`, `docs/simulation_quality/event_type_coverage.md`
 
 ## Completion Summary
+A paused goal comes back beside a running one only through the switch check (margin, need rule, lock), for every goal kind. A running goal that keeps its place after a lost contest does its next step in the same tick. A goal paused by a won flight or strike is not made active again in that tick. Known limits are in the design-fit reply.
