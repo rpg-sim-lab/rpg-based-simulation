@@ -61,6 +61,8 @@ src/engine/search_cells.py, src/ai/goals/live_record_route.py
 ## Assumptions / Open Questions
 Values are first values in data; no tuning run.
 
+Limit (planner, 2026-12-26): a homed body searches only inside its leash, so a village body may soon be searched out.
+
 ## Durable state, lifecycle and clocks
 See Scope; the plan names every new record.
 

@@ -3,7 +3,8 @@
 A small built world at midday, the real kernel and default flags. The holder and the attacker are of the same power band, so alone the holder judges a tie, which is
 "cannot win". The holder starts with one report that the attacker killed one of its own (CONFLICT-03, defending one's own side: the holder may strike the attacker
 when it judges it can win). The attacker is walled on three sides so that it stands where it was put. The control is the same scene with the own-company count switched off.
-Run for a people (guards against a wolf) and for a pack animal (wolves against a person). The strike is read from the attacker's typed hit record at the end.
+Run for a people (guards against a wolf) and for a pack animal (wolves against a person). The strike is read from the attacker's typed hit record,
+tick by tick: a companion the holder asks for help may land a later one.
 """
 from __future__ import annotations
 
@@ -71,8 +72,8 @@ def test_a_body_strikes_with_its_companions_counted_and_not_without(holder_kind,
         assert judged.can_overcome, judged
         return _struck_by(state) is None
 
-    result = run_with_control(lambda: _world(holder_kind, attacker_kind), ticks=TICKS, observe=_struck_by,
+    result = run_with_control(lambda: _world(holder_kind, attacker_kind), ticks=TICKS, observe=_struck_by, trace=_struck_by,
                               stage_treatment=lambda state: state, control_rule_off=_own_company_off, check_setup=check_setup)
 
-    assert result.treatment.observed == HOLDER, "with its companions counted the holder strikes"
+    assert next(striker for striker in result.treatment.trace if striker is not None) == HOLDER, "with its companions counted the holder strikes"
     assert result.control.observed is None, "with its companions not counted nobody strikes the attacker"

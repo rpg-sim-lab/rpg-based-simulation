@@ -53,6 +53,7 @@ class ProjectEnd(str, Enum):
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
       `PLACE_GONE` (ABANDONED): the errand's place is no longer in the body's known places.
       `REFUSED` (ABANDONED): the errand's act said no at its place.
+      `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -66,6 +67,7 @@ class ProjectEnd(str, Enum):
     ARRIVED = "ARRIVED"
     PLACE_GONE = "PLACE_GONE"
     REFUSED = "REFUSED"
+    REJECTED_OUT = "REJECTED_OUT"
 
 
 class ErrandAct(str, Enum):
@@ -187,6 +189,7 @@ class GoalKind(str, Enum):
     COMBAT_ENGAGE = "combat_engage"
     COMBAT_RETREAT = "combat_retreat"
     OWN_LAND = "own_land"  # a territorial body's rounds of its own land
+    AGREED_TASK = "agreed_task"  # the walk to the place of a task the body agreed to help with
     CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
@@ -268,6 +271,18 @@ class ContractTask:
     that agreement lives."""
     kind: str
     target: str
+    place: Optional[tuple[float, float]] = None  # where the asker was told to be going; appended last, omitted from the canonical dict while None
+
+
+@dataclass(frozen=True, slots=True)
+class AgreedTask:
+    """A helper's own entry for an agreement it accepted (``src.core.agreed_task``). Not a second agreement: it has no status,
+    settles nothing and may be out of date."""
+    agreement_id: str
+    asker_id: int
+    task: ContractTask
+    accepted_tick: int
+    until_tick: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -346,6 +361,7 @@ class BlockerState:
     last_seen_tick: Optional[int] = None
     # The tick the latest resolve_blocker project naming this blocker ended (any typed end), written by the SAME update that ends it (`ended_blocker_stamps`), so the quiet spell still holds
     # when the capacity trim drops the ended record in its end tick. None until a project naming it ends. Appended LAST; omitted from the canonical dict while None.
+    # A `REJECTED_OUT` end does not write it yet (TCK-20261226-A-BACKOFF-END-STAMPS-NO-BLOCKER-AND-A-SHOPPING-ABANDON-IS-UNTYPED).
     last_project_end_tick: Optional[int] = None
 
     def canonical_dict(self) -> Dict[str, Any]:
@@ -846,5 +862,8 @@ class StrategicComponent:
     # Boredom (PH5 M2)
     boredom: Dict[str, float] = field(default_factory=dict) # GoalKind -> score
 
-    # Whom this body asked, and the tick from which it may ask again (src/core/ask_memory.py). LAST field: its FIELD_RULES row fills {}.
+    # Whom this body asked, and the tick from which it may ask again (src/core/ask_memory.py). Its FIELD_RULES row fills {}.
     ask_again_at: Dict[str, int] = field(default_factory=dict)
+
+    # The tasks this body agreed to help with, by agreement id (src/core/agreed_task.py). LAST field: its FIELD_RULES row fills {}.
+    agreed_tasks: Dict[str, AgreedTask] = field(default_factory=dict)

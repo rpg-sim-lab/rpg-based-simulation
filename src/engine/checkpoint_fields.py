@@ -63,6 +63,12 @@ def _contracts(state: Any) -> Iterable[Any]:
             yield (f"entity {e.id} contract {contract.id}", contract)
 
 
+def _contract_tasks(state: Any) -> Iterable[Any]:
+    for label, contract in _contracts(state):
+        if contract.task is not None:
+            yield (f"{label} task", contract.task)
+
+
 def _memory_models(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         yield (f"entity {e.id}", e.cognition.memory)
@@ -203,6 +209,9 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("navigation", _memory_models, "navigation", fill=lambda state, owner: NavigationExperienceMemory(), ruling="rpg-designer 2026-11-23, experience memory (#715 7091099713): a state that predates the navigation experience memory held none; the empty memory is exactly that state", record="MemoryModel"),
     FieldRule("ask_again_at", _strategics, "ask_again_at", fill=lambda state, owner: {}, ruling="TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH (design-fit FIT): a state that predates the ask memory had asked nobody", record="StrategicComponent"),
     FieldRule("task", _contracts, "task", fill=lambda state, owner: None, ruling="TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH: a contract that predates the task field named none; None is exactly that state", record="ContractState"),
+    # After the task row, which fills the slot this one reads.
+    FieldRule("place", _contract_tasks, "place", fill=lambda state, owner: None, ruling="TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED: a task that predates the told place named none; None is exactly that state", record="ContractTask"),
+    FieldRule("agreed_tasks", _strategics, "agreed_tasks", fill=lambda state, owner: {}, ruling="TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED: a state that predates the helper's entry had taken on no task", record="StrategicComponent"),
     FieldRule("lodged_in", _navigations, "lodged_in", fill=lambda state, owner: None, ruling="2.155: a state that predates lodging lodged no one", record="NavigationComponent"),
     # PERC-02 (2.210): a state that predates the step clock never recorded a step, so the body reads still until it steps; None is exactly that state.
     FieldRule("last_moved_tick", _navigations, "last_moved_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, PERC-02: a state that predates the step clock recorded no step", record="NavigationComponent"),
