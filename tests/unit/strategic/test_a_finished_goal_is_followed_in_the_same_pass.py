@@ -241,7 +241,7 @@ def test_the_second_choice_sees_the_timed_out_blocker_suppressed_and_the_abandon
 
 
 def test_a_reached_detour_resumes_the_suspended_project_in_the_same_pass(monkeypatch):
-    parked = replace(_project(GoalKind.HUNGER, pid="parked"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 5)
+    parked = replace(_project(GoalKind.HUNGER, pid="parked"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 1)
     hero = _hero(_project("detour", position=HERE), others=[parked])
     _winner(monkeypatch, REST)
 
