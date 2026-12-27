@@ -276,6 +276,10 @@ The live path is `src/engine/wear.py` with `EquipmentService.best_wear` (score: 
 
 ---
 
+### Gear of the Role
+
+Placed heroes start with `adventurer_kit` (iron sword, leather armour) from their recipe; goblin raiders and orc brutes start with `raider_kit` (rusted sword, goblin token, 5 gold) from their archetype. Staffs tagged magic have range 3.
+
 ## 5. Loot Tables
 
 ### Goblin Tier Loot (`TIER_LOOT_TABLES`)

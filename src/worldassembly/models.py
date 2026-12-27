@@ -44,7 +44,7 @@ class ResolvedEntityProfile(BaseModel):
 
     # Archetype metadata fields (Phase 25)
     archetype_id: Optional[str] = None
-    archetype_label_only: bool = False  # only the id applies to the body: it is built from the recipe, not from the archetype row
+    archetype_label_only: bool = False  # only the id and the row's two profile ids apply: the body is built from the recipe, not from the archetype row
     species_id: Optional[str] = None
     role_id: Optional[str] = None
     faction_id: Optional[str] = None

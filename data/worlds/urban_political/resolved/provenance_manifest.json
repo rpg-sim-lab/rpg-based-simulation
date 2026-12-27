@@ -1,18 +1,18 @@
 {
-  "manifest_id": "prov_7ac3cb8782956e09",
+  "manifest_id": "prov_c9f638c21b0c5a8e",
   "world_id": "urban_political",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
+  "catalog_fingerprint": "f011fb7826870da2a3ee60c51f7d0f3958d1229ea79dffa3d897aa02914199f6",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
-    "hero_adventurers": "8927aa148c70760d578194c0387b6262b5dcba7551a029f8a3f3de8ddc5cd977",
+    "hero_adventurers": "058697d3dcfca095cf2248c3268b13d1668826726b44d5e62bf7c5b71f121849",
     "trading_company_hub": "24b23e76cccce1844c4f145918124cc3b955246f8ac529cc80465f8b3132df17"
   },
   "composition_fingerprint": "ced42d55377d4ee33e9cece157899dfd69c04756479299d419cd55b2c57a63b3",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "7ac3cb8782956e092de37a2889d0635182630246dd76a9716fdc5104aaf07f6d",
-  "created_at": "2026-12-26T01:57:12.990355Z",
+  "content_fingerprint": "c9f638c21b0c5a8e6842d92cf89e3e98a3b97f9585fbf3c3d9975fe316443003",
+  "created_at": "2026-12-27T06:57:31.929911Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",

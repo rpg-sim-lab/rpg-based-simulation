@@ -8,8 +8,8 @@ last_verified: 2026-06-13
 
 # Motivation Domain Contract
 
-**Source:** `src/domains/motivation/` (service.py, resolver.py, evaluator.py) + `src/world/motivation/pressure_resolver.py`  
-**Pipeline phase:** No dedicated phase — runs inline as a scoring utility called by other phases. World-side pressure resolution (`MotivationPressureResolver`) runs upstream before domain phases.  
+**Source:** `src/domains/motivation/` (service.py, resolver.py, evaluator.py)  
+**Pipeline phase:** No dedicated phase — runs inline as a scoring utility called by other phases.  
 **Authoritative status:** Pure scoring utility — produces no `EntityUpdate` or `StateUpdate`. All outputs are return values consumed by callers.
 
 ---
@@ -33,7 +33,7 @@ It also evaluates equipment, skill, role, and quest tag overlap against a stored
 - `DoctrineResolver.resolve()` is called by the commitment domain to apply class-specific abandonment rules.
 - `RoleFitEvaluator` is called by the progression domain's growth gap evaluator to assess what equipment or skills match the entity's role preference.
 
-**World-side backing:** `MotivationPressureResolver` (`src/world/motivation/pressure_resolver.py`) runs **upstream** of all domain phases. It converts catalog `need_profile_id` / `drive_profile_id` into a `MotivationPressureSet` (8 normalized pressure dimensions) and writes the result into entity `need_profile` / `drive_profile` state. That state is what motivation domain services subsequently read.
+**World-side backing:** `MotivationPressureResolver` (`src/world/motivation/pressure_resolver.py`) is not part of this domain. It reads `need_profile_id` / `drive_profile_id` for one value, the safety trait the scored brain uses as caution.
 
 ---
 
@@ -55,8 +55,8 @@ The motivation domain does **not** own entity state, the need_profile/drive_prof
 | `entity.cognition.motivation.doctrine` | EntityState | `preferred_route_tags`, `avoided_route_tags` read by `MotivationBiasService` |
 | `entity.cognition.motivation.values` | EntityState | `survival`, `pride`, `curiosity`, `reward` value profile read by `MotivationBiasService` |
 | `entity.cognition.motivation.role_fit_preference` | EntityState | Weapon, armor, skill, party role, quest tag preference maps read by `RoleFitEvaluator` |
-| `entity.identity.properties["need_profile_id"]` | Catalog reference | Resolved upstream by `MotivationPressureResolver` |
-| `entity.identity.properties["drive_profile_id"]` | Catalog reference | Resolved upstream by `MotivationPressureResolver` |
+| `entity.identity.properties["need_profile_id"]` | Catalog reference | Read by `MotivationPressureResolver.caution_safety` |
+| `entity.identity.properties["drive_profile_id"]` | Catalog reference | Read by `MotivationPressureResolver.caution_safety` |
 
 ---
 
@@ -126,11 +126,7 @@ for tag in tags:
 
 ## World-Side Backing: MotivationPressureResolver
 
-`src/world/motivation/pressure_resolver.py` — runs upstream of all domain phases.
-
-Converts catalog `need_profile_id` and `drive_profile_id` into a `MotivationPressureSet` of 8 normalized dimensions. The resolved pressure set is written into entity `need_profile` / `drive_profile` state, which the motivation domain services subsequently read at scoring time.
-
-This resolver is **not** part of `src/domains/motivation/` — it lives in `src/world/motivation/` and is part of the world-side preparation pipeline. Agents searching for "how motivation pressures are computed" should inspect `src/world/motivation/pressure_resolver.py`, not the domain services.
+`src/world/motivation/pressure_resolver.py` reads catalog `need_profile_id` and `drive_profile_id` and returns one number, `caution_safety`: the average of the two profiles' safety levels, the one there is when only one names it, 0 with neither. It writes nothing into entity state and the motivation domain services do not read it.
 
 ---
 
@@ -150,7 +146,7 @@ This resolver is **not** part of `src/domains/motivation/` — it lives in `src/
 
 - Entity state of any kind (`identity`, `cognition`, `strategic`, `combat`, `inventory`)
 - World state (regions, resources, ecology)
-- `need_profile` or `drive_profile` fields (those are written by `MotivationPressureResolver`, not by this domain)
+- `need_profile_id` or `drive_profile_id` (written where the body is built, not by this domain)
 - Any durable record or registry
 
 ---
@@ -163,7 +159,6 @@ This resolver is **not** part of `src/domains/motivation/` — it lives in `src/
 | **Cooperation** | `MotivationBiasService` is called during partner-fit scoring; `DoctrineResolver` cooperation_bias values inform the cooperation domain's affinity calculation |
 | **Commitment** | `DoctrineResolver` outputs inform abandonment rules — class doctrine determines which routes a committed entity may abandon or sustain |
 | **Progression** | `RoleFitEvaluator` is called by the growth gap evaluator to assess whether available items or skills match the entity's role-fit preference |
-| **World motivation** | `MotivationPressureResolver` (`src/world/motivation/`) runs upstream and populates entity `need_profile` / `drive_profile` — the state this domain reads |
 
 ---
 
@@ -172,7 +167,7 @@ This resolver is **not** part of `src/domains/motivation/` — it lives in `src/
 Primary test targets:
 
 ```
-grep -r "MotivationBiasService\|DoctrineResolver\|RoleFitEvaluator\|pressure_resolver\|MotivationPressureSet" tests/
+grep -r "MotivationBiasService\|DoctrineResolver\|RoleFitEvaluator" tests/
 ```
 
 Tests must cover:
@@ -184,7 +179,6 @@ Tests must cover:
 | MotivationBiasService multiplier floor at 0.1 for high-avoided tag sets | Yes |
 | Value profile adjustments move multiplier in correct direction | Yes |
 | RoleFitEvaluator returns 0.0 for zero matching tags | Yes |
-| MotivationPressureResolver produces normalized 8-dimension set from profile IDs | Yes |
 
 ---
 
@@ -194,9 +188,6 @@ Tests must cover:
 Add a new `elif class_id_lower == "<class>"` branch in `DoctrineResolver.resolve()` returning a fully-specified `IdentityDoctrine`. Add a test asserting the correct tags and biases. No mutation pipeline changes required — doctrine is a computed return value.
 
 **To add a new value dimension:**
-Extend the `values` model and add a corresponding tag set + adjustment clause in `MotivationBiasService.compute_bias_multiplier()`. Update `MotivationPressureResolver` if the new dimension maps to a pressure input. Add tests.
-
-**To add a new pressure dimension:**
-Extend `MotivationPressureSet` in the world-side pressure resolver and update `MotivationPressureResolver` normalization logic. This does not change domain service code unless a new scoring tag is also needed.
+Extend the `values` model and add a corresponding tag set + adjustment clause in `MotivationBiasService.compute_bias_multiplier()`. Add tests.
 
 **Never add durable writes to this domain.** Motivation is a pure scoring utility. Any behaviour that requires persisting a decision belongs in a different domain with a typed intent path.

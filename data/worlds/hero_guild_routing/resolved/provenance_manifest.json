@@ -1,20 +1,20 @@
 {
-  "manifest_id": "prov_334be8d7d42c0a0c",
+  "manifest_id": "prov_1667aa08eb4565c0",
   "world_id": "hero_guild_routing",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
+  "catalog_fingerprint": "f011fb7826870da2a3ee60c51f7d0f3958d1229ea79dffa3d897aa02914199f6",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
-    "hero_adventurers": "8927aa148c70760d578194c0387b6262b5dcba7551a029f8a3f3de8ddc5cd977",
+    "hero_adventurers": "058697d3dcfca095cf2248c3268b13d1668826726b44d5e62bf7c5b71f121849",
     "mountain_pass": "25529e16619ae519dde6e77d9aade020940ab0b7e78e58b7755be29562d561e6",
     "ruins_mystery_quest": "f3f207173e20af140fa99f881e6c39a94e60a1849f66cd33ad68ea6b6805cf71"
   },
   "composition_fingerprint": "bbd93ea144e4daa4ee19a9c1c06ce12127dca067109e06693cd2d61155246b17",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "334be8d7d42c0a0cdb75ba7c9e6ebb1fbfed18d2617db308aaa258692c2b9246",
-  "created_at": "2026-12-26T01:56:59.258346Z",
+  "content_fingerprint": "1667aa08eb4565c0848be568a2f38525566a0e3b9385ccf95502d70a53779e40",
+  "created_at": "2026-12-27T06:57:17.198148Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -569,7 +569,7 @@
         "role": "raider",
         "faction": "goblin_warband",
         "stats_profile": "goblin_raider_base",
-        "inventory_profile": "goblin_looter_pouch",
+        "inventory_profile": "raider_kit",
         "cognition_profile": "opportunistic_humanoid",
         "compatibility_projection": {
           "legacy_engine_role": "MONSTER",

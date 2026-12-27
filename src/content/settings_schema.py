@@ -1,7 +1,7 @@
 """Schemas of one-record settings families, beside ``src.content.schema`` (which is at its module length limit)."""
 from __future__ import annotations
 
-from typing import List, Literal
+from typing import List, Literal, Tuple
 
 from pydantic import (
     BaseModel,
@@ -58,13 +58,29 @@ class CuriosityOptionRow(BaseModel):
     id: str = Field(..., min_length=1)
     drive: str = Field(..., min_length=1, description="the drive profile word that pulls the body to it")
     act: ErrandAct = Field(..., description="what is done there")
-    places: List[str] = Field(..., min_length=1, description="the known-place classes it may go to")
+    places: List[str] = Field(..., min_length=1, description="the known-place classes it may go to (explore: looks for)")
     stale_ticks: int = Field(..., ge=1, strict=True, description="a place seen this long ago or longer is worth going to")
-    reach_base: float = Field(..., ge=0.0, description="tiles the body will go before the drive")
-    reach_per_drive: float = Field(..., ge=0.0, description="tiles added per unit of drive")
+    reach_base: float = Field(0.0, ge=0.0, description="visit only: tiles the body will go before the drive")
+    reach_per_drive: float = Field(0.0, ge=0.0, description="visit only: tiles added per unit of drive")
     nearby_tiles: float = Field(..., ge=0.0, description="the reach of 'how little is new nearby'")
-    fear_tiles: float = Field(..., ge=0.0, description="a held danger report this near a place makes it cost more")
-    fear_cost: float = Field(..., ge=0.0, description="tiles added to the cost of a feared place")
+    fear_tiles: float = Field(0.0, ge=0.0, description="visit only: a held danger report this near a place makes it cost more")
+    fear_cost: float = Field(0.0, ge=0.0, description="visit only: tiles added to the cost of a feared place")
+    give_up_ticks: int = Field(0, ge=0, strict=True, description="explore only: ticks a walk may take before it is spent")
+    bid_per_bravery: float = Field(0.0, ge=0.0, description="added to the bid per unit of bravery above neutral_bravery, taken off below it")
+
+    @model_validator(mode="after")
+    def validate_act_fields(self) -> "CuriosityOptionRow":
+        """A visit must give its reach and fear numbers, an explore its time."""
+        if self.act == ErrandAct.EXPLORE:
+            needed: Tuple[str, ...] = ("give_up_ticks",)
+        else:
+            needed = ("reach_base", "reach_per_drive", "fear_tiles", "fear_cost")
+        missing = [name for name in needed if name not in self.model_fields_set]
+        if missing:
+            raise ValueError(f"errand option {self.id!r}: act {self.act.value!r} needs {', '.join(missing)}")
+        if self.act == ErrandAct.EXPLORE and self.give_up_ticks < 1:
+            raise ValueError(f"errand option {self.id!r}: give_up_ticks must be at least 1")
+        return self
 
     @field_validator("places")
     @classmethod
@@ -95,6 +111,7 @@ class CuriositySettingsDefinition(CatalogBaseDefinition):
     bid_base: float = Field(..., ge=0.0, description="the curiosity bid before the pull")
     bid_per_pull: float = Field(..., ge=0.0, description="added per unit of drive times dullness")
     bid_cap: float = Field(..., ge=0.0, description="the most the curiosity goal bids")
+    neutral_bravery: float = Field(..., ge=0.0, le=1.0, description="the bravery that neither raises nor lowers a bid")
     options: List[CuriosityOptionRow] = Field(..., min_length=1)
 
 

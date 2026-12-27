@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
 
 from src.core.arrival import has_arrived
 from src.core.calendar import is_night
+from src.core.enums import ReasonCode
 from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.lodging_rules import REST_AWAKE, SLEEP_ACTIONS
 from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, TargetPurpose, purpose_of
@@ -41,6 +42,7 @@ from src.domains.adventure.resolver import ObjectiveIntentResolver
 from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
+from src.engine.domain.core_actions import interact_target_unavailable
 from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge, uses_a_bed
@@ -90,6 +92,16 @@ def _place_is_gone(state: "AuthoritativeState", entity: "EntityState", obj: "Obj
     return place not in state.corpses
 
 
+def _way_closed(entity: "EntityState", project: "ProjectState", tick: int) -> EntityUpdate:
+    """Arrived, and there is nothing to do here for this body: the project ends with the typed way-closed end."""
+    return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, tick)],
+                                                                       current_project_id_set="", current_objective_id_set=""))
+
+
+def _cannot_gather(state: "AuthoritativeState", entity: "EntityState", node_id: int) -> bool:
+    return interact_target_unavailable(state, entity, node_id) is ReasonCode.CANNOT_GATHER
+
+
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
     target_pos, node_id, building_id = resolve(state, obj)
     if is_rest_here(obj):
@@ -103,6 +115,8 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
             return ObjectiveDestinationSuppressed(entity_id=entity.id)
         return _walk_to(entity, target_pos, purpose)
     if node_id is not None:
+        if _cannot_gather(state, entity, node_id):
+            return _way_closed(entity, project, state.tick)
         return _hold_gathering(entity, node_id)
     if building_id is not None:
         return building_arrival_update(state, entity, project, building_id)
@@ -110,10 +124,19 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
     if seeking_work or _place_is_gone(state, entity, obj):
         # Arrived, and the way is closed: at the SEEK_WORK target, the town centre (decision 73, divergence 2.218: the next tick re-decides, so `earn_then_buy` can open here), or at the remembered
         # spot of a place that no longer stands. The project ends with the typed way-closed end, as a fatigue project that finds no bed does (`building_arrival`).
-        return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)],
-                                                                          current_project_id_set="", current_objective_id_set=""))
+        return _way_closed(entity, project, state.tick)
     # Arrived at a carcass the hunger goal pointed at (decision 44): eat where it lies.
     return eat_at_hunger_corpse(entity, state, project, obj) or EntityUpdate(entity_id=entity.id)
+
+
+def _closed_node_end(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
+    """The way-closed end when the body has arrived, to harvest it, at a node it may not gather; None otherwise."""
+    if obj.kind != ObjectiveKind.REACH_RESOURCE or not obj.target:
+        return None
+    target_pos, node_id, _ = resolve(state, obj)
+    if node_id is None or not target_pos or not has_arrived(entity.navigation.position, target_pos) or not _cannot_gather(state, entity, node_id):
+        return None
+    return _way_closed(entity, project, state.tick)
 
 
 def _hold_gathering(entity: "EntityState", node_id: int) -> EntityUpdate:
@@ -207,7 +230,8 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
             return EntityUpdate(entity_id=entity.id)
         return recover_rest_update(state, entity, project, obj, hostiles) or _walk_and_end_held_rest(state, entity, project, obj, resolve)
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
-        return _end_held_sleep(entity, state.tick, obj, _other_objective_step(state, entity, obj, neighbors, resolve))
+        step = _closed_node_end(state, entity, project, obj, resolve) or _other_objective_step(state, entity, obj, neighbors, resolve)
+        return _end_held_sleep(entity, state.tick, obj, step)
     return None
 
 

@@ -6,7 +6,11 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from tools.test_architecture import daily_report_activity, nightly_batch_activity
+from tools.test_architecture import (
+    daily_report_activity,
+    daily_report_town,
+    nightly_batch_activity,
+)
 from tools.test_architecture import daily_report_danger as danger
 from tools.test_architecture import daily_report_pick as picker
 from tools.test_architecture import daily_report_score as score
@@ -360,8 +364,9 @@ def glance_section(f: Facts, ref_day: str = "") -> List[str]:
                      f"days have{out}.")
     lines += [""] + _kind_table(f) + _death_table(f) + _fight_table(f) + _food_tables(f) + _two_runs(f)
     lines += daily_report_activity.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference), f.activity)
+    lines += daily_report_town.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference))
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
-                    "| Level-ups and where experience came from | Recorded since #1359, not in this report yet |",
+                    "| Where experience came from | Recorded since #1359, not in this report yet |",
                     "| Share of attacks that miss | Not recorded; only hits are |", "", "</details>"]
 
 

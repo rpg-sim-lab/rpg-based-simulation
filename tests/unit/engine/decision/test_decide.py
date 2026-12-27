@@ -12,7 +12,7 @@ from src.core.updates import EntityUpdate
 from src.engine import appraisal, power_judgement
 from src.engine.decision import decide as decide_module
 from src.engine.decision import danger_reading
-from src.engine.decision.decide import carry_on_proposal, comparison_row, decide, with_intent
+from src.engine.decision.decide import carry_on_proposal, comparison_row, decide, may_carry_on, with_intent
 from src.engine.decision.strike_candidates import chosen_target, pair_permitted
 from src.engine.decision.danger_reading import read_danger
 from tests.unit.engine.decision.helpers import FOE, ME, OTHER, fighter, scene, struck
@@ -171,3 +171,19 @@ def test_a_chosen_target_the_law_forbids_is_neither_struck_nor_carried_on(world,
     assert chosen_target(me) == FOE and not pair_permitted(me, foe, state) and reading.total == 0.0
     assert carry_on_proposal(me, reading) is None
     assert decide(me, state, reading).choice.winner is None
+
+
+@pytest.mark.parametrize("kind", [GoalKind.GUILD, GoalKind.RECOVER])
+def test_a_goal_worth_nothing_now_is_not_carried_on(world, templates, kind):
+    for score, carried in ((0.0, False), (1.0, True)):
+        me = _project(_calm(fighter(templates, ME, 10)), kind, ObjectiveKind.REACH_LOCATION, score=score, quarry=None)
+        me, state, reading = _attacked(world, templates, me)
+        assert reading.total > 0, "setup: a comparison is due"
+        assert may_carry_on(me, reading) is carried
+        assert (carry_on_proposal(me, reading) is not None) is carried
+
+
+def test_a_project_whose_kind_is_not_a_goal_kind_is_carried_on_at_score_0(world, templates):
+    me = _project(_calm(fighter(templates, ME, 10)), "harvesting", ObjectiveKind.REACH_LOCATION, score=0.0, quarry=None)
+    me, state, reading = _attacked(world, templates, me)
+    assert may_carry_on(me, reading)

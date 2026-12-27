@@ -44,6 +44,8 @@ WORKER_RULES = """## Worker rules
 - Last action: `python3 -m tools.sessions.headless_cli report --status <ok|question|waiting_host|blocked|failed>`.
   There is no `--summary`: put the report text, quoted, in `--evidence` (repeatable, as are `--command` and
   `--open-question`); single values: `--question`, `--question-for`, `--next-step-safe`, `--waiting-job`.
+  The next worker sees only this report of your run: add `--decided` (what and why), `--tried` (what failed) and
+  `--left` (what remains), one short sentence each, repeatable.
 """
 
 CLOSED_TICKET_NOTE = """This ticket is closed (it is in `done/`) and its PR is open: correct its Implementation Notes and
@@ -166,14 +168,36 @@ def _artifact(worktree: Path, ticket_id: str, name: str) -> str | None:
     return None
 
 
-def _previous_run(root: Path, ticket_id: str) -> str | None:
+def _report_lines(report: dict, keys: tuple[str, ...]) -> list[str]:
+    """One bullet per entry of each named report field; empty and missing fields are left out."""
+    lines = []
+    for key in keys:
+        entries = report.get(key) or []
+        if entries:
+            lines.append(f"- {key}:")
+            lines += ["  - " + str(entry).replace("\n", "\n    ") for entry in entries]
+    return lines
+
+
+def _previous_runs(root: Path, ticket_id: str) -> str | None:
+    """The latest ended run in full, then what each earlier one decided and tried, newest first."""
     ended = [r for r in hr.all_runs(root) if r.ticket_id == ticket_id and r.ended_at]
     if not ended:
         return None
     last = ended[-1]
     keys = ("run_id", "phase", "status", "reported_status", "head_sha", "changed_files", "commands",
             "open_questions", "next_step_safe")
-    return "\n".join(f"- {k}: {getattr(last, k)}" for k in keys)
+    lines = [f"- {k}: {getattr(last, k)}" for k in keys]
+    path = hr.run_dir(root, ticket_id, last.run_id) / "report.json"
+    if path.is_file():
+        lines += _report_lines(hr.read_json_object(path), ("evidence", "decided", "tried", "left"))
+    else:
+        lines.append("- report: none, this run ended without one")
+    for run in reversed(ended[:-1]):
+        report = hr.read_json_object(hr.run_dir(root, ticket_id, run.run_id) / "report.json")
+        lines += ["", f"## Earlier run {run.run_id}: {run.phase}, {run.status}",
+                  *_report_lines(report, ("decided", "tried"))]
+    return "\n".join(lines)
 
 
 def closed_ticket(worktree: Path, ticket_id: str) -> Path | None:
@@ -205,7 +229,7 @@ def build_pack(state_root: Path, worktree: Path, ticket_id: str, phase: str, ste
         raise hr.RunRefused(f"a build run needs a plan.md for {ticket_id}")
     must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{worker_rules(worktree, check_rules)}")]
     later = [
-        ("Previous run", _previous_run(state_root, ticket_id)),
+        ("Previous runs", _previous_runs(state_root, ticket_id)),
         ("Rulings", _read(rulings) if rulings else None),
         ("Test plan", _artifact(worktree, ticket_id, "test_plan.md")),
     ]

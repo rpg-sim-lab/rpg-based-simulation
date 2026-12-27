@@ -240,7 +240,7 @@ integration concern. It does.
 
 PT-S06/S07/S08's own shared finding was revised twice on 2026-09-22. A first follow-up review
 traced actual consumers rather than reasoning from the field's shape alone, and (correctly)
-found `owner_faction_id` is actively read as both control (taxation, `suppression_active`)
+found `owner_faction_id` is actively read as both control (taxation, and then a combat penalty that was removed in 2026-12)
 and, per `PlaceState`'s own field comment, "sovereignty" — but (incorrectly) concluded from
 this that the *contested-claim* half specifically should be downgraded to MISSING/INCOMPLETE,
 on the reasoning that "claim" itself was never separately attempted. A second follow-up

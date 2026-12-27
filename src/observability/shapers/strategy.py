@@ -17,7 +17,7 @@ from src.observability.shapers.current_view import current_leads as _current_lea
 class StrategyShaper:
     """AGENCY/COGNITION/INFORMATION (+ colocated SOCIAL `cooperation_event`) domain shaper —
     route_selected, action_executed, route_family_first_use, defer_with_reason,
-    self_model_updated, belief_assimilated, belief_updated, route_new_query, cooperation_event,
+    self_model_updated, search_started, search_ended, belief_assimilated, belief_updated, route_new_query, cooperation_event,
     lead_certainty_changed, lead_certainty_updated, belief_stale, decision_diverged_by_belief,
     decision_divergence_detected.
 
@@ -117,7 +117,7 @@ class StrategyShaper:
                     payload={"entity_id": eid, "reason": defer_reason, "tick": tick},
                 ))
 
-            events.extend(cognition_update_events(eid, e_upd, tick))  # COGNITION: blocker_removed, self_model_updated
+            events.extend(cognition_update_events(eid, e_upd, tick, prior_ent))  # COGNITION: blocker_removed, self_model_updated, search_*
 
             # INFORMATION: belief_assimilated + belief_updated
             if prop.get("last_assimilated_tick") == prior_state.tick:
