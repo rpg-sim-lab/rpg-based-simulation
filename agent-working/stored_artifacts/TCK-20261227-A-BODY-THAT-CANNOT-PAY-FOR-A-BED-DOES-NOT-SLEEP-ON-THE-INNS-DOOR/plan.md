@@ -57,6 +57,12 @@ Existing files that must stay green: every test that names `REST_HERE_TARGET_ID`
 - Occupied tiles go through the perceived-body reader, or the architecture test on true-map reads fails. No allow-list row is added.
 - The search looks at up to 313 tiles, only when the own tile is not allowed.
 
+## Room round the inns (counted from the terrain and buildings of batch 52007441323)
+Within 12 tiles of the first inn of each of the 12 worlds, 287 of 311 walkable tiles are at least 2 tiles from every door (303 at least 1). A second inn has 300 of 312. Draining ground was not taken off. So the clearance does not need to give way; "none" stays as the safe answer for a place no batch world has.
+
+## Watch after the merge
+Watch: in hero_guild_routing and resource_dense_basin, the share of time all four inn doors are held (77, 77, 74 and 66% in batch 52007441323; 1, 6, 32 and 9% in 51892200015), collapses per run, and sleep goals that end within 12 ticks on a door tile per 10,000 body-ticks (33.4, 31.2, 21.3 and 17.6; before 1.7, 13.8, 11.9 and 5.8). Wrong if: collapses stay above the older batch's level, or bodies with enough coin still wait outside while beds are free.
+
 ## Worker runs
 Step A: steps 1 to 3 with unit tests. Step B: steps 4 to 6 with scenarios. No push, no merge.
 
