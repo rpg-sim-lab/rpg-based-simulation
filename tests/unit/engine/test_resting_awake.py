@@ -159,6 +159,36 @@ def test_a_held_awake_rest_keeps_the_bed_and_an_ended_one_leaves_it() -> None:
         k.shutdown()
 
 
+@pytest.mark.parametrize("gold", [50, 10])
+@pytest.mark.parametrize(("first", "then"), [("REST", REST_AWAKE), (REST_AWAKE, "REST")])
+def test_one_stay_in_one_bed_has_one_price_and_one_five_health(first: str, then: str, gold: int) -> None:
+    body = _with(_rester(pos=REACH[0], action=first), combat={"hp": 50}, inventory={"gold": gold}, biological={"sleep_debt": 90.0})
+    k = kernel([body], beds=1)
+    try:
+        run(k, 3)
+        lodger = k._state.entities[1]
+        assert is_lodged(lodger) and lodger.inventory.gold == gold - 10 and lodger.combat.hp >= 55
+        object.__setattr__(k._state, "entities", {1: replace(lodger, task=replace(lodger.task, payload={"action": then, "target_id": INN_ID}))})
+        run(k, 3)
+        after = k._state.entities[1]
+        assert after.navigation.lodged_in == INN_ID and after.navigation.position == lodger.navigation.position and after.task.payload.get("action") == then
+        assert after.inventory.gold == gold - 10 and after.combat.hp < lodger.combat.hp + 5  # no second charge and no second five health
+        assert after.navigation.last_failure_reason is None and not after.navigation.service_refusals
+    finally:
+        k.shutdown()
+
+
+def test_a_body_from_outside_still_pays_and_is_refused_without_coin() -> None:
+    k = kernel([_with(_rester(1, pos=REACH[0]), inventory={"gold": 10}), _with(_rester(2, pos=REACH[1]), inventory={"gold": 0})], beds=2)
+    try:
+        run(k, 4)
+        payer, broke = k._state.entities[1], k._state.entities[2]
+        assert is_lodged(payer) and payer.inventory.gold == 0
+        assert not is_lodged(broke) and not broke.task.payload
+    finally:
+        k.shutdown()
+
+
 def test_with_no_bed_free_the_act_is_refused_and_ends() -> None:
     k = kernel([_rester(1, pos=REACH[0]), _rester(2, pos=REACH[1])], beds=1)
     try:

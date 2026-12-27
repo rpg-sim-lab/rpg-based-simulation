@@ -87,6 +87,11 @@ def bed_free(beds: int, held: int, holds_one: bool) -> bool:
     return holds_one or held < beds
 
 
+def already_lodges_here(entity: Any, building: Any) -> bool:
+    """True when ``entity`` lodges in ``building`` now: one stay has one price, so it holds the bed it paid for and is neither charged nor served a second bed."""
+    return entity is not None and building is not None and entity.navigation.lodged_in == building.id
+
+
 def has_free_bed(state: Any, building: Any, entity: Any = None) -> bool:
     """True when ``building`` can take one more lodger: it has no beds declared (main's behaviour, nothing to count), or a bed is free, or ``entity`` already holds one."""
     if not lodges(building):
@@ -214,8 +219,9 @@ def _take_markers(upd: Any) -> Tuple[Any, int]:
 
 
 def _granted(entity: Any, upd: Any, building: Any, markers: int, drops: _DropLog) -> Any:
-    """The update of a GRANTED claim: the bed delivered once per marker, the arrival objective resolved, the subject standing on the building's tile with no walk target."""
-    for _ in range(max(1, markers)):
+    """The update of a GRANTED claim: the bed delivered once per marker (none to a subject that already lodges here, `already_lodges_here`), the arrival objective resolved, the subject standing
+    on the building's tile with no walk target."""
+    for _ in range(0 if already_lodges_here(entity, building) else max(1, markers)):
         upd = upd.merge(_bed(entity, building))
     arrived = resolve_arrival(entity)
     upd = upd.merge(arrived) if arrived is not None else upd
