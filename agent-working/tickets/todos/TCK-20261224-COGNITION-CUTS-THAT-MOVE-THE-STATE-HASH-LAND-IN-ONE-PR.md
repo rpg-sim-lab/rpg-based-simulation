@@ -40,6 +40,7 @@ The owner approved the verdicts on 2026-12-24 (#1093 8026826158, answers 5 to 8)
 2. **Unread fields and models:** P14 to P18, P20, P22, P24.
 3. **P27, the perception model:** the model, its update phase, its filter service and its record types.
 4. P28, P29 or P30, if removing the field moves a hash; otherwise it belongs to TCK-20261224-COGNITION-CUTS-THAT-LEAVE-THE-STATE-HASH-ALONE.
+5. **The role model record** (added 2026-12-27, only once the owner has said yes to the character building design v4, which replaces it with "the admired one"): `RoleModelBundle`, `RoleModelSelectionPhase`, `RoleModelImitationService` and the flag `ENABLE_ROLE_MODEL_IMITATION` (off). If this PR lands first without that yes, the removal goes with part 3d instead.
 Each cut also removes its tests, its checkpoint fields, its row in the feature flag guide and any profile or world setting that names it.
 
 ## Out of Scope
