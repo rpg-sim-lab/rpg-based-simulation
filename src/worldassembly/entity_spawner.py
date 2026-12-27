@@ -20,11 +20,11 @@ class WorldEntitySpawner:
     Converts CompileContext entity profiles into EntityState objects.
 
     Primary path: archetype-native — EntityArchetypeResolver → resolved_archetype_to_contract
-    → ArchetypeEntityFactory.build_entity(). Used for profiles that carry an archetype_id.
+    → ArchetypeEntityFactory.build_entity(). Used for profiles that carry an archetype_id and are not label only.
 
-    Legacy guard: profiles without archetype_id fall back to V2EntityBuilder with explicit
-    labelling. This path exists for non-archetype-backed entities (town NPCs, synthetic
-    entities) that have no catalog archetype definition.
+    Legacy guard: profiles without archetype_id, and label-only profiles (which keep their id),
+    are built by V2EntityBuilder from the profile's own stats. This path exists for bodies the
+    archetype row does not describe (town NPCs, synthetic entities, label-only recipes).
     """
 
     def __init__(self) -> None:
@@ -45,8 +45,8 @@ class WorldEntitySpawner:
         Returns a dict mapping entity_id (int) to EntityState.
         Entity IDs are assigned sequentially starting from base_entity_id.
 
-        Profiles with archetype_id use the archetype-native path.
-        Profiles without archetype_id use the explicit legacy guard path.
+        Profiles with archetype_id use the archetype-native path, unless label only.
+        Other profiles use the explicit legacy guard path.
 
         `seed` drives real, per-entity personality generation (both paths) --
         TCK-20260809-WORLDENTITYSPAWNER-ZERO-PERSONALITY. Given the same CompileContext,
@@ -93,7 +93,7 @@ class WorldEntitySpawner:
         catalog_repo: object,
         seed: int,
     ) -> Optional[EntityState]:
-        if profile.archetype_id:
+        if profile.archetype_id and not profile.archetype_label_only:
             return self._spawn_archetype_native(entity_id, profile, spawn, catalog_repo, seed)
         else:
             return self._spawn_legacy_guard(entity_id, profile, spawn, seed)
@@ -122,7 +122,8 @@ class WorldEntitySpawner:
     @staticmethod
     def _refuse_monster_breeder(entity_id: int, profile: ResolvedEntityProfile, population_id: Optional[str]) -> None:
         """The legacy (archetype-less) spawn path's call of the shared refusal, with the profile's legacy role (M1 births)."""
-        refuse_archetype_less_monster_breeder(population_id, profile.species_id, profile.legacy_role, warmed_catalog())
+        if not profile.archetype_id:  # a label-only body has an id, hence a newborn_role (the compiler's condition)
+            refuse_archetype_less_monster_breeder(population_id, profile.species_id, profile.legacy_role, warmed_catalog())
 
     def _spawn_legacy_guard(
         self,
@@ -131,7 +132,7 @@ class WorldEntitySpawner:
         spawn: EntitySpawnContext,
         seed: int,
     ) -> EntityState:
-        # LEGACY GUARD: no archetype_id available. Builds from the profile's stats. M1 step 4: the profile must declare its species (`kind` = species_id); there is no default.
+        # LEGACY GUARD: no archetype_id, or one that is only a label. Builds from the profile's stats. M1 step 4: the profile must declare its species (`kind` = species_id); there is no default.
         if not profile.species_id:
             raise SpeciesNotDeclaredError(f"profile of entity {entity_id} (population {spawn.population_id!r}) declares no species_id")
         from src.content_semantics.personality import (

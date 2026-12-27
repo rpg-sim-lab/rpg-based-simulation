@@ -25,8 +25,12 @@ regions:
     tags: [plain, trade_route]
 factions: ["merchant_league", "town_council"]
 population_recipes:
+  # Starts empty: the row's merchant_trade_pack is not applied (label only). Ends with
+  # TCK-20261226-TRAVELLING-MERCHANTS-START-WITH-THEIR-GOODS-AND-COIN.
   - role: "merchant"
     species_id: "human"
+    archetype_id: "traveling_merchant"
+    archetype_label_only: true
     count: "{merchant_count}"
     faction: "merchant_league"
     spawn_region: "hometown"

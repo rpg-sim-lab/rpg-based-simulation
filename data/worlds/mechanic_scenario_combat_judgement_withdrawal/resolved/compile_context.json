@@ -96,7 +96,7 @@
       "stat_profile_id": "warlord_base",
       "combat_profile_id": "brute_crush",
       "cognition_profile_id": "opportunistic_humanoid",
-      "drive_profile_id": "disciplined_protector",
+      "drive_profile_id": "warband_leader",
       "need_profile_id": "humanoid_survival",
       "sense_profile_id": "normal_humanoid_senses",
       "inventory_profile_id": "boss_hoard_token",

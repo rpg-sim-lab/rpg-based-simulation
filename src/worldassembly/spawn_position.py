@@ -40,6 +40,26 @@ DECONFLICT_PROBE_OFFSETS: Tuple[Tuple[int, int], ...] = (
 )
 
 
+def resolve_spawn_positions(
+    key: str,
+    spawn_region: Optional[str],
+    count: int,
+    region_bounds: Dict[str, Tuple[int, int, int, int]],
+    claimed: Dict[str, Set[Tuple[int, int]]],
+) -> Tuple[Optional[Tuple[float, float]], Tuple[Optional[Tuple[float, float]], ...]]:
+    """
+    The population's position and one position per individual (TCK-20260911-REGION-DECLARED-POPULATION-SPAWNED-ENTITY-DIVERGENCE).
+
+    Individual #0 uses `key` itself and is the population's position; individuals 1..count-1 hash a distinct sub-key, all de-conflicted
+    against the same `claimed`. A count of 0 gives no individual positions.
+    """
+    first = resolve_spawn_position(key, spawn_region, region_bounds, claimed)
+    if count <= 0:
+        return first, ()
+    rest = [resolve_spawn_position(f"{key}#{i}", spawn_region, region_bounds, claimed) for i in range(1, count)]
+    return first, (first, *rest)
+
+
 def resolve_spawn_position(
     key: str,
     spawn_region: Optional[str],

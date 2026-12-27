@@ -25,8 +25,11 @@ def _empty_building_purse(profile: Any) -> Optional[set]:
 
 
 def _empty_entity_purse(profile: Any) -> Optional[set]:
-    """The purse fields to leave out of the serialized context when the entity profile starts with neither coin nor items."""
-    return None if (profile.starting_gold or profile.starting_items) else {"starting_gold", "starting_items"}
+    """The fields to leave out of the serialized context: the purse when the entity starts with neither coin nor items, and an unset label-only flag."""
+    left_out = set() if (profile.starting_gold or profile.starting_items) else {"starting_gold", "starting_items"}
+    if not profile.archetype_label_only:
+        left_out.add("archetype_label_only")
+    return left_out or None
 
 
 class CompileContext:
