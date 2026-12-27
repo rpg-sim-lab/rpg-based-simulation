@@ -164,12 +164,12 @@ def _search_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> l
                 source_system="event_shapers", message="", payload=payload,
             ))
             continue
-        ended_by = getattr(project, "ended_by", None)
+        end = getattr(project, "ended_by", None)
         events.append(SimulationEvent(
             event_type="search_ended", event_category="strategy",
             tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="",
-            payload={**payload, "reason": _SEARCH_ENDS.get(ended_by, "given_up"), "ended_by": getattr(ended_by, "value", None)},
+            payload={**payload, "reason": _SEARCH_ENDS.get(end, "given_up"), "ended_by": getattr(end, "value", None)},
         ))
     return events
 
