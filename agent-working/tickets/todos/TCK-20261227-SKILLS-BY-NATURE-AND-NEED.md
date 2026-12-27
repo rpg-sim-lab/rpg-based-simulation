@@ -51,6 +51,7 @@ Choosing among skills (a fixed rule until two skills really differ); new effects
 - Real kernel, default flags, two kinds: a wolf uses its natural bite and an orc its heavy blow in a fight; the control body without the needed body part never does.
 - A clever body that is no hero learns Power Strike at its level; a dull one does not.
 - Over a long fight a skill comes about once in six blows.
+- Every least-attribute value is reachable: only strength, vitality and endurance rise with a level today, so the plan lists, per skill, the value beside what an ordinary body of the kinds it is meant for has at birth and at the level it learns the skill; a unit row holds it for every skill row.
 - No skill gain reads a role, class or kind name.
 - A checkpoint written before the change loads, and its bodies keep what they learned.
 

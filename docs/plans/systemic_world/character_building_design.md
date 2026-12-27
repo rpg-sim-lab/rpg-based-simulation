@@ -48,7 +48,7 @@ The other nine names in the attribute file: stealth, craftsmanship and survival 
 | **Work** | smith, miner, guard, trader | `occupation`, stored today | can be left at any time; the learning stays |
 | **Way of fighting** | warrior, ranger, mage; a wolf's pack hunting | `class_id`, stored today | changes slowly: only at a turning point, and only when the other is clearly better; the skills stay |
 | **Place among others** | pack leader, war chief | read from the group record, which names its leader; nothing new stored | lost when nobody follows any more |
-| **Change of body** | a spider's moult, dire wolf | **one new slot, added only when the first such change is built** | stays for life |
+| **Change of body** | a spider's moult, dire wolf | **one new slot, added only when the first such change is built** | never lost; it can move on along its own line (a spider moults many times) and keeps what the earlier changes gave |
 
 - A body has none or one of each, so a smith can be a warrior and lead a band. Wishes are only compared **within a family**.
 - When its paths pull level-up points different ways, **the family it practised most leans the points** (the higher average of that path's two best skills; equal = both by half). Calculated, nothing stored. A first idea.
@@ -78,7 +78,7 @@ The other nine names in the attribute file: stealth, craftsmanship and survival 
 | The admired one | the one who *looks* best at a path (strength, gear) makes that path stand out | all, by sight | 3d |
 | Elder | it asks, see 3 | speakers | 3e |
 | Passing stranger | the same talk with one from outside its group; brings paths nobody here has | speakers | 3e |
-| Wound or loss | **only the path it hits** loses its hold, and another one of that family that it knows and can still follow comes forward. A wound hits the way of fighting, and work whose requirements the body no longer meets; the loss of a leader or group hits the place; the loss of someone close hits the path learnt from that one | all | 8c |
+| Wound or loss | **only the path it hits** loses its hold, and another one of that family that it knows and can still follow comes forward. A wound hits the way of fighting, and work whose requirements the body no longer meets; a change of body that breaks what a work or a way of fighting requires hits that path in the same way; the loss of a leader or group hits the place; the loss of someone close hits the path learnt from that one | all | 8c |
 | Found by doing | a skill used until it is good (25) makes known the way of fighting that is built on it; needs nobody | all, loners too | 9c |
 
 *Which fields a row has.* A field is added only in the part that first reads it, and a test refuses a field without a reader:
