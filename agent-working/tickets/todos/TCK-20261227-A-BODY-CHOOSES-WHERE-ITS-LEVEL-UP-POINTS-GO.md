@@ -40,7 +40,7 @@ The rule in investigation.md (rpg-designer, 2026-12-27):
 - 10 points a level go to strength and vitality, placed one by one by weight: kind, temperament (bravery), an inborn taste, remembered fights, recorded wounds, a small seeded chance; slowed when one attribute is over three times the others. Endurance keeps its 2.
 - One table of multipliers by wits. All numbers in the progression settings data. A data row says which attribute is open to choice.
 - The taste is worked out from the world seed, the body's id and the attribute; no stored field. Its draws and the chance draws have their own stream, so no other draw moves.
-- The kind reason reads the species' existing `attribute_tendencies` (low -0.2, medium 0, medium_high +0.1, high +0.2, no row 0; first values in the settings data). No new species field; vitality gets its entry in the attribute file (rpg-designer, 2026-12-27).
+- The kind reason reads the species' existing `attribute_tendencies` (low -0.2, low_medium -0.1, medium 0, medium_high +0.1, high +0.2, very_high +0.3, no row 0; first values in the settings data). No new species field; vitality gets its entry in the attribute file (rpg-designer, 2026-12-27).
 - The level event names at most two reasons.
 
 ## Out of Scope
