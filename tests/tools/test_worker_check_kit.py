@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import fcntl
 import importlib.util
 import os
 import shutil
@@ -19,6 +20,7 @@ from tools.sessions.host_queue import classify
 
 KIT = REPO / "tools/sessions/host_queue/worker_check_kit.sh"
 SCRIPT = REPO / "tools/sessions/worker_tests.sh"
+MYPY_SCRIPT = REPO / "tools/sessions/worker_mypy.sh"
 GATE = "busy_gate_with_light_jobs.sh"
 STUB_SYSTEMD_RUN = '#!/usr/bin/env bash\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n'
 OUTSIDE = "outside_the_job_folder"
@@ -285,3 +287,53 @@ def test_a_second_run_at_once_is_refused(ubuntu):
     finally:
         os.killpg(holder.pid, 9)
         holder.wait()
+
+
+# ---- worker_mypy.sh ----------------------------------------------------------------------------------
+
+@pytest.fixture
+def typed(tmp_path):
+    """Run worker_mypy.sh on a tree with the gate file and a stub systemd-run that ends with `rc`."""
+    tree, bin_dir, tmp_root = tmp_path / "wt", tmp_path / "bin", tmp_path / "pt"
+    (tree / "codebase/gates").mkdir(parents=True)
+    (tree / "codebase/gates/mypy_gate.py").write_text("", encoding="utf-8")
+    bin_dir.mkdir()
+    ran = tmp_path / "ran"
+
+    def run(*args: str, rc: int = 0, **changes: str) -> subprocess.CompletedProcess[str]:
+        stub = bin_dir / "systemd-run"
+        stub.write_text(f'#!/usr/bin/env bash\nprintf "%s\\n" "$@" "$PWD" "$MYPY_CACHE_DIR" > "{ran}"\nexit {rc}\n',
+                        encoding="utf-8")
+        stub.chmod(0o755)
+        env = {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "PY": sys.executable,
+               "WORKER_TEST_TMP": str(tmp_root), **changes}
+        return subprocess.run([str(MYPY_SCRIPT), *(args or (str(tree),))], env=env, capture_output=True, text=True,
+                              timeout=60)
+
+    return run, ran, tree, tmp_root
+
+
+@pytest.mark.parametrize("rc,wanted", [(0, 0), (1, 1), (2, 2), (137, 2)])
+def test_the_type_check_runs_the_ci_gate_capped_and_never_passes_unchecked(typed, rc, wanted):
+    run, ran, tree, tmp_root = typed
+    done = run(rc=rc)
+    words = ran.read_text(encoding="utf-8").split("\n")
+    assert done.returncode == wanted and ("NOT CHECKED" in done.stdout) == (wanted == 2)
+    assert {"MemoryMax=2G", "MemorySwapMax=0", "codebase.gates.mypy_gate", str(tree), str(tmp_root / "mypy_cache")} <= set(words)
+
+
+@pytest.mark.parametrize("args,changes", [(("/",), {}), (("/none",), {}), (("/", "--x"), {}), ((), {"PY": ""}),
+                                          ((), {"WORKER_TEST_TMP": ""})])
+def test_the_type_check_refuses_and_runs_nothing(typed, args, changes):
+    run, ran, _, _ = typed
+    done = run(*args, **changes)
+    assert done.returncode == 2 and "REFUSED" in done.stdout and not ran.exists()
+
+
+def test_the_type_check_is_refused_while_a_test_run_holds_the_lock(typed):
+    run, ran, _, tmp_root = typed
+    tmp_root.mkdir()
+    with (tmp_root / "worker_tests.lock").open("a") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        done = run()
+    assert done.returncode == 2 and "holds" in done.stdout and not ran.exists()

@@ -7,6 +7,7 @@ from src.ai.goals.social_contract_scorer import SocialContractGoalScorer
 from src.ai.goals.occupation_change_scorer import OccupationChangeGoalScorer
 from src.ai.goals.own_land_scorer import OwnLandScorer
 from src.ai.goals.curiosity_scorer import CuriosityScorer
+from src.ai.goals.agreed_task import AgreedTaskScorer
 from src.ai.goals.quest_scorer import QuestGoalScorer
 from src.ai.goals.scorers import (
     HarvestScorer, SleepScorer, EatScorer, SocialScorer, TownScorer,
@@ -32,4 +33,5 @@ GoalRegistry.register(GoalKind.OCCUPATION_CHANGE, OccupationChangeGoalScorer())
 GoalRegistry.register(GoalKind.OWN_LAND, OwnLandScorer())
 GoalRegistry.register(GoalKind.CURIOSITY, CuriosityScorer())
 GoalRegistry.register(GoalKind.QUEST, QuestGoalScorer())
+GoalRegistry.register(GoalKind.AGREED_TASK, AgreedTaskScorer())
 

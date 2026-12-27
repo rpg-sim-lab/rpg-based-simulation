@@ -218,6 +218,7 @@ entities:
   role: merchant
   faction: merchant_league
   spawn_region: trading_hometown
+  archetype_id: traveling_merchant
 - id: wolf_pack_small_hungry_wolf
   count: 4
   role: predator_hunter

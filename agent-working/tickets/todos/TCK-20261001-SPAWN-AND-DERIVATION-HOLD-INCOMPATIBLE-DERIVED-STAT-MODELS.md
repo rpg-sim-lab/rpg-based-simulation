@@ -116,6 +116,8 @@ waiting to be fixed, it is a latent defect whose *dormancy is load-bearing*.
 - `TCK-20260916-DERIVED-COMBAT-STAT-RECALCULATION-UNOBSERVED-IN-CORPUS` — prior investigation of the
   same code path from the reachability angle.
 
+- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE: a population keeps `archetype_label_only` until its row describes the body truly on both build paths. The stats part of that waits for this ticket (the dungeon_crawl bandit scouts stay flagged until then).
+
 ## Related Docs
 - `docs/mechanics/01_entity_anatomy.md` §2 — the derived-stat formulas of record
 - `docs/world_rules/foundations/state-ownership.md` — OWN-01 (:23, ACCEPT), OWN-03; the

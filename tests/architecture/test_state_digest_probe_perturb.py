@@ -7,7 +7,7 @@ from __future__ import annotations
 import dataclasses
 import enum
 import weakref
-from typing import FrozenSet, List, Optional, Set, Tuple
+from typing import Any, FrozenSet, List, Optional, Set, Tuple
 
 import pytest
 
@@ -188,3 +188,29 @@ def test_constant_wins_over_unexercised_whatever_the_sample_order():
     unexercised = probe.Result("p", "O", "f", "unexercised")
     assert probe.merge([[unexercised], [constant]])["p"].status == "constant"
     assert probe.merge([[constant], [unexercised]])["p"].status == "constant"
+
+
+# ---- a record that caches itself (TCK-20261226-THE-DIGEST-PROBE-GIVES-ONE-ANSWER-FOR-A-RECORD-THAT-CACHES-ITSELF)
+
+@dataclasses.dataclass
+class _Memoed:
+    a: int = 0
+    _readonly_cache: Any = dataclasses.field(default=None, repr=False, compare=False)
+
+
+@dataclasses.dataclass
+class _MemoHolder:
+    items: Tuple[_Memoed] = dataclasses.field(default_factory=lambda: (_Memoed(),))  # fixed arity: no second, synthesized record reports the same paths
+
+
+@pytest.mark.parametrize("memo_of", [lambda record: record, lambda record: None, lambda record: _Memoed(a=5)], ids=["itself", "none", "another"])
+def test_a_readonly_memo_is_tested_as_a_field_and_never_followed(monkeypatch, memo_of):
+    monkeypatch.setattr(probe, "CanonicalStateHasher", _ReprHasher)  # the repr does not read the memo
+    state = _MemoHolder()
+    record = state.items[0]
+    memo = record._readonly_cache = memo_of(record)
+    results = probe.probe_state(state)
+    path = "state.items[]._readonly_cache"
+    assert [r.status for r in results if r.path == path] == ["unhashed"]
+    assert not [r.path for r in results if r.path.startswith((path + ".", path + "["))]
+    assert record._readonly_cache is memo

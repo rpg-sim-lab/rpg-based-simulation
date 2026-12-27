@@ -20,7 +20,7 @@ from src.content_semantics.relation import RelationContext
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import REST_HERE_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
+from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
@@ -35,6 +35,7 @@ from src.engine.need_pull import (
     sleep_pull,
     step_travel_tiles,
 )
+from src.engine.rest_tile import rest_tile_for
 from src.engine.serves import held_against, keeps_coin, serves
 from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
@@ -117,6 +118,11 @@ def _has_sleep_project(entity: EntityState) -> bool:
     return project is not None and project.kind == GoalKind.FATIGUE and project.status == ProjectStatus.ACTIVE
 
 
+def _rest_target_id(entity: EntityState, spot: Tuple[float, float]) -> str:
+    """``rest_here`` when the tile is the one the body stands on, else ``rest_spot`` (a walk to it)."""
+    return REST_HERE_TARGET_ID if _travel_tiles(entity, spot) == 0 else REST_SPOT_TARGET_ID
+
+
 class SleepScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
@@ -127,16 +133,19 @@ class SleepScorer(GoalScorer):
 
         utility = bio.sleep_debt
 
-        bed = known_bed(entity, state)   # with none the body rests where it stands (REST_HERE_TARGET_ID), which is always open
+        bed = known_bed(entity, state)   # with none the body rests on a tile where its rest is not refused (`rest_tile_for`)
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
         if bed:
             pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, bed.position)))
             return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=bed.place_id.split(":", 1)[1], target_pos=bed.position)
 
-        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, 0.0))
-        here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
-        return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
+        spot = rest_tile_for(state, entity, GoalKind.FATIGUE)
+        if spot is None:  # never a goal that the act will refuse
+            return GoalScore(kind=GoalKind.FATIGUE, utility=0.0)
+        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, spot)))
+        return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=_rest_target_id(entity, spot), target_pos=spot)
+
 
 def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, utility: float, access: NeedAccess) -> GoalScore:
     """Decision 27: no way is open now (`access` says why), so the pull goes to the step that opens one (forage); with no step the
@@ -334,8 +343,10 @@ class RecoverScorer(GoalScorer):
         if present_threat_to(entity, state):  # nobody lies down to rest beside a threat: with no usable bed there is nothing to recover by
             return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
 
-        here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
-        return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
+        spot = rest_tile_for(state, entity, GoalKind.RECOVER)
+        if spot is None:
+            return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
+        return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=_rest_target_id(entity, spot), target_pos=spot)
 
 
 def _blocker_place(state: AuthoritativeState, entity: EntityState, blocker: BlockerState) -> Optional[Tuple[float, float]]:

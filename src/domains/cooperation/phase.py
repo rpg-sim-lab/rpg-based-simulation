@@ -7,12 +7,13 @@ Phase 7 — CooperationPhase bounded execution.
 from __future__ import annotations
 import time
 from dataclasses import replace
+from src.core.agreed_task import take_on_task
 from src.core.group_record import live_group_items
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import ContractStatus
 from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate, SocialUpdate, SocialBondUpdate
 from src.domains.cooperation.evaluators import HelpNeedEvaluator, PartnerFitEvaluator
-from src.domains.cooperation.providers import PartnerCandidateIndex, PartnerCandidateProvider, CandidateBudget
+from src.domains.cooperation.providers import AskingView, PartnerCandidateIndex, PartnerCandidateProvider, CandidateBudget
 from src.domains.cooperation.postures import CooperationPosture
 from src.domains.cooperation.services import (
     CooperationDecisionResult,
@@ -31,6 +32,46 @@ from src.domains.cooperation.events import (
     PartnerRejectedEvent,
     CooperationDecisionSelectedEvent
 )
+from src.systems.social_systems.contracts import ContractService
+
+def _answerable_offer(entity: EntityState, view: AskingView, pending_offers: PendingOfferIndex) -> tuple[int, str] | None:
+    """The pending offer ``entity`` can answer: one whose asker can tell it. Any other stays OFFERED and lapses."""
+    offer = CooperationDecisionService.find_pending_incoming_offer(entity, view.state, pending_offers)
+    if offer is None:
+        return None
+    offerer = view.state.entities.get(offer[0])
+    return offer if offerer is not None and view.can_be_told(offerer, entity) else None
+
+
+def _accept_offer(
+    state: AuthoritativeState,
+    decision: CooperationDecisionResult,
+    new_entity_updates: dict[int, EntityUpdate],
+) -> StrategicUpdate | None:
+    """Promote the accepted offer on the offering entity's own contracts (staged into ``new_entity_updates``) and return the helper's own change: the task it takes on.
+
+    JOIN_PARTY promotes the offer on the OFFERING entity: contracts are only stored there, never mirrored to the target, and ``map_decision``'s single-entity return
+    cannot target another id. Once ACTIVE, ``GroupSystem.update_groups()`` forms the real group from this contract. An offer with no told place takes on no task.
+    """
+    offerer_id = decision.selected_partner_id
+    contract_id = decision.trace.get("accepted_contract_id")
+    if offerer_id is None or contract_id is None:
+        return None
+    offerer = state.entities.get(offerer_id)
+    if offerer is None:
+        return None
+    contract = offerer.strategic.contracts.get(contract_id)
+    if contract is None or contract.status != ContractStatus.OFFERED:
+        return None
+    # accept_contract, not a status-only replace: it also resets expiry_tick to tick + terms["duration"], else the group would dissolve on the ~10-tick offer expiry.
+    promotion = ContractService.accept_contract(offerer, contract_id, state.tick)
+    offerer_up = new_entity_updates.get(offerer_id, EntityUpdate(entity_id=offerer_id))
+    new_entity_updates[offerer_id] = offerer_up.merge(EntityUpdate(entity_id=offerer_id, strategic=promotion))
+    for promoted in promotion.contracts_add_or_update:
+        if promoted.task is not None and promoted.task.place is not None:
+            return take_on_task(promoted.id, offerer_id, promoted.task, state.tick, promoted.expiry_tick)
+    return None
+
 
 def _record_decision_events(entity: EntityState, decision: CooperationDecisionResult, tick: int) -> None:
     """Append the decision, selected-partner and rejected-partner events to the entity's timeline."""
@@ -85,6 +126,7 @@ class CooperationPhase:
     def execute(
         state: AuthoritativeState,
         update: StateUpdate,
+        view: AskingView,
     ) -> StateUpdate:
         # Respect feature flag or custom state parameters
         flag = getattr(state, "social_cooperation_enabled", True)
@@ -127,7 +169,7 @@ class CooperationPhase:
             # need of its own must still be evaluated when another entity has a pending
             # recruitment offer addressed to it -- otherwise it would never get the chance to
             # accept regardless of what CooperationDecisionService.select() would decide.
-            pending_offer = CooperationDecisionService.find_pending_incoming_offer(entity, state, pending_offers)
+            pending_offer = _answerable_offer(entity, view, pending_offers)
 
             # Skip provider scanning if no help needs detected and no active party logic to process
             if not help_needs and entity.identity.group_id is None and pending_offer is None:
@@ -136,7 +178,7 @@ class CooperationPhase:
             evaluation_count += 1
             
             # 2. Get scoped partner candidates
-            candidates = PartnerCandidateProvider.get_candidates(entity, state, help_needs, budget, candidate_index)
+            candidates = PartnerCandidateProvider.get_candidates(entity, view, help_needs, budget, candidate_index)
             
             # 3. Evaluate fit reports for candidates
             fit_reports = []
@@ -151,7 +193,7 @@ class CooperationPhase:
                 decision = CooperationDecisionService.accept_pending_offer(entity, pending_offer)
             else:
                 decision = CooperationDecisionService.select_for_own_needs(
-                    entity, help_needs, candidates, tuple(fit_reports), state
+                    entity, help_needs, candidates, tuple(fit_reports), view
                 )
 
             # Emit decision select events only when timeline budget permits
@@ -161,44 +203,17 @@ class CooperationPhase:
             # 5. Map cooperation posture to safe contract intent / blockers
             resolved_up = CooperationIntentBridge.map_decision(entity, decision, state)
 
-            # TCK-20260912-PARTY-FORMATION-REACHABILITY-INVESTIGATION: JOIN_PARTY promotes the
-            # accepted offer on the OFFERING entity's own strategic.contracts to ACTIVE --
-            # contracts are only ever stored on the offering entity's own record (never mirrored
-            # to the target), so this writes an EntityUpdate for decision.selected_partner_id,
-            # not for `entity` itself. map_decision() has no branch for JOIN_PARTY since its
-            # single-entity-return signature can't target a different entity_id; handled here
-            # instead, mirroring the party-cohesion-collapse block below, which writes updates for
-            # entities other than the loop's own current entity for the same structural reason.
-            # Once ACTIVE, GroupSystem.update_groups() (a later phase) forms the real group from
-            # this contract on its own -- this block's only job is the status promotion.
+            # An accepted offer is promoted on the asker, and the helper takes the task on in the same tick.
+            taken_on = None
             if decision.selected_posture == CooperationPosture.JOIN_PARTY and decision.selected_partner_id is not None:
-                offerer_id = decision.selected_partner_id
-                contract_id = decision.trace.get("accepted_contract_id")
-                offerer = state.entities.get(offerer_id)
-                if offerer is not None and contract_id is not None:
-                    contract = offerer.strategic.contracts.get(contract_id)
-                    if contract is not None and contract.status == ContractStatus.OFFERED:
-                        # Use the already-correct, previously-dead ContractService.accept_contract()
-                        # (src/systems/social_systems/contracts.py) rather than a raw
-                        # dataclasses.replace() -- it also resets expiry_tick to
-                        # tick + contract.terms["duration"] via SocialContractSystem
-                        # .transition_contract(), which a naive status-only replace would miss,
-                        # leaving the promoted contract carrying its original ~10-tick OFFER
-                        # expiry and causing GroupSystem.update_groups() to immediately treat it
-                        # as invalid and dissolve the just-formed group.
-                        from src.systems.social_systems.contracts import ContractService
-                        promote_strat_up = ContractService.accept_contract(offerer, contract_id, state.tick)
-                        offerer_up = new_entity_updates.get(offerer_id, EntityUpdate(entity_id=offerer_id))
-                        offerer_up = offerer_up.merge(EntityUpdate(
-                            entity_id=offerer_id,
-                            strategic=promote_strat_up,
-                        ))
-                        new_entity_updates[offerer_id] = offerer_up
+                taken_on = _accept_offer(state, decision, new_entity_updates)
 
             # Retrieve or create EntityUpdate
             entity_up = new_entity_updates.get(entity_id, EntityUpdate(entity_id=entity_id))
             merged_up = entity_up.merge(resolved_up)
-            
+            if taken_on is not None:
+                merged_up = merged_up.merge(EntityUpdate(entity_id=entity_id, strategic=taken_on))
+
             # Feed property updates.
             # Store a JSON-serializable sentinel (the posture string) rather than the raw
             # CooperationDecisionResult object, which would break canonical state hashing

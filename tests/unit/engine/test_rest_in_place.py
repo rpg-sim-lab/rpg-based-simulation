@@ -168,7 +168,7 @@ def test_beside_the_inn_or_a_home_the_building_branch_rests_not_this_hook():
     assert rest_in_place_update(home_state, hero, []) is None
 
 
-def test_a_building_that_serves_no_bed_does_not_count_as_reach():
+def test_no_rest_starts_on_the_door_of_a_building_that_serves_no_bed_either():
     hero = _hero(pos=(199, 0), sleep_debt=95.0)
     market = AuthoritativeState(
         tick=500, seed=1, entities={1: hero},
@@ -177,7 +177,9 @@ def test_a_building_that_serves_no_bed_does_not_count_as_reach():
             7: BuildingState(id=7, kind="market", position=(200.0, 0.0), functional=True),
         },
     )
-    assert _action(rest_in_place_update(market, hero, [])) == "REST"
+    assert rest_in_place_update(market, hero, []) is None  # a door tile: the body goes on to the tile it rests on
+    one_off = replace(hero, navigation=replace(hero.navigation, position=(198.0, 0.0)))
+    assert _action(rest_in_place_update(replace(market, entities={1: one_off}), one_off, [])) == "REST"  # one tile off the door it rests, a market being no bed within reach
 
 
 # A rest that ends rested completes the fatigue project in the same tick. The project used to complete only when the 10-tick strategic pass found the debt below the wake line, which is also the line

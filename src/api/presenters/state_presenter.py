@@ -1,5 +1,6 @@
 # Compliance IDs: API-001, API-009, API-013, API-018, API-019, API-020, API-021, API-022, API-023, API-024, DATA-023, DATA-041, DATA-045, DATA-129, DATA-130, DATA-131, DATA-132, DATA-133, DATA-134, DATA-135, INFRA-019, INFRA-056, INFRA-057, INFRA-167, INFRA-180, RES-021, STRAT-035, STRAT-044, STRAT-060, STRAT-068, WORLD-015
 from __future__ import annotations
+from dataclasses import asdict
 from typing import Dict, Any, List, Optional
 from src.core.state import AuthoritativeState, EntityState, PlaceState, RegionState
 from src.api.schemas import PlaceReadModel, PlaceTiles
@@ -123,8 +124,9 @@ def _species_and_size(entity: EntityState) -> Dict[str, Optional[str]]:
 
 
 def _memory_fields(strategic: StrategicComponent) -> dict:
-    """The boredom map and the ask memory, as the read model shows them."""
-    return {"boredom": strategic.boredom, "ask_again_at": dict(strategic.ask_again_at)}
+    """The boredom map, the ask memory and the agreed tasks, as the read model shows them."""
+    return {"boredom": strategic.boredom, "ask_again_at": dict(strategic.ask_again_at),
+            "agreed_tasks": {key: asdict(entry) for key, entry in strategic.agreed_tasks.items()}}
 
 
 class StatePresenter:

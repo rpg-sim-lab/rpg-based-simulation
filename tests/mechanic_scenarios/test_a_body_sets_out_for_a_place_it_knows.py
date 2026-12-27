@@ -14,9 +14,9 @@ from typing import Tuple
 
 import pytest
 
-from src.content.errand_settings import errand_settings
+from src.content.curiosity_settings import curiosity_settings
 from src.content.perception_settings import perception_settings
-from src.content.settings_schema import ErrandOptionRow
+from src.content.settings_schema import CuriosityOptionRow
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.arrival import has_arrived
@@ -276,12 +276,11 @@ def _by_the_node(body_id: int, profile):
 
 def _visiting_nodes(monkeypatch):
     """A second errand option row, the first one's copy, that visits nodes."""
-    record = errand_settings()
+    record = curiosity_settings()
     row = record.options[0].model_dump() | {"id": "visit_node", "places": [CLASS_NODE]}
-    extended = record.model_copy(update={"options": [*record.options, ErrandOptionRow(**row)]})
+    extended = record.model_copy(update={"options": [*record.options, CuriosityOptionRow(**row)]})
     # Patched where it is read: Kernel warmup reloads the catalog, so a row put into the catalog is lost.
-    for module in ("src.ai.goals.curiosity_scorer", "src.strategy.errand"):
-        monkeypatch.setattr(f"{module}.errand_settings", lambda catalog=None: extended)
+    monkeypatch.setattr("src.ai.goals.curiosity_scorer.curiosity_settings", lambda catalog=None: extended)
 
 
 def _until_the_visit_ends(scene, body_id: int):

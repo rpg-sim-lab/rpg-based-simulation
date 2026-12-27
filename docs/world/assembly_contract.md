@@ -119,10 +119,12 @@ Four resolved profile types, all passed through `CompileContext`:
 **Entry point:** `WorldEntitySpawner.spawn_from_context(ctx, catalog_repo, *, base_entity_id, default_position)`
 
 **Primary path (archetype-native):**  
-Profiles with `archetype_id` → `EntityArchetypeResolver` → `resolved_archetype_to_contract()` → `ArchetypeEntityFactory.build_entity()` → `EntityState`
+Profiles with `archetype_id` and not `archetype_label_only` → `EntityArchetypeResolver` → `resolved_archetype_to_contract()` → `ArchetypeEntityFactory.build_entity()` → `EntityState`
 
 **Legacy guard (non-archetype entities):**  
 Profiles without `archetype_id` (e.g. town NPCs, synthetic entities) → `V2EntityBuilder` with explicit labelling.
+
+**Label-only archetypes:** a module recipe may name `archetype_id` with `archetype_label_only: true`. The named row must have the recipe's faction, role and species (`ResolverError` otherwise). The body is then built from the recipe on both build paths (the classic compile and this spawner's legacy guard) and takes only the id from the row, so only readers that look the row up by id (today `defend_weight`, newborn role, reachability traits) see it. Stats, goods, traits and profiles named on the row do not reach a flagged body. A population loses the flag when its row describes the body truly; the list of flagged populations may only shrink (`tests/unit/worldassembly/test_label_only_populations_may_only_shrink.py`).
 
 **Entity ID assignment:** Sequential integers starting from `base_entity_id` (default 1). IDs are assigned in `CompileContext.entities` iteration order — deterministic if `CompileContext` was built deterministically.
 
