@@ -1,12 +1,19 @@
 """Unit tests for GuildNeedScorer (TCK-20260807-QUEST-GUILDACTION-DEAD-WIRING)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
+import pytest
+
 from src.ai.goals.scorers import GuildNeedScorer
 from src.content.guild_affinity import guild_settings
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.core.strategic import GoalKind, ProjectState, ProjectStatus
 from src.core.treasury import treasury_key
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import may_carry_on
 from src.town.quest_offer import quest_offer_bid
 
 
@@ -113,3 +120,24 @@ class TestRealRaidMobNeverScoresGuild:
         )
         score = GuildNeedScorer().score(raider, scored_state)
         assert score.utility == 0.0
+
+
+class TestAVisitUnderWay:
+    """Its own record fills a slot; the visit is still scored, so it may be carried on."""
+
+    @pytest.mark.parametrize("is_current, status", [(True, ProjectStatus.ACTIVE), (False, ProjectStatus.SUSPENDED)])
+    def test_at_full_capacity_its_own_visit_is_still_scored(self, is_current, status):
+        entity = _entity()
+        others = entity.strategic.profile.max_active_projects - 1
+        visit = ProjectState(id="visit", kind=GoalKind.GUILD, status=status)
+        filler = {f"p{i}": ProjectState(id=f"p{i}", kind="harvesting", status=ProjectStatus.ACTIVE) for i in range(others)}
+        entity = replace(entity, strategic=replace(entity.strategic, projects={"visit": visit, **filler},
+                                                   current_project_id="visit" if is_current else "p0"))
+        state = _state_with_town_hall({1: entity}, flags={"ENABLE_GUILD_QUEST_GENERATION": "ON"})
+
+        utility = GuildNeedScorer().score(entity, state).utility
+
+        assert utility == guild_settings().visit_utility
+        if is_current:
+            scored = replace(entity, strategic=replace(entity.strategic, projects={**entity.strategic.projects, "visit": replace(visit, score=utility)}))
+            assert may_carry_on(scored, read_danger(scored, state))

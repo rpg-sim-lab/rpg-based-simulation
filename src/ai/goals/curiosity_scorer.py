@@ -1,20 +1,35 @@
-"""Scorer for the curiosity goal: an errand to a known place the body has not seen for a while. What it may go for is data (``curiosity_settings.options``); no kind or role is named.
+"""Scorer for the curiosity goal: an errand to a known place the body has not seen for a while, or a walk over unseen cells toward where it knows least. What it may go for is data
+(``curiosity_settings.options``); no kind or role is named.
 
 Places come only from the body's own known places, never from the world."""
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import List, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer
+from src.ai.goals.present_threat import present_threat_to
 from src.content.curiosity_settings import curiosity_settings
+from src.content.perception_settings import perception_settings
 from src.content.settings_schema import CuriosityOptionRow, CuriositySettingsDefinition
 from src.core.arrival import has_arrived
 from src.core.cognition import PLACE_ID_PREFIX, KnownPlace, known_places_of
-from src.core.navigation_purpose import objective_walk_purpose
+from src.core.navigation_purpose import TargetPurpose, objective_walk_purpose
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import GoalKind, ObjectiveKind, same_kind_record
+from src.core.strategic import (
+    UNEXPLORED_TARGET_ID,
+    ErrandAct,
+    ErrandSearch,
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    same_kind_record,
+)
 from src.engine.body_drives import drive_of
 from src.engine.danger_reports import feared_places
+from src.engine.decision.danger_reading import DangerReading, read_danger
+from src.engine.ground_walk import held_leg, next_leg
+from src.engine.known_places import PROBE_NIGHT, PROBE_OK, walk_probe
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.tile_distance import manhattan_tile_distance
 from src.strategy.destination_suppression import propose_target
@@ -63,35 +78,92 @@ def _candidates(entity: EntityState, option: CuriosityOptionRow, tick: int) -> L
     return found
 
 
-def _bid(entity: EntityState, settings: CuriositySettingsDefinition, option: CuriosityOptionRow, tick: int, target: Tuple[str, Position]) -> GoalScore:
+def _purpose() -> TargetPurpose:
+    return objective_walk_purpose(GoalKind.CURIOSITY)
+
+
+def _utility(entity: EntityState, settings: CuriositySettingsDefinition, option: CuriosityOptionRow, tick: int) -> float:
+    """What ``option`` bids, whatever it would go for."""
+    pull = settings.bid_per_pull * drive_of(entity, option.drive) * _dullness(entity, option, tick)
+    nerve = option.bid_per_bravery * (entity.identity.personality.bravery - settings.neutral_bravery)
+    return min(settings.bid_cap, settings.bid_base + pull + nerve)
+
+
+def _bid(utility: float, option: CuriosityOptionRow, target: Tuple[str, Position]) -> GoalScore:
     place_id, position = target
-    utility = min(settings.bid_cap, settings.bid_base + settings.bid_per_pull * drive_of(entity, option.drive) * _dullness(entity, option, tick))
     return GoalScore(kind=GoalKind.CURIOSITY, utility=utility, target_id=place_id, target_pos=position, errand_act=option.act.value,
                      metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
 
 
-def _held_bid(entity: EntityState, settings: CuriositySettingsDefinition, tick: int) -> Optional[GoalScore]:
+def _sees(entity: EntityState, state: AuthoritativeState, classes: Tuple[str, ...]) -> bool:
+    """A walk whose cells would not be marked (no sight of food or of what it looks for) is not bid."""
+    return walk_probe(state, entity, perception_settings(), classes) in (PROBE_OK, PROBE_NIGHT)
+
+
+def _visit_bid(entity: EntityState, state: AuthoritativeState, option: CuriosityOptionRow, utility: float) -> Optional[GoalScore]:
+    """The bid for the nearest (least costly) known place worth seeing, or None."""
+    found = _candidates(entity, option, state.tick)
+    if not found:
+        return None
+    place = min(found, key=lambda c: c[:3])[4]
+    return _bid(utility, option, (place.place_id, place.position))
+
+
+def _search_bid(entity: EntityState, state: AuthoritativeState, option: CuriosityOptionRow, utility: float) -> Optional[GoalScore]:
+    """The bid for setting out over unseen cells, or None: no drive, a walk just ended, no sight, or no cell left."""
+    tick = state.tick
+    classes = tuple(option.places)
+    if drive_of(entity, option.drive) <= 0.0 or resting(entity, option.act.value, UNEXPLORED_TARGET_ID, tick) or not _sees(entity, state, classes):
+        return None
+    leg = next_leg(state, entity, _purpose())
+    if leg is None:
+        return None
+    known = tuple(sorted(p.place_id for p in _places(entity, option)))
+    brief = ErrandSearch(classes, known, tick + option.give_up_ticks)
+    return replace(_bid(utility, option, (UNEXPLORED_TARGET_ID, leg)), errand_search=brief)
+
+
+def _held_search(entity: EntityState, state: AuthoritativeState, settings: CuriositySettingsDefinition, objective: ObjectiveState) -> Optional[GoalScore]:
+    """The bid for the walk the body is already on: its held leg, or the next one, and its own brief."""
+    option = next((o for o in settings.options if o.act.value == objective.errand_act), None)
+    brief, leg = objective.errand_search, objective.target_position
+    if option is None or brief is None or leg is None or not _sees(entity, state, brief.classes):
+        return None
+    leg = held_leg(state, entity, _purpose(), leg)
+    return None if leg is None else replace(_bid(_utility(entity, settings, option, state.tick), option, (UNEXPLORED_TARGET_ID, leg)), errand_search=brief)
+
+
+def _held_bid(entity: EntityState, state: AuthoritativeState, settings: CuriositySettingsDefinition) -> Optional[GoalScore]:
     """The bid for the errand the body is already on (a live record): its own place, so it does not change between near places."""
     record = same_kind_record(entity.strategic.projects, GoalKind.CURIOSITY, entity.strategic.current_project_id)
     objective = None if record is None else errand_objective(record)
     if objective is None or objective.target is None or objective.target_position is None:
         return None
+    if objective.errand_act == ErrandAct.EXPLORE.value:
+        return _held_search(entity, state, settings, objective)
     target = objective.target
     option = next((o for o in settings.options if o.act.value == objective.errand_act and any(target.startswith(PLACE_ID_PREFIX[c]) for c in o.places)), None)
-    return None if option is None else _bid(entity, settings, option, tick, (objective.target, objective.target_position))
+    return None if option is None else _bid(_utility(entity, settings, option, state.tick), option, (objective.target, objective.target_position))
 
 
 class CuriosityScorer(GoalScorer):
-    """Bids for a visit to the nearest (least costly) known place worth seeing; 0 for a body with no curiosity or no such place."""
+    """The errand the body is on, else the best bid of the option rows (ties by row order); 0 under present threat, and for a body with no curiosity
+    or nothing to go for."""
 
-    def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
+    danger_reader = staticmethod(read_danger)
+
+    def score(self, entity: EntityState, state: AuthoritativeState, reading: Optional[DangerReading] = None) -> GoalScore:
         """The errand the body is on, else the best new one."""
+        if present_threat_to(entity, state, reading):
+            return GoalScore(kind=GoalKind.CURIOSITY, utility=0.0)
         settings = curiosity_settings()
-        held = _held_bid(entity, settings, state.tick)
+        held = _held_bid(entity, state, settings)
         if held is not None:
             return held
-        found = [c for option in settings.options for c in _candidates(entity, option, state.tick)]
-        if not found:
-            return GoalScore(kind=GoalKind.CURIOSITY, utility=0.0)
-        option, place = min(found, key=lambda c: c[:3])[3:]
-        return _bid(entity, settings, option, state.tick, (place.place_id, place.position))
+        by_act = {ErrandAct.LOOK: _visit_bid, ErrandAct.EXPLORE: _search_bid}
+        ranked = sorted(((_utility(entity, settings, option, state.tick), option) for option in settings.options), key=lambda pair: -pair[0])  # stable: ties by row order
+        for utility, option in ranked:  # a target is looked for only while its bid can still win
+            bid = by_act[option.act](entity, state, option, utility)
+            if bid is not None:
+                return bid
+        return GoalScore(kind=GoalKind.CURIOSITY, utility=0.0)

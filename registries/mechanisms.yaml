@@ -3975,7 +3975,7 @@ mechanisms:
   # errand_step has no atlas card.
   - id: errand_step
     layer: entity
-    summary: "A body with a curiosity drive sets out for a place it knows, looks at it, and leaves it be for a while."
+    summary: "A body with a curiosity drive sets out for a place it knows, or over unseen cells for one it does not, and leaves it be for a while."
     systems: [cognition, world]
     depends_on: [goal_hierarchy, known_places]
     state: partial
@@ -3984,6 +3984,8 @@ mechanisms:
       - src/strategy/errand.py::errand_closed
       - src/strategy/errand.py::resting
       - src/ai/goals/curiosity_scorer.py::CuriosityScorer
+      - src/engine/ground_walk.py::next_leg
+      - src/engine/search_cells.py::walks_cells
       - src/content/errand_settings.py::errand_settings
       - src/content/curiosity_settings.py::curiosity_settings
       - src/engine/body_drives.py::drive_of

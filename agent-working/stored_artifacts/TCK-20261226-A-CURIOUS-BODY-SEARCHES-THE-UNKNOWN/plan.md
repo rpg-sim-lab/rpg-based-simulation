@@ -104,3 +104,10 @@ PR A: 1 first; 2 and 3 independent. PR B (on PR A, after #1424 is on main): 4 ->
 ## Open for the planner
 - Ruling 6 also says "Raiders and heroes get curiosity in PR B; no data row here". This is ambiguous beside the split above, where PR B is the search: it can mean another piece of work's PR B, or rows added in this PR B (`opportunistic_raider`, `disciplined_protector`; both profiles are shared by several species and archetypes). This plan adds no data row. By default only `human` maps to a curious profile, so the scene sets the profile on its second species' body.
 - PR A and PR B share one ticket, and each PR must close a completed ticket: PR A needs its own ticket, or the two land under another arrangement.
+
+## Deviations (steps 4-8, implementation)
+- `strategy` is below `engine` in the layer contract, so `strategy.errand` cannot import the cell walk: `errand_closed` / `errand_end` take `ground` (`GroundRemains`), passed by the strategic pass from `engine/ground_walk.py`. `present` takes (state, body, project, objective, ground).
+- The ranking, next leg and held leg are in the new `engine/ground_walk.py`; `walks_cells` is in `search_cells.py`.
+- `bid_per_bravery` applies to (bravery - 0.5): a term on bravery itself would outbid the visit for every body with any bravery.
+- `stale_ticks` and `nearby_tiles` stay required for the explore row (the dullness reads them); reach and fear fields are visit-only.
+- Divergence 2.308. `make knowledge-index-update` not run.
