@@ -72,7 +72,7 @@ def test_a_value_outside_the_schema_is_refused_and_there_is_no_silent_default(tm
 ARCHETYPES_FILE = "entities/entity_archetypes.yaml"
 # The accepted values (docs/plans/systemic_world/own_land_goal_design.md, "Help for their own"): unlike the settings above, these are pinned on purpose.
 DEFEND_WEIGHTS = {
-    "frontier_guard": 1.0, "adventurer_hero": 0.8, "village_blacksmith": 0.3, "village_worker": 0.1,
+    "frontier_guard": 1.0, "town_hero": 0.8, "adventurer_hero": 0.8, "village_blacksmith": 0.3, "village_worker": 0.1,
     "traveling_merchant": 0.1, "town_healer": 0.1, "goblin_scout": 0.3, "bandit_scout": 0.3,
     "bandit_cutpurse": 0.4, "goblin_raider": 0.6, "goblin_archer": 0.6, "lizardfolk_scout": 0.6,
     "orc_brute": 0.7, "dwarven_hunter": 0.7, "dragon_cult_champion": 0.7, "goblin_warlord": 0.8,

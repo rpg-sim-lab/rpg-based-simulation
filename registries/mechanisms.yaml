@@ -553,11 +553,13 @@ mechanisms:
 
   - id: attributes_biology
     layer: entity
-    summary: "Every creature has basic attributes and bodily needs. Hunger and tiredness build up over time, and creatures heal naturally, faster when they rest. A sleep lasts until the creature is rested, and a creature with no bed it can pay for may lie down where it stands."
+    summary: "Every creature has basic attributes and bodily needs. Hunger and tiredness build up over time, and creatures heal naturally, faster when they rest. A sleep lasts until the creature is rested, and a creature with no bed it can pay for lies down where it stands or on the nearest spot away from doors."
     systems: [progression]
     depends_on: []
     state: done
     implemented_by:
+      - src/engine/rest_tile.py::rest_tile_for
+      - src/engine/rest_tile.py::may_rest_at
       - src/engine/apply.py::ApplyPath::_compute_entity_changes
       - src/engine/biological_needs.py::need_rates
       - src/engine/starvation.py::hp_loss
@@ -2810,6 +2812,7 @@ mechanisms:
       - src/worldassembly/resolver.py::WorldAssemblyResolver
       - src/worldassembly/resolver.py::CompileProfileResolver
       - src/worldassembly/region_precedence.py::order_regions
+      - src/worldassembly/recipe_checks.py::require_recipe_content
       - src/worldassembly/building_profile.py::building_profile
     verified:
       instrument: corpus_run
