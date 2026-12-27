@@ -1,4 +1,5 @@
-"""The recover goal's lines and end: the bid on each side of every line, with and without a current recover project; a tile no rest may start on; a saved running project; a refill."""
+"""The recover goal's lines and end: the bid on each side of every line, with and without a current recover project; an interrupted project that lives, has expired or has ended; when
+the scheduler wakes a holder of the awake rest; a tile no rest may start on; a saved running project; a refill."""
 from dataclasses import replace
 
 import pytest
@@ -7,10 +8,12 @@ from src.ai.goals.scorers import RecoverScorer
 from src.core.state import EntityState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
+    SUSPENSION_TTL_TICKS,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
+    ProjectEnd,
     ProjectState,
     ProjectStatus,
 )
@@ -51,6 +54,35 @@ def _bid(body: EntityState) -> float:
 def test_the_bid_on_each_side_of_the_lines(hp: int, stamina: float, without: float, with_project: float) -> None:
     assert _bid(_body(hp, stamina)) == pytest.approx(without)
     assert _bid(_body(hp, stamina, project=True)) == pytest.approx(with_project)
+
+
+def _interrupted(record: dict | None) -> EntityState:
+    """A body at 74% health on a fatigue project; ``record`` is what its recover project looks like (None: it has none)."""
+    subject = _body(74)
+    nap = ProjectState(id="p2", kind=GoalKind.FATIGUE, status=ProjectStatus.ACTIVE)
+    projects = {"p2": nap}
+    if record is not None:
+        projects["p1"] = ProjectState(id="p1", kind=GoalKind.RECOVER, **record)
+    return replace(subject, strategic=replace(subject.strategic, projects=projects, current_project_id="p2"))
+
+
+# The kernel's state stands at tick 1, so a suspension clock is written as ticks before it.
+@pytest.mark.parametrize(("record", "bid"), [
+    ({"status": ProjectStatus.SUSPENDED, "suspended_since": 1}, 24.0),
+    (None, 0.0),
+    ({"status": ProjectStatus.SUSPENDED, "suspended_since": 1 - SUSPENSION_TTL_TICKS + 1}, 24.0),
+    ({"status": ProjectStatus.SUSPENDED, "suspended_since": 1 - SUSPENSION_TTL_TICKS}, 0.0),
+    ({"status": ProjectStatus.SUSPENDED, "suspended_since": 1 - SUSPENSION_TTL_TICKS - 50}, 0.0),
+    ({"status": ProjectStatus.ABANDONED, "ended_by": ProjectEnd.SUSPENSION_EXPIRED}, 0.0),
+    ({"status": ProjectStatus.SUSPENDED, "suspended_since": 1, "ended_by": ProjectEnd.SUSPENSION_EXPIRED}, 0.0),
+    ({"status": ProjectStatus.COMPLETED}, 0.0),
+])
+def test_an_interrupted_recovery_keeps_its_end_line_only_while_it_lives(record: dict | None, bid: float) -> None:
+    assert _bid(_interrupted(record)) == pytest.approx(bid)
+
+
+def test_an_interrupted_recovery_has_no_bonus_over_the_current_one() -> None:
+    assert _bid(_interrupted({"status": ProjectStatus.SUSPENDED, "suspended_since": 1})) == pytest.approx(_bid(_body(74, project=True)))
 
 
 @pytest.mark.parametrize(("pos", "starts"), [(FAR, True), (REACH[0], False)])

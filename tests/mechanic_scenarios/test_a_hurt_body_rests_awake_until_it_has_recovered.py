@@ -8,12 +8,25 @@ from typing import Any, Optional
 import pytest
 
 from src.content.body_states import with_body_states
+from src.core.cognition import RefusalPurpose, known_place
 from src.core.enums import Faction
-from src.core.lodging_rules import is_resting_awake
+from src.core.lodging_rules import REST_AWAKE, is_resting_awake
 from src.core.models.inventory import ItemStack
-from src.core.state import EntityState
-from src.core.strategic import GoalKind, ProjectStatus
+from src.core.state import EntityState, TaskComponent
+from src.core.strategic import (
+    REST_HERE_TARGET_ID,
+    BlockerKind,
+    BlockerState,
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectState,
+    ProjectStatus,
+)
 from src.core.updates import EntityUpdate
+from src.engine.need_pull import need_is_pressing
 from src.engine.sleep_debt import is_asleep
 from tests.unit.engine.lodging_kernel import INN_ID, REACH, hero, kernel, run
 
@@ -179,24 +192,90 @@ def test_a_woken_sleeper_that_recovers_keeps_its_bed_with_one_charge(gold: int) 
         k.shutdown()
 
 
-def test_a_recovery_interrupted_by_hunger_goes_on_in_the_same_project() -> None:
-    body = _hurt(pos=FAR, hp_share=0.65, gold=0)
-    body = replace(body, inventory=replace(body.inventory, items=[ItemStack(item_id="travel_ration", quantity=1)]))
+@pytest.mark.parametrize(("kind", "food", "start"), [("human", "travel_ration", 40.0), ("wolf", "raw_meat", 44.0)])
+def test_a_recovery_interrupted_by_hunger_goes_on_in_the_same_project(kind: str, food: str, start: float) -> None:
+    """The body starts already resting under its recover project, food in the pack and hunger set once: from here everything runs by the rules. (A body that chooses afresh at this
+    hunger eats, or goes for food, before it ever rests.) The meal comes part of the way up. The record ends when it completes, or expires after a sleep longer than the
+    suspension time."""
+    body = _hurt(pos=FAR, hp_share=0.65, gold=0, kind=kind, hunger=start)
+    objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=REST_HERE_TARGET_ID, status=ObjectiveStatus.ACTIVE)
+    recover = ProjectState(id="p1", kind=GoalKind.RECOVER, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
+    body = replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": REST_AWAKE}),
+                   inventory=replace(body.inventory, items=[ItemStack(item_id=food, quantity=10)]),
+                   strategic=replace(body.strategic, projects={"p1": recover}, current_project_id="p1", current_objective_id="o1"))
     k = kernel([body])
     try:
-        assert _until(k, 60, lambda b: _project(b) is not None and is_resting_awake(b.task))
-        resting = k._state.entities[1]
-        object.__setattr__(k._state, "entities", {1: replace(resting, biological=replace(resting.biological, hunger=95.0, sleep_debt=0.0))})
-        assert _until(k, 120, lambda b: b.biological.hunger < 80.0), "it eats"
+        seen = [k._state.entities[1]]
 
-        def completed(b: EntityState) -> bool:
-            object.__setattr__(k._state, "entities", {1: replace(b, biological=replace(b.biological, hunger=0.0, sleep_debt=0.0))})
-            return _project(b).status == ProjectStatus.COMPLETED
+        def ended(b: EntityState) -> bool:
+            seen.append(b)
+            return _project(b).status in (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
 
-        assert _until(k, 3000, completed), "the interrupted project completes"
-        done = k._state.entities[1]
-        assert _share(done) >= 0.80
-        assert len([p for p in done.strategic.projects.values() if p.kind == GoalKind.RECOVER]) == 1
+        assert _until(k, 3000, ended), "the interrupted project ends"
+        resting = [is_resting_awake(b.task) for b in seen]
+        meals = [i for i in range(1, len(seen)) if seen[i].biological.hunger < seen[i - 1].biological.hunger]
+        assert meals and 0.70 <= _share(seen[meals[0]]) < 0.80, "it eats between the start line and the end line"
+        assert any(resting[meals[0] + 1:]), "it rests awake again after the meal"
+        assert _share(seen[-1]) >= 0.80
+        assert len([p for p in seen[-1].strategic.projects.values() if p.kind == GoalKind.RECOVER]) == 1
+
+        lengths, short, held = [], [], 0
+        for i, now in enumerate(resting[:-1]):
+            held = held + 1 if now else 0
+            if now and not resting[i + 1]:
+                lengths.append(held)
+                pressing = need_is_pressing(seen[i].biological.hunger, seen[i].biological.sleep_debt)
+                if held < 20 and not pressing and _project(seen[i + 1]).status == ProjectStatus.ACTIVE:
+                    short.append((i, held))
+        switches = sum(a != b for a, b in zip(resting, resting[1:]))
+        # Seen: rest, meal, rest, end is three switches for both kinds (the person then sleeps, which is the third).
+        assert switches <= 3, f"{switches} switches, rests {lengths}, meals {[(i, round(_share(seen[i]), 2)) for i in meals]}, ticks {len(seen)}"
+        assert not short, f"a rest under 20 ticks ended with no pressing need: {short}"
+    finally:
+        k.shutdown()
+
+
+def _driven_from_its_bed(k: Any) -> EntityState:
+    """A lodger resting awake in the inn's only bed gets a stronger errand (a way blocked at a named place, which outbids recovering) and pressing hunger, which wakes it; it
+    walks out of the bed to see to it. Returns the body once it is out; a meal bought on the way has been paid for by then."""
+    assert _until(k, 60, lambda b: b.navigation.lodged_in == INN_ID and is_resting_awake(b.task))
+    lodger = k._state.entities[1]
+    assert lodger.inventory.gold == 40
+    errand = BlockerState(id="b1", kind=BlockerKind.ACCESS, subject="(16.0, 10.0)")
+    woken = replace(lodger, biological=replace(lodger.biological, hunger=60.0), strategic=replace(lodger.strategic, blockers={"b1": errand}))
+    object.__setattr__(k._state, "entities", {1: woken})
+    assert _until(k, 60, lambda b: b.navigation.lodged_in is None), "the errand takes it out of the bed"
+    out = k._state.entities[1]
+    assert _share(out) < 0.80
+    return out
+
+
+def test_a_body_that_left_its_bed_and_comes_back_pays_again_once() -> None:
+    k = kernel([_hurt(pos=REACH[0], hp_share=0.40)], beds=1)
+    try:
+        coin = _driven_from_its_bed(k).inventory.gold
+        assert _until(k, 600, lambda b: b.navigation.lodged_in == INN_ID and is_resting_awake(b.task)), "it comes back to the bed"
+        assert k._state.entities[1].inventory.gold == coin - 10, "a new stay, paid once"
+        run(k, 100)
+        assert k._state.entities[1].inventory.gold == coin - 10
+    finally:
+        k.shutdown()
+
+
+def test_a_body_whose_bed_was_taken_meanwhile_is_refused_and_not_charged() -> None:
+    k = kernel([_hurt(pos=REACH[0], hp_share=0.40)], beds=1)
+    try:
+        coin = _driven_from_its_bed(k).inventory.gold
+        rival = hero(3, REACH[1], debt=90.0)
+        object.__setattr__(k._state, "entities", {1: k._state.entities[1], 3: rival})
+        assert _until(k, 20, lambda b: k._state.entities[3].navigation.lodged_in == INN_ID), "another body takes the only bed"
+
+        def refused(b: EntityState) -> bool:
+            assert b.navigation.lodged_in is None and b.inventory.gold == coin, "no bed, no charge"
+            return any(p.ended_by == ProjectEnd.WAY_CLOSED for p in b.strategic.projects.values() if p.kind == GoalKind.RECOVER)
+
+        assert _until(k, 600, refused), "the way is refused at the door"
+        assert known_place(k._state.entities[1], f"building:{INN_ID}").refusal_tick(RefusalPurpose.BED) is not None
     finally:
         k.shutdown()
 

@@ -130,6 +130,26 @@ def test_a_pressing_need_wakes_a_holder_on_the_cadence_and_nothing_else_does(kin
         k.shutdown()
 
 
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_holder_whose_goal_is_gone_is_woken_at_once(kind: str) -> None:
+    """A rest for a replaced (or vanished) recover project is decided on the next tick, not on the cadence; while the recover project is current and ACTIVE nothing wakes it."""
+    resting = _with(_rester(kind=kind), biological={"hunger": 0.0, "sleep_debt": 0.0})
+    nap = ProjectState(id="p2", kind=GoalKind.FATIGUE, status=ProjectStatus.ACTIVE)
+    replaced = _with(resting, strategic={"projects": {**resting.strategic.projects, "p2": nap}, "current_project_id": "p2"})
+    gone = _with(resting, strategic={"current_project_id": None})
+    k = kernel([resting])
+    try:
+
+        def woken(body: EntityState) -> list[int]:
+            return [t for t in range(101, 111) if DeterministicScheduler._is_need_woken(body, replace(k._state, tick=t), "ENTITY_ACT")]
+
+        assert woken(resting) == []
+        assert woken(replaced) == list(range(101, 111))
+        assert woken(gone) == list(range(101, 111))
+    finally:
+        k.shutdown()
+
+
 def test_a_threat_in_reach_wakes_a_holder() -> None:
     body = _rester(pos=(5.0, 5.0))
     foe = _rester(2, pos=(6.0, 5.0), kind="wolf", action=None)
