@@ -74,7 +74,7 @@ Short names: `core` = `src/core/strategic.py`, `route` = `src/ai/goals/live_reco
 | No current project, an old finished detour stored | resumes any suspended project | nothing is resumed; the goals compete |
 | The interrupted project has ended meanwhile | another suspended project is resumed and the detour's blockers are marked resolved | neither; the goals compete |
 | Body with two quests | the current quest can get the other quest's score | it gets only its own |
-| 20 refused passes in a row | no reason stored | `INTENTS_REJECTED` and the tick. For a `resolve_blocker` project the blocker's quiet spell counts from this end, so the blocker can stay longer |
+| 20 refused passes in a row | `REJECTED_OUT` and the tick, no blocker stamp | (written at close) the reason is unchanged; for a `resolve_blocker` project the blocker's quiet spell counts from this end, so the blocker can stay longer |
 
 With no quest and no detour, only the last row applies: the same goals until a body has 20 refused passes, and a changed state hash from that end on. Removing the two readers changes nothing.
 
