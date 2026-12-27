@@ -135,3 +135,4 @@ Order of landing: after 2.322 and after the ticket in which a goal names its rec
 
 - A rest whose goal is gone is let go of at once: when the woken holder's decision starts no act, and no ACTIVE recover project is current after that tick's strategic pass, the body gets an idle task (`lodging.let_go_of_dropped_rests`, run on the strategic pass's update). Point 13 only said it decides on the next tick. A lodger whose current project is now sleep keeps its bed.
 - The bid weights are held as data, and awake rests are recorded in their own ledger (`observability/awake_rest_ledger.py`). The file and seam lists above name neither.
+- Point 16, narrowed: the known-place fallback is given only to a body whose own tile's land harms it. On harmless land "no tile" stays "no goal", as before this section; without this, two search-bound tests would send a body to the inn tile beside it, where it cannot rest. Open for rpg-planner.
