@@ -33,12 +33,15 @@ From the SimQ audit (lane B 743c0a2a1, inspected): combat motives are PARTIAL (n
 1. A typed motive on combat_initiated, taken from the chosen goal, with rate rows by motive and kind. No person vs non-person split (owner 11-22).
 2. The xp source on xp events; a per-body level distribution by kind and world.
 3. Two more progression anchors via the 8-seed method.
+4. (Added 2026-12-27 from TCK-20261226-A-BODY-STARTS-WITH-THE-GEAR-OF-ITS-ROLE.) The distance of a blow on `combat_damage` (today it holds attacker, damage, lethal and modifier), and the share of blows struck from more than one tile, by kind: it shows whether ranged bodies ever strike from range.
+5. (Same source, low value.) The share of fighters that are armed. `item_equipped` is recorded and no scorer reads it.
 
 ## Out of Scope
 Balance tuning of individual weights. Known places, search, work, shops, inns and reflexes (separate gap tickets after #1098 lands).
 
 ## Acceptance Criteria
 - Fights carry a typed motive; the levelling distribution is in the gate read; anchors are named in the PR.
+- A blow struck from 3 tiles and one struck from the next tile read differently in the run output.
 - Every new event has a weight row and an event-ledger doc entry. The PR names its SimQ coverage.
 
 ## Related Tickets
