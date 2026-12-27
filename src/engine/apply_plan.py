@@ -374,7 +374,7 @@ class ApplyPlanBuilder:
                 # Only check entities needing stamina regen or in active hazard regions or with boredom
                 hazard_active = False
                 if has_regions:
-                    hazard_active = any(r.suppression_active or EnvironmentService.get_weather_multipliers(r).get("stamina_drain", 1.0) > 1.0 for r in region_list)
+                    hazard_active = any(EnvironmentService.get_weather_multipliers(r).get("stamina_drain", 1.0) > 1.0 for r in region_list)
                 if hazard_active:
                     candidates.update(prior_state.entities.keys())
                 else:
