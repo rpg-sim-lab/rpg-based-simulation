@@ -114,11 +114,16 @@ def finds_no_bed(state: Any, entity: Any, building: Any) -> bool:
     return building is not None and building.functional and lodges(building) and keeps_coin(entity) and not has_free_bed(state, building, entity)
 
 
+def uses_a_bed(project: Any) -> bool:
+    """True for a project a bed serves: fatigue (it sleeps there) or recover (it rests awake there)."""
+    return str(getattr(project.kind, "value", project.kind)).lower() in ("fatigue", "recover")
+
+
 def way_closed_end(entity: Any, update: Any = None, tick: Any = None) -> Any:
-    """The typed end of a fatigue project that found no bed: ``ProjectEnd.WAY_CLOSED`` through `end_record`, the current project and objective cleared. None when the subject has no
-    fatigue project, or when ``update`` already carries that project's end (the claim path and the first-execution path may both refuse the same REST)."""
+    """The typed end of a fatigue or recover project that found no bed: ``ProjectEnd.WAY_CLOSED`` through `end_record`, the current project and objective cleared. None when the subject has no
+    such project, or when ``update`` already carries that project's end (the claim path and the first-execution path may both refuse the same REST)."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
-    if project is None or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue" or project.ended_by is not None:
+    if project is None or not uses_a_bed(project) or project.ended_by is not None:
         return None
     if update is not None and update.strategic is not None and any(p.id == project.id and p.ended_by is not None for p in update.strategic.projects_add_or_update):
         return None
@@ -128,17 +133,17 @@ def way_closed_end(entity: Any, update: Any = None, tick: Any = None) -> Any:
 
 def refuse_rest(entity: Any, tick: Any = None) -> Any:
     """The update of a REST that found no bed at its first execution: no rest, no charge, no claim, no move. The typed failure reason ``NO_BED_FREE`` is what the actions phase counts and
-    annotates (and what ends the held REST task, see ``_ENDS_HELD_REASONS_BY_ACTION``); a fatigue project ends WAY_CLOSED through `way_closed_end`. The subject re-decides."""
+    annotates (and what ends the held REST task, see ``_ENDS_HELD_REASONS_BY_ACTION``); a fatigue or recover project ends WAY_CLOSED through `way_closed_end`. The subject re-decides."""
     refusal = EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.NO_BED_FREE.value))
     ended = way_closed_end(entity, tick=tick)
     return refusal.merge(ended) if ended is not None else refusal
 
 
 def resolve_arrival(entity: Any) -> Any:
-    """Lodging IS arrival (F3, Q-B): when a subject is granted a bed, its fatigue project's active reach objective RESOLVES in the same apply, so no fallback has a walk to re-issue. The
-    project stays ACTIVE (it completes through its own debt test when the need is met). None when the subject has no fatigue project with an active objective."""
+    """Lodging IS arrival (F3, Q-B): when a subject is granted a bed, its fatigue or recover project's active reach objective RESOLVES in the same apply, so no fallback has a walk to re-issue. The
+    project stays ACTIVE (it completes through its own test when the need is met). None when the subject has no such project with an active objective."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
-    if project is None or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue" or project.ended_by is not None:
+    if project is None or not uses_a_bed(project) or project.ended_by is not None:
         return None
     if not any(o.id == project.active_objective_id and o.status == ObjectiveStatus.ACTIVE for o in project.objectives):
         return None
@@ -246,7 +251,7 @@ def _with_terms(upd: EntityUpdate, terms: Dict[str, Any]) -> EntityUpdate:
 
 
 def _refused(entity: Any, upd: Any, tick: Any = None) -> Any:
-    """The update of a REFUSED claim: no lodging, no move, its REST task ended (an idle act), its fatigue project ended WAY_CLOSED."""
+    """The update of a REFUSED claim: no lodging, no move, its REST task ended (an idle act), its fatigue or recover project ended WAY_CLOSED."""
     ended = way_closed_end(entity, upd, tick)
     task = replace(upd.task, payload_set={}) if upd.task is not None else upd.task
     out = replace(upd, navigation=replace(upd.navigation, lodged_in_set=None), new_position=None, moved_this_tick=False, task=task)
@@ -276,7 +281,7 @@ def grant_beds(state: Any, update: Any, *, terms: Dict[str, Any]) -> Any:  # ter
 
     Per building the claimants are taken in ascending entity id (TOWN-006 order): a subject that already lodges there keeps its bed, others take a free bed while one is left, and a
     building that is gone or not functional refuses everyone. A GRANTED claim gets the bed service (`building_services.bed_delta`: readiness, health, the charge) merged into its
-    update. A REFUSED claim loses the claim (no lodging, no move), its REST task ends (an idle act, the brain re-decides) and its fatigue project ends with
+    update. A REFUSED claim loses the claim (no lodging, no move), its REST task ends (an idle act, the brain re-decides) and its fatigue or recover project ends with
     `ProjectEnd.WAY_CLOSED`; it never has a charge, readiness or heal applied because none was ever put on its update. A tick with no claim returns ``update`` unchanged."""
     claims = _claims_by_building(update)
     if not claims:

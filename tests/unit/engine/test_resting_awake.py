@@ -14,7 +14,13 @@ from src.core.lodging_rules import (
     keeps_lodging,
 )
 from src.core.state import EntityState
-from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectStatus,
+)
 from src.core.updates import EntityUpdate, NavigationUpdate
 from src.engine import apply as apply_path
 from src.engine.building_services import with_service
@@ -185,6 +191,31 @@ def test_a_body_from_outside_still_pays_and_is_refused_without_coin() -> None:
         payer, broke = k._state.entities[1], k._state.entities[2]
         assert is_lodged(payer) and payer.inventory.gold == 0
         assert not is_lodged(broke) and not broke.task.payload
+    finally:
+        k.shutdown()
+
+
+@pytest.mark.parametrize("kind", [GoalKind.RECOVER, GoalKind.FATIGUE])
+def test_a_refused_bed_ends_the_project_that_wanted_it_as_way_closed(kind: GoalKind) -> None:
+    loser = hero(2, REACH[1], debt=10.0, action=REST_AWAKE)
+    loser = _with(loser, strategic={"projects": {"p1": replace(loser.strategic.projects["p1"], kind=kind)}})
+    k = kernel([_rester(1, pos=REACH[0]), loser], beds=1)
+    try:
+        run(k, 4)
+        ended = k._state.entities[2].strategic.projects["p1"]
+        assert ended.status == ProjectStatus.ABANDONED and ended.ended_by.value == "WAY_CLOSED"
+    finally:
+        k.shutdown()
+
+
+def test_a_granted_bed_resolves_a_recover_projects_arrival() -> None:
+    body = hero(1, REACH[0], debt=10.0, action=REST_AWAKE)
+    body = _with(body, strategic={"projects": {"p1": replace(body.strategic.projects["p1"], kind=GoalKind.RECOVER)}})
+    k = kernel([body], beds=1)
+    try:
+        run(k, 3)
+        project = k._state.entities[1].strategic.projects["p1"]
+        assert is_lodged(k._state.entities[1]) and [o.status for o in project.objectives] == [ObjectiveStatus.RESOLVED]
     finally:
         k.shutdown()
 

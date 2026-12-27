@@ -105,7 +105,10 @@ Conditions by rpg-planner on the plan, 2026-12-25 (read at #1394's head e5c4f534
 - The lines are the fields `enter` (0.70) and `leave` (0.80) of the row `injured` in data/content/combat/body_states.yaml, which comes with the injured-state PR; this ticket is coded after that PR.
 - The merge ask says that a body between 70 and 90% health no longer goes to recover. Wrong if: bodies stand at an inn without healing, or hurt bodies starve while they rest.
 
+Step 1 (2026-12-27): the held act `REST_AWAKE` and "one stay, one price" are built; nothing starts the act yet. Open for step 2: `lodging._is_resting_project` and `tactical_objective._continue_lodged_rest` still know only fatigue.
+
 ## Test Summary
+Step 1: `tests/unit/engine/test_resting_awake.py` (the act's readers, one price per stay, a recover project at a bed).
 
 ## Files Changed
 
