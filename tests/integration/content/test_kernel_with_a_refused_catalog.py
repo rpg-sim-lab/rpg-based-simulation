@@ -62,9 +62,9 @@ def test_the_shipped_content_builds_a_kernel_that_ticks(content):
         kernel.shutdown()
 
 
-def test_a_guild_join_level_with_the_visit_stops_the_kernel_with_its_own_error(content):
-    _set(content / GUILD, join_utility=25.0, visit_utility=25.0)
-    with pytest.raises(GuildSettingsError, match="guild_settings.yaml.*must be above visit_utility"):
+def test_a_guild_join_level_with_the_quest_bid_base_stops_the_kernel_with_its_own_error(content):
+    _set(content / GUILD, join_utility=25.0, quest_bid_base=25.0)
+    with pytest.raises(GuildSettingsError, match="guild_settings.yaml.*must be above quest_bid_base"):
         _kernel()
 
 
@@ -107,7 +107,7 @@ def test_a_refused_catalog_reaches_no_consumer_and_starts_no_thread(content, ins
         good.load_all()
         ContentWarmupService.warmup(good)
     before, threads = _installed(), set(threading.enumerate())
-    _set(content / GUILD, join_utility=25.0, visit_utility=25.0)
+    _set(content / GUILD, join_utility=25.0, quest_bid_base=25.0)
     with pytest.raises(GuildSettingsError):
         _kernel()
     assert all(now is then for now, then in zip(_installed(), before, strict=True))

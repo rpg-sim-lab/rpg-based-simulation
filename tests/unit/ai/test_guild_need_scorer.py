@@ -7,6 +7,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState, RegionState
 from src.core.treasury import treasury_key
+from src.town.quest_offer import quest_offer_bid
 
 
 def _state_with_town_hall(entities: dict, flags: dict | None = None) -> AuthoritativeState:
@@ -58,7 +59,7 @@ class TestCapacityGating:
         entity = _entity(project_count=0)
         state = _state_with_town_hall({1: entity}, flags={"ENABLE_GUILD_QUEST_GENERATION": "ON"})
         score = GuildNeedScorer().score(entity, state)
-        assert score.utility == guild_settings().visit_utility  # no guild in this world: the visit scores the content value
+        assert score.utility == quest_offer_bid(state, entity, 20000) > guild_settings().quest_bid_base  # the visit is worth the best quest the hall can give it
         assert score.target_id == "20000"
         assert score.target_pos == (50.0, 50.0)
 

@@ -310,7 +310,7 @@
       "def": 2,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": "goblin_looter_pouch",
+      "inventory_seed": "raider_kit",
       "cognition_seed": "opportunistic_humanoid",
       "spawn_position": [
         103.0,
@@ -358,10 +358,11 @@
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "goblin_survival",
       "sense_profile_id": "goblin_alert_senses",
-      "inventory_profile_id": "goblin_looter_pouch",
+      "inventory_profile_id": "raider_kit",
       "skill_profile_id": "goblin_raider_skills",
       "starting_gold": 5,
       "starting_items": {
+        "rusted_sword": 1,
         "goblin_token": 1
       }
     },
@@ -484,7 +485,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         13.0,
@@ -512,7 +513,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "pop_1": {
       "legacy_role": 0,
@@ -523,7 +529,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         22.0,
@@ -551,7 +557,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "pop_2": {
       "legacy_role": 0,
@@ -562,7 +573,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         31.0,
@@ -590,7 +601,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "undead_battlefield_patrol_undead_sentinel": {
       "legacy_role": 2,

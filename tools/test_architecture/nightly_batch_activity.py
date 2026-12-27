@@ -4,7 +4,8 @@
 is a tick row or key row from tick 1 on in which the body is alive, so the death tick is not one. Summary: ``ticks`` species -> activity row ->
 living ticks; ``bodies`` species -> one ``[living ticks, tiles walked, different goals]`` per body; ``other`` and ``unlisted`` raw goal name ->
 ticks (in the "Other" row, and in no row's list); ``last_tick``; ``danger`` ``{"span_ticks": n, "spans": [[blows, living ticks], ...]}``, one
-pair per ``n`` ticks from tick 1 up to ``last_tick``, where a blow is one ``fight`` mark.
+pair per ``n`` ticks from tick 1 up to ``last_tick``, where a blow is one ``fight`` mark; and, only when a bed price is given and the record
+has its header row, ``town`` (``nightly_batch_town``).
 """
 from __future__ import annotations
 
@@ -12,6 +13,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+
+from tools.test_architecture import nightly_batch_town
 
 CONFIG = Path(__file__).with_name("nightly_batch") / "daily_report_activity.yaml"
 
@@ -70,8 +73,10 @@ class _Body:
 class Activity:
     """The running sum over one record."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, bed_price: Optional[int] = None) -> None:
         self.settings = settings
+        self.bed_price = bed_price
+        self.town: Optional[nightly_batch_town.TownSum] = None
         self.row_of = {name: row for row, names in settings.rows.items() for name in names}
         self.species: Dict[int, str] = {}
         self.bodies: Dict[int, _Body] = {}  # every body ever seen
@@ -86,7 +91,10 @@ class Activity:
     def feed(self, row: Mapping[str, Any]) -> None:
         """Add one row of the record."""
         kind = row["type"]
-        if kind == "body":
+        if kind == "header" and self.bed_price is not None:
+            inns = [building["position"] for building in row["world"]["buildings"] if building["kind"] == "inn"]
+            self.town = nightly_batch_town.TownSum(inns, self.bed_price, self.settings.danger.span_ticks)
+        elif kind == "body":
             self.species[row["id"]] = row["kind"]
         elif kind == "mark" and row["kind"] == "gone":
             self.followed.pop(row["body"], None)
@@ -112,6 +120,8 @@ class Activity:
             self.living[self._span(tick)] += len(self.followed)
             for eid, body in self.followed.items():
                 self._count(eid, body)
+            if self.town is not None:
+                self.town.tick(tick, ((self.species[eid], body.fields) for eid, body in self.followed.items()))
         self.last_tick = tick
 
     def _span(self, tick: int) -> int:
@@ -144,8 +154,11 @@ class Activity:
                 bodies.setdefault(self.species[eid], []).append((body.lived, body.tiles, len(body.rows)))
         span = self.settings.danger.span_ticks
         spans = [[self.blows[at], self.living[at]] for at in range(-(-self.last_tick // span))]
-        return {"ticks": ticks, "bodies": bodies, "other": dict(self.other), "unlisted": dict(self.unlisted), "last_tick": self.last_tick,
-                "danger": {"span_ticks": span, "spans": spans}}
+        out = {"ticks": ticks, "bodies": bodies, "other": dict(self.other), "unlisted": dict(self.unlisted), "last_tick": self.last_tick,
+               "danger": {"span_ticks": span, "spans": spans}}
+        if self.town is not None:
+            out["town"] = self.town.summary()
+        return out
 
 
 def of_rows(rows: Sequence[Mapping[str, Any]], settings: Optional[Settings] = None) -> Dict[str, Any]:

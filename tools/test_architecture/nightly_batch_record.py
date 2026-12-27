@@ -80,7 +80,13 @@ class _Reader:
 
 def _new_sum() -> Optional[activity.Activity]:
     try:
-        return activity.Activity(activity.load_settings())
+        from src.engine.service_prices import REST_PRICE_GOLD  # noqa: PLC0415 - only the shard, which has the game, sums
+
+        bed_price: Optional[int] = REST_PRICE_GOLD
+    except Exception:  # noqa: BLE001 - without the price the rest of the block is still kept
+        bed_price = None
+    try:
+        return activity.Activity(activity.load_settings(), bed_price)
     except Exception:  # noqa: BLE001 - a bad settings file must not lose the record
         return None
 
@@ -119,7 +125,8 @@ def keep(runs: Path, world: str, seeds: Iterable[int], out: Path, docs: Path) ->
 
 def status_of(docs: Path, world: str, seed: int) -> Dict[str, Any]:
     try:
-        return json.loads((docs / status_name(world, seed)).read_text(encoding="utf-8"))
+        status: Dict[str, Any] = json.loads((docs / status_name(world, seed)).read_text(encoding="utf-8"))
+        return status
     except (OSError, ValueError):
         return {"state": MISSING}
 

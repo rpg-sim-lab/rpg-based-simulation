@@ -4251,7 +4251,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 ### 2.287 The Guild Join Outscores The Quest Visit (ch07 section 7; ORG-05; SOC-282; TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES)
 - **Legacy Behavior**: the join and the quest visit both scored 25. On the exact tie the goal kind's name decided, and `guild` sorts before `guild_join`, so with `ENABLE_GUILD_QUEST_GENERATION` ON (the default of a kernel run) a body drawn to a guild took the visit each time and never joined.
 - **New Behavior**: `join_utility` is 26. The visit keeps 25, now as `visit_utility` beside it in `data/content/strategy/guild_settings.yaml` instead of a number in `GuildNeedScorer`. A catalog whose join is not above its visit is refused when it is installed, with both values named; the catalog installed before, or none, stays. A kernel with such a catalog is not built (2.292). The same now holds for a catalog the engagement hold check refuses: before, that one stayed installed. The check compares the two values before the score modifiers. There is no general tie rule.
-- **Behaviour change**: a body that can join does so before its first visit, however far the hall is (about 230 tiles for one body of `frontier_marches`), then visits. 26 also beats any other goal scoring between 25 and 26. A visit already under way is finished first, because the current project keeps its retention margin.
+- **Behaviour change**: a body that can join does so before its first visit (since 2.306, only one with its coin reserve), however far the hall is (about 230 tiles for one body of `frontier_marches`), then visits. 26 also beats any other goal scoring between 25 and 26. A visit already under way is finished first, because the current project keeps its retention margin.
 - **Rationale**: **Bug Fix** (rpg-designer ruling C, 2026-12-22, copied into the ticket). ORG-05 says people join a guild by their own decision; a name order is not a decision.
 - **Verification**: `tests/mechanic_scenarios/test_guild_join_through_kernel.py`, `tests/unit/content/test_guild_settings.py`, `tests/unit/ai/test_guild_need_scorer.py`.
 - **Limits**: a body whose hall cannot be reached chooses the join again after each give-up and starts no visit; that case is a strict xfail in the scenario file, fixed by TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE. A static check of the shipped worlds found no such hall.
@@ -4386,8 +4386,16 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: a hall visit offered any template of the level band, under a placeholder building, so no holder paid its coin and the reward paid experience only. Slime cull, gather, bounty and liberate quests could never be completed. Quests carried no objective, and a body could hold several.
 - **New Behavior**: only survey (levels 1 to 8) and wolf cull (6 to 12) are offered, each with its objective, only to a body that keeps coin, one at a time, and only while the holder's treasury covers the gold. The visited hall's holder pays. Every quest pays 33 experience. A body with nothing to get from a hall does not walk there. An explore quest now ends when the body is at its place when the rewards phase reads the tick's movement, which is before occupancy resolution (a last step refused there for occupancy still counts): before this, arrival was only read on a path nothing called, so no explore quest could end in a running game.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: levels 13 and above are offered nothing. Nothing pursues or expires a quest yet.
+- **Limits**: levels 13 and above are offered nothing. Pursuit and expiry are 2.306.
 - **Verification**: `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/unit/quest/test_quest_offer.py`.
+
+### 2.306 A Held Quest Is Pursued, Weighed By What It Is Worth, And Expires (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD)
+- **Legacy Behavior**: a held quest was never made current and never ended unless its progress happened by chance. A hall visit bid a flat 25 and a join 26.
+- **New Behavior**: a quest goal walks the body to the survey place or to the seen quarry; the hall visit and the pursuit bid the same value (reward against next level and coin short, less danger and distance, floor to 40). An unfinished quest ends after 4800 ticks, compiled worlds' quests included. A join bids 31.
+- **Join and work order**: Old: any body that could join did so before its first quest visit (2.287). New: only a body with its coin reserve does. A body short of it may value a paid quest above the join's 31 (the bid reaches 40), takes the quest before it sets out to join, and joins later. Why: coin the body is short of is part of what a quest is worth, and a join pays none.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: no creature sighting is remembered, so an unseen quarry is not looked for.
+- **Verification**: `tests/unit/quest/test_quest_pursuit.py`, `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/mechanic_scenarios/test_guild_join_through_kernel.py`.
 
 ### 2.307 A Rejection-Backoff Abandon Is A Typed End (STRAT-234; TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED)
 - **Legacy Behavior**: a project abandoned after the backoff limit of consecutive rejected ticks carried no `ended_by` and no end tick.
@@ -4409,6 +4417,11 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
 - **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.
+
+### 2.321 A Body Starts With The Gear Of Its Role, And A Caster's Staff Reaches 3 (ch02 §3; TCK-20261226-A-BODY-STARTS-WITH-THE-GEAR-OF-ITS-ROLE)
+- **Change**: heroes start with an iron sword and leather armour, goblin raiders and orc brutes with a rusted sword; a recipe's own inventory profile now reaches its bodies. `wooden_staff` and `apprentice_staff` have range 3 (was 2), so a town healer or forest druid holding a wooden staff goes from attack 4 to 9 and reach 1 to 3.
+- **Rationale**: **Intentional Gameplay Change** (owner decision #1093 8067514804): placed heroes and raiders fought bare-handed.
+- **Verification**: `tests/mechanic_scenarios/test_a_hero_and_a_raider_wear_the_gear_of_their_role.py`, `tests/unit/worldassembly/test_recipe_inventory_profile.py`, `tests/mechanic_scenarios/test_a_staff_keeps_a_casters_reach.py`
 
 ### 2.318 A Quest That Ended Is Not Advanced Or Paid By A Later Kill (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261227-A-QUEST-THAT-ENDED-IS-NOT-PAID-BY-A-LATER-KILL)
 - **Legacy Behavior**: a quest record that ended (expired, or given up) kept its quest status active, so a later matching kill advanced the hunt and the hall paid for it.

@@ -73,7 +73,7 @@ class ItemRegistry:
                     props["slot"] = EquipSlot.MAIN_HAND
                 elif item_id == "wooden_staff":
                     props["atk_bonus"] = 5
-                    props["range"] = 2
+                    props["range"] = 3
                     props["slot"] = EquipSlot.MAIN_HAND
                 elif item_id == "basic_bow":
                     props["atk_bonus"] = 4
@@ -89,7 +89,7 @@ class ItemRegistry:
                     props["slot"] = EquipSlot.MAIN_HAND
                 elif item_id == "apprentice_staff":
                     props["atk_bonus"] = 7
-                    props["range"] = 2
+                    props["range"] = 3
                     props["slot"] = EquipSlot.MAIN_HAND
                 elif item_id == "leather_armor":
                     props["def_bonus"] = 5
