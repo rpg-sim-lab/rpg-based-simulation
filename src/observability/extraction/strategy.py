@@ -139,7 +139,7 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = No
 
 
 #: How a search's typed end reads; any other end, and none, is "given_up".
-_SEARCH_ENDS = {ProjectEnd.ARRIVED: "found", ProjectEnd.TIME_SPENT: "exhausted", ProjectEnd.PLACE_GONE: "exhausted"}
+_SEARCH_ENDS: dict[object, str] = {ProjectEnd.ARRIVED: "found", ProjectEnd.TIME_SPENT: "exhausted", ProjectEnd.PLACE_GONE: "exhausted"}
 
 
 def _searching(project: Any) -> bool:
