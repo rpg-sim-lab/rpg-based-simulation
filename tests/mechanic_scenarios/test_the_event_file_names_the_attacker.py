@@ -26,7 +26,11 @@ def _goblin_attacks(orc_at: Tuple[float, float]) -> Stage:
         orc = state.entities[ORC_ID]
         goblin = replace(goblin, navigation=replace(goblin.navigation, position=(0.0, 0.0)),
                          task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": ORC_ID}))
-        orc = replace(orc, navigation=replace(orc.navigation, position=orc_at))
+        # The orc strikes back only at a body that struck it (no attack on sight): a blow already landed, which it feels would kill it, so it does
+        # not flee. At thirty tiles the goblin is out of reach and the same blow engages nobody.
+        orc = replace(orc, navigation=replace(orc.navigation, position=orc_at),
+                      combat=replace(orc.combat, last_hit_tick=state.tick - 1, last_attacker_id=GOBLIN_ID, last_hit_attackers=(GOBLIN_ID,),
+                                     last_hit_damages=(orc.combat.hp,), last_hit_damage=orc.combat.hp))
         return replace(state, entities={**state.entities, GOBLIN_ID: goblin, ORC_ID: orc})
 
     return stage

@@ -46,12 +46,14 @@ FIXTURE_DIGEST_V4 = "b7dd6509b1f0069ad3ed53ed1c15de6f40cd832562e47e4816dff7a8a35
 FIXTURE_DIGEST_V5 = "79b9ffa163c5f16d97ffc830360aee16b9d12c57d91f3021a5b465c4cd919287"
 V3_ADDED_KEYS = ("item_instances", "recent_world_events", "quest_registry", "factions", "clans", "information_providers")
 REMOVED_KEYS = ("periodic_due_ticks", "work_debt")
+# The maximum age the pinned fixture bodies were hashed with (then the component default).
+FIXTURE_MAX_AGE_TICKS = 20_160_000
 
 
 def _fixed_state() -> AuthoritativeState:
     entities = {
-        1: V2EntityBuilder(1).kind("hero").location(3.0, 4.0).combat(readiness=100.0).build(),
-        2: V2EntityBuilder(2).kind("villager").location(7.0, 1.0).build(),
+        1: V2EntityBuilder(1).kind("hero").location(3.0, 4.0).combat(readiness=100.0).lifecycle(max_age_ticks=FIXTURE_MAX_AGE_TICKS).build(),
+        2: V2EntityBuilder(2).kind("villager").location(7.0, 1.0).lifecycle(max_age_ticks=FIXTURE_MAX_AGE_TICKS).build(),
     }
     return AuthoritativeState(tick=3, seed=42, entities=entities, town_center=(0.0, 0.0))
 

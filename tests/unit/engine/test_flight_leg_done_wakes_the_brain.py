@@ -45,7 +45,12 @@ def _work_kinds(body):
     return [item.work_kind for item in DeterministicScheduler().select_work(_state(body))[0] if item.owner_id == body.id]
 
 
-@pytest.mark.parametrize("body", [_body(), _body("LEASH_RETURN", home=AT)], ids=["panic_retreat", "leash_return"])
+BESIDE = (11.0, 10.0)  # one tile from the body: the leg has arrived, and its target is not the body's own tile
+
+
+@pytest.mark.parametrize("body", [_body(), _body("LEASH_RETURN", home=AT), _body("FLEE_THREAT", target=BESIDE, moved=None),
+                                  _body("FLEE_THREAT", target=BESIDE, moved=TICK - 2)],
+                         ids=["panic_retreat", "leash_return", "ended_without_a_step", "ended_after_an_earlier_step"])
 def test_a_finished_flight_leg_is_brain_work_on_the_next_tick_at_no_readiness(body):
     assert _work_kinds(body) == ["ENTITY_BRAIN"]
 
@@ -80,6 +85,10 @@ def test_a_decision_that_issues_no_task_ends_the_leg_and_one_that_does_is_left_a
     decided = EntityUpdate(entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": FAR}))
     assert MCS.end_finished_flight_leg(_body(), TICK, decided) is decided
     assert MCS.end_finished_flight_leg(_body(target=FAR), TICK, nothing) is nothing
+
+    intent_only = EntityUpdate(entity_id=1, task=TaskUpdate(held_intent_clear=True))
+    ended = MCS.end_finished_flight_leg(_body(), TICK, intent_only)
+    assert _shape(ended) == IDLE and ended.task.held_intent_clear
 
     walking = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=FAR))
     assert _shape(MCS.end_finished_flight_leg(_body(), TICK, walking)) == ("ENTITY_ACT", {}, False, FAR)

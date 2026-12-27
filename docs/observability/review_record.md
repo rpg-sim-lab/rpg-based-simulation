@@ -15,11 +15,17 @@ Replay chunks cannot feed it: the kernel emits nothing while the governor is in 
 
 ## Switch, file and settings
 
-- Off by default. On when `OBS_REVIEW_RECORD` (or the `SIM_` or `RPG_` prefixed name) is `1`, `on` or `true`, or with `--review-record` on the `cli` and `serve` commands (the flag sets that value for the process, so each reset of the live server writes its own file).
+- Off by default. On when `OBS_REVIEW_RECORD` (or the `SIM_` or `RPG_` prefixed name) is `1`, `on` or `true`, or with `--review-record` on the `cli` and `serve` commands (the flag sets that value while the command runs and then puts the old value back; each reset of the live server writes its own file).
 - The file is `data/runs/<run_id>/review_record.jsonl` (`RunArtifactRepository.resolve_path(run_id, "review_record")`), in the run folder the kernel uses in every observability mode. It is deleted with the run folder.
 - With `--replay` the file is in the replayed run's folder. A run id whose folder already holds a record gets `review_record_2.jsonl` (then `_3`, ...); nothing is overwritten.
 - One record per kernel: two kernels in one process write two files. It closes at kernel shutdown, or at the size cap.
 - Settings in `config/simulation_quality/review_record.yaml`: `keyframe_every_ticks` (100) and `size_cap_mb` (200), positive integers. A missing or invalid file, or a run with no folder, raises when the kernel is built, before tick 0.
+
+## Reading it from the server
+
+One read-only route hands out the file from a byte offset, during the run or after it (`docs/engine/contracts/api_protocol_contract.md`, REST). It opens the
+run folder and the file without following links, takes the size once and reads only inside it. It serves the first record of a run folder, not
+`review_record_2.jsonl`. It does not touch the recorder or the engine; on an unpinned live server its CPU time counts into tick time, as the record's own does.
 
 ## Rows
 

@@ -99,12 +99,12 @@ def test_the_presenter_shows_a_shaped_view_only_when_one_is_held():
         "action": "FLEE", "subject": {"kind": "BODY", "ids": [7, 9]}, "since_tick": 40}
 
 
-def test_nothing_in_src_sets_or_clears_the_held_intent():
-    """PR 1 has no writer. Copying the field from another TaskUpdate is not a write."""
+def test_only_the_decision_sets_or_clears_the_held_intent():
+    """The one writer is ``decide.with_intent``. Copying the field from another TaskUpdate is not a write."""
     names = {"held_intent_set", "held_intent_clear"}
     writers = []
     for path in Path("src").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.keyword) and node.arg in names and not (isinstance(node.value, ast.Attribute) and node.value.attr == node.arg):
-                writers.append(f"{path.as_posix()}:{node.value.lineno}")
-    assert writers == []
+                writers.append(path.as_posix())
+    assert set(writers) == {"src/engine/decision/decide.py"}

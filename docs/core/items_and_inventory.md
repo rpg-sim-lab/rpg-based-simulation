@@ -269,6 +269,11 @@ power = atk + def + spd + max_hp + matk + mdef + crit_rate*50 + evasion*50 + luc
 
 Used during: loot pickup, shop purchases.
 
+### Putting On Carried Gear
+
+The live path is `src/engine/wear.py` with `EquipmentService.best_wear` (score: `get_gear_score`, by class weights). The rule is in
+`docs/mechanics/01_entity_anatomy.md`, section 2. `auto_equip` and `should_replace` have no caller in the engine.
+
 ---
 
 ## 5. Loot Tables

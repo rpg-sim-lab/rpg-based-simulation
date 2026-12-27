@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 # Failure reasons the action router reports for a dispatched action that did nothing; retrying can never help.
 _UNRECOVERABLE_ANY_ACTION_REASONS = frozenset({
-    ReasonCode.ACTION_WITHHELD_BY_POSTURE.value,
+    ReasonCode.ACTION_NOT_THE_HELD_INTENT.value,
     ReasonCode.UNSUPPORTED_ACTION.value,
 })
 
@@ -39,10 +39,12 @@ _ENDS_HELD_ATTACK_REASONS = frozenset({
 })
 
 # Failure reasons that end a held INTERACT: the resource node it works on is gone or out of charges, so no further tick can
-# gather anything. Only a fresh decision (another node, or the node once it regrows) can change that.
+# gather anything; or the act may not start it (out of reach, bag full). Only a fresh decision can change that.
 _ENDS_HELD_INTERACT_REASONS = frozenset({
     ReasonCode.SOURCE_MISSING.value,
     ReasonCode.SOURCE_DEPLETED.value,
+    ReasonCode.OUT_OF_RANGE.value,
+    ReasonCode.INVENTORY_FULL.value,
 })
 
 # Failure reasons that end a held REST: no bed was free at its first execution (F3, divergence 2.155); the rest does not run there and the subject re-decides.
@@ -58,7 +60,7 @@ _ENDS_HELD_EAT_REASONS = frozenset({
     ReasonCode.INSUFFICIENT_GOLD.value,
 })
 
-_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS}
+_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value})}
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
@@ -142,8 +144,8 @@ def _is_unrecoverable_action_failure(action: str, outcome: str, reason_value: ob
     swing every few ticks while the pair stays put never closes the range (a diagonal melee pair held 267 swings in
     one run, TCK-20261006-HELD-ATTACK-TASK-AGAINST-AN-OUT-OF-RANGE-TARGET-IS-NEVER-RE-DECIDED). Clearing it hands the
     entity back to the brain, whose tactical pass pursues whenever an attack is not legal. The router's
-    ``ACTION_WITHHELD_BY_POSTURE`` / ``UNSUPPORTED_ACTION`` end the task for ANY action: the router reports
-    them when it dispatched an action that did nothing (the combat-posture gate, an unrecognised action).
+    ``ACTION_NOT_THE_HELD_INTENT`` / ``UNSUPPORTED_ACTION`` end the task for ANY action: the router reports
+    them when it dispatched an action that did nothing (a swing the held intent does not permit, an unrecognised action).
     Left as a payload-bearing ``ENTITY_ACT`` the scheduler re-dispatches the same do-nothing action every
     tick -- measured holding one entity ~851 ticks until its target died
     (TCK-20261005-SILENT-NO-OP-RETURNS-IN-ACTIONROUTER-HOLD-THE-TASK-AND-ANNOTATE-FALSE-SUCCESS).
@@ -276,7 +278,7 @@ class ActionRoutingPhase:
 
             # Survival actions (EAT/REST/SLEEP) bypass combat readiness —
             # biological necessity is never gated by combat cooldown.
-            is_survival = action in ("EAT", "REST", "SLEEP", "SELL", "WORK")
+            is_survival = action in ("EAT", "REST", "SLEEP", "SELL", "WORK", "EQUIP")
 
             working_entity = working_entities.get(eid, entity)
 

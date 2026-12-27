@@ -4,7 +4,7 @@ there, and never makes a subject flee on its own. A threat to the subject itself
 import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import PersonalityComponent
+from src.core.state import AuthoritativeState, PersonalityComponent
 from src.engine.cognition import (
     FLEE_PANIC_THRESHOLD,
     REGIONAL_DREAD_MAX,
@@ -22,7 +22,7 @@ def _subject(hp: int, bravery: float = 0.0):
 
 
 def test_dread_at_saturation_alone_does_not_flee():
-    profile = AppraisalSystem.evaluate_emotional_state(_subject(hp=100), [], region_trauma=SATURATED)
+    profile = AppraisalSystem.evaluate_emotional_state(_subject(hp=100), [], region_trauma=SATURATED, context=AuthoritativeState(tick=1, seed=42))
     assert profile.panic_level == pytest.approx(REGIONAL_DREAD_MAX)
     assert not profile.is_fleeing
 
@@ -31,18 +31,18 @@ def test_dread_at_saturation_alone_does_not_flee():
 def test_no_regional_trauma_value_flees_alone(trauma):
     """The invariant over the whole input range, not just the saturation point (bravery 0 is the
     worst case: bravery only lowers panic)."""
-    assert not AppraisalSystem.evaluate_emotional_state(_subject(hp=100), [], region_trauma=trauma).is_fleeing
+    assert not AppraisalSystem.evaluate_emotional_state(_subject(hp=100), [], region_trauma=trauma, context=AuthoritativeState(tick=1, seed=42)).is_fleeing
 
 
 def test_the_old_two_deaths_input_no_longer_floods_flight():
     """Two deaths (trauma 2.0) used to add +1.0 and flee at any bravery. It now adds 0.012."""
     assert regional_dread(2.0) == pytest.approx(REGIONAL_DREAD_MAX * 2.0 / SATURATED)
-    assert not AppraisalSystem.evaluate_emotional_state(_subject(hp=100), [], region_trauma=2.0).is_fleeing
+    assert not AppraisalSystem.evaluate_emotional_state(_subject(hp=100), [], region_trauma=2.0, context=AuthoritativeState(tick=1, seed=42)).is_fleeing
 
 
 def test_near_death_control_still_flees_alone():
     """A threat to the subject itself (health below 10%) decides flight with no regional dread."""
-    profile = AppraisalSystem.evaluate_emotional_state(_subject(hp=5), [], region_trauma=0.0)
+    profile = AppraisalSystem.evaluate_emotional_state(_subject(hp=5), [], region_trauma=0.0, context=AuthoritativeState(tick=1, seed=42))
     assert profile.panic_level == pytest.approx(0.8)
     assert profile.is_fleeing
 
@@ -50,8 +50,8 @@ def test_near_death_control_still_flees_alone():
 def test_dread_tips_a_threat_over_the_line_but_is_not_the_whole_reason():
     """Health below 40% adds 0.2 (no flee alone); saturated dread adds 0.3 on top (flees)."""
     wounded = _subject(hp=35)
-    assert not AppraisalSystem.evaluate_emotional_state(wounded, [], region_trauma=0.0).is_fleeing
-    assert AppraisalSystem.evaluate_emotional_state(wounded, [], region_trauma=SATURATED).is_fleeing
+    assert not AppraisalSystem.evaluate_emotional_state(wounded, [], region_trauma=0.0, context=AuthoritativeState(tick=1, seed=42)).is_fleeing
+    assert AppraisalSystem.evaluate_emotional_state(wounded, [], region_trauma=SATURATED, context=AuthoritativeState(tick=1, seed=42)).is_fleeing
 
 
 def test_dread_saturates_and_is_monotonic_and_bounded():

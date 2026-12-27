@@ -12,6 +12,7 @@ from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, Rejecti
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.engine.carcass import RAW_MEAT_ITEM
+from src.engine.own_land import after_meal
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 
 if TYPE_CHECKING:
@@ -151,7 +152,7 @@ class ResourceTransactionSystem:
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent)
+                            ent_upd = ResourceTransactionSystem._note_meal(state, entity, _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent), intent, world_events)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -210,7 +211,7 @@ class ResourceTransactionSystem:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent)
+                            ent_upd = ResourceTransactionSystem._note_meal(state, entity, _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent), intent, world_events)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
@@ -293,6 +294,19 @@ class ResourceTransactionSystem:
             processed_transaction_ids=list(processed_ids | in_tick_processed_ids),
             world_events_add=existing_world_events
         )
+
+    @staticmethod
+    def _note_meal(state: AuthoritativeState, entity: EntityState, ent_upd: EntityUpdate, intent: ResourceTransferIntent, events: list) -> EntityUpdate:
+        """What an accepted meal writes beyond the food itself: own land's rule (src/engine/own_land.py), judged where the body stood when the meal was checked. Once a tick: a second meal adds nothing."""
+        if intent.transfer_kind != "EAT" or (ent_upd.navigation and ent_upd.navigation.home_fed_tick_set is not None):
+            return ent_upd
+        written = after_meal(state, entity, entity.navigation.position)
+        if written is None:
+            return ent_upd
+        navigation, event = written
+        if event is not None:
+            events.append(event)
+        return replace(ent_upd, navigation=ent_upd.navigation.merge(navigation) if ent_upd.navigation else navigation)
 
     @staticmethod
     def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], shrunk: List[CorpseState]) -> list:

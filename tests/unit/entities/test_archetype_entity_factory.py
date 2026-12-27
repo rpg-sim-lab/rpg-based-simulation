@@ -44,7 +44,7 @@ FACTORY = ArchetypeEntityFactory()
 def test_build_human_worker_entity_from_contract():
     c = _contract(
         archetype_id="human_worker",
-        kind="humanoid",
+        kind="human",
         hp=80,
         max_hp=80,
         atk=8,
@@ -55,7 +55,7 @@ def test_build_human_worker_entity_from_contract():
     entity = FACTORY.build_entity(1, c, _spawn(position=(10.0, 10.0)))
 
     assert entity.id == 1
-    assert entity.kind == "humanoid"
+    assert entity.kind == "human"
     assert entity.combat.hp == 80
     assert entity.combat.atk == 8
     assert entity.combat.def_stat == 4
@@ -120,7 +120,7 @@ def test_build_boss_like_entity_without_boss_class():
 def test_entity_factory_does_not_require_enemy_type():
     c = _contract(
         archetype_id="frontier_guard",
-        kind="humanoid",
+        kind="human",
         legacy_role=None,
         legacy_faction=None,
     )

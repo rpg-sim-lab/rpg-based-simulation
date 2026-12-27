@@ -70,14 +70,14 @@ def test_the_wake_is_staggered_by_entity_id():
     assert first and second and first != second
 
 
-def test_a_woken_flight_stays_a_flight_while_the_threat_is_present_and_is_released_when_it_is_gone():
+def test_a_woken_move_away_is_re_issued_while_the_threat_is_present_and_is_released_when_it_is_gone():
     # Waking is only a re-decision (SURV-07: a present threat to life is the one thing that outranks a pressing need).
     me = _entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0))
     foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 21.0))
     present = TacticalDecisionSystem.evaluate_entity_intent(_state(me, foe), me)
-    assert present.task.payload_set["reason"] == "PANIC_RETREAT"  # the threat is still there: the flight is re-issued
+    assert present.task.payload_set["reason"] == "KEEP_DISTANCE"  # the threat is still there: the move away is re-issued
 
     healthy = _entity(1, Faction.HERO_GUILD, hp=100, pos=(20.0, 20.0))
-    held = replace(healthy, task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (30.0, 30.0), "reason": "PANIC_RETREAT"}))
+    held = replace(healthy, task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (30.0, 30.0), "reason": "KEEP_DISTANCE"}))
     gone = TacticalDecisionSystem.evaluate_entity_intent(_state(held), held)
-    assert gone.task is None or (gone.task.payload_set or {}).get("reason") != "PANIC_RETREAT"  # no threat: the decision is free
+    assert gone.task is None or (gone.task.payload_set or {}).get("reason") != "KEEP_DISTANCE"  # no threat: the decision is free

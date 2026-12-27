@@ -1,7 +1,7 @@
 """The held intent: what a body chose at its last decision (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER).
 
 Durable state on ``TaskComponent.held_intent``. Lifecycle: written and cleared only by the brain, through ``TaskUpdate.held_intent_set`` / ``held_intent_clear``; it outlives its task, has no expiry
-and is inert on a dead body. Nothing writes it yet. A leaf module: state, updates, arithmetic and the API presenter read it."""
+and is inert on a dead body. ``src.engine.decision.decide`` writes it. A leaf module: state, updates, arithmetic, the engine and the API presenter read it."""
 from __future__ import annotations
 
 from dataclasses import dataclass

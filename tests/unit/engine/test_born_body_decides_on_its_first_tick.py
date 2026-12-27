@@ -9,9 +9,9 @@ Expectations (written before the first run):
 2. controls: a world-generated body (birth_tick 0, no parent) is not woken at tick 1; a body with birth_tick 0 and a parent IS woken at tick 1 (the rule keys on the two typed
    fields, and the parent marks a born body; it is a fixture or carried body that says it was born at 0); a born body holding an action payload is not interrupted; a born
    body on the wake tick is woken once, not on the next tick unless its residue says so.
-3. decision: a woken newborn that perceives a hostile giving a present-threat term holds SAFETY_PRESSURE_RETREAT in its first decision, for an id on the cadence and one 9 off.
-   Mutant: with the rule removed, the 9-off id is not scheduled at t + 1.
-4. AGENCY-07 negative: the same newborn with a hostile that gives NO present-threat term does not flee at its first decision.
+3. decision: a woken newborn that was struck by a hostile whose own range covers the distance (so it is engaged) holds FLEE_THREAT in its first decision, given a way out,
+   for an id on the cadence and one 9 off. Mutant: with the rule removed, the 9-off id is not scheduled at t + 1.
+4. AGENCY-07 negative: the same newborn with a hostile that has not struck it, or one that struck it and is now out of its own range and beyond the engaged distance, does not flee.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ import pytest
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
-from src.core.state import AuthoritativeState, TaskComponent
+from src.core.state import AuthoritativeState, RegionState, TaskComponent
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
 from src.engine.cadence import SystemCadence
 from src.engine.policy import GovernorPolicy
@@ -55,10 +55,10 @@ def _body(eid, *, birth_tick=BIRTH, parent=7, readiness=100.0, pos=(0.0, 0.0), d
     return e
 
 
-def _hostile(pos):
+def _hostile(pos, attack_range=1):
     return (V2EntityBuilder(HOSTILE_ID).kind("human").location(float(pos[0]), float(pos[1]))
             .identity(faction=Faction.HERO_GUILD)
-            .combat(hp=100, max_hp=100, alive=True, tactical_role="VANGUARD", readiness=100.0)
+            .combat(hp=100, max_hp=100, alive=True, tactical_role="VANGUARD", readiness=100.0, attack_range=attack_range)
             .lifecycle(active=True).build())
 
 
@@ -122,7 +122,8 @@ def _struck(subject, tick):
 
 def _first_decision(subject, hostile):
     """What the first scheduled decision of the body is: the state at BIRTH + 1, the scheduler, then the tactical decision. None if not scheduled."""
-    state = AuthoritativeState(tick=BIRTH + 1, seed=1, world_time=DAY_WORLD_TIME, entities={subject.id: subject, hostile.id: hostile})
+    region = RegionState(id="field", name="Field", bounds=(-20, -20, 20, 20))  # a way out: with none a flight bids nothing
+    state = AuthoritativeState(tick=BIRTH + 1, seed=1, world_time=DAY_WORLD_TIME, entities={subject.id: subject, hostile.id: hostile}, regions={"field": region})
     items, _ = DeterministicScheduler().select_work(state, POLICY)
     if not any(i.owner_id == subject.id and i.work_kind == "ENTITY_BRAIN" for i in items):
         return None
@@ -139,19 +140,26 @@ ON_CADENCE, NINE_OFF = 9, 1
 def test_a_newborn_with_a_present_threat_holds_a_flight_at_its_first_decision(eid):
     assert (BIRTH + 1 + ON_CADENCE) % CADENCE == 0 and (BIRTH + 1 + NINE_OFF) % CADENCE == 2
     subject = _struck(_body(eid), BIRTH + 1)
-    assert _first_decision(subject, _hostile((8.0, 0.0))) == "SAFETY_PRESSURE_RETREAT"
+    assert _first_decision(subject, _hostile((8.0, 0.0), attack_range=8)) == "FLEE_THREAT"
 
 
 def test_mutant_without_the_rule_the_nine_off_newborn_is_not_scheduled_at_its_first_tick(monkeypatch):
     monkeypatch.setattr(DeterministicScheduler, "_is_first_decision_of_a_born_body", staticmethod(lambda ent, state, work_kind: False))
     subject = _struck(_body(NINE_OFF), BIRTH + 1)
-    assert _first_decision(subject, _hostile((8.0, 0.0))) is None
+    assert _first_decision(subject, _hostile((8.0, 0.0), attack_range=8)) is None
     # the on-cadence id still decides: the rule changes WHEN, only for the body whose turn was not due
-    assert _first_decision(_struck(_body(ON_CADENCE), BIRTH + 1), _hostile((8.0, 0.0))) == "SAFETY_PRESSURE_RETREAT"
+    assert _first_decision(_struck(_body(ON_CADENCE), BIRTH + 1), _hostile((8.0, 0.0), attack_range=8)) == "FLEE_THREAT"
 
 
 @pytest.mark.parametrize("eid", [ON_CADENCE, NINE_OFF])
 def test_agency_07_a_newborn_with_no_present_threat_does_not_flee_at_its_first_decision(eid):
     """A distant hostile that has not struck it, unhurt, not stronger: perceived, but no term. It decides, and it does not flee."""
-    reason = _first_decision(_body(eid), _hostile((8.0, 0.0)))
-    assert reason != "SAFETY_PRESSURE_RETREAT"
+    reason = _first_decision(_body(eid), _hostile((8.0, 0.0), attack_range=8))
+    assert reason != "FLEE_THREAT"
+
+
+@pytest.mark.parametrize("eid", [ON_CADENCE, NINE_OFF])
+def test_a_newborn_struck_by_a_hitter_now_out_of_reach_does_not_flee(eid):
+    """The hitter's own range (1) does not cover the eight tiles, nor is it within the engaged distance: the old blow holds nobody."""
+    assert _scheduled(_struck(_body(eid), BIRTH + 1), BIRTH + 1)
+    assert _first_decision(_struck(_body(eid), BIRTH + 1), _hostile((8.0, 0.0))) != "FLEE_THREAT"

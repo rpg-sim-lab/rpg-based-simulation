@@ -20,6 +20,7 @@ from src.engine.tactical_destinations import (
     retreat_destination,
     wander_destination,
 )
+from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.unit.strategic.experience_fixture import refuse
 
@@ -139,7 +140,7 @@ class TestBranchesNeverTargetTheOrigin:
         foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 21.0))
         state = _state(me, foe)
         assert state.entities  # non-vacuous
-        self._assert_in_region(state, TacticalDecisionSystem.evaluate_entity_intent(state, me), "PANIC_RETREAT")
+        self._assert_in_region(state, TacticalDecisionSystem.evaluate_entity_intent(state, me), "KEEP_DISTANCE")
 
     def test_panic_gate_retreat(self):
         # hp < 10% adds 0.8 panic, tripping emotion.is_fleeing before the hostile scan.
@@ -147,11 +148,11 @@ class TestBranchesNeverTargetTheOrigin:
         foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 21.0))
         state = _state(me, foe)
         assert state.entities
-        self._assert_in_region(state, TacticalDecisionSystem.evaluate_entity_intent(state, me), "PANIC_RETREAT")
+        self._assert_in_region(state, TacticalDecisionSystem.evaluate_entity_intent(state, me), "KEEP_DISTANCE")
 
     def test_stalemate_break(self):
         me = _entity(1, Faction.HERO_GUILD, pos=(20.0, 20.0))
-        me = replace(me, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 11}))
+        me = choosing(replace(me, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 11})), 2)
         foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 23.0))  # not adjacent: the breaker is for chases (CONFLICT-04)
         state = _state(me, foe)
         assert state.entities
@@ -162,7 +163,8 @@ class TestBranchesNeverTargetTheOrigin:
         foe = _entity(2, Faction.MONSTER_HORDE, pos=(50.0, 51.0))
         state = _state(me, foe)
         update = TacticalDecisionSystem.evaluate_entity_intent(state, me)
-        assert update.task.payload_set["target_position"] == (50.0, 50.0)
+        assert update.navigation is None or update.navigation.target_set is None
+        assert update.task is None or "target_position" not in (update.task.payload_set or {})
 
 
 BETWEEN = (60.0, 60.0)  # inside the extent of (REGION, OTHER), in neither region

@@ -51,6 +51,7 @@ Until divergence 2.293 the fight goal hid this, because it asked as if a fight w
 - `src/content_semantics/relation.py`, `src/content_semantics/faction.py`, `src/engine/body_verdicts.py`
 - `data/content/social/perspectives.yaml`
 ## Assumptions / Open Questions
+- When the intruder label gets its real meaning, four readers still take it as a fight already on: splash damage (`combat.py`), flanking and melee engagement (`legality.py`), and whether a report may be answered (`danger_reports._relation`).
 - The row and the perspective disagree for the swamp tribe toward the town; the ruling should say which one wins.
 ## Durable state, lifecycle and clocks
 None expected: trespass is read from positions and region holders.

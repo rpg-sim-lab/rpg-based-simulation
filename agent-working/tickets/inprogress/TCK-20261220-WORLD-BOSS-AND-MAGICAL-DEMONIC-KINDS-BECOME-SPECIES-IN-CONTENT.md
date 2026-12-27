@@ -40,6 +40,18 @@ Filed by rpg-planner on 2026-12-20 from the fresh-eyes review of #1183 (finding 
 2. Per that ruling, add the content entries, or change the spawners to a declared species.
 3. Then make species_builder strict for production callers (an unknown kind raises), keeping the lenient path only for named test fixtures, and remove the disclosure lines #1183 added.
 
+Added 2026-12-26 with the life-stages move (TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA), for scope 3 and criterion 2. Until then the generator's spawns and `species_builder` accept a kind with no species row (it gets no life stages; `species_builder` warns).
+
+- Test labels with no species row, spawned through the generator, with their files (all under `tests/`):
+  - goblin_warrior: integration/optimization/test_component_patch_apply_parity.py, unit/world/test_a_body_enters_the_world_on_a_standable_tile.py, unit/world/test_spawned_bodies_have_a_personality.py, unit/world/test_spawn_monster_catalog_faction.py
+  - orc_warrior: unit/world/test_spawn_monster_catalog_faction.py
+  - goblin_raider: unit/world/test_spawn_monster_catalog_faction.py, unit/ai/test_guild_need_scorer.py
+  - bear: unit/world/test_mid_run_spawn_senses.py, unit/world/test_spawn_monster_catalog_faction.py
+  - harpy: unit/world/test_spawned_bodies_have_a_personality.py, unit/world/test_spawn_monster_catalog_faction.py
+  - golem, bandit: unit/world/test_spawn_monster_catalog_faction.py
+  - monster: unit/world/test_spawned_entity_validity.py, unit/engine/test_mid_run_adds_never_reuse_an_entity_id.py, unit/progression/test_species_base_stats_preserved.py, unit/core/test_occupation_field.py
+- Callers read by rpg-planner on 06dbe3da5: boss.py (world_boss, dragonkin), calamity.py (world_boss, magical_demonic_entity, its flag off), creature_territory.py (the kind of a living body), certification/scenarios.py (goblin), campaigns runner (hero species), survivor_rebuild (the survivor's kind). world_boss and magical_demonic_entity are on the non-living list.
+
 ## Out of Scope
 - Any change to how a species in content perceives; any loosening of the all-species compile preflight.
 

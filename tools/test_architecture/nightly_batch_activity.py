@@ -1,0 +1,130 @@
+"""What each creature did in one run, summed from its review record (docs/observability/review_record.md). No ``src`` import.
+
+``Activity`` is fed the record's rows in order, so it is only right for a whole record; the caller drops the summary of any other. A living tick
+is a tick row or key row from tick 1 on in which the body is alive, so the death tick is not one. Summary: ``ticks`` species -> activity row ->
+living ticks; ``bodies`` species -> one ``[living ticks, tiles walked, different goals]`` per body; ``other`` and ``unlisted`` raw goal name ->
+ticks (in the "Other" row, and in no row's list); ``last_tick``.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+
+CONFIG = Path(__file__).with_name("nightly_batch") / "daily_report_activity.yaml"
+
+
+@dataclass(frozen=True)
+class Settings:
+    """The content of the settings file."""
+
+    rows: Mapping[str, Sequence[str]]
+    other_row: str
+    no_goal_row: str
+    generic_project_kinds: Sequence[str]
+    columns: Mapping[str, Sequence[str]]
+    other_column: str
+    fewest_creatures: int
+    name_other_above_percent: int
+    names_shown: int
+
+
+def load_settings(path: Path = CONFIG) -> Settings:
+    """The settings file."""
+    import yaml  # noqa: PLC0415 - the posting job imports the report modules with the standard library alone
+
+    return Settings(**yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def goal_name(goal: Mapping[str, Any], settings: Settings) -> str:
+    """The name that decides a goal's row: the project's kind, or the objective's when the project's is missing or generic."""
+    project, objective = goal.get("project_kind"), goal.get("objective_kind")
+    if not project or project in settings.generic_project_kinds:
+        return str(objective or project or "unnamed")
+    return str(project)
+
+
+@dataclass
+class _Body:
+    fields: Dict[str, Any] = field(default_factory=dict)
+    lived: int = 0
+    tiles: int = 0
+    rows: Set[str] = field(default_factory=set)
+
+
+class Activity:
+    """The running sum over one record."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.row_of = {name: row for row, names in settings.rows.items() for name in names}
+        self.species: Dict[int, str] = {}
+        self.bodies: Dict[int, _Body] = {}  # every body ever seen
+        self.followed: Dict[int, _Body] = {}  # alive as of the last tick
+        self.ticks: Counter = Counter()  # (species, row)
+        self.other: Counter = Counter()
+        self.unlisted: Counter = Counter()
+        self.last_tick = 0
+
+    def feed(self, row: Mapping[str, Any]) -> None:
+        """Add one row of the record."""
+        kind = row["type"]
+        if kind == "body":
+            self.species[row["id"]] = row["kind"]
+        elif kind == "mark" and row["kind"] == "gone":
+            self.followed.pop(row["body"], None)
+        elif kind in ("key", "tick"):
+            self._tick(row)
+
+    def _tick(self, row: Mapping[str, Any]) -> None:
+        tick, changed = row["t"], {int(eid): fields for eid, fields in row["bodies"].items()}
+        if row["type"] == "key":  # a body missing from a key is gone
+            self.followed = {eid: body for eid, body in self.followed.items() if eid in changed}
+        for eid, fields in changed.items():
+            body = self.followed[eid] = self.followed.get(eid) or self.bodies.setdefault(eid, _Body())
+            before = body.fields.get("position")
+            body.fields.update(fields)
+            after = body.fields.get("position")
+            if tick >= 1 and before is not None and after is not None:
+                body.tiles += int(abs(after[0] - before[0]) + abs(after[1] - before[1]))
+        for eid in [eid for eid, body in self.followed.items() if not body.fields.get("alive", True)]:
+            del self.followed[eid]
+        if tick >= 1:
+            for eid, body in self.followed.items():
+                self._count(eid, body)
+        self.last_tick = tick
+
+    def _count(self, eid: int, body: _Body) -> None:
+        species, goal = self.species[eid], body.fields.get("goal")
+        body.lived += 1
+        if goal is None:
+            self.ticks[(species, self.settings.no_goal_row)] += 1
+            return
+        name = goal_name(goal, self.settings)
+        row = self.row_of.get(name, self.settings.other_row)
+        if name not in self.row_of:
+            self.unlisted[name] += 1
+        if row == self.settings.other_row:
+            self.other[name] += 1
+        body.rows.add(row)
+        self.ticks[(species, row)] += 1
+
+    def summary(self) -> Dict[str, Any]:
+        """The block the module docstring describes."""
+        ticks: Dict[str, Dict[str, int]] = {}
+        for (species, row), count in sorted(self.ticks.items()):
+            ticks.setdefault(species, {})[row] = count
+        bodies: Dict[str, List[Tuple[int, int, int]]] = {}
+        for eid, body in sorted(self.bodies.items()):
+            if body.lived:
+                bodies.setdefault(self.species[eid], []).append((body.lived, body.tiles, len(body.rows)))
+        return {"ticks": ticks, "bodies": bodies, "other": dict(self.other), "unlisted": dict(self.unlisted), "last_tick": self.last_tick}
+
+
+def of_rows(rows: Sequence[Mapping[str, Any]], settings: Optional[Settings] = None) -> Dict[str, Any]:
+    """The summary of rows already read (tests and one-off checks)."""
+    activity = Activity(settings or load_settings())
+    for row in rows:
+        activity.feed(row)
+    return activity.summary()

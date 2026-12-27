@@ -88,8 +88,9 @@ def answers(comments: Sequence[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
                 latest = {i["n"]: i for i in numbers.get("items", [])}
             continue
         lines = [line.strip() for line in comment["body"].split("\n") if line.strip()] if comment["login"] == OWNER else []
-        said = [_ANSWER.match(line) for line in lines]
-        if not all(said):
+        matched = [_ANSWER.match(line) for line in lines]
+        said = [match for match in matched if match]
+        if len(said) != len(matched):  # a comment with any other line is no answer
             continue
         for match in said:
             item = latest.get(int(match.group(1)))
@@ -107,7 +108,7 @@ def hidden(item: Mapping[str, Any], state: Mapping[str, Mapping[str, Any]]) -> b
     if value is None or then is None:
         return True
     worse_by = value - then if str(item.get("name", "")).startswith("deaths:") else then - value  # more deaths, or fewer townspeople left
-    return worse_by < max(MIN_CHANGE, MIN_SHARE * then)
+    return bool(worse_by < max(MIN_CHANGE, MIN_SHARE * then))
 
 
 def answer_lines(state: Mapping[str, Mapping[str, Any]], items: Sequence[Mapping[str, Any]], comments: Sequence[Mapping[str, Any]],

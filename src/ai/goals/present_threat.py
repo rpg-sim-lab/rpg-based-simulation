@@ -9,6 +9,11 @@ wounded, a hostile adjacent, targeting or closing, or outmatching), over the hos
 hostility the combat scorers use. A wound alone is not a threat here: with no hostile in view there is nothing to give way to.
 A pure read of the state.
 
+The goal layer reads the brain (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA): ``present_threat_to`` is now ``danger_to`` above 0
+(``decision.danger_reading``, not ``read_threats``), and an engagement is worth holding only while ``decision.decide`` would strike that body rather than
+keep away, never against a body that has landed a blow on the subject in the open fight. A fight to start and a running one are the same question
+(``decide.beats_keeping_away``), in which the target is read as near whenever in view.
+
 ACTING (TCK-20261023-AN-ACTING-HOSTILE-IS-AN-ACT-NOT-A-STATE, owner decision memo row 88): a hostile ACTS on a subject only by an act, never by a state.
 `present_threat_to` keeps AGENCY-07's full terms (they are why flight is warranted); `acting_threat_to` is the narrower test that decides whether a hostile
 holds back an escalated need: the subject perceives it AND either (a) its current task is an attack or a pursuit aimed at the subject, or (b) it took hp
@@ -17,19 +22,138 @@ NEED_YIELDS (TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED, SURV-07 LAW P
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Iterable, NamedTuple, Optional
 
-from src.engine.decision.threat_reading import read_threats
-from src.engine.perceived_neighbours import perceived_hostiles
+from src.core.strategic import GoalKind, live_projects, same_kind
+from src.engine.cadence import should_run
+from src.engine.decision.danger_reading import DangerReading, read_danger
+from src.engine.decision.decide import beats_keeping_away
+from src.engine.decision.strike_candidates import (
+    chosen_target,
+    may_start_on,
+    pair_permitted,
+)
+from src.engine.need_wake import NEED_WAKE_CADENCE
+from src.engine.perceived_neighbours import perceived_hostiles, uncapped_perceived
 from src.engine.tactical_threat import need_yields
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
+    from src.core.strategic import ObjectiveState, ProjectState
+    from src.engine.policy import GovernorPolicy
 
 
-def present_threat_to(entity: "EntityState", state: "AuthoritativeState") -> bool:
-    """True when a perceived hostile makes a present threat to `entity` (AGENCY-07's terms)."""
-    return read_threats(entity, perceived_hostiles(entity, state), state).is_present
+class Weighing(NamedTuple):
+    """What the caller of an ending test already holds: the tick's policy, and the subject's danger reading if it has one. A caller outside this
+    module hands it on and reads neither field."""
+
+    policy: Optional["GovernorPolicy"] = None
+    reading: Optional[DangerReading] = None
+
+    def scorer_args(self) -> tuple[DangerReading, ...]:
+        """What ``GoalRegistry.get_all_scores`` takes after the state: the reading held, or nothing."""
+        return () if self.reading is None else (self.reading,)
+
+
+def with_reading(entity: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> Weighing:
+    """``weighing`` holding ``entity``'s danger reading of ``state``, read now: the one reading a closing pass hands on."""
+    return weighing._replace(reading=read_danger(entity, state))
+
+
+def danger_to(entity: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None) -> float:
+    """The scored brain's one danger number for ``entity`` now. ``reading``, here and below, is ``entity``'s ``read_danger`` of this ``state``, for a
+    caller that already holds it; None reads it."""
+    return (read_danger(entity, state) if reading is None else reading).total
+
+
+def present_threat_to(entity: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None) -> bool:
+    """True while there is danger to `entity`: the test a retreat begins and ends on, and the one an escalated need gives way to."""
+    return danger_to(entity, state, reading) > 0
+
+
+def still_beats_keeping_away(
+    entity: "EntityState", target: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None
+) -> bool:
+    """True while striking ``target`` still wins the comparison: the test a running engagement ends on. A blow from the target does not end it."""
+    return beats_keeping_away(entity, target, state, read_danger(entity, state) if reading is None else reading)
+
+
+def threat_holds(entity: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> bool:
+    """``present_threat_to`` on what ``weighing`` holds."""
+    return present_threat_to(entity, state, weighing.reading)
+
+
+def engagement_holds(entity: "EntityState", target: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> bool:
+    """``still_beats_keeping_away`` on what ``weighing`` holds."""
+    return still_beats_keeping_away(entity, target, state, weighing.reading)
+
+
+def still_worth_engaging(
+    entity: "EntityState", target: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None
+) -> bool:
+    """True when ``entity`` may start, resume or go on engaging ``target``: a body that has landed a blow on it in the open fight earns no engagement
+    unless it is already the chosen one."""
+    if target.id == chosen_target(entity):
+        return still_beats_keeping_away(entity, target, state, reading)
+    if _landed_a_blow(entity, target.id):
+        return False
+    return beats_keeping_away(entity, target, state, read_danger(entity, state) if reading is None else reading)
+
+
+def nearest_worth_engaging(
+    entity: "EntityState", hostiles: Iterable["EntityState"], state: "AuthoritativeState", reading: Optional[DangerReading] = None
+) -> Optional["EntityState"]:
+    """The nearest of ``hostiles`` that passes ``still_worth_engaging``, or None. Danger is read once for all of them, and only if one needs it."""
+    x, y = entity.navigation.position
+    chosen = chosen_target(entity)
+    for other in sorted(hostiles, key=lambda n: abs(n.navigation.position[0] - x) + abs(n.navigation.position[1] - y)):
+        if other.id != chosen and _landed_a_blow(entity, other.id):
+            continue
+        if reading is None:
+            reading = read_danger(entity, state)
+        if beats_keeping_away(entity, other, state, reading):
+            return other
+    return None
+
+
+def _brain_cadence(policy: Optional["GovernorPolicy"]) -> int:
+    """The cadence the scheduler gives brain turns on under ``policy`` (the tick's ``current_policy_set``)."""
+    return NEED_WAKE_CADENCE if policy is None else policy.system_cadence.strategic_intelligence
+
+
+def engagement_end_is_asked(entity: "EntityState", tick: int, policy: Optional["GovernorPolicy"] = None) -> bool:
+    """True on the ticks a running engagement is weighed again: the body's ordinary brain turn, the tick before it, and the tick after a hit it
+    took (``combat.last_hit_tick``). Stateless."""
+    cadence = _brain_cadence(policy)
+    return should_run(tick, entity.id, cadence) or should_run(tick + 1, entity.id, cadence) or entity.combat.last_hit_tick == tick - 1
+
+
+def engagement_is_weighed(
+    entity: "EntityState", tick: int, project: "ProjectState", objective: "ObjectiveState", weighing: Weighing
+) -> bool:
+    """True when the end of this engagement is asked on this tick."""
+    if objective.target_entity_id is None or not same_kind(project, GoalKind.COMBAT_ENGAGE):
+        return False
+    return engagement_end_is_asked(entity, tick, weighing.policy)
+
+
+def sights_a_fight(entity: "EntityState", state: "AuthoritativeState", policy: Optional["GovernorPolicy"] = None) -> bool:
+    """True when the strategic pass must weigh ``entity``'s goals off its cadence: the body's ordinary brain turn is the next tick, no fight or flight is
+    under way, and it perceives a living body it may start a fight with. What the pass writes now, that turn reads. ``policy`` is the tick's
+    ``current_policy_set``, whose cadence the scheduler gives brain turns on. Stateless."""
+    if not should_run(state.tick + 1, entity.id, _brain_cadence(policy)) or chosen_target(entity) is not None:
+        return False
+    if any(same_kind(p, GoalKind.COMBAT_ENGAGE) or same_kind(p, GoalKind.COMBAT_RETREAT) for p in live_projects(entity.strategic.projects).values()):
+        return False
+    return any(
+        other.combat.alive and pair_permitted(entity, other, state) and may_start_on(entity, other, state)
+        for other in uncapped_perceived(entity, state)
+    )
+
+
+def _landed_a_blow(entity: "EntityState", other_id: int) -> bool:
+    record = entity.combat.fight_record
+    return record is not None and any(o.opponent_id == other_id and o.taken > 0 for o in record.opponents)
 
 
 def acting_threat_to(entity: "EntityState", state: "AuthoritativeState") -> bool:

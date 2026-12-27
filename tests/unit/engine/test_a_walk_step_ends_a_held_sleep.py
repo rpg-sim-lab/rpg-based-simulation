@@ -64,11 +64,17 @@ def test_a_step_that_walks_ends_a_held_sleep(kind, action):
     assert update.navigation.target_set == FAR and _ends_the_sleep(update)
 
 
-@pytest.mark.parametrize("action", ["EAT", "INTERACT"])
+@pytest.mark.parametrize("action", ["INTERACT"])
 def test_a_step_that_walks_leaves_other_held_work_alone(action):
     update = _decision(_objective(), payload={"action": action})
 
     assert update.navigation.target_set == FAR and update.task is None
+
+
+def test_a_step_that_walks_ends_a_held_meal():
+    update = _decision(_objective(), payload={"action": "EAT"})
+
+    assert update.navigation.target_set == FAR and _ends_the_sleep(update)
 
 
 def test_a_rough_sleeper_whose_bed_became_reachable_stands_up_and_walks_to_it():

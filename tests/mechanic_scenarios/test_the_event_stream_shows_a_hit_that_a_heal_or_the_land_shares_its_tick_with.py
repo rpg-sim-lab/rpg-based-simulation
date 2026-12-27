@@ -14,6 +14,7 @@ import pytest
 
 import src.observability.event_shapers as shapers
 from src.observability.config import ObservabilityMode
+from src.core.fight import FightOpponent, FightRecord
 from src.core.state import AuthoritativeState, RegionState, TaskComponent
 from src.world.environment import hazard_full_health_ticks
 from tests.helpers.entities import make_entity, make_state
@@ -34,6 +35,8 @@ def _scene(kind: str, row: str) -> AuthoritativeState:
     attacker = make_entity(ATTACKER, kind="human", pos=(0.0, 0.0), hp=MAX_HP, max_hp=MAX_HP, atk=13, def_stat=0, readiness=100, attack_range=1,
                            hunger=0.0, sleep_debt=0.0, properties={"faction_id": hitter_faction, "archetype_id": hitter_archetype})
     fight_on = dataclasses.replace(attacker.combat, last_attacker_id=STRUCK, last_hit_tick=START - 1, last_hit_damage=1, last_hit_attackers=(STRUCK,), last_hit_damages=(1,))
+    record = FightRecord(opponents=(FightOpponent(opponent_id=STRUCK, level=1, band=None, taken=1),), started_tick=START - 1, last_blow_tick=START - 1, own_level=1, own_band=None)
+    fight_on = dataclasses.replace(fight_on, fight_record=record)  # the blow it took: a body does not start on one that could eat it
     attacker = dataclasses.replace(attacker, combat=fight_on, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": STRUCK}))
     struck = make_entity(STRUCK, kind=kind, pos=(1.0, 0.0), hp=MAX_HP, max_hp=MAX_HP, atk=1, def_stat=5, readiness=0, hunger=0.0, sleep_debt=0.0,
                          properties={"faction_id": faction, "archetype_id": archetype})

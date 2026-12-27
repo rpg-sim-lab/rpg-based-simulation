@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "19770e06fb101dd77f0aa3ed4a1ede046b5a29e8",
+  "close_ts": "2026-12-25T17:18:12Z",
+  "closure_id": "TCK-20261226-THE-SERVER-HANDS-OUT-A-REVIEW-RECORD-WHILE-IT-IS-BEING-WRITTEN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-THE-SERVER-HANDS-OUT-A-REVIEW-RECORD-WHILE-IT-IS-BEING-WRITTEN",
+    "claude-TCK-20261226-THE-SERVER-HANDS-OUT-A-REVIEW-RECORD-WHILE-IT-IS-BEING-WRITTEN-1798219090242"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "99d961a5-debb-4624-a912-6afe849e7d58": "rpg-implementer-ubuntu-2"
+  },
+  "session_ids": [
+    "99d961a5-debb-4624-a912-6afe849e7d58"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-THE-SERVER-HANDS-OUT-A-REVIEW-RECORD-WHILE-IT-IS-BEING-WRITTEN",
+  "tier": "standard",
+  "writer": "hand"
+}

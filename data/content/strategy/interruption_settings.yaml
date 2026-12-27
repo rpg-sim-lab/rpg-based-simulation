@@ -1,7 +1,8 @@
 # data/content/strategy/interruption_settings.yaml
 # When a held action is interrupted (owner #1093 7652092887; TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE). One rule: a held action is interrupted when a stimulus's strength is at or above
 # the action's hold, on a tick that stimulus is checked. The body then decides again; the rule never says what it does next. A one-record catalog family, so the values are part of the catalog
-# fingerprint; read through the warmed catalog by src/content/interruption_settings.py. Applies to sleepers only so far.
+# fingerprint; read through the warmed catalog by src/content/interruption_settings.py. The holds apply to sleepers only; a
+# hit wakes every other body once, whatever it is doing, unless it is already striking one of its attackers (``src.engine.interruption.hit_wakes``).
 #
 # holds: how strong a stimulus must be to interrupt that action. sleep: a chosen sleep, a rest and a collapse alike.
 # stimuli: check_every_ticks is how often the stimulus is checked, staggered by entity id. hunger's strength is the hunger value itself; a hit's is the flat number here,

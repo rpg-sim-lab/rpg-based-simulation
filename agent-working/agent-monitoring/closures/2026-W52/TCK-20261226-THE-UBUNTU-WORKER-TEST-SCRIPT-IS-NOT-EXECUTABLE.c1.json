@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "48958418380d21e3043f036c8c44a274d4ed6d37",
+  "close_ts": "2026-12-26T12:40:22Z",
+  "closure_id": "TCK-20261226-THE-UBUNTU-WORKER-TEST-SCRIPT-IS-NOT-EXECUTABLE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-THE-UBUNTU-WORKER-TEST-SCRIPT-IS-NOT-EXECUTABLE",
+    "claude-TCK-20261226-THE-UBUNTU-WORKER-TEST-SCRIPT-IS-NOT-EXECUTABLE-1798288820181"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-THE-UBUNTU-WORKER-TEST-SCRIPT-IS-NOT-EXECUTABLE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

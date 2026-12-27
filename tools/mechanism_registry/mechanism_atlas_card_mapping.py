@@ -71,6 +71,7 @@ CARD_TO_MECHANISM_ID: Dict[Tuple[str, int], str] = {
     ("entity-cognition", 15): "strategic_intelligence_core",
     ("entity-cognition", 16): "committed_intentions",
     ("entity-cognition", 17): "cognition_capacity_fatigue",
+    ("entity-cognition", 18): "scored_decision",
     ("group-layer", 0): "party_formation",
     ("group-layer", 1): "guilds",
     ("faction-layer", 0): "diplomacy",

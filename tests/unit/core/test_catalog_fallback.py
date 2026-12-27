@@ -48,7 +48,8 @@ def test_strict_required_mode_invalid_catalog():
                 "combat_profile": "non_existent_combat",
                 "cognition_profile": "non_existent_cognition",
                 "drive_profile": "non_existent_drive",
-                "inventory_profile": "non_existent_inventory"
+                "inventory_profile": "non_existent_inventory",
+                "defend_weight": 0.0
             }
         ]
         with open(os.path.join(tmp_dir, "entities", "entity_archetypes.yaml"), "w", encoding="utf-8") as f:

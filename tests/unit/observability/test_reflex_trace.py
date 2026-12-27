@@ -78,16 +78,28 @@ def test_flag_turns_on_by_env_and_override(monkeypatch):
 def test_writer_writes_sorted_lines_and_a_summary_with_its_own_counts():
     with tempfile.TemporaryDirectory() as run_dir:
         writer = GoalChoiceTraceWriter(run_dir=run_dir, goal_enabled=False, reflex_enabled=True)
-        writer.write_reflex(5, 2, ReflexId.PANIC_RETREAT, (ReflexInput("panic_level", 0.5, 0.4, ">"),))
+        writer.write_reflex(5, 2, ReflexId.FLEE_THREAT, (ReflexInput("danger", 90.0),))
         writer.write_reflex(5, 3, ReflexId.KITING, ())
         writer.close()
         lines = [json.loads(x) for x in open(os.path.join(run_dir, REFLEX_FILE_NAME), encoding="utf-8")]
-        assert [r["reflex"] for r in lines] == ["PANIC_RETREAT", "KITING"]
+        assert [r["reflex"] for r in lines] == ["FLEE_THREAT", "KITING"]
         summary = json.load(open(os.path.join(run_dir, REFLEX_SUMMARY_FILE_NAME), encoding="utf-8"))
         assert summary["records_written"] == 2 and summary["records_dropped"] == 0
-        assert summary["reflexes_seen"] == ["KITING", "PANIC_RETREAT"]
+        assert summary["reflexes_seen"] == ["FLEE_THREAT", "KITING"]
         assert not os.path.exists(os.path.join(run_dir, TRACE_FILE_NAME))  # goal records off: no goal file, no goal summary
         assert not os.path.exists(os.path.join(run_dir, SUMMARY_FILE_NAME))
+
+
+def test_a_comparison_goes_into_the_reflex_file_marked_and_names_no_reflex():
+    row = {"tick": 5, "entity_id": 2, "danger": 0.0, "threats": [], "proposals": [], "winner": None}
+    with tempfile.TemporaryDirectory() as run_dir:
+        writer = GoalChoiceTraceWriter(run_dir=run_dir, goal_enabled=False, reflex_enabled=True)
+        writer.write_comparison(row)
+        writer.close()
+        (line,) = open(os.path.join(run_dir, REFLEX_FILE_NAME), encoding="utf-8")
+        assert json.loads(line) == {**row, "record": "comparison", "schema_version": 1}
+        summary = json.load(open(os.path.join(run_dir, REFLEX_SUMMARY_FILE_NAME), encoding="utf-8"))
+        assert summary["records_written"] == 1 and summary["reflexes_seen"] == []
 
 
 def test_each_record_type_needs_its_own_flag():

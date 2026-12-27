@@ -15,6 +15,7 @@ from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, TaskUp
 from src.engine.cadence import SystemCadence
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_objective import pursue_objective
+from src.strategy.resting_in_place import walk_left_over
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
 AT, OLD_TILE, TOWN = (10.0, 10.0), (12.0, 10.0), (30.0, 30.0)
@@ -99,16 +100,6 @@ def test_a_plain_walk_the_body_was_on_ends_when_it_rests_in_place(kind, cadence)
     assert update.task is None
 
 
-@pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
-def test_a_re_emitted_keep_walking_move_is_ended_by_a_rest_in_place(cadence):
-    body = _holding(_resting(GoalKind.RECOVER), "KEEP_WALKING")
-
-    update = _update(body, cadence, _re_emission(body))
-
-    assert update.navigation.target_clear and update.navigation.target_set is None
-    assert update.task.work_kind_set == "ENTITY_ACT" and not update.task.payload_set
-
-
 @pytest.mark.parametrize(("reason", "payload"), [("KITING", {"target_id": 2}), ("SEEK_COVER", {"target_id": 2}), ("KEEP_DISTANCE", {}), (None, {"target_id": 2})],
                          ids=["kiting", "seek_cover", "keep_distance", "pursuit"])
 @pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
@@ -131,6 +122,24 @@ def test_a_flight_decided_this_tick_is_not_ended_by_a_rest_in_place(cadence):
 
     assert update.task == task
     assert update.navigation.target_set == TOWN and not update.navigation.target_clear
+
+
+@pytest.mark.parametrize(("task", "ends"), [(TaskUpdate(held_intent_clear=True), True), (TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "REST"}), False)],
+                         ids=["held_action_cleared", "task_issued"])
+def test_only_a_task_issued_on_the_tick_of_adoption_keeps_the_walk(task, ends):
+    body = _walking(_resting(GoalKind.RECOVER))
+    objective = body.strategic.projects["p1"].objectives[0]
+
+    assert walk_left_over(body, objective, EntityUpdate(entity_id=1, task=task)) is ends
+
+
+@pytest.mark.parametrize(("sent", "ends"), [(TOWN, True), (AT, False)], ids=["old_target_sent_again", "different_target"])
+def test_the_old_target_sent_again_with_no_task_does_not_keep_the_walk(sent, ends):
+    body = _walking(_resting(GoalKind.RECOVER))
+    objective = body.strategic.projects["p1"].objectives[0]
+    update = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=sent))
+
+    assert walk_left_over(body, objective, update) is ends
 
 
 def test_the_tactical_step_counts_as_arrived_where_the_body_stands():

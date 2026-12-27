@@ -69,9 +69,9 @@ Filed by rpg-planner on 2026-12-13 from lane A's reading during TCK-20261117-REC
 - src/systems/strategic_systems/intelligence.py
 
 ## Assumptions / Open Questions
-- Since TCK-20261117 a hurt body the inn refuses (too far, under 10 gold, no bed free) rests where it stands and loses the town tile's healing. Should such a body near a town still go into it? Design question for rpg-designer.
+- Since TCK-20261117 a hurt body the inn refuses (too far, under 10 gold, no bed free) rests where it stands and loses the town tile's healing.
 - The adventure route's recover family (`adventure_scorer.py:280-287`) still takes the nearest inn at any distance, else the town centre; bring it under the same rule here.
-- Is resting to heal the same act as sleep? rpg-designer rules on this before code.
+- Settled by rpg-designer on 2026-12-25, see Implementation Notes: a refused body near a town, resting and sleep, the end line.
 
 ## Durable state, lifecycle and clocks
 The recover project gets an end; no new durable field is expected.
@@ -86,6 +86,24 @@ Reuse the fatigue rest path on arrival and add a completion line from data.
 Revert the one commit; no data migration.
 
 ## Implementation Notes
+### Ruling by rpg-designer, 2026-12-25 (read on main 1937b1fd5, nothing run)
+Owner, #1093 8071951008: the free heal on town ground goes once resting works properly, so this ticket comes before TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT.
+Lands after #1394 and before TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT, in its own PR; the two not in one daily run. Plan to rpg-planner.
+1. A body the inn refuses does not walk into a near town for it: it rests where it stands. Danger decides first.
+2. Resting to heal is not sleep. Health and stamina recover at the resting rate, but the body is awake: it keeps deciding, notices a foe, and its sleep debt does not fall. At an inn it pays the bed once and gets the bed's 5 HP once.
+3. It ends at health of 80% or more, the SAME data value that ends "injured" (TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS, not a copy), and stamina above its own data line. It starts again only below 70% health or below the lower stamina line. If the scorer starts it at another line today, the plan says so.
+4. It stays an ordinary bid among the others, no lock.
+5. Expected: from 65% to 80% health in about 720 ticks.
+
+Conditions by rpg-planner on the plan, 2026-12-25 (read at #1394's head e5c4f534a, nothing run):
+- The bid must stay above the winner floor of 20 until the end line: today 70% health bids 24 and 76% bids 19. Test row: a body that starts at 65% ends at 80%, not at 75%.
+- HOLD only if a hold can carry "I rest to heal" as a typed fact and its reset rule does not end or keep it wrongly; else an own task action. One of them, not both.
+- A blow that lands wakes the brain at once, and the rest ends by the ordinary comparison.
+- Stamina lines (rpg-designer): start below 0.50, end at 0.90. Low stamina alone never sends a body to a bed: the inn is a way only when health is the cause; for stamina alone it rests where it stands.
+- Once started, the bid does not fall below its start line (24 for health, 20 for stamina) until the end line is reached; hunger, sleep, danger and work above the margin still beat it. If a held project is never dropped by the floor today, the plan says so and only the test is added.
+- Further tests: a healthy body at 0.45 stamina beside an inn pays no gold; health 0.69 reaches 0.80 without a restart; health 0.75 never starts.
+- The lines are the fields `enter` (0.70) and `leave` (0.80) of the row `injured` in data/content/combat/body_states.yaml, which comes with the injured-state PR; this ticket is coded after that PR.
+- The merge ask says that a body between 70 and 90% health no longer goes to recover. Wrong if: bodies stand at an inn without healing, or hurt bodies starve while they rest.
 
 ## Test Summary
 

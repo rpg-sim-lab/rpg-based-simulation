@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ef881f92cf2d81bd46a9e184fe24a87c3f84bd4f",
+  "close_ts": "2026-12-25T06:37:47Z",
+  "closure_id": "TCK-20261225-THE-DAILY-BATCH-KEEPS-THE-REVIEW-RECORD-OF-ITS-RUNS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-THE-DAILY-BATCH-KEEPS-THE-REVIEW-RECORD-OF-ITS-RUNS",
+    "claude-TCK-20261225-THE-DAILY-BATCH-KEEPS-THE-REVIEW-RECORD-OF-ITS-RUNS-1798180665950"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "fd479327-7bb2-40f0-82d9-d0afa4dcc0ee": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "fd479327-7bb2-40f0-82d9-d0afa4dcc0ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-THE-DAILY-BATCH-KEEPS-THE-REVIEW-RECORD-OF-ITS-RUNS",
+  "tier": "standard",
+  "writer": "hand"
+}

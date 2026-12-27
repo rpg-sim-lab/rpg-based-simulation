@@ -1,5 +1,5 @@
 """M1 item 4 S2b-i (TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES; owner #1045 7580116693 Q1(a), Q2): a subject finds a place that hires or buys only from its OWN known places, by the sign at the door;
-the purse and the pay are read on ARRIVAL, a refusal is remembered with its tick (``KnownPlace.refused_tick``) and not tried again until ``place_recheck_ticks`` have passed; SEEK_WORK no longer walks to the true town centre
+the purse and the pay are read on ARRIVAL, a refusal is remembered with its tick (``KnownPlace.refusals``) and not tried again until ``place_recheck_ticks`` have passed; SEEK_WORK no longer walks to the true town centre
 (it is closed for good and the outward SEARCH step looks for a place, with a typed purpose)."""
 from dataclasses import replace
 
@@ -16,7 +16,7 @@ from src.ai.goals.opening_steps import (
 )
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
-from src.core.cognition import KnownPlace, PlaceSign
+from src.core.cognition import KnownPlace, PlaceSign, RefusalPurpose
 from src.core.state import AuthoritativeState, BuildingState, RegionState
 from src.core.strategic import (
     GoalKind,
@@ -68,7 +68,8 @@ def _sign(**kw):
 
 
 def _place(i, x, y, kind="inn", refused=None, **sign):
-    return KnownPlace(f"building:{i}", kind, (float(x), float(y)), 1, _sign(**sign), refused)
+    place = KnownPlace(f"building:{i}", kind, (float(x), float(y)), 1, _sign(**sign))
+    return place.with_refusal(RefusalPurpose.TRADE_OR_WORK, refused)
 
 
 def _human(*places, x=5.0, y=5.0, hunger=0.75 * HUNGER_LINE):
@@ -125,9 +126,9 @@ def test_a_refusal_survives_a_re_sight_and_only_an_arrival_clears_it():
     refused = _place(7, 6, 5, work_offered=True, refused=500)
     spatial = _human(refused).cognition.memory.spatial
     resight = remember_all(spatial, [_place(7, 6, 5, work_offered=True)], 8)   # perception rewrites the place with no refusal
-    assert resight.known_places["building:7"].refused_tick == 500
-    assert with_refusals(resight, {"building:7": None}).known_places["building:7"].refused_tick is None
-    assert with_refusals(resight, {"building:9": 600}) is resight   # a verdict for a place it does not know changes nothing
+    assert resight.known_places["building:7"].refusal_tick(RefusalPurpose.TRADE_OR_WORK) == 500
+    assert with_refusals(resight, {("building:7", RefusalPurpose.TRADE_OR_WORK): None}).known_places["building:7"].refusal_tick(RefusalPurpose.TRADE_OR_WORK) is None
+    assert with_refusals(resight, {("building:9", RefusalPurpose.TRADE_OR_WORK): 600}) is resight   # a verdict for a place it does not know changes nothing
 
 
 # --- the door: purse and pay are read on ARRIVAL -----------------------------------------------------------------------------------
@@ -137,8 +138,8 @@ def test_arriving_at_a_shop_with_nothing_to_sell_or_an_employer_that_cannot_pay_
     poor_employer = _building(7, "inn", 6, 5, hires_for_pay=True)
     shop = _building(9, "shop", 4, 5)
     state = _state([walking_to(body, 7)], [poor_employer, shop], tick=700)
-    assert arrival_refusals(state, walking_to(body, 7)) == {"building:7": 700}   # the door of the errand's building only
-    assert arrival_refusals(_state([walking_to(body, 9)], [poor_employer, shop], tick=700), walking_to(body, 9)) == {"building:9": 700}   # a shop with an empty purse buys nothing
+    assert arrival_refusals(state, walking_to(body, 7)) == {("building:7", RefusalPurpose.TRADE_OR_WORK): 700}   # the door of the errand's building only
+    assert arrival_refusals(_state([walking_to(body, 9)], [poor_employer, shop], tick=700), walking_to(body, 9)) == {("building:9", RefusalPurpose.TRADE_OR_WORK): 700}   # a shop with an empty purse buys nothing
 
 
 def test_an_employer_with_a_purse_that_covers_the_wage_is_not_a_refusal_and_clears_an_old_one():
@@ -146,7 +147,7 @@ def test_an_employer_with_a_purse_that_covers_the_wage_is_not_a_refusal_and_clea
     body = _body(1, "human", 5, 5)
     body = walking_to(body, 7)
     state = _state([body], [rich], tick=900)
-    assert arrival_refusals(state, body) == {"building:7": None}
+    assert arrival_refusals(state, body) == {("building:7", RefusalPurpose.TRADE_OR_WORK): None}
 
 
 def test_a_building_that_is_neither_an_employer_nor_a_shop_gets_no_verdict():
@@ -157,8 +158,8 @@ def test_a_building_that_is_neither_an_employer_nor_a_shop_gets_no_verdict():
 
 
 def test_the_refusal_joins_the_canonical_dict_only_when_present():
-    assert "refused_tick" not in _place(7, 6, 5).to_canonical_dict()
-    assert _place(7, 6, 5, refused=500).to_canonical_dict()["refused_tick"] == 500
+    assert "refusals" not in _place(7, 6, 5).to_canonical_dict()
+    assert _place(7, 6, 5, refused=500).to_canonical_dict()["refusals"] == [{"purpose": "trade_or_work", "tick": 500}]
 
 
 # --- SEEK_WORK is closed for good; SEARCH is the outward search, with its purpose ----------------------------------------------------
@@ -222,7 +223,7 @@ def test_a_body_with_nothing_to_spare_does_not_walk_to_a_known_shop():
 
 
 def test_the_checkpoint_refusal_row_reaches_a_known_place_of_every_class():
-    """The ``refused_tick`` checkpoint row reads the known places through ``known_places_of``, one pass per place class, so no class is dropped from the checkpoint (a building, a node and a carcass here)."""
+    """The ``refusals`` checkpoint row reads the known places through ``known_places_of``, one pass per place class, so no class is dropped from the checkpoint (a building, a node and a carcass here)."""
     from src.core.cognition import (
         CLASS_BUILDING,
         CLASS_CARCASS,
@@ -230,7 +231,7 @@ def test_the_checkpoint_refusal_row_reaches_a_known_place_of_every_class():
         PLACE_ID_PREFIX,
     )
     from src.engine.checkpoint_fields import FIELD_RULES
-    row = next(r for r in FIELD_RULES if r.name == "refused_tick")
+    row = next(r for r in FIELD_RULES if r.name == "refusals")
     places = [_place(7, 6, 5, work_offered=True), KnownPlace("node:3", "berry_thicket", (1.0, 1.0), 1, _sign()), KnownPlace("carcass:9", "wolf", (2.0, 2.0), 1, _sign())]
     body = _human(*places)
     reached = {label.split(" ", 2)[2] for label, _owner in row.records(_state([body], tick=500))}
@@ -244,13 +245,13 @@ def test_a_body_with_no_goods_at_a_hiring_shop_that_can_pay_is_not_refused_and_o
     body = _body(1, "human", 5, 5)
     pays = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=100))
     body = walking_to(body, 9)
-    assert arrival_refusals(_state([body], [pays], tick=700), body) == {"building:9": None}
+    assert arrival_refusals(_state([body], [pays], tick=700), body) == {("building:9", RefusalPurpose.TRADE_OR_WORK): None}
     broke = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=0))
-    assert arrival_refusals(_state([body], [broke], tick=700), body) == {"building:9": 700}
+    assert arrival_refusals(_state([body], [broke], tick=700), body) == {("building:9", RefusalPurpose.TRADE_OR_WORK): 700}
     buys_only = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=100))
-    assert arrival_refusals(_state([body], [buys_only], tick=700), body) == {"building:9": None}   # S2b-i review fix 1: a shop that buys is not refused for the body's empty hands
+    assert arrival_refusals(_state([body], [buys_only], tick=700), body) == {("building:9", RefusalPurpose.TRADE_OR_WORK): None}   # S2b-i review fix 1: a shop that buys is not refused for the body's empty hands
     nothing_to_offer = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=0))
-    assert arrival_refusals(_state([body], [nothing_to_offer], tick=700), body) == {"building:9": 700}   # no purse to buy with and no wage to pay: refused
+    assert arrival_refusals(_state([body], [nothing_to_offer], tick=700), body) == {("building:9", RefusalPurpose.TRADE_OR_WORK): 700}   # no purse to buy with and no wage to pay: refused
 
 
 def test_a_known_workplace_blocks_search_only_when_the_earn_step_would_open_without_the_threat(monkeypatch):
@@ -277,13 +278,13 @@ def test_a_refusal_at_the_same_door_is_not_rewritten_every_tick_inside_the_reche
     """Found by the 200-tick extractor read: standing at a refusing door must not rewrite (and so dirty) the record each tick. Inside the window the first refusal tick stays; past it the refusal is renewed; a clearing verdict is always written."""
     spatial = _human(_place(7, 6, 5, work_offered=True, refused=500)).cognition.memory.spatial
     spatial = remember_all(spatial, [_place(7, 6, 5, work_offered=True, refused=500)], 8)
-    again = with_refusals(spatial, {"building:7": 501})
-    assert again is spatial and again.known_places["building:7"].refused_tick == 500
-    assert with_refusals(spatial, {"building:7": 500 + WINDOW - 1}) is spatial
-    renewed = with_refusals(spatial, {"building:7": 500 + WINDOW})
-    assert renewed.known_places["building:7"].refused_tick == 500 + WINDOW
-    cleared = with_refusals(spatial, {"building:7": None})
-    assert cleared.known_places["building:7"].refused_tick is None
+    again = with_refusals(spatial, {("building:7", RefusalPurpose.TRADE_OR_WORK): 501})
+    assert again is spatial and again.known_places["building:7"].refusal_tick(RefusalPurpose.TRADE_OR_WORK) == 500
+    assert with_refusals(spatial, {("building:7", RefusalPurpose.TRADE_OR_WORK): 500 + WINDOW - 1}) is spatial
+    renewed = with_refusals(spatial, {("building:7", RefusalPurpose.TRADE_OR_WORK): 500 + WINDOW})
+    assert renewed.known_places["building:7"].refusal_tick(RefusalPurpose.TRADE_OR_WORK) == 500 + WINDOW
+    cleared = with_refusals(spatial, {("building:7", RefusalPurpose.TRADE_OR_WORK): None})
+    assert cleared.known_places["building:7"].refusal_tick(RefusalPurpose.TRADE_OR_WORK) is None
 
 
 # --- the review fixes (rpg-planner triage of the fresh-eyes review, 12-11): door verdicts judge the building, on the errand, at arrival; the leash filters before the nearest ---------
@@ -307,10 +308,10 @@ def test_a_shop_is_judged_on_the_building_not_on_the_goods_the_body_holds_right_
     assert not seller.inventory.items                                    # it sold everything
     state = _state([seller], [shop], tick=700)
     verdicts = arrival_refusals(state, seller)
-    assert verdicts == {"building:9": None}
+    assert verdicts == {("building:9", RefusalPurpose.TRADE_OR_WORK): None}
     known = with_known_places(seller, [_place(9, 4, 5, kind="shop", serves=("SELL",))], 8)
     known = replace(known, cognition=replace(known.cognition, memory=replace(known.cognition.memory, spatial=with_refusals(known.cognition.memory.spatial, verdicts))))
-    assert known.cognition.memory.spatial.known_places["building:9"].refused_tick is None
+    assert known.cognition.memory.spatial.known_places["building:9"].refusal_tick(RefusalPurpose.TRADE_OR_WORK) is None
     assert known_sale_place(_state([known], [shop], tick=701), known).place_id == "building:9"
 
 

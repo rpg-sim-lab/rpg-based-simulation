@@ -15,11 +15,13 @@ from src.core.enums import Faction
 from src.core.state import AuthoritativeState
 from src.domains.cooperation.providers import CandidateBudget, PartnerCandidateProvider
 from src.domains.cooperation.evaluators import HelpNeed
-from src.engine.cognition import AppraisalSystem, SensoryFilter
+from src.engine.cognition import AppraisalSystem
+from src.engine.perceived_neighbours import SensoryFilter
 from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
 from src.systems.strategic_systems import intelligence
 from src.systems.world_systems.intake import ConcernIntakeSystem
+from src.engine.agreed_task_phase import asking_view
 
 BUCKET = {
     "goblin_warband": Faction.MONSTER_HORDE,
@@ -123,7 +125,7 @@ class TestCognitionInputs:
         hero = ent(4, (0, 0), "hero_guild")
         council = ent(5, (1, 0), "town_council")
         goblin = ent(6, (0, 1), "goblin_warband")
-        ranked = SensoryFilter.filter_saliency(hero, [(5, council), (6, goblin)], max_targets=2)
+        ranked = SensoryFilter.filter_saliency(hero, [(5, council), (6, goblin)], max_targets=2, tick=1, bodies={})
         assert [e.id for e in ranked] == [6, 5]
 
     def test_outnumbered_panic_counts_catalog_hostiles_not_other_buckets(self):
@@ -131,8 +133,8 @@ class TestCognitionInputs:
         orcs = [ent(i, (i, 0), "orc_clan") for i in (2, 3, 4)]
         hero = ent(10, (0, 0), "hero_guild")
         councillors = [ent(i, (i - 7, 0), "town_council") for i in (11, 12, 13)]
-        panic_vs_hostile_same_bucket = AppraisalSystem.evaluate_emotional_state(goblin, orcs).panic_level
-        panic_vs_friendly_other_bucket = AppraisalSystem.evaluate_emotional_state(hero, councillors).panic_level
+        panic_vs_hostile_same_bucket = AppraisalSystem.evaluate_emotional_state(goblin, orcs, context=AuthoritativeState(tick=1, seed=42)).panic_level
+        panic_vs_friendly_other_bucket = AppraisalSystem.evaluate_emotional_state(hero, councillors, context=AuthoritativeState(tick=1, seed=42)).panic_level
         assert panic_vs_hostile_same_bucket > panic_vs_friendly_other_bucket
 
 
@@ -143,12 +145,12 @@ class TestStrategicAndCooperationInputs:
 
         hero = ent(1, (0, 0), "hero_guild")
         friend = ent(2, (1, 0), "town_council")
-        pool = PartnerCandidateProvider.get_candidates(hero, world(hero, friend), need, budget)
+        pool = PartnerCandidateProvider.get_candidates(hero, asking_view(world(hero, friend)), need, budget)
         assert [c.entity_id for c in pool] == [2]
 
         goblin = ent(3, (0, 0), "goblin_warband")
         rival = ent(4, (1, 0), "orc_clan")
-        pool = PartnerCandidateProvider.get_candidates(goblin, world(goblin, rival), need, budget)
+        pool = PartnerCandidateProvider.get_candidates(goblin, asking_view(world(goblin, rival)), need, budget)
         assert pool == ()
 
     def test_threat_resolved_ignores_catalog_friendly_neighbour_and_sees_same_bucket_enemy(self):

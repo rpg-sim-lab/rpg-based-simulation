@@ -35,6 +35,8 @@ Drafted by rpg-implementer-2 on the M1 step-4 branch (rpg-m1-kind-step4) for rpg
 1. Declare the boss body's species in content (data/content/living/species.yaml or a declared mapping), so `kind` is a species id.
 2. Spawn it with that species and keep `occupation` = `world_boss` / `ancient_sentinel`.
 3. Remove `world_boss` from NON_LIVING_KIND_ALLOWLIST.
+4. The same for the magical and demonic calamity creature (`magical_demonic_entity`, merged into this ticket in the 2026-12-25 to-do review): a species id as `kind`, off the allowlist, tests with ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH on.
+5. Each of these bodies gets its own archetype row with need and drive profiles in the same change (rpg-designer, 2026-12-26). Until then the refusal of bodies without an archetype exempts exactly the two kinds on NON_LIVING_KIND_ALLOWLIST; the exemption ends here. One or two boss rows is the designer's to say.
 
 ## Out of Scope
 - Changing what any decision does with the body. This is a declaration of the species, not a rebalance.
@@ -47,6 +49,8 @@ Drafted by rpg-implementer-2 on the M1 step-4 branch (rpg-m1-kind-step4) for rpg
 ## Related Tickets
 - TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD (step 4 created the allowlist this ticket retires from)
 - TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- TCK-20261220-WORLD-BOSS-AND-MAGICAL-DEMONIC-KINDS-BECOME-SPECIES-IN-CONTENT: overlaps; one pickup does both.
+- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE: its last step refuses a body without an archetype.
 
 ## Related Docs
 - src/core/species.py (NON_LIVING_KIND_ALLOWLIST)

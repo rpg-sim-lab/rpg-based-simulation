@@ -6,6 +6,12 @@ from dataclasses import replace
 from pathlib import Path
 
 from src.core.arrival import has_arrived
+from src.core.strategic import (
+    ContractKind,
+    ContractState,
+    ContractStatus,
+    ProjectEnd,
+)
 from src.engine.tactical_objective import (
     ObjectiveDestinationSuppressed,
     pursue_objective,
@@ -50,7 +56,28 @@ def test_no_literal_arrival_comparison_is_left_in_tactical_objective():
     literal = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Compare) and any(isinstance(c, ast.Constant) and c.value == 1.0 for c in n.comparators)]
     assert literal == []  # the three sites ask has_arrived
     calls = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "has_arrived"]
-    assert len(calls) == 3
+    assert len(calls) == 4
     # the failing control: the check finds a planted literal comparison
     planted = ast.parse("def f(d):\n    return d > 1.0\n")
     assert [n.lineno for n in ast.walk(planted) if isinstance(n, ast.Compare) and any(isinstance(c, ast.Constant) and c.value == 1.0 for c in n.comparators)] == [2]
+
+
+def test_a_living_contract_counterparty_is_not_a_place_that_is_gone():
+    subject = _at(_subject(), *TARGET)
+    contract = ContractState(id="c1", kind=ContractKind.RECRUITMENT, source_id=2, target_id=subject.id, status=ContractStatus.ACTIVE)
+    partner = _at(replace(_subject(), id=2), 30.0, 30.0)  # alive, gone from the remembered spot
+    project = next(iter(subject.strategic.projects.values()))
+    objective = replace(project.objectives[0], target="2")
+    strategic = replace(subject.strategic, contracts={"c1": contract}, projects={project.id: replace(project, objectives=[objective])})
+    subject = replace(subject, strategic=strategic)
+
+    def ends(entities):
+        state = replace(_state(subject, 100), entities={e.id: e for e in entities})
+        out = pursue_objective(state, subject, None, lambda _state, _obj: (TARGET, None, None))
+        written = out.strategic.projects_add_or_update if out is not None and out.strategic is not None else []
+        return [p.ended_by for p in written]
+
+    assert ends((subject, partner)) == []
+    dead = replace(partner, combat=replace(partner.combat, hp=0, alive=False))
+    assert ends((subject, dead)) == [ProjectEnd.WAY_CLOSED]  # a dead counterparty still in the world is not waited for
+    assert ends((subject,)) == [ProjectEnd.WAY_CLOSED]  # control: nobody of that id stands

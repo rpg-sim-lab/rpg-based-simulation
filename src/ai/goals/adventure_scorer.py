@@ -257,12 +257,12 @@ class AdventureGoalScorer(GoalScorer):
         from src.domains.adventure.schema import RouteFamily as _RF
 
         if family == _RF.RECOVER:
-            # Nearest inn at any distance (the recover goal takes one only within bed reach, divergence 2.268, its
-            # Limits). With no inn the body rests on its own tile, and, like the recover goal, not beside a threat.
-            from src.engine.spatial_query import SpatialQueryService
-            best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-            if best_bldg:
-                return best_bldg.position
+            # The recover goal's own bed selection; with none the body rests on its own tile, and, like the recover
+            # goal, not beside a threat.
+            from src.ai.goals.ways import known_bed  # noqa: PLC0415  # lazy like its neighbours
+            bed = known_bed(entity, state)
+            if bed:
+                return bed.position
             return None if present_threat_to(entity, state) else entity.navigation.position
 
         if family == _RF.ASK_INFORMATION:

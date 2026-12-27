@@ -64,6 +64,18 @@ def test_numbers_that_break_a_design_check_are_refused(tmp_path, values, check):
         decision_settings(repo)
 
 
+@pytest.mark.parametrize("factors", [
+    {"CHILD": 0.2, "ADULT": 1.0},
+    {"CHILD": 0.2, "ADULT": 1.0, "ELDER": 0.5, "INFANT": 0.0},
+    {"CHILD": 0.2, "ADULT": 1.0, "ELDER": 1.5},
+], ids=["missing_stage", "unknown_stage", "above_one"])
+def test_a_bad_life_stage_factor_row_is_refused(tmp_path, factors):
+    repo, report = _load(_content_with(tmp_path, engage_motive_life_stage_factor=factors))
+    assert FILE in report.schema_errors
+    with pytest.raises(DecisionSettingsError, match="decision_settings.yaml"):
+        decision_settings(repo)
+
+
 def test_a_missing_record_raises_and_names_the_file(tmp_path):
     root = _content_with(tmp_path)
     (root / FILE).write_text("[]\n")

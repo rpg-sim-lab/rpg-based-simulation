@@ -44,18 +44,18 @@ def _state(entities=None, tick=0):
     return AuthoritativeState(tick=tick, seed=42, entities=entities or {})
 
 
-# The RECRUITMENT contract used across several tests below: trust=0.8 (trust_history), expiry_tick=50,
-# duration=100 -> urgency=0.5; daily_pay=20, evolution_level=1 -> expected_pay=10 -> value=1.0;
-# risk_level=NORMAL -> risk_weight=0.5. raw = 0.8+0.5+0.9-0.15 = 2.05.
-_RECRUIT_CONTRACT = ContractState(
-    id="c1", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
-    terms={"daily_pay": 20, "duration": 100, "risk_level": "NORMAL"},
+# The LOAN contract used across several tests below: trust=0.8 (trust_history), expiry_tick=50,
+# duration=100 -> urgency=0.5; amount=100, evolution_level=1 -> expected_amount=50 -> value=1.0.
+# raw = 0.8+0.5+0.9 = 2.2.
+_LOAN_CONTRACT = ContractState(
+    id="c1", kind=ContractKind.LOAN, source_id=2, target_id=1,
+    terms={"amount": 100, "duration": 100},
     status=ContractStatus.ACTIVE, expiry_tick=50,
 )
 
 
 def test_active_contract_wins_arbitration_with_no_current_project():
-    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _RECRUIT_CONTRACT})
+    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _LOAN_CONTRACT})
     state = _state(entities={1: entity}, tick=0)
 
     result = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=True)
@@ -67,34 +67,36 @@ def test_active_contract_wins_arbitration_with_no_current_project():
 
 
 def test_social_contract_winner_materializes_with_raw_score_not_utility():
-    """AC4/AC6: ProjectState.score must equal the RAW score (2.05), never the normalized
-    utility ((2.05/2.9)*100 ~= 70.6897) -- a regression here silently reproduces
+    """AC4/AC6: ProjectState.score must equal the RAW score (2.2), never the normalized
+    utility ((2.2/2.9)*100 ~= 75.8621) -- a regression here silently reproduces
     TCK-20260811-INTERRUPTION-BYPASS-RETENTION-MARGIN-SCALE-BUG's defect class."""
-    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _RECRUIT_CONTRACT})
+    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _LOAN_CONTRACT})
     state = _state(entities={1: entity}, tick=0)
 
     result = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=True)
 
     assert result is not None
     project = result.projects_add_or_update[0]
-    expected_utility = (2.05 / 2.9) * 100.0
+    expected_utility = (2.2 / 2.9) * 100.0
 
-    assert project.score == pytest.approx(2.05)
+    assert project.score == pytest.approx(2.2)
     assert project.score != expected_utility
-    assert project.kind == ProjectKind.COMBAT
+    assert project.kind == ProjectKind.SOCIAL
     assert project.kind != GoalKind.SOCIAL_CONTRACT
 
 
-def test_social_contract_recruitment_maps_to_combat_project_loan_maps_to_social_project():
-    recruit_entity = _entity(eid=1, trust_history={2: 0.8}, contracts={"c1": _RECRUIT_CONTRACT})
+def test_social_contract_recruitment_spawns_no_project_loan_maps_to_social_project():
+    recruitment = ContractState(
+        id="c_recruit", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
+        terms={"daily_pay": 20, "duration": 100, "risk_level": "NORMAL"},
+        status=ContractStatus.ACTIVE, expiry_tick=50,
+    )
+    recruit_entity = _entity(eid=1, trust_history={2: 0.8}, contracts={"c_recruit": recruitment})
     recruit_state = _state(entities={1: recruit_entity}, tick=0)
     recruit_result = StrategicIntelligenceSystem.evaluate_strategic_intent(
         recruit_state, recruit_entity, force=True
     )
-    recruit_proj = recruit_result.projects_add_or_update[0]
-    assert recruit_proj.kind == ProjectKind.COMBAT
-    assert recruit_proj.objectives[0].kind == ObjectiveKind.REACH_LOCATION
-    assert recruit_proj.objectives[0].target == "2"
+    assert not any(p.id.startswith("proj_contract_") for p in recruit_result.projects_add_or_update)
 
     loan_contract = ContractState(
         id="c_loan", kind=ContractKind.LOAN, source_id=3, target_id=1,
@@ -122,14 +124,14 @@ def test_high_lock_current_project_retains_against_low_urgency_contract():
     current_max=_score_scale_max(GoalKind.HARVESTING)=100.0 -> current_pct=0.9;
     normalized_effective_current_pct = 0.9 + 9.0/100 = 0.99.
 
-    Low-urgency contract (RECRUITMENT): trust=0.3, no duration/expiry set -> urgency=0.5;
-    daily_pay=5, risk_level=HIGH -> expected_pay=10 -> value=0.5; risk_weight=1.0.
-    raw = 0.3+0.5+0.45-0.3 = 0.95. candidate_pct = 0.95/2.9 ~= 0.3276, clears neither
+    Low-urgency contract (LOAN): trust=0.3, no duration/expiry set -> urgency=0.5;
+    amount=25 -> expected_amount=50 -> value=0.5.
+    raw = 0.3+0.5+0.45 = 1.25. candidate_pct = 1.25/2.9 ~= 0.4310, clears neither
     normalized_effective_current_pct (0.99) nor the 0.8 urgency floor -> blocked.
     """
     low_urgency_contract = ContractState(
-        id="c_low", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
-        terms={"daily_pay": 5, "risk_level": "HIGH"},
+        id="c_low", kind=ContractKind.LOAN, source_id=2, target_id=1,
+        terms={"amount": 25},
         status=ContractStatus.ACTIVE,
     )
     current = ProjectState(
@@ -215,7 +217,7 @@ def test_high_urgency_contract_interrupts_locked_current_project():
 
 
 def test_social_contract_target_position_is_tactically_resolvable_not_a_stall():
-    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _RECRUIT_CONTRACT})
+    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _LOAN_CONTRACT})
     counterparty = _entity(eid=2, pos=(15.0, 20.0))
     state = _state(entities={1: entity, 2: counterparty}, tick=0)
 
@@ -251,12 +253,12 @@ def test_social_contract_winner_preserves_dedup_lookup_inert_behavior():
     re-materialized fresh under a new tick-suffixed id. Documents the accepted, shared, unfixed
     gap rather than leaving it silently unasserted."""
     suspended = ProjectState(
-        id="proj_contract_old_t0", kind=ProjectKind.COMBAT, status=ProjectStatus.SUSPENDED,
+        id="proj_contract_old_t0", kind=ProjectKind.SOCIAL, status=ProjectStatus.SUSPENDED,
         score=1.0,
     )
     entity = _entity(
         trust_history={2: 0.8},
-        contracts={"c1": _RECRUIT_CONTRACT},
+        contracts={"c1": _LOAN_CONTRACT},
         projects={"proj_contract_old_t0": suspended},
     )
     state = _state(entities={1: entity}, tick=5)

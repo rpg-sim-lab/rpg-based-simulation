@@ -19,6 +19,7 @@ from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, TaskComponent
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+from src.engine.candidate_selector import CARRY_ON_DECIDED
 from src.engine.candidate_selector import MovementCandidateSelector as MCS
 
 STORED = (40.0, 40.0)
@@ -189,3 +190,26 @@ def test_the_two_dispatchers_release_or_keep_a_blocked_held_move_identically(rea
     else:
         assert local.task is None and worker.task is None
         assert local.navigation.target_set == worker.navigation.target_set == STORED
+
+
+def _decided_walker(weighed):
+    return _walker("ENTITY_MOVE", {"reason": CARRY_ON_DECIDED, "target_position": STORED, "weighed_ids": weighed})
+
+
+def test_a_decided_walk_passes_the_hostile_it_weighed():
+    walker = _decided_walker([2])
+    assert _target(walker, _hostile(), REAFFIRM) == STORED
+    assert MCS.move_ends_here(walker, {1: walker, 2: _hostile()}, context=clock(*WHEN)) is False
+
+
+def test_a_decided_walk_ends_beside_an_engaged_hostile_it_did_not_weigh():
+    walker = _decided_walker([])
+    assert _target(walker, _hostile(), REAFFIRM) is None
+    assert MCS.move_ends_here(walker, {1: walker, 2: _hostile()}, context=clock(*WHEN)) is True
+
+
+def test_a_plain_walk_becomes_a_held_move_carrying_the_weighed_hostiles():
+    walk = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=STORED, target_purpose_set=TargetPurpose("none", "WANDER")))
+    step = MCS.as_decided_walk(_walker(), walk, [3, 2])
+    assert (step.task.work_kind_set, step.task.payload_set) == ("ENTITY_MOVE", {"target_position": STORED, "reason": CARRY_ON_DECIDED, "weighed_ids": [2, 3]})
+    assert MCS.as_decided_walk(_walker(payload={"action": "WORK"}), walk, [2]) is walk

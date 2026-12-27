@@ -14,6 +14,7 @@ from src.core.cognition import HabitMemory
 from src.core.state import AuthoritativeState, PersonalityComponent
 from src.core.builder import V2EntityBuilder
 from src.engine.tactical import TacticalDecisionSystem
+from tests.helpers.chosen_fight import choosing
 
 
 def _build_skirmisher_evasive_with_aggressive_habit():
@@ -46,7 +47,7 @@ def _build_skirmisher_evasive_with_aggressive_habit():
         .combat(hp=100)
         .build()
     )
-    return attacker, target
+    return choosing(attacker, 2), target
 
 
 def test_habit_bias_shifts_action_style_when_flag_on():

@@ -7,10 +7,8 @@ from src.platform.rng import DeterministicRNG
 from src.core.builder import V2EntityBuilder
 from src.core.strategic import ProjectStatus, ObjectiveStatus
 from src.engine.checkpoint import CanonicalStateHasher
-
-@pytest.fixture
-def rng():
-    return DeterministicRNG(42)
+from tests.helpers.planted_change import with_one_hp_more
+from tests.helpers.slow_clock import slow_step_ns, slow_the_clock
 
 def add_entity(state, entity):
     new_ents = dict(state.entities)
@@ -56,19 +54,24 @@ def setup_complex_world(rng):
 
 @pytest.mark.perf
 @pytest.mark.slow
-def test_dirty_set_vs_full_scan_parity(rng):
+def test_dirty_set_vs_full_scan_parity(monkeypatch):
     """
     Milestone 3: O(Dirty) vs O(N) Reference Parity.
     Verifies that the optimized DirtySet-based path produce bit-identical results
     compared to the full-scan reference path.
+
+    Both runs are in audit_mode, so the host's speed changes nothing; the reference run is made slow on purpose to prove it.
     """
-    initial_state = setup_complex_world(rng)
+    # One state per kernel: a shared object would carry the full-scan flag into the optimized kernel's first tick.
+    state_opt = setup_complex_world(DeterministicRNG(42))
+    state_ref = setup_complex_world(DeterministicRNG(42))
     ticks_to_run = 100
+    audit = {"audit_mode": True}
     
     # 1. Run Optimized (Default)
-    kernel_opt = Kernel(SimulationProfile, initial_state, DeterministicRNG(42))
+    kernel_opt = Kernel(SimulationProfile, state_opt, DeterministicRNG(42), flags=audit)
     # 2. Run Full Scan (Reference) — created early so both are shut down together
-    kernel_ref = Kernel(SimulationProfile, initial_state, DeterministicRNG(42), flags={"force_full_scan": True})
+    kernel_ref = Kernel(SimulationProfile, state_ref, DeterministicRNG(42), flags={**audit, "force_full_scan": True})
     try:
         for _ in range(ticks_to_run):
             kernel_opt.tick_once()
@@ -77,8 +80,10 @@ def test_dirty_set_vs_full_scan_parity(rng):
         digest_opt = CanonicalStateHasher.get_hash(final_state_opt)
 
         # We use a fresh RNG with the SAME seed to ensure determinism
-        for _ in range(ticks_to_run):
-            kernel_ref.tick_once()
+        with monkeypatch.context() as slow:
+            slow_the_clock(slow, slow_step_ns(SimulationProfile.max_tick_budget_ms))
+            for _ in range(ticks_to_run):
+                kernel_ref.tick_once()
 
         final_state_ref = kernel_ref._state
         digest_ref = CanonicalStateHasher.get_hash(final_state_ref)
@@ -105,6 +110,8 @@ def test_dirty_set_vs_full_scan_parity(rng):
                     pytest.fail(f"Entity {eid} project mismatch: {e_opt.strategic.current_project_id} vs {e_ref.strategic.current_project_id}")
 
         assert digest_opt == digest_ref, "Optimized vs Full Scan parity failed!"
+        # Control: a real difference of state still turns the comparison red.
+        assert CanonicalStateHasher.get_hash(with_one_hp_more(final_state_ref)) != digest_opt
     finally:
         kernel_opt.shutdown()
         kernel_ref.shutdown()

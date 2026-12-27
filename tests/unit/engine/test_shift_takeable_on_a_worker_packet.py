@@ -20,7 +20,7 @@ def _world(inns, known=False):
         # 5 to 30 tiles from it; the records are built by S1's own constructor (`_building_place`, building_sign); the packet carries the subject's own known places (designer Q10). Nothing else changes.
         from src.content.perception_settings import perception_settings
         from src.engine.known_places import _building_place, with_known_places
-        subject = with_known_places(state.entities[1], [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"], 8)
+        subject = with_known_places(state.entities[1], [_building_place(state, b,int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"], 8)
         state = replace(state, entities={**state.entities, 1: subject})
     return state
 

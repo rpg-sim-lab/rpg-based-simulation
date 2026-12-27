@@ -5,14 +5,13 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 
-from src.core.reflex_id import ReflexId
 from src.core.strategic import (
     ObjectiveState,
     ObjectiveStatus,
     ProjectStatus,
     is_rest_here,
 )
-from src.core.updates import EntityUpdate, NavigationUpdate, StrategicUpdate, TaskUpdate
+from src.core.updates import EntityUpdate, NavigationUpdate, StrategicUpdate
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -27,22 +26,18 @@ def staged_current_step(entity: "EntityState", strat_up: StrategicUpdate, curren
     return next((o for o in project.objectives if o.id == obj_id and o.status == ObjectiveStatus.ACTIVE), None)
 
 
-def _held_move(entity: "EntityState") -> bool:
-    return entity.task.work_kind == "ENTITY_MOVE"
-
-
 def walk_left_over(entity: "EntityState", objective: Optional[ObjectiveState], ent_upd: Optional[EntityUpdate]) -> bool:
-    """True when a body resting in place still carries a walk from before. With no held move that is its stored navigation target; the one held move that carries an older goal is ``KEEP_WALKING``. Every other held
-    move is a tactical decision and ends by its own rule. A task decided this tick wins, with the target that comes with it."""
-    if not is_rest_here(objective) or (ent_upd is not None and ent_upd.task is not None):
+    """True when a body resting in place still carries a walk from before: a stored navigation target and no held move. A held move is a tactical decision and ends by its own rule. A task issued this tick
+    wins, with the target that comes with it; clearing the held action issues none. The stored target sent again with no task issued is the old walk; a different target wins."""
+    task = ent_upd.task if ent_upd is not None else None
+    issued = task is not None and (task.work_kind_set is not None or bool(task.payload_set))
+    if not is_rest_here(objective) or entity.task.work_kind == "ENTITY_MOVE" or issued:
         return False
-    if _held_move(entity):
-        return entity.task.payload.get("reason") == ReflexId.KEEP_WALKING.value
-    return entity.navigation.target is not None and not (ent_upd is not None and ent_upd.navigation and ent_upd.navigation.target_set is not None)
+    sent = ent_upd.navigation.target_set if ent_upd is not None and ent_upd.navigation else None
+    return entity.navigation.target is not None and (sent is None or sent == entity.navigation.target)
 
 
-def end_walk(entity: "EntityState", ent_upd: EntityUpdate) -> EntityUpdate:
-    """``ent_upd`` ending the body's walk: the stored target cleared, the re-emitted one dropped, and a held move (which would write it again) made idle."""
+def end_walk(ent_upd: EntityUpdate) -> EntityUpdate:
+    """``ent_upd`` ending the body's walk: the stored target cleared and the re-emitted one dropped."""
     navigation = replace(ent_upd.navigation or NavigationUpdate(), target_clear=True, target_set=None, target_purpose_set=None, target_gated_set=None)
-    task = TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}) if _held_move(entity) else ent_upd.task
-    return replace(ent_upd, navigation=navigation, task=task)
+    return replace(ent_upd, navigation=navigation)

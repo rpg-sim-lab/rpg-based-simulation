@@ -15,6 +15,7 @@ from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate, Life
 from src.core.enums import ReasonCode
 
 from src.engine.felt_swing import felt_lethal_attacker
+from src.engine.body_states import step_cost
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
@@ -380,12 +381,12 @@ class MovementSystem:
     @staticmethod
     def _step_ready_tick(entity: EntityState, success: bool, effective_target: Optional[Tuple[float, float]], current_tick: int, state_or_context: Any) -> Optional[float]:
         """Terrain cost is time (D75): entering a tile of cost N holds the next step back N ticks. The carried time is kept only while it is
-        within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain)."""
+        within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain). A body's held states can stretch the time (``step_cost``)."""
         if not success or effective_target is None or effective_target == entity.navigation.position:
             return None
         ready = entity.navigation.step_ready_tick
         base = ready if ready > current_tick - 1 else float(current_tick)
-        return base + TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context)
+        return base + step_cost(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
 
     @staticmethod
     def _move_speed_mult(entity: EntityState, mode: MovementMode, state_or_context: Any) -> float:

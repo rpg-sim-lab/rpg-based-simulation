@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-26T07:21:29.234903Z", "ticket_id": "TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH", "title": "A wounded archer loses its reach", "status": "DONE", "summary": "A body's own attack reach is recorded at spawn (base_range) and survives the derived-stat recompute.", "artifacts_path": "agent-working/stored_artifacts/TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH"}

@@ -2,14 +2,13 @@
 from __future__ import annotations
 from typing import Dict, Any, List, Optional, Tuple, TYPE_CHECKING
 from dataclasses import replace
-from src.core.strategic import ContractState, ContractKind, ContractStatus, RiskLevel, DirectiveKind, DirectivePriority
+from src.core.strategic import ContractState, ContractKind, ContractStatus, RiskLevel, DirectiveKind, DirectivePriority, ContractTask
 from src.core.strategic import contract_is_due, contract_is_live  # noqa: F401  (re-exported: callers import the contract rules from here)
-from src.core.updates import StrategicUpdate, SocialBondUpdate, EntityUpdate, StateUpdate, SocialUpdate, IdentityUpdate
+from src.core.updates import StrategicUpdate, SocialBondUpdate, EntityUpdate, StateUpdate, SocialUpdate
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
-COOPERATION_OFFER_COOLDOWN_TICKS = 15
 
 class SocialContractSystem:
     """
@@ -55,7 +54,7 @@ class SocialContractSystem:
             ContractStatus.OFFERED: [ContractStatus.ACCEPTED, ContractStatus.ACTIVE, ContractStatus.CANCELLED, ContractStatus.COUNTERED, ContractStatus.EXPIRED],
             ContractStatus.COUNTERED: [ContractStatus.ACCEPTED, ContractStatus.ACTIVE, ContractStatus.CANCELLED, ContractStatus.EXPIRED],
             ContractStatus.ACCEPTED: [ContractStatus.ACTIVE, ContractStatus.CANCELLED],
-            ContractStatus.ACTIVE: [ContractStatus.FULFILLED, ContractStatus.FAILED, ContractStatus.BETRAYED, ContractStatus.EXPIRED],
+            ContractStatus.ACTIVE: [ContractStatus.FULFILLED, ContractStatus.FAILED, ContractStatus.BETRAYED, ContractStatus.EXPIRED, ContractStatus.CANCELLED],
             ContractStatus.FULFILLED: [], # Terminal
             ContractStatus.FAILED: [],    # Terminal
             ContractStatus.BETRAYED: [],  # Terminal
@@ -118,10 +117,12 @@ class ContractService:
         daily_pay: int = 10,
         duration_ticks: int = 100,
         risk_level: RiskLevel = RiskLevel.NORMAL,
-        tick: int = 0
+        tick: int = 0,
+        task: Optional[ContractTask] = None
     ) -> ContractState:
         return ContractState(
             id=contract_id,
+            task=task,
             kind=ContractKind.RECRUITMENT,
             source_id=source_id,
             target_id=target_id,
@@ -138,16 +139,11 @@ class ContractService:
     @staticmethod
     def get_project_mapping(contract: ContractState):
         """
-        Returns (ProjectKind, ObjectiveKind, objective_id_prefix) for the 2 of 5 ContractKind
-        members that spawn a strategic project -- exactly preserving accept_contract()'s
-        pre-existing 2-of-5 coverage (RECRUITMENT -> ProjectKind.COMBAT, LOAN -> ProjectKind.SOCIAL,
-        both ObjectiveKind.REACH_LOCATION; contracts.py pre-edit lines 155-171, confirmed read
-        directly). Returns None for PROTECTION/MERCHANT/POSITION_SWAP -- do not widen this
-        coverage (see plan.md Scope Guards).
+        Returns (ProjectKind, ObjectiveKind, objective_id_prefix) for the one ContractKind that
+        spawns a strategic project from the contract itself: LOAN. Every other kind returns None.
+        A recruitment is worked by the helper's own agreed task (SOC-05).
         """
         from src.core.strategic import ProjectKind, ObjectiveKind
-        if contract.kind == ContractKind.RECRUITMENT:
-            return ProjectKind.COMBAT, ObjectiveKind.REACH_LOCATION, "obj_recruit_"
         if contract.kind == ContractKind.LOAN:
             return ProjectKind.SOCIAL, ObjectiveKind.REACH_LOCATION, "obj_loan_"
         return None
@@ -164,7 +160,7 @@ class ContractService:
         Project/objective spawning is no longer performed here
         (TCK-20260811-SOCIAL-CONTRACT-GOAL-SCORER): SocialContractGoalScorer
         (src/ai/goals/social_contract_scorer.py) now scores every entity's ACTIVE
-        RECRUITMENT/LOAN contracts each tick as a tier-5 GoalRegistry candidate, and the winning
+        LOAN contracts each tick as a tier-5 GoalRegistry candidate, and the winning
         candidate is materialized into a real ProjectState/ObjectiveState by
         StrategicIntelligenceSystem.evaluate_strategic_intent()'s
         `elif best_candidate.kind == GoalKind.SOCIAL_CONTRACT:` branch, through
@@ -306,30 +302,18 @@ class ContractService:
         
         for e_id, entity in state.entities.items():
             expired_ids = []
-            expired_recruitment = False
             for c_id, contract in entity.strategic.contracts.items():
                 if contract.status == ContractStatus.OFFERED and 0 < contract.expiry_tick <= current_tick:
                     expired_ids.append(c_id)
-                    if contract.kind == ContractKind.RECRUITMENT:
-                        expired_recruitment = True
 
             if expired_ids:
                 ent_upd = refined_entity_updates.get(e_id, EntityUpdate(entity_id=e_id))
                 strat_up = ent_upd.strategic or StrategicUpdate()
 
-                identity_upd = ent_upd.identity
-                if expired_recruitment:
-                    # Merged into the tick's identity update, never replacing it: a replacement dropped that tick's XP, level set and other cooldowns
-                    # (levelling step 2, owner #1045 7376151015; IdentityUpdate.merge keeps every field and adds cooldown_updates key by key).
-                    identity_upd = (identity_upd or IdentityUpdate()).merge(IdentityUpdate(
-                        cooldown_updates={"cooperation_offer_retry": current_tick + COOPERATION_OFFER_COOLDOWN_TICKS}
-                    ))
-
                 refined_entity_updates[e_id] = replace(ent_upd,
                     strategic=replace(strat_up,
                         contracts_remove=list(strat_up.contracts_remove) + expired_ids
-                    ),
-                    identity=identity_upd
+                    )
                 )
 
         return replace(update, entity_updates=refined_entity_updates)

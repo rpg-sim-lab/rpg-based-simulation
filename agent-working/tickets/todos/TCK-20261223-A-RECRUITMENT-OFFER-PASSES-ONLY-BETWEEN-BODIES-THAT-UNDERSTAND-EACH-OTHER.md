@@ -39,6 +39,16 @@ R3b exposes this and did not create it: before R3b a merchant only scored lower 
 
 rpg-designer ruled it 2026-12-23, by reading on origin/main a2111e0f0, nothing run.
 
+A second case, seen 2026-12-25 in a trace of the decided-flight scene `6-True-goblin-49` (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA): a goblin (id 22, `opportunistic_humanoid`, language medium) offers a recruitment contract to the wolf hunting it (id 45, `instinctive_animal`, language none). SOC-06 bars the pair: one of the two has no language and they are of different kinds (the profiles are read from the data files, not from the run). The rows are the same on the tree with the scored brain and on its parent 990f2c7d5:
+
+| tick | row |
+|---|---|
+| 2 | contract `cnt_recruit_22_45_1` RECRUITMENT 22 to 45, OFFERED, expiry 11 |
+| 3 | the same contract ACTIVE, expiry 102 |
+| 4 | group 10000 exists, leader 22, members [22, 45], shared target none |
+
+The wolf starts 6 tiles from the goblin with hunger 85 and a posture of `engage` toward it.
+
 ## Scope
 Proposed rule SOC-06, for docs/world_rules/social-lineage/social-relations.md, verbatim from rpg-designer:
 

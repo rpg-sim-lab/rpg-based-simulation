@@ -1,11 +1,13 @@
 # Compliance IDs: CLI-001, INFRA-013, INFRA-014, INFRA-017, INFRA-018, INFRA-020, INFRA-031, INFRA-050, INFRA-051, INFRA-059, INFRA-061, INFRA-066, INFRA-070
 from __future__ import annotations
 import argparse
+import contextlib
 import os
 import sys
 import logging
 import time
 from pathlib import Path
+from typing import Iterator
 
 from src.config.profiles import RuntimeProfile, HardwareClass
 from src.engine.kernel import Kernel
@@ -197,17 +199,27 @@ def _add_review_record_flag(*commands: argparse.ArgumentParser) -> None:
         command.add_argument("--review-record", action="store_true", help="Write where every body is each tick to data/runs/<run_id>/review_record.jsonl")
 
 
-def _switch_review_record(args: argparse.Namespace) -> None:
-    """``--review-record`` switches the review record on for this process before any kernel is built, so each reset of the live server writes its own file."""
-    if args.review_record:
-        os.environ["OBS_REVIEW_RECORD"] = "1"
+@contextlib.contextmanager
+def _review_record_switch(args: argparse.Namespace) -> Iterator[None]:
+    """``--review-record`` switches the review record on while the command runs, so every kernel it builds (each reset of the live server too) writes its own file; the variable is then as it was, also after an error."""
+    if not args.review_record:
+        yield
+        return
+    before = os.environ.get("OBS_REVIEW_RECORD")
+    os.environ["OBS_REVIEW_RECORD"] = "1"
+    try:
+        yield
+    finally:
+        if before is None:
+            os.environ.pop("OBS_REVIEW_RECORD", None)
+        else:
+            os.environ["OBS_REVIEW_RECORD"] = before
 
 
 def _run_cli(args):
     # Setup logging
     from src.logging.formatter import setup_v2_logging
     setup_v2_logging(level=args.log_level, json_format=args.json_logs)
-    _switch_review_record(args)
     
     from src.config.loader import ConfigLoader
     cli_overrides = {
@@ -291,7 +303,6 @@ def _run_serve(args):
     # Setup logging
     from src.logging.formatter import setup_v2_logging
     setup_v2_logging(level=args.log_level, json_format=args.json_logs)
-    _switch_review_record(args)
     
     cli_overrides = {
         "max_worker_count": args.workers,
@@ -915,9 +926,11 @@ def main():
         args = parser.parse_args()
     
     if args.command == "cli":
-        _run_cli(args)
+        with _review_record_switch(args):
+            _run_cli(args)
     elif args.command == "serve":
-        _run_serve(args)
+        with _review_record_switch(args):
+            _run_serve(args)
     elif args.command == "sweep":
         _run_sweep(args)
     elif args.command == "list-sweeps":

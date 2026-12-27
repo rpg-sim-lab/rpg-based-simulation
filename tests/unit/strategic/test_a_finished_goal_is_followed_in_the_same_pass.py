@@ -37,6 +37,7 @@ from src.core.update_models.strategic import StrategicUpdate
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.cadence import SystemCadence
+from src.engine.policy import GovernorPolicy
 from src.systems.strategic_systems import goal_end
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
@@ -128,6 +129,25 @@ def test_the_pass_that_ends_a_goal_chooses_the_next_one(monkeypatch, ending):
     assert after.projects["p1"].status in (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
     assert after.current_project_id not in (None, "", "p1")
     assert after.projects[after.current_project_id].kind == winner.kind
+
+
+@pytest.mark.parametrize("expires", [False, True], ids=["no_expiry", "after_a_suspension_expiry"])
+def test_both_choices_of_a_pass_read_the_same_policy(monkeypatch, expires):
+    parked = replace(_project(ProjectKind.EXPLORATION, pid="parked"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 100_000)
+    hero = _hero(_project("hunger"), hunger=5.0, others=[parked] if expires else [])
+    _winner(monkeypatch, REST)
+    real, seen = StrategicIntelligenceSystem.evaluate_strategic_intent, []
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs.get("policy"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(StrategicIntelligenceSystem, "evaluate_strategic_intent", staticmethod(spy))
+    policy = GovernorPolicy()
+
+    StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(_state(hero), hero, force=True, policy=policy)
+
+    assert len(seen) == 2 and all(p is policy for p in seen), seen
 
 
 #: strategic fields the view is allowed to hold differently from the applied state: none. An ending that starts to write a field the view does
@@ -351,28 +371,13 @@ def _under_contract(hero, contract: ContractState):
 
 
 def test_a_contract_holder_that_is_its_own_source_does_not_adopt_a_copy_of_the_goal_it_just_ended(monkeypatch):
-    """The holder is its own leader, so the party pass must read the body it was handed: the stored one still follows the project this pass is ending."""
+    """The holder sourced the contract itself: nothing offers it the project this pass is ending, though the stored body still follows it."""
     hero = _under_contract(_hero(_project("detour", position=HERE, target="30.0,30.0")), _recruitment(1, 2))
     monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
 
     after = _applied(hero, _decide(hero))
 
     assert after.current_project_id in (None, "")
-
-
-def test_a_member_of_a_living_leader_still_takes_the_leaders_objective_in_the_second_choice(monkeypatch):
-    leader = _hero(_project("exploration", pid="lead", target="40.0,40.0"))
-    leader = replace(leader, id=2)
-    hero = _under_contract(_hero(_project("detour", position=HERE)), _recruitment(2, 1))
-    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
-    state = AuthoritativeState(tick=T0, seed=1, world_time=T0, entities={hero.id: hero, leader.id: leader})
-
-    update = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, hero, force=True)
-    after = ApplyPath.apply_partial(state, StateUpdate(entity_updates={hero.id: EntityUpdate(entity_id=hero.id, strategic=update)})).entities[hero.id].strategic
-
-    chosen = after.projects[after.current_project_id]
-    assert chosen.objectives[0].target == "40.0,40.0"
-    assert state.entities[hero.id].strategic.current_project_id == "p1", "the state the pass read is not written"
 
 
 def test_a_holder_that_is_its_own_source_is_not_offered_the_goal_that_just_expired(monkeypatch):
