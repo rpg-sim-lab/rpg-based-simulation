@@ -91,7 +91,7 @@ Revert the pull request; no migration.
 - Carried onto main 1ddba4015d (after PR A, quests, #1446). `unbound_files` 300 -> 299.
 - Planner rule: `town/quest_offer.quest_budget` judges project capacity without the body's own live GUILD visit record; the scorer's condition is unchanged. The visit's test asserted `guild_settings().visit_utility`, which main no longer has; it now asserts the hall's quest bid.
 - Rejection-backoff tests for a held quest brought over from `trial-search-a-quests`.
-- `search_started` / `search_ended` (owner #1093 8111058491): `observability/extraction/strategy.search_events`, emitted by `StrategyShaper` from the tick's project records. No existing event said it (`StrategicProjectChanged` carries ids only and SimQ reads it as `project_started`, also when a project ends).
+- `search_started` / `search_ended` (owner #1093 8111058491): `observability/extraction/strategy._search_events`, emitted through `StrategyShaper` from the tick's project records. No existing event said it (`StrategicProjectChanged` carries ids only and SimQ reads it as `project_started`, also when a project ends).
 
 ## Test Summary
 Result: not run (host queue); code health rc 0.

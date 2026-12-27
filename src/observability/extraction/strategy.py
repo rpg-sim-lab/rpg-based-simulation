@@ -113,10 +113,10 @@ def belief_events(ctx: ExtractContext, eid: int, e_upd_ext: Any) -> list[Simulat
     return events
 
 
-def cognition_update_events(eid: int, e_upd: Any, tick: int) -> list[SimulationEvent]:
+def cognition_update_events(eid: int, prior_ent: Any, e_upd: Any, tick: int) -> list[SimulationEvent]:
     """The COGNITION events one entity update carries, in this order: blocker_removed (divergence 2.214),
     one per blocker removed with a typed reason (``blockers_removed_for``, ordered by blocker id; the reason
-    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle."""
+    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events."""
     removed = getattr(getattr(e_upd, "strategic", None), "blockers_removed_for", None) or {}
     events = [
         SimulationEvent(
@@ -134,6 +134,7 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int) -> list[SimulationE
             source_system="event_shapers", message="",
             payload={},
         ))
+    events.extend(_search_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     return events
 
 
@@ -145,8 +146,9 @@ def _searching(project: Any) -> bool:
     return project is not None and is_live_project(project) and any(o.errand_act == ErrandAct.EXPLORE.value for o in project.objectives)
 
 
-def search_events(eid: int, prior_projects: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+def _search_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
     """search_started and search_ended, only when a walk over unseen cells becomes live or stops being live (a suspended one is live). Compared from the records; nothing is stored."""
+    prior_projects = getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}
     after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
     after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
     events: list[SimulationEvent] = []

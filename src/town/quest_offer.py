@@ -9,7 +9,12 @@ from src.content.decision_settings import decision_settings
 from src.content.guild_affinity import guild_settings
 from src.content.schema import COMMON_KNOWLEDGE_DANGER_LEVELS
 from src.core.quests import QuestState
-from src.core.strategic import GoalKind, has_project_capacity, is_live_project, same_kind_record
+from src.core.strategic import (
+    GoalKind,
+    has_project_capacity,
+    is_live_project,
+    same_kind_record,
+)
 from src.core.treasury import balance
 from src.economy.coin_want import coin_wanted
 from src.engine.body_drives import drive_of

@@ -10,7 +10,7 @@ from src.observability.divergence_episode import DivergenceEpisodes, against_top
 from src.observability.events import SimulationEvent
 from src.observability.extraction.leads import BELIEF_STALE_TICKS as _BELIEF_STALE_TICKS
 from src.observability.extraction.leads import CERTAINTY_FLOAT as _CERTAINTY_FLOAT
-from src.observability.extraction.strategy import cognition_update_events, search_events
+from src.observability.extraction.strategy import cognition_update_events
 from src.observability.shapers.current_view import current_leads as _current_leads
 
 
@@ -117,7 +117,7 @@ class StrategyShaper:
                     payload={"entity_id": eid, "reason": defer_reason, "tick": tick},
                 ))
 
-            events.extend(cognition_update_events(eid, e_upd, tick))  # COGNITION: blocker_removed, self_model_updated
+            events.extend(cognition_update_events(eid, prior_ent, e_upd, tick))  # COGNITION: blocker_removed, self_model_updated, search_*
 
             # INFORMATION: belief_assimilated + belief_updated
             if prop.get("last_assimilated_tick") == prior_state.tick:
@@ -162,8 +162,6 @@ class StrategyShaper:
             prior_strategic = getattr(prior_ent, "strategic", None)
             if prior_strategic is None:
                 continue
-
-            events.extend(search_events(eid, getattr(prior_strategic, "projects", None) or {}, strategic_upd, tick))  # COGNITION: search_started, search_ended
 
             prior_leads = getattr(prior_strategic, "leads", None) or {}
             current_leads = _current_leads(prior_ent, strategic_upd)
