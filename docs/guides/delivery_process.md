@@ -39,6 +39,8 @@ Before code, the domain planner runs `architecture-reviewer` in mode `design-fit
 
 The planner sends every reply to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR, the lead seat that hands the owner its merge command checks that it ran (#1093 7799831239). The review stays the planner's.
 
+**Once more on the finished code** (owner, #1093 8112658791). When the plan needed this review, the planner runs the same reviewer again on the finished diff, before the close and the merge ask, whether a seat or a worker built it. The prompt says `design-fit, finished code` and gives the ticket, plan.md, the first reply and a file with the diff. It checks that the code follows the approved design and adds no durable record, shared mechanism or domain seam that the plan does not name. A plan that did not need the first review gets no second one; if the code added such a thing without the plan naming it, the first review is due now. The planner has a deviation fixed or explains it, writes one line in the PR's Review notes (the verdict and what was done), and adds `{"phase":"Architecture-Verify","agent":"architecture-reviewer","status":"ok","summary":"<verdict>"}` to the `--events` of the close. Nothing blocks on it.
+
 Current milestone epic for the consumer test: `agent-working/tickets/todos/TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC.md`. The lead updates this line when the milestone changes.
 
 ---

@@ -289,7 +289,8 @@ def _observed_work(record: RunRecord) -> tuple[str | None, list[str]]:
     return (head[0] if head else None), sorted(changed)
 
 
-def _read_report(path: Path) -> dict:
+def read_json_object(path: Path) -> dict:
+    """A run folder's JSON file (`report.json`, the settings copies); empty when missing or unreadable."""
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -299,8 +300,8 @@ def _read_report(path: Path) -> dict:
 
 def _read_rules(folder: Path) -> tuple[list[str], list[str]]:
     """(deny rules of the worker's settings file, ask rules of the project), as copied into the run folder."""
-    deny = _read_report(folder / "settings.json").get("permissions", {}).get("deny", [])
-    ask = _read_report(folder / "project_settings.json").get("permissions", {}).get("ask", [])
+    deny = read_json_object(folder / "settings.json").get("permissions", {}).get("deny", [])
+    ask = read_json_object(folder / "project_settings.json").get("permissions", {}).get("ask", [])
     return list(deny), list(ask)
 
 
@@ -319,7 +320,7 @@ def _close_unlocked(root: Path, record: RunRecord, rc: int | None) -> RunRecord:
     folder = run_dir(root, record.ticket_id, record.run_id)
     _drop_claude_copy(folder)
     stream = hs.parse_stream(folder / "stream.jsonl")
-    report = _read_report(folder / "report.json")
+    report = read_json_object(folder / "report.json")
     deny, ask = _read_rules(folder)
     denials = [_denial_row(d, record.ticket_id, deny, ask) for d in stream.denials]
     bad = record.bad_tools or hs.extra_tools(stream.tools)

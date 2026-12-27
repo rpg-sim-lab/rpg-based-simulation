@@ -39,6 +39,7 @@ from tools.sessions.roster import load_roster  # noqa: E402
 
 SUPERVISOR = Path(__file__).resolve().parent / "headless_supervisor.py"
 EXIT_OK, EXIT_ENDED_OTHERWISE, EXIT_NO_RUN, EXIT_QUIET = 0, 1, 2, 3
+STEP_CONTEXT_TOKENS = 200_000  # a run that peaks here or above was given too big a step
 
 
 def _git(worktree: Path, *args: str) -> str:
@@ -139,7 +140,7 @@ def report(a: argparse.Namespace) -> int:
     payload = {
         "status": a.status, "commands": a.command, "evidence": a.evidence, "question": a.question,
         "question_for": a.question_for, "open_questions": a.open_question, "next_step_safe": a.next_step_safe,
-        "waiting_job": a.waiting_job,
+        "waiting_job": a.waiting_job, "decided": a.decided, "tried": a.tried, "left": a.left,
     }
     st._atomic_write(hr.run_dir(root, record.ticket_id, run_id) / "report.json", payload)
     print(f"reported {a.status} for {run_id}")
@@ -149,7 +150,13 @@ def report(a: argparse.Namespace) -> int:
 def _describe(record: hr.RunRecord) -> str:
     state = "orphaned, " if hr.is_orphaned(record) else ""
     end = record.ended_at or "open"
-    return f"{record.run_id}  {record.ticket_id}  {record.seat}  {record.phase}  {state}{record.status}  {end}"
+    line = f"{record.run_id}  {record.ticket_id}  {record.seat}  {record.phase}  {state}{record.status}  {end}"
+    if record.ended_at and record.peak_context_tokens > 0:
+        cost = "" if record.cost_usd is None else f", {record.cost_usd:.2f} USD"
+        line += f"  peak {record.peak_context_tokens // 1000}k context{cost}"
+        if record.peak_context_tokens >= STEP_CONTEXT_TOKENS:
+            line += "  step too big for one run: cut the next one smaller"
+    return line
 
 
 def wait(a: argparse.Namespace) -> int:
@@ -218,7 +225,7 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--settings-ref", default=hw.LIMITS_REF, help="only origin/main: where the limits are read")
     r = sub.add_parser("report")
     r.add_argument("--status", choices=hs.REPORT_STATUSES, required=True)
-    for flag in ("--command", "--evidence", "--open-question"):
+    for flag in ("--command", "--evidence", "--open-question", "--decided", "--tried", "--left"):
         r.add_argument(flag, action="append", default=[])
     for flag in ("--question", "--question-for", "--next-step-safe", "--waiting-job"):
         r.add_argument(flag)

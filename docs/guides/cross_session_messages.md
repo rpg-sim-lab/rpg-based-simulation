@@ -113,6 +113,11 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 
 - One worker per step, no resume. Run `wait` as a background command; after a /clear, `runs` shows what is open.
 - The run record, stream, report and start pack are in `<git common dir>/session-roles/_runs/<ticket>/<run_id>/`.
+- A worker's `report` also takes `--decided`, `--tried` and `--left` (optional, repeatable). The next pack on the
+  ticket holds the latest ended run's state, commit, changed files, report text and these three, or says that it ended
+  without a report; of each earlier run it holds `decided` and `tried`. This part is the last one cut at the pack cap.
+- `wait`, `runs` and `stop` show an ended run's context peak and cost, with a hint from 200k up (see "How big is a
+  step").
 - At the end the planner gets one status line; a refusal that is not the worker's own limit is `blocked`, and the
   host lead (`lead-planner-u24` on u24desktop, else `lead-planner`, whatever the role is called) gets the sentence the
   owner would type.
@@ -153,6 +158,12 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 - Known limit: a permission probe can no longer use `start` in a remote-less throwaway repository. It needs one with
   its own local `origin/main` that holds the grant (`tests/tools/test_session_headless_end.py` builds one). There is
   no flag that skips the check.
+
+### How big is a step
+
+One step is one commit group that one run finishes with its checks; cut at the plan's step borders. On u24, 22 runs from
+2026-12-26 to 2026-12-27 peaked at 33k to 202k of context, and a build over about 15 changed files, tests included,
+reached about 200k. A run on ubuntu that peaked at 279k needed another run. Tests or docs can be their own step.
 
 ### Before your first worker
 
