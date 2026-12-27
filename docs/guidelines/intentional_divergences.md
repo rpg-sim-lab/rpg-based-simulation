@@ -4370,10 +4370,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.320 A Hurt Body Rests Awake Until It Has Recovered, And One Stay In A Bed Has One Price (ch01 §4, ch04; TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES)
 - **Legacy Behavior**: a body that arrived to recover stood idle, up to 90% health and stamina, and its project never finished. A lodger that woke, ate and slept again in one stay paid for the bed again.
-- **New Behavior**: it rests awake (in a paid bed, or on an allowed tile) until 80% health and 90% stamina, then the project completes. An interrupted recovery goes on afterwards in the same project. One stay in a bed has one price, also for a guest that wakes, eats and sleeps again.
+- **New Behavior**: it rests awake (in a paid bed, or on an allowed tile) until 80% health and 90% stamina, then the project completes. An interrupted recovery goes on afterwards in the same project. One stay in a bed has one price, also for a guest that wakes, eats and sleeps again. The interrupted project keeps its end line only while it is live and suspended, with no bonus for resuming; once it has expired the 70% line holds again. A body that left its bed and returns pays for a new stay. A rest whose goal was replaced ends on the next tick.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body between 70 and 90% health no longer goes to recover; natural healing does the rest. A body at 20% health holds a bed for about 2,900 ticks, with no limit on how many beds recoverers hold.
-- **Verification**: `tests/mechanic_scenarios/test_a_hurt_body_rests_awake_until_it_has_recovered.py`, `tests/unit/engine/test_resting_awake.py`, `tests/unit/observability/test_sleep_ledger.py`.
+- **Verification**: `tests/mechanic_scenarios/test_a_hurt_body_rests_awake_until_it_has_recovered.py`, `tests/unit/engine/test_resting_awake.py`, `tests/unit/engine/test_recover_lines.py`, `tests/unit/observability/test_sleep_ledger.py`.
 
 ### 2.303 A Curious Body Sets Out For A Place It Knows (ch04 §16; TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF)
 - **Legacy Behavior**: no goal led a body to a place it knew for the sake of the place; with no need pressing, it had no reason to leave.
