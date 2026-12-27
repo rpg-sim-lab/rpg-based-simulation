@@ -38,11 +38,13 @@ _ENDS_HELD_ATTACK_REASONS = frozenset({
     ReasonCode.OUT_OF_RANGE.value,
 })
 
-# Failure reasons that end a held INTERACT: the resource node it works on is gone or out of charges, so no further tick can
-# gather anything; or the act may not start it (out of reach, bag full). Only a fresh decision can change that.
+# Failure reasons that end a held INTERACT: the resource node it works on is gone, out of charges or yields what this body
+# cannot gather, so no further tick can gather anything; or the act may not start it (out of reach, bag full). Only a fresh
+# decision can change that.
 _ENDS_HELD_INTERACT_REASONS = frozenset({
     ReasonCode.SOURCE_MISSING.value,
     ReasonCode.SOURCE_DEPLETED.value,
+    ReasonCode.CANNOT_GATHER.value,
     ReasonCode.OUT_OF_RANGE.value,
     ReasonCode.INVENTORY_FULL.value,
 })

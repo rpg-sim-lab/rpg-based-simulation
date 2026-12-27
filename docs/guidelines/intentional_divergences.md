@@ -4389,6 +4389,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: levels 13 and above are offered nothing. Pursuit and expiry are 2.306.
 - **Verification**: `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/unit/quest/test_quest_offer.py`.
 
+### 2.305 Only A Tool User Takes A Material From A Node (ch03 §3; TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED)
+- **Legacy Behavior**: only food was gated, by diet; every body could take wood, ore or herbs from a node.
+- **New Behavior**: a food item follows the diet as before; any other item needs the species trait `tool_user`. An unknown species is not gated.
+- **Rationale**: **Enforced**.
+- **Limits**: a kind that gathers without tools needs its own property when one exists. A material blocker held by a body that cannot gather gives no destination from leads, so it is no errand. The detour suggestion (`DetourSuggestionSystem.suggest_detours`) asks the same rule once per lead (`LeadRoutingSystem.can_act_on_material`), so it gives such a body no detour to a material lead. No compiled world produces such a blocker today.
+- **Verification**: `tests/unit/engine/test_gather_capability.py`, `tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py`.
+
 ### 2.306 A Held Quest Is Pursued, Weighed By What It Is Worth, And Expires (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD)
 - **Legacy Behavior**: a held quest was never made current and never ended unless its progress happened by chance. A hall visit bid a flat 25 and a join 26.
 - **New Behavior**: a quest goal walks the body to the survey place or to the seen quarry; the hall visit and the pursuit bid the same value (reward against next level and coin short, less danger and distance, floor to 40). An unfinished quest ends after 4800 ticks, compiled worlds' quests included. A join bids 31.
