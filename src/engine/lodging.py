@@ -416,14 +416,14 @@ def _step_out(state: Any, update: Any, leavers: List[Tuple[int, Any]]) -> Any:
 
 
 def _is_resting_project(project: Any) -> bool:
-    """A live (ACTIVE or SUSPENDED) fatigue project whose active objective is RESOLVED: the pair `resolve_arrival` writes."""
-    if str(getattr(project.kind, "value", project.kind)).lower() != "fatigue" or project.status not in (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED) or project.ended_by is not None:
+    """A live (ACTIVE or SUSPENDED) fatigue or recover project whose active objective is RESOLVED: the pair `resolve_arrival` writes."""
+    if not uses_a_bed(project) or project.status not in (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED) or project.ended_by is not None:
         return False
     return any(o.id == project.active_objective_id and o.status == ObjectiveStatus.RESOLVED for o in project.objectives)
 
 
 def _leaving_rest_projects(state: Any, entity: Any, upd: Any) -> Any:
-    """``upd`` with the fatigue projects a leaver takes out of bed unrested, read as this tick has staged them. Leaving on its own: each objective goes back to ACTIVE, so the walk
+    """``upd`` with the fatigue and recover projects a leaver takes out of bed unrested, read as this tick has staged them. Leaving on its own: each objective goes back to ACTIVE, so the walk
     back exists. Ejected (the building gone or not functional): no walk back to it; each project ends WAY_CLOSED. A SUSPENDED project is handled with the current one, because it is
     later resumed unchanged. An occupancy refusal of the exit keeps the body lodged while this write survives (a named limit)."""
     staged = upd.strategic

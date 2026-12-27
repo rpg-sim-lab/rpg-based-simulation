@@ -13,14 +13,23 @@ from src.ai.goals.present_threat import (
 )
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach, known_bed
+from src.content.body_states import recovered_health_share, wounded_health_share
 from src.content.guild_affinity import guild_settings
 from src.content.perception_settings import perception_settings
+from src.content.recover_settings import (
+    health_share,
+    is_recovered,
+    recovery_starts,
+    stamina_share,
+)
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
+from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
+from src.core.cognition import KnownPlace
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
+from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectState, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
@@ -324,20 +333,46 @@ class CombatRetreatScorer(GoalScorer):
         return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=bid, target_id="town_center", target_pos=state.town_center)
 
 
+_RECOVER_HEALTH_WEIGHT = 80.0
+_RECOVER_STAMINA_WEIGHT = 40.0
+
+
+def _current_recover_project(entity: EntityState) -> Optional[ProjectState]:
+    strat = entity.strategic
+    project = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
+    return project if project is not None and project.kind == GoalKind.RECOVER and project.status == ProjectStatus.ACTIVE else None
+
+
+def _recover_bid(entity: EntityState, chosen: bool) -> float:
+    """The deficit bid; once recovering it does not fall under its start line until the end line: below the health end line the bid of a body exactly at the health start line, else the winner floor."""
+    health = health_share(entity)
+    bid = (1.0 - health) * _RECOVER_HEALTH_WEIGHT + (1.0 - stamina_share(entity)) * _RECOVER_STAMINA_WEIGHT
+    if not chosen:
+        return bid
+    floor = (1.0 - wounded_health_share()) * _RECOVER_HEALTH_WEIGHT if health < recovered_health_share() else TIER5_WINNER_UTILITY_FLOOR
+    return max(bid, floor)
+
+
+def _recover_bed(entity: EntityState, state: AuthoritativeState, project: Optional[ProjectState]) -> Optional[KnownPlace]:
+    """The known bed, when health is the cause (below the start line) or the current recover project already goes to it or lodges in it. Stamina alone never leads to a bed."""
+    bed = known_bed(entity, state)
+    if bed is None or health_share(entity) < wounded_health_share():
+        return bed
+    bed_id = bed.place_id.split(":", 1)[1]
+    if project is None:
+        return None
+    goes_there = any(o.id == project.active_objective_id and o.target == bed_id for o in project.objectives)
+    return bed if goes_there or str(entity.navigation.lodged_in) == bed_id else None
+
+
 class RecoverScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        hp_ratio = entity.combat.hp / max(1, entity.combat.max_hp)
-        stamina_ratio = 1.0
-        if hasattr(entity, "stamina") and entity.stamina.max_stamina > 0:
-            stamina_ratio = entity.stamina.current / entity.stamina.max_stamina
-            
-        if hp_ratio >= 0.9 and stamina_ratio >= 0.9:
+        project = _current_recover_project(entity)
+        if is_recovered(entity) if project is not None else not recovery_starts(entity):
             return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
-            
-        utility = (1.0 - hp_ratio) * 80.0
-        utility += (1.0 - stamina_ratio) * 40.0
-        
-        bed = known_bed(entity, state)
+
+        utility = _recover_bid(entity, project is not None)
+        bed = _recover_bed(entity, state, project)
         if bed:
             return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=bed.place_id.split(":", 1)[1], target_pos=bed.position)
         if present_threat_to(entity, state):  # nobody lies down to rest beside a threat: with no usable bed there is nothing to recover by

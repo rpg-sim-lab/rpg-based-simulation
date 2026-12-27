@@ -22,6 +22,7 @@ from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import EVERY_CANDIDATE_OPEN, TIER5_WINNER_UTILITY_FLOOR, NotTaken, get_active_goal_choice_writer
 from src.content.activity_settings import is_rested_enough
+from src.content.recover_settings import is_recovered
 from src.ai.job_eligibility import may_take_open_job
 
 logger = logging.getLogger(__name__)
@@ -197,12 +198,14 @@ _SWITCH_ENV = SwitchEnv(_score_scale_max, _GOAL_UTILITY_SCORE_MAX, _INTERRUPTION
 
 
 def _purpose_is_met(entity: EntityState, project: ProjectState) -> bool:
-    """True when an active project's purpose can be read as met: hunger gone, rested enough, a job taken (career_change: without this the finished
+    """True when an active project's purpose can be read as met: hunger gone, rested enough, recovered, a job taken (career_change: without this the finished
     project would hold the project budget for good), or the own-land walk arrived."""
     if project.kind == "hunger":
         return entity.biological.hunger < 20.0
     if project.kind == "fatigue":
         return is_rested_enough(entity.biological.sleep_debt)
+    if project.kind == GoalKind.RECOVER:
+        return is_recovered(entity)
     if project.kind == ProjectKind.CAREER_CHANGE:
         return not may_take_open_job(entity.identity)
     return own_land_walk_ended(entity, project)

@@ -43,9 +43,9 @@ from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
 from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
-from src.engine.lodging import rest_would_lodge
+from src.engine.lodging import rest_would_lodge, uses_a_bed
 from src.engine.tactical_avoid import eat_at_hunger_corpse
-from src.engine.tactical_rest import Meal, in_danger
+from src.engine.tactical_rest import Meal, in_danger, recover_rest_update
 from src.strategy.destination_suppression import (
     ObjectiveDestinationSuppressed,
     propose_target,
@@ -150,10 +150,10 @@ def _held_target_unperceived(state: "AuthoritativeState", entity: "EntityState",
 
 
 def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState") -> Optional[EntityUpdate]:
-    """A body lodged for this fatigue project keeps its REST: its reach objective RESOLVED when the bed was granted (`lodging.resolve_arrival`), the rest it arrived for did not.
+    """A body lodged for this fatigue or recover project keeps its rest: its reach objective RESOLVED when the bed was granted (`lodging.resolve_arrival`), the rest it arrived for did not.
     Continuing a rest where the body lies is not a direction, so nothing outside the building it lodges in is dispatched. None for every other subject."""
     inn = entity.navigation.lodged_in
-    if inn is None or obj.status != ObjectiveStatus.RESOLVED or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue":
+    if inn is None or obj.status != ObjectiveStatus.RESOLVED or not uses_a_bed(project):
         return None
     return building_arrival_update(state, entity, project, inn)
 
@@ -202,6 +202,8 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
             return None
         if _fatigue_arrival_waits(state, entity, obj, resolve, hostiles):
             return EntityUpdate(entity_id=entity.id)
+        if (awake_rest := recover_rest_update(state, entity, project, obj, hostiles)) is not None:
+            return awake_rest
         return _end_held_sleep(entity, state.tick, obj, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
         return _end_held_sleep(entity, state.tick, obj, _other_objective_step(state, entity, obj, neighbors, resolve))

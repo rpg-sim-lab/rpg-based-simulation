@@ -15,10 +15,12 @@ from src.core.lodging_rules import (
 )
 from src.core.state import EntityState
 from src.core.strategic import (
+    REST_HERE_TARGET_ID,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
+    ProjectState,
     ProjectStatus,
 )
 from src.core.updates import EntityUpdate, NavigationUpdate
@@ -37,10 +39,17 @@ FAR = (20.0, 20.0)
 KINDS = ("human", "wolf")
 
 
+def _recovering(subject: EntityState) -> EntityState:
+    """``subject`` hurt, with a current recover project resting where it stands: a held awake rest ends without one, and a whole body's recovery is done at once."""
+    objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=REST_HERE_TARGET_ID, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p1", kind=GoalKind.RECOVER, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
+    return _with(subject, combat={"hp": 50}, strategic={"projects": {"p1": project}, "current_project_id": "p1", "current_objective_id": "o1"})
+
+
 def _rester(eid: int = 1, pos: tuple = FAR, kind: str = "human", action: Optional[str] = REST_AWAKE) -> EntityState:
     subject = hero(eid, pos, debt=10.0, action=action, project=False)
     identity = replace(subject.identity, properties={"species_id": kind})
-    return replace(subject, kind=kind, identity=identity)
+    return _recovering(replace(subject, kind=kind, identity=identity))
 
 
 def _with(subject: EntityState, **parts: dict[str, Any]) -> EntityState:
@@ -90,7 +99,10 @@ def test_health_accrues_at_the_resting_rate(kind: str) -> None:
 def test_stamina_returns_faster_and_sleep_debt_rises_as_for_an_idle_body(kind: str) -> None:
     after = {}
     for action in (REST_AWAKE, None):
-        k = kernel([_with(_rester(kind=kind, action=action), stamina={"current": 1.0})])
+        body = _rester(kind=kind, action=action)
+        if action is None:  # the idle control has no recover project, or it would start the rest itself
+            body = _with(body, strategic={"projects": {}, "current_project_id": None, "current_objective_id": None})
+        k = kernel([_with(body, stamina={"current": 1.0})])
         try:
             run(k, 20)
             after[action] = k._state.entities[1]
@@ -198,7 +210,7 @@ def test_a_body_from_outside_still_pays_and_is_refused_without_coin() -> None:
 @pytest.mark.parametrize("kind", [GoalKind.RECOVER, GoalKind.FATIGUE])
 def test_a_refused_bed_ends_the_project_that_wanted_it_as_way_closed(kind: GoalKind) -> None:
     loser = hero(2, REACH[1], debt=10.0, action=REST_AWAKE)
-    loser = _with(loser, strategic={"projects": {"p1": replace(loser.strategic.projects["p1"], kind=kind)}})
+    loser = _with(loser, combat={"hp": 50}, strategic={"projects": {"p1": replace(loser.strategic.projects["p1"], kind=kind)}})
     k = kernel([_rester(1, pos=REACH[0]), loser], beds=1)
     try:
         run(k, 4)
@@ -210,7 +222,7 @@ def test_a_refused_bed_ends_the_project_that_wanted_it_as_way_closed(kind: GoalK
 
 def test_a_granted_bed_resolves_a_recover_projects_arrival() -> None:
     body = hero(1, REACH[0], debt=10.0, action=REST_AWAKE)
-    body = _with(body, strategic={"projects": {"p1": replace(body.strategic.projects["p1"], kind=GoalKind.RECOVER)}})
+    body = _with(body, combat={"hp": 50}, strategic={"projects": {"p1": replace(body.strategic.projects["p1"], kind=GoalKind.RECOVER)}})
     k = kernel([body], beds=1)
     try:
         run(k, 3)

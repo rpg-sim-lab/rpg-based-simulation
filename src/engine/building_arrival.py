@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional, cast
 
+from src.core.lodging_rules import REST_AWAKE
 from src.core.strategic import ObjectiveStatus, ProjectEnd, ProjectStatus, end_record
 from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
@@ -99,16 +100,17 @@ def _hunger_arrival(state: Any, entity: Any, project: Any, building_id: int) -> 
 
 
 def _bed_arrival(state: Any, entity: Any, project: Any, building_id: int) -> EntityUpdate:
-    """The arrival of a fatigue or recover project at its bed's building. With no bed for the subject either project ends way-closed; with one, a fatigue project rests and a recover project stays idle."""
+    """The arrival of a fatigue or recover project at its bed's building. With no bed for the subject either project ends way-closed; with one, a fatigue project sleeps (``REST``) and a recover
+    project rests awake (``REST_AWAKE``)."""
     building = state.buildings.get(building_id)
     held = entity.task.payload
-    resting = project.kind == "fatigue"
-    if resting and entity.navigation.lodged_in == building_id and held.get("action") == "REST" and held.get("target_id") == building_id and held.get("outcome") == "SUCCESS":
-        return EntityUpdate(entity_id=entity.id)  # the served rest stands: a new REST act would claim the bed, and charge for it, again
-    if (resting or entity.navigation.lodged_in is None) and no_bed_for(state, entity, building):  # a lodged recover body is at no door (`known_places._errand_building`)
+    action = "REST" if project.kind == "fatigue" else REST_AWAKE
+    if entity.navigation.lodged_in == building_id and held.get("action") == action and held.get("target_id") == building_id and held.get("outcome") == "SUCCESS":
+        return EntityUpdate(entity_id=entity.id)  # the served rest stands: a new act would claim the bed, and charge for it, again
+    if no_bed_for(state, entity, building):
         # F3: the bed is taken, or the subject can no longer pay it (the one shared bed-refusal predicate): no REST on the reach tile, the project ends with the typed way-closed end and the subject re-decides.
         return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)], current_project_id_set="", current_objective_id_set=""))
-    return _act(entity, "REST", building_id) if resting else EntityUpdate(entity_id=entity.id)
+    return _act(entity, action, building_id)
 
 
 def building_arrival_update(state: Any, entity: Any, project: Any, building_id: int) -> EntityUpdate:

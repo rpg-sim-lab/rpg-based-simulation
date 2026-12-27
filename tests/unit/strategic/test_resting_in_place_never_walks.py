@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.lodging_rules import REST_AWAKE
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, TaskComponent
@@ -148,7 +149,7 @@ def test_the_tactical_step_counts_as_arrived_where_the_body_stands():
 
     update = pursue_objective(state, body, None, TacticalDecisionSystem._resolve_target_position)
 
-    assert update is not None and update.navigation is None and update.task is None
+    assert update is not None and update.navigation.target_set is None and update.task.payload_set["action"] == REST_AWAKE
 
 
 def test_only_a_rest_here_step_is_rest_here():

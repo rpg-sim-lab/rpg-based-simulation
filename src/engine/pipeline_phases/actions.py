@@ -3,8 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional, cast
 
+from src.content.recover_settings import is_recovered
 from src.core.enums import ReasonCode
-from src.core.lodging_rules import REST_AWAKE
+from src.core.lodging_rules import REST_AWAKE, is_resting_awake
 from src.core.movement_modes import MovementMode
 from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import (
@@ -130,6 +131,26 @@ def _rested_sleep_ends_fatigue(update: EntityUpdate, entity: EntityState, action
         return update
     done = StrategicUpdate(projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)], current_project_id_set="", current_objective_id_set="")
     return replace(update, strategic=update.strategic.merge(done) if update.strategic else done)
+
+
+def _awake_rest_ends(update: EntityUpdate, entity: EntityState, action: str, outcome: str) -> EntityUpdate:
+    """``update`` ending an awake rest (``REST_AWAKE``) that ``entity`` already held before this tick: with its recover project completed when the body is recovered, and with nothing
+    completed when its current project is no longer a recover project. A rest taken this tick, and any other act, is returned unchanged."""
+    if action != REST_AWAKE or outcome != "SUCCESS" or not is_resting_awake(entity.task):
+        return update
+    staged = update.strategic
+    projects = {**entity.strategic.projects, **{p.id: p for p in (staged.projects_add_or_update if staged else ())}}
+    current = entity.strategic.current_project_id
+    if staged is not None and staged.current_project_id_set is not None:
+        current = staged.current_project_id_set
+    project = projects.get(current or "")
+    ended = replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
+    if project is None or project.kind != GoalKind.RECOVER or project.status != ProjectStatus.ACTIVE:
+        return ended
+    if not is_recovered(entity):
+        return update
+    done = StrategicUpdate(projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)], current_project_id_set="", current_objective_id_set="")
+    return replace(ended, strategic=staged.merge(done) if staged else done)
 
 
 def _killing_blow(action: str, outcome: str, actor_id: int, action_updates: dict) -> bool:
@@ -388,6 +409,7 @@ class ActionRoutingPhase:
                 if action_eid == eid:
                     merged = replace(merged, task=annotated_task)
                     merged = _collapse_hold_ends(_hold_in_place(merged) if killing else _rested_sleep_ends_fatigue(merged, working_entity, action, outcome), working_entity, action)  # a collapse's HOLD ends with its sleep (a kill's task ends in the kill tick itself)
+                    merged = _awake_rest_ends(merged, entity, action, outcome)  # `entity`: the body as the tick began, so a rest taken this tick is not touched
                 refined_entity_updates[action_eid] = merged
                 # Update sliding entities for later actors
                 if action_eid in working_entities:

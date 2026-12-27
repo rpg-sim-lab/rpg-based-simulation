@@ -107,7 +107,13 @@ Conditions by rpg-planner on the plan, 2026-12-25 (read at #1394's head e5c4f534
 
 Step 1 (2026-12-27): the held act `REST_AWAKE` and "one stay, one price" are built; nothing starts the act yet. Open for step 2: `lodging._is_resting_project` and `tactical_objective._continue_lodged_rest` still know only fatigue.
 
+Step 2, part (2026-12-27): the lines (data), the start of the act, the goal's bid and bed choice, and the end are built. Open, waiting for rpg-planner:
+- When a fatigue project supersedes a recover project held by a lodger, the held awake rest ends before the body takes its sleep, so it steps out and pays again (with no coin it sleeps on the ground). The two rows of `test_a_long_recovery_turns_into_sleep_in_the_same_bed_with_one_charge` are red for this.
+- A recover project suspended with health between 0.70 and 0.80 is not bid again, so it expires.
+Not built yet: the events, the docs, divergence 2.320, the follow-up ticket, most unit rows of the goal and the end.
+
 ## Test Summary
+Step 2: `tests/mechanic_scenarios/test_a_hurt_body_rests_awake_until_it_has_recovered.py`, `tests/unit/content/test_recover_settings.py`.
 Step 1: `tests/unit/engine/test_resting_awake.py` (the act's readers, one price per stay, a recover project at a bed).
 
 ## Files Changed

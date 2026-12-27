@@ -112,6 +112,11 @@ def _passive_health_step(entity: Any, comb: Any, bio: Any, tick: int, lifecycle_
     return max(0, comb.hp - drain + heal), drain
 
 
+def _rests_for_stamina(entity: Any) -> bool:
+    """True when the body's stamina returns at the resting rate: it holds its tile, or it rests awake."""
+    return entity.navigation.movement_mode == MovementMode.HOLD or is_resting_awake(entity.task)
+
+
 def _hunger_took_the_last_health(hp: int, losses: int, drain: int) -> bool:
     """True when the starving drain, not an earlier loss of this tick, takes a body from above 0 HP to 0 (ch01 Death Attribution).
 
@@ -208,8 +213,7 @@ class ApplyPath:
             # Stamina Regen
             stamina = entity.stamina
             if stamina.current < stamina.max_stamina:
-                is_resting = entity.navigation.movement_mode == MovementMode.HOLD or is_resting_awake(entity.task)
-                stam_regen = StaminaService.tick_regen(stamina, is_resting=is_resting) * rscale
+                stam_regen = StaminaService.tick_regen(stamina, is_resting=_rests_for_stamina(entity)) * rscale
                 if stam_regen > 0:
                     new_stam = min(stamina.max_stamina, stamina.current + stam_regen)
                     if new_stam != stamina.current:
