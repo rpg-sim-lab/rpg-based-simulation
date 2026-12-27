@@ -185,9 +185,8 @@ priority.**
   `pairwise_tension`, `DiplomaticStateMachine`) **with no confirmed stabilizing counterforce** —
   consistent with, not a violation of, the Open-Instability Inherited entry's own permission.
 - **A real territorial-jurisdiction-style pattern already exists elsewhere in the engine, even
-  though no law/rule subsystem yet consumes it.** `region.suppression_active` combined with
-  `entity.identity.faction != region.owner_faction_id` applies real combat penalties to
-  entities in enemy-controlled, suppressed territory (`src/engine/town_resolution.py`) — a
+  though no law/rule subsystem yet consumes it.** A building does not serve or hire a subject
+  to whom the faction holding its region is hostile — a
   live example of location-plus-affiliation-scoped effect, the same general shape
   `law-enforcement.md`'s own LAW-03 (jurisdiction has a declared scope) requires, just not yet
   applied to law specifically.

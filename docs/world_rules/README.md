@@ -702,7 +702,7 @@ load-bearing semantic gaps, not delivery priorities):**
   continuous habitation only.
 - **Confirmed CONFLICTING, re-verified twice on 2026-09-22 — a first pass narrowed and
   partly downgraded this finding, a second pass corrected that downgrade.**
-  `owner_faction_id` is actively read as both control (taxation, suppression) and, per
+  `owner_faction_id` is actively read as both control (taxation, who is served) and, per
   `PlaceState`'s own field comment, "sovereignty." The field's own active role as the *sole*
   authoritative territorial-control slot also structurally forecloses ever representing a
   diverging claim or contested state — an intermediate revision had downgraded this specific

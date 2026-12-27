@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 from src.core.state import EntityState
+from src.engine.appraisal import can_gather_item
 from src.world.providers.requirements import Requirement, PerformanceBudgets
 from src.core.registries import ResourceRegistry, ItemRegistry
 
@@ -21,6 +22,11 @@ class ResourceOpportunityProvider:
     """
     Exposes resource opportunities dynamically, state-free.
     """
+
+    @staticmethod
+    def _open_nodes(entity: EntityState, nodes: Dict[int, Any]) -> List[Tuple[int, Any]]:
+        """The nodes with charge left whose item the body may gather."""
+        return [(node_id, node) for node_id, node in nodes.items() if node.remaining_charges > 0 and can_gather_item(entity, node.yields_item)]
 
     @staticmethod
     def get_opportunities(
@@ -50,11 +56,7 @@ class ResourceOpportunityProvider:
         if not nodes:
             return []
 
-        for node_id, node in nodes.items():
-            # Only consider active resource nodes with charge remaining
-            if node.remaining_charges <= 0:
-                continue
-
+        for node_id, node in ResourceOpportunityProvider._open_nodes(entity, nodes):
             # Check if this node is in the entity's current region bounds or tags
             # (ResourceRegistry definitions mapped via kind)
             # ResourceRegistry.get() raises KeyError on an unregistered kind (unlike a dict
