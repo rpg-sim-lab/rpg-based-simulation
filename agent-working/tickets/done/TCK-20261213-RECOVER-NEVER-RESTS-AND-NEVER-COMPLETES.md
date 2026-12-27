@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES
-phase: open
+phase: done
 date: 2026-12-13
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body that goes to recover stands idle when it arrives, and its recover project never completes
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,10 +27,10 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
-files 8; src <50; layers 2
+files 51; src >300; layers 8 (filled at close; the first estimate was files 8, src <50, layers 2)
 
 ## Request Summary
 Filed by rpg-planner on 2026-12-13 from lane A's reading during TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE (read in source, not executed):
@@ -55,13 +55,16 @@ Filed by rpg-planner on 2026-12-13 from lane A's reading during TCK-20261117-REC
 ## Related Tickets
 - TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE
 - TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE
+- TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT (filed here, open)
+- TCK-20261227-THE-ADVENTURE-RECOVERY-ROUTE-STOPS-BESIDE-ITS-SPOT-AND-DOES-NOT-REST (filed here, open)
+- TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT (waits for this one)
 
 ## Related Docs
 - docs/mechanics/04_strategic_cognition.md
 - docs/world_rules/life-body/survival-needs.md
 
 ## Related Stored Artifacts
-- none yet
+- agent-working/stored_artifacts/TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES/ (plan, investigation, test_plan, design_fit_review)
 
 ## Related Code Areas
 - src/ai/goals/scorers.py
@@ -70,14 +73,14 @@ Filed by rpg-planner on 2026-12-13 from lane A's reading during TCK-20261117-REC
 
 ## Assumptions / Open Questions
 - Since TCK-20261117 a hurt body the inn refuses (too far, under 10 gold, no bed free) rests where it stands and loses the town tile's healing.
-- The adventure route's recover family (`adventure_scorer.py:280-287`) still takes the nearest inn at any distance, else the town centre; bring it under the same rule here.
+- The adventure route's recover family (`adventure_scorer.py:280-287`) still takes the nearest inn at any distance, else the town centre; it was not brought under the rule here: TCK-20261227-THE-ADVENTURE-RECOVERY-ROUTE-STOPS-BESIDE-ITS-SPOT-AND-DOES-NOT-REST.
 - Settled by rpg-designer on 2026-12-25, see Implementation Notes: a refused body near a town, resting and sleep, the end line.
 
 ## Durable state, lifecycle and clocks
 The recover project is started below a start line, suspended when another goal takes over, resumed from that state while the record is live (it keeps its end line), completed at the end lines, and expired by the ordinary suspension time. The held act `REST_AWAKE` ends with it, or on the tick its goal is gone. No new stored field.
 
 ## Problem
-Going to recover does nothing once the body arrives, and the goal has no end of its own.
+Going to recover does nothing once the body arrives, and the goal has no end of its own (as filed: `src/engine/tactical_rest.py:43` served only fatigue).
 
 ## Approach
 An awake rest (`REST_AWAKE`) on arrival, in a paid bed or on the body's tile; end lines and bid weights in data; an interrupted recovery resumes its project; awake rests are recorded.
@@ -122,15 +125,73 @@ Step 6 (2026-12-27): points 14 to 27 are built. A body rests only on land that t
 
 Step 7 (2026-12-27, after the finished-diff architecture review; planner): a holder of the awake rest is woken when its own goal names another place than the one it lies on (`lodging_rules.awake_rest_is_where_its_goal_is`, one general test). Before, a body whose land turned harmful, or that could pay for a bed by then, lay there. rpg-planner accepted the narrowing of point 16, ruled that a meal at the inn ends the stay as on main (texts corrected, no code), and dropped the six-world runs before the merge.
 
-Step 8 (2026-12-27): the branch `rpg-implementer-recover-rests` is this host's copy of `rpg-ubuntu-recover-rests` at e0f186ebbb1613df27a84b10f34b71ce68dd0e2f (owner yes, #1093 8124806155). After the design check of the finished diff: the served rest also stands at a building with no beds (no second charge or health), with unit rows; chapter 04 and divergence 2.320 state the refused body's lines, what the tile search reads, and three limits. The new rows were not run by this step.
+Step 8 (2026-12-27): the branch `rpg-implementer-recover-rests` is this host's copy of `rpg-ubuntu-recover-rests` at e0f186ebbb1613df27a84b10f34b71ce68dd0e2f (owner yes, #1093 8124806155). After the design check of the finished diff: the served rest also stands at a building with no beds (no second charge or health), with unit rows; chapter 04 and divergence 2.320 state the refused body's lines, what the tile search reads, and three limits. The new rows were not run by this step; q968 ran them.
+
+Step 9 (2026-12-28, rpg-planner): main e674c1aae4 merged in (3c0ad5343; two lists joined by hand, no code conflict) and the ticket closed by hand. The closing worker had stopped at a command its limits refuse, before it changed anything.
 
 ## Test Summary
+Results, on the host:
+- q967 at 3c0ad5343 (main e674c1aae4 in), a short process: arena, unit quest, core, progression, tactical, systems, and the monitoring worker's test file: 1166 passed, none failed.
+- q968 at 3c0ad5343: all mechanic scenarios, unit strategic, ai, engine, content, world and observability, simulation_quality, architecture, integration content: 10152 passed, 89 skipped, 5 expected failures, 1 failed: `test_worker_lifecycle_in_process` (`DEGRADED` instead of `RUNNING`, late in a long process; it passed in q967). mypy on src: nothing new.
+- q964 at e0f186ebb, before the last fixes: 10211 passed, 8 failed: that worker test, the birth test that waits for a birth by chance, and six arena tests that limit the memory of their own process and had shared it with thousands of tests. The seven arena and worker tests passed in q967, the birth test in q968.
+- Design check of the finished diff (architecture-reviewer, e0f186ebb): follows the design; its findings are fixed in 515636ea9.
+- Not run: the six worlds of plan point 26. rpg-planner dropped them before the merge; the daily batch reads them.
+
+By step:
 Step 7: four unit rows for two kinds on when a holder's own goal wakes it, and a real-kernel scene in which the land turns harmful under a resting person and wolf (control: it does not, and nobody moves). The scene fails without the wake.
 Step 6: unit rows for own, walked-to and searched tile, a known place, a home, a held place, none, an enduring body, a sleeper that stays, and the walk to a known building for recover and sleep (`tests/unit/engine/test_rest_tile.py`, `tests/unit/world/test_land_hazard.py`). Real kernel, `tests/mechanic_scenarios/test_a_hurt_body_leaves_harmful_land_to_rest.py`: a person walks off harmful land and a wolf that endures it rests where it stands, with a no-hazard control; recover and sleep walk to a known building and rest beside it. One changed expectation: ground no worse than the body's own is no longer taken.
 Step 5 added: a holder with no goal that acts lets go on the next tick and the bed is free (two kinds); a lodger whose new goal is sleep keeps its bed (control: in the open it lets go); the quest takeover scene (two kinds).
 Scenarios: `tests/mechanic_scenarios/test_a_hurt_body_rests_awake_until_it_has_recovered.py`. Unit: `tests/unit/engine/test_resting_awake.py`, `tests/unit/engine/test_recover_lines.py`, `tests/unit/content/test_recover_settings.py`, `tests/unit/observability/test_sleep_ledger.py`. Step 4 added: the interrupted project's bid while live, expired and ended; the hunger interruption for a person and a wolf with a switch bound; a new stay paid once; a taken bed refused without a charge; the scheduler wake of a holder whose goal is gone.
 
 ## Files Changed
-Under `src/`: ai/goals (scorers, ways), content (body_states, matrix_settings, recover_settings, repository, settings_schema), core/lodging_rules, engine (apply, building_arrival, building_services, domain/action_router, domain/core_actions, lodging, pipeline_phases/actions, scheduler, service_admission, tactical_objective, tactical_rest), observability (awake_rest_ledger, sleep_ledger), systems/strategic_systems/intelligence. Data and config: recover_settings.yaml, scoring_weights.yaml. Docs: mechanics 01 and 04, intentional_divergences, event_ledger/entity.yaml. Tests as above, plus the tuning-literal allowlist and `test_resting_in_place_never_walks.py`. Step 4 changes only tests (the scenario file, `test_recover_lines.py`, `test_resting_awake.py`), mechanics 04, intentional_divergences and this ticket. Step 5 changes engine/lodging, engine/pipeline, engine/pipeline_phases/actions, engine/tactical_objective and core/lodging_rules, the scenario file, `test_resting_awake.py`, intentional_divergences, the plan, the follow-up ticket and this ticket. Step 6 changes content_semantics/land_hazard (new), engine/rest_tile, engine/serves, world/environment, `test_rest_tile.py`, `test_land_hazard.py` (new), the new scenario file, the mechanism registry's unbound-file count, mechanics 04, intentional_divergences, the plan and this ticket.
+- config/simulation_quality/scoring_weights.yaml
+- data/content/strategy/recover_settings.yaml
+- docs/event_ledger/entity.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/content_usage_matrix.md
+- src/ai/goals/scorers.py
+- src/ai/goals/ways.py
+- src/content/body_states.py
+- src/content/matrix_settings.py
+- src/content/recover_settings.py
+- src/content/repository.py
+- src/content/settings_schema.py
+- src/content_semantics/land_hazard.py
+- src/core/lodging_rules.py
+- src/engine/apply.py
+- src/engine/building_arrival.py
+- src/engine/building_services.py
+- src/engine/domain/action_router.py
+- src/engine/domain/core_actions.py
+- src/engine/lodging.py
+- src/engine/pipeline.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/rest_tile.py
+- src/engine/scheduler.py
+- src/engine/serves.py
+- src/engine/service_admission.py
+- src/engine/tactical_objective.py
+- src/engine/tactical_rest.py
+- src/observability/awake_rest_ledger.py
+- src/observability/sleep_ledger.py
+- src/systems/strategic_systems/intelligence.py
+- src/world/environment.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/mechanic_scenarios/test_a_hurt_body_leaves_harmful_land_to_rest.py
+- tests/mechanic_scenarios/test_a_hurt_body_rests_awake_until_it_has_recovered.py
+- tests/unit/content/test_recover_settings.py
+- tests/unit/engine/test_recover_lines.py
+- tests/unit/engine/test_rest_tile.py
+- tests/unit/engine/test_resting_awake.py
+- tests/unit/observability/test_sleep_ledger.py
+- tests/unit/strategic/test_resting_in_place_never_walks.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tests/unit/world/test_land_hazard.py
+- the ticket, its artifacts and the two follow-up tickets
 
 ## Completion Summary
+A hurt or worn-out body now rests awake where it arrives: in a bed it pays for once, or on a tile. It starts below 70% health or 50% stamina and is done at 80% health and 90% stamina, and then the project completes. An interruption (hunger, sleep, a quest) suspends the recovery, and the body goes on with it afterwards while the project is live. It does not lie down on land that takes health from it; with no harmless tile near, it goes to a harmless place it knows. Awake rests are recorded as events and counted, and sleep measures do not count them. The three acceptance criteria hold by the two scenario files.
+
+Left open: the adventure recovery route still does not rest, and a body with no goal on harmful land still stands there (two follow-up tickets). A sleep that outlasts the 200-tick suspension ends the recovery with natural healing doing the rest. No limit on how many beds recovering bodies hold. All limits: divergence 2.320.
