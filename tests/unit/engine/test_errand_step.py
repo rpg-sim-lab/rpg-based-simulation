@@ -151,8 +151,10 @@ def test_an_objective_from_before_errands_restores_to_no_act():
     project = _project(act=None)
     objective = project.objectives[0]
     old = type(objective).__new__(type(objective))
-    type(objective).__setstate__(old, tuple(getattr(objective, f.name) for f in dataclasses.fields(objective) if f.name != "errand_act"))
+    type(objective).__setstate__(old, tuple(getattr(objective, f.name) for f in dataclasses.fields(objective) if f.name not in ("errand_act", "errand_search")))
     body = _body(project=replace(project, objectives=[old]))
     state = _state(body)
-    fill_missing_fields(state, [r for r in FIELD_RULES if r.field == "errand_act"])
-    assert state.entities[1].strategic.projects[project.id].objectives[0] == objective
+    fill_missing_fields(state, [r for r in FIELD_RULES if r.field in ("errand_act", "errand_search")])
+    restored = state.entities[1].strategic.projects[project.id].objectives[0]
+    assert restored.errand_act is None and restored.errand_search is None
+    assert restored == objective

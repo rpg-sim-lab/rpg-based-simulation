@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from src.core.state import EntityState
 
 PERSON_TRAIT = "person"  # the declared trait of a kind of people (data/content/foundation/traits.yaml; owner #1093 7859255892)
+TOOL_USER_TRAIT = "tool_user"  # the declared trait of a kind that can take tools to a node
 
 def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int], include_dead: bool = False) -> bool:
     """True when ``entity`` perceives the living ``other`` through the perception gate. ``night`` (the caller's ``is_night(state.world_time)``) lowers vision two levels
@@ -69,7 +70,7 @@ class _TabooCache:
     def __init__(self) -> None:
         self.species: Dict[Optional[str], FrozenSet[str]] = {}
         self.faction: Dict[Optional[str], FrozenSet[str]] = {}
-        self.people: Dict[str, Optional[bool]] = {}
+        self.kinds: Dict[str, BodyFacts] = {}
         self.union: Dict[Tuple[Optional[str], Optional[str]], FrozenSet[str]] = {}
         self.pair: Dict[Tuple[Optional[str], Optional[str]], Tuple[bool, bool]] = {}
         self.warned: Set[str] = set()
@@ -126,16 +127,22 @@ def body_taboos(body: BodyFacts) -> FrozenSet[str]:
 
 
 def kind_facts(species_id: Optional[str]) -> BodyFacts:
-    """What a kind id alone answers: its species and whether it is a kind of people. THE one constructor of kind-only facts, so no reader can leave ``people`` unfilled.
-    No id gives no facts; an id the catalogue does not hold keeps its species (own_species still matches) and leaves ``people`` unknown."""
+    """What a kind id alone answers: its species, whether it is a kind of people and whether it uses tools. THE one constructor of kind-only facts, so no reader can leave a trait fact unfilled.
+    No id gives no facts; an id the catalogue does not hold keeps its species (own_species still matches) and leaves ``people`` and ``tool_user`` unknown."""
     if not species_id:
         return BodyFacts()
     catalog = get_catalog()
     cache = _cache_for(catalog)
-    if species_id not in cache.people:
+    found = cache.kinds.get(species_id)
+    if found is None:
         species = catalog.get_species(species_id)
-        cache.people[species_id] = None if species is None else PERSON_TRAIT in species.natural_traits
-    return BodyFacts(species=species_id, people=cache.people[species_id])
+        traits = None if species is None else species.natural_traits
+        found = cache.kinds[species_id] = BodyFacts(
+            species=species_id,
+            people=None if traits is None else PERSON_TRAIT in traits,
+            tool_user=None if traits is None else TOOL_USER_TRAIT in traits,
+        )
+    return found
 
 
 def facts(body: "EntityState") -> BodyFacts:

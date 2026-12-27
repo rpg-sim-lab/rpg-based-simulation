@@ -15,7 +15,10 @@ Logic ID: E42E-002
 """
 from __future__ import annotations
 
+from src.core.items import ItemRegistry
+from src.core.state import EntityState
 from src.core.strategic import LeadKind, LeadState, ObjectiveKind
+from src.engine.appraisal import can_gather_item
 
 
 class LeadRoutingSystem:
@@ -28,6 +31,14 @@ class LeadRoutingSystem:
 
     Logic ID: E42E-002
     """
+
+    @staticmethod
+    def can_act_on_material(body: EntityState, lead: LeadState) -> bool:
+        """Whether the body can act on this lead's material. A lead about no material (a town, a person, a concept) is open to every body;
+        ``resource_node`` is the generic subject for a node's material."""
+        if lead.subject != "resource_node" and ItemRegistry.get(lead.subject) is None:
+            return True
+        return can_gather_item(body, lead.subject)
 
     @staticmethod
     def resolve_objective_kind(lead: LeadState) -> tuple[ObjectiveKind, str]:

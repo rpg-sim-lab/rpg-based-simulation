@@ -2,7 +2,7 @@
 
 A kind declares properties (diet, edibility, size, power, wits) and nothing else. Whether one entity can eat, can overcome or is
 threatened by another is derived here, from those properties, the observer's own KNOW-04 prior and what is perceived. No function reads a
-role or a predator/prey label (the one declared trait read is ``person``, in ``kind_facts``), and none mutates state. Constants live in one table with their fiction reason.
+role or a predator/prey label (the declared traits ``person`` and ``tool_user`` are read in ``body_verdicts.kind_facts``; ``can_gather_item`` asks that fact), and none mutates state. Constants live in one table with their fiction reason.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
 from src.core.calendar import is_night
-from src.core.items import food_class
+from src.core.items import food_class, food_hunger_recovery
 from src.core.species import species_of
 from src.engine.behavior_consumers import get_kind_properties
 
@@ -75,6 +75,14 @@ def kind_can_eat_item(species_id: Optional[str], item_id: str) -> bool:
     if body is None or body.diet is None:
         return True
     return item_class in body.diet
+
+
+def can_gather_item(gatherer: "EntityState", item_id: str) -> bool:
+    """Whether the body may take ``item_id`` from a resource node: food follows its diet (``can_eat_item``), anything else (wood, ore, herb) needs the
+    species trait ``tool_user``, because cutting, digging and picking take tools. An unknown species is not gated, as for diet."""
+    if food_hunger_recovery(item_id) > 0.0:
+        return can_eat_item(gatherer, item_id)
+    return kind_facts(species_of(gatherer)).tool_user is not False
 
 
 def can_use_inn_meal(eater: "EntityState") -> bool:

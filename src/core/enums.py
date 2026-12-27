@@ -171,6 +171,7 @@ class ReasonCode(str, Enum):
     TARGET_LOCKED = "target_locked"
     IDEMPOTENCY_VIOLATION = "idempotency_violation"
     SOURCE_DEPLETED = "SOURCE_DEPLETED"
+    CANNOT_GATHER = "CANNOT_GATHER"  # an INTERACT with a node whose item this body may not gather (appraisal.can_gather_item)
     INSUFFICIENT_GOLD = "INSUFFICIENT_GOLD"
     INSUFFICIENT_RESOURCES = "INSUFFICIENT_RESOURCES"
     PRICE_STALE = "PRICE_STALE"

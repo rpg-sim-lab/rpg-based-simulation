@@ -36,6 +36,7 @@ SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, 
 REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open, and each to the other on the same project.
 REST_SPOT_TARGET_ID = "rest_spot"  # the walk of those goals to the tile the body will rest on when its own is not allowed (`rest_tile`): `target_position` IS the destination, unlike rest_here
 RESTING_TARGET_IDS = frozenset({REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID})
+UNEXPLORED_TARGET_ID = "unexplored"  # the ground errand's objective target: no known place, its position is the current leg of the walk over unseen cells
 OWN_LAND_TARGET_ID = "own_land"  # the own-land goal's objective target; its position is the current point of the rounds
 
 
@@ -53,8 +54,9 @@ class ProjectEnd(str, Enum):
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
-      `PLACE_GONE` (ABANDONED): the place it was for is gone, no longer known, or no longer works.
+      `PLACE_GONE` (ABANDONED): the place it was for is gone, no longer known, or no longer works (an errand's place left the body's known places; a shop is dead); for a walk over unseen cells, no cell is left or the body cannot see to search now.
       `REFUSED` (ABANDONED): the errand's act said no at its place.
+      `TIME_SPENT` (ABANDONED): a walk over unseen cells used up its time without finding a place the body did not know.
       `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
@@ -71,11 +73,13 @@ class ProjectEnd(str, Enum):
     PLACE_GONE = "PLACE_GONE"
     REFUSED = "REFUSED"
     REJECTED_OUT = "REJECTED_OUT"
+    TIME_SPENT = "TIME_SPENT"
 
 
 class ErrandAct(str, Enum):
     """The one thing an errand does at its place. A new act is a new value here and its function in `strategy.errand.ERRAND_ACTS`."""
     LOOK = "look"
+    EXPLORE = "explore"
 
 
 class ObjectiveStatus(str, Enum):
@@ -464,6 +468,14 @@ class DirectiveState:
 
 
 @dataclass(frozen=True, slots=True)
+class ErrandSearch:
+    """What a walk over unseen cells was set out for, fixed when its objective is made and never rewritten."""
+    classes: Tuple[str, ...]        # the known-place classes it looks for
+    known_before: Tuple[str, ...]   # sorted ids of the places of those classes known when it set out
+    until_tick: int                 # spent from this tick on (suspended ticks count)
+
+
+@dataclass(frozen=True, slots=True)
 class ObjectiveState:
     """Concrete goal within a project."""
     id: str
@@ -480,8 +492,10 @@ class ObjectiveState:
     # canonical dict (EntityState.to_canonical_dict) so unrelated state hashes do not move.
     target_entity_id: Optional[int] = None
     # The act of an errand (`ErrandAct` value): an objective with one set is an errand to the place `target` names. None for every other objective, and then omitted from the
-    # canonical dict. Appended LAST.
+    # canonical dict.
     errand_act: Optional[str] = None
+    # The brief of a ground errand. None for every other objective, and then omitted from the canonical dict. Appended LAST.
+    errand_search: Optional[ErrandSearch] = None
 
 
 def is_rest_here(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:
@@ -545,8 +559,8 @@ class ProjectState:
         return False
 
     def canonical_objectives(self) -> List[Dict[str, Any]]:
-        """The objectives for the canonical dict: every field, `target_entity_id` and `errand_act` omitted while None."""
-        return [{f: val for f, val in dataclasses.asdict(o).items() if not (f in ("target_entity_id", "errand_act") and val is None)} for o in self.objectives]
+        """The objectives for the canonical dict: every field, `target_entity_id`, `errand_act` and `errand_search` omitted while None."""
+        return [{f: val for f, val in dataclasses.asdict(o).items() if not (f in ("target_entity_id", "errand_act", "errand_search") and val is None)} for o in self.objectives]
 
 
 # TCK-20261007-STRATEGIC-CAPACITY-GATE-COUNTS-TERMINAL-PROJECTS-SO-NO-NEW-PROJECT-KIND-CAN-START: ONE rule for which projects
