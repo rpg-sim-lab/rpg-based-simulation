@@ -126,6 +126,8 @@ Profiles without `archetype_id` (e.g. town NPCs, synthetic entities) → `V2Enti
 
 **Label-only archetypes:** a module recipe may name `archetype_id` with `archetype_label_only: true`. The named row must have the recipe's faction, role and species (`ResolverError` otherwise). The body is then built from the recipe on both build paths (the classic compile and this spawner's legacy guard) and takes only the id from the row, so only readers that look the row up by id (today `defend_weight`, newborn role, reachability traits) see it. Stats, goods, traits and profiles named on the row do not reach a flagged body. A population loses the flag when its row describes the body truly; the list of flagged populations may only shrink (`tests/unit/worldassembly/test_label_only_populations_may_only_shrink.py`).
 
+**A recipe's own inventory profile:** a label-only or archetype-less recipe may name `inventory_profile`. Its bodies start with that profile's coin and items on both build paths; an id the catalog lacks fails at load (`ResolverError`). The role's default profile is not read.
+
 **Entity ID assignment:** Sequential integers starting from `base_entity_id` (default 1). IDs are assigned in `CompileContext.entities` iteration order — deterministic if `CompileContext` was built deterministically.
 
 **Spatial placement** (`TCK-20260909-WORLD-ENTITY-SPAWNER-POSITION-RESOLUTION`): each spawned

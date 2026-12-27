@@ -4415,3 +4415,8 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: the kill rule advances only a live record (active or suspended), as the explore rule does.
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/unit/quest/test_an_ended_quest_is_not_advanced.py`, `tests/mechanic_scenarios/test_a_hunt_that_ended_is_not_paid.py`.
+
+### 2.320 A Body Starts With The Gear Of Its Role, And A Caster's Staff Reaches 3 (ch02 §3; TCK-20261226-A-BODY-STARTS-WITH-THE-GEAR-OF-ITS-ROLE)
+- **Change**: heroes start with an iron sword and leather armour, goblin raiders and orc brutes with a rusted sword; a recipe's own inventory profile now reaches its bodies. `wooden_staff` and `apprentice_staff` have range 3 (was 2), so a town healer or forest druid holding a wooden staff goes from attack 4 to 9 and reach 1 to 3.
+- **Rationale**: **Intentional Gameplay Change** (owner decision #1093 8067514804): placed heroes and raiders fought bare-handed.
+- **Verification**: `tests/mechanic_scenarios/test_a_hero_and_a_raider_wear_the_gear_of_their_role.py`, `tests/unit/worldassembly/test_recipe_inventory_profile.py`, `tests/mechanic_scenarios/test_a_staff_keeps_a_casters_reach.py`

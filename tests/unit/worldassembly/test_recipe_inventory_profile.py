@@ -9,6 +9,7 @@ from src.worldassembly.resolver import WorldAssemblyResolver
 from src.worldassembly.schema import ModuleRefSpec, WorldCompositionSpec
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.recipe import PopulationRecipeSpec
+from src.worldbuilding.repository import WorldRepository
 from src.worldmodules.repository import WorldModuleRepository
 from src.worldmodules.schema import WorldModuleSpec
 
@@ -74,3 +75,26 @@ def test_a_recipe_without_a_profile_gets_nothing_from_its_role():
 def test_a_profile_the_catalog_lacks_fails_at_load():
     with pytest.raises(ResolverError, match="no_such_kit"):
         _assemble("no_such_kit")
+
+
+ROLE_GEAR = {"town_hero": (KIT, 0), "goblin_raider": ({"rusted_sword": 1, "goblin_token": 1}, 5),
+             "orc_brute": ({"rusted_sword": 1, "goblin_token": 1}, 5)}
+
+
+def test_heroes_and_raiders_carry_their_gear_and_no_one_else_gains_a_blade():
+    catalog = CatalogRepository("data/content")
+    catalog.load_all()
+    spec, context = WorldRepository("data/worlds").load_world_with_context("crowded_frontier")
+    state, _ = WorldCompiler.compile(spec, seed=42, context=context)
+    spawned = WorldEntitySpawner().spawn_from_context(context, catalog)
+    for entities in (state.entities.values(), spawned.values()):
+        seen = set()
+        for entity in entities:
+            archetype = (entity.identity.properties or {}).get("archetype_id")
+            carried = _carried([entity])[0]
+            if archetype in ROLE_GEAR:
+                seen.add(archetype)
+                assert (carried, entity.inventory.gold) == ROLE_GEAR[archetype], archetype
+            else:
+                assert "rusted_sword" not in carried, archetype
+        assert seen == set(ROLE_GEAR)
