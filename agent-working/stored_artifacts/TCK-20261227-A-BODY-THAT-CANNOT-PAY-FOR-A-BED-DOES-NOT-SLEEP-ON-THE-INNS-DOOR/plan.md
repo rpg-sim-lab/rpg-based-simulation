@@ -13,16 +13,16 @@ tags: []
 
 Base: main 1e02979e1. Divergence 2.319. Rule: rpg-designer 2026-12-27, shape (a).
 
-## The rule (v2, after the design-fit review; points marked * wait for rpg-designer)
+## The rule (v2, after the design-fit review; confirmed by rpg-designer 2026-12-27)
 With no bed it can use, a tired or hurt body rests on an allowed tile. The sleep goal, the recover goals and the REST act read one refusal test.
 
 Never allowed: a tile where a REST would be refused, and a door tile (an orthogonal neighbour of a building tile).
-A tile to walk to must also be: walkable; free of any body the subject perceives (`uncapped_perceived`, because the default reader keeps 5 bodies); inside the subject's home range (`way_in_range`); not given up by its own walk record (`destination_open`); and * not in a region with a higher hazard level than the one it stands in. The level is read, never the floored drain per tick, which is 0 on many ticks.
-Clearance: at least `door_clearance_tiles` (data, 2) from every door tile; * if no tile has it, 1.
+A tile to walk to must also be: walkable; free of any body the subject perceives (`uncapped_perceived`, because the default reader keeps 5 bodies); inside the subject's home range (`way_in_range`; for a body that already stands outside its range, the range does not limit the choice); not given up by its own walk record (`destination_open`); and not in a region with a higher hazard level than the one it stands in. The level is read, never the floored drain per tick, which is 0 on many ticks.
+Clearance: at least `door_clearance_tiles` (data, 2) from every door tile; 1 only when no tile within the search has 2.
 
 Choice:
 - asleep or lodged: the body keeps its place, whatever its tile is;
-- its own tile is not refused, is no door tile and has the clearance: it rests where it stands, as today (`rest_here`), * whatever the ground does;
+- its own tile is not refused, is no door tile and has the clearance: it rests where it stands, as today (`rest_here`). Draining ground alone never stops that;
 - else the tile it already walks to for this goal, while that is still allowed;
 - else the nearest allowed tile within `rest_search_tiles` (data, 12); ties by row, then column;
 - none at all: the goal is not offered. Never a goal that the act will refuse.
@@ -52,7 +52,7 @@ Real kernel, default flags, humans and one other kind that keeps coin, red befor
 3. the chosen tile is taken on the way: the body picks another one and sleeps;
 4. a hurt body with no usable bed (recover) ends on an allowed tile and stays there (a recover project idles, it does not REST);
 5. a body asleep on a door after a collapse is not walked away while it sleeps, and does not lie down there again after it wakes.
-Loops, as unit or kernel tests: a leashed animal does not pick a tile outside its range; a given-up tile is not picked again; two occupied tiles that are seen only from close by do not alternate for ever; a body in a draining region still sleeps.
+Loops, as unit or kernel tests: a leashed animal does not pick a tile outside its range, and one that already stands outside it still gets a tile (unit row, asked by rpg-designer); a given-up tile is not picked again; two occupied tiles that are seen only from close by do not alternate for ever; a body in a draining region still sleeps.
 Controls: a body with coin and a free bed lodges; a tired body far from any building sleeps where it stands and does not walk; a wild animal beside an inn is not refused by the bed rule, and moves only for the door clearance.
 Existing files that must stay green: every test that names `REST_HERE_TARGET_ID` or `no_bed_in_reach`, tests/mechanic_scenarios with @slow, tests/unit/{ai,engine,strategic,content,tools}, tests/architecture.
 
