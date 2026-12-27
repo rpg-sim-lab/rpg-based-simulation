@@ -42,7 +42,8 @@ def _bid_for(entity: "EntityState", state: "AuthoritativeState", quest: QuestSta
     if place is None:
         return None
     utility = body_quest_bid(entity, quest.reward.xp, quest.reward.gold, species, _distance(entity.navigation.position, place))
-    return GoalScore(kind=GoalKind.QUEST, utility=utility, target_id=quest.id, target_pos=place, metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
+    return GoalScore(kind=GoalKind.QUEST, utility=utility, target_id=quest.id, target_pos=place, metadata={"obj_kind": ObjectiveKind.REACH_LOCATION},
+                     project_id=quest.id)
 
 
 class QuestGoalScorer(GoalScorer):

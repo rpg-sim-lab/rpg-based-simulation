@@ -25,7 +25,6 @@ from src.domains.adventure.schema import RouteFamily, AdventureRouteOption
 if TYPE_CHECKING:
     from src.core.models.quests import QuestOpportunity
     from src.core.state import GroupRecord
-    from src.domains.campaigns.progression_plan import ProgressionPlan
     from src.engine.faction_decision import FactionDirective
     from src.domains.culture.model import CultureState
     from src.domains.fame.legend import LegendFact
@@ -64,7 +63,6 @@ class AdventureRouteScorer:
         resource_nodes: Optional[Dict[int, ResourceNodeState]] = None,
         quest_registry: Optional[Dict[str, "QuestOpportunity"]] = None,
         group: Optional["GroupRecord"] = None,
-        progression_plan: Optional["ProgressionPlan"] = None,
         culture_state: Optional["CultureState"] = None,
         legend_fact: Optional["LegendFact"] = None,
         belief_institutions: Optional[tuple] = None,
@@ -73,7 +71,7 @@ class AdventureRouteScorer:
         """
         Calculate subjective score for the route option and return updated option.
         Formula:
-            score = urgency + benefit + personality_bias + plan_advance_bonus + memory_adjustment + confidence_bonus - risk_penalty - blocker_penalty
+            score = urgency + benefit + personality_bias + memory_adjustment + confidence_bonus - risk_penalty - blocker_penalty
 
         culture_state (TCK-20260907-ROUTE-BIAS-SCORING-INFRASTRUCTURE, optional): the entity's
         real current region's CultureState, bridged from CampaignState.region_cultures by
@@ -294,17 +292,6 @@ class AdventureRouteScorer:
             )
             personality_bias += strongest * 0.30
 
-        # ── 4b. Plan-Advance Bonus ──────────────────────────────────────────
-        # +1.5 flat bonus when this route's family matches the head BuildGoal's
-        # target_route_family and that goal is pending or in_progress.
-        plan_advance_bonus = 0.0
-        if progression_plan is not None and progression_plan.goal_queue:
-            head_goal = progression_plan.goal_queue[0]
-            if head_goal.status in ("pending", "in_progress"):
-                if route.family.value == head_goal.target_route_family:
-                    plan_advance_bonus = 1.5
-        plan_advance_bonus = min(plan_advance_bonus, 3.0)
-
         # ── 4c. Memory-Informed Advice Adjustment (TCK-20260811-MEMORY-INFORMED-ROUTE-SCORING) ──
         # Reads only the entity's own subjective causal-memory beliefs (never state/world truth).
         # Fixed ±1.0 magnitude, boolean-gated per advice string (not accumulated per matching
@@ -402,7 +389,7 @@ class AdventureRouteScorer:
             blocker_penalty = 2.0  # massive penalty for blocked routes
 
         # ── 7. Calculate Final Score ─────────────────────────────────────────
-        final_score = urgency + benefit + personality_bias + plan_advance_bonus + memory_adjustment + confidence_bonus - risk_penalty - blocker_penalty
+        final_score = urgency + benefit + personality_bias + memory_adjustment + confidence_bonus - risk_penalty - blocker_penalty
         final_score = round(max(0.0, final_score), 4)
 
         # ── 8. Class-Synergy Multipliers (SOC-229) ───────────────────────────
@@ -458,7 +445,6 @@ class AdventureRouteScorer:
             urgency=round(urgency, 4),
             benefit_score=round(benefit, 4),
             personality_bias=round(personality_bias, 4),
-            plan_advance_bonus=round(plan_advance_bonus, 4),
             memory_adjustment=round(memory_adjustment, 4),
             confidence_bonus=round(confidence_bonus, 4),
             risk_penalty=round(risk_penalty, 4),

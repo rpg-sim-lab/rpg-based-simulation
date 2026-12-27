@@ -6,10 +6,11 @@ from dataclasses import replace
 import pytest
 
 from src.ai.goals.base import GoalScore
-from src.ai.goals.live_record_route import route_live_record
+from src.ai.goals.live_record_route import pursued_record, route_live_record
 from src.ai.goals.quest_scorer import QuestGoalScorer
 from src.content.guild_affinity import guild_settings
 from src.core.enums import Faction
+from src.core.intent_result import IntentResult
 from src.core.quests import QuestStatus
 from src.core.state import BuildingState, RegionState
 from src.core.strategic import (
@@ -20,8 +21,8 @@ from src.core.strategic import (
     ProjectEnd,
     ProjectState,
     ProjectStatus,
+    end_record,
     expire_suspended,
-    project_target_matches,
 )
 from src.core.treasury import treasury_key
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
@@ -105,7 +106,7 @@ def _scored(state) -> GoalScore:
 def test_the_goal_walks_to_the_survey_place():
     quest = _survey()
     score = _scored(_holding(_world(), quest))
-    assert (score.kind, score.target_id, score.target_pos) == (GoalKind.QUEST, quest.id, quest.metadata["target_pos"])
+    assert (score.kind, score.target_id, score.target_pos, score.project_id) == (GoalKind.QUEST, quest.id, quest.metadata["target_pos"], quest.id)
     assert score.utility > 0.0
 
 
@@ -134,7 +135,7 @@ def test_the_better_of_two_held_quests_is_bid_and_the_other_is_left_alone():
 
 
 def _candidate(quest, place=(30.0, 12.0)) -> GoalScore:
-    return GoalScore(kind=GoalKind.QUEST, utility=30.0, target_id=quest.id, target_pos=place)
+    return GoalScore(kind=GoalKind.QUEST, utility=30.0, target_id=quest.id, target_pos=place, project_id=quest.id)
 
 
 @pytest.mark.parametrize("case", ["current", "suspended", "not_current"])
@@ -178,9 +179,100 @@ def test_a_held_quest_picked_for_want_of_a_place_contests_and_walks_to_its_own_p
         assert [o.target_position for o in record.objectives if o.id == record.active_objective_id] == [place]
 
 
-def test_a_quest_matches_only_itself():
+@pytest.mark.parametrize("pursuable", [False, True], ids=["cannot_now", "control"])
+@pytest.mark.parametrize("case", ["reward_pending", "quarry_unseen"])
+def test_a_current_quest_that_cannot_be_pursued_now_gives_way(monkeypatch, case, pursuable):
+    """Its live score is 0, not the stored 30, so a goal bidding 25 takes over; a quest that can be walked to and bids more stays."""
+    quest = _survey() if case == "reward_pending" else _hunt()
+    step = ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=quest.id, status=ObjectiveStatus.ACTIVE)
+    quest = replace(quest, score=30.0, objectives=[step], active_objective_id=step.id)
+    if case == "reward_pending" and not pursuable:
+        quest = replace(quest, quest_status=QuestStatus.REWARD_PENDING)
+    wolf = make_entity(2, kind="wolf", pos=(14.0, 10.0), faction=Faction.MONSTER_HORDE)
+    state = _holding(_world(extra=[wolf] if case == "quarry_unseen" and pursuable else []), quest, current=quest.id)
+    other = GoalScore(kind=GoalKind.SOCIAL, utility=25.0, target_id="someone", target_pos=(5.0, 5.0))
+    bid = _scored(state)
+    assert bid.utility > other.utility if pursuable else (bid.utility, bid.project_id) == (0.0, None)
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates",
+                        lambda entity, world, _: sorted([QuestGoalScorer().score(entity, world), other], key=lambda s: -s.utility))
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent(state, state.entities[1], force=True)
+
+    taken = [p.kind for p in update.projects_add_or_update if p.id == update.current_project_id_set]
+    if pursuable:
+        assert update.current_project_id_set in (None, "", quest.id)
+        assert GoalKind.SOCIAL not in [p.kind for p in update.projects_add_or_update]
+    else:
+        assert taken == [GoalKind.SOCIAL]
+
+
+def test_a_held_quest_that_loses_its_place_to_a_paused_goal_keeps_its_own_clock(monkeypatch):
+    quest = _survey()
+    paused = ProjectState(id="talk", kind=GoalKind.SOCIAL, status=ProjectStatus.SUSPENDED, suspended_since=TAKEN, score=10.0, active_objective_id="o",
+                          objectives=[ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target="someone", target_position=(5.0, 5.0), status=ObjectiveStatus.ACTIVE)])
+    state = _holding(_world(), quest, paused, current=quest.id)
+    goal = GoalScore(kind=GoalKind.SOCIAL, utility=90.0, target_id="someone", target_pos=(5.0, 5.0))
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: [goal])
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent(state, state.entities[1], force=True)
+
+    assert update.current_project_id_set == paused.id
+    (left,) = [p for p in update.projects_add_or_update if p.id == quest.id]
+    assert (left.status, left.suspended_since) == (ProjectStatus.SUSPENDED, state.tick)
+    assert expire_suspended({left.id: left}, state.tick + 100000) == []
+
+
+@pytest.mark.parametrize("running_is_named", [False, True], ids=["other_quest_named", "control"])
+def test_after_a_lost_contest_only_the_running_quests_own_bid_moves_it_on(monkeypatch, running_is_named):
+    running, held = _survey(7), replace(_survey(8), status=ProjectStatus.SUSPENDED, suspended_since=TAKEN)
+    state = _holding(_world(), running, held, current=running.id)
+    body = state.entities[1]
+    sticky = replace(body.strategic, profile=replace(body.strategic.profile, max_active_projects=5, interruption_resistance=100.0, resistance_multiplier=1.0))
+    state = replace(state, entities={**state.entities, 1: replace(body, strategic=sticky)})
+    third = GoalScore(kind=GoalKind.SOCIAL, utility=90.0, target_id="someone", target_pos=(5.0, 5.0))
+    bids = [third, replace(_candidate(held), utility=30.0)] + ([replace(_candidate(running), utility=25.0)] if running_is_named else [])
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: bids)
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent(state, state.entities[1], force=True)
+
+    assert update.current_project_id_set is None
+    assert [p.id for p in update.projects_add_or_update] == ([running.id] if running_is_named else [])
+
+
+def test_a_bid_routes_to_the_quest_it_names_and_a_bid_of_the_kind_finds_neither():
     first, second = _survey(7), _survey(8)
-    assert project_target_matches(first, first.id, None) and not project_target_matches(first, second.id, None)
+    body = _holding(_world(), first, second).entities[1]
+    assert pursued_record(body, _candidate(first)).id == first.id
+    assert pursued_record(body, replace(_candidate(first), project_id=None)) is None
+
+
+@pytest.mark.parametrize("end", [ProjectEnd.EXPIRED, ProjectEnd.REJECTED_OUT])
+def test_an_ended_quest_is_not_bid_and_naming_it_is_an_error(end):
+    quest = _survey()
+    state = _holding(_world(), end_record(quest, ProjectStatus.ABANDONED, end, TAKEN + 1))
+    assert _scored(state).project_id is None
+    with pytest.raises(ValueError, match=quest.id):
+        pursued_record(state.entities[1], _candidate(quest))
+
+
+def test_a_quest_the_pass_ends_is_not_bid_again_in_that_pass(monkeypatch):
+    """The second choice of the pass reads the body with the quest already ended, so its scorer never names it."""
+    quest = _survey()
+    step = ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=quest.id, target_position=quest.metadata["target_pos"], status=ObjectiveStatus.ACTIVE)
+    quest = replace(quest, failure_count=19, objectives=[step], active_objective_id=step.id)
+    state = _holding(_world(), quest, current=quest.id)
+    body = state.entities[1]
+    refused = IntentResult(transaction_id=None, accepted=False, reason="blocked", source_kind="ENTITY", source_id=body.id)
+    body = replace(body, identity=replace(body.identity, latest_intent_results=[refused]))
+    bids, real = [], QuestGoalScorer.score
+    monkeypatch.setattr(QuestGoalScorer, "score", lambda self, entity, world: bids.append(real(self, entity, world)) or bids[-1])
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, body, force=True)
+
+    ended = next(p for p in update.projects_add_or_update if p.id == quest.id)
+    assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.REJECTED_OUT)
+    assert bids and all(b.project_id is None for b in bids)
+    assert update.current_project_id_set != quest.id
 
 
 def test_a_suspended_quest_is_ended_by_its_own_clock_only():

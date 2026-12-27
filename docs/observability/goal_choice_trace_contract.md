@@ -71,12 +71,12 @@ Candidate:
 {
   "kind": "hunger",                  // GoalKind value
   "utility": 80.0,                   // after routine/role boosts, leadership influence and score modifiers (the number the sort uses)
-  "base_utility": 50.0,              // the scorer's own utility before those passes; null when the kind has no 1:1 match, or for a committed intention
+  "base_utility": 50.0,              // the scorer's own utility before those passes; null when the kind has no 1:1 match
   "rank": 1,                         // 1-based position in the competition's sort order (-utility, kind)
   "target_id": "inn",                // string or null
   "has_position": false,             // whether the candidate carries a target position
   "outcome": "winner",               // winner | lower_rank | below_floor | no_target | no_free_place | served_by_current
-  "from_committed_intention": false  // the candidate synthesised from a due committed intention
+  "from_committed_intention": false  // always false: nothing injects such a candidate; the field stays because the row format is versioned
 }
 ```
 

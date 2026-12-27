@@ -1,16 +1,16 @@
 {
-  "manifest_id": "prov_62cfba41d108f047",
+  "manifest_id": "prov_f2dee4e78a5be758",
   "world_id": "unit_information_density",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "aacb64c0a29469a0d0fb55c94f1c46593f6369fff4a050f58c77e2a27fcf72e6",
+  "catalog_fingerprint": "f011fb7826870da2a3ee60c51f7d0f3958d1229ea79dffa3d897aa02914199f6",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "hero_adventurers": "058697d3dcfca095cf2248c3268b13d1668826726b44d5e62bf7c5b71f121849"
   },
   "composition_fingerprint": "24f63825d8e0af217cfdeb05d7eb94a970d60b8f50a93da4f61824016eac7fe4",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "62cfba41d108f04793e080650dd047096632ff90fcb19d3e3d2383f8e5d97ef4",
-  "created_at": "2026-12-27T03:28:27.995140Z",
+  "content_fingerprint": "f2dee4e78a5be758d3c9244d9a1a05d807aae9266510807f0502723f98890a94",
+  "created_at": "2026-12-27T06:57:24.585366Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
