@@ -350,6 +350,29 @@ def test_start_refuses_a_stale_worktree_and_a_second_run_and_wait_knows_no_run(c
     assert hc.main(["wait", "nothing"]) == 2 and hr.all_runs(root) == []
 
 
+@pytest.mark.parametrize("name", ["missing.md", "a-folder", ""])
+def test_start_refuses_a_rulings_path_that_is_no_file_before_any_run(
+        cli: tuple[list[str], Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str], name: str) -> None:
+    """A missing file, a folder and an empty value are refused before the worktree is touched."""
+    args, root = cli
+    (tmp_path / "a-folder").mkdir()
+    monkeypatch.setattr(hc, "_ready_worktree", lambda a: pytest.fail("the worktree was made ready"))
+    path = str(tmp_path / name) if name else ""
+    assert hc.main([*args, "--rulings", path]) == 1
+    assert f"rulings file {Path(path).resolve()}" in capsys.readouterr().err and hr.all_runs(root) == []
+
+
+def test_start_with_a_rulings_file_runs(cli: tuple[list[str], Path], tmp_path: Path) -> None:
+    """A real file reaches the pack; a start without the option is covered above."""
+    args, root = cli
+    (tmp_path / "rulings.md").write_text("ruled", encoding="utf-8")
+    assert hc.main([*args, "--rulings", str(tmp_path / "rulings.md")]) == 0
+    (record,) = hr.all_runs(root)
+    assert hc.main(["wait", record.run_id, "--poll", "0.2"]) == 0
+    assert "# Rulings\n\nruled" in (hr.run_dir(root, record.ticket_id, record.run_id) / "pack" / "pack.md").read_text()
+
+
 @pytest.mark.parametrize("answer,code,why", [
     ('echo \'[{"number": 7}]\'', 0, ""),
     ("echo '[]'", 1, "has no open PR"),  # no PR, or a merged one: `--state open` lists neither

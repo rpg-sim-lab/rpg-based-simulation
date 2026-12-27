@@ -82,9 +82,18 @@ Revert the commit.
 
 ## Implementation Notes
 - The line about the shared lock (scope 2) is in the ubuntu check rules; the planner wrote it, because workers may not edit that folder.
+- `readable_rulings` in `headless_worker.py` is the one check: `start` calls it before anything else, the pack builder calls it again. A path that is missing, a folder, unreadable or not UTF-8 is refused.
+- A long `changed_files` line is cut only in the pack; `PACK_CHANGED_FILES` is 20.
 
 ## Test Summary
+The `test_session_headless*` files, `test_worker_check_kit.py` and `test_agent_working_paths_guard.py`: 279 passed. New tests cover a missing file, a folder, an empty value, a real file, 20 and 21 changed files and the ubuntu shared-lock line. One pinned test gained an assertion for the new rules text: `test_the_pack_says_a_worker_stops_after_any_refused_command_and_carries_the_host_checks`. Ruff: the findings left in the two source files are on code this ticket did not add.
 
 ## Files Changed
+- `tools/sessions/headless_cli.py`
+- `tools/sessions/headless_worker.py`
+- `tests/tools/test_session_headless_runs.py`
+- `tests/tools/test_session_headless_worker.py`
+- `docs/guides/cross_session_messages.md`
+- `registries/headless/limits.yaml` (committed by the planner)
 
 ## Completion Summary

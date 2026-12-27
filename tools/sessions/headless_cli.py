@@ -100,6 +100,9 @@ def _require_open_pr(wt: Path) -> None:
 
 
 def start(a: argparse.Namespace) -> int:
+    rulings = Path(a.rulings).resolve() if a.rulings is not None else None
+    if rulings is not None:
+        hw.readable_rulings(rulings)
     timeout_s, budget = _granted_limits(a)
     wt = _ready_worktree(a)
     if a.phase == "fix" and hw.closed_ticket(wt, a.ticket) is not None:
@@ -112,8 +115,8 @@ def start(a: argparse.Namespace) -> int:
     )
     argv = [sys.executable, str(SUPERVISOR), "--request", json.dumps(asdict(request)),
             "--state-root", str(st.state_root(_REPO_ROOT)), "--settings-ref", a.settings_ref]
-    if a.rulings:
-        argv += ["--rulings", str(Path(a.rulings).resolve())]
+    if rulings is not None:
+        argv += ["--rulings", str(rulings)]
     # our own supervisor with our own argv; no shell. A new session, so the caller's end does not reach it.
     proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosemgrep
                             text=True, start_new_session=True)

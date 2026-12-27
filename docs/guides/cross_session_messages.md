@@ -172,7 +172,8 @@ You need, before `start`:
 - the grant `start_headless_worker` for your seat on `origin/main`, and the role's permission file there;
 - a clean worktree with `origin/main` merged, one Claude Code already trusts;
 - the ticket in `inprogress/` there, with `plan.md` (a `build` run is refused without it);
-- a rulings file (`--rulings`): your decisions for this step. It must not contradict the worker rules. For a queued check
+- a rulings file (`--rulings`): your decisions for this step (`start` refuses a path it cannot read as a file). It must
+  not contradict the worker rules. For a queued check
   write the whole `host_ask.sh` line (kit, test paths, every changed file for mypy): the worker commits, reads its sha with
   one plain command and fills it in. Put no variable prefix such as `SEAT=...` in a worker command: it is refused.
 
