@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS
-phase: inprogress
+phase: done
 date: 2026-12-26
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A body asks for news and is told of a place
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -45,8 +45,8 @@ Bodies cannot learn of a place from each other; a known place is only ever writt
 Paid information. Danger news (separate, later). Walking to a gathering place to ask. Beliefs, trust and false rumours (C4). Making the errand step (TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF) or copying it. Ambitions and plans. Anything elaborate on experience or levels: the owner reworks the levelling system soon.
 
 ## Acceptance Criteria
-- [ ] Real kernel, default flags, two kinds or more: a body told of a place walks there afterwards; the control without a shared language learns nothing; a told place that is gone is given up on arrival.
-- [ ] The record keeps teller and tick through save and load.
+- [x] Real kernel, default flags, two kinds or more: a body told of a place walks there afterwards; the control without a shared language learns nothing; a told place that is gone is given up on arrival.
+- [x] The record keeps teller and tick through save and load.
 
 ## Related Tickets
 - TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
@@ -93,11 +93,13 @@ Revert the pull request; no migration.
 - Events (owner ruling): `fact_told` (teller) and `fact_taken` (hearer) from `observability/extraction/strategy.py`, once per told place new to the hearer's memory. No existing event fitted without moving a score (`belief_assimilated` is read by INFORMATION). No pillar scores them; each has an `unscored_events` reason in `config/simulation_quality/scoring_weights.yaml` (as have B's `search_started`/`search_ended`, added on the search branch).
 - Reviewer repairs (listed in the plan's Deviations): gone and set-out places are not told; enmity asked from both sides through `perceived_hostiles` (no new site), so a side that does not perceive the other holds no enmity; the asker is tested like the teller; refused way skipped; missing content raises.
 - `is_lodged` in `can_be_asked` changes nothing through `willing_tellers`: `SpatialGrid` and `_felt_hit` leave a lodger out, and a lodged asker perceives nobody. Kept so the named predicate states the whole ruled condition.
-- Expectation changes to this ticket's own tests: the `no_such_kind` row of test_understanding now expects a raise; `test_a_hungry_asker_eats_first` is replaced by a stronger scene, plus a danger scene. Neither scene has run.
-- Design-fit: no verdict on this plan is recorded (see the plan's Deviations).
+- Expectation changes to this ticket's own tests: the `no_such_kind` row of test_understanding now expects a raise; `test_a_hungry_asker_eats_first` is replaced by a stronger scene, plus a danger scene. The hungry asker's scene failed in q952 (the body was told before its next brain turn, the walk being shorter than the 10-tick cadence); the teller now stands 7 east and 7 south (2f5cb9c2f), assertion unchanged.
+- Merged main 5561bdd4c (goal names) with search B's commit 823c3ad58 as the merge base: no hand conflict in src.
+- Design-fit verdict on the plan (8fdc8a4b29): FIT. Finished code: FOLLOWS THE DESIGN (planner review).
 
 ## Test Summary
-Result: 0 run, 0 failures known; tests are queued for the host kit. Code health check: pass.
+Host run q952 on 075683de9: 19352 collected; units 15789 passed; integration 1485 passed; integrity 31 and architecture 409 passed; mypy nothing new; code health and 17 import contracts green. Mechanic scenarios 857 passed, 2 failed (the hungry asker, fixed afterwards); simulation_quality 654 passed, 1 failed (a birth test that waits for a birth by chance, TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE, not from this change). The told-walk, no-shared-language and gone-place scenes passed.
+The fixed scene and the merge of main are checked by the next host run; its result goes in the PR body.
 
 ## Files Changed
 - docs/guidelines/intentional_divergences.md (2.309)
@@ -136,10 +138,10 @@ Result: 0 run, 0 failures known; tests are queued for the host kit. Code health 
 - tests/unit/engine/test_news.py
 - tests/unit/engine/test_told_places.py
 - tests/unit/engine/test_understanding.py
-- agent-working/tickets/inprogress/TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS.md (moved from todos)
+- agent-working/tickets/done/TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS.md (moved from todos)
 - agent-working/stored_artifacts/TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS/investigation.md
 - agent-working/stored_artifacts/TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS/plan.md
 - agent-working/stored_artifacts/TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS/test_plan.md
 
 ## Completion Summary
-Implemented: a curious body can walk to one in sight that understands it and be told one building, stored with teller and tick, then goes to see it. Not yet verified: no test has run, so no acceptance criterion is checked.
+Implemented: a curious body can walk to one in sight that understands it and be told one building, stored with teller and tick, then goes to see it. Both acceptance criteria are met in q952; the hungry-asker scene and the merge with main await the next host run. Limits: one building per ask, no relaying, a refusal rests every ask.
