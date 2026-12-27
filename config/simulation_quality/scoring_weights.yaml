@@ -214,6 +214,8 @@ rows:
 # (coverage audit 743c0a2a1: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR). "Emitted" = a literal event_type, a typed event class default,
 # or a name the QualityHub translation tables produce (quality_hub.py: _TRANSLATE_SIMPLE, the _translate_* functions, _LAW_ID_TO_EVENT_TYPE).
 unscored_events:
+  awake_rest_ended: counted by the sleep ledger, not scored yet (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES)
+  awake_rest_started: counted by the sleep ledger, not scored yet (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES)
   body_collapsed: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
   left_lodging: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
   lodged: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
