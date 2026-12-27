@@ -10,6 +10,7 @@ import pytest
 from src.content.body_states import with_body_states
 from src.core.enums import Faction
 from src.core.lodging_rules import is_resting_awake
+from src.core.models.inventory import ItemStack
 from src.core.state import EntityState
 from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import EntityUpdate
@@ -174,6 +175,28 @@ def test_a_woken_sleeper_that_recovers_keeps_its_bed_with_one_charge(gold: int) 
         assert _until(k, 40, lambda b: is_resting_awake(b.task)), "it rests awake after the wake"
         after = k._state.entities[1]
         assert after.navigation.lodged_in == INN_ID and after.inventory.gold == gold - 10
+    finally:
+        k.shutdown()
+
+
+def test_a_recovery_interrupted_by_hunger_goes_on_in_the_same_project() -> None:
+    body = _hurt(pos=FAR, hp_share=0.65, gold=0)
+    body = replace(body, inventory=replace(body.inventory, items=[ItemStack(item_id="travel_ration", quantity=1)]))
+    k = kernel([body])
+    try:
+        assert _until(k, 60, lambda b: _project(b) is not None and is_resting_awake(b.task))
+        resting = k._state.entities[1]
+        object.__setattr__(k._state, "entities", {1: replace(resting, biological=replace(resting.biological, hunger=95.0, sleep_debt=0.0))})
+        assert _until(k, 120, lambda b: b.biological.hunger < 80.0), "it eats"
+
+        def completed(b: EntityState) -> bool:
+            object.__setattr__(k._state, "entities", {1: replace(b, biological=replace(b.biological, hunger=0.0, sleep_debt=0.0))})
+            return _project(b).status == ProjectStatus.COMPLETED
+
+        assert _until(k, 3000, completed), "the interrupted project completes"
+        done = k._state.entities[1]
+        assert _share(done) >= 0.80
+        assert len([p for p in done.strategic.projects.values() if p.kind == GoalKind.RECOVER]) == 1
     finally:
         k.shutdown()
 

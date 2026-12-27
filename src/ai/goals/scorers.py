@@ -30,7 +30,19 @@ from src.core.cognition import KnownPlace
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectState, ProjectStatus, has_project_capacity
+from src.core.lodging_rules import active_recover_project
+from src.core.strategic import (
+    REST_HERE_TARGET_ID,
+    REST_SPOT_TARGET_ID,
+    SUSPENSION_TTL_TICKS,
+    BlockerState,
+    GoalKind,
+    ObjectiveKind,
+    ProjectState,
+    ProjectStatus,
+    has_project_capacity,
+    same_kind_record,
+)
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
@@ -334,10 +346,17 @@ class CombatRetreatScorer(GoalScorer):
         return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=bid, target_id="town_center", target_pos=state.town_center)
 
 
-def _current_recover_project(entity: EntityState) -> Optional[ProjectState]:
+def _recovering_project(entity: EntityState, tick: int) -> Optional[ProjectState]:
+    """The recover project the body is still on: the current ACTIVE one, else one interrupted by another goal (SUSPENDED, neither ended nor expired), which keeps its end line; a winning
+    recover goal resumes that record (``live_record_route``). None when the body is not recovering."""
     strat = entity.strategic
-    project = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
-    return project if project is not None and project.kind == GoalKind.RECOVER and project.status == ProjectStatus.ACTIVE else None
+    current = active_recover_project(strat.projects, strat.current_project_id)
+    if current is not None:
+        return current
+    record = same_kind_record(strat.projects, GoalKind.RECOVER, strat.current_project_id)
+    if record is None or record.status != ProjectStatus.SUSPENDED or record.ended_by is not None:
+        return None
+    return record if record.suspended_since is None or tick - record.suspended_since < SUSPENSION_TTL_TICKS else None
 
 
 def _recover_bid(entity: EntityState, chosen: bool) -> float:
@@ -352,12 +371,13 @@ def _recover_bid(entity: EntityState, chosen: bool) -> float:
 
 
 def _recover_bed(entity: EntityState, state: AuthoritativeState, project: Optional[ProjectState]) -> Optional[KnownPlace]:
-    """The known bed, when health is the cause (below the start line) or the current recover project already goes to it or lodges in it. Stamina alone never leads to a bed."""
+    """The known bed, when health is the cause (below the start line) or the recover project the body is on already goes to it or lodges in it. Stamina alone never leads to a bed, and an
+    interrupted project goes back to its bed only while health is below the end line."""
     bed = known_bed(entity, state)
     if bed is None or health_share(entity) < wounded_health_share():
         return bed
     bed_id = bed.place_id.split(":", 1)[1]
-    if project is None:
+    if project is None or (project.status == ProjectStatus.SUSPENDED and health_share(entity) >= recovered_health_share()):
         return None
     goes_there = any(o.id == project.active_objective_id and o.target == bed_id for o in project.objectives)
     return bed if goes_there or str(entity.navigation.lodged_in) == bed_id else None
@@ -365,7 +385,7 @@ def _recover_bed(entity: EntityState, state: AuthoritativeState, project: Option
 
 class RecoverScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        project = _current_recover_project(entity)
+        project = _recovering_project(entity, state.tick)
         if is_recovered(entity) if project is not None else not recovery_starts(entity):
             return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
 

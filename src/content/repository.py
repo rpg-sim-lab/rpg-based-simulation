@@ -86,7 +86,6 @@ from src.content.schema import (
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
-    RecoverSettingsDefinition,
     HazardSettingsDefinition,
     PowerSettingsDefinition,
     DangerSettingsDefinition,
@@ -104,6 +103,7 @@ from src.content.settings_schema import (
     BodyStateDefinition,
     CuriositySettingsDefinition,
     ErrandSettingsDefinition,
+    RecoverSettingsDefinition,
     UpkeepSettingsDefinition,
 )
 
