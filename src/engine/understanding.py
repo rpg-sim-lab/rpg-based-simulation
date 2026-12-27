@@ -15,20 +15,24 @@ _COOPERATES_WITHIN_ITS_KIND = "pack_basic"
 
 
 def _cognition(body: Any) -> Any:
-    """The body's cognition profile, else its species'. Neither resolving is missing content: it raises."""
+    """The profile the body or its species names, or None when it has no species or names none; a named id that does not resolve raises."""
     profile_id = body.identity.properties.get("cognition_profile_id")
     if not profile_id:
         species, _ = get_kind_properties(species_of(body))
         profile_id = None if species is None else species.cognition_profile
-    profile = get_cognition_profile_definition(profile_id) if profile_id else None
+    if not profile_id:
+        return None
+    profile = get_cognition_profile_definition(profile_id)
     if profile is None:
         raise ValueError(f"body {body.id} (kind {species_of(body)!r}): no cognition profile resolves (id {profile_id!r})")
     return profile
 
 
 def can_understand(a: Any, b: Any) -> bool:
-    """Symmetric. Raises for a body with no resolvable profile."""
+    """Symmetric. A body with no profile understands no one; raises for a named profile that does not resolve."""
     first, second = _cognition(a), _cognition(b)
+    if first is None or second is None:
+        return False
     if all(p.language_capacity not in (None, _NO_LANGUAGE) for p in (first, second)):
         return True
     return species_of(a) == species_of(b) and all(p.social_reasoning == _COOPERATES_WITHIN_ITS_KIND for p in (first, second))

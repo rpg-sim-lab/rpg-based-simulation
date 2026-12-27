@@ -34,11 +34,17 @@ def test_the_bodys_own_profile_is_read_before_its_species():
     assert can_understand(_body(1, "wolf", "practical_humanoid"), _body(2, "goblin"))
 
 
-@pytest.mark.parametrize("body", [_body(2, "no_such_kind"), _body(2, "human", "no_such_profile")])
+@pytest.mark.parametrize("body", [_body(2, "human", "no_such_profile")])
 def test_a_profile_that_does_not_resolve_raises(body):
     for first, second in ((_body(1, "human"), body), (body, _body(1, "human"))):
         with pytest.raises(ValueError, match="no cognition profile resolves"):
             can_understand(first, second)
+
+
+def test_a_body_with_no_species_understands_no_one():
+    nameless = _body(2, "no_such_kind")
+    assert not can_understand(_body(1, "human"), nameless)
+    assert not can_understand(nameless, _body(1, "human"))
 
 
 def test_an_unknown_language_word_fails_at_load():
