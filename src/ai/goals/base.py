@@ -44,7 +44,7 @@ class GoalScore:
     target_entity_id: Optional[int] = None
     # Set only by a scorer whose goal is an errand (`ErrandAct` value); copied into ObjectiveState.errand_act at objective creation.
     errand_act: Optional[str] = None
-    # Set only with a ground errand's act; copied into ObjectiveState.errand_search.
+    # Set only with a ground errand's or an ask's act; copied into ObjectiveState.errand_search.
     errand_search: Optional[ErrandSearch] = None
     # Set by need goals (hunger): whether a way to meet the need is within reach for this subject.
     need_access: Optional[NeedAccess] = None

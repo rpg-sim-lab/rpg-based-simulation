@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
+from src.core.cognition import PLACE_ID_PREFIX, known_place, known_places_of
 from src.core.strategic import ErrandAct, ProjectEnd, is_live_project
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
@@ -116,7 +118,7 @@ def belief_events(ctx: ExtractContext, eid: int, e_upd_ext: Any) -> list[Simulat
 def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = None) -> list[SimulationEvent]:
     """The COGNITION events one entity update carries, in this order: blocker_removed (divergence 2.214),
     one per blocker removed with a typed reason (``blockers_removed_for``, ordered by blocker id; the reason
-    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events."""
+    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events, then the told-fact events."""
     removed = getattr(getattr(e_upd, "strategic", None), "blockers_removed_for", None) or {}
     events = [
         SimulationEvent(
@@ -135,6 +137,7 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = No
             payload={},
         ))
     events.extend(_search_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
+    events.extend(_fact_events(eid, prior_ent, getattr(e_upd, "cognition_bundle_set", None), tick))
     return events
 
 
@@ -171,6 +174,31 @@ def _search_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> l
             source_system="event_shapers", message="",
             payload={**payload, "reason": _SEARCH_ENDS.get(end, "given_up"), "ended_by": getattr(end, "value", None)},
         ))
+    return events
+
+
+def _fact_events(eid: int, prior_ent: Any, cognition: Any, tick: int) -> list[SimulationEvent]:
+    """fact_told (on the teller) and fact_taken (on the hearer), once for each place the hearer was told of and did not remember before this tick. Compared from the records; nothing is stored."""
+    if prior_ent is None or cognition is None:
+        return []
+    after: Any = SimpleNamespace(cognition=cognition)
+    events: list[SimulationEvent] = []
+    for place_class in PLACE_ID_PREFIX:
+        for place in known_places_of(after, place_class, accept=lambda p: p.told is not None):
+            if place.told is None or known_place(prior_ent, place.place_id) is not None:
+                continue
+            teller = place.told.source_id
+            payload = {"teller_id": teller, "hearer_id": eid, "fact": "place", "place_id": place.place_id, "tick": tick}
+            events.append(SimulationEvent(  # two literal calls: the emitted-event scan reads the names
+                event_type="fact_told", event_category="strategy",
+                tick=tick, entity_id=teller, severity="INFO",
+                source_system="event_shapers", message="", payload={"entity_id": teller, **payload},
+            ))
+            events.append(SimulationEvent(
+                event_type="fact_taken", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload={"entity_id": eid, **payload},
+            ))
     return events
 
 

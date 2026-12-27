@@ -41,9 +41,10 @@ def _load(tmp_path, name, option=None, file=CURIOSITY_FILE, **values):
     return repo, repo.load_all()
 
 
-def test_the_records_load_with_the_step_numbers_and_the_two_options():
+def test_the_records_load_with_the_step_numbers_and_the_option_rows():
     step, record = errand_settings(), curiosity_settings()
     assert [(o.id, o.drive, o.act, o.places) for o in record.options] == [("visit_building", "curiosity", ErrandAct.LOOK, ["building"]),
+                                                                         ("ask_news", "curiosity", ErrandAct.ASK, ["building"]),
                                                                          ("search_unknown", "curiosity", ErrandAct.EXPLORE, ["building"])]
     assert (record.bid_base, record.bid_per_pull, record.bid_cap, record.neutral_bravery) == (20.0, 25.0, 45.0, 0.5)
     assert (step.look_ticks, step.rest_ticks) == (10, 2400)

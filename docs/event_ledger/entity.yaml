@@ -152,10 +152,10 @@
 
 - id: ENTITY-021
   mutation_source: "EntityUpdate.cognition_bundle_set"
-  status: silent
+  status: partial
   evidence: "grep -n \"cognition_bundle_set\\|\\.cognition\\b\\|CognitionModel\" src/observability/event_extractor.py -- 0 matches. 3 real production write sites: src/domains/memory/phase.py:51 (entity-spawn cognition inheritance), src/engine/quests.py:249 (QuestKind.ESCORT completion, reputation wiring, TCK-20260828-REPUTATION-WITNESSED-EVENT-WIRING), src/engine/pipeline_phases/hardening.py:106 (near-death hardening cognition update, TCK-20260824-WIRE-ORPHANED-MECHANISMS)."
-  event_types: []
-  notes: "TCK-20260830-ENTITY-EVENT-LEDGER-COGNITION-BUNDLE-SET-MISSING: no observability event exists for cognition_bundle_set mutations from any of its 3 real write sites — a real, disclosed observability gap, not a documentation-only oversight. The downstream, already-observed effects that trigger these writes (reputation changes, near-death hardening) may surface through their own separate event paths (e.g. reputation_updated); this entry covers cognition_bundle_set's own mutation specifically, which itself has no dedicated event. Wiring a new event, if warranted, is out of this ticket's scope — disclosed here as a stated finding, not fixed."
+  event_types: ["fact_told", "fact_taken"]
+  notes: "TCK-20260830-ENTITY-EVENT-LEDGER-COGNITION-BUNDLE-SET-MISSING: no observability event exists for cognition_bundle_set mutations from any of its 3 real write sites — a real, disclosed observability gap, not a documentation-only oversight. The downstream, already-observed effects that trigger these writes (reputation changes, near-death hardening) may surface through their own separate event paths (e.g. reputation_updated); this entry covers cognition_bundle_set's own mutation specifically, which itself has no dedicated event. Wiring a new event, if warranted, is out of this ticket's scope — disclosed here as a stated finding, not fixed. TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS: a fourth write (src/engine/known_places.py, a place a body was told of) has fact_told and fact_taken, read by src/observability/extraction/strategy.py; every other change in the bundle still has no event."
 
 - id: ENTITY-022
   mutation_source: "EntityUpdate.status_effect_update"
