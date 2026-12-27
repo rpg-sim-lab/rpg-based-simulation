@@ -62,7 +62,7 @@ Choosing among skills (a fixed rule until two skills really differ); new effects
 - TCK-20261225-A-SKILL-HIT-THE-DEFENDER-SURVIVES-EMITS-NO-COMBAT-LOSS-EVENT (same reason)
 
 ## Related Docs
-docs/core/attributes_and_classes.md; docs/mechanics/02_combat_laws.md; docs/mechanics/attribute_progression_contract.md
+docs/plans/systemic_world/character_building_design.md; docs/core/attributes_and_classes.md; docs/mechanics/02_combat_laws.md; docs/mechanics/attribute_progression_contract.md
 
 ## Related Stored Artifacts
 None yet.

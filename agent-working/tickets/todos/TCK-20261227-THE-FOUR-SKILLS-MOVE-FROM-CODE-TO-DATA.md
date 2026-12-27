@@ -54,7 +54,7 @@ New skills; sources and requirements (part 1b); ids stay as they are, HEAVY_STRI
 - TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO (goes first)
 
 ## Related Docs
-docs/core/attributes_and_classes.md; docs/mechanics/02_combat_laws.md
+docs/plans/systemic_world/character_building_design.md; docs/core/attributes_and_classes.md; docs/mechanics/02_combat_laws.md
 
 ## Related Stored Artifacts
 None yet.
