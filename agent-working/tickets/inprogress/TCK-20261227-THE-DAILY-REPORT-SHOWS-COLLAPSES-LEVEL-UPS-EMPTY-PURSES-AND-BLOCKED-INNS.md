@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-THE-DAILY-REPORT-SHOWS-COLLAPSES-LEVEL-UPS-EMPTY-PURSES-AND-BLOCKED-INNS
-phase: open
+phase: inprogress
 date: 2026-12-27
 tags: [testing, observability]
 ---
@@ -15,7 +15,7 @@ tags: [testing, observability]
 The daily report shows collapses, level-ups, empty purses and blocked inns
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -33,7 +33,7 @@ R1
 files 8; src none; layers 1
 
 ## Request Summary
-Source: lead-planner-u24 (collapses, level-ups) and rpg-designer through rpg-planner (purses, inns), 2026-12-27, after batch 52007441323. Status: filed; starts after the danger column is merged and the owner has seen the four rows named.
+Source: lead-planner-u24 (collapses, level-ups) and rpg-designer through rpg-planner (purses, inns), 2026-12-27, after batch 52007441323. Status: owner go #1093 8110926466; planned.
 
 Collapses from tiredness went from 5,654 to 12,031 between two batches and the daily report did not mention it.
 
