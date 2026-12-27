@@ -63,7 +63,7 @@ class World:
         origin, self.main = tmp / "origin.git", (tmp / "main").resolve()
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
         subprocess.run(["git", "init", "-q", "-b", "main", str(self.main)], check=True)
-        _write(self.main, ".gitignore", "__pycache__/\ntmp/*\nreports/*\ndata/runs/\n.claude/worktrees/\n")
+        _write(self.main, ".gitignore", "__pycache__/\ntmp/*\nreports/*\ndata/runs/\n.claude/worktrees/\nvisual_assets/catalog/.store.lock*\n")
         (self.main / "registries").mkdir()
         shutil.copy(_REPO_ROOT / ROLES_FILE, self.main / ROLES_FILE)
         _write(self.main, AUTHORITY_REL_PATH, grant)
@@ -203,12 +203,14 @@ def test_an_unknown_ignored_file_is_refused(make):
 
 RUN = "run_1798293360_5169_2365419_ae3b6b20"
 RESTORED = "restored_f2_roundtrip_2419395_6da52da0"
+HASHSEED = "replay_hashseed_plain_2419395"
+STATUS = "workers/live-worker-6da52da0.json"
 
 
 def _with_run(make, run_id: str = RUN) -> World:
     world = make()
     world.run()
-    _write(world.wt, f"data/runs/{run_id}/manifest.json", "{}")
+    _write(world.wt, f"data/runs/{run_id}" + ("" if run_id.endswith(".json") else "/manifest.json"), "{}")
     return world
 
 
@@ -222,7 +224,23 @@ def test_test_output_and_uncited_runs_go_with_the_worktree_and_are_named(make):
     assert not world.wt.exists()
 
 
+def test_what_an_ordinary_test_run_leaves_goes_even_when_a_text_names_a_fixed_folder(make):
+    """The folders a real worker left: a fixed test run id, two made-up names and the asset store's lock."""
+    world = _with_run(make, HASHSEED)
+    _write(world.main, ".claude/handover/planner.md", "cleaned: fieldparity_0")
+    for rel in ("data/runs/fieldparity_0/m.json", f"data/runs/{STATUS}", "data/runs/workers/worker-ae3b6b20.json",
+                "visual_assets/catalog/.store.lock"):
+        _write(world.wt, rel, "x")
+    done = world.end()
+    assert (done.output.files, done.output.runs) == (5, (HASHSEED, STATUS, "workers/worker-ae3b6b20.json"))
+
+
 @pytest.mark.parametrize("rel,named", [
+    ("data/runs/workers/w-1.json", "data/runs/workers/w-1.json (not"),
+    ("data/runs/workers/sub/worker-ae3b6b20.json", "data/runs/workers/sub/worker-ae3b6b20.json (not"),
+    ("data/runs/fieldparity_300/m.json", "data/runs/fieldparity_300 (not"),
+    ("data/runs/replay_hashseed_study/m.json", "data/runs/replay_hashseed_study (not"),
+    ("visual_assets/catalog/.store.lock.old", "visual_assets/catalog/.store.lock.old"),
     ("reports/my_study/table.md", "reports/my_study/"), ("tmp/reports/notes.md", "tmp/reports/"),
     ("data/runs/loose.json", "data/runs/loose.json"),
     ("data/runs/nightly-batch-s42-f92df882/m.json", "data/runs/nightly-batch-s42-f92df882 (not"),
@@ -249,7 +267,8 @@ def test_a_run_older_than_the_workers_first_run_is_refused(make):
     assert f"{RUN} (older" in world.refused("ignored")
 
 
-@pytest.mark.parametrize("run_id,text", [(RUN, "see run_1798293360"), (RESTORED, RESTORED)])
+@pytest.mark.parametrize("run_id,text", [(RUN, "see run_1798293360"), (RESTORED, RESTORED), (HASHSEED, HASHSEED),
+                                         (STATUS, "live-worker-6da52da0")])
 @pytest.mark.parametrize("place", ["main", "open branch", "pr", "report", "handover"])
 def test_a_cited_run_is_refused(make, monkeypatch, run_id, text, place):
     world = _with_run(make, run_id)

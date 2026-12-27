@@ -3,7 +3,9 @@
     "allow": [
       "Bash(/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_tests.sh *)",
       "Bash(/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_mypy.sh *)",
-      "Bash(/data/vboxuser/Work/rpg-based-simulation/.venv/bin/ruff check *)"
+      "Bash(/data/vboxuser/Work/rpg-based-simulation/.venv/bin/ruff check *)",
+      "Bash(/data/vboxuser/Work/rpg-based-simulation/.venv/bin/python -m codebase.health check)",
+      "Bash(/data/vboxuser/Work/rpg-based-simulation/.venv/bin/python -m codebase.structure.import_contracts ci)"
     ],
     "deny": [
       "Bash(gh *)",
