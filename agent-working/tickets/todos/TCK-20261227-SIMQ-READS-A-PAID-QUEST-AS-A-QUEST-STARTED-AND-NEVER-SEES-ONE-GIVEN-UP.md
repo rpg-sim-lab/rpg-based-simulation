@@ -72,6 +72,7 @@ None yet.
 - src/observability/shapers/narrative.py, src/observability/extraction/quests.py
 
 ## Assumptions / Open Questions
+- WAITS (owner decision #1093 8110926466): no SimQ building now; SimQ is rebalanced once, first looked at after the cognition and actions work.
 - After #1443. Until this is done, a rise of NARRATIVE after #1443 may be paid quests read as starts.
 
 ## Durable state, lifecycle and clocks
