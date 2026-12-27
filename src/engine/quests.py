@@ -1,9 +1,10 @@
 # Compliance IDs: DATA-100, DATA-101, DATA-102, STRAT-046, STRAT-077, STRAT-078, STRAT-081, STRAT-082, STRAT-083, STRAT-084, STRAT-085, STRAT-086, STRAT-087, STRAT-088, STRAT-089, STRAT-100, STRAT-122, STRAT-123, STRAT-124, STRAT-125, STRAT-126, STRAT-127, STRAT-128, STRAT-129, STRAT-130, STRAT-131, STRAT-132, STRAT-133, STRAT-134, STRAT-135, STRAT-144, STRAT-147, STRAT-148
 # src/engine/quests.py
 from __future__ import annotations
-from typing import TYPE_CHECKING, List, Dict, Optional
+from typing import TYPE_CHECKING, List, Dict, Optional, TypeGuard
 
 from src.core.quests import QuestState, QuestKind, QuestStatus
+from src.core.strategic import is_live_project
 from src.core.updates import QuestUpdate, ResourceTransferIntent
 from src.engine.place_tax import reward_payer
 
@@ -84,11 +85,7 @@ class QuestResolutionSystem:
 
         # Phase 9 Fix: Sort projects by ID for deterministic progress evaluation
         for q_id, project in sorted(attacker.strategic.projects.items()):
-            if not isinstance(project, QuestState):
-                continue
-            if project.quest_status != QuestStatus.ACTIVE:
-                continue
-            if project.quest_kind != QuestKind.HUNT:
+            if not _open_hunt(project):
                 continue
 
             matched = False
@@ -202,7 +199,7 @@ class QuestResolutionSystem:
                 is_retry_pending = (project.quest_status == QuestStatus.REWARD_PENDING)
                 
                 if is_newly_completed or is_retry_pending:
-                    reward_intent = _reward_intent(state, q_id, project, updated_quest)
+                    reward_intent = _reward_intent(state, e_id, q_id, project, updated_quest)
 
                     # Transition to REWARD_PENDING (if not already)
                     current_resource_transfers.append(reward_intent)
@@ -246,14 +243,27 @@ class QuestResolutionSystem:
         return replace(update, entity_updates=refined_entity_updates, information_providers_update=providers_update)
 
 
-def _reward_intent(state: "AuthoritativeState", q_id: str, project: QuestState, updated_quest: QuestState) -> ResourceTransferIntent:
+def _open_hunt(project: object) -> TypeGuard[QuestState]:
+    """True for a HUNT quest that a kill can still advance. An ended record (abandoned, or given up) keeps
+    quest_status ACTIVE, so the project record itself must be live too."""
+    return (
+        isinstance(project, QuestState)
+        and project.quest_kind == QuestKind.HUNT
+        and project.quest_status == QuestStatus.ACTIVE
+        and is_live_project(project)
+    )
+
+
+def _reward_intent(state: "AuthoritativeState", holder_id: int, q_id: str, project: QuestState, updated_quest: QuestState) -> ResourceTransferIntent:
     """The reward transfer for a finished quest, funded by its one real giver (ruling 61): the treasury of the faction holding the ground of the
     building it was posted at. A quest with no identifiable giver pays experience only: no coin and no item."""
     from src.core.state import ItemStack
     from src.core.updates import RewardUpdate
     payer = reward_payer(state, project.source_building_id)
     funded = payer is not None
+    # A quest id is only template and tick, so two bodies can hold the same one: the holder is part of the payment's id.
+    payment = f"quest:{q_id}:{holder_id}:reward"
     return ResourceTransferIntent(
         source_id=q_id, source_kind="QUEST", items_add=[ItemStack(item_id=tid, quantity=1) for tid in updated_quest.reward.items] if funded else [],
         gold_delta=updated_quest.reward.gold if funded else 0, reward_upd=RewardUpdate(xp_gain=updated_quest.reward.xp), transfer_kind="QUEST_REWARD",
-        transaction_id=f"quest:{q_id}:reward", group_id=f"quest:{q_id}:reward", is_group_required=True, treasury_faction=payer, treasury_pays=funded)
+        transaction_id=payment, group_id=payment, is_group_required=True, treasury_faction=payer, treasury_pays=funded)

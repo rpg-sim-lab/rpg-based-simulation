@@ -43,8 +43,8 @@ specifically.
 
 **Repository evidence: SUPPORTED for the point-location case; SUPPORTED for area/extent as
 well, confirmed directly.** `EntityState.navigation.position: tuple[float, float]` is this
-repository's point-location representation for entities (grid/coordinate-based, per
-`movement_actions.py`'s own comment: "GRID-BASED AUTHORITATIVE MOVEMENT"). `PlaceState.
+repository's point-location representation for entities (grid/coordinate-based: movement is resolved tile
+by tile by `MovementSystem.resolve_move`). `PlaceState.
 footprint: Optional[tuple[int, int, int, int]]` ("Sub-bounds, multi-tile CITY-kind only")
 confirms an area/extent spatial model already exists for at least one kind of subject —
 `PlaceKind.CITY` — without needing to be reduced to its single `position` point. Both are real,

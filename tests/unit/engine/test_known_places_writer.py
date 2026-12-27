@@ -11,13 +11,16 @@ import src.core.registries  # noqa: F401  (seeds the item registry from content:
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceSign, SpatialMemory
+from src.core.enums import Faction
 from src.core.models.world_records import CorpseState
 from src.core.state import AuthoritativeState, BuildingState, RegionState, ResourceNodeState
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine import known_places as kp
+from src.engine.checkpoint_fields import FIELD_RULES, fill_missing_fields
+from src.engine.checkpoint_schema import check_schema, class_key
 from src.engine.known_places import (
     KnownPlacesPhase, PerceivedPlaces, UndeclaredRegionTypeError, arrival_places, building_sign, check_region_types, node_sign, perceive_places, place_due, remember, starting_places,
-    with_starting_knowledge,
+    with_known_places, with_starting_knowledge,
 )
 
 
@@ -95,15 +98,16 @@ def test_the_canonical_dict_shows_the_places_sorted():
 # --- the sign at the door: observable only -------------------------------------------------------------------------------------------
 
 def test_the_sign_holds_nothing_about_purse_pay_or_yield():
-    assert {f.name for f in dataclasses.fields(PlaceSign)} == {"open", "serves", "work_offered", "food_visible"}
+    assert {f.name for f in dataclasses.fields(PlaceSign)} == {"open", "serves", "work_offered", "food_visible", "holder"}
 
 
 def test_an_inn_shows_its_services_and_food_and_a_shop_does_not_serve_meals(settings):
-    inn = building_sign(_building(1, "inn", 0, 0), settings)
+    state = _state([])
+    inn = building_sign(state, _building(1, "inn", 0, 0), settings)
     assert inn.open and "EAT" in inn.serves and "REST" in inn.serves and inn.food_visible
-    shop = building_sign(_building(2, "shop", 0, 0), settings)
+    shop = building_sign(state, _building(2, "shop", 0, 0), settings)
     assert shop.serves == ("SELL",) and not shop.food_visible
-    assert not building_sign(_building(3, "shop", 0, 0, functional=False), settings).open
+    assert not building_sign(state, _building(3, "shop", 0, 0, functional=False), settings).open
 
 
 def test_a_node_shows_food_only_while_it_is_harvestable_now(settings):
@@ -423,6 +427,36 @@ def test_a_tick_with_nothing_new_stages_no_update_for_that_entity(settings):
     assert 10 not in KnownPlacesPhase.apply(later, StateUpdate()).entity_updates   # the building is beside it, nothing changed, the window has not passed
     past = _state([seen_before], [_building(1, "inn", 1, 0)], tick=10 + settings.known_place_refresh_ticks)
     assert 10 in KnownPlacesPhase.apply(past, StateUpdate()).entity_updates   # the window passed: a refresh is staged
+
+
+# --- the sign remembers the holder -----------------------------------------------------------------------------------------------------
+
+def test_the_sign_records_the_faction_that_owns_the_buildings_region(settings):
+    hall = _building(1, "inn", 3, 0)
+    held = dataclasses.replace(_region("r1", "TOWN"), owner_faction_id=Faction.MONSTER_HORDE.value)
+    assert building_sign(_state([], regions=[held]), hall, settings).holder == "monster_horde"
+    assert building_sign(_state([], regions=[_region("r1", "TOWN")]), hall, settings).holder is None
+    assert building_sign(_state([]), hall, settings).holder is None
+
+
+def test_a_changed_holder_is_stored_at_the_next_sight_inside_the_window():
+    first = remember(SpatialMemory(), PerceivedPlaces((_seen(tick=10),)), 8, refresh_ticks=50)
+    out = remember(first, PerceivedPlaces((_seen(tick=11, holder="monster_horde"),)), 8, refresh_ticks=50)
+    assert out is not first and out.known_places["building:1"].seen_state.holder == "monster_horde"
+
+
+def test_the_holder_is_in_the_canonical_dict_only_when_set():
+    assert "holder" not in PlaceSign().to_canonical_dict()
+    assert PlaceSign(holder="monster_horde").to_canonical_dict()["holder"] == "monster_horde"
+
+
+def test_a_sign_that_predates_the_holder_is_filled_with_none():
+    state = _state([with_known_places(_body(1, "human", 5, 5), [_seen()], 8)])
+    sign = state.entities[1].cognition.memory.spatial.known_places["building:1"].seen_state
+    PlaceSign.holder.__delete__(sign)   # the unset slot an older pickle leaves
+    fill_missing_fields(state, rules=[next(r for r in FIELD_RULES if r.name == "holder")])
+    assert sign.holder is None
+    check_schema({class_key(PlaceSign): ["open", "serves", "work_offered", "food_visible"]})
 
 
 def test_the_refresh_window_is_a_data_value_with_a_default(settings):

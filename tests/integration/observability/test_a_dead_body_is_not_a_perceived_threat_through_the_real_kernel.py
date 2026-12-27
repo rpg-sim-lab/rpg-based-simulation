@@ -31,7 +31,7 @@ def _knowing(entity, state):
     from src.engine.known_places import _building_place, with_known_places
     inns = [b for b in state.buildings.values() if b.kind == "inn"]
     inn = min(inns, key=lambda b: abs(b.position[0] - 23.0) + abs(b.position[1] - 39.0))   # the inn at (23, 39) of the docstring
-    return with_known_places(entity, [_building_place(inn, int(state.tick), perception_settings())], 8)
+    return with_known_places(entity, [_building_place(state, inn, int(state.tick), perception_settings())], 8)
 
 
 def _run_raider(run_id, *, alive, hunger, ticks, struck_from_x=None):

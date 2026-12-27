@@ -13,7 +13,7 @@ from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import RefusalPurpose
 from src.core.state import AuthoritativeState, BuildingState
-from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.known_places import _building_place, with_known_places, with_refusals
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
@@ -32,7 +32,7 @@ def _state_of(body):
 
 def _knows_the_inns(body, state):
     """The body is told of every building of the scene (the record constructor starting knowledge uses): the sleep and recover goals choose among the places a body knows."""
-    return with_known_places(body, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
+    return with_known_places(body, [_building_place(state, b,int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
 
 
 def _score(body, inn_at=None):
@@ -51,8 +51,8 @@ def test_a_hurt_body_the_inn_admits_within_reach_goes_to_it():
     [
         (_hurt(), (41.0, 10.0)),  # one tile past bed reach (30)
         (_hurt(), (200.0, 10.0)),
-        (_hurt(gold=9), (12.0, 10.0)),  # the inn asks 10 a bed
-        (_hurt(kind="wolf"), (12.0, 10.0)),  # a body with no coin is served no bed
+        (_hurt(gold=9), (13.0, 10.0)),  # the inn asks 10 a bed (3 tiles off: the own tile keeps the door clearance)
+        (_hurt(kind="wolf"), (13.0, 10.0)),  # a body with no coin is served no bed
         (_hurt(), None),  # no inn at all: no walk to the town centre
     ],
     ids=["just_past_reach", "far", "cannot_pay", "no_coin_trait", "no_inn"],
@@ -63,6 +63,11 @@ def test_a_hurt_body_with_no_bed_that_is_a_way_rests_where_it_stands(body, inn_a
     assert score.utility > 0.0
 
 
+def test_a_hurt_broke_body_beside_the_inn_is_sent_to_a_spot_off_its_doors():
+    score = _score(_hurt(gold=0), inn_at=(12.0, 10.0))
+    assert score.target_id == REST_SPOT_TARGET_ID and abs(score.target_pos[0] - 12.0) + abs(score.target_pos[1] - 10.0) >= 3
+
+
 def test_exactly_bed_reach_is_still_a_way():
     assert _score(_hurt(), inn_at=(40.0, 10.0)).target_id == str(INN)
 
@@ -71,9 +76,9 @@ def test_exactly_bed_reach_is_still_a_way():
 def test_with_every_bed_held_it_walks_until_the_door_refuses_it_then_rests_where_it_stands(refused_at, target):
     """Whether a bed is free is found at the door: every bed held changes nothing until the body remembers a BED refusal."""
     body = _hurt()
-    other = V2EntityBuilder(2).kind("human").location(12.0, 10.0).combat(hp=100, max_hp=100, alive=True).lifecycle(active=True).build()
+    other = V2EntityBuilder(2).kind("human").location(13.0, 10.0).combat(hp=100, max_hp=100, alive=True).lifecycle(active=True).build()
     other = replace(other, navigation=replace(other.navigation, lodged_in=INN))
-    inn = BuildingState(id=INN, kind="inn", position=(12.0, 10.0), beds=1)
+    inn = BuildingState(id=INN, kind="inn", position=(13.0, 10.0), beds=1)
     state = AuthoritativeState(tick=500, seed=1, entities={1: body, 2: other}, buildings={INN: inn})
     body = _knows_the_inns(body, state)
     if refused_at is not None:

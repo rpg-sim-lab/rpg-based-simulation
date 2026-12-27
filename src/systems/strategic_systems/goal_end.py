@@ -78,8 +78,8 @@ def _repeats(ended: ProjectState, chosen: ProjectState) -> bool:
     if chosen.id == ended.id:
         return True
     step = next((o for o in chosen.objectives if o.id == chosen.active_objective_id), None)
-    target, target_entity = (step.target, step.target_entity_id) if step is not None else (None, None)
-    return chosen.kind == ended.kind and project_target_matches(ended, target, target_entity)
+    target, target_entity, act = (step.target, step.target_entity_id, step.errand_act) if step is not None else (None, None, None)
+    return chosen.kind == ended.kind and project_target_matches(ended, target, target_entity, act)
 
 
 def _chosen_repeats(ended: ProjectState, view: EntityState, update: StrategicUpdate) -> bool:

@@ -426,7 +426,7 @@
   stat_profile: "warlord_base"
   combat_profile: "brute_crush"
   cognition_profile: "opportunistic_humanoid"
-  drive_profile: "disciplined_protector"
+  drive_profile: "warband_leader"
   inventory_profile: "boss_hoard_token"
   skill_profile: "warrior_skills"
   traits: ["humanoid", "tool_user", "large_body", "leader", "disciplined"]
@@ -455,6 +455,24 @@
   display_name: "Adventurer Hero"
   species: "human"
   faction: "hero_guild"
+  role: "hero"
+  newborn_role: "CITIZEN"
+  stat_profile: "frontier_guard_base"
+  combat_profile: "guard_disciplined"
+  cognition_profile: "practical_humanoid"
+  drive_profile: "disciplined_protector"
+  inventory_profile: "hero_pocket"
+  skill_profile: "warrior_skills"
+  traits: ["humanoid", "tool_user", "social_humanoid", "brave", "disciplined"]
+  themes: ["frontier", "village"]
+
+# STATE: ADDITIONAL
+- id: "town_hero"
+  # For recipe bodies (label only) just the id and defend_weight apply.
+  defend_weight: 0.8
+  display_name: "Town Hero"
+  species: "human"
+  faction: "town_council"
   role: "hero"
   newborn_role: "CITIZEN"
   stat_profile: "frontier_guard_base"

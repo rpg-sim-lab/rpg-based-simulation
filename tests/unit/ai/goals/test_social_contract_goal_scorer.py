@@ -55,8 +55,8 @@ def test_social_contract_kind_value_does_not_collide_with_project_kind_or_existi
 def test_social_contract_goal_scorer_implements_goal_scorer_protocol():
     entity = _entity(trust_history={2: 0.8})
     contract = ContractState(
-        id="c1", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
-        terms={"daily_pay": 20, "duration": 100, "risk_level": "NORMAL"},
+        id="c1", kind=ContractKind.LOAN, source_id=2, target_id=1,
+        terms={"amount": 100, "duration": 100},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
     ent = V2EntityBuilder(1).kind("hero").social(trust_history={2: 0.8}).strategic(
@@ -73,13 +73,13 @@ def test_social_contract_goal_scorer_implements_goal_scorer_protocol():
 def test_social_contract_goal_scorer_metadata_carries_raw_score_and_contract_identity():
     """
     Worked arithmetic: trust=0.8 (trust_history, no bond), urgency: expiry_tick=50, duration=100,
-    current_tick=0 -> ticks_remaining=50 -> urgency=1.0-min(1.0,50/100)=0.5. value: daily_pay=20,
-    evolution_level=1 -> expected_pay=10 -> value=min(1.0,20/10)=1.0. risk_level=NORMAL ->
-    risk_weight=0.5. raw = 0.8*1.0 + 0.5*1.0 + 1.0*0.9 - 0.5*0.3 = 0.8+0.5+0.9-0.15 = 2.05.
+    current_tick=0 -> ticks_remaining=50 -> urgency=1.0-min(1.0,50/100)=0.5. value: amount=100,
+    evolution_level=1 -> expected_amount=50 -> value=min(1.0,100/50)=1.0.
+    raw = 0.8*1.0 + 0.5*1.0 + 1.0*0.9 = 2.2.
     """
     contract = ContractState(
-        id="c1", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
-        terms={"daily_pay": 20, "duration": 100, "risk_level": "NORMAL"},
+        id="c1", kind=ContractKind.LOAN, source_id=2, target_id=1,
+        terms={"amount": 100, "duration": 100},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
     ent = V2EntityBuilder(1).kind("hero").social(trust_history={2: 0.8}).strategic(
@@ -93,8 +93,8 @@ def test_social_contract_goal_scorer_metadata_carries_raw_score_and_contract_ide
     }
     assert score.metadata["contract_id"] == "c1"
     assert score.metadata["source_id"] == 2
-    assert score.metadata["raw_score"] == pytest.approx(2.05)
-    assert score.metadata["proj_kind"] == ProjectKind.COMBAT
+    assert score.metadata["raw_score"] == pytest.approx(2.2)
+    assert score.metadata["proj_kind"] == ProjectKind.SOCIAL
     assert score.metadata["raw_score"] != score.utility
 
 
@@ -110,7 +110,7 @@ def test_social_contract_goal_scorer_no_active_contracts_returns_zero_utility_no
     assert score.target_id is None
 
     offered = ContractState(
-        id="c1", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
+        id="c1", kind=ContractKind.LOAN, source_id=2, target_id=1,
         status=ContractStatus.OFFERED,
     )
     ent2 = V2EntityBuilder(1).kind("hero").strategic(contracts={"c1": offered}).build()
@@ -120,8 +120,9 @@ def test_social_contract_goal_scorer_no_active_contracts_returns_zero_utility_no
     assert score2.target_id is None
 
 
-def test_social_contract_protection_merchant_position_swap_never_spawn_a_project():
+def test_social_contract_every_kind_but_loan_never_spawns_a_project():
     for kind in (
+        ContractKind.RECRUITMENT,
         ContractKind.PROTECTION,
         ContractKind.MERCHANT,
         ContractKind.POSITION_SWAP,
@@ -148,20 +149,20 @@ def test_social_contract_goal_scorer_reduces_multiple_active_contracts_to_one_ca
     """
     Worked arithmetic for both candidates (current_tick=0, evolution_level=1):
 
-    RECRUITMENT (c_recruit): trust=0.8 (trust_history), expiry_tick=50, duration=100 ->
-    urgency=0.5; daily_pay=20 -> expected_pay=10 -> value=min(1.0,2.0)=1.0; risk_level=NORMAL ->
-    risk_weight=0.5. raw = 0.8+0.5+0.9-0.15 = 2.05.
+    LOAN (c_first): trust=0.8 (trust_history), expiry_tick=50, duration=100 ->
+    urgency=0.5; amount=100 -> expected_amount=50 -> value=min(1.0,2.0)=1.0.
+    raw = 0.8+0.5+0.9 = 2.2.
 
     LOAN (c_loan): trust=0.9 (trust_history), expiry_tick=100, duration=200 ->
     ticks_remaining=100 -> urgency=1.0-min(1.0,100/200)=0.5; amount=100 -> expected_amount=50 ->
-    value=min(1.0,2.0)=1.0; risk_weight=0.0 (LOAN carries no risk_level). raw = 0.9+0.5+0.9-0.0 =
-    2.3.
+    value=min(1.0,2.0)=1.0. raw = 0.9+0.5+0.9 = 2.3.
 
-    2.3 (LOAN) > 2.05 (RECRUITMENT) -> LOAN's contract ("c_loan") must be the single winner.
+    2.3 > 2.2 -> the second contract ("c_loan") must be the single winner, although "c_first"
+    sorts before it by id.
     """
-    recruit = ContractState(
-        id="c_recruit", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
-        terms={"daily_pay": 20, "duration": 100, "risk_level": "NORMAL"},
+    first = ContractState(
+        id="c_first", kind=ContractKind.LOAN, source_id=2, target_id=1,
+        terms={"amount": 100, "duration": 100},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
     loan = ContractState(
@@ -171,7 +172,7 @@ def test_social_contract_goal_scorer_reduces_multiple_active_contracts_to_one_ca
     )
     ent = V2EntityBuilder(1).kind("hero").social(
         trust_history={2: 0.8, 3: 0.9}
-    ).strategic(contracts={"c_recruit": recruit, "c_loan": loan}).build()
+    ).strategic(contracts={"c_first": first, "c_loan": loan}).build()
     state = _state(entities={1: ent}, tick=0)
 
     score = SocialContractGoalScorer().score(ent, state)
@@ -185,10 +186,8 @@ def test_social_contract_goal_scorer_reduces_multiple_active_contracts_to_one_ca
 
 
 def test_social_contract_goal_scorer_raw_score_clamped_to_2_9_ceiling():
-    """Not reachable via any real ContractKind combination given the chosen weights (RECRUITMENT
-    tops out at 2.87 due to its minimum 0.1 risk_weight; only LOAN's risk_weight=0.0 can reach
-    the true 2.9 ceiling: trust=1.0, urgency=1.0, value=1.0, risk_weight=0.0 ->
-    1.0+1.0+0.9-0.0=2.9). Asserts the clamp function's boundary behavior directly."""
+    """The 2.9 ceiling is reached by a LOAN with trust=1.0, urgency=1.0, value=1.0:
+    1.0+1.0+0.9=2.9. Asserts the clamp function's boundary behavior directly."""
     ent = V2EntityBuilder(1).kind("hero").social(
         bonds={2: SocialBond(target_id=2, sentiment=1.0)}
     ).build()
@@ -227,8 +226,8 @@ def test_social_contract_goal_scorer_utility_stays_bounded_by_100_after_adventur
 def test_social_contract_target_pos_resolves_to_counterparty_entity_position():
     counterparty = _entity(eid=2, pos=(15.0, 20.0))
     contract = ContractState(
-        id="c1", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
-        terms={"daily_pay": 20, "duration": 100, "risk_level": "NORMAL"},
+        id="c1", kind=ContractKind.LOAN, source_id=2, target_id=1,
+        terms={"amount": 100, "duration": 100},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
     ent = V2EntityBuilder(1).kind("hero").social(trust_history={2: 0.8}).strategic(

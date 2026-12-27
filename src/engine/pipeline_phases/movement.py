@@ -389,7 +389,7 @@ class MovementPhase:
             return tuple(ent_upd.new_position)
         target_pos = None
         if ent_upd and ent_upd.navigation and ent_upd.navigation.target_clear and ent_upd.navigation.target_set is None and walk_is_orphaned(entity):
-            return None  # a walk whose goal is gone ends this tick and takes no last step here; every other clear keeps its step
+            return None  # a cleared walk whose goal is gone takes no last step here; a clear on a walk whose goal is held keeps its step
         if ent_upd and ent_upd.navigation and ent_upd.navigation.target_set is not None:
             target_pos = ent_upd.navigation.target_set
         if target_pos is None and ent_upd and ent_upd.task and ent_upd.task.payload_set:

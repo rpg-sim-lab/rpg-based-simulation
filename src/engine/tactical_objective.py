@@ -18,6 +18,7 @@ from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.lodging_rules import SLEEP_ACTIONS
 from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, TargetPurpose, purpose_of
 from src.core.strategic import (
+    REST_SPOT_TARGET_ID,
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
     GoalKind,
@@ -75,13 +76,16 @@ def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", o
     return not rest_would_lodge(state, entity, state.buildings.get(building_id)) and in_danger(entity, hostiles, state)
 
 
-def _place_is_gone(state: "AuthoritativeState", obj: "ObjectiveState") -> bool:
-    """For an arrived objective that resolved to no node and no building: True when its target is a place id (a number naming no entity target) with nothing of that id standing, a carcass included."""
+def _place_is_gone(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState") -> bool:
+    """For an arrived objective that resolved to no node and no building: True when its target is a place id (a number naming no entity target) with nothing of that id standing, a carcass included. A living counterparty of the subject's contract is a body, not a place."""
     if obj.target_entity_id is not None or obj.target is None:
         return False
     try:
         place = int(obj.target)
     except ValueError:
+        return False
+    partner = state.entities.get(place)
+    if partner is not None and partner.combat.alive and any(c.source_id == place for c in entity.strategic.contracts.values()):
         return False
     return place not in state.corpses
 
@@ -92,7 +96,8 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         target_pos = entity.navigation.position  # arrived where it stands: the recorded tile is never walked back to
     if not target_pos:
         return None
-    if not has_arrived(entity.navigation.position, target_pos):
+    short_of_spot = obj.target == REST_SPOT_TARGET_ID and tuple(entity.navigation.position) != tuple(target_pos)  # the tile to rest on is stood on, one tile beside it may be a door
+    if short_of_spot or not has_arrived(entity.navigation.position, target_pos):
         purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
         if propose_target(entity, target_pos, state.tick, purpose) is None:
             return ObjectiveDestinationSuppressed(entity_id=entity.id)
@@ -102,7 +107,7 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
     if building_id is not None:
         return building_arrival_update(state, entity, project, building_id)
     seeking_work = obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger"
-    if seeking_work or _place_is_gone(state, obj):
+    if seeking_work or _place_is_gone(state, entity, obj):
         # Arrived, and the way is closed: at the SEEK_WORK target, the town centre (decision 73, divergence 2.218: the next tick re-decides, so `earn_then_buy` can open here), or at the remembered
         # spot of a place that no longer stands. The project ends with the typed way-closed end, as a fatigue project that finds no bed does (`building_arrival`).
         return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)],

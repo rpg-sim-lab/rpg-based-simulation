@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3377b9ea761f55bf126f3a24fe2009024c40139b",
+  "close_ts": "2026-12-26T11:22:16Z",
+  "closure_id": "TCK-20261226-A-WORKER-WRITES-ONLY-IN-ITS-OWN-FOLDER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-WORKER-WRITES-ONLY-IN-ITS-OWN-FOLDER",
+    "claude-TCK-20261226-A-WORKER-WRITES-ONLY-IN-ITS-OWN-FOLDER-1798284134596"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-WORKER-WRITES-ONLY-IN-ITS-OWN-FOLDER",
+  "tier": "standard",
+  "writer": "hand"
+}

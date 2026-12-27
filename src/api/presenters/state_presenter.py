@@ -1,5 +1,6 @@
 # Compliance IDs: API-001, API-009, API-013, API-018, API-019, API-020, API-021, API-022, API-023, API-024, DATA-023, DATA-041, DATA-045, DATA-129, DATA-130, DATA-131, DATA-132, DATA-133, DATA-134, DATA-135, INFRA-019, INFRA-056, INFRA-057, INFRA-167, INFRA-180, RES-021, STRAT-035, STRAT-044, STRAT-060, STRAT-068, WORLD-015
 from __future__ import annotations
+from dataclasses import asdict
 from typing import Dict, Any, List, Optional
 from src.core.state import AuthoritativeState, EntityState, PlaceState, RegionState
 from src.api.schemas import PlaceReadModel, PlaceTiles
@@ -7,7 +8,7 @@ from src.content_semantics.faction import get_faction_semantics_service
 from src.core.enums import Faction
 from src.core.species import species_of
 from src.core.lodging_rules import lodged_in_field
-from src.core.strategic import ContractStatus, is_live_project
+from src.core.strategic import ContractStatus, StrategicComponent, is_live_project
 
 # The entity read model is bounded by construction (TCK-20261020-ENTITY-LIST-RETURNS-A-BOUNDED-SUMMARY-NOT-THE-FULL-DETAIL): an entity's finished records
 # (terminal quests, resolved blockers, closed contracts) pile up for its whole life, so the detail model carries the live ones plus at most this many of the
@@ -122,6 +123,12 @@ def _species_and_size(entity: EntityState) -> Dict[str, Optional[str]]:
     return {"species": species_id, "size": None if species is None else species.power}
 
 
+def _memory_fields(strategic: StrategicComponent) -> dict:
+    """The boredom map, the ask memory and the agreed tasks, as the read model shows them."""
+    return {"boredom": strategic.boredom, "ask_again_at": dict(strategic.ask_again_at),
+            "agreed_tasks": {key: asdict(entry) for key, entry in strategic.agreed_tasks.items()}}
+
+
 class StatePresenter:
     """
     Transforms authoritative state into read-only API models.
@@ -214,7 +221,7 @@ class StatePresenter:
                 "current_project": entity.strategic.current_project_id,
                 "current_objective": entity.strategic.current_objective_id,
                 "project_count": len(entity.strategic.projects),
-                "boredom": entity.strategic.boredom,
+                **_memory_fields(entity.strategic),
                 "primary_overload": entity.strategic.primary_overload_source,
                 "blockers": [
                     {"id": b.id, "kind": b.kind, "subject": b.subject, "severity": b.severity, "resolved": b.resolved, "failure_count": b.failure_count}

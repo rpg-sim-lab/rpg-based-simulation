@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional, Sequence, Tuple
+from typing import Mapping, Optional, Sequence, Tuple
 
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject
 from src.core.strategic import ProjectKind
@@ -46,6 +46,7 @@ class BidRules:
     engage_motive_base: float
     engage_motive_bravery_weight: float
     engage_motive_stamina_weight: float
+    engage_motive_life_stage_factor: Mapping[str, float]
     score_scale_goal: float
     score_scale_adventure: float
 
@@ -214,7 +215,8 @@ def answer_bids(danger_value: float, body: BodyInputs, strike: Optional[StrikeIn
 
 def motive_for_engaging(bravery: float, stamina_share: float, rules: BidRules) -> float:
     """How much a body wants a fight it picks."""
-    return max(0.0, rules.engage_motive_base + rules.engage_motive_bravery_weight * bravery + rules.engage_motive_stamina_weight * stamina_share)
+    wish = rules.engage_motive_base + rules.engage_motive_bravery_weight * bravery + rules.engage_motive_stamina_weight * stamina_share
+    return max(0.0, wish)
 
 
 def score_scale_max(kind: object, rules: BidRules) -> float:
