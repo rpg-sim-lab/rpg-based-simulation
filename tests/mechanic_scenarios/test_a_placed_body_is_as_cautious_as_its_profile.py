@@ -17,12 +17,15 @@ from tests.helpers.scenario import compile_world, run_scenario
 pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("mechanic_scenario")]
 
 WORLD, SEED, TICKS, AT = "frontier_living_world", 42, 12, (90.0, 50.0)
+HERO_WORLD = "hero_guild_routing"  # it places a `town_hero`; WORLD places none
 BRAVERY = 0.75  # between the two cautions: it stands without the id and leaves with it
 
 
-def _left_the_fight(picks, *, with_ids: bool) -> bool:
-    world = compile_world(WORLD, SEED)
-    body = min((e for e in world.entities.values() if picks(e)), key=lambda e: e.id)
+def _left_the_fight(picks, *, with_ids: bool, world_id: str = WORLD) -> bool:
+    world = compile_world(world_id, SEED)
+    matches = [e for e in world.entities.values() if picks(e)]
+    assert matches, f"no body matches in {world_id}"
+    body = min(matches, key=lambda e: e.id)
     properties = body.identity.properties if with_ids else {k: v for k, v in body.identity.properties.items() if k not in ("need_profile_id", "drive_profile_id")}
     body = replace(body, navigation=replace(body.navigation, position=AT, target=None),
                    identity=replace(body.identity, properties=properties, personality=replace(body.identity.personality, bravery=BRAVERY)))
@@ -52,5 +55,5 @@ def test_a_label_only_hero_leaves_with_its_rows_ids_and_stands_without_them():
     def picks(e):
         return e.identity.properties.get("archetype_id") == "town_hero"
 
-    assert _left_the_fight(picks, with_ids=True)
-    assert not _left_the_fight(picks, with_ids=False)  # control
+    assert _left_the_fight(picks, with_ids=True, world_id=HERO_WORLD)
+    assert not _left_the_fight(picks, with_ids=False, world_id=HERO_WORLD)  # control
