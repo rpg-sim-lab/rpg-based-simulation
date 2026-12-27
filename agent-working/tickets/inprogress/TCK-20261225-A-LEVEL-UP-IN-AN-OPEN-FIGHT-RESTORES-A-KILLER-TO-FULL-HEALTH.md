@@ -15,7 +15,7 @@ tags: []
 A level-up in the middle of a fight restores a killer to full health
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
