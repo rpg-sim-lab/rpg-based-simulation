@@ -1,8 +1,9 @@
 """A curious body walks to a place it knows, looks at it and leaves it alone; one that does not know it, or is not curious, stays.
 (TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF)
 
-The last scene is a present danger: at the first brain turn on which a stronger hostile is coming for the body, flight or fight wins over the visit. A walking body
-rethinks only every 10 ticks and nothing wakes it when a hostile closes in, so the scene's place is farther off than the others', for that turn to fall before the arrival.
+The last scenes are a present danger. At the first brain turn on which a stronger hostile is coming for the body, flight or fight wins over the visit. A walking body
+rethinks only every 10 ticks and nothing wakes it when a hostile closes in, so that scene's place is farther off than the others', for that turn to fall before the arrival.
+Then a body on the world's edge is hit with nowhere to flee: it stops walking to its place, and goes on once the danger ends.
 
 The kinds are two people (a merchant and a village worker, whose own profiles differ in curiosity) and a wolf given a curious drive profile, each the compiled body, alone on calm land with nothing carried. The places are
 copies of a compiled building or node put at chosen tiles, so the body's memory of them is exactly what is staged."""
@@ -24,9 +25,12 @@ from src.core.cognition import CLASS_NODE, KnownPlace
 from src.core.held_intent import HeldAction
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
+from src.core.region_resolution import world_extent
+from src.core.self_model import LearnedRating
 from src.core.species import species_of
 from src.core.state import InventoryComponent, TaskComponent
 from src.core.strategic import (
+    UNEXPLORED_TARGET_ID,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
@@ -57,6 +61,7 @@ KINDS = ("merchant", "worker", "wolf")
 ARCHETYPES = {"merchant": "traveling_merchant", "worker": "village_worker"}
 WOLF_PROFILE = "cautious_commoner"      # curiosity, and no territory: a wolf with it walks no rounds
 INCURIOUS = "disciplined_protector"     # no curiosity
+NEUTRAL, BRAVE = 0.5, 0.9              # bravery: at neutral a visit and a walk over unseen cells bid the same
 STEP = 16                               # tiles from the start to a place: beyond sight (10), inside every kind's reach
 WALK, TWO_WALKS = 600, 1500             # both under the 2400 ticks a place rests
 SITE_IDS = (900_001, 900_002)
@@ -93,7 +98,7 @@ def _sites() -> Tuple[Tuple[float, float], ...]:
 
 
 def _alone(body_id: int, *, profile=None):
-    """Only the subject, on calm land, with nothing built or growing, nothing remembered, nothing carried, at the start tile."""
+    """Only the subject, on calm land, with nothing built or growing, nothing remembered, nothing carried, at the start tile, of neutral bravery."""
     def apply(state):
         body = state.entities[body_id]
         properties = dict(body.identity.properties)
@@ -101,8 +106,9 @@ def _alone(body_id: int, *, profile=None):
             properties["drive_profile_id"] = profile
         memory = body.cognition.memory
         memory = replace(memory, spatial=replace(memory.spatial, known_places={}))
+        identity = replace(body.identity, properties=properties, personality=replace(body.identity.personality, bravery=NEUTRAL))
         body = replace(body, navigation=replace(body.navigation, target=None), cognition=replace(body.cognition, memory=memory),
-                       identity=replace(body.identity, properties=properties), biological=replace(body.biological, hunger=0.0, sleep_debt=0.0))
+                       identity=identity, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0))
         calm = {region_id: replace(region, hazard_level=0.0) for region_id, region in state.regions.items()}
         return replace(state, entities={body_id: body}, buildings={}, building_tiles={}, resource_nodes={}, ground_items={}, corpses={},
                        regions=calm, town_center=None)
@@ -145,6 +151,11 @@ def _errands(body):
     return [(p.objectives[0].target, p.ended_by) for p in records]
 
 
+def _visits(body):
+    """``_errands`` without the walks over unseen cells."""
+    return [(target, end) for target, end in _errands(body) if target != UNEXPLORED_TARGET_ID]
+
+
 def _setup(state, body_id, *, curious=True):
     body = state.entities[body_id]
     start = _sites()[0]
@@ -165,7 +176,7 @@ def _trace(body_id: int):
 
 def _assert_arrives_and_the_control_never_holds_it(result, place: KnownPlace):
     """Both sides: the main arm arrives, and the control, run at least as long as that took, never holds a curiosity project for the place."""
-    assert _errands(result.treatment.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
+    assert _visits(result.treatment.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
     assert has_arrived(result.treatment.observed.navigation.position, place.position)
     assert result.control.ticks >= result.treatment.ticks, (result.control.ticks, result.treatment.ticks)
     assert len(result.control.trace) == result.control.ticks > 0
@@ -180,6 +191,10 @@ def _ended(body_id: int):
     return lambda state: any(end is not None for _, end in _errands(state.entities[body_id]))
 
 
+def _visit_ended(body_id: int):
+    return lambda state: any(end is not None for _, end in _visits(state.entities[body_id]))
+
+
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_curious_body_walks_to_a_known_place_beyond_sight_and_one_that_does_not_know_it_never_sets_out(kind):
     body_id, profile = _subject_and_profile(kind)
@@ -192,11 +207,11 @@ def test_a_curious_body_walks_to_a_known_place_beyond_sight_and_one_that_does_no
         assert place.place_id == f"building:{SITE_IDS[0]}" and SITE_IDS[0] in state.buildings
         return _setup(state, body_id)
 
-    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=_ended(body_id), trace=_trace(body_id),
+    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=_visit_ended(body_id), trace=_trace(body_id),
                               observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _knowing(body_id, place)), stage_control=scene)
 
     _assert_arrives_and_the_control_never_holds_it(result, place)
-    assert _errands(result.control.observed) == []
+    assert _visits(result.control.observed) == []
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -211,11 +226,11 @@ def test_a_body_without_curiosity_does_not_set_out(kind):
         assert set(state.entities[body_id].cognition.memory.spatial.known_places) == {place.place_id}
         return _setup(state, body_id, curious=arm == "treatment")
 
-    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=_ended(body_id), trace=_trace(body_id),
+    result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=_visit_ended(body_id), trace=_trace(body_id),
                               observe=lambda s: s.entities[body_id], stage_treatment=scene(profile), stage_control=scene(INCURIOUS))
 
     _assert_arrives_and_the_control_never_holds_it(result, place)
-    assert _errands(result.control.observed) == []
+    assert _visits(result.control.observed) == []
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -225,9 +240,9 @@ def test_a_place_that_is_no_longer_there_ends_the_errand_and_is_forgotten(kind):
     scene = stage(_alone(body_id, profile=profile), _knowing(body_id, place))(_compiled())
     assert not scene.buildings and place.place_id in scene.entities[body_id].cognition.memory.spatial.known_places and _setup(scene, body_id)
 
-    run = run_scenario(scene, ticks=WALK, seed=SEED, until=_ended(body_id), observe=lambda s: s.entities[body_id])
+    run = run_scenario(scene, ticks=WALK, seed=SEED, until=_visit_ended(body_id), observe=lambda s: s.entities[body_id])
 
-    assert _errands(run.observed) == [(place.place_id, ProjectEnd.PLACE_GONE)]
+    assert _visits(run.observed) == [(place.place_id, ProjectEnd.PLACE_GONE)]
     assert place.place_id not in run.observed.cognition.memory.spatial.known_places
 
 
@@ -240,9 +255,9 @@ def test_it_goes_on_to_another_place_and_not_back_to_the_first_that_day(kind):
 
     run = run_scenario(scene, ticks=TWO_WALKS, seed=SEED, observe=lambda s: s.entities[body_id])
 
-    arrived = [target for target, end in _errands(run.observed) if end == ProjectEnd.ARRIVED]
+    arrived = [target for target, end in _visits(run.observed) if end == ProjectEnd.ARRIVED]
     assert sorted(arrived) == sorted(p.place_id for p in places), _errands(run.observed)
-    assert len([target for target, _ in _errands(run.observed)]) == 2, _errands(run.observed)
+    assert len(_visits(run.observed)) == 2, _errands(run.observed)
 
 
 def _node():
@@ -275,16 +290,17 @@ def _by_the_node(body_id: int, profile):
 
 
 def _visiting_nodes(monkeypatch):
-    """A second errand option row, the first one's copy, that visits nodes."""
+    """A second errand option row, the first one's copy, that visits nodes. It goes ahead of the walk over unseen cells: ties go to row order."""
     record = curiosity_settings()
     row = record.options[0].model_dump() | {"id": "visit_node", "places": [CLASS_NODE]}
-    extended = record.model_copy(update={"options": [*record.options, CuriosityOptionRow(**row)]})
+    first, *rest = record.options
+    extended = record.model_copy(update={"options": [first, CuriosityOptionRow(**row), *rest]})
     # Patched where it is read: Kernel warmup reloads the catalog, so a row put into the catalog is lost.
     monkeypatch.setattr("src.ai.goals.curiosity_scorer.curiosity_settings", lambda catalog=None: extended)
 
 
 def _until_the_visit_ends(scene, body_id: int):
-    return run_scenario(scene, ticks=WALK, seed=SEED, until=_ended(body_id), observe=lambda s: s).observed
+    return run_scenario(scene, ticks=WALK, seed=SEED, until=_visit_ended(body_id), observe=lambda s: s).observed
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -295,17 +311,17 @@ def test_a_second_option_row_ends_the_visit_arrived_for_a_body_that_cannot_use_t
     bag = scene.entities[body_id].inventory
     assert len(bag.items) == bag.max_slots and node.yields_item not in {i.item_id for i in bag.items}
 
-    assert _errands(_until_the_visit_ends(scene, body_id).entities[body_id]) == []
+    assert _visits(_until_the_visit_ends(scene, body_id).entities[body_id]) == []
 
     _visiting_nodes(monkeypatch)
     with_row = _until_the_visit_ends(scene, body_id)
 
-    assert _errands(with_row.entities[body_id]) == [(place.place_id, ProjectEnd.ARRIVED)]
+    assert _visits(with_row.entities[body_id]) == [(place.place_id, ProjectEnd.ARRIVED)]
     assert with_row.resource_nodes[node.id].remaining_charges == node.remaining_charges
     assert list(with_row.entities[body_id].inventory.items) == list(bag.items)
 
 
-@pytest.mark.parametrize("kind", ("merchant", "worker"))    # not the wolf: what it may gather is TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-...
+@pytest.mark.parametrize("kind", ("merchant", "worker"))    # not the wolf: it takes no material from a node (divergence 2.305) and no plant food
 def test_a_body_that_can_use_the_node_harvests_it_on_the_visit(kind, monkeypatch):
     body_id, profile = _subject_and_profile(kind)
     node, place, scene = _by_the_node(body_id, profile)
@@ -319,6 +335,35 @@ def test_a_body_that_can_use_the_node_harvests_it_on_the_visit(kind, monkeypatch
     assert any(o.errand_act and o.target == place.place_id for p in body.strategic.projects.values() for o in p.objectives), "the body set out for the node"
     assert took(after)
     assert after.resource_nodes[node.id].remaining_charges < node.remaining_charges
+
+
+def _brave_and_unhomed(body_id: int):
+    """Brave, so the walk over unseen cells outbids the visit; no home and no leash, so no leash bounds the walk."""
+    def apply(state):
+        body = state.entities[body_id]
+        body = replace(body, navigation=replace(body.navigation, home_position=None, leash_radius=0),
+                       identity=replace(body.identity, personality=replace(body.identity.personality, bravery=BRAVE)))
+        return replace(state, entities={**state.entities, body_id: body})
+
+    return apply
+
+
+def test_a_brave_body_with_a_stale_place_searches_first_and_still_makes_the_visit():
+    body_id, profile = _subject_and_profile("merchant")    # the widest reach of the three: the walk may end far from the known place
+    place = _remembered(1)
+    # the second building is unknown: finding it ends the walk
+    scene = stage(_alone(body_id, profile=profile), _brave_and_unhomed(body_id), _standing(1, 2), _knowing(body_id, place))(_compiled())
+    body = scene.entities[body_id]
+    assert body.identity.personality.bravery == BRAVE and set(body.cognition.memory.spatial.known_places) == {place.place_id}
+    assert len(scene.buildings) == 2 and _setup(scene, body_id)
+
+    run = run_scenario(scene, ticks=TWO_WALKS + WALK, seed=SEED, until=_visit_ended(body_id), observe=lambda s: s.entities[body_id])
+
+    records = sorted((p for p in run.observed.strategic.projects.values() if p.kind == GoalKind.CURIOSITY), key=lambda p: (p.created_tick, p.id))
+    assert [p.objectives[0].target for p in records] == [UNEXPLORED_TARGET_ID, place.place_id], _errands(run.observed)
+    walk, visit = records
+    assert walk.ended_by in (ProjectEnd.ARRIVED, ProjectEnd.TIME_SPENT) and walk.ended_tick <= visit.created_tick, _errands(run.observed)
+    assert visit.ended_by == ProjectEnd.ARRIVED, _errands(run.observed)
 
 
 HUNGRY = 80.0
@@ -363,7 +408,7 @@ def test_a_hungry_body_on_a_visit_eats_first_and_the_visit_does_not_starve_it(ki
     arrival = next((i for i, (position, _, _) in enumerate(run.trace) if has_arrived(position, place.position)), None)
     assert meal is not None and (arrival is None or meal < arrival), (meal, arrival)
     assert max(hunger for _, _, hunger in run.trace) < HUNGRY + 5.0
-    assert _errands(run.observed)[0][1] is not None, "the visit ended one way or another; it is not held for good"
+    assert _visits(run.observed)[0][1] is not None, "the visit ended one way or another; it is not held for good"
 
 
 VISIT = "proj_curiosity_0"
@@ -454,7 +499,7 @@ def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_visit_gives_way
     built, foe_id = _far_building(), _foe_id()
     place = KnownPlace(f"building:{built.id}", built.kind, built.position, 0, known_places.building_sign(_compiled(), built, perception_settings()))
     scene = stage(_alone(body_id, profile=profile), _far_standing, _knowing(body_id, place), _on_a_visit(body_id, place))
-    broke, ended = _broken_off(body_id), _ended(body_id)
+    broke, ended = _broken_off(body_id), _visit_ended(body_id)
     turns = _record_brain_turns(monkeypatch, body_id, foe_id)
 
     def check_setup(state, arm):
@@ -485,7 +530,7 @@ def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_visit_gives_way
                               observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _with_a_stronger_foe(body_id, remembered=kind == "worker")),
                               stage_control=scene)
 
-    assert _errands(result.control.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
+    assert _visits(result.control.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
     assert has_arrived(result.control.observed.navigation.position, place.position)
 
     rows = result.treatment.trace
@@ -502,3 +547,113 @@ def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_visit_gives_way
     assert rows[turn][6], f"flight or fight about the foe wins that turn\n{table}"
     assert rows[turn][4] != place.position, f"the turn went to the errand's walk\n{table}"
     assert (place.place_id, ProjectEnd.ARRIVED) not in _errands(result.treatment.observed)
+
+
+EDGE_LEG = 12            # tiles along the world's east edge from the start to the place
+UNDER_WAY = 3            # tiles walked before the foe appears
+SETTLE, HELD_FOR = 20, 40    # ticks given to the body to re-decide, then watched
+EDGE_KINDS = ("merchant", "wolf")
+
+
+@lru_cache(maxsize=1)
+def _edge_column() -> Tuple[Tuple[float, float], Tuple[float, float]]:
+    """(start, place) on the world's east edge, both that column and the one west of it open all the way: flight from a foe on the west has nowhere to go."""
+    state = _compiled()
+    _, y_min, x_max, y_max = (int(v) for v in world_extent(state))
+
+    def usable(point):
+        return SpatialQueryService.get_region_at(state, point) is not None and LegalityServiceV2.is_statically_open(point, state)
+
+    for y in range(y_min, y_max - EDGE_LEG + 1):
+        if all(usable((float(x), float(y + dy))) for x in (x_max - 1, x_max) for dy in range(EDGE_LEG + 1)):
+            return (float(x_max), float(y)), (float(x_max), float(y + EDGE_LEG))
+    raise LookupError("no open stretch of the world's east edge")
+
+
+def _without_a_home(body_id: int):
+    def apply(state):
+        body = state.entities[body_id]
+        body = replace(body, navigation=replace(body.navigation, home_position=None, leash_radius=0))
+        return replace(state, entities={**state.entities, body_id: body})
+
+    return apply
+
+
+def _under_way_on_the_edge(kind):
+    """The body some tiles into its visit along the world's edge: (body id, place, state)."""
+    body_id, profile = _subject_and_profile(kind)
+    start, spot = _edge_column()
+    built = replace(_building(1), position=spot)
+
+    def standing(state):
+        return replace(state, buildings={built.id: built}, building_tiles={(int(spot[0]), int(spot[1])): built.kind})
+
+    place = KnownPlace(f"building:{built.id}", built.kind, spot, 0, known_places.building_sign(_compiled(), built, perception_settings()))
+    scene = stage(_alone(body_id, profile=profile), _without_a_home(body_id), at(body_id, start), standing, _knowing(body_id, place),
+                  _on_a_visit(body_id, place))(_compiled())
+    run = run_scenario(scene, ticks=WALK, seed=SEED, observe=lambda s: None,
+                       until=lambda s: s.entities[body_id].navigation.position[1] - start[1] >= UNDER_WAY)
+    body = run.final_state.entities[body_id]
+    assert body.strategic.current_project_id == VISIT and body.navigation.position[0] == start[0], body.navigation.position
+    assert UNDER_WAY <= body.navigation.position[1] - start[1] < EDGE_LEG - 2, f"setup: the visit is under way: {body.navigation.position}"
+    return body_id, place, run.final_state
+
+
+def _hit_from_the_west(state, body_id: int, foe_id: int):
+    """A far stronger hostile beside the body on its west, its blow just landed; the body is hurt and believes its kind extremely dangerous."""
+    body, foe = state.entities[body_id], _compiled().entities[foe_id]
+    x, y = body.navigation.position
+    rating = LearnedRating("danger", species_of(foe), "hurt_by", state.tick, "extreme")
+    body = replace(body, self_model=body.self_model.with_learned({rating.key: rating}),
+                   combat=replace(body.combat, hp=200, max_hp=1000, last_attacker_id=foe_id, last_hit_attackers=(foe_id,), last_hit_tick=state.tick))
+    foe = replace(foe, identity=replace(foe.identity, group_id=None), biological=replace(foe.biological, hunger=0.0, sleep_debt=0.0),
+                  inventory=InventoryComponent(), task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": body_id}),
+                  navigation=replace(foe.navigation, target=None, home_position=None, leash_radius=0),
+                  combat=replace(foe.combat, hp=1000, max_hp=1000, readiness=100.0))
+    return at(foe_id, (x - 1, y))(replace(state, entities={body_id: body, foe_id: foe}))
+
+
+def _held_by_the_foe(kind):
+    """The visit under way, then ``HELD_FOR`` ticks and more beside the foe: (body id, place, the run)."""
+    body_id, place, state = _under_way_on_the_edge(kind)
+    foe_id = pick_body(_compiled(), species="human" if kind == "wolf" else "goblin")
+    assert foe_id != body_id
+
+    def read(s):
+        body, foe = s.entities[body_id], s.entities.get(foe_id)
+        distance = None if foe is None else LegalityServiceV2.get_manhattan_dist(body.navigation.position, foe.navigation.position)
+        return body.navigation.position, distance, body.combat.alive
+
+    run = run_scenario(_hit_from_the_west(state, body_id, foe_id), ticks=SETTLE + HELD_FOR, seed=SEED, observe=lambda s: s, trace=read)
+    return body_id, place, run
+
+
+@pytest.mark.parametrize("kind", EDGE_KINDS)
+def test_a_visit_under_way_stops_when_a_foe_hits_and_no_flight_is_possible(kind):
+    body_id, place, run = _held_by_the_foe(kind)
+    rows = run.trace
+    assert all(alive for _, _, alive in rows), rows
+    beside = [position for position, distance, _ in rows[SETTLE:] if distance is not None and distance <= 1]
+    assert len(beside) >= 10, f"setup: the foe was not beside it long enough: {rows}"
+    assert len(set(beside)) == 1 and not has_arrived(beside[0], place.position), f"it walked on: {rows}"
+
+    _, _, state = _under_way_on_the_edge(kind)
+    control = run_scenario(state, ticks=WALK, seed=SEED, until=_visit_ended(body_id), observe=lambda s: s.entities[body_id])
+    assert _visits(control.observed) == [(place.place_id, ProjectEnd.ARRIVED)]
+
+
+@pytest.mark.parametrize("kind", EDGE_KINDS)
+def test_when_the_danger_ends_the_body_is_not_left_standing(kind):
+    body_id, place, run = _held_by_the_foe(kind)
+    held = run.observed
+    body = held.entities[body_id]
+    spot, records = body.navigation.position, len(_errands(body))
+    healed = replace(body, combat=replace(body.combat, hp=body.combat.max_hp))
+
+    def goes_on(s):
+        now = s.entities[body_id]
+        return now.navigation.position != spot and (has_arrived(now.navigation.position, place.position) or len(_errands(now)) > records)
+
+    after = run_scenario(replace(held, entities={body_id: healed}), ticks=WALK, seed=SEED, until=goes_on, observe=lambda s: s)
+
+    assert goes_on(after.observed), (spot, after.observed.entities[body_id].navigation.position, _errands(after.observed.entities[body_id]))

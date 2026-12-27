@@ -1,12 +1,23 @@
 """Unit tests for GuildNeedScorer (TCK-20260807-QUEST-GUILDACTION-DEAD-WIRING)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
+import pytest
+
 from src.ai.goals.scorers import GuildNeedScorer
 from src.content.guild_affinity import guild_settings
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, live_projects
 from src.core.treasury import treasury_key
+from src.core.updates import StateUpdate
+from src.engine.apply import ApplyPath
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import may_carry_on
+from src.engine.pipeline_phases.guild_visit import GuildVisitPhase
+from src.town.guild import GuildAction
 from src.town.quest_offer import quest_offer_bid
 
 
@@ -113,3 +124,63 @@ class TestRealRaidMobNeverScoresGuild:
         )
         score = GuildNeedScorer().score(raider, scored_state)
         assert score.utility == 0.0
+
+
+class TestAVisitUnderWay:
+    """Its own record fills a slot; the visit is still scored, so it may be carried on."""
+
+    @pytest.mark.parametrize("is_current, status", [(True, ProjectStatus.ACTIVE), (False, ProjectStatus.SUSPENDED)])
+    def test_at_full_capacity_its_own_visit_is_still_scored(self, is_current, status):
+        entity = _entity()
+        others = entity.strategic.profile.max_active_projects - 1
+        visit = ProjectState(id="visit", kind=GoalKind.GUILD, status=status)
+        filler = {f"p{i}": ProjectState(id=f"p{i}", kind="harvesting", status=ProjectStatus.ACTIVE) for i in range(others)}
+        entity = replace(entity, strategic=replace(entity.strategic, projects={"visit": visit, **filler},
+                                                   current_project_id="visit" if is_current else "p0"))
+        state = _state_with_town_hall({1: entity}, flags={"ENABLE_GUILD_QUEST_GENERATION": "ON"})
+
+        utility = GuildNeedScorer().score(entity, state).utility
+
+        assert utility == quest_offer_bid(state, entity, 20000) > guild_settings().quest_bid_base
+        if is_current:
+            scored = replace(entity, strategic=replace(entity.strategic, projects={**entity.strategic.projects, "visit": replace(visit, score=utility)}))
+            assert may_carry_on(scored, read_danger(scored, state))
+
+
+def _full_of_projects(with_visit: bool):
+    """A body by the town hall holding as many live projects as it may; ``with_visit`` makes one of them its own visit to that hall."""
+    entity = _entity(pos=(50.0, 49.0))
+    limit = entity.strategic.profile.max_active_projects
+    projects = {f"p{i}": ProjectState(id=f"p{i}", kind="harvesting", status=ProjectStatus.ACTIVE) for i in range(limit - with_visit)}
+    if with_visit:
+        walk = ObjectiveState(id="walk", kind=ObjectiveKind.REACH_LOCATION, target="20000", target_position=(50.0, 50.0), status=ObjectiveStatus.ACTIVE)
+        projects["visit"] = ProjectState(id="visit", kind=GoalKind.GUILD, status=ProjectStatus.ACTIVE, objectives=[walk], active_objective_id="walk")
+    current = "visit" if with_visit else "p0"
+    return replace(entity, strategic=replace(entity.strategic, projects=projects, current_project_id=current))
+
+
+class TestTheVisitsOwnPlace:
+    """The quest is added by the update that completes the visit, so the visit's place is the quest's."""
+
+    def test_a_body_full_with_its_own_visit_is_scored_and_gets_the_quest(self):
+        entity = _full_of_projects(with_visit=True)
+        flags = {"ENABLE_GUILD_QUEST_GENERATION": "ON"}
+        # A level 1 quest is a place drawn from the tick, and a tick whose place is closed offers none: take the first tick that offers one.
+        state = next(s for s in (replace(_state_with_town_hall({1: entity}, flags=flags), tick=t) for t in range(1, 20))
+                     if GuildAction.visit(entity, s, 20000) is not None)
+        assert GuildNeedScorer().score(entity, state).utility > guild_settings().quest_bid_base
+
+        after = ApplyPath.apply_generation(state, GuildVisitPhase.resolve(state, StateUpdate())).entities[1].strategic
+
+        assert after.projects["visit"].status == ProjectStatus.COMPLETED
+        live = live_projects(after.projects)
+        assert len(set(live) - set(entity.strategic.projects)) == 1  # the quest
+        assert len(live) <= after.profile.max_active_projects
+
+    def test_a_body_full_without_a_visit_scores_nothing_and_gets_no_quest(self):
+        entity = _full_of_projects(with_visit=False)
+        state = _state_with_town_hall({1: entity}, flags={"ENABLE_GUILD_QUEST_GENERATION": "ON"})
+
+        assert GuildNeedScorer().score(entity, state).utility == 0.0
+        for tick in range(1, 20):
+            assert GuildAction.visit(entity, replace(state, tick=tick), 20000) is None

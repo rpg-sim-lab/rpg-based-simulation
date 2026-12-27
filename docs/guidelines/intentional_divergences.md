@@ -4396,6 +4396,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: levels 13 and above are offered nothing. Pursuit and expiry are 2.306.
 - **Verification**: `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/unit/quest/test_quest_offer.py`.
 
+### 2.305 Only A Tool User Takes A Material From A Node (ch03 §3; TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED)
+- **Legacy Behavior**: only food was gated, by diet; every body could take wood, ore or herbs from a node.
+- **New Behavior**: a food item follows the diet as before; any other item needs the species trait `tool_user`. An unknown species is not gated.
+- **Rationale**: **Enforced**.
+- **Limits**: a kind that gathers without tools needs its own property when one exists. A material blocker held by a body that cannot gather gives no destination from leads, so it is no errand. The detour suggestion (`DetourSuggestionSystem.suggest_detours`) asks the same rule once per lead (`LeadRoutingSystem.can_act_on_material`), so it gives such a body no detour to a material lead. No compiled world produces such a blocker today.
+- **Verification**: `tests/unit/engine/test_gather_capability.py`, `tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py`.
+
 ### 2.306 A Held Quest Is Pursued, Weighed By What It Is Worth, And Expires (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD)
 - **Legacy Behavior**: a held quest was never made current and never ended unless its progress happened by chance. A hall visit bid a flat 25 and a join 26.
 - **New Behavior**: a quest goal walks the body to the survey place or to the seen quarry; the hall visit and the pursuit bid the same value (reward against next level and coin short, less danger and distance, floor to 40). An unfinished quest ends after 4800 ticks, compiled worlds' quests included. A join bids 31.
@@ -4410,6 +4417,15 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: a `resolve_blocker` ended this way stamps no blocker yet, as before.
 - **Verification**: `tests/unit/strategic/test_rejection_backoff.py`.
+
+### 2.308 A Curious Body Searches The Unknown (ch04 §16; TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN)
+- **Legacy Behavior**: only a hungry body walked over unseen cells and marked them; a fed curious body only visited places it already knew.
+- **New Behavior**: a curious body may set out over unseen cells until it knows a building it did not know or its time is spent. The cells it walks count as swept for the food search.
+- **Rationale**: **Intentional Gameplay Change** (owner #1093 8086210617).
+- **Limits**: a homed body searches only inside its leash. A search ends for the day (`PLACE_GONE`, rests) once the body can no longer see to search. A search left suspended for 200 ticks expires without resting, and the next one gets a full time. In rare cases a body goes one project over its limit in the update that adds the quest, and the trim drops the lowest. World hashes and the catalog fingerprint move.
+- **Events**: `search_started` and `search_ended` (reason `found`, `exhausted`, `given_up`), on changes only; no pillar scores them.
+- **Also**: a goal worth nothing now is not carried on (`may_carry_on`). The rule covers every goal kind (not adventure or contract projects, whose kind is not a goal kind). It is read only when a comparison is due (danger, or a chosen target in view); with neither, the body goes on with its project. So under danger an act in hand (a work shift, gathering) whose goal scores 0 is dropped. A guild visit under way is no longer scored 0 for the project slot it holds itself, and the quest offer and the visit itself do not count that record against the project limit (the update that adds the quest completes the visit), so a body full with its own visit gets the quest and is left within the limit. Curiosity scores 0 under present threat.
+- **Verification**: `tests/unit/engine/test_errand_search.py`, `tests/mechanic_scenarios/test_a_curious_body_searches_the_unknown.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`, `tests/unit/engine/decision/test_decide.py`, `tests/unit/ai/test_guild_need_scorer.py`, `tests/unit/observability/test_search_events.py`.
 
 ### 2.312 Children And Elders Start Fewer Fights, And Children Are More Curious (ch04, "One comparison"; TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST)
 - **Legacy Behavior**: the life-stage goal table named `exploration` and `combat`, which match no goal, so a child's exploration was not raised and neither children nor elders were held back from fights.

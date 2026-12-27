@@ -9,7 +9,12 @@ from src.content.decision_settings import decision_settings
 from src.content.guild_affinity import guild_settings
 from src.content.schema import COMMON_KNOWLEDGE_DANGER_LEVELS
 from src.core.quests import QuestState
-from src.core.strategic import has_project_capacity, is_live_project
+from src.core.strategic import (
+    GoalKind,
+    has_project_capacity,
+    is_live_project,
+    same_kind_record,
+)
 from src.core.treasury import balance
 from src.economy.coin_want import coin_wanted
 from src.engine.body_drives import drive_of
@@ -55,10 +60,18 @@ def dares(entity: Any, template: Any) -> bool:
     return _offer_bid_for(entity, template) >= decision_settings().floor
 
 
+def _room_for_a_quest(entity: Any) -> bool:
+    """The body's own live hall visit holds no place here: the update that adds the quest also completes the visit (``GuildVisitPhase``)."""
+    strategic = entity.strategic
+    visit = same_kind_record(strategic.projects, GoalKind.GUILD, strategic.current_project_id)
+    projects = strategic.projects if visit is None else {pid: p for pid, p in strategic.projects.items() if pid != visit.id}
+    return has_project_capacity(projects, strategic.profile.max_active_projects)
+
+
 def quest_budget(state: Any, entity: Any, building_id: Optional[int]) -> Optional[float]:
     """The coin the hall's holder can pay this body now, or None when no quest may be offered: the body keeps no coin, has no room for a
-    project or holds as many quests as it may, a need presses or a hostile acts, or the hall has no holder."""
-    if not can_take_quest(entity) or not has_project_capacity(entity.strategic.projects, entity.strategic.profile.max_active_projects):
+    project (its own hall visit not counted) or holds as many quests as it may, a need presses or a hostile acts, or the hall has no holder."""
+    if not can_take_quest(entity) or not _room_for_a_quest(entity):
         return None
     held = sum(1 for p in entity.strategic.projects.values() if isinstance(p, QuestState) and is_live_project(p))
     if held >= guild_settings().quest_hold_max or quest_gated(entity, state):  # the gate reads the neighbours: after the checks on the body alone

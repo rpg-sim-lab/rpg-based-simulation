@@ -13,11 +13,13 @@ from typing import Callable, Iterable, Mapping, Optional
 
 @dataclass(frozen=True)
 class BodyFacts:
-    """What a taboo can ask of a body. A fact that is unknown (a carcass key has no faction; an unknown body has neither) is ``None`` and matches nothing."""
+    """What a taboo can ask of a body. A fact that is unknown (a carcass key has no faction; an unknown body has neither) is ``None`` and matches nothing.
+    ``tool_user`` is a fact of the kind read by the gather gate (``appraisal.can_gather_item``), by no taboo."""
 
     species: Optional[str] = None
     faction: Optional[str] = None
     people: Optional[bool] = None
+    tool_user: Optional[bool] = None
 
 
 def _same(a: Optional[str], b: Optional[str]) -> bool:

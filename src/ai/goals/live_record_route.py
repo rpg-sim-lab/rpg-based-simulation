@@ -41,7 +41,9 @@ from src.core.strategic import (
 )
 from src.core.updates import StrategicUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
+from src.engine.ground_walk import ground_remains
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
+from src.strategy.errand import ERRAND_ACTS, errand_closed
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +56,11 @@ class LiveRecordRoute:
     target_matches: bool
     update: Optional[StrategicUpdate] = None
     orphan: Optional[ProjectState] = None
+
+
+def errand_record_closed(state: Any, body: EntityState, project: ProjectState) -> Optional[ProjectState]:
+    """``strategy.errand.errand_closed`` with the engine's cell walk, which the strategic pass may not import."""
+    return errand_closed(state, body, project, ground=ground_remains)
 
 
 def _earn_objective(state: Any, objective: Any, candidate_target_id: Any) -> bool:
@@ -155,8 +162,9 @@ _MOVING_TARGET_IDS: Mapping[str, frozenset[str]] = MappingProxyType({
 
 
 def _target_position_moves(existing: ProjectState, active: Any) -> bool:
-    """True for a step whose ``target_id`` is constant while its position moves: a reported answer's place, an agreed task's told place, or one of ``_MOVING_TARGET_IDS``."""
-    if is_report_objective(existing, active) or is_agreed_task_objective(active):
+    """True for a step whose ``target_id`` is constant while its position moves: a reported answer's place, an agreed task's told place, an errand whose act is ``moving``, or one of ``_MOVING_TARGET_IDS``."""
+    spec = ERRAND_ACTS.get(getattr(active, "errand_act", None) or "")
+    if is_report_objective(existing, active) or is_agreed_task_objective(active) or (spec is not None and spec.moving):
         return True
     kind = str(getattr(existing.kind, "value", existing.kind))
     return getattr(active, "target", None) in _MOVING_TARGET_IDS.get(kind, frozenset())
