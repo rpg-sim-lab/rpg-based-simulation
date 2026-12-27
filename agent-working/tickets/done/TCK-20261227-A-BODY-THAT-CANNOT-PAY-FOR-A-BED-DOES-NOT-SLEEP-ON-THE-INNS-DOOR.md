@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR
-phase: open
+phase: done
 date: 2026-12-27
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body that cannot pay for a bed goes and sleeps somewhere else, and does not hold the inn's door
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P1
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 6; src S; layers 2
@@ -86,7 +86,7 @@ Not proven: why the loop became more common. It existed before. More townspeople
 None expected: the target tile is part of the existing objective.
 
 ## Problem
-A tired body without coin on an inn's door tile is told to rest there and refused there, over and over. It blocks the inn for bodies that can pay, so they neither eat nor sleep in a bed.
+A tired body without coin on an inn's door tile is told to rest there (src/ai/goals/scorers.py:139 on main 1e02979e1) and refused there, over and over. It blocks the inn for bodies that can pay, so they neither eat nor sleep in a bed.
 
 ## Approach
 See plan.md. One predicate for "may I rest on this tile", read by the goal and by the act.
@@ -107,9 +107,12 @@ Texts: Bible ch04, divergence 2.319, mechanism `attributes_biology`.
 Existing tests changed: `test_recover_goes_only_to_a_bed_in_reach.py`, the `cannot_pay` and `no_coin_trait` rows and the all-beds-held test move the inn from 2 to 3 tiles off, because at 2 the body's own tile has no door clearance and it now walks.
 
 ## Test Summary
-Unrun (pytest and mypy are the planner's). New `tests/unit/engine/test_rest_tile.py` and `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`; rows in the no-bed scorer files and `test_rest_in_place.py`.
+Host jobs, no marker filter. q916 on c79ab545d: 9,373 passed, 3 skipped, 5 xfailed, 4 failed; it ran all of tests/mechanic_scenarios and tests/architecture, the unit tests of the touched domains and tests/integration/strategic. q918 on d38119351: 3,661 passed, 3 skipped, with those 4 green, mypy gate 0.
+Red before: q914, the nine new scenes on main 1e02979e1, all nine failed (asleep on the door, refused again and again, or never off it).
+The four failures were two guard lists (a field name read as the true map, renamed; the door distance 1, ruled not_tuning) and the control of one scene, which did not accept the inn's own tile.
 
 ## Files Changed
+- tests/architecture/tuning_literal_allowlist.yaml
 - src/engine/rest_tile.py (new), src/engine/{lodging,building_services,sleep_debt}.py
 - src/ai/goals/{scorers,adventure_scorer}.py, src/core/strategic.py, src/content/{schema,activity_settings}.py
 - data/content/strategy/activity_settings.yaml
@@ -119,3 +122,5 @@ Unrun (pytest and mypy are the planner's). New `tests/unit/engine/test_rest_tile
 - tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py
 
 ## Completion Summary
+A body with no bed it can use no longer rests on an inn's door tile. It rests where it stands when that tile is allowed, else it walks to the nearest allowed tile, two from every door when there is one. The goals and the REST act read one refusal test. A sleeper or lodger is not moved, and a body that can pay still gets the bed.
+Open: whether the inns are free again in the daily batch (Watch line). An awake holder of a door with another goal is not moved; rpg-designer rules on it from a table after the next batch.
