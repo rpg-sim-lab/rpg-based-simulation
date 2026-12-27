@@ -1,5 +1,6 @@
 """The held act ``REST_AWAKE``: a body rests to heal in a bed or on its tile and stays awake. It heals and regains stamina at the resting rates, pays off no sleep debt,
-is woken by a pressing need or a threat, and a walking step ends it. Nothing in the game starts the act yet, so every body here is staged already holding it."""
+is woken by a pressing need or a threat, and a walking step ends it. A recover project starts the act on arrival (the scenes of that are in ``tests/mechanic_scenarios``); here
+every body is staged already holding it."""
 from dataclasses import replace
 from typing import Any, Optional
 
@@ -23,12 +24,12 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
 )
-from src.core.updates import EntityUpdate, NavigationUpdate
+from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.engine import apply as apply_path
 from src.engine.building_services import with_service
 from src.engine.domain.action_router import ActionRouter
 from src.engine.interruption import hit_wakes
-from src.engine.lodging import is_lodged, lodgers_of
+from src.engine.lodging import is_lodged, let_go_of_dropped_rests, lodgers_of
 from src.engine.natural_healing import heal_period
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.sleep_debt import is_asleep
@@ -146,6 +147,35 @@ def test_a_holder_whose_goal_is_gone_is_woken_at_once(kind: str) -> None:
         assert woken(resting) == []
         assert woken(replaced) == list(range(101, 111))
         assert woken(gone) == list(range(101, 111))
+    finally:
+        k.shutdown()
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_holder_with_no_goal_that_acts_lets_go_on_the_next_tick(kind: str) -> None:
+    body = _with(_rester(pos=REACH[0], kind=kind), combat={"hp": 100}, biological={"hunger": 0.0, "sleep_debt": 0.0})
+    body = _with(body, strategic={"projects": {}, "current_project_id": None, "current_objective_id": None})
+    k = kernel([body], beds=1)
+    try:
+        lodged = replace(body, navigation=replace(body.navigation, lodged_in=INN_ID, position=k._state.buildings[INN_ID].position))
+        object.__setattr__(k._state, "entities", {1: lodged})
+        run(k, 1)
+        after = k._state.entities[1]
+        assert not is_resting_awake(after.task) and not is_lodged(after) and lodgers_of(k._state, INN_ID) == ()
+    finally:
+        k.shutdown()
+
+
+def test_a_lodger_whose_new_goal_is_sleep_keeps_its_bed_while_it_decides() -> None:
+    nap = ProjectState(id="p2", kind=GoalKind.FATIGUE, status=ProjectStatus.ACTIVE)
+    body = _with(_rester(pos=REACH[0]), strategic={"projects": {"p2": nap}, "current_project_id": "p2", "current_objective_id": None})
+    lodger = replace(body, navigation=replace(body.navigation, lodged_in=INN_ID))
+    k = kernel([body])
+    try:
+        quiet = StateUpdate(entity_updates={})
+        assert let_go_of_dropped_rests(replace(k._state, entities={1: lodger}), quiet) is quiet
+        out = let_go_of_dropped_rests(replace(k._state, entities={1: body}), quiet)   # control: in the open there is no bed to keep
+        assert out.entity_updates[1].task.payload_set == {}
     finally:
         k.shutdown()
 

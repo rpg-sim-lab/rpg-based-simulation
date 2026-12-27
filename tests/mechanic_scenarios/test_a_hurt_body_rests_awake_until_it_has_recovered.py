@@ -8,10 +8,12 @@ from typing import Any, Optional
 import pytest
 
 from src.content.body_states import with_body_states
+from src.core.activity import TICKS_PER_HOUR
 from src.core.cognition import RefusalPurpose, known_place
 from src.core.enums import Faction
 from src.core.lodging_rules import REST_AWAKE, is_resting_awake
 from src.core.models.inventory import ItemStack
+from src.core.quests import QuestKind, QuestState, QuestStatus, RewardState
 from src.core.state import EntityState, TaskComponent
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
@@ -28,6 +30,7 @@ from src.core.strategic import (
 from src.core.updates import EntityUpdate
 from src.engine.need_pull import need_is_pressing
 from src.engine.sleep_debt import is_asleep
+from src.progression.leveling import LevelingService
 from tests.unit.engine.lodging_kernel import INN_ID, REACH, hero, kernel, run
 
 FAR = (20.0, 20.0)
@@ -231,6 +234,41 @@ def test_a_recovery_interrupted_by_hunger_goes_on_in_the_same_project(kind: str,
         # Seen: rest, meal, rest, end is three switches for both kinds (the person then sleeps, which is the third).
         assert switches <= 3, f"{switches} switches, rests {lengths}, meals {[(i, round(_share(seen[i]), 2)) for i in meals]}, ticks {len(seen)}"
         assert not short, f"a rest under 20 ticks ended with no pressing need: {short}"
+    finally:
+        k.shutdown()
+
+
+@pytest.mark.parametrize(("kind", "hour"), [("human", 12), ("wolf", 0)])
+def test_a_recovery_that_a_quest_takes_over_goes_on_afterwards_to_its_end_line(kind: str, hour: int) -> None:
+    """The body starts already resting under its recover project; then, in the hours its kind is active (quest work is turned down outside them), it holds a survey eight tiles
+    away that pays well (no posting building, so no coin is paid and no experience refills health), which outbids recovering."""
+    body = _hurt(pos=FAR, hp_share=0.72, gold=0, kind=kind)
+    objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=REST_HERE_TARGET_ID, status=ObjectiveStatus.ACTIVE)
+    recover = ProjectState(id="p1", kind=GoalKind.RECOVER, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
+    body = replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": REST_AWAKE}),
+                   strategic=replace(body.strategic, projects={"p1": recover}, current_project_id="p1", current_objective_id="o1"))
+    k = kernel([body])
+    try:
+        object.__setattr__(k._state, "world_time", hour * TICKS_PER_HOUR)
+        run(k, 5)
+        rester = k._state.entities[1]
+        assert is_resting_awake(rester.task)
+        place = (FAR[0] + 8.0, FAR[1])
+        walk = ObjectiveState(id="q1o", kind=ObjectiveKind.REACH_LOCATION, target="survey", target_position=place, status=ObjectiveStatus.ACTIVE)
+        pay = RewardState(xp=LevelingService.get_xp_required(rester.identity.evolution_level) - 1, gold=1000)
+        quest = QuestState(id="q1", kind=GoalKind.QUEST, quest_kind=QuestKind.EXPLORE, goal_value=1.0, objectives=[walk], active_objective_id="q1o",
+                           metadata={"target_pos": place}, reward=pay, created_tick=k._state.tick)
+        held = replace(rester, strategic=replace(rester.strategic, projects={**rester.strategic.projects, "q1": quest}))
+        object.__setattr__(k._state, "entities", {1: held})
+
+        assert _until(k, 100, lambda b: b.strategic.current_project_id == "q1" and not is_resting_awake(b.task)), "the quest takes over"
+        assert k._state.entities[1].strategic.projects["p1"].status == ProjectStatus.SUSPENDED
+
+        assert _until(k, 3000, lambda b: b.strategic.projects["p1"].status != ProjectStatus.ACTIVE and b.strategic.projects["p1"].status != ProjectStatus.SUSPENDED)
+        done = k._state.entities[1]
+        assert done.strategic.projects["p1"].status == ProjectStatus.COMPLETED and _share(done) >= 0.80
+        assert done.strategic.projects["q1"].quest_status != QuestStatus.ACTIVE, "the survey was walked first"
+        assert len([p for p in done.strategic.projects.values() if p.kind == GoalKind.RECOVER]) == 1
     finally:
         k.shutdown()
 

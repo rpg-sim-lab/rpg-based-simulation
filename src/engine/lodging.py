@@ -14,8 +14,21 @@ from functools import lru_cache
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from src.core.enums import ReasonCode
-from src.core.lodging_rules import is_lodged, is_lodged_stayer, keeps_lodging  # noqa: F401  (the stay-or-leave predicates live in core so the decision layers can read them)
-from src.core.strategic import ObjectiveStatus, ProjectEnd, ProjectStatus, end_record
+from src.core.lodging_rules import (  # noqa: F401  (the stay-or-leave predicates live in core so the decision layers can read them)
+    active_recover_project,
+    is_lodged,
+    is_lodged_stayer,
+    is_resting_awake,
+    keeps_lodging,
+    projects_after,
+)
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectStatus,
+    end_record,
+)
 from src.core.updates import (
     CombatUpdate,
     EntityUpdate,
@@ -23,6 +36,7 @@ from src.core.updates import (
     RejectionEvent,
     ResourceTransferIntent,
     StrategicUpdate,
+    TaskUpdate,
 )
 from src.engine.legality import static_obstruction
 from src.engine.serves import keeps_coin
@@ -413,6 +427,39 @@ def _step_out(state: Any, update: Any, leavers: List[Tuple[int, Any]]) -> Any:
         leave = EntityUpdate(entity_id=e_id, navigation=NavigationUpdate(lodged_in_clear=True), new_position=(float(tile[0]), float(tile[1])), moved_this_tick=True)
         refined[e_id] = _leaving_rest_projects(state, e, replace(upd, new_position=None, moved_this_tick=False).merge(leave))
     return replace(update, entity_updates=refined, rejections_delta=rejections)
+
+
+def _keeps_awake_rest(entity: Any, staged: Any) -> bool:
+    """True when the rest is still wanted after the update ``staged``: an ACTIVE recover project is current, or the body lodges and its current project is now sleep."""
+    projects, current = projects_after(entity.strategic, staged)
+    if active_recover_project(projects, current) is not None:
+        return True
+    now = projects.get(current or "")
+    return is_lodged(entity) and now is not None and now.kind == GoalKind.FATIGUE and now.status == ProjectStatus.ACTIVE
+
+
+def _drops_awake_rest(entity: Any, upd: Any) -> bool:
+    """True for a body whose awake rest lost its goal before this tick, has none after ``upd`` either, and which starts no act."""
+    if not (is_resting_awake(entity.task) and entity.combat.alive and entity.lifecycle.active):
+        return False
+    if active_recover_project(entity.strategic.projects, entity.strategic.current_project_id) is not None:
+        return False
+    starts_an_act = upd is not None and upd.task is not None and upd.task.work_kind_set is not None
+    return not starts_an_act and not _keeps_awake_rest(entity, upd.strategic if upd is not None else None)
+
+
+def let_go_of_dropped_rests(state: Any, update: Any) -> Any:
+    """``update`` with an explicit idle task for a body that holds an awake rest, was woken because no ACTIVE recover project was current, has none after this tick's strategic
+    update either, and started no act (divergence 2.320). Without it nothing ends the held task. A lodger whose current project is now sleep keeps its bed."""
+    dropped = [e_id for e_id, e in state.entities.items() if _drops_awake_rest(e, update.entity_updates.get(e_id))]
+    if not dropped:
+        return update
+    refined = dict(update.entity_updates)
+    for e_id in dropped:
+        upd = refined.get(e_id) or EntityUpdate(entity_id=e_id)
+        idle = replace(upd.task or TaskUpdate(), work_kind_set="ENTITY_ACT", payload_set={})
+        refined[e_id] = replace(upd, task=idle, navigation=upd.navigation or NavigationUpdate(target_clear=True))
+    return replace(update, entity_updates=refined)
 
 
 def _is_resting_project(project: Any) -> bool:

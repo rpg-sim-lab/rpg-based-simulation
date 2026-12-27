@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 
 from src.content.recover_settings import is_recovered
 from src.core.enums import ReasonCode
-from src.core.lodging_rules import REST_AWAKE, active_recover_project, is_resting_awake
+from src.core.lodging_rules import REST_AWAKE, active_recover_project, is_resting_awake, projects_after
 from src.core.movement_modes import MovementMode
 from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import (
@@ -141,11 +141,7 @@ def _awake_rest_ends(update: EntityUpdate, entity: EntityState, action: str, out
     if action != REST_AWAKE or outcome != "SUCCESS" or not is_resting_awake(entity.task):
         return update
     staged = update.strategic
-    projects = {**entity.strategic.projects, **{p.id: p for p in (staged.projects_add_or_update if staged else ())}}
-    current = entity.strategic.current_project_id
-    if staged is not None and staged.current_project_id_set is not None:
-        current = staged.current_project_id_set
-    project = active_recover_project(projects, current)
+    project = active_recover_project(*projects_after(entity.strategic, staged))
     ended = replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
     if project is None:
         return ended

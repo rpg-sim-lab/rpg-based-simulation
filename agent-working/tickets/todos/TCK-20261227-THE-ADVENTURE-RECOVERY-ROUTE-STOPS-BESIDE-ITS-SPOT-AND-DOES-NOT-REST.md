@@ -60,6 +60,7 @@ Where the route sends a body; healing rates; the recover goal.
 
 ## Assumptions / Open Questions
 - Read in source during the recover ticket; not executed.
+- `_awake_rest_ends`, the scheduler's wake and `lodging.let_go_of_dropped_rests` tie an awake rest to a current recover project, so a rest held for the adventure route's project would end at once: this ticket must widen that one test (`active_recover_project`).
 
 ## Durable state, lifecycle and clocks
 No new durable field is expected.

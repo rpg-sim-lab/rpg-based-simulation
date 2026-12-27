@@ -130,3 +130,8 @@ Verdict FIT: the new function names the land and the body, not the rest, so a la
 27. **SimQ line:** these deaths are already scored by their cause HAZARD; this section needs no new event.
 
 Order of landing: after 2.322 and after the ticket in which a goal names its record.
+
+## Deviations
+
+- A rest whose goal is gone is let go of at once: when the woken holder's decision starts no act, and no ACTIVE recover project is current after that tick's strategic pass, the body gets an idle task (`lodging.let_go_of_dropped_rests`, run on the strategic pass's update). Point 13 only said it decides on the next tick. A lodger whose current project is now sleep keeps its bed.
+- The bid weights are held as data, and awake rests are recorded in their own ledger (`observability/awake_rest_ledger.py`). The file and seam lists above name neither.

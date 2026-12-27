@@ -4,7 +4,7 @@
 A lodger holds its bed only while it uses it: it STAYS while its task is a rest (asleep or awake), a sleep or a meal, and LEAVES when anything else (including no task) is decided."""
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Tuple
 
 from src.core.strategic import GoalKind, ProjectState, ProjectStatus
 
@@ -22,6 +22,14 @@ def active_recover_project(projects: Mapping[str, ProjectState], current_id: Opt
     """The ACTIVE recover project ``current_id`` names in ``projects``, or None: the project an awake rest is held for."""
     project = projects.get(current_id or "")
     return project if project is not None and project.kind == GoalKind.RECOVER and project.status == ProjectStatus.ACTIVE else None
+
+
+def projects_after(strategic: Any, staged: Any) -> Tuple[Mapping[str, ProjectState], Optional[str]]:
+    """The projects and the current project id of ``strategic`` once the update ``staged`` (or None) is applied."""
+    if staged is None:
+        return strategic.projects, strategic.current_project_id
+    current = strategic.current_project_id if staged.current_project_id_set is None else staged.current_project_id_set
+    return {**strategic.projects, **{p.id: p for p in staged.projects_add_or_update}}, current
 
 
 def keeps_lodging(work_kind: Optional[str], payload: Any) -> bool:
