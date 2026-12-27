@@ -13,7 +13,7 @@ from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.pipeline_phases.quests import QuestRewardPhase
 from src.quests.generator import QuestGenerator, level_candidates
 from src.town.guild import GuildAction
-from src.town.quest_offer import has_quest_to_offer
+from src.town.quest_offer import quest_offer_bid
 from tests.helpers.entities import make_entity, make_state
 
 pytestmark = [pytest.mark.domain("quest"), pytest.mark.level("unit")]
@@ -38,11 +38,11 @@ def _offered(state, body, building_id=HALL):
 def test_each_offered_quest_carries_an_objective():
     explore = QuestGenerator.generate(7, 1, 100, origin_pos=(10.0, 10.0))
     hunt = QuestGenerator.generate(7, 9, 100, origin_pos=(10.0, 10.0))
-    for quest, kind in ((explore, ObjectiveKind.REACH_LOCATION), (hunt, ObjectiveKind.DEFEAT_ENEMY)):
+    for quest, kind in ((explore, ObjectiveKind.REACH_LOCATION), (hunt, ObjectiveKind.REACH_LOCATION)):
         (objective,) = quest.objectives
         assert (objective.kind, quest.active_objective_id) == (kind, objective.id)
     assert explore.objectives[0].target_position == explore.metadata["target_pos"]
-    assert hunt.objectives[0].target == hunt.metadata["target_kind"] == "wolf"
+    assert hunt.metadata["target_kind"] == "wolf" and hunt.objectives[0].target_position is None  # the quest goal sets the place
 
 
 @pytest.mark.parametrize("level, ids", [(1, ["q_wood_survey"]), (6, ["q_wood_survey", "q_wolf_hunt"]), (9, ["q_wolf_hunt"]), (13, [])])
@@ -58,15 +58,15 @@ def test_the_quest_is_posted_at_the_hall_it_was_taken_at():
     state, body = _world()
     (quest,) = _offered(state, body)
     assert (quest.source_building_id, quest.reward.gold) == (HALL, 30)
-    assert has_quest_to_offer(state, body, HALL)
+    assert quest_offer_bid(state, body, HALL) > 0.0
 
 
 @pytest.mark.parametrize("world", [{"gold": 29.0}, {"holder": None}, {"kind": "wolf"}], ids=["short_treasury", "no_holder", "keeps_no_coin"])
 def test_nothing_is_offered(world):
     state, body = _world(**world)
     assert _offered(state, body) == []
-    assert not has_quest_to_offer(state, body, HALL)
-    assert not GuildAction.has_anything_for(body, state, HALL)
+    assert quest_offer_bid(state, body, HALL) == 0.0
+    assert not GuildAction.has_leads_for(body, state)
 
 
 def test_a_body_holding_a_quest_is_offered_no_second_one():
@@ -74,7 +74,7 @@ def test_a_body_holding_a_quest_is_offered_no_second_one():
     (quest,) = _offered(state, body)
     holding = replace(body, strategic=replace(body.strategic, projects={quest.id: quest}))
     assert _offered(state, holding) == []
-    assert not has_quest_to_offer(state, holding, HALL)
+    assert quest_offer_bid(state, holding, HALL) == 0.0
 
 
 def test_a_blocked_explore_target_moves_to_an_open_tile_or_is_not_offered():
