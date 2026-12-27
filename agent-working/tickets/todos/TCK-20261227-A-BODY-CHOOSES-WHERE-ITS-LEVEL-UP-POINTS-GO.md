@@ -40,7 +40,7 @@ The rule in investigation.md (rpg-designer, 2026-12-27):
 - 10 points a level go to strength and vitality, placed one by one by weight: kind, temperament (bravery), an inborn taste, remembered fights, recorded wounds, a small seeded chance; slowed when one attribute is over three times the others. Endurance keeps its 2.
 - One table of multipliers by wits. All numbers in the progression settings data. A data row says which attribute is open to choice.
 - The taste is worked out from the world seed, the body's id and the attribute; no stored field. Its draws and the chance draws have their own stream, so no other draw moves.
-- An optional species row "growth lean".
+- The kind reason reads the species' existing `attribute_tendencies` (low -0.2, medium 0, medium_high +0.1, high +0.2, no row 0; first values in the settings data). No new species field; vitality gets its entry in the attribute file (rpg-designer, 2026-12-27).
 - The level event names at most two reasons.
 
 ## Out of Scope
@@ -49,7 +49,7 @@ The rule in investigation.md (rpg-designer, 2026-12-27):
 ## Acceptance Criteria
 - [ ] The seven tests of investigation.md, "Tests"; the control against today's function runs before it is replaced.
 - [ ] Real kernel, two kinds (a person and an animal), the final points and the event's reasons, with a control.
-- [ ] Design-fit review of plan.md before code (new species field, choice pattern that later attributes and aims will use).
+- [ ] Design-fit review of plan.md before code (choice pattern that later attributes and aims will use).
 - [ ] The PR body says: more bodies become one-sided, and the front fighter or protector role settles earlier; fights may end differently, not measured.
 
 ## Related Tickets
@@ -73,7 +73,7 @@ The rule in investigation.md (rpg-designer, 2026-12-27):
 - Order: after the same-side count and the collapse work (#1093 8118261397: growth is third).
 
 ## Durable state, lifecycle and clocks
-No new state on a body. New optional species data and one field on the level event.
+No new state on a body. One field on the level event.
 
 ## Problem
 Every clever body splits its points by bravery alone and every other body grows 5/5/2, so bodies of one kind grow alike.
