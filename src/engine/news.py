@@ -36,12 +36,14 @@ def _hostiles(state: Any, holder: Any) -> Set[int]:
 
 
 def willing_tellers(state: Any, asker: Any) -> List[Any]:
-    """The bodies ``asker`` perceives now that it can ask: they understand each other, neither holds the other as enemy and the other can be asked."""
+    """The bodies ``asker`` perceives now that it can ask: they understand each other, the asker does not hold it as enemy and the other can be asked.
+
+    What the other holds against the asker is its own memory, which the asker cannot read when it chooses and walks; it shows only in the answer (``_answer``)."""
     seen = perceived_neighbours(asker, state, DEFAULT_RADIUS, max_targets=sys.maxsize)
     if not seen:
         return []
     hostile = _hostiles(state, asker)
-    return [body for body in seen if body.id not in hostile and can_be_asked(body) and can_understand(asker, body) and asker.id not in _hostiles(state, body)]
+    return [body for body in seen if body.id not in hostile and can_be_asked(body) and can_understand(asker, body)]
 
 
 def willing_teller(state: Any, asker: Any, teller_id: int) -> Optional[Any]:
@@ -85,10 +87,17 @@ def can_ask(state: Any, asker: Any, teller_id: int) -> bool:
     return willing_teller(state, asker, teller_id) is not None
 
 
+def _answer(state: Any, teller: Any, asker: Any, brief: ErrandSearch) -> Optional[KnownPlace]:
+    """What ``teller``, spoken to, tells ``asker`` for ``brief``, or None: nothing when it holds the asker as enemy, else its ``tell_candidate``."""
+    if asker.id in _hostiles(state, teller):
+        return None
+    return tell_candidate(teller, asker, brief.classes, brief.known_before)
+
+
 def nothing_to_tell(state: Any, asker: Any, teller_id: int, brief: ErrandSearch) -> bool:
-    """True when the asker stands by that body, can ask it, and it has no place for the asker's ``brief``."""
+    """True when the asker stands by that body, can ask it, and it tells nothing for the asker's ``brief``."""
     teller = _teller_in_talk_reach(state, asker, teller_id)
-    return teller is not None and tell_candidate(teller, asker, brief.classes, brief.known_before) is None
+    return teller is not None and _answer(state, teller, asker, brief) is None
 
 
 def heard_place(state: Any, asker: Any) -> Optional[KnownPlace]:
@@ -100,5 +109,5 @@ def heard_place(state: Any, asker: Any) -> Optional[KnownPlace]:
     if brief is None or state.tick >= brief.until_tick or learned_since(asker, brief):
         return None
     teller = _teller_in_talk_reach(state, asker, body_target_id(objective.target))
-    place = None if teller is None else tell_candidate(teller, asker, brief.classes, brief.known_before)
+    place = None if teller is None else _answer(state, teller, asker, brief)
     return None if place is None or teller is None else replace(place, told=Told(teller.id, int(state.tick)))

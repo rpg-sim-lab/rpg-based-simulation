@@ -43,18 +43,20 @@ TELLER = 950_001
 FOUND = f"building:{SITE_IDS[0]}"
 ASKED = f"body:{TELLER}"
 LONG = 900
-FAR_TELLER = 7          # tiles east and south: 9.9 straight (in sight), 14 to walk, so the asker's next brain turn (10 ticks on) comes before it is near enough to be told
+# Where the teller stands, as offsets from the start (the first open one). NEAR: at talking distance. SOUTH: in sight, a few turns' walk. DIAGONAL: 9.9 straight (in sight) and 14 to walk, so the asker's next brain turn (10 ticks on) comes before it is near enough to be told.
+NEAR = ((-2, 0), (0, -2), (-1, -1))
+SOUTH = ((0, 8), (1, 7), (0, 7))
+DIAGONAL = ((7, 7), (6, 7), (7, 6))
 # A cognition profile that shares no language with the asker's kind: the animal one for a person, a speaking one for a wolf.
 STRANGER = {"merchant": "instinctive_animal", "wolf": "arcane_scholar"}
 
 
-def _with_teller(body_id: int, *, profile=None, far=False):
-    """A second body that saw the first site's building just now: two tiles from the start on the side away from the place, or ``far`` off to the south-east (the walk to it outlasts the asker's brain cadence)."""
+def _with_teller(body_id: int, *, profile=None, at_offsets=NEAR):
+    """A second body that saw the first site's building just now, at the first open one of ``at_offsets``."""
     def apply(state):
         body = state.entities[body_id]
         x, y = _sites()[0]
-        spots = ((x + FAR_TELLER, y + FAR_TELLER), (x + FAR_TELLER - 1, y + FAR_TELLER), (x + FAR_TELLER, y + FAR_TELLER - 1)) if far else ((x - 2, y), (x, y - 2), (x - 1, y - 1))
-        spot = next(p for p in spots if LegalityServiceV2.is_statically_open(p, state))
+        spot = next(p for p in ((x + dx, y + dy) for dx, dy in at_offsets) if LegalityServiceV2.is_statically_open(p, state))
         properties = {**body.identity.properties, "drive_profile_id": INCURIOUS}
         if profile:
             properties["cognition_profile_id"] = profile
@@ -77,8 +79,8 @@ def _row(body_id: int):
     return read
 
 
-def _scene(body_id: int, profile, *, standing=True, teller_profile=None, far=False):
-    stages = [_alone(body_id, profile=profile), _unhomed(body_id), _with_teller(body_id, profile=teller_profile, far=far)]
+def _scene(body_id: int, profile, *, standing=True, teller_profile=None, at_offsets=NEAR):
+    stages = [_alone(body_id, profile=profile), _unhomed(body_id), _with_teller(body_id, profile=teller_profile, at_offsets=at_offsets)]
     return stage(*stages, _standing(1)) if standing else stage(*stages)
 
 
@@ -122,9 +124,9 @@ def _asking(body_id: int):
     return read
 
 
-def _set_out_to_ask(body_id: int, profile):
+def _set_out_to_ask(body_id: int, profile, at_offsets):
     """The state of a real run at the first tick on which the body is on its way to ask, having been told nothing yet."""
-    scene = _scene(body_id, profile, far=True)(_compiled())
+    scene = _scene(body_id, profile, at_offsets=at_offsets)(_compiled())
     run = run_scenario(scene, ticks=100, seed=SEED, until=_asking(body_id), observe=lambda s: s)
     assert run.first_tick is not None and not _told(run.final_state, body_id), "setup: the body sets out to ask"
     return run.final_state
@@ -133,7 +135,7 @@ def _set_out_to_ask(body_id: int, profile):
 @pytest.mark.parametrize("kind", KINDS)
 def test_an_asker_that_grows_hungry_eats_before_it_is_told_and_the_ask_ends(kind):
     body_id, profile = _subject_and_profile(kind)
-    scene = stage(_with_a_meal(body_id), with_needs(body_id, hunger=HUNGRY))(_set_out_to_ask(body_id, profile))
+    scene = stage(_with_a_meal(body_id), with_needs(body_id, hunger=HUNGRY))(_set_out_to_ask(body_id, profile, DIAGONAL))
 
     run = run_scenario(scene, ticks=300, seed=SEED, trace=_row(body_id), observe=lambda s: s.entities[body_id])
 
@@ -147,7 +149,7 @@ def test_an_asker_that_grows_hungry_eats_before_it_is_told_and_the_ask_ends(kind
 def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_ask_gives_way(kind, monkeypatch):
     body_id, profile = _subject_and_profile(kind)
     foe_id, broke = _foe_id(), _broken_off(body_id)
-    scene = _with_a_stronger_foe(body_id)(_set_out_to_ask(body_id, profile))
+    scene = _with_a_stronger_foe(body_id)(_set_out_to_ask(body_id, profile, SOUTH))
     x, y = scene.entities[body_id].navigation.position
     near = next(p for p in ((x + 5, y), (x + 5, y - 1), (x + 4, y - 2)) if LegalityServiceV2.is_statically_open(p, scene))
     scene = at(foe_id, near)(scene)

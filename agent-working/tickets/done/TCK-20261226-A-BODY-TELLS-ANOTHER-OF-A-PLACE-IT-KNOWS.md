@@ -82,6 +82,7 @@ Revert the pull request; no migration.
 - `ErrandAct.ASK`, `body:<id>` target, `ask_news` row, scorer bid and held bid.
 - Beyond the plan: a hostile body cannot be asked in the step and at hearing either, not only in the scorer. Hostility is read through the existing `perceived_hostiles` (no new faction-verdict site).
 - Beyond the plan: hearing stops once the brief is met or spent, so an ask yields one place.
+- Planner ruling (finished-diff review), replacing the hostility rule above: only the asker's own side stops the choice and the walk; a body that holds the asker as enemy tells nothing and the ask ends REFUSED. Test `test_enmity_held_by_either_side_stops_the_ask` is replaced by three rows in test_news (asker's own enemy; private grudge still picked; grudge hears nothing, REFUSED).
 - Limit: a refusal rests every ask, whatever was asked for (keyable later on the brief's classes). `tell_candidate` tells places only.
 - Planner review: `perceived_hostiles` takes `radius` and `max_targets`, and `willing_tellers` passes the ones it sees with, so every body it could ask is judged (was: top five, so a sixth hostile counted as someone to ask). The review asked for `are_entities_hostile` with `noticing_context_for` per seen body; this does that inside the already pinned site, since a new call in `news.py` is a new faction-verdict site and that list may not grow.
 - Planner review: `ask_news` is listed before `search_unknown`, so at bravery 0.5 a body asks first; a braver one searches first. No search scene has a teller, so none was restaged.

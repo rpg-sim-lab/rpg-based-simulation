@@ -31,6 +31,7 @@ from src.engine.news import (
     tell_candidate,
     willing_tellers,
 )
+from src.strategy.errand import ErrandWorld, errand_end
 from tests.helpers.clock import DAY_WORLD_TIME
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("unit")]
@@ -157,14 +158,34 @@ def test_an_asleep_or_fighting_asker_hears_nothing_and_is_not_refused(cannot):
     assert not nothing_to_tell(_state(asker, _teller()), asker, 2, brief)
 
 
-@pytest.mark.parametrize("holder", [1, 2])
-def test_enmity_held_by_either_side_stops_the_ask(monkeypatch, holder):
+def _enmity(monkeypatch, holder, other):
+    monkeypatch.setattr(news, "perceived_hostiles", lambda body, *a, **k: [other] if body.id == holder else [])
+
+
+def test_an_enemy_the_asker_holds_is_not_asked(monkeypatch):
     asker, teller = _asker(), _teller()
     state = _state(asker, teller)
     assert [b.id for b in willing_tellers(state, asker)] == [2]
-    other = {1: teller, 2: asker}
-    monkeypatch.setattr(news, "perceived_hostiles", lambda body, *a, **k: [other[body.id]] if body.id == holder else [])
+    _enmity(monkeypatch, asker.id, teller)
     assert willing_tellers(state, asker) == []
+
+
+@pytest.mark.parametrize("grudge", [False, True])
+def test_the_asker_still_picks_a_body_with_a_private_grudge(monkeypatch, grudge):
+    asker, teller = _asker(), _teller(_place(1, 20))
+    if grudge:
+        _enmity(monkeypatch, teller.id, asker)
+    assert [b.id for b in willing_tellers(_state(asker, teller), asker)] == [2]
+
+
+@pytest.mark.parametrize("grudge, heard, end", [(False, ("building:1", Told(2, TICK)), None), (True, None, ProjectEnd.REFUSED)])
+def test_a_body_that_holds_the_asker_as_enemy_tells_nothing_and_the_ask_ends_refused(monkeypatch, grudge, heard, end):
+    asker, teller = _asker(), _teller(_place(1, 20))
+    if grudge:
+        _enmity(monkeypatch, teller.id, asker)
+    world = ErrandWorld(ground_remains=lambda *a: False, can_ask=news.can_ask, nothing_to_tell=nothing_to_tell)
+    assert _heard(asker, teller) == heard
+    assert errand_end(_state(asker, teller), asker, asker.strategic.projects["proj_curiosity_1"], world) == end
 
 
 @pytest.mark.parametrize("rows", [0, 2])
