@@ -78,3 +78,13 @@ Divergence 2.320, entered after 2.302. Chapter 04 (the goal, its lines, the act)
 Added tests: a hurt body with coin gets its bed and heals there; a body on a tile where `may_rest_at` is false never starts the act; health 0.75 with stamina 0.45 beside an inn pays nothing; a level-up is unchanged.
 
 Two worker steps, one PR: (1) the act, its rates, bed, wake and stay rules, with unit tests; (2) the goal's lines and bid, the end, the real-kernel scenes for two kinds with the control, docs, the follow-up ticket, close.
+
+### Added after rpg-planner's read (2026-12-27, no objection)
+8. **One stay, one price.** Awake rest builds sleep debt, so a long recovery ends with the sleep goal winning while the body lodges; the reverse happens too. The body keeps its bed and does not pay again. No new stored field: a body whose `navigation.lodged_in` is this building already holds the bed it paid for. Today it would pay again: `lodging._granted` adds the bed service for a holder as well, and the payment test refuses a holder with no coin.
+   - The change: one small predicate beside `bed_free` ("already lodges here"), asked by the payment test of a REST and by `_granted`. A holder gets no second charge and no second 5 HP or readiness.
+   - Seen by others: a guest that wakes, eats at the inn and sleeps again in the same stay no longer pays twice either. Said in divergence 2.320 and the PR body.
+9. **Two helpers know only fatigue** and must know recover: `lodging.way_closed_end` (a refused bed ends the project) and `lodging.resolve_arrival` (a granted bed resolves the walk).
+10. **A starving body gets up.** Such a body does not heal, so the bid of 24 stays; hunger must win. One scene or unit row: hunger passes the starving line while the body rests awake, and it gets up to eat.
+11. **Watch line, more:** a body at 20% health needs about 2,900 ticks in one bed to reach 80%. Watch: the share of bed time held by awake recoverers, and refused rests per run (6,938 in batch 52007441323). Wrong if: tired bodies with coin are refused while recoverers hold most beds. No limit in code for it.
+
+Added tests: recover to sleep and sleep to recover in one bed, for a body with coin left and for one with none: same bed, one charge; the starving row of point 10.
