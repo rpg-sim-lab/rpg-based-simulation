@@ -249,7 +249,7 @@ def test_the_page_has_the_danger_column_and_it_changes_no_score_order_or_history
     summed = {"ticks": {}, "bodies": {}, "other": {}, "unlisted": {}, "last_tick": 200, "danger": {"span_ticks": 10, "spans": [[5, 10]] * 20}}
     measured = [{**row, "activity": summed} for row in plain]
 
-    def table(said):
+    def table(said: str) -> list:
         return [line for line in said.splitlines() if line.startswith(("| 🔴 `", "| 🟠 `", "| 🟡 `", "| 🟢 `"))]
 
     with_it, without = page(measured, measured), page(plain, plain)
