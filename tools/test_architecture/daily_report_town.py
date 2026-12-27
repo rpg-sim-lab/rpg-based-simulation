@@ -45,8 +45,8 @@ def _full_days(cell: Mapping[str, Any]) -> int:
 
 def _days(runs: Sequence[Mapping[str, Any]]) -> Optional[List[Tuple[Tuple[int, int], Tuple[int, int]]]]:
     """Per full day the runs added together: (poor, townspeople) at its end and (held, inn ticks) over it. ``None`` when they cannot be."""
-    towns = [(cell.get("activity") or {}).get("town") for cell in runs]
-    if not runs or not all(towns):
+    towns = [town for cell in runs if (town := (cell.get("activity") or {}).get("town"))]
+    if not runs or len(towns) != len(runs):
         return None
     lengths = {(cell.get("ticks_per_day"), _full_days(cell)) for cell in runs}
     if len(lengths) != 1:

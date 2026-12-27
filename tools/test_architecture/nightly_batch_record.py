@@ -125,7 +125,8 @@ def keep(runs: Path, world: str, seeds: Iterable[int], out: Path, docs: Path) ->
 
 def status_of(docs: Path, world: str, seed: int) -> Dict[str, Any]:
     try:
-        return json.loads((docs / status_name(world, seed)).read_text(encoding="utf-8"))
+        status: Dict[str, Any] = json.loads((docs / status_name(world, seed)).read_text(encoding="utf-8"))
+        return status
     except (OSError, ValueError):
         return {"state": MISSING}
 
