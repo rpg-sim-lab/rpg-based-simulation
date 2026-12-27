@@ -4375,6 +4375,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
 - **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.
 
+### 2.319 A Body With No Usable Bed Rests Only On A Tile Where Its Rest Is Not Refused, And Never On A Door Tile (ch04; SURV-06; TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR; amends 2.267, 2.268)
+- **Legacy Behavior**: with no bed, the goal's target was the tile the body stood on. On an inn's door tile a body that could not pay was refused there, took the same goal again, and held the door until it collapsed.
+- **New Behavior**: a body never rests on a door tile or where its REST is refused. It also leaves a tile closer than `sleep.door_clearance_tiles` to a door when a tile with that clearance exists within the search, and only if none exists is one step from a door enough. The goals and the REST act read one refusal test.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved. The adventure recover route walks to such a tile but, as every adventure walk, stops within one step of it; it does not REST there.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`.
+
 ### 2.304 A Guild Offers Only A Quest That Can Be Done And That Is Paid By The Town (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID)
 - **Legacy Behavior**: a hall visit offered any template of the level band, under a placeholder building, so no holder paid its coin and the reward paid experience only. Slime cull, gather, bounty and liberate quests could never be completed. Quests carried no objective, and a body could hold several.
 - **New Behavior**: only survey (levels 1 to 8) and wolf cull (6 to 12) are offered, each with its objective, only to a body that keeps coin, one at a time, and only while the holder's treasury covers the gold. The visited hall's holder pays. Every quest pays 33 experience. A body with nothing to get from a hall does not walk there. An explore quest now ends when the body is at its place when the rewards phase reads the tick's movement, which is before occupancy resolution (a last step refused there for occupancy still counts): before this, arrival was only read on a path nothing called, so no explore quest could end in a running game.
@@ -4395,10 +4402,3 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
 - **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.
-
-### 2.319 A Body With No Usable Bed Rests Only On A Tile Where Its Rest Is Not Refused, And Never On A Door Tile (ch04; SURV-06; TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR; amends 2.267, 2.268)
-- **Legacy Behavior**: with no bed, the goal's target was the tile the body stood on. On an inn's door tile a body that could not pay was refused there, took the same goal again, and held the door until it collapsed.
-- **New Behavior**: a body never rests on a door tile or where its REST is refused. It also leaves a tile closer than `sleep.door_clearance_tiles` to a door when a tile with that clearance exists within the search, and only if none exists is one step from a door enough. The goals and the REST act read one refusal test.
-- **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved. The adventure recover route walks to such a tile but, as every adventure walk, stops within one step of it; it does not REST there.
-- **Verification**: `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`.
