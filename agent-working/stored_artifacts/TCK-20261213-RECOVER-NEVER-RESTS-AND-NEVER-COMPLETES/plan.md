@@ -35,6 +35,8 @@ A successful HOLD ends its task the same tick, the lodger stay rule would put th
 - `engine/recovery.py` (new): `def recovery_starts(entity: EntityState) -> bool`, `def is_recovered(entity: EntityState) -> bool`, `def recovered_rest_ends(update: EntityUpdate, entity: EntityState, action: str, tick: int) -> EntityUpdate`.
 - `content/body_states.py` (from the injured-state PR): `def recovered_health_share() -> float`, reading `injured.leave`, beside `wounded_health_share()`.
 - `content/recover_settings.py` (new) with its data file: `def recover_settings() -> RecoverSettings` (`stamina_start: float`, `stamina_end: float`).
+- `core/lodging_rules.py`: `def active_recover_project(projects: Mapping[str, ProjectState], current_id: Optional[str]) -> Optional[ProjectState]`, `def projects_after(strategic: Any, staged: Any) -> Tuple[Mapping[str, ProjectState], Optional[str]]`.
+- `engine/lodging.py`: `def uses_a_bed(project: Any) -> bool` (fatigue or recover).
 - No signature changes to `with_service`, `building_arrival_update` or the scorer protocol.
 
 ## Readers that must learn the action (checked at e5c4f534a)
@@ -139,3 +141,4 @@ Order of landing: after 2.322 and after the ticket in which a goal names its rec
 - Point 8, corrected with rpg-planner (2026-12-27): a meal at the inn ends the stay, as on main (2.155: nobody waits awake indoors), and the next bed is paid again. One price holds when the guest goes straight from rest to sleep or back. The texts said otherwise; no code changed.
 - Added after the finished-diff review: a holder is woken when its own goal names another place than the one it lies on (`lodging_rules.awake_rest_is_where_its_goal_is`). Point 5 named only needs, threats and blows, so a body whose land turned harmful, or that could pay for a bed by then, lay there with its goal elsewhere.
 - Point 26: the six worlds are not run before the merge (rpg-planner, #1093 8024911069); the daily batch reads them.
+- The "served rest stands" guard of `building_arrival._bed_arrival` also holds at a building that declares no beds (`lodging.lodges`). Its guest never lodges, so a held rest was served and charged again on each decision. A body put out of a building with beds still makes a new claim.

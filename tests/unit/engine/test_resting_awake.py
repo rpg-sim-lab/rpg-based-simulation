@@ -26,6 +26,7 @@ from src.core.strategic import (
 )
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.engine import apply as apply_path
+from src.engine.building_arrival import building_arrival_update
 from src.engine.building_services import with_service
 from src.engine.domain.action_router import ActionRouter
 from src.engine.interruption import hit_wakes
@@ -34,7 +35,7 @@ from src.engine.natural_healing import heal_period
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.sleep_debt import is_asleep
 from src.engine.tactical_objective import _end_held_sleep
-from tests.unit.engine.lodging_kernel import INN_ID, REACH, hero, kernel, run
+from tests.unit.engine.lodging_kernel import INN_AT, INN_ID, REACH, hero, kernel, run
 
 FAR = (20.0, 20.0)
 KINDS = ("human", "wolf")
@@ -258,6 +259,29 @@ def test_one_stay_in_one_bed_has_one_price_and_one_five_health(first: str, then:
         assert after.navigation.lodged_in == INN_ID and after.navigation.position == lodger.navigation.position and after.task.payload.get("action") == then
         assert after.inventory.gold == gold - 10 and after.combat.hp < lodger.combat.hp + 5  # no second charge and no second five health
         assert after.navigation.last_failure_reason is None and not after.navigation.service_refusals
+    finally:
+        k.shutdown()
+
+
+@pytest.mark.parametrize(("action", "goal"), [(REST_AWAKE, GoalKind.RECOVER), ("REST", GoalKind.FATIGUE)])
+def test_at_an_inn_with_no_beds_a_served_rest_is_paid_and_heals_once(action: str, goal: GoalKind) -> None:
+    """No bed, so no lodging: the served rest still stands. The goal's step names the inn's tile, one off the body's, so an awake holder decides on every tick."""
+    body = hero(1, REACH[0], action=action)
+    project = body.strategic.projects["p1"]
+    step = replace(project.objectives[0], target_position=INN_AT)
+    body = _with(body, combat={"hp": 50}, strategic={"projects": {"p1": replace(project, kind=goal, objectives=[step])}})
+    k = kernel([body], beds=0)
+    try:
+        run(k, 8)
+        after = k._state.entities[1]
+        assert not is_lodged(after) and after.task.payload.get("action") == action and after.task.payload.get("outcome") == "SUCCESS"
+        assert after.inventory.gold == 40 and 55 <= after.combat.hp < 60  # one charge, one five health
+        kept = building_arrival_update(k._state, after, after.strategic.projects["p1"], INN_ID)
+        assert kept.task is None and kept.strategic is None
+        # control: the same body, not lodged, at the same inn with a bed makes a new claim
+        bedded = replace(k._state, buildings={INN_ID: replace(k._state.buildings[INN_ID], beds=1)})
+        claim = building_arrival_update(bedded, after, after.strategic.projects["p1"], INN_ID)
+        assert claim.task is not None and claim.task.payload_set == {"action": action, "target_id": INN_ID}
     finally:
         k.shutdown()
 
