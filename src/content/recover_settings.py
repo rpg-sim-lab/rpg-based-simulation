@@ -1,4 +1,4 @@
-"""When a body starts to recover and when it is recovered: the stamina lines (``data/content/strategy/recover_settings.yaml``, ``RecoverSettingsDefinition``) and the health lines, which are
+"""When a body starts to recover, how strongly it bids and when it is recovered: the stamina lines and bid weights (``data/content/strategy/recover_settings.yaml``, ``RecoverSettingsDefinition``) and the health lines, which are
 the injured state's ``enter`` and ``leave`` (``src.content.body_states``), not a copy.
 
 It is a catalog family like ``defaults.yaml`` so the values are part of the catalog fingerprint. They are read from the WARMED catalog, so there is no file read at tick time and no module-level
@@ -22,9 +22,11 @@ class RecoverSettingsError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class RecoverSettings:
-    """``stamina_start``: below this stamina share a body starts to recover. ``stamina_end``: it is not recovered below this share."""
+    """``stamina_start``: below this stamina share a body starts to recover. ``stamina_end``: it is not recovered below this share. ``health_weight`` and ``stamina_weight``: the bid per missing share."""
     stamina_start: float
     stamina_end: float
+    health_weight: float
+    stamina_weight: float
 
 
 def recover_settings(catalog: Optional[Any] = None) -> RecoverSettings:
@@ -32,8 +34,8 @@ def recover_settings(catalog: Optional[Any] = None) -> RecoverSettings:
     cat = warmed_catalog() if catalog is None else catalog
     record = getattr(cat, "recover_settings", {}).get(RECOVER_SETTINGS_ID)
     if record is None:
-        raise RecoverSettingsError(f"{RECOVER_SETTINGS_FILE}: no record with id {RECOVER_SETTINGS_ID!r} (keys 'stamina_start', 'stamina_end'); the catalog did not load it or it failed its schema")
-    return RecoverSettings(float(record.stamina_start), float(record.stamina_end))
+        raise RecoverSettingsError(f"{RECOVER_SETTINGS_FILE}: no record with id {RECOVER_SETTINGS_ID!r} (keys 'stamina_start', 'stamina_end', 'health_weight', 'stamina_weight'); the catalog did not load it or it failed its schema")
+    return RecoverSettings(float(record.stamina_start), float(record.stamina_end), float(record.health_weight), float(record.stamina_weight))
 
 
 def health_share(entity: EntityState) -> float:

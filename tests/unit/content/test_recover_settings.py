@@ -45,7 +45,7 @@ def _body(hp: int, stamina: float, max_stamina: float = 100.0):
 def test_the_shipped_lines() -> None:
     repo, report = _load(REAL)
     assert FILE not in report.schema_errors
-    assert recover_settings(repo) == RecoverSettings(stamina_start=0.50, stamina_end=0.90)
+    assert recover_settings(repo) == RecoverSettings(stamina_start=0.50, stamina_end=0.90, health_weight=80.0, stamina_weight=40.0)
     assert (wounded_health_share(repo), recovered_health_share(repo)) == (0.70, 0.80)
 
 
@@ -68,6 +68,13 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path) -> None:
     base, _ = _load(_content_with(tmp_path, "base"))
     other, _ = _load(_content_with(tmp_path, "other", stamina_end=0.95))
     assert base.fingerprint != other.fingerprint and recover_settings(other).stamina_end == 0.95
+
+
+@pytest.mark.parametrize("key", ["health_weight", "stamina_weight"])
+def test_a_weight_is_part_of_the_catalog_fingerprint(tmp_path, key: str) -> None:
+    base, _ = _load(_content_with(tmp_path, "base"))
+    other, _ = _load(_content_with(tmp_path, "other", **{key: 55.0}))
+    assert base.fingerprint != other.fingerprint and getattr(recover_settings(other), key) == 55.0
 
 
 def test_a_catalog_without_the_record_is_a_typed_error_not_a_default(tmp_path) -> None:

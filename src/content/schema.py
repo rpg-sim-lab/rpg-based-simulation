@@ -811,9 +811,11 @@ class WayroundSettingsDefinition(CatalogBaseDefinition):
 
 
 class RecoverSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the recover goal's stamina lines: a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity). The health lines are the injured body state's."""
+    """Schema for the recover goal's stamina lines and bid weights: a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity). The health lines are the injured body state's."""
     stamina_start: float = Field(..., ge=0.0, le=1.0, description="Below this stamina share a body starts to recover")
     stamina_end: float = Field(..., ge=0.0, le=1.0, description="A recovering body is not done below this stamina share")
+    health_weight: float = Field(..., ge=0.0, description="The recover bid's weight of the missing health share")
+    stamina_weight: float = Field(..., ge=0.0, description="The recover bid's weight of the missing stamina share")
 
 
 class PursuitSettingsDefinition(CatalogBaseDefinition):

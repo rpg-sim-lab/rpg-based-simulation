@@ -19,6 +19,7 @@ from src.content.perception_settings import perception_settings
 from src.content.recover_settings import (
     health_share,
     is_recovered,
+    recover_settings,
     recovery_starts,
     stamina_share,
 )
@@ -333,10 +334,6 @@ class CombatRetreatScorer(GoalScorer):
         return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=bid, target_id="town_center", target_pos=state.town_center)
 
 
-_RECOVER_HEALTH_WEIGHT = 80.0
-_RECOVER_STAMINA_WEIGHT = 40.0
-
-
 def _current_recover_project(entity: EntityState) -> Optional[ProjectState]:
     strat = entity.strategic
     project = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
@@ -346,10 +343,11 @@ def _current_recover_project(entity: EntityState) -> Optional[ProjectState]:
 def _recover_bid(entity: EntityState, chosen: bool) -> float:
     """The deficit bid; once recovering it does not fall under its start line until the end line: below the health end line the bid of a body exactly at the health start line, else the winner floor."""
     health = health_share(entity)
-    bid = (1.0 - health) * _RECOVER_HEALTH_WEIGHT + (1.0 - stamina_share(entity)) * _RECOVER_STAMINA_WEIGHT
+    settings = recover_settings()
+    bid = (1.0 - health) * settings.health_weight + (1.0 - stamina_share(entity)) * settings.stamina_weight
     if not chosen:
         return bid
-    floor = (1.0 - wounded_health_share()) * _RECOVER_HEALTH_WEIGHT if health < recovered_health_share() else TIER5_WINNER_UTILITY_FLOOR
+    floor = (1.0 - wounded_health_share()) * settings.health_weight if health < recovered_health_share() else TIER5_WINNER_UTILITY_FLOOR
     return max(bid, floor)
 
 

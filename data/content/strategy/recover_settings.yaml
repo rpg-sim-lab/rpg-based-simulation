@@ -5,9 +5,12 @@
 #
 # stamina_start: a body below this share of its stamina starts to recover. A share in [0, 1].
 # stamina_end: a recovering body is not done until its stamina share is at least this. A share in [0, 1].
+# health_weight, stamina_weight: the goal's bid is the missing health share times health_weight plus the missing stamina share times stamina_weight. Not negative.
 - id: "recover_settings"
   display_name: "Recover settings"
-  description: "The stamina lines at which recovering starts and ends"
+  description: "The stamina lines at which recovering starts and ends, and the weights of the recover bid"
   schema_version: "recoversettings.v1"
   stamina_start: 0.50
   stamina_end: 0.90
+  health_weight: 80.0
+  stamina_weight: 40.0
