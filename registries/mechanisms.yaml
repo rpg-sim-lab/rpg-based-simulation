@@ -1717,6 +1717,7 @@ mechanisms:
       - src/ai/goals/escalation.py::escalated_need_wins
       - src/systems/strategic_systems/project_switch_rules.py::escalated_need_takes_switch
       - src/systems/strategic_systems/goal_end.py::choose_after_end
+      - src/systems/strategic_systems/detour.py::interrupted_by_a_done_detour
       - src/engine/need_pull.py::step_travel_tiles
       - src/ai/goals/live_record_route.py::route_live_record
       - src/ai/goals/live_record_route.py::orphan_switch_candidate
@@ -2073,7 +2074,7 @@ mechanisms:
     layer: entity
     summary: "A creature sticking to a plan it has committed to. The structure is written, but nothing uses it yet."
     systems: [cognition]
-    depends_on: [goal_hierarchy]
+    depends_on: []
     state: orphan
     implemented_by: [src/core/cognition.py::CommitmentModel]
     # Confirmed via TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-VERIFICATION: CommitmentModel,
@@ -2082,14 +2083,7 @@ mechanisms:
     # CommitmentPressureService, a type-hint reference only) is itself already-confirmed orphan
     # (TCK-20260916-MECHANISM-IMPLEMENTED-BY-BINDING's own commitment_pressure_consequences
     # finding). Matches the wiring-map's own INT node citation ("no write path exists") exactly.
-    # `-> goal_hierarchy` edge CONFIRMED KEEP 2026-09-19 (TCK-20260918-MECHANISM-UNCLASSIFIABLE-
-    # DEPENDS-ON-EDGES-RESOLUTION #10, now that goal_hierarchy is locatable -- see its own entry):
-    # `strat.committed_intentions[0]` is read directly inside `StrategicIntelligenceSystem`'s own
-    # objective-selection pipeline (`intelligence.py:1510-1511,1734-1735`) -- a real reader, not
-    # just a constructor's-eye-view. The writer side stays confirmed absent (above), so this read
-    # never fires in practice, but the dependency itself is real: IF a committed intention were
-    # ever created, it would flow directly into goal_hierarchy's own decision, not require anything
-    # further. Same correct-but-unexercised shape as `combat_resolution -> status_effects`.
+    # `-> goal_hierarchy` edge removed: reader removed (TCK-20261227-A-GOAL-NAMES-THE-RECORD-IT-PURSUES).
     verified:
       instrument: code_trace
       verdict: observed
@@ -4012,7 +4006,7 @@ mechanisms:
 # the original 17. 13 removed outright (no real code, or the dependent mechanism itself has zero
 # implementing code so nothing could be verified from it), 4 confirmed KEEP with real citations
 # (class_assignment->race_archetype, goal_hierarchy->belief_cycle, committed_intentions->
-# goal_hierarchy, city->regional_sovereignty -- see each mechanism's own verified block), 2 flagged
+# goal_hierarchy (since removed: reader removed), city->regional_sovereignty -- see each mechanism's own verified block), 2 flagged
 # as an identity/duplication question rather than forced into either verdict
 # (commitment_betrayal/commitment_pressure_consequences -- see commitment_betrayal's own entry).
 # TCK-20260920-MECHANISM-ENTITY-LAYER-UNBOUND-CLAIMS-RESOLUTION (2026-09-20): the

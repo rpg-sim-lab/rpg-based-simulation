@@ -54,7 +54,7 @@ class ProjectEnd(str, Enum):
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
-      `PLACE_GONE` (ABANDONED): the errand's place is no longer in the body's known places; for a walk over unseen cells, no cell is left or the body cannot see to search now.
+      `PLACE_GONE` (ABANDONED): the place it was for is gone, no longer known, or no longer works (an errand's place left the body's known places; a shop is dead); for a walk over unseen cells, no cell is left or the body cannot see to search now.
       `REFUSED` (ABANDONED): the errand's act said no at its place.
       `TIME_SPENT` (ABANDONED): a walk over unseen cells used up its time without finding a place the body did not know.
       `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
@@ -369,7 +369,6 @@ class BlockerState:
     last_seen_tick: Optional[int] = None
     # The tick the latest resolve_blocker project naming this blocker ended (any typed end), written by the SAME update that ends it (`ended_blocker_stamps`), so the quiet spell still holds
     # when the capacity trim drops the ended record in its end tick. None until a project naming it ends. Appended LAST; omitted from the canonical dict while None.
-    # A `REJECTED_OUT` end does not write it yet (TCK-20261226-A-BACKOFF-END-STAMPS-NO-BLOCKER-AND-A-SHOPPING-ABANDON-IS-UNTYPED).
     last_project_end_tick: Optional[int] = None
 
     def canonical_dict(self) -> Dict[str, Any]:
@@ -555,9 +554,9 @@ class ProjectState:
         return False
 
     @property
-    def identity_target(self) -> Optional[str]:
-        """The target id that names this very record, for a record with an identity of its own; None for one told apart by its objective's target."""
-        return None
+    def named_only(self) -> bool:
+        """True for a record with an aim of its own: only a goal that names it takes it up or ends it."""
+        return False
 
     def canonical_objectives(self) -> List[Dict[str, Any]]:
         """The objectives for the canonical dict: every field, `target_entity_id`, `errand_act` and `errand_search` omitted while None."""
@@ -594,11 +593,12 @@ def same_kind_record(projects: Mapping[str, ProjectState], kind: Any, current_pr
     Kind identity is ``same_kind`` (same enum class and value).
     1. the current project when it is of the kind (and live);
     2. else the newest live record of the kind by ``created_tick`` (a tie goes to the larger id), an ACTIVE one before a SUSPENDED one;
-    3. else None: a COMPLETED or ABANDONED record is a record, not an effort in progress (2.77), and takes no part."""
+    3. else None: a COMPLETED or ABANDONED record is a record, not an effort in progress (2.77), and takes no part.
+    A ``named_only`` record is never found by kind, current or not."""
     current = projects.get(current_project_id) if current_project_id else None
-    if current is not None and same_kind(current, kind) and is_live_project(current):
+    if current is not None and same_kind(current, kind) and is_live_project(current) and not current.named_only:
         return current
-    live = [p for p in projects.values() if same_kind(p, kind) and is_live_project(p)]
+    live = [p for p in projects.values() if same_kind(p, kind) and is_live_project(p) and not p.named_only]
     if not live:
         return None
     return max(live, key=lambda p: (p.status == ProjectStatus.ACTIVE, p.created_tick, p.id))
@@ -606,9 +606,7 @@ def same_kind_record(projects: Mapping[str, ProjectState], kind: Any, current_pr
 
 def project_target_matches(project: ProjectState, target_id: Any, target_entity_id: Optional[int], errand_act: Optional[str] = None) -> bool:
     """True when the project's typed target equals the candidate's: ``target_entity_id`` when either side has one, else ``target_id``; both None is a match, so a kind with no
-    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active). A second act on the same place is another target. A record with an identity of its own matches only it."""
-    if project.identity_target is not None:
-        return str(target_id) == project.identity_target
+    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active). A second act on the same place is another target."""
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None) or (project.objectives[0] if project.objectives else None)
     record_target, record_entity = (objective.target, objective.target_entity_id) if objective is not None else (None, None)
     if (None if objective is None else objective.errand_act) != errand_act:
@@ -732,6 +730,18 @@ class LiveScore(Protocol):
         """The goal's live utility."""
         ...
 
+    @property
+    def project_id(self) -> Optional[str]:
+        """The record the goal names, or None for a goal that finds its record by kind."""
+        ...
+
+
+def scores_project(score: LiveScore, project: ProjectState) -> bool:
+    """True when ``score`` is the live score of ``project``: a named score belongs to that record only, an unnamed one by kind and never to a ``named_only`` record."""
+    if score.project_id is not None:
+        return score.project_id == project.id
+    return score.kind == project.kind and not project.named_only
+
 
 def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) -> Optional[Tuple[str, float]]:
     """
@@ -740,12 +750,19 @@ def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) ->
     Only a project whose kind is a `GoalKind` stores a utility (the generic branch); a `ProjectKind` project (an adventure
     route, a contract) stores a raw score on another scale (`_score_scale_max`) and is left alone, as is a
     project whose goal has no live score this evaluation.
+
+    A ``named_only`` project takes only the score that names it. When none does but this evaluation scored its kind (unnamed,
+    or naming another record), it cannot be pursued now and its live score is 0.0; an unnamed utility is never copied to it.
+    With no score of its kind at all it is left alone like any other.
     """
     strat = entity.strategic
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
     if current is None or not isinstance(current.kind, GoalKind):
         return None
-    live = next((s.utility for s in live_scores if s.kind == current.kind), None)
+    scores = list(live_scores)
+    live = next((s.utility for s in scores if scores_project(s, current)), None)
+    if live is None and current.named_only and any(s.kind == current.kind for s in scores):
+        live = 0.0
     if live is None or live == current.score:
         return None
     return current.id, live

@@ -74,9 +74,11 @@ def goal_pass_view(entity: EntityState, staged: StrategicUpdate) -> EntityState:
 
 
 def _repeats(ended: ProjectState, chosen: ProjectState) -> bool:
-    """True when ``chosen`` would take the ended record's id, or is the same kind at the same target."""
+    """True when ``chosen`` would take the ended record's id, or is the same kind at the same target (never true of two ``named_only`` records)."""
     if chosen.id == ended.id:
         return True
+    if ended.named_only or chosen.named_only:
+        return False
     step = next((o for o in chosen.objectives if o.id == chosen.active_objective_id), None)
     target, target_entity, act = (step.target, step.target_entity_id, step.errand_act) if step is not None else (None, None, None)
     return chosen.kind == ended.kind and project_target_matches(ended, target, target_entity, act)

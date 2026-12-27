@@ -266,7 +266,11 @@ Limits: the stored project does not say which of those goals made it, so a contr
 ### A Suspended Project Is Bounded (TCK-20261020-SUSPENDED-PROJECTS-ARE-NEVER-RESUMED-SLOT-LEAK)
 A `SUSPENDED` project counts as live (above), so one that never resumed held its slot for the subject's whole life: a subject with `max_active_projects` suspended records could start no new kind of project (every winning goal was refused a place). A suspension is therefore finite. `ProjectState.suspended_since` is the tick the project became `SUSPENDED`; every writer of that status sets it (`suspend_record`: `evaluate_project_switch`, the tactical threat suspend, the near-death interpretation) and `resume_project` clears it. A project `SUSPENDED` for `SUSPENSION_TTL_TICKS` (200) ticks ends (except a held quest, which keeps its own deadline): status `ABANDONED`, `ended_by` `ProjectEnd.SUSPENSION_EXPIRED`, set once through `end_record`. The bound is one for every other project kind, the exempt need projects included. A suspended record with no clock (a checkpoint from before the field) is stamped with the tick on first sight, and its age counts from there.
 
-A suspended project resumes only when its kind wins goal selection at a matching target and, beside a live current project, also wins the switch check (`route_live_record`, divergences 2.143 and 2.322), or when a detour completes. The expiry pass runs first in the subject's strategic pass (`suspension_expiry_update`, before the worker fast-path, the objective-resolve return, the detour block and goal selection) and is staged as a `StrategicUpdate` applied by the authoritative path; the freed slot counts on the same call, and an expiring current project clears `current_project_id` and `current_objective_id` in the same update. The pass runs when the subject's strategic pass runs, so the bound a subject shows is `TTL + cadence - 1` ticks (`SystemCadence.strategic_intelligence`: 10 by default, so 209; 20 under `PROD_SMALL`, the gate-world profile, so 219). Unchanged: the live predicate (divergence 2.77), the trims, the escalated-need admission, and no eviction to make room. A project that would have been worth resuming after 200 ticks is lost and is rebuilt as a new project if its goal wins again. Divergence 2.212.
+A suspended project resumes only when its kind wins goal selection at a matching target and, beside a live current project, also wins the switch check (`route_live_record`, divergences 2.143 and 2.322), or when a detour completes.
+
+A goal may name the record it pursues (`GoalScore.project_id`; the quest goal does). Routing, the capacity check and the live score then use that record at any target (a named paused record still passes the switch check), and a lookup by kind never returns a quest, so another goal of its kind neither takes it up nor ends it. A finished detour goes back to the project it interrupted, the one suspended on the tick the detour was made; if that project has ended meanwhile, nothing is resumed and the goals compete. Divergence 2.315.
+
+The expiry pass runs first in the subject's strategic pass (`suspension_expiry_update`, before the worker fast-path, the objective-resolve return, the detour block and goal selection) and is staged as a `StrategicUpdate` applied by the authoritative path; the freed slot counts on the same call, and an expiring current project clears `current_project_id` and `current_objective_id` in the same update. The pass runs when the subject's strategic pass runs, so the bound a subject shows is `TTL + cadence - 1` ticks (`SystemCadence.strategic_intelligence`: 10 by default, so 209; 20 under `PROD_SMALL`, the gate-world profile, so 219). Unchanged: the live predicate (divergence 2.77), the trims, the escalated-need admission, and no eviction to make room. A project that would have been worth resuming after 200 ticks is lost and is rebuilt as a new project if its goal wins again. Divergence 2.212.
 
 ### Death Ends Every Live Project Of The Dead Body (TCK-20261031-DEATH-CLOSES-NO-PROJECT, divergence 2.226)
 When a subject dies, every live project it holds, `ACTIVE` or `SUSPENDED`, ends `ABANDONED` with `ended_by` `ProjectEnd.DEATH` (through `end_record`, the one writer of `ended_by`), and its current project and objective are cleared. The update is staged in `LifecycleSystem.resolve_lifecycle`'s death block, the sole death authority, as one typed `StrategicUpdate` applied by the authoritative apply path; it covers an old-age death, whose body keeps `combat.alive` True, because it keys on the lifecycle death. A project this tick already ended or removed is not ended again; a record is never deleted, and a `COMPLETED` or `ABANDONED` record is left as it was. Limits: a passive HP death is classified one tick after its `alive=False`, so its end lags that tick; a dead body's quest project ends `ABANDONED` while the quest domain's own `quest_status` is unchanged.
@@ -277,7 +281,7 @@ A quest is a project record (`QuestState`) with its own `quest_status`. When the
 ### A Blocker Has A Lifecycle That A Re-Inference Does Not Erase (TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION)
 A `resolve_blocker` project that is still unresolved after 50 ticks ends `ABANDONED` with `ended_by` `ProjectEnd.BLOCKER_TIMEOUT` (through `end_record`), and its blocker is suppressed so the scorer does not rebuild the project at once. The blocker (`BlockerState`) carries that lifecycle: `failure_count` (the timeouts of this blocker) and `suppression_until_tick`, which after the n-th timeout is `100 x 2^(n-1)` ticks from the timeout, capped at 800 (100, 200, 400, 800, 800, ...). Before this change the inference of the same blocker (`infer_blockers`, from the subject's own failures and navigation counters) replaced the stored record wholesale, which erased the suppression about two ticks after it was set, so the same project was rebuilt every 80 ticks. A re-inference now **merges** into the stored blocker: it refreshes only what is observed (`last_seen_tick`, severity, `resolved`) and keeps `failure_count` and the suppression, so the backoff accumulates across episodes. A new blocker is stamped with its `last_seen_tick`. Both new fields are appended last, omitted from the canonical dict while at their default (0, None) and restored by `FIELD_RULES` on an old checkpoint.
 
-The congestion blocker (`blocker_congestion`, inferred from a wait count of 5 or an oscillation count of 3, both reset by every replan) has no resolution rule, so it ends by a **quiet spell** of 200 ticks of observable quiet (`BLOCKER_QUIET_SPELL_TICKS`): it is removed (`blockers_remove`) only when no `resolve_blocker` project naming it is `ACTIVE` or `SUSPENDED`, and `tick >= max(last_seen_tick, suppression_until_tick, `last_project_end_tick`) + 200`, where `last_project_end_tick` is the blocker's own record of the latest end of a resolve_blocker naming it, written by the SAME update that ends the project (the 50-tick timeout, the suspension expiry pass, a supersede), so it holds even if the capacity trim drops the ended record that tick. A removal therefore never ends a project (none naming it is live) and never resets the backoff of a blocker whose project is still running or ended less than 200 ticks ago. `ProjectState.ended_tick` is written by `end_record` from the tick every caller passes (appended last, omitted from the canonical dict while None). The removal's reason (`BlockerRemoval.QUIET_SPELL`) travels on `StrategicUpdate.blockers_removed_for` and is emitted as the typed observability event `blocker_removed`; nothing about a removed record stays in state. A congestion blocker with no last-seen tick (an old checkpoint) is stamped on first sight. Out of scope: the material (`resource`) and social (`suitable_partner`) blockers, whose subjects no rule can match. Divergence 2.214.
+The congestion blocker (`blocker_congestion`, inferred from a wait count of 5 or an oscillation count of 3, both reset by every replan) has no resolution rule, so it ends by a **quiet spell** of 200 ticks of observable quiet (`BLOCKER_QUIET_SPELL_TICKS`): it is removed (`blockers_remove`) only when no `resolve_blocker` project naming it is `ACTIVE` or `SUSPENDED`, and `tick >= max(last_seen_tick, suppression_until_tick, `last_project_end_tick`) + 200`, where `last_project_end_tick` is the blocker's own record of the latest end of a resolve_blocker naming it, written by the SAME update that ends the project (the 50-tick timeout, the suspension expiry pass, a supersede, the rejection backoff), so it holds even if the capacity trim drops the ended record that tick. A removal therefore never ends a project (none naming it is live) and never resets the backoff of a blocker whose project is still running or ended less than 200 ticks ago. `ProjectState.ended_tick` is written by `end_record` from the tick every caller passes (appended last, omitted from the canonical dict while None). The removal's reason (`BlockerRemoval.QUIET_SPELL`) travels on `StrategicUpdate.blockers_removed_for` and is emitted as the typed observability event `blocker_removed`; nothing about a removed record stays in state. A congestion blocker with no last-seen tick (an old checkpoint) is stamped on first sight. Out of scope: the material (`resource`) and social (`suitable_partner`) blockers, whose subjects no rule can match. Divergence 2.214.
 
 ### A Service That Keeps Being Refused For Payment Files A Blocker For That Way (TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER, STRAT-191-194, divergence 2.227)
 Two parts, built in this order.
@@ -292,33 +296,14 @@ A subject that gives up a way-round (divergence 2.213) has made a tactical findi
 **The give-up's clear beats a target set near its own anchor (v2.2a A'', divergence 2.220).** Writers that run before the movement phase cannot see a give-up filed in the same tick. When one merged navigation update carries a give-up record and a `target_set` within one tile (Chebyshev, `GIVEUP_NEAR_RADIUS`) of that record's anchor, the give-up's clear wins and the set and its path are dropped; a set farther away stands, so a flight keeps its retreat tile. The same rule holds for the strategic pass's own suppression clear: when the pass refuses a stored target at a suppressed anchor it clears it typed and the clear carries that anchor (`target_clear_anchors`, a transient tuple update field, never stored), so a walk set earlier in the same tick within one tile of that anchor loses too; a set farther away stands. A pass that files or renews an experience carries its anchor, without a clear, when the subject's stored target moves for the SAME purpose (a target moving for another purpose stays): a same-tick set within one tile of it is dropped, a stored target within one tile of it is cleared, and every other target stands. A subject with a pending record is served by the strategic pass (not the fast path) and has its own work-queue tier, so the record is consumed within 10 + the strategic cadence ticks.
 
 ### Project Switching Compares Live Scores (TCK-20261007-PROJECT-SWITCH-COMPARES-A-LIVE-CANDIDATE-SCORE-TO-THE-CURRENT-PROJECTS-CREATION-TIME-SCORE)
-`evaluate_project_switch()` sets the winning candidate's live utility against the current project's score plus the retention margin. A current project whose kind is a `GoalKind` is compared at its goal's live modified utility (`with_live_current_score` in `src/core/strategic.py`), and every strategic pass that scores the goals stores that utility as the project's `score` (`StrategicUpdate.project_scores_set`), whatever else the pass decides. A pass that returns before scoring leaves the last value, so a stored score can be more than one pass old. A `ProjectKind` project (an adventure route, a contract: a raw score on the 2.9 scale, `_score_scale_max`) and a project whose goal has no live score this evaluation keep their stored score. A project that ended in the same pass is not rewritten.
+`evaluate_project_switch()` sets the winning candidate's live utility against the current project's score plus the retention margin. A current project whose kind is a `GoalKind` is compared at its goal's live modified utility (`with_live_current_score` in `src/core/strategic.py`), and every strategic pass that scores the goals stores that utility as the project's `score` (`StrategicUpdate.project_scores_set`), whatever else the pass decides. A pass that returns before scoring leaves the last value, so a stored score can be more than one pass old. A `ProjectKind` project (an adventure route, a contract: a raw score on the 2.9 scale, `_score_scale_max`) and a project whose goal has no live score this evaluation keep their stored score. A quest takes only the score that names it (divergence 2.315): when its goal was scored but none names it (reward pending, quarry out of sight, gated), its live score is 0. A project that ended in the same pass is not rewritten.
 
-### Committed Intentions (Multi-Step Planning)
-`CommittedIntention` (`src/core/strategic.py`) is a durable, frozen record letting an entity
-commit to a short, ordered sequence of future intentions (e.g. train -> craft -> quest) instead
-of re-deciding the single next action every eligible tick. `StrategicComponent.committed_intentions`
-holds the sequence as a `Tuple[CommittedIntention, ...]`, capped at
-`CognitionProfile.max_committed_intentions` (default **3**) and enforced by
-`CapacityEnforcementPhase` using an order-preserving trim (`score_func=lambda ci: -ci.sequence_index`)
-that drops the furthest-future, lowest-priority entries first, never the front of the sequence.
-
-**Materialization.** Each eligible tick, `evaluate_strategic_intent()`
-(`src/systems/strategic_systems/intelligence.py`) checks `committed_intentions[0]`: if its
-`status == "pending"` and its `goal_kind` is one of the 10 generic `GoalKind` values (the
-pre-epic set with live registered scorers — `ADVENTURE_ROUTE`/`SOCIAL_CONTRACT`
-are excluded, MVP scope), it is synthesized as an ordinary tier-5
-`GoalScore` candidate (`utility=50.0`, a fixed mid-scale value) and appended to the same
-candidate list `GoalRegistry`'s live scorers populate — before routine/role-utility biasing, so
-it is boosted identically to a live candidate. It then competes through `evaluate_project_switch()` like every other tier-5 candidate, with no
-rule keyed on its source: the lock/margin logic (STRAT-185/186/187) applies to it as to any
-candidate, and a materialized HUNGER or FATIGUE intention at or past its escalation onset takes
-the switch past the lock and margin exactly as a live need candidate does (SURV-07, STRAT-359,
-divergence 2.228). Because the 10 eligible kinds
-always resolve to a real `GoalKind` instance (not `ProjectKind`), a committed intention's
-materialized `ProjectState.score` equals `best_candidate.utility` directly (the 100-ceiling
-scale) — this is scale-consistent by construction, unlike the dedicated branches, which
-must use `metadata["raw_score"]` to avoid the 2.9-ceiling `ProjectKind` scale.
+### Committed Intentions
+`CommittedIntention` (`src/core/strategic.py`) is a durable, frozen record.
+`StrategicComponent.committed_intentions` holds a `Tuple[CommittedIntention, ...]`, capped at
+`CognitionProfile.max_committed_intentions` (default **3**) by `CapacityEnforcementPhase`, which
+drops the highest `sequence_index` first. The record exists; nothing writes it and nothing reads it
+for a choice (divergence 2.315).
 
 **A town draws only the bodies it has a use for.** The guild visit goes only to a town hall that serves the body: the body keeps coin and trades,
 and the faction holding the hall's region is not hostile to it. A nearer hostile hall is passed over for a serving one. The return to town is scored
@@ -361,30 +346,6 @@ Other readers still ask as if fighting for every contextual row, the intruder la
 when trespass is known, and nothing detects trespass. So such a body leaves the other alone at any distance, and does not count it as a danger, until one of them attacks, the other comes for it, or it learns that the other attacked its own side (a first shot from afar comes unannounced): the swamp tribe toward the town, even though its row says `high`, and the beast pack toward the peoples it
 only lives beside (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A hungry animal's hunt does not depend on this: it comes from predation. A held flight keeps a pursuer engaged while it keeps coming; once it stops the flight can lapse while the hunter
 is near, and the body may then rest or walk back toward it (TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS).
-
-**Retry-on-loss.** When the synthesized candidate loses arbitration (a different candidate
-wins, or `evaluate_project_switch()` itself blocks the switch), no code touches
-`committed_intentions` — the entry is left exactly as it was (`sequence_index` unchanged,
-`status="pending"`) and is re-synthesized and re-offered on the next eligible tick. This is a
-structural consequence of the win-transition bookkeeping firing only `if switch_up:`, not a
-retry counter or timer.
-
-**Win transition.** When the synthesized candidate wins, the head entry is written back via
-`StrategicUpdate.committed_intentions_add_or_update` with `status="active"` — the sole place a
-`CommittedIntention` is ever mutated, going through the same authoritative
-`StrategicPatch.apply()` merge path (keyed by `intention_id`, re-sorted by `sequence_index`) as
-every other `StrategicComponent` collection.
-
-**Scope note (as of this ticket).** No production write path constructs a `CommittedIntention`
-yet — this mechanism is consume-side only. A future ticket owns: (a) a write path (a candidate
-producer is `ProgressionPlan.goal_queue`, see
-`docs/simulation/domains/progression_planner_contract.md`, auto-seeding `committed_intentions`
-— explicitly deferred, not decided here), (b) mid-sequence-skip/abandonment semantics (advancing
-past `committed_intentions[0]` when its status is not `"pending"` is out of scope — only the
-head is ever read), and (c) a bounded retry count for a permanently-unresolvable `target_hint`
-(currently: a `None` `target_hint` never clears the arbiter's own target-floor check, so it
-retries forever, harmlessly, since nothing in this ticket's scope can ever produce one in
-production).
 
 ### Asking for Help (TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH)
 A body that finds nobody to ask stores nothing: no blocker and no property. The other goals decide what it does, and it looks
@@ -514,7 +475,7 @@ The adventure decision pipeline (enabled via `ENABLE_ADVENTURE_ROUTING`) scores 
 ### 6.1 Scoring Formula
 
 ```
-score = urgency + benefit + personality_bias + plan_advance_bonus + memory_adjustment + confidence_bonus − risk_penalty − blocker_penalty
+score = urgency + benefit + personality_bias + memory_adjustment + confidence_bonus − risk_penalty − blocker_penalty
 score = max(0.0, score)   # clamped to non-negative; rounded to 4 decimal places
 ```
 
@@ -525,7 +486,6 @@ score = max(0.0, score)   # clamped to non-negative; rounded to 4 decimal places
 | `urgency` | `max(need.urgency for matched needs)` | Depends on active need pressures | ~2.0 |
 | `benefit` | `route.expected_benefit × depletion_fraction` (GATHER_RESOURCE); `route.expected_benefit` (all others) | World-defined per opportunity; see §6.2.1 | — |
 | `personality_bias` | `trait × weight` (family-matched; see §6.4) | **Weight varies by trait** (greed: 0.50, sociability: 0.40, others: 0.25) | 0.50 |
-| `plan_advance_bonus` | `1.5 if route.family matches head BuildGoal.target_route_family and that goal is pending/in_progress, else 0.0` | **Fixed: 1.5**, capped at 3.0 | 3.0 |
 | `memory_adjustment` | `±1.0 when a matching CausalMemoryEntry.future_advice is present` (see §6.11) | **Fixed: ±1.0** | 1.0 |
 | `confidence_bonus` | `route.confidence × 0.15` (flat); for GATHER_RESOURCE/CRAFT_UPGRADE with a resolvable capability key: `CapabilityEstimate.estimate × 0.15` (see §6.12) | **Weight: 0.15** | 0.15 |
 | `risk_penalty` | `route.expected_risk × risk_multiplier × 0.5` | **Risk weight: 0.5**; multiplier below | — |
@@ -900,8 +860,7 @@ still produces exactly one ±1.0 adjustment per mapped family, never a growing s
 
 **Magnitude rationale:** ±1.0 sits below `blocker_penalty` (2.0, §6.5) so a blocked route is never
 rescued by a favorable memory adjustment, and above `confidence_bonus` (max 0.15, §6.2) and
-`personality_bias` (max 0.50, §6.4) so the effect is unambiguously measurable, comparable in order
-of magnitude to `plan_advance_bonus` (flat 1.5, §6.2). This constant remains **undertuned** — as of
+`personality_bias` (max 0.50, §6.4) so the effect is unambiguously measurable. This constant remains **undertuned** — as of
 `TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING`, `MemoryUpdatePhase` is wired into the pipeline (see
 "Pipeline wiring status" below) but the gating `ENABLE_MEMORY_UPDATE` flag defaults to OFF, so no
 live-run measurement has occurred yet — the same honest disclosure pattern §6.5 already uses for
