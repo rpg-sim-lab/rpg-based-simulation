@@ -628,7 +628,7 @@ rows:
   reader: grep (unverified) src/domains/campaigns/survivor_placement.py:78
 patterns:
 - name: derived caches
-  regex: ^state(\.entities\[\]|\.camps\[\]|\.resource_nodes\[\])?\._[a-z_]*cache$
+  regex: ^state(\.entities\[\]|\.camps\[\]|\.resource_nodes\[\]|\.ground_items\[\])?\._[a-z_]*cache$
   status: EXCLUDE
   group: A
   basis: i
@@ -666,6 +666,10 @@ patterns:
     site: 'reset on every state construction: src/core/state.py:1433 (__post_init__)'
   - path: state.entities[]._spatial_grid_cache
     site: 'reset on every state construction: src/core/state.py:1434 (__post_init__)'
+  - path: state.ground_items[]._readonly_cache
+    site: 'points to the record itself: src/core/models/world_records.py:87 (__post_init__); None after apply.replace (src/engine/apply.py:9), and then deep_freeze returns the same record (src/core/immutability.py:23)'
+  - path: state.resource_nodes[]._readonly_cache
+    site: 'points to the record itself: src/core/state.py:1051 (__post_init__); None after apply.replace (src/engine/apply.py:9), and then deep_freeze returns the same record (src/core/immutability.py:23)'
 - name: index containers
   names:
   - state.world_indexes

@@ -49,7 +49,7 @@ def _state(entities) -> AuthoritativeState:
         local_scars={},
         global_resources={},
         town_tiles=(),
-        building_tiles=(),
+        building_tiles={},
         terrain=(),
         home_storage={},
         town_center=(0, 0),

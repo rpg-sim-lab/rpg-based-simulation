@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1e02979e17b6308714a47d7e76007fdd034ff36d",
+  "close_ts": "2026-12-27T01:30:25Z",
+  "closure_id": "TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR",
+    "claude-TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR-1798335022954"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR",
+  "tier": "standard",
+  "writer": "hand"
+}

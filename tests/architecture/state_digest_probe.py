@@ -13,6 +13,8 @@ hasher would choke on. A field is
 An empty container or a ``None`` optional is exercised by synthesizing one element from the type hints (``synthesize``) and probing that element's own fields in
 place. Synthesized records exist only inside a probe: they are removed afterwards and are never given to a simulation.
 
+A ``_readonly_cache`` memo is never followed and is always tested as a changed field, because whether it is set depends on when the record was last copied.
+
 Samples are fixed so the result is deterministic: ``SAMPLES`` names each world, seed and tick count.
 """
 from __future__ import annotations
@@ -34,6 +36,7 @@ from src.engine.checkpoint import CanonicalStateHasher
 SAMPLES: Tuple[Tuple[str, int, int], ...] = (("urban_political", 42, 0), ("crowded_frontier", 42, 60))  # a third world (frontier_living_world, 60 ticks) adds no unhashed path
 MAX_DEPTH = 14
 CACHE_FIELD = "_canonical_cache"
+READONLY_FIELD = "_readonly_cache"
 _NS_MODULES = ("src.core.state", "src.core.cognition", "src.core.strategic", "src.core.self_model", "src.core.social", "src.core.inventory",
                "src.core.death_cause", "src.core.genetics", "src.core.updates", "src.domains.culture.model", "src.domains.fame.legend",
                "src.domains.belief_institution.model", "src.domains.combat_engagement.schema", "src.core.models.quests", "src.domains.information.providers")
@@ -332,12 +335,14 @@ def probe_state(state: Any) -> List[Result]:
             fpath = f"{path}.{f.name}"
             value = getattr(o, f.name)
             hint = hints.get(f.name)
-            if _is_instance(value):
-                visit(value, fpath, depth + 1, seen, ref)
-                continue
-            _recurse_existing(value, fpath, depth, seen, ref)  # live records first, then the synthesized one: both are probed, so a field hashed only conditionally shows
+            memo = f.name == READONLY_FIELD  # handled by name: a set memo is never followed, and its changed value is None
+            if not memo:
+                if _is_instance(value):
+                    visit(value, fpath, depth + 1, seen, ref)
+                    continue
+                _recurse_existing(value, fpath, depth, seen, ref)  # live records first, then the synthesized one: both are probed, so a field hashed only conditionally shows
             try:
-                new, inserted = perturb(value, hint)
+                new, inserted = (None, None) if memo and value is not None else perturb(value, hint)
             except Constant as exc:
                 results.append(Result(fpath, type(o).__name__, f.name, "constant", str(exc)))
                 continue

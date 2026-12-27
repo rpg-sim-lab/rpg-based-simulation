@@ -236,7 +236,7 @@ def test_the_settings_file_keeps_the_four_edit_guards_and_allows_only_the_queue_
 @pytest.mark.parametrize("tag,roles,scripts", [
     ("u24desktop", (ROLE, "rpg-implementer", "testing-implementer"),
      {"ruff", "rpg_light.sh", "host_ask.sh", "host_wait.sh"}),
-    ("ubuntu", ("rpg-implementer-ubuntu",), {"ruff", "worker_tests.sh"}),
+    ("ubuntu", ("rpg-implementer-ubuntu",), {"ruff", "worker_tests.sh", "worker_mypy.sh"}),
 ])
 def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monkeypatch, tag, roles, scripts):
     monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)

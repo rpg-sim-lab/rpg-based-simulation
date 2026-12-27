@@ -1,0 +1,25 @@
+# data/content/strategy/curiosity_settings.yaml
+# What the curiosity goal bids and goes for. A one-record catalog family, so the values are part of the catalog fingerprint; read through the warmed catalog by
+# src/content/curiosity_settings.py. All first values, none measured.
+#
+# bid_base + bid_per_pull x drive x dullness, at most bid_cap: what the curiosity goal bids (dullness: the share of known places nearby that are not worth going to yet).
+# options: one row per thing to go for. drive: the drive profile word that pulls. places: the known-place classes. stale_ticks: how long unseen makes a place worth going to.
+# reach_base + reach_per_drive x drive: how far (tiles) the body goes. fear_tiles / fear_cost: a held danger report this near a place adds this many tiles to its cost.
+- id: "curiosity_settings"
+  display_name: "Curiosity settings"
+  description: "What a curious body goes to see and what the goal bids"
+  schema_version: "curiositysettings.v1"
+  bid_base: 20.0
+  bid_per_pull: 25.0
+  bid_cap: 45.0
+  options:
+    - id: visit_building
+      drive: curiosity
+      act: look
+      places: [building]
+      stale_ticks: 4800
+      reach_base: 20.0
+      reach_per_drive: 40.0
+      nearby_tiles: 15.0
+      fear_tiles: 8.0
+      fear_cost: 20.0

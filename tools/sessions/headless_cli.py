@@ -187,6 +187,9 @@ def stop(a: argparse.Namespace) -> int:
 def end(a: argparse.Namespace) -> int:
     done = he.end(_REPO_ROOT, st.state_root(_REPO_ROOT), a.ticket, Path.cwd())
     print(f"removed {done.worktree} (PR #{done.pr}); branch {done.branch} is kept")
+    if done.output.files:
+        print(f"test output removed with it: {done.output.files} files, {done.output.size / 1e6:.1f} MB; "
+              f"runs: {', '.join(done.output.runs) or 'none'}")
     if done.saved_rows:
         print(f"saved {done.saved_rows} monitoring rows; commit: {' '.join(done.saved_to)}")
     return EXIT_OK

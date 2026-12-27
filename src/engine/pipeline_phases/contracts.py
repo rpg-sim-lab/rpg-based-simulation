@@ -3,13 +3,37 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from src.core.strategic import ContractStatus
-from src.core.updates import EntityUpdate, StrategicUpdate
-from src.systems.social_systems.contracts import ContractService, contract_is_due
+from src.core.strategic import ContractKind, ContractStatus
+from src.core.updates import EntityUpdate, SocialUpdate, StrategicUpdate
+from src.systems.social_systems.contracts import (
+    ContractService,
+    SocialContractSystem,
+    contract_is_due,
+)
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
+    from src.core.strategic import ContractState
     from src.core.updates import StateUpdate
+
+
+def _lost_a_party(state: AuthoritativeState, contract: ContractState) -> bool:
+    """True for an ACTIVE recruitment agreement whose asker or helper is dead or gone."""
+    if contract.kind != ContractKind.RECRUITMENT or contract.status != ContractStatus.ACTIVE:
+        return False
+    parties = (state.entities.get(contract.source_id), state.entities.get(contract.target_id))
+    return any(party is None or not party.combat.alive for party in parties)
+
+
+def _merge_entity_update(
+    entity_updates: dict[int, EntityUpdate],
+    entity_id: int,
+    strategic_upd: StrategicUpdate | None = None,
+    social_upd: SocialUpdate | None = None,
+) -> None:
+    """Merge a strategic and a social change into the entity's staged update."""
+    addition = EntityUpdate(entity_id=entity_id, strategic=strategic_upd, social=social_upd)
+    entity_updates[entity_id] = entity_updates.get(entity_id, EntityUpdate(entity_id=entity_id)).merge(addition)
 
 
 class ContractLifecyclePhase:
@@ -27,6 +51,10 @@ class ContractLifecyclePhase:
 
         LAW:
             OFFERED / COUNTERED contracts that expire are EXPIRED.
+
+            An ACTIVE RECRUITMENT contract whose asker or helper is dead or missing is
+            CANCELLED, checked before expiry, with no social consequence for anyone.
+            Other kinds are not touched by a death.
 
             ACTIVE contracts that reach expiry_tick are treated as successfully
             completed duration contracts and become FULFILLED / COMPLETED.
@@ -46,43 +74,22 @@ class ContractLifecyclePhase:
               tick progression (this phase always ran first and already transitioned the
               contract away from ACTIVE) and, when it did run in edge cases, only applied
               consequences to one party, never the other.
-            - OFFERED / COUNTERED -> EXPIRED is status-only.
+            - OFFERED / COUNTERED -> EXPIRED and ACTIVE -> CANCELLED are status-only.
             - No movement, inventory transfer, or world mutation happens here.
         """
         entity_updates = dict(update.entity_updates)
-
-        def _merge_entity_update(entity_id: int, strategic_upd=None, social_upd=None):
-            existing = entity_updates.get(
-                entity_id,
-                EntityUpdate(entity_id=entity_id),
-            )
-
-            merged_strategic = existing.strategic
-            if strategic_upd is not None:
-                merged_strategic = (
-                    merged_strategic.merge(strategic_upd)
-                    if merged_strategic is not None
-                    else strategic_upd
-                )
-
-            merged_social = existing.social
-            if social_upd is not None:
-                merged_social = (
-                    merged_social.merge(social_upd)
-                    if merged_social is not None
-                    else social_upd
-                )
-
-            entity_updates[entity_id] = replace(
-                existing,
-                strategic=merged_strategic,
-                social=merged_social,
-            )
 
         for entity_id in sorted(state.entities.keys()):
             entity = state.entities[entity_id]
             for contract_id in sorted(entity.strategic.contracts.keys()):
                 contract = entity.strategic.contracts[contract_id]
+                if _lost_a_party(state, contract):
+                    cancelled, _ = SocialContractSystem.transition_contract(
+                        entity, contract.id, ContractStatus.CANCELLED, state.tick
+                    )
+                    _merge_entity_update(entity_updates, entity_id, strategic_upd=cancelled)
+                    continue
+
                 if not contract_is_due(contract, state.tick):
                     continue
 
@@ -102,6 +109,7 @@ class ContractLifecyclePhase:
                     if strat_upd.contracts_add_or_update:
                         my_social_upd, other_social_upd = social_ups[0], social_ups[1]
                         _merge_entity_update(
+                            entity_updates,
                             entity_id,
                             strategic_upd=strat_upd,
                             social_upd=my_social_upd,
@@ -114,6 +122,7 @@ class ContractLifecyclePhase:
                         )
                         if other_id in state.entities:
                             _merge_entity_update(
+                                entity_updates,
                                 other_id,
                                 social_upd=other_social_upd,
                             )
@@ -128,6 +137,7 @@ class ContractLifecyclePhase:
                     )
 
                     _merge_entity_update(
+                        entity_updates,
                         entity_id,
                         strategic_upd=StrategicUpdate(
                             contracts_add_or_update=[expired_contract],

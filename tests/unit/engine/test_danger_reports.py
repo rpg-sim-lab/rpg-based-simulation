@@ -19,6 +19,7 @@ from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, Objectiv
 from src.core.update_models.combat import CombatUpdate, FightBlow
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine import danger_reports as dr
+from src.engine.decision.motive import engage_motive
 from tests.helpers.entities import make_entity, make_state
 
 MIDDAY = 1200
@@ -368,6 +369,22 @@ def test_a_child_does_not_answer_a_report_and_an_elder_answers_as_an_adult(monke
     open_to_children = dataclasses.replace(danger_settings(), life_stage_answer_factor={"CHILD": 1.0, "ADULT": 1.0, "ELDER": 1.0})
     monkeypatch.setattr(dr, "danger_settings", lambda: open_to_children)
     assert factors(LifeStage.CHILD) == factors(LifeStage.ADULT)  # the rule is the data's
+
+
+def test_an_elders_reported_answer_scores_as_an_adults_and_a_child_answers_no_report():
+    victim = _victim()
+
+    def answer(stage):
+        guard = _guard(3, 15)
+        guard = _with(dataclasses.replace(guard, identity=dataclasses.replace(guard.identity, life_stage=stage)), _report())
+        state = _state(victim, guard)
+        return guard, state, CombatEngageScorer().score(guard, state).utility
+
+    guard, state, adult = answer(LifeStage.ADULT)
+    (reported,) = dr.reported_dangers(guard, state)
+    assert adult == pytest.approx(engage_motive(guard) * reported.factor) and adult > 0  # an adult's score is what it was
+    assert answer(LifeStage.ELDER)[2] == pytest.approx(adult)  # the engage motive's own stage factor is not applied a second time
+    assert answer(LifeStage.CHILD)[2] == 0.0
 
 
 @pytest.mark.parametrize("holder_faction, victim_faction, expected", [

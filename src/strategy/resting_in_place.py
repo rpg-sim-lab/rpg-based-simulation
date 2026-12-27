@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 
+from src.core.lodging_rules import SLEEP_ACTIONS, is_lodged
 from src.core.strategic import (
+    REST_SPOT_TARGET_ID,
     ObjectiveState,
     ObjectiveStatus,
     ProjectStatus,
@@ -24,6 +26,14 @@ def staged_current_step(entity: "EntityState", strat_up: StrategicUpdate, curren
         return None
     obj_id = strat_up.current_objective_id_set if strat_up.current_objective_id_set is not None else project.active_objective_id
     return next((o for o in project.objectives if o.id == obj_id and o.status == ObjectiveStatus.ACTIVE), None)
+
+
+def stays_where_it_sleeps(entity: "EntityState", objective: Optional[ObjectiveState]) -> bool:
+    """True when the step is the walk to a tile to rest on and the body already sleeps or lodges: it gets no walk target (divergence 2.319)."""
+    if objective is None or objective.target != REST_SPOT_TARGET_ID:
+        return False
+    asleep = entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in SLEEP_ACTIONS
+    return asleep or is_lodged(entity)
 
 
 def walk_left_over(entity: "EntityState", objective: Optional[ObjectiveState], ent_upd: Optional[EntityUpdate]) -> bool:

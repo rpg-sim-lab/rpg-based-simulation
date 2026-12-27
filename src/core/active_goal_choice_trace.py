@@ -11,11 +11,22 @@ run end; the competition only reads it. With the flag off the slot stays None an
 """
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional, Sequence
 
 # The tier-5 winner floor: the first candidate at or above this utility that also has a target wins the goal competition in
 # StrategicIntelligenceSystem.evaluate_strategic_intent. Named here so the competition and the goal-choice trace read one number.
 TIER5_WINNER_UTILITY_FLOOR: float = 20.0
+
+
+class NotTaken(NamedTuple):
+    """Candidates that qualified but could not win with every project place taken: left out for lack of a place, or already served by the current project."""
+
+    no_free_place: Sequence[Any] = ()
+    served_by_current: Sequence[Any] = ()
+
+
+EVERY_CANDIDATE_OPEN = NotTaken()
+
 
 # Typed loosely (Any): the slot only ever holds a GoalChoiceTraceWriter (or None).
 _active_writer: Optional[Any] = None

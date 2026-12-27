@@ -178,9 +178,8 @@ Breach records `betrayal_count += 1` on the breaching entity and updates `Social
 **Corrected 2026-09-07 — there is no `PartyRecord` type anywhere in `src/`; this section previously
 described a fictional state model.** The real state type is `GroupRecord` (`member_ids`, `anchor`,
 `cohesion_radius`, `roles`, `composition_score`, `grievance_log`). Real mechanics:
-- **Leadership influence** (`PartyCoordinationSystem.apply_leadership_influence()`): a goal-injection
-  mechanism, not directive propagation — an ACTIVE-`RECRUITMENT`-contract member gets an injected
-  `GoalScore` matching the leader's active objective, utility `25.0 + trust_score × 15.0`.
+- **Leadership**: a leader does not hand its objective to the members. A helper works on the task it
+  was told (Mechanics chapter 07, section 12).
 - **Leadership election** (SOC-228): periodic re-election to the highest-sociability member once
   they exceed the current leader's sociability by `>= 0.2`.
 - **Defection/dissolution** (SOC-230): an entity defects at `len(grievance_log) >=

@@ -41,6 +41,7 @@ def test_the_files_that_end_a_project_are_the_known_ones():
         "core/strategic.py", "engine/building_arrival.py", "engine/lodging.py", "engine/tactical_objective.py",  # [TAG D NEW STEP] SEEK_WORK's arrival end (WAY_CLOSED, tactical_objective.py)
         "systems/strategic_systems/entity_target_objective.py", "systems/strategic_systems/intelligence.py", "systems/strategic_systems/blocker_lifecycle.py",
         "strategy/errand.py",
+        "engine/pipeline_phases/guild_join.py",  # a guild_join project refused at the hall's door (WAY_CLOSED); never a resolve_blocker project
     }
 
 
