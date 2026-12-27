@@ -30,7 +30,7 @@ P3
 Filed by rpg-planner per the owner's order (#1045 7407915414): replenishment through origins comes later. Today nothing adds bandits after the start, so once the 4 bandit scouts die, a world's bandit pool is empty for good (lane B's urban read). rpg-designer's fight-supply note: opponents return through their own origins, with no respawn timer.
 
 ## Scope
-A design read for how bandits enter the world (people turning to banditry under pressure, arrivals on roads), then a plan.
+A design read for how bandits enter the world (people turning to banditry under pressure; no arrivals from beyond the map, owner 2026-12-27, #1093 8124563468), then a plan.
 
 ## Out of Scope
 Respawn timers (ruled out). Road motives (their own ticket).
