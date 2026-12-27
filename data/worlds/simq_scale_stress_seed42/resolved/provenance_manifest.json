@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_f3297bfeb3811c77",
+  "manifest_id": "prov_86d812aec6cce588",
   "world_id": "simq_scale_stress_seed42",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
+  "catalog_fingerprint": "aacb64c0a29469a0d0fb55c94f1c46593f6369fff4a050f58c77e2a27fcf72e6",
   "module_fingerprints": {
     "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
@@ -20,8 +20,8 @@
   },
   "composition_fingerprint": "dd358694e8bb6cf9ed8dea16947a1e8d4f83ea1e645fd7ab37242b41e27bd9a7",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "f3297bfeb3811c77ce1608901fc8c9494da296aad94196c6114ae64ba709e0e2",
-  "created_at": "2026-12-26T01:57:06.639252Z",
+  "content_fingerprint": "86d812aec6cce588e9ad2bdfd3239f5a3e510c791ff621ed0e2cca92f0bfd5fc",
+  "created_at": "2026-12-27T03:28:25.585006Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -791,7 +791,7 @@
         "role": "raider",
         "faction": "goblin_warband",
         "stats_profile": "goblin_raider_base",
-        "inventory_profile": "goblin_looter_pouch",
+        "inventory_profile": "raider_kit",
         "cognition_profile": "opportunistic_humanoid",
         "compatibility_projection": {
           "legacy_engine_role": "MONSTER",
@@ -1273,7 +1273,7 @@
         "role": "raider",
         "faction": "orc_clan",
         "stats_profile": "orc_brute_base",
-        "inventory_profile": "goblin_looter_pouch",
+        "inventory_profile": "raider_kit",
         "cognition_profile": "opportunistic_humanoid",
         "compatibility_projection": {
           "legacy_engine_role": "MONSTER",

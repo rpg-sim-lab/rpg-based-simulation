@@ -62,7 +62,7 @@
   combat_profile: "opportunist_raider"
   cognition_profile: "opportunistic_humanoid"
   drive_profile: "opportunistic_raider"
-  inventory_profile: "goblin_looter_pouch"
+  inventory_profile: "raider_kit"
   skill_profile: "goblin_raider_skills"
   traits: ["humanoid", "tool_user", "opportunistic"]
   themes: ["goblin"]
@@ -249,7 +249,7 @@
   combat_profile: "brute_crush"
   cognition_profile: "opportunistic_humanoid"
   drive_profile: "opportunistic_raider"
-  inventory_profile: "goblin_looter_pouch"
+  inventory_profile: "raider_kit"
   traits: ["humanoid", "tool_user", "large_body"]
   themes: ["orc"]
 

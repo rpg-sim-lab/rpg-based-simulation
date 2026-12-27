@@ -511,6 +511,94 @@ def test_a_fix_run_takes_a_closed_ticket_and_says_so_and_a_build_run_does_not(tm
         hw.build_pack(tmp_path / "s", wt, "TCK-1", "build", "x", cap_tokens=20000)
 
 
+def _ended(state: Path, n: int, report: dict | None = None) -> hr.RunRecord:
+    """An ended run of TCK-1, later numbers started later, with `report` as its report.json if given."""
+    record = _claim(state, n, supervisor=_dead(), ticket_id="TCK-1")
+    if report is not None:
+        _report(state, record, **report)
+    hr.close(state, record.run_id, 0)
+    return hr.update(state, record.run_id, started_at=f"2026-12-27T00:00:{n:02d}Z")
+
+
+def _pack(tmp_path: Path, cap_tokens: int = 20000, **tree) -> str:
+    return hw.build_pack(tmp_path / "s", _tree(tmp_path, **tree), "TCK-1", "build", "step one", cap_tokens=cap_tokens)
+
+
+def _note(tag: str) -> dict:
+    return {"status": "ok", **{key: [f"{key} {tag}"] for key in ("evidence", "decided", "tried", "left")}}
+
+
+def test_the_next_pack_holds_the_reports_text_decisions_failed_tries_and_what_is_left(tmp_path):
+    _ended(tmp_path / "s", 1, _note("first"))
+    pack = _pack(tmp_path)
+    assert "# Previous runs" in pack
+    for key in ("evidence", "decided", "tried", "left"):
+        assert f"- {key}:\n  - {key} first" in pack
+
+
+def test_a_run_without_a_report_still_gives_the_next_pack_its_state_commit_and_files(tmp_path):
+    done = _ended(tmp_path / "s", 1)
+    hr.update(tmp_path / "s", done.run_id, head_sha="abc123", changed_files=["tools/x.py"])
+    pack = _pack(tmp_path)
+    assert f"- status: {done.status}" in pack and "- head_sha: abc123" in pack and "tools/x.py" in pack
+    assert "ended without one" in pack and "- evidence:" not in pack
+
+
+def test_a_third_run_gets_the_decisions_and_failed_tries_of_the_first_but_not_its_text(tmp_path):
+    first = _ended(tmp_path / "s", 1, _note("first"))
+    _ended(tmp_path / "s", 2, _note("second"))
+    pack = _pack(tmp_path)
+    assert f"## Earlier run {first.run_id}: build, {first.status}" in pack
+    assert "decided first" in pack and "tried first" in pack
+    assert "evidence first" not in pack and "left first" not in pack
+    assert pack.index("evidence second") < pack.index("decided first")
+
+
+def test_an_old_report_without_the_new_fields_is_read(tmp_path):
+    _ended(tmp_path / "s", 1, {"status": "ok"})
+    _ended(tmp_path / "s", 2, {"status": "ok", "evidence": ["old text"]})
+    pack = _pack(tmp_path)
+    assert "- evidence:\n  - old text" in pack and "- decided:" not in pack and "ended without one" not in pack
+
+
+def test_at_a_small_cap_ticket_plan_and_step_stay_whole_and_the_previous_runs_are_named_as_cut(tmp_path):
+    _ended(tmp_path / "s", 1, {"status": "ok", "evidence": ["e" * 9000]})
+    pack = _pack(tmp_path, cap_tokens=600)
+    assert "the ticket" in pack and "the plan" in pack and "step one" in pack
+    assert "(Cut at the start-pack cap, read the files if needed: Previous runs.)" in pack
+
+
+@pytest.mark.parametrize("flags,expected", [
+    ([], ([], [], [])),
+    (["--decided", "a", "--decided", "b", "--tried", "c", "--left", "d"], (["a", "b"], ["c"], ["d"])),
+])
+def test_report_writes_the_note_for_the_next_worker_and_needs_none_of_it(tmp_path, monkeypatch, flags, expected):
+    record = _claim(tmp_path)
+    monkeypatch.setattr(hc.st, "state_root", lambda *_: tmp_path)
+    monkeypatch.setenv(hr.MARKER, record.run_id)
+    assert hc.main(["report", "--status", "ok", *flags]) == 0
+    written = json.loads((hr.run_dir(tmp_path, record.ticket_id, record.run_id) / "report.json").read_text())
+    assert (written["decided"], written["tried"], written["left"]) == expected
+
+
+@pytest.mark.parametrize("ended,peak,cost,tail", [
+    (None, 250_000, 1.0, None),
+    ("t", 0, 1.0, None),
+    ("t", 129_400, 1.0, "  peak 129k context, 1.00 USD"),
+    ("t", 199_999, None, "  peak 199k context"),
+    ("t", 200_000, 2.5, "  peak 200k context, 2.50 USD  step too big for one run: cut the next one smaller"),
+    ("t", 279_000, 4.0, "  peak 279k context, 4.00 USD  step too big for one run: cut the next one smaller"),
+])
+def test_the_line_of_an_ended_run_shows_its_peak_and_cost_and_a_hint_from_200k(tmp_path, ended, peak, cost, tail):
+    record = _claim(tmp_path)
+    record = hr.update(tmp_path, record.run_id, ended_at=ended, peak_context_tokens=peak, cost_usd=cost)
+    line = hc._describe(record)
+    if tail is None:
+        assert line.endswith(ended or "open")
+    else:
+        assert line.endswith(f"  {ended}{tail}")
+
+
 def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_path):
     base = {"PATH": "/bin", "CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "p", "AI_AGENT": "a", "SEAT": "planner",
             "SESSION_ROLE": "planner", "GH_TOKEN": "t", "GITHUB_TOKEN": "t", "SSH_AUTH_SOCK": "/s",

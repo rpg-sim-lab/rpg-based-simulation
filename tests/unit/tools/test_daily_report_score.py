@@ -261,6 +261,12 @@ def test_the_page_has_the_danger_column_and_it_changes_no_score_order_or_history
     assert rows[0] == rows[1]
 
 
+def test_the_page_has_the_rest_and_money_tables_and_level_ups_are_no_longer_unmeasured() -> None:
+    said = page(worlds(1), worlds(1))
+    assert said.index("### What creatures do") < said.index("### Rest, levels, money and inns") < said.index("### Not measured yet")
+    assert "| Where experience came from |" in said and "Level-ups and where experience came from" not in said
+
+
 def test_two_batches_of_one_date_are_told_apart_in_the_history_table():
     rows = [{"run": 1, "day": "2026-12-24"}, {"run": 2, "day": "2026-12-25"}, {"run": 3, "day": "2026-12-25"}]
     said = "\n".join(sections.history_section(rows))
