@@ -380,7 +380,7 @@ def test_a_live_dry_run_prints_apply_would_refuse_findings_and_nothing_else_chan
     monkeypatch.setattr(ps, "read_open_prs", lambda root, notes, run=None: ps.PrList())
     monkeypatch.setattr(ps, "read_main_index", lambda root: {"TCK-W": [("todos", f"{T}/todos/TCK-W.md")]})
     monkeypatch.setattr(ps, "read_main_copy", lambda root, path, **k: ps.TicketCopy("TCK-W", "todos", path, "w", "standard"))
-    monkeypatch.setattr(ps, "done_date", lambda root, path: None)
+    monkeypatch.setattr(ps, "done_dates", lambda root: {})
     assert ps.main(["--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "create  TCK-W" in out and "finding: apply would skip" not in out  # Tier 'standard' and Domain 'unassigned' are options

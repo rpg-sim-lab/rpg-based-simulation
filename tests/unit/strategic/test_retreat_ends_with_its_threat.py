@@ -101,7 +101,7 @@ def test_beside_an_idle_hostile_the_brain_keeps_away_until_recover_is_applied_th
     hero = replace(hero, kind="human", inventory=replace(hero.inventory, gold=10))  # the species is the body's kind
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
     inn = BuildingState(id=20003, kind="inn", position=(10.0, 10.0), functional=True)
-    hero = with_known_places(hero, [_building_place(inn, TICK, perception_settings())], 8)   # told of the inn
+    hero = with_known_places(hero, [_building_place(_state(hero, foe), inn, TICK, perception_settings())], 8)   # told of the inn
     state = replace(_state(hero, foe), buildings={inn.id: inn})
     assert admits_at(hero, inn, "REST", state), "setup: the inn serves this body"
     strategic = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)

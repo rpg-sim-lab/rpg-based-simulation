@@ -106,9 +106,10 @@
           50.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "bandit_scout",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "scout",
       "faction_id": null,
       "traits": [],
       "themes": [],

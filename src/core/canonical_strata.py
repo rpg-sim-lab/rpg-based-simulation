@@ -12,9 +12,29 @@ if TYPE_CHECKING:
     from src.core.strategic import StrategicComponent
 
 
+def _contract_dict(contract: Any) -> Dict[str, Any]:
+    """One contract, with ``task`` and the task's ``place`` omitted while None, so a contract without them hashes as before."""
+    data = {**asdict(contract), "kind": str(contract.kind), "status": str(contract.status)}
+    if contract.task is None:
+        del data["task"]
+    elif contract.task.place is None:
+        del data["task"]["place"]
+    return data
+
+
+def _strategic_when_held(strategic: "StrategicComponent") -> Dict[str, Any]:
+    """The strategic records omitted while empty, so a state that never held one hashes as before."""
+    held: Dict[str, Any] = {}
+    if strategic.ask_again_at:
+        held["ask_again_at"] = dict(sorted(strategic.ask_again_at.items()))
+    if strategic.agreed_tasks:
+        held["agreed_tasks"] = {k: asdict(v) for k, v in sorted(strategic.agreed_tasks.items())}
+    return held
+
+
 def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
     """The canonical dict of an entity's strategic stratum (moved verbatim out of `EntityState.to_canonical_dict`, TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK; the same value, so the digest is unchanged)."""
-    return {
+    canonical: Dict[str, Any] = {
         "current_project_id": strategic.current_project_id,
         "current_objective_id": strategic.current_objective_id,
         "home_region_id": strategic.home_region_id,
@@ -37,14 +57,15 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
         "candidate_zones": {k: asdict(v) for k, v in sorted(strategic.candidate_zones.items())},
         "hypotheses": {k: asdict(v) for k, v in sorted(strategic.hypotheses.items())},
         "source_trust": {str(k): asdict(v) for k, v in sorted(strategic.source_trust.items())},
-        "contracts": {k: {**asdict(v), "kind": str(v.kind), "status": str(v.status)}
-                      for k, v in sorted(strategic.contracts.items())},
+        "contracts": {k: _contract_dict(v) for k, v in sorted(strategic.contracts.items())},
         "turning_points": [{**asdict(tp), "kind": str(tp.kind)} for tp in strategic.turning_points],
         "committed_intentions": [asdict(ci) for ci in strategic.committed_intentions],
         "boredom": dict(sorted(strategic.boredom.items())),
         "beliefs": {k: asdict(v) for k, v in sorted(strategic.beliefs.items())},
-        "marriages": {k: asdict(v) for k, v in sorted(strategic.marriages.items())}
+        "marriages": {k: asdict(v) for k, v in sorted(strategic.marriages.items())},
+        **_strategic_when_held(strategic),
     }
+    return canonical
 
 
 def social_canonical_dict(social: "SocialComponent") -> Dict[str, Any]:

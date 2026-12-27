@@ -3,6 +3,7 @@
 A target is chosen FOR something: the project the subject is on and the movement mode its writer sets. That pair travels with the target (``NavigationComponent.target_purpose``, written by the navigation patch with every NEW
 target) so a later refusal of the place can be scoped to what the subject was doing, not to the tile alone. The three functions here are PURE reads of the entity and the update staged so far: no state is written,
 no kind, role, faction or name is read (the project kind is the project's own typed kind value).
+``purpose_and_gate_after`` is the navigation patch's rule for the stored pair after an update.
 
 * ``purpose_of``: the purpose a writer's NEW target will carry. A writer calls it once, binds the result to one name and passes that same name to the gate and to ``target_purpose_set``.
 * ``stored_purpose``: a re-emission site carries the purpose already stored.
@@ -94,3 +95,18 @@ def walk_is_orphaned(entity: Any) -> bool:
     if entity.navigation.target is None or purpose is None or purpose.project_kind == NO_PROJECT_KIND:
         return False
     return not any(p.status in _HOLDS and str(getattr(p.kind, "value", p.kind)) == purpose.project_kind for p in entity.strategic.projects.values())
+
+
+def purpose_and_gate_after(u_nav: Any, stored_nav: Any, final_target: Any) -> tuple:
+    """The stored target's purpose and gate flag after a navigation update (the #996 rework, design section 4): they are written ONLY together with the target the patch keeps.
+    A cleared target takes neither; a target that is not the stored one takes the update's own (a write with no purpose stores None and False); the target that stays the stored one keeps the stored pair,
+    unless the update re-emits that same target and names them. So when `anchored_target` DROPS the update's set and keeps the stored target, the dropped write's purpose and flag are dropped with it."""
+    if final_target is None:
+        return None, False
+    if final_target != stored_nav.target:
+        return u_nav.target_purpose_set, bool(u_nav.target_gated_set)
+    if u_nav.target_set is not None and final_target == u_nav.target_set:
+        purpose = u_nav.target_purpose_set if u_nav.target_purpose_set is not None else stored_nav.target_purpose
+        gated = u_nav.target_gated_set if u_nav.target_gated_set is not None else stored_nav.target_gated
+        return purpose, gated
+    return stored_nav.target_purpose, stored_nav.target_gated

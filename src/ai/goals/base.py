@@ -42,6 +42,8 @@ class GoalScore:
     # Set only by a scorer whose goal is about a specific moving entity; copied into
     # ObjectiveState.target_entity_id at objective creation.
     target_entity_id: Optional[int] = None
+    # Set only by a scorer whose goal is an errand (`ErrandAct` value); copied into ObjectiveState.errand_act at objective creation.
+    errand_act: Optional[str] = None
     # Set by need goals (hunger): whether a way to meet the need is within reach for this subject.
     need_access: Optional[NeedAccess] = None
     # Decision 27, set only when need_access says no way is open: the opening step this goal's target belongs to, or

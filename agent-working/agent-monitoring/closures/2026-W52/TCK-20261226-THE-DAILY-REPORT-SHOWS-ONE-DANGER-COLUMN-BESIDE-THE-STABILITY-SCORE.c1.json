@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c9100ff924195088d6f002bbcba023f016dec69a",
+  "close_ts": "2026-12-27T03:29:23Z",
+  "closure_id": "TCK-20261226-THE-DAILY-REPORT-SHOWS-ONE-DANGER-COLUMN-BESIDE-THE-STABILITY-SCORE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-THE-DAILY-REPORT-SHOWS-ONE-DANGER-COLUMN-BESIDE-THE-STABILITY-SCORE",
+    "claude-TCK-20261226-THE-DAILY-REPORT-SHOWS-ONE-DANGER-COLUMN-BESIDE-THE-STABILITY-SCORE-1798342161382"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-THE-DAILY-REPORT-SHOWS-ONE-DANGER-COLUMN-BESIDE-THE-STABILITY-SCORE",
+  "tier": "standard",
+  "writer": "hand"
+}

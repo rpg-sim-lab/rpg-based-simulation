@@ -229,6 +229,11 @@ mechanisms:
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::rest_in_place_update
       - src/engine/tactical_rest.py::food_at_hand
+      - src/engine/tactical_rest.py::gear_at_hand
+      - src/engine/wear.py::wear_choice
+      - src/engine/wear.py::wear_update
+      - src/engine/wear.py::take_off_what_left
+      - src/content/wear_fields.py::WearFields
       - src/strategy/resting_in_place.py::walk_left_over
       - src/strategy/resting_in_place.py::end_walk
       - src/engine/tactical_avoid.py::flight_from
@@ -404,7 +409,7 @@ mechanisms:
         TCK-20260920-MECHANISM-BOUND-UNVERIFIED-INSTRUMENT-RUN (batch 3 of the unbound-claims
         program: verification runs against 20 mechanisms already bound but never given a
         `verified` block). `MovementSystem.resolve_move()` confirmed real, non-test caller at
-        `src/engine/pipeline_phases/movement.py:286` and `src/engine/domain/movement_actions.py:27`.
+        `src/engine/pipeline_phases/movement.py:286` (a second caller was in a file since deleted).
         No contradiction from `mechanism_state_caller_check.py`'s own full-registry run.
         **Rule ratified 2026-10-08 (owner, catalog CONFLICT-04; decision 32, designer commit 6eba4582b):** the engaged-only movement rule is in
         TCK-20261008-AN-ENTITY-WHOSE-TRACKED-MOVE-COMPLETED-KEEPS-WALKING-ON-ITS-STORED-TARGET-WITH-AN-IDLE-TASK (divergence 2.89):
@@ -548,11 +553,13 @@ mechanisms:
 
   - id: attributes_biology
     layer: entity
-    summary: "Every creature has basic attributes and bodily needs. Hunger and tiredness build up over time, and creatures heal naturally, faster when they rest. A sleep lasts until the creature is rested, and a creature with no bed it can pay for may lie down where it stands."
+    summary: "Every creature has basic attributes and bodily needs. Hunger and tiredness build up over time, and creatures heal naturally, faster when they rest. A sleep lasts until the creature is rested, and a creature with no bed it can pay for lies down where it stands or on the nearest spot away from doors."
     systems: [progression]
     depends_on: []
     state: done
     implemented_by:
+      - src/engine/rest_tile.py::rest_tile_for
+      - src/engine/rest_tile.py::may_rest_at
       - src/engine/apply.py::ApplyPath::_compute_entity_changes
       - src/engine/biological_needs.py::need_rates
       - src/engine/starvation.py::hp_loss
@@ -2191,6 +2198,7 @@ mechanisms:
     implemented_by:
       - src/town/guild.py::GuildAction
       - src/quests/generator.py::QuestGenerator
+      - src/town/quest_offer.py::has_quest_to_offer
     verified:
       instrument: code_trace
       verdict: observed
@@ -2804,6 +2812,7 @@ mechanisms:
       - src/worldassembly/resolver.py::WorldAssemblyResolver
       - src/worldassembly/resolver.py::CompileProfileResolver
       - src/worldassembly/region_precedence.py::order_regions
+      - src/worldassembly/recipe_checks.py::require_recipe_content
       - src/worldassembly/building_profile.py::building_profile
     verified:
       instrument: corpus_run
@@ -2973,24 +2982,23 @@ mechanisms:
 
   - id: equipment_scoring
     layer: world
-    summary: "Would rank gear, swap in better items and repair equipment. The code exists, but nothing runs it, so creatures do not do this today."
+    summary: "Ranks the gear a creature carries, so that it puts on the better piece when nothing threatens it. Repairing gear is written but nothing runs it."
     systems: [economy]
     depends_on: [inventory_trade_conservation]
-    state: orphan
+    state: partial
     implemented_by:
       - src/core/equipment.py::EquipmentService
+      - src/engine/wear.py::wear_choice
     verified:
-      instrument: corpus_run
+      instrument: code_trace
       verdict: observed
-      date: "2026-09-30"
+      date: "2026-12-26"
       note: >-
-        Runtime (corpus_run, all 21 corpus worlds x 1000 ticks, seed 42, TCK-20260930-MECHANISM-
-        ABSENCE-VERDICTS-NEED-RUNTIME-EVIDENCE): no EquipmentService method (get_gear_score,
-        rank_item, should_replace, auto_equip, repair_equipment) was called, from inside or outside
-        src/core/equipment.py -- confirms orphan: real, well-built code nothing runs. Supersedes the
-        2026-09-20 code_trace/contradicted verdict. Evidence:
-        agent-working/stored_artifacts/TCK-20260930-MECHANISM-ABSENCE-VERDICTS-NEED-RUNTIME-
-        EVIDENCE/runtime_probe_output_1000ticks.jsonl (probe: runtime_probe.py, same folder).
+        TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES: the wear reflex (src/engine/wear.py)
+        calls best_wear, which uses get_gear_score; the kernel scene
+        test_a_body_puts_on_the_better_thing_it_carries shows it. auto_equip and repair_equipment still
+        have no caller, and should_replace is called only by auto_equip (static read). Supersedes the
+        2026-09-30 corpus run, which found no method called.
   - id: inventory_trade_conservation
     layer: world
     summary: "Items and gold are never created or lost in a trade or transfer: whatever one side gives up, the other side receives."
@@ -3961,6 +3969,22 @@ mechanisms:
       note: >-
         Kernel scenarios on the compiled frontier world with controls: a wolf walks its rounds, a fed body off its land walks back, and wolves and cave
         spiders move their home to where they ate once the land has stopped feeding them.
+
+  # errand_step has no atlas card.
+  - id: errand_step
+    layer: entity
+    summary: "A body with a curiosity drive sets out for a place it knows, looks at it, and leaves it be for a while."
+    systems: [cognition, world]
+    depends_on: [goal_hierarchy, known_places]
+    state: partial
+    implemented_by:
+      - src/strategy/errand.py::errand_end
+      - src/strategy/errand.py::errand_closed
+      - src/strategy/errand.py::resting
+      - src/ai/goals/curiosity_scorer.py::CuriosityScorer
+      - src/content/errand_settings.py::errand_settings
+      - src/content/curiosity_settings.py::curiosity_settings
+      - src/engine/body_drives.py::drive_of
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)

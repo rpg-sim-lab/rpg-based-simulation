@@ -44,8 +44,10 @@ def test_card_authority_matches_session_authority_file(role):
     assert set(base.needs_user) - set(shown) <= set(_IMPLIED_BY), "only the declared implied actions may be elided"
     if base.forbidden:
         assert f"Never: {', '.join(base.forbidden)}." in card
-    for grant in AUTHORITY.grants_for(role.role):
-        assert "/".join(grant.actions) in card and grant.date in card
+    grants = AUTHORITY.grants_for(role.role)
+    # the actions alone: each grant's date, scope and source are read in the file (card budget)
+    granted = f" Granted: {'; '.join('/'.join(g.actions) for g in grants)}." if grants else ""
+    assert f"Needs the user: {', '.join(shown)}.{granted}" in card and ("Granted:" in card) == bool(grants)
 
 
 def test_card_carries_role_ownership_routes_and_handover():

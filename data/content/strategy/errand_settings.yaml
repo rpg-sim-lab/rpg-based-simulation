@@ -1,0 +1,11 @@
+# data/content/strategy/errand_settings.yaml
+# The errand step: a walk to a place the body knows, one act there, a typed end, then the place is left alone. A one-record catalog family, so the values are part of the catalog
+# fingerprint; read through the warmed catalog by src/content/errand_settings.py. All first values, none measured.
+#
+# look_ticks: how long a body stands at the place before a look is done. rest_ticks: how long an ended errand's place is left alone.
+- id: "errand_settings"
+  display_name: "Errand settings"
+  description: "The errand step's numbers"
+  schema_version: "errandsettings.v1"
+  look_ticks: 10
+  rest_ticks: 2400

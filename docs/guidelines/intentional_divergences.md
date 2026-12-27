@@ -4360,3 +4360,58 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: a damaging hit either way between the holder and the report's named source counts as the last known strike (owner #1093 8067514804).
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py`, `tests/unit/engine/test_danger_reports.py`.
+
+### 2.302 A Body Puts On The Better Thing It Carries (ch01 §2; TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES)
+- **Legacy Behavior**: nothing in play started wearing carried gear, so a guard carried a sword and leather and fought bare.
+- **New Behavior**: with nothing to compare and no meal at hand, a body wears the best carried item, one per turn; a slot clears when its item leaves the bag.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: worn weight slows steps. The first stat recompute also replaces a spawned body's default step cost 10.0 with the formula's value, so taking everything off gives 10 - agility/10, not 10.0. A weapon shorter than the body's own reach loses 6 score per tile (a weight, not a ban, #1093 7651336050); a longer reach earns nothing, which role start gear (archers with a basic bow) needs looked at. Plain `slot_updates` are not ownership-checked.
+- **Verification**: `tests/unit/engine/test_wear.py`, `tests/mechanic_scenarios/test_a_body_puts_on_the_better_thing_it_carries.py`.
+
+### 2.303 A Curious Body Sets Out For A Place It Knows (ch04 §16; TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF)
+- **Legacy Behavior**: no goal led a body to a place it knew for the sake of the place; with no need pressing, it had no reason to leave.
+- **New Behavior**: a body with a curiosity drive walks to a known building it has not seen for long, or knows from the start and cannot see, looks at it, and leaves it alone for a while. A closed way does not add that rest: the place is left out only while its way is refused (TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED).
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: known places only, not places heard of. Bodies with no curiosity drive are unchanged. Villagers and merchants may be away from home or work more often.
+- **Verification**: `tests/unit/engine/test_errand_step.py`, `tests/unit/ai/goals/test_curiosity_scorer.py`, `tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py`.
+
+### 2.319 A Body With No Usable Bed Rests Only On A Tile Where Its Rest Is Not Refused, And Never On A Door Tile (ch04; SURV-06; TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR; amends 2.267, 2.268)
+- **Legacy Behavior**: with no bed, the goal's target was the tile the body stood on. On an inn's door tile a body that could not pay was refused there, took the same goal again, and held the door until it collapsed.
+- **New Behavior**: a body never rests on a door tile or where its REST is refused. It also leaves a tile closer than `sleep.door_clearance_tiles` to a door when a tile with that clearance exists within the search, and only if none exists is one step from a door enough. The goals and the REST act read one refusal test.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved. The adventure recover route walks to such a tile but, as every adventure walk, stops within one step of it; it does not REST there.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`.
+
+### 2.304 A Guild Offers Only A Quest That Can Be Done And That Is Paid By The Town (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID)
+- **Legacy Behavior**: a hall visit offered any template of the level band, under a placeholder building, so no holder paid its coin and the reward paid experience only. Slime cull, gather, bounty and liberate quests could never be completed. Quests carried no objective, and a body could hold several.
+- **New Behavior**: only survey (levels 1 to 8) and wolf cull (6 to 12) are offered, each with its objective, only to a body that keeps coin, one at a time, and only while the holder's treasury covers the gold. The visited hall's holder pays. Every quest pays 33 experience. A body with nothing to get from a hall does not walk there. An explore quest now ends when the body is at its place when the rewards phase reads the tick's movement, which is before occupancy resolution (a last step refused there for occupancy still counts): before this, arrival was only read on a path nothing called, so no explore quest could end in a running game.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: levels 13 and above are offered nothing. Nothing pursues or expires a quest yet.
+- **Verification**: `tests/mechanic_scenarios/test_a_guild_quest_is_paid_by_the_town.py`, `tests/unit/quest/test_quest_offer.py`.
+
+### 2.307 A Rejection-Backoff Abandon Is A Typed End (STRAT-234; TCK-20261226-A-REFUSED-WAY-DOES-NOT-REST-THE-PLACE-AND-A-BACKOFF-END-IS-TYPED)
+- **Legacy Behavior**: a project abandoned after the backoff limit of consecutive rejected ticks carried no `ended_by` and no end tick.
+- **New Behavior**: it ends `ABANDONED` with `ended_by` `REJECTED_OUT` at its tick, for every project kind, so an errand's place rests after it. World hashes may move wherever the backoff fires.
+- **Rationale**: **Bug Fix**.
+- **Limits**: a `resolve_blocker` ended this way stamps no blocker yet, as before.
+- **Verification**: `tests/unit/strategic/test_rejection_backoff.py`.
+
+### 2.312 Children And Elders Start Fewer Fights, And Children Are More Curious (ch04, "One comparison"; TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST)
+- **Legacy Behavior**: the life-stage goal table named `exploration` and `combat`, which match no goal, so a child's exploration was not raised and neither children nor elders were held back from fights.
+- **New Behavior**: the wish to start a fight is multiplied by the body's life stage (child 0.2, adult 1, elder 0.5), for the engage goal and the chosen strike alike. A child's curiosity goal is multiplied by 1.5 (what "exploration" meant); the adventure route is not raised, as its score already reaches 100 and would then beat every need. The factor also applies to a fight the body chose and is already in, so a child or an elder breaks off such a fight earlier; a body hit by one it did not choose weighs flight and strike as before, and a walled-in body still strikes. An answer to a danger report does not read the factor (it has its own), so for a child or an elder it may outscore a seen target.
+- **Rationale**: **Bug Fix**.
+- **Limits**: a child still strikes a clearly weaker chosen enemy close by (near-danger share about 7.5 plus motive 16, at bravery 0.5 and full stamina, is above the floor of 20). A very brave child still starts a fight with an equal (from about bravery 0.9 at safety 0.5, about 0.6 at safety 0). A hunt for food is unchanged.
+- **Verification**: `tests/mechanic_scenarios/test_a_child_starts_fewer_fights_through_kernel.py`, `tests/unit/engine/decision/test_strike_candidates.py`, `tests/unit/ai/test_life_stage_goal_multipliers.py`, `tests/unit/engine/test_danger_reports.py`.
+
+### 2.313 A Body Sets Out To Join A Guild Only For A Hall It Remembers (ch04 §5; ch07 §7; TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS)
+- **Legacy Behavior**: the join goal picked the nearest hall on the world's map, and whoever arrived joined.
+- **New Behavior**: the goal picks among the halls the body remembers, skipping one whose remembered holder is hostile or that refused it lately; a hall that does not serve the body at the door gives no join, the project ends way-closed and the refusal is remembered.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body that remembers no hall does not set out to join. A hall taken over unseen is walked to before it refuses. A sign with no holder is read as served. The guild visit still reads the world's map.
+- **Verification**: `tests/mechanic_scenarios/test_guild_join_from_a_known_hall.py`, `tests/unit/engine/test_guild_hall_from_known_places.py`, `tests/unit/engine/test_guild_join_phase.py`, `tests/unit/ai/goals/test_guild_join_scorer.py`.
+
+### 2.318 A Quest That Ended Is Not Advanced Or Paid By A Later Kill (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261227-A-QUEST-THAT-ENDED-IS-NOT-PAID-BY-A-LATER-KILL)
+- **Legacy Behavior**: a quest record that ended (expired, or given up) kept its quest status active, so a later matching kill advanced the hunt and the hall paid for it.
+- **New Behavior**: the kill rule advances only a live record (active or suspended), as the explore rule does.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/unit/quest/test_an_ended_quest_is_not_advanced.py`, `tests/mechanic_scenarios/test_a_hunt_that_ended_is_not_paid.py`.

@@ -3,7 +3,8 @@
 ``Activity`` is fed the record's rows in order, so it is only right for a whole record; the caller drops the summary of any other. A living tick
 is a tick row or key row from tick 1 on in which the body is alive, so the death tick is not one. Summary: ``ticks`` species -> activity row ->
 living ticks; ``bodies`` species -> one ``[living ticks, tiles walked, different goals]`` per body; ``other`` and ``unlisted`` raw goal name ->
-ticks (in the "Other" row, and in no row's list); ``last_tick``.
+ticks (in the "Other" row, and in no row's list); ``last_tick``; ``danger`` ``{"span_ticks": n, "spans": [[blows, living ticks], ...]}``, one
+pair per ``n`` ticks from tick 1 up to ``last_tick``, where a blow is one ``fight`` mark.
 """
 from __future__ import annotations
 
@@ -13,6 +14,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 CONFIG = Path(__file__).with_name("nightly_batch") / "daily_report_activity.yaml"
+
+
+@dataclass(frozen=True)
+class Danger:
+    """The settings of the danger column; a rate is blows per living creature per day."""
+
+    span_ticks: int
+    low_below: float
+    too_much_from: float
+    runs_out_below_share: float
 
 
 @dataclass(frozen=True)
@@ -28,13 +39,16 @@ class Settings:
     fewest_creatures: int
     name_other_above_percent: int
     names_shown: int
+    danger: Danger
 
 
 def load_settings(path: Path = CONFIG) -> Settings:
     """The settings file."""
     import yaml  # noqa: PLC0415 - the posting job imports the report modules with the standard library alone
 
-    return Settings(**yaml.safe_load(path.read_text(encoding="utf-8")))
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["danger"] = Danger(**data["danger"])
+    return Settings(**data)
 
 
 def goal_name(goal: Mapping[str, Any], settings: Settings) -> str:
@@ -65,6 +79,8 @@ class Activity:
         self.ticks: Counter = Counter()  # (species, row)
         self.other: Counter = Counter()
         self.unlisted: Counter = Counter()
+        self.blows: Counter = Counter()  # span -> fight marks
+        self.living: Counter = Counter()  # span -> living ticks
         self.last_tick = 0
 
     def feed(self, row: Mapping[str, Any]) -> None:
@@ -74,6 +90,8 @@ class Activity:
             self.species[row["id"]] = row["kind"]
         elif kind == "mark" and row["kind"] == "gone":
             self.followed.pop(row["body"], None)
+        elif kind == "mark" and row["kind"] == "fight" and row["t"] >= 1:
+            self.blows[self._span(row["t"])] += 1
         elif kind in ("key", "tick"):
             self._tick(row)
 
@@ -91,9 +109,14 @@ class Activity:
         for eid in [eid for eid, body in self.followed.items() if not body.fields.get("alive", True)]:
             del self.followed[eid]
         if tick >= 1:
+            self.living[self._span(tick)] += len(self.followed)
             for eid, body in self.followed.items():
                 self._count(eid, body)
         self.last_tick = tick
+
+    def _span(self, tick: int) -> int:
+        """The span of a tick from 1 on: ticks 1 to ``span_ticks`` are span 0."""
+        return (tick - 1) // self.settings.danger.span_ticks
 
     def _count(self, eid: int, body: _Body) -> None:
         species, goal = self.species[eid], body.fields.get("goal")
@@ -119,7 +142,10 @@ class Activity:
         for eid, body in sorted(self.bodies.items()):
             if body.lived:
                 bodies.setdefault(self.species[eid], []).append((body.lived, body.tiles, len(body.rows)))
-        return {"ticks": ticks, "bodies": bodies, "other": dict(self.other), "unlisted": dict(self.unlisted), "last_tick": self.last_tick}
+        span = self.settings.danger.span_ticks
+        spans = [[self.blows[at], self.living[at]] for at in range(-(-self.last_tick // span))]
+        return {"ticks": ticks, "bodies": bodies, "other": dict(self.other), "unlisted": dict(self.unlisted), "last_tick": self.last_tick,
+                "danger": {"span_ticks": span, "spans": spans}}
 
 
 def of_rows(rows: Sequence[Mapping[str, Any]], settings: Optional[Settings] = None) -> Dict[str, Any]:

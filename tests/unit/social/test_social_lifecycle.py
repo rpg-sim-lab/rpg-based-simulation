@@ -5,7 +5,6 @@ from src.core.state import EntityState, AuthoritativeState, SocialComponent, Int
 from src.core.strategic import ContractState, ContractKind, ContractStatus, StrategicComponent
 from src.systems.social_contract import SocialContractSystem
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
-from src.systems.party import PartyCoordinationSystem
 from src.core.updates import StrategicUpdate, SocialUpdate
 from src.core.builder import V2EntityBuilder
 from src.core.enums import ReasonCode
@@ -107,29 +106,3 @@ def test_betrayal_consequences(base_entity):
     assert len(strat_upd.turning_points_add) == 1
     assert strat_upd.turning_points_add[0].kind == "betrayal"
     assert any(d.kind == "avenge" for d in strat_upd.directives_add_or_update)
-
-def test_party_leadership_influence(base_entity):
-    leader_id = 10
-    contract = ContractState(id="c1", kind=ContractKind.RECRUITMENT, source_id=leader_id, target_id=1, status=ContractStatus.ACTIVE)
-    entity = replace(base_entity, strategic=replace(base_entity.strategic, contracts={"c1": contract}))
-    
-    # Leader has an objective
-    from src.core.strategic import ObjectiveState, ProjectState
-    leader_obj = ObjectiveState(id="obj1", kind="HARVEST", target="node1")
-    leader_proj = ProjectState(id="proj1", kind="HARVEST", objectives=[leader_obj], active_objective_id="obj1")
-    leader = (V2EntityBuilder(leader_id)
-              .kind("hero")
-              .location(0, 0)
-              .build())
-    leader = replace(leader, strategic=replace(leader.strategic, projects={"proj1": leader_proj}, current_project_id="proj1"))
-    
-    from src.core.state import AuthoritativeState
-    state = AuthoritativeState(entities={1: entity, leader_id: leader}, tick=100, seed=42)
-    
-    scores = PartyCoordinationSystem.apply_leadership_influence(entity, state, [])
-    
-    # Check if leader's objective was injected as a candidate
-    assert len(scores) == 1
-    assert scores[0].kind == "HARVEST"
-    assert scores[0].target_id == "node1"
-    assert scores[0].metadata["party_sync"] is True

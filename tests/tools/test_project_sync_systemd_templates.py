@@ -18,9 +18,16 @@ def test_the_service_is_a_capped_oneshot_with_a_skip_condition():
     svc = _read("project-sync.service")["Service"]
     assert svc["Type"] == "oneshot" and svc["WorkingDirectory"] == "@REPO@"
     assert svc["Nice"] == "19" and svc["IOSchedulingClass"] == "idle"
-    assert svc["CPUQuota"] == "25%" and svc["MemoryMax"] == "256M" and svc["TimeoutStartSec"] == "15min"
+    assert svc["CPUWeight"] == "1" and svc["MemoryMax"] == "256M" and svc["TimeoutStartSec"] == "15min"
     cond = svc["ExecCondition"]  # exit 1 = skip (1-254), never 255; the limit is 1 GiB in kB
     assert "MemAvailable" in cond and "1048576" in cond and "? 1 : 0" in cond and "$$2" in cond
+
+
+@pytest.mark.parametrize("path", sorted(ROOT.glob("*.service")), ids=lambda p: p.name)
+def test_no_service_has_a_cpu_quota(path):
+    """A process throttled by a quota cannot exit when killed; the user manager waits for it and no worker starts."""
+    keys = _read(path.name)["Service"]
+    assert not {"CPUQuota", "CPUQuotaPeriodSec"} & set(keys)
 
 
 def test_exec_start_runs_apply_with_fetch_from_the_repo_venv():

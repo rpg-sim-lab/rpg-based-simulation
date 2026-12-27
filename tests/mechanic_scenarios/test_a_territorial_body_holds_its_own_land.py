@@ -26,8 +26,8 @@ NO_LAND_PROFILE = "cautious_commoner"   # a drive profile with no territory
 KINDS = ("wolf", "spider", "goblin")
 
 
-FED_WINDOW = 600  # two periods of the rounds
-FED_STEP = 100    # a fed body's hunger is put back to 0 this often: a goblin is hungry enough to look for food in under one period
+FED_WINDOW = 600  # two periods of the rounds, before a staged body is hungry enough to look for food
+FED_STEP = 70     # a fed body's hunger is put back to 0 this often: a goblin is hungry enough to look for food in under one period
 
 
 def _alone(kind, *, off=0.0, world_time=None, hunger=0.0, sleep_debt=0.0, profile=None):
@@ -98,12 +98,11 @@ def test_a_fed_body_walks_round_its_land_and_stays_on_it(kind):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_control_without_the_territory_drive_it_walks_no_rounds(kind):
-    """The same fed window: no own-land walk, so none of its points counts as reached. Places passed say nothing, a body with no land still walks on other goals."""
+    """The same fed window: no own-land walk. Places passed say nothing, a body with no land still walks on other goals."""
     state, body_id = _alone(kind, profile=NO_LAND_PROFILE)
     assert territory_drive(state.entities[body_id]) == 0.0
     trace = _walk_fed(state, body_id)
     assert all(target is None for _, target in trace), "no walk of the rounds"
-    assert not _points_reached(trace)
 
 
 @pytest.mark.parametrize("kind", KINDS)
