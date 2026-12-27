@@ -9,6 +9,7 @@ flag -- mirrors TCK-20260807-QUEST-EVENT-PUSH-MIGRATION's own established patter
 shaper landing after an existing flag already defaults ON needs its own dedicated flag.
 """
 from __future__ import annotations
+from dataclasses import replace
 from unittest.mock import MagicMock
 
 import pytest
@@ -18,7 +19,7 @@ from src.observability.config import ObservabilityMode
 from src.observability.event_shapers import (
     AgencyShaper, AGENCY_SHAPER_REGISTRY, run_shadow_shapers,
 )
-from src.core.strategic import ProjectState, ProjectKind, ProjectStatus
+from src.core.strategic import GoalKind, ProjectEnd, ProjectState, ProjectKind, ProjectStatus, end_record
 from src.systems.strategic_systems.intelligence import _MAX_CONSECUTIVE_REJECTIONS
 
 
@@ -199,6 +200,21 @@ def test_commitment_abandoned_uses_reconstructed_hp_from_combat_update():
     )
     events = AgencyShaper().shape(MagicMock(entities={1: prior_ent}), _update({1: upd}), tick=10)
     assert events == []
+
+
+@pytest.mark.parametrize("ended_by", [ProjectEnd.SUSPENSION_EXPIRED, ProjectEnd.DESTINATION_GIVEN_UP, None], ids=["the suspension ran out", "another cause", "no typed cause"])
+def test_commitment_abandoned_names_the_kind_and_the_cause_of_the_end(ended_by):
+    prior = ProjectState(id="p1", kind=GoalKind.SOCIAL, status=ProjectStatus.SUSPENDED, suspended_since=10)
+    if ended_by is None:
+        ended = replace(prior, status=ProjectStatus.ABANDONED)
+    else:
+        ended = end_record(prior, ProjectStatus.ABANDONED, ended_by, 210)
+    prior_ent = _entity(_strategic_component(projects={"p1": prior}), _combat_component(hp=80, max_hp=100))
+    upd = _entity_update(_strategic_update(projects_add_or_update=[ended]))
+
+    events = AgencyShaper().shape(MagicMock(entities={1: prior_ent}), _update({1: upd}), tick=210)
+
+    assert [(e.payload["project_kind"], e.payload["ended_by"]) for e in events] == [(GoalKind.SOCIAL.value, None if ended_by is None else ended_by.value)]
 
 
 def test_commitment_abandoned_no_event_when_no_strategic_update():

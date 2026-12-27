@@ -1232,16 +1232,13 @@
 - id: PROG-112
   text: Routes matching the head BuildGoal target_route_family receive a +1.5 plan-advance
     bonus
-  status: verified
+  status: unsupported
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/domains/adventure/scoring.py \u2014 AdventureRouteScorer.score()\
-    \ section 4b; plan_advance_bonus=1.5 when route.family.value == head_goal.target_route_family\
-    \ and head_goal.status in (\"pending\", \"in_progress\") and goal_queue non-empty.\
-    \ AdventureRouteOption.plan_advance_bonus audit field. Cap min(bonus, 3.0). (TCK-20260619-E61C-PLAN-SCORER)"
+  v2_evidence: null
   proof_type: parity
-  test_path: tests/unit/domains/adventure/test_scoring_plan_bonus.py
-  divergence_note: null
+  test_path: tests/unit/domains/adventure/test_adventure_route_scoring.py
+  divergence_note: "Removed (divergence 2.315): no caller ever passed a plan to the scorer."
   support_boundary: null
 - id: PROG-113
   text: PlanRevisionService detects mentor-dead and item-unavailable blockers, rotates

@@ -46,6 +46,8 @@ Short names: `core` = `src/core/strategic.py`, `route` = `src/ai/goals/live_reco
 ### Step 2 — Typed ends, removals, docs
 **Files (4 in src):** `core`, `intel`, `src/domains/adventure/scoring.py`, `src/domains/adventure/schema.py`
 
+**As built:** main already ends the backoff with `REJECTED_OUT` (divergence 2.307), so items 1 and 2 add no `INTENTS_REJECTED`; only the blocker stamp was added there.
+
 **Change:**
 1. `core:40` `ProjectEnd`: add `INTENTS_REJECTED` with the docstring line "(ABANDONED): every act the body tried for this project was refused, `_MAX_CONSECUTIVE_REJECTIONS` passes in a row". Widen `PLACE_GONE`: "the place it was for is gone, no longer known, or no longer works".
 2. `intel:1094`: `end_record(project, ProjectStatus.ABANDONED, ProjectEnd.INTENTS_REJECTED, current_tick)`, and add `blockers_add_or_update=ended_blocker_stamps(strat.blockers, [abandoned])` to the update. Divergence 2.214 requires the stamp at every typed end that can end a `resolve_blocker`.
@@ -72,7 +74,7 @@ Short names: `core` = `src/core/strategic.py`, `route` = `src/ai/goals/live_reco
 | No current project, an old finished detour stored | resumes any suspended project | nothing is resumed; the goals compete |
 | The interrupted project has ended meanwhile | another suspended project is resumed and the detour's blockers are marked resolved | neither; the goals compete |
 | Body with two quests | the current quest can get the other quest's score | it gets only its own |
-| 20 refused passes in a row | no reason stored | `INTENTS_REJECTED` and the tick. For a `resolve_blocker` project the blocker's quiet spell counts from this end, so the blocker can stay longer |
+| 20 refused passes in a row | `REJECTED_OUT` and the tick, no blocker stamp | (written at close) the reason is unchanged; for a `resolve_blocker` project the blocker's quiet spell counts from this end, so the blocker can stay longer |
 
 With no quest and no detour, only the last row applies: the same goals until a body has 20 refused passes, and a changed state hash from that end on. Removing the two readers changes nothing.
 
@@ -88,6 +90,9 @@ Step 2 follows step 1 because both edit `intel` and `core`. Nothing else depends
 | 1. Another target of the same kind does not end a named record; the control does | 1 | scene 1 |
 | 2. A detour returns to the project it interrupted | 1 | scene 2 and the unit rows |
 | 3. No quest and no detour: same goals, or named | 1, 2 | existing routing, switch and scoring tests unchanged; the table above |
+
+## Deviations
+- Step 1 item 8 did not cover a current quest that nothing bids for: its scorer returns an unnamed 0, which never matched it, so it kept its old stored score (ruling of rpg-planner after review). `live_current_score` now gives a current `named_only` project 0 when its kind was scored and no score names it; an unnamed utility is never copied to it. Another held quest worth more from here can then take over without a margin, which is accepted.
 
 ## Anti-Drift Notes
 - An untyped ABANDONED still has other sources (the target is gone, the fight is not worth it). Do not write that it means a trim.

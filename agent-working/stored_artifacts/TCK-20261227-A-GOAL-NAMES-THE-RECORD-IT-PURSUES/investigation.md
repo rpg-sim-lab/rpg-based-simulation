@@ -11,7 +11,9 @@ date: 2026-12-27
 
 # Investigation: a goal names the record it pursues
 
-Read at commit a702cf33b (main 99015241e plus quests PR 2). Files read only; nothing was run. "Inferred" marks what was not read directly. Short names: `route` = `src/ai/goals/live_record_route.py`, `intel` = `src/systems/strategic_systems/intelligence.py`, `core` = `src/core/strategic.py`.
+Read at commit a702cf33b (main 99015241e plus quests PR 2). Files read only; nothing was run. "Inferred" marks what was not read directly.
+
+**Note written at close:** main later ended the rejection backoff with `REJECTED_OUT` (divergence 2.307), so no `INTENTS_REJECTED` value was added. Only the blocker stamp was missing at that end; the text below about that reason is as read at a702cf33b. Short names: `route` = `src/ai/goals/live_record_route.py`, `intel` = `src/systems/strategic_systems/intelligence.py`, `core` = `src/core/strategic.py`.
 
 ## How a record is named today: four half-answers
 | Piece | Where | What it says | Fate |

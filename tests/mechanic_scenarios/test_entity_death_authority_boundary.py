@@ -179,7 +179,8 @@ def test_hazard_drain_no_longer_destroys_a_same_tick_combat_kill_record():
 
 
 # The corpus run ends at the first terminal DEFEAT or at this many ticks, whichever comes first. It runs `frontier_marches` with the seeds of CORPUS_SEEDS in order and stops
-# at the first seed that records a DEFEAT, so a passing run costs one seed's run (seed 42, first DEFEAT t102 on main 9e5e06b1d).
+# at the first seed that records a DEFEAT, so a passing run costs one seed's run (seed 44, see the next line).
+# Seed 44 first (TCK-20261227-THE-DEFEAT-CORPUS-TEST-RUNS-OVER-ITS-TIME-LIMIT): first terminal DEFEAT on main 0d46379f8: s42 none in 400 ticks, s43 none, s44 t83, s45 t297, s46 t121. The order decides only the time.
 # Re-sized as a seed sweep (TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN; rpg-designer's sweep ruling 2026-12-15, amending 1d139b12 for this test
 # only; rpg-planner, owner #1045 7580614369): seed 45 had no DEFEAT in 400 ticks on main after #1123 (kinds rest by time of day, 5f3a0d0f1) and #1139 (held pursuits are re-decided,
 # 9e5e06b1d); this test has now been re-sized four times, each by a behaviour change, so one seed is one observation of a code state. The whole 400-tick window is one night (is_night is
@@ -201,7 +202,7 @@ def test_hazard_drain_no_longer_destroys_a_same_tick_combat_kill_record():
 # a first DEFEAT at or before t200 keeps the window at 400, the earliest such seed wins: seed 44. Seed 44 is a seed the interim values did not move, so the
 # new seed is not evidence that DEFEAT timing is unchanged (s42 and s43 moved later).
 # Earlier sizing (S1, 2.204; rpg-designer ruling, 2026-11-12): seed 43, 1 DEFEAT by tick 400, the first at tick 110 on the fix tree.
-CORPUS_SEEDS = (42, 43, 44, 45, 46)
+CORPUS_SEEDS = (44, 42, 43, 45, 46)
 CORPUS_DEFEAT_WINDOW = 400
 
 
@@ -217,7 +218,7 @@ def test_defeat_deaths_are_recorded_in_unscripted_corpus_play():
     run goes on until the first DEFEAT, bounded at `CORPUS_DEFEAT_WINDOW` ticks, and the sweep stops at the first seed that records one. A sweep with no
     DEFEAT in any seed inside the bound still fails (so the test cannot pass vacuously), and the message lists each seed's first-DEFEAT tick or "none".
 
-    The premise rests on one DEFEAT (s42, t102 on main 9e5e06b1d: body 19, a SHOPKEEPER; see the comment above CORPUS_DEFEAT_WINDOW). If a later change
+    The premise rests on one DEFEAT (s44, t83, body 25; see the comment above CORPUS_DEFEAT_WINDOW). If a later change
     removes it the sweep goes on to the next seed; if no seed records one, report it, do not widen the window. Do not delete the test or script the DEFEAT.
 
     The remaining combat-dead / lifecycle-active / unrecorded residue is the hazard route

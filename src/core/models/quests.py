@@ -58,9 +58,9 @@ class QuestState(ProjectState):
         return self.quest_status in (QuestStatus.ACTIVE, QuestStatus.REWARD_PENDING)
 
     @property
-    def identity_target(self) -> Optional[str]:
-        """A quest is its own target: two quests are never one effort."""
-        return self.id
+    def named_only(self) -> bool:
+        """Only a goal that names a quest takes it up or ends it: two quests are never one effort."""
+        return True
 
     @property
     def progress_ratio(self) -> float:

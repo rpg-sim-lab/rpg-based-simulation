@@ -13,6 +13,8 @@ date: 2026-12-27
 
 Nothing here has been run. The staging was chosen from files; if a setup check fails, fix the staging, never the rule.
 
+**Note written at close:** the tests were later run in host jobs q949, q958 and q960 (results in the ticket). The rejection end writes `REJECTED_OUT`, not `INTENTS_REJECTED` (divergence 2.307 reached main first).
+
 ## Scene file
 `tests/mechanic_scenarios/test_a_goal_names_the_record_it_pursues.py`, on `run_with_control` (`tests/helpers/scenario.py`), default flags, world `frontier_living_world`, seed 42. Copy `_compiled`, `_subject`, `_sites`, `_alone`, `_knowing` from `test_a_body_sets_out_for_a_place_it_knows.py`. Bodies: merchant and wolf, except where noted. The strategic pass runs once in 20 ticks per body, so 40 ticks hold at least one.
 
