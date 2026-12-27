@@ -87,13 +87,38 @@ def _regions(north, south):
     return {"n": RegionState(id="n", name="n", bounds=(0, 0, 40, 18), hazard_level=north), "s": RegionState(id="s", name="s", bounds=(0, 19, 40, 40), hazard_level=south)}
 
 
-def test_it_does_not_walk_into_a_region_of_a_higher_hazard_level():
+def _enduring(body):
+    """The same body in a faction that endures ``NATURAL_TERRAIN``."""
+    return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": "wild_beast_pack"}))
+
+
+def test_it_does_not_walk_onto_land_that_harms_it():
     assert _spot(_body(), regions=_regions(0.5, 0.0)) == (18.0, 19.0)
 
 
-def test_draining_ground_of_its_own_stops_nothing():
-    assert _spot(_body(), regions=_regions(0.5, 0.5)) == FIRST
-    assert _spot(_body(at=(5, 5)), regions=_regions(0.5, 0.5)) == (5.0, 5.0)
+def test_land_of_its_own_that_harms_it_sends_it_off():
+    """No ground that takes health is rested on, however the body came to stand there (before: ground no worse than its own was taken)."""
+    assert _spot(_body(), regions=_regions(0.0, 0.5)) == FIRST
+    assert _spot(_body(at=(5, 17)), regions=_regions(0.5, 0.0)) == (5.0, 19.0)
+
+
+def test_the_tile_it_walks_to_is_dropped_when_its_land_harms():
+    assert _spot(_walking_to(_body(), (18, 19))) == (18.0, 19.0)
+    assert _spot(_walking_to(_body(), (18, 19)), regions=_regions(0.0, 0.5)) == FIRST
+
+
+def test_with_no_harmless_tile_in_reach_there_is_none():
+    assert _spot(_body(), regions=_regions(0.5, 0.5)) is None
+    assert _spot(_body(at=(5, 5)), regions=_regions(0.5, 0.5)) is None
+
+
+def test_a_body_that_endures_the_land_rests_on_it():
+    regions = {name: replace(r, hazard_kind="NATURAL_TERRAIN") for name, r in _regions(0.5, 0.5).items()}
+    assert _spot(_body(at=(5, 5)), regions=regions) is None
+    assert _spot(_enduring(_body(at=(5, 5))), regions=regions) == (5.0, 5.0)
+    state = _state(_body(at=(5, 5)), regions=regions)
+    assert not may_rest_at(state, _body(at=(5, 5)), (5, 5))
+    assert may_rest_at(state, _enduring(_body(at=(5, 5))), (5, 5))
 
 
 def _ranged(body, home, radius):
@@ -117,6 +142,8 @@ def test_a_sleeping_or_lodged_body_keeps_its_place():
     lodged = replace(body, navigation=replace(body.navigation, lodged_in=INN))
     assert _spot(asleep) == (20.0, 19.0)
     assert _spot(lodged) == (20.0, 19.0)
+    assert _spot(asleep, regions=_regions(0.5, 0.5)) == (20.0, 19.0)  # a sleep already held is not moved off harmful land
+    assert _spot(lodged, regions=_regions(0.5, 0.5)) == (20.0, 19.0)
 
 
 def test_a_wild_animal_is_not_refused_a_door_but_moves_for_the_clearance():
