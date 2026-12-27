@@ -186,7 +186,7 @@ class CognitionProfileDefinition(CatalogBaseDefinition):
     planning_depth: Optional[str] = Field(None)
     abstraction: Optional[str] = Field(None)
     memory_span: Optional[str] = Field(None)
-    language_capacity: Optional[str] = Field(None)
+    language_capacity: Optional[Literal["none", "low", "medium", "high"]] = Field(None)
     tool_reasoning: Optional[str] = Field(None)
     social_reading: Optional[str] = Field(None)
     social_reasoning: Optional[str] = Field(None)

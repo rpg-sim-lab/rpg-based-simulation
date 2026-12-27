@@ -1,5 +1,5 @@
 """A curious body walks to one in sight, is told of a place it did not know, and goes to see it; with no shared language it is told nothing; a told place that is gone is given up and forgotten;
-a hungry body eats first. (TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS)
+a hungry body eats before it is told; a stronger foe takes it off the ask. (TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS)
 
 Two species: a merchant asks another person, a wolf asks another wolf. The teller is a copy of the asker without curiosity, two tiles off; the staging is that of the visit and search scenes."""
 from __future__ import annotations
@@ -13,21 +13,26 @@ from src.core.cognition import known_places_of
 from src.core.strategic import ProjectEnd
 from src.engine import known_places
 from src.engine.legality import LegalityServiceV2
+from src.strategy.errand import current_errand
 from tests.helpers.scenario import run_scenario, run_with_control
-from tests.helpers.staging import stage, with_needs
+from tests.helpers.staging import at, stage, with_needs
 from tests.mechanic_scenarios.test_a_body_sets_out_for_a_place_it_knows import (
     HUNGRY,
     INCURIOUS,
     SEED,
     SITE_IDS,
     _alone,
+    _broken_off,
     _compiled,
+    _foe_id,
+    _record_brain_turns,
     _remembered,
     _sites,
     _standing,
     _subject_and_profile,
     _visits,
     _with_a_meal,
+    _with_a_stronger_foe,
 )
 from tests.mechanic_scenarios.test_a_curious_body_searches_the_unknown import _unhomed
 
@@ -38,16 +43,18 @@ TELLER = 950_001
 FOUND = f"building:{SITE_IDS[0]}"
 ASKED = f"body:{TELLER}"
 LONG = 900
+FAR_TELLER = 8          # tiles south: in sight from the start, several turns' walk from talking distance
 # A cognition profile that shares no language with the asker's kind: the animal one for a person, a speaking one for a wolf.
 STRANGER = {"merchant": "instinctive_animal", "wolf": "arcane_scholar"}
 
 
-def _with_teller(body_id: int, *, profile=None):
-    """A second body two tiles from the start, on the side away from the place, that saw the first site's building just now."""
+def _with_teller(body_id: int, *, profile=None, far=False):
+    """A second body that saw the first site's building just now: two tiles from the start on the side away from the place, or ``far`` off to the south (the walk to it takes several turns)."""
     def apply(state):
         body = state.entities[body_id]
         x, y = _sites()[0]
-        spot = next(p for p in ((x - 2, y), (x, y - 2), (x - 1, y - 1)) if LegalityServiceV2.is_statically_open(p, state))
+        spots = ((x, y + FAR_TELLER), (x + 1, y + FAR_TELLER - 1), (x, y + FAR_TELLER - 1)) if far else ((x - 2, y), (x, y - 2), (x - 1, y - 1))
+        spot = next(p for p in spots if LegalityServiceV2.is_statically_open(p, state))
         properties = {**body.identity.properties, "drive_profile_id": INCURIOUS}
         if profile:
             properties["cognition_profile_id"] = profile
@@ -70,8 +77,8 @@ def _row(body_id: int):
     return read
 
 
-def _scene(body_id: int, profile, *, standing=True, teller_profile=None):
-    stages = [_alone(body_id, profile=profile), _unhomed(body_id), _with_teller(body_id, profile=teller_profile)]
+def _scene(body_id: int, profile, *, standing=True, teller_profile=None, far=False):
+    stages = [_alone(body_id, profile=profile), _unhomed(body_id), _with_teller(body_id, profile=teller_profile, far=far)]
     return stage(*stages, _standing(1)) if standing else stage(*stages)
 
 
@@ -107,16 +114,52 @@ def test_a_told_place_that_is_gone_is_given_up_and_forgotten(kind):
     assert FOUND not in run.observed.cognition.memory.spatial.known_places
 
 
+def _asking(body_id: int):
+    def read(state):
+        objective = current_errand(state.entities[body_id])
+        return objective is not None and objective.errand_act == "ask"
+
+    return read
+
+
+def _set_out_to_ask(body_id: int, profile):
+    """The state of a real run at the first tick on which the body is on its way to ask, having been told nothing yet."""
+    scene = _scene(body_id, profile, far=True)(_compiled())
+    run = run_scenario(scene, ticks=100, seed=SEED, until=_asking(body_id), observe=lambda s: s)
+    assert run.first_tick is not None and not _told(run.final_state, body_id), "setup: the body sets out to ask"
+    return run.final_state
+
+
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_hungry_asker_eats_first(kind):
+def test_an_asker_that_grows_hungry_eats_before_it_is_told_and_the_ask_ends(kind):
     body_id, profile = _subject_and_profile(kind)
-    scene = stage(_scene(body_id, profile), _with_a_meal(body_id), with_needs(body_id, hunger=HUNGRY))(_compiled())
+    scene = stage(_with_a_meal(body_id), with_needs(body_id, hunger=HUNGRY))(_set_out_to_ask(body_id, profile))
 
     run = run_scenario(scene, ticks=300, seed=SEED, trace=_row(body_id), observe=lambda s: s.entities[body_id])
 
     meal = next((i for i, row in enumerate(run.trace) if row[3] < HUNGRY), None)
     told = next((i for i, row in enumerate(run.trace) if row[2]), None)
     assert meal is not None and (told is None or meal < told), (meal, told)
+    assert _visits(run.observed)[0][0] == ASKED and _visits(run.observed)[0][1] is not None, "the ask went on to an end; it is not held for good"
+
+
+@pytest.mark.parametrize("kind", ("merchant",))
+def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_ask_gives_way(kind, monkeypatch):
+    body_id, profile = _subject_and_profile(kind)
+    foe_id, broke = _foe_id(), _broken_off(body_id)
+    scene = _with_a_stronger_foe(body_id)(_set_out_to_ask(body_id, profile))
+    x, y = scene.entities[body_id].navigation.position
+    near = next(p for p in ((x + 5, y), (x + 5, y - 1), (x + 4, y - 2)) if LegalityServiceV2.is_statically_open(p, scene))
+    scene = at(foe_id, near)(scene)
+    turns = _record_brain_turns(monkeypatch, body_id, foe_id)
+
+    run = run_scenario(scene, ticks=100, seed=SEED, until=lambda s: any(coming for _, coming in turns),
+                       trace=lambda s: (s.tick, broke(s), _told(s, body_id)), observe=lambda s: s.entities[body_id])
+
+    decided = next((tick for tick, coming in turns if coming), None)
+    assert decided is not None, f"setup: a brain turn on which the foe is coming\nturns={turns}"
+    # the run stops after the tick of that turn, so the last row is its outcome
+    assert run.trace[-1][1:] == (True, ()), f"flight or fight about the foe wins that turn, before anything is told\n{run.trace}"
 
 
 @pytest.mark.parametrize("kind", KINDS)

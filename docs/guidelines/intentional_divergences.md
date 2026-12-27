@@ -4424,7 +4424,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: a known place was only ever written from what the body saw itself or knew from the start.
 - **New Behavior**: a curious body may walk to one in sight that understands it and be told one building it did not know, stored with who told it and when; it then walks there to see it. A refused ask rests asking for a day.
 - **Rationale**: **Intentional Gameplay Change** (owner #1093 8086210617).
-- **Limits**: one place per ask, buildings only, no relaying, can be out of date; a refusal rests every ask, whatever was asked for. World hashes and the catalog fingerprint move.
+- **Limits**: one place per ask, buildings only, no relaying, can be out of date; a refusal rests every ask, whatever was asked for; a place the body found gone is refused from others only while that ended errand record is held. World hashes and the catalog fingerprint move.
 - **Events**: `fact_told` (on the teller) and `fact_taken` (on the hearer), once per place newly remembered from being told; no pillar scores them. A refused ask has no event of its own.
 - **Verification**: `tests/unit/observability/test_fact_events.py`, `tests/unit/engine/test_news.py`, `tests/unit/engine/test_ask_errand.py`, `tests/unit/ai/goals/test_ask_bid.py`, `tests/mechanic_scenarios/test_a_body_asks_for_news.py`.
 

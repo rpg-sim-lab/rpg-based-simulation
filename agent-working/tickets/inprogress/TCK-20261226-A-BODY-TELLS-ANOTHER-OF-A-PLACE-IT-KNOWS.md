@@ -90,7 +90,11 @@ Revert the pull request; no migration.
 - Fingerprint and hash pins: not moved; none is known to differ without a run.
 - Parity ledger is left to the milestone.
 - Moved onto search B head 54925fbf3 (news's own diff, one commit; the old branch is kept). Conflicts resolved: B's search rules (`can_see_to_search`, the cell walk takes the searched classes, a search with no brief is an error, `neutral_bravery`) stand, with news's `ErrandWorld` and `resting(kind)`; B's new call in test_errand_search now passes `ErrandWorld` and the project kind.
-- Events (owner ruling): `fact_told` (teller) and `fact_taken` (hearer) from `observability/extraction/strategy.py`, once per told place new to the hearer's memory. No existing event fitted without moving a score (`belief_assimilated` is read by INFORMATION). No pillar scores them, and no `unscored_events` reason is written in `config/simulation_quality/scoring_weights.yaml` (nor for B's `search_started`/`search_ended`).
+- Events (owner ruling): `fact_told` (teller) and `fact_taken` (hearer) from `observability/extraction/strategy.py`, once per told place new to the hearer's memory. No existing event fitted without moving a score (`belief_assimilated` is read by INFORMATION). No pillar scores them; each has an `unscored_events` reason in `config/simulation_quality/scoring_weights.yaml` (as have B's `search_started`/`search_ended`, added on the search branch).
+- Reviewer repairs (listed in the plan's Deviations): gone and set-out places are not told; enmity asked from both sides through `perceived_hostiles` (no new site), so a side that does not perceive the other holds no enmity; the asker is tested like the teller; refused way skipped; missing content raises.
+- `is_lodged` in `can_be_asked` changes nothing through `willing_tellers`: `SpatialGrid` and `_felt_hit` leave a lodger out, and a lodged asker perceives nobody. Kept so the named predicate states the whole ruled condition.
+- Expectation changes to this ticket's own tests: the `no_such_kind` row of test_understanding now expects a raise; `test_a_hungry_asker_eats_first` is replaced by a stronger scene, plus a danger scene. Neither scene has run.
+- Design-fit: no verdict on this plan is recorded (see the plan's Deviations).
 
 ## Test Summary
 Result: 0 run, 0 failures known; tests are queued for the host kit. Code health check: pass.
@@ -117,6 +121,8 @@ Result: 0 run, 0 failures known; tests are queued for the host kit. Code health 
 - src/engine/known_places.py
 - src/engine/news.py
 - src/engine/perceived_neighbours.py
+- src/content/schema.py
+- config/simulation_quality/scoring_weights.yaml
 - tests/unit/content/test_errand_settings.py
 - tests/unit/engine/test_checkpoint_group_fields.py
 - tests/unit/engine/test_errand_search.py

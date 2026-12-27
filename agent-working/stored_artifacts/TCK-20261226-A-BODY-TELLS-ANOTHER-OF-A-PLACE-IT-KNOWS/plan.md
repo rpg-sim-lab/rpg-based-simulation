@@ -98,3 +98,7 @@ Added for the first acceptance row: a place with `told` set is worth going to (s
 - The two new `ErrandWorld` reads: `can_ask(state, asker, teller_id) -> bool` and `nothing_to_tell(state, asker, teller_id, classes) -> bool`; the step reads no `talk_tiles` itself.
 - The schema field `talk_tiles` lands in step 4, the row and the scorer in step 5.
 - Planner review: `perceived_hostiles` takes `radius` and `max_targets` so the ask judges every body it sees; `ask_news` is listed before `search_unknown`; `refusal_rests_the_act` became `rests_the_act` (a set of ends).
+- `strategy/errand.resting` takes a new argument, the project kind (`resting(body, kind, act, place_id, tick)`), so another kind's ended errand does not rest a place for this one.
+- Two events the plan did not name: `fact_told` (teller) and `fact_taken` (hearer), from `observability/extraction/strategy.py`, listed as unscored in `config/simulation_quality/scoring_weights.yaml`.
+- Reviewer repairs: a place this body's errand ended `PLACE_GONE` is not told again while that record is held, nor a place known at set-out (`nothing_to_tell` takes the brief, not the classes); enmity held by either side stops the ask; the asker must be awake, not lodged and in no fight; the ask bid passes over a refused way; missing content raises (ask brief, held ask, the one `ask` row, a cognition profile); `language_capacity` is checked at load.
+- Design-fit verdict on the plan: none is recorded. This plan says the review is required before code, but no reply is written here, in the ticket or in a commit message.

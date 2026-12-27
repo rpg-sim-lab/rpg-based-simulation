@@ -34,8 +34,8 @@ if TYPE_CHECKING:
 GroundRemains = Callable[["AuthoritativeState", "EntityState", TargetPurpose, Tuple[float, float], Tuple[str, ...]], bool]
 #: ``(state, asker, teller_id)``: whether the asker perceives that body now and can ask it.
 CanAsk = Callable[["AuthoritativeState", "EntityState", int], bool]
-#: ``(state, asker, teller_id, classes)``: whether the asker stands by that body, can ask it, and it has no place of ``classes`` to tell.
-NothingToTell = Callable[["AuthoritativeState", "EntityState", int, Tuple[str, ...]], bool]
+#: ``(state, asker, teller_id, brief)``: whether the asker stands by that body, can ask it, and it has no place for the brief to tell.
+NothingToTell = Callable[["AuthoritativeState", "EntityState", int, "ErrandSearch"], bool]
 
 
 @dataclass(frozen=True)
@@ -107,6 +107,12 @@ def learned_since(body: "EntityState", brief: "ErrandSearch") -> bool:
     return any(p.place_id not in brief.known_before for place_class in brief.classes for p in known_places_of(body, place_class))
 
 
+def found_gone(body: "EntityState") -> FrozenSet[str]:
+    """The targets of ``body``'s errands that ended ``PLACE_GONE``, read from the ended records it holds: a gone place is not taken again on another's word."""
+    return frozenset(o.target for p in body.strategic.projects.values() if p.ended_by == ProjectEnd.PLACE_GONE
+                     for o in p.objectives if o.errand_act is not None and o.target is not None)
+
+
 def _teller_here(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> bool:
     if world is None or objective.target is None:
         raise ValueError(f"project {project.id}: an ask needs the engine's reads to say whether the body can be asked")
@@ -117,14 +123,14 @@ def _ask(state: "AuthoritativeState", body: "EntityState", project: ProjectState
     """Done once a place of the brief's classes is learned; else spent at ``until_tick``; else refused when the body it stands by has none to tell. No timer and no counter."""
     brief = objective.errand_search
     if brief is None:
-        return ProjectEnd.TIME_SPENT
+        raise ValueError(f"project {project.id}: an ask objective with no brief")
     if learned_since(body, brief):
         return ProjectEnd.ARRIVED
     if state.tick >= brief.until_tick:
         return ProjectEnd.TIME_SPENT
     if world is None or objective.target is None:
         raise ValueError(f"project {project.id}: an ask needs the engine's reads to hear an answer")
-    return ProjectEnd.REFUSED if world.nothing_to_tell(state, body, body_target_id(objective.target), brief.classes) else None
+    return ProjectEnd.REFUSED if world.nothing_to_tell(state, body, body_target_id(objective.target), brief) else None
 
 
 #: Act id -> its spec. A new act is a new ``ErrandAct`` value and its row here.

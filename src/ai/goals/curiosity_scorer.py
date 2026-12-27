@@ -131,19 +131,20 @@ def _ask_bid(entity: EntityState, state: AuthoritativeState, option: CuriosityOp
     if drive_of(entity, option.drive) <= 0.0:
         return None
     tick = state.tick
-    tellers = [b for b in willing_tellers(state, entity) if not resting(entity, GoalKind.CURIOSITY, option.act.value, body_target(b.id), tick)]
+    tellers = [b for b in willing_tellers(state, entity)
+               if not resting(entity, GoalKind.CURIOSITY, option.act.value, body_target(b.id), tick) and propose_target(entity, b.navigation.position, tick, _purpose()) is not None]
     if not tellers:
         return None
     teller = min(tellers, key=lambda b: (manhattan_tile_distance(entity.navigation.position, b.navigation.position), b.id))
     return replace(_bid(utility, option, (body_target(teller.id), teller.navigation.position)), errand_search=_brief(entity, option, tick))
 
 
-def _held_ask(entity: EntityState, state: AuthoritativeState, settings: CuriositySettingsDefinition, objective: ObjectiveState) -> Optional[GoalScore]:
+def _held_ask(entity: EntityState, state: AuthoritativeState, settings: CuriositySettingsDefinition, record: ProjectState, objective: ObjectiveState) -> Optional[GoalScore]:
     """The bid for the ask the body is already on: where it perceives that body now, else where it last did."""
     option = next((o for o in settings.options if o.act.value == objective.errand_act), None)
     target, position = objective.target, objective.target_position
-    if option is None or target is None or position is None:
-        return None
+    if option is None or objective.errand_search is None or target is None or position is None:
+        raise ValueError(f"project {record.id}: an ask objective needs a target, a brief and an option row for act {objective.errand_act!r}")
     teller = willing_teller(state, entity, body_target_id(target))
     where = position if teller is None else teller.navigation.position
     return replace(_bid(_utility(entity, settings, option, state.tick), option, (target, where)), errand_search=objective.errand_search)
@@ -170,7 +171,7 @@ def _held_bid(entity: EntityState, state: AuthoritativeState, settings: Curiosit
     if objective.errand_act == ErrandAct.EXPLORE.value:
         return _held_search(entity, state, settings, record, objective)
     if objective.errand_act == ErrandAct.ASK.value:
-        return _held_ask(entity, state, settings, objective)
+        return _held_ask(entity, state, settings, record, objective)
     target = objective.target
     option = next((o for o in settings.options if o.act.value == objective.errand_act and any(target.startswith(PLACE_ID_PREFIX[c]) for c in o.places)), None)
     return None if option is None else _bid(_utility(entity, settings, option, state.tick), option, (objective.target, objective.target_position))

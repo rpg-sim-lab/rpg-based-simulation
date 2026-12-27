@@ -5,13 +5,13 @@ from __future__ import annotations
 
 import sys
 from dataclasses import replace
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Optional, Set, Tuple
 
 from src.content.curiosity_settings import curiosity_settings
 from src.content.perception_settings import perception_settings
 from src.core.cognition import KnownPlace, Told, known_place, known_places_of
 from src.core.lodging_rules import is_lodged
-from src.core.strategic import ErrandAct, body_target_id
+from src.core.strategic import ErrandAct, ErrandSearch, body_target_id
 from src.engine.perceived_neighbours import (
     DEFAULT_RADIUS,
     perceived_hostiles,
@@ -20,21 +20,28 @@ from src.engine.perceived_neighbours import (
 from src.engine.sleep_debt import is_asleep
 from src.engine.tile_distance import manhattan_tile_distance
 from src.engine.understanding import can_understand
-from src.strategy.errand import current_errand, learned_since
+from src.strategy.errand import current_errand, found_gone, learned_since
 
 
 def can_be_asked(teller: Any) -> bool:
-    """Awake, not lodged and in no fight (a fight stays open until it has been quiet for ``fight_quiet_ticks``)."""
+    """Awake, not lodged and in no fight (a fight stays open until it has been quiet for ``fight_quiet_ticks``). Asked of the teller and of the asker.
+
+    Perception already hides a lodger in both directions; the lodged test stays so this states the whole condition for any caller."""
     return not is_asleep(teller) and not is_lodged(teller) and teller.combat.fight_record is None
 
 
+def _hostiles(state: Any, holder: Any) -> Set[int]:
+    """The ids of the bodies ``holder`` perceives and holds as enemies. Relation rows are one-way, so a pair is asked from each side."""
+    return {body.id for body in perceived_hostiles(holder, state, DEFAULT_RADIUS, max_targets=sys.maxsize)}
+
+
 def willing_tellers(state: Any, asker: Any) -> List[Any]:
-    """The bodies ``asker`` perceives now that it can ask: they understand each other, it is not hostile to them and they can be asked."""
+    """The bodies ``asker`` perceives now that it can ask: they understand each other, neither holds the other as enemy and the other can be asked."""
     seen = perceived_neighbours(asker, state, DEFAULT_RADIUS, max_targets=sys.maxsize)
     if not seen:
         return []
-    hostile = {body.id for body in perceived_hostiles(asker, state, DEFAULT_RADIUS, max_targets=sys.maxsize)}
-    return [body for body in seen if body.id not in hostile and can_be_asked(body) and can_understand(asker, body)]
+    hostile = _hostiles(state, asker)
+    return [body for body in seen if body.id not in hostile and can_be_asked(body) and can_understand(asker, body) and asker.id not in _hostiles(state, body)]
 
 
 def willing_teller(state: Any, asker: Any, teller_id: int) -> Optional[Any]:
@@ -42,14 +49,15 @@ def willing_teller(state: Any, asker: Any, teller_id: int) -> Optional[Any]:
     return next((body for body in willing_tellers(state, asker) if body.id == teller_id), None)
 
 
-def tell_candidate(teller: Any, asker: Any, classes: Tuple[str, ...]) -> Optional[KnownPlace]:
+def tell_candidate(teller: Any, asker: Any, classes: Tuple[str, ...], known_before: Tuple[str, ...] = ()) -> Optional[KnownPlace]:
     """PLACES ONLY: the one place of ``classes`` that ``teller`` would tell ``asker``, or None. Never a danger or any other news.
 
     A place the teller saw itself or knew from the start (never one it only heard of), that the asker does not know and would keep under its per-kind bound; the newest ``last_seen_tick`` first, then
-    the id. Position and sign are the teller's, out of date or not; its refusals are its own and are not copied. Pure."""
+    the id. Never one in ``known_before`` (what the asker knew when it set out: hearing it would not end the ask) nor one the asker's own errand ended as gone, while that ended record is held. Position and sign are the teller's, out of date or not; its refusals are its own and are not copied. Pure."""
     per_kind = perception_settings().known_places_per_kind
     held = [p for place_class in classes for p in known_places_of(asker, place_class)]
-    offered = [p for place_class in classes for p in known_places_of(teller, place_class) if p.told is None and known_place(asker, p.place_id) is None]
+    passed_over = found_gone(asker).union(known_before)
+    offered = [p for place_class in classes for p in known_places_of(teller, place_class) if p.told is None and p.place_id not in passed_over and known_place(asker, p.place_id) is None]
     for place in sorted(offered, key=lambda p: (-p.last_seen_tick, len(p.place_id), p.place_id)):
         newer = sum(1 for p in held if p.place_kind == place.place_kind and (p.last_seen_tick, p.place_id) > (place.last_seen_tick, place.place_id))
         if newer < per_kind:
@@ -58,12 +66,15 @@ def tell_candidate(teller: Any, asker: Any, classes: Tuple[str, ...]) -> Optiona
 
 
 def talk_tiles() -> int:
-    """How near an asker must be to hear: the ``ask`` row's number."""
-    return next(option.talk_tiles for option in curiosity_settings().options if option.act == ErrandAct.ASK)
+    """How near an asker must be to hear: the number of the one ``ask`` row."""
+    rows = [option for option in curiosity_settings().options if option.act == ErrandAct.ASK]
+    if len(rows) != 1:
+        raise ValueError(f"curiosity settings need exactly one {ErrandAct.ASK.value!r} option row, found {len(rows)}")
+    return rows[0].talk_tiles
 
 
 def _teller_in_talk_reach(state: Any, asker: Any, teller_id: int) -> Optional[Any]:
-    teller = willing_teller(state, asker, teller_id)
+    teller = willing_teller(state, asker, teller_id) if can_be_asked(asker) else None
     if teller is None or manhattan_tile_distance(asker.navigation.position, teller.navigation.position) > talk_tiles():
         return None
     return teller
@@ -74,10 +85,10 @@ def can_ask(state: Any, asker: Any, teller_id: int) -> bool:
     return willing_teller(state, asker, teller_id) is not None
 
 
-def nothing_to_tell(state: Any, asker: Any, teller_id: int, classes: Tuple[str, ...]) -> bool:
-    """True when the asker stands by that body, can ask it, and it has no place of ``classes`` for it."""
+def nothing_to_tell(state: Any, asker: Any, teller_id: int, brief: ErrandSearch) -> bool:
+    """True when the asker stands by that body, can ask it, and it has no place for the asker's ``brief``."""
     teller = _teller_in_talk_reach(state, asker, teller_id)
-    return teller is not None and tell_candidate(teller, asker, classes) is None
+    return teller is not None and tell_candidate(teller, asker, brief.classes, brief.known_before) is None
 
 
 def heard_place(state: Any, asker: Any) -> Optional[KnownPlace]:
@@ -89,5 +100,5 @@ def heard_place(state: Any, asker: Any) -> Optional[KnownPlace]:
     if brief is None or state.tick >= brief.until_tick or learned_since(asker, brief):
         return None
     teller = _teller_in_talk_reach(state, asker, body_target_id(objective.target))
-    place = None if teller is None else tell_candidate(teller, asker, brief.classes)
+    place = None if teller is None else tell_candidate(teller, asker, brief.classes, brief.known_before)
     return None if place is None or teller is None else replace(place, told=Told(teller.id, int(state.tick)))

@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.ai.goals import curiosity_scorer
 from src.ai.goals.curiosity_scorer import CuriosityScorer
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, Told
@@ -91,3 +92,15 @@ def test_a_told_place_in_reach_wins_over_asking():
     told = KnownPlace("building:7", "inn", (70.0, 50.0), TICK, told=Told(2, TICK))
     bid = _bid(_body(1, 0.0, told), _body(2, 2.0))
     assert (bid.errand_act, bid.target_id) == ("look", "building:7")
+
+
+def test_no_body_is_asked_whose_way_is_refused(monkeypatch):
+    monkeypatch.setattr(curiosity_scorer, "propose_target", lambda entity, position, tick, purpose: None if position == (52.0, 50.0) else position)
+    assert _bid(_body(), _body(2, 2.0), _body(3, 3.0)).target_id == "body:3"
+
+
+def test_a_held_ask_with_no_brief_raises():
+    objective = ObjectiveState(id="curiosity_body:2", kind=ObjectiveKind.REACH_LOCATION, target="body:2", target_position=HERE, status=ObjectiveStatus.ACTIVE, errand_act="ask")
+    held = ProjectState(id="proj_curiosity_1", kind=GoalKind.CURIOSITY, objectives=[objective], active_objective_id=objective.id)
+    with pytest.raises(ValueError, match="needs a target, a brief"):
+        _bid(_body(projects=[held]), _body(2, 2.0))

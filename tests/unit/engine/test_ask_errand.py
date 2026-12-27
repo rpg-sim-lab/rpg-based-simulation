@@ -96,3 +96,10 @@ def test_a_refusal_rests_every_ask_and_any_other_end_only_that_body(ended_by, ot
     assert resting(body, GoalKind.CURIOSITY, "ask", ASKED, last) and not resting(body, GoalKind.CURIOSITY, "ask", ASKED, last + 1)
     assert resting(body, GoalKind.CURIOSITY, "ask", "body:3", last) is others_rest
     assert not resting(body, GoalKind.CURIOSITY, "look", "building:7", last)
+
+
+def test_an_ask_with_no_brief_raises():
+    project = _ask()
+    project = replace(project, objectives=[replace(project.objectives[0], errand_search=None)])
+    with pytest.raises(ValueError, match="no brief"):
+        _end(_person(1, 10.0), _person(2, 11.0), project)
