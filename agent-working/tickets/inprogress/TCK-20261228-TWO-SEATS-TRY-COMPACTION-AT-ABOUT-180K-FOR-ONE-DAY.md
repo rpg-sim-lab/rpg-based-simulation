@@ -77,9 +77,16 @@ One window per seat, and the three line thresholds chosen by the window the seat
 Empty the list of trial seats (or revert the commit) and relaunch the two seats.
 
 ## Implementation Notes
+- `context_size.py` holds the trial seats, the 213,000 window, `autocompact_window()` and the three thresholds as one record. The smaller thresholds apply only when the launched value is 213000 and the seat is a trial seat; the seat is looked up for this only from 140k on.
+- `launch.py` passes the per-seat window in the flag and the environment value.
+- No step of the plan needed a change.
 
 ## Test Summary
+The context pilot, session launch, session start compaction, pilot report, agent-working paths guard, context size, monitoring shard, token usage and monitoring store test files under `tests/tools`: 289 passed. Ruff reports nothing on `context_size.py`; what it reports on `launch.py` and the two test files is in code or style that was there before (the three new tests carry docstrings).
 
 ## Files Changed
+- `tools/sessions/context_size.py`, `tools/sessions/launch.py`
+- `tests/tools/test_context_pilot.py`, `tests/tools/test_session_launch.py`
+- `docs/guides/agent_session_reset_boundaries.md`, `docs/agent-monitoring/README.md`, `docs/agent-monitoring/schema.md`
 
 ## Completion Summary

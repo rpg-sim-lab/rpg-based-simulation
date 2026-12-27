@@ -8,7 +8,8 @@ The number is `real_token_usage.context_of` of the newest transcript's last main
 input + cache write + cache read, output tokens not counted. A failed call is written with zero usage and is skipped.
 `context_warning()` is the check `seat_hook.py` runs inside a session. The compaction-window seats
 (`COMPACTION_PILOT_SEATS`, from TCK-20261217-CONTEXT-PILOT) get a note line at 225k and, when launched with a compaction window, a carry-on line at 250k
-(their reset line returns at 275k). Transcripts are only read; no message text is kept.
+(their reset line returns at 275k). The two seats of `SMALL_WINDOW_SEATS`, launched with the smaller window, get the three lines at 140k, 180k and
+205k instead. Transcripts are only read; no message text is kept.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 for _entry in (_REPO_ROOT, _REPO_ROOT / "tools" / "agent-monitoring"):
@@ -51,6 +53,25 @@ PILOT_FALLBACK_AT = 275_000  # no compaction by here: the reset line returns
 PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py together with the flag
 NOTE_MARKER_DIR = "note_due"
 FALLBACK_MARKER_DIR = "context_fallback"
+# One-day trial, exact instances (#1093 8126228534).
+SMALL_WINDOW_SEATS = ("rpg-planner", "lead-planner-u24")
+SMALL_AUTOCOMPACT_WINDOW = 213_000  # compaction fires about 33k below the setting, measured at 283k: near 180k here
+
+
+class Lines(NamedTuple):
+    """The context sizes at which the three lines are due."""
+
+    note: int
+    limit: int
+    fallback: int
+
+
+SMALL_LINES = Lines(note=140_000, limit=180_000, fallback=205_000)
+
+
+def autocompact_window(seat: str) -> int:
+    """The compaction window a window seat is launched with."""
+    return SMALL_AUTOCOMPACT_WINDOW if seat in SMALL_WINDOW_SEATS else PILOT_AUTOCOMPACT_WINDOW
 
 
 def _scan(lines: list[bytes]) -> tuple[str, int | None]:
@@ -165,13 +186,22 @@ def _claim(marker: Path) -> bool:
     return True
 
 
-def _note_line(tokens: int, limit: int, marker: Path, state_root: Path, session_id: str) -> str | None:
-    """A pilot seat's early line, between `NOTE_WARNING_AT` and the limit."""
+def _lines(tokens: int, limit: int, state_root: Path, session_id: str) -> Lines:
+    """The smaller thresholds need both the launched window and a trial seat: the value alone may be inherited."""
+    if (os.environ.get(PILOT_WINDOW_ENV) == str(SMALL_AUTOCOMPACT_WINDOW) and tokens >= SMALL_LINES.note
+            and _seat(state_root, session_id) in SMALL_WINDOW_SEATS):
+        return SMALL_LINES
+    return Lines(note=NOTE_WARNING_AT, limit=limit, fallback=PILOT_FALLBACK_AT)
+
+
+def _note_line(tokens: int, lines: Lines, marker: Path, state_root: Path, session_id: str) -> str | None:
+    """A pilot seat's early line, between the note threshold and the limit."""
     if marker.exists() or _seat(state_root, session_id) not in COMPACTION_PILOT_SEATS or not _claim(marker):
         return None
+    limit = lines.limit
     follows = (f"compaction follows by itself near {limit // 1000}k; do not ask for /clear" if os.environ.get(PILOT_WINDOW_ENV)
                else f"compaction or reset follows at {limit // 1000}k")
-    return (f"context {tokens} >= {NOTE_WARNING_AT // 1000}k: bring the handover note up to date now "
+    return (f"context {tokens} >= {lines.note // 1000}k: bring the handover note up to date now "
             f"(Reconciled line, open items); {follows}")
 
 
@@ -180,9 +210,10 @@ def _reset_line(tokens: int, limit: int) -> str:
             "take no new step or task before it")
 
 
-def _window_line(tokens: int, limit: int, first: bool, fallback: Path) -> str | None:
+def _window_line(tokens: int, lines: Lines, first: bool, fallback: Path) -> str | None:
     """The limit line of a pilot seat launched with a compaction window."""
-    if tokens >= PILOT_FALLBACK_AT:
+    limit = lines.limit
+    if tokens >= lines.fallback:
         return _reset_line(tokens, limit) if _claim(fallback) else None
     if not first:
         return None
@@ -203,18 +234,19 @@ def context_warning(payload: dict, limit: int = CONTEXT_THRESHOLD) -> str | None
     state_root = st.state_root(payload.get("cwd") or ".")
     note, over, fallback = (state_root / name / session_id
                             for name in (NOTE_MARKER_DIR, MARKER_DIR, FALLBACK_MARKER_DIR))
-    for marker, threshold in ((note, NOTE_WARNING_AT), (over, limit), (fallback, PILOT_FALLBACK_AT)):
+    lines = _lines(tokens, limit, state_root, session_id)
+    for marker, threshold in zip((note, over, fallback), lines):
         if tokens < threshold:
             marker.unlink(missing_ok=True)
-    if tokens < limit:
-        return _note_line(tokens, limit, note, state_root, session_id) if tokens >= NOTE_WARNING_AT else None
+    if tokens < lines.limit:
+        return _note_line(tokens, lines, note, state_root, session_id) if tokens >= lines.note else None
     live = bool(os.environ.get(PILOT_WINDOW_ENV)) and _seat(state_root, session_id) in COMPACTION_PILOT_SEATS
     first = _claim(over)
     if first:
-        _append_row(payload, session_id, tokens, limit, state_root)
+        _append_row(payload, session_id, tokens, lines.limit, state_root)
     if live:
-        return _window_line(tokens, limit, first, fallback)
-    return _reset_line(tokens, limit) if first else None
+        return _window_line(tokens, lines, first, fallback)
+    return _reset_line(tokens, lines.limit) if first else None
 
 
 def main(argv: list[str] | None = None) -> int:
