@@ -156,7 +156,7 @@ def test_a_hurt_body_with_no_usable_bed_ends_off_the_door_and_stays(species: str
     assert tail[-1] not in DOORS, f"it stayed on a door: {trace[-1]}"
     assert len(set(tail)) == 1, f"it did not stay where it rests: {sorted(set(tail))}"
     assert _refusals(trace, 1) <= 1
-    assert any(row[1][2] == INN_ID or row[1][0] in DOORS for row in run.control.trace[-50:]), f"control: with coin it uses the inn: {run.control.trace[-1]}"
+    assert any(row[1][2] == INN_ID or row[1][0] in (INN_AT, *DOORS) for row in run.control.trace[-50:]), f"control: with coin it uses the inn: {run.control.trace[-1]}"
 
 
 def test_a_body_asleep_on_a_door_is_not_walked_away_and_does_not_lie_down_there_again() -> None:

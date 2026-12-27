@@ -57,14 +57,14 @@ class _Elsewhere:
     def __init__(self, state: Any, entity: Any, here: Tile, kind: Any) -> None:
         self.state, self.entity = state, entity
         self.purpose = objective_walk_purpose(kind)
-        self.buildings = [(int(p.position[0]), int(p.position[1])) for p in known_places_of(entity, CLASS_BUILDING)]
+        self.remembered = [(int(p.position[0]), int(p.position[1])) for p in known_places_of(entity, CLASS_BUILDING)]
         self.bodies: Set[Tile] = {(int(b.navigation.position[0]), int(b.navigation.position[1])) for b in uncapped_perceived(entity, state) if b.combat.alive}
         self.ranged = way_in_range(entity, here)  # a body already outside its range is not limited by it
         self.hazard = _hazard_level(state, here)
 
     def allows(self, tile: Tile, clearance: int) -> bool:
         return (
-            _clear_of(tile, self.buildings, clearance)
+            _clear_of(tile, self.remembered, clearance)
             and tile not in self.bodies
             and static_obstruction(tile, self.state) is None
             and (not self.ranged or way_in_range(self.entity, tile))
