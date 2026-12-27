@@ -3980,6 +3980,7 @@ mechanisms:
       - src/strategy/errand.py::resting
       - src/ai/goals/curiosity_scorer.py::CuriosityScorer
       - src/content/errand_settings.py::errand_settings
+      - src/content/curiosity_settings.py::curiosity_settings
       - src/engine/body_drives.py::drive_of
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
