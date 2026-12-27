@@ -14,6 +14,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.intent_result import IntentResult
 from src.core.models.inventory import ItemStack
+from src.core.quests import QuestState
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
@@ -115,6 +116,13 @@ ENDINGS = {
     "detour_with_a_failed_lead": (lambda: _with_failed_lead(_hero(_project("detour", position=HERE))), REST),   # every ending of the resolve step carries the lead review
     "shop_gone": (lambda: _hero(_project("shopping", target="shop_5", oid="shopping_5")), REST),   # the end rule reads the building from the objective id
 }
+
+
+@pytest.mark.parametrize("chosen_pid, repeats", [("p2", False), ("p1", True)])
+def test_after_one_quest_ends_another_may_be_chosen_and_the_ended_one_may_not(chosen_pid, repeats):
+    ended, chosen = (QuestState(**{f.name: getattr(p, f.name) for f in fields(ProjectState)})
+                     for p in (_project(GoalKind.QUEST), _project(GoalKind.QUEST, pid=chosen_pid)))
+    assert goal_end._repeats(ended, chosen) is repeats
 
 
 @pytest.mark.parametrize("ending", ENDINGS)

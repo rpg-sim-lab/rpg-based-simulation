@@ -82,8 +82,16 @@ Revert the pull request; no migration.
 ## Implementation Notes
 - 2026-12-27 (rpg-planner): plan read and approved as written (two build steps, one pull request). The two parity-ledger rows may be edited in this pull request, because the tests they name are deleted with their rule. Divergence 2.315. Start only when quests PR 2 is on main.
 
+- Step 1 built as planned, no change to the rule. Two suspended projects with the same `suspended_since` (not reachable from the detour pass): the smaller id is resumed.
+- No event added: nothing new is chosen. A change of the current project (a resume) is recorded by the cognition recorder's `PROJECT_CHANGED` diff reason; an ABANDONED record by `commitment_abandoned`; the typed `ended_by` stays on the record.
+- Step 2 is open (typed ends, the two removed readers, docs, ledger, registry, divergence 2.315).
+
 ## Test Summary
+Unrun (no pytest or mypy in this step). ruff (no new finding in src; the new scene file has annotation and docstring findings like other scenario files), code health (0 new, 0 worse) and import contracts (17 kept) were run.
+- New: `tests/mechanic_scenarios/test_a_goal_names_the_record_it_pursues.py` (both scenes); unit rows in the lookup, quest pursuit, live score, finished goal and detour files.
+- Changed existing tests, as `test_plan.md` names them: `test_a_quest_matches_only_itself` replaced (the identity branch of `project_target_matches` is gone); `_candidate` and `test_the_goal_walks_to_the_survey_place` carry `project_id`; `test_detour_completion_and_resumption` staged with `suspended_since=50` and `created_tick=50` (a detour resumes the project suspended on its tick).
 
 ## Files Changed
+`src/core/strategic.py`, `src/core/models/quests.py`, `src/ai/goals/{base,quest_scorer,live_record_route}.py`, `src/systems/strategic_systems/{goal_end,detour,intelligence}.py`; the six test files above.
 
 ## Completion Summary

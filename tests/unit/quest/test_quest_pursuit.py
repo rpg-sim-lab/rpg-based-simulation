@@ -6,7 +6,7 @@ from dataclasses import replace
 import pytest
 
 from src.ai.goals.base import GoalScore
-from src.ai.goals.live_record_route import route_live_record
+from src.ai.goals.live_record_route import pursued_record, route_live_record
 from src.ai.goals.quest_scorer import QuestGoalScorer
 from src.content.guild_affinity import guild_settings
 from src.core.enums import Faction
@@ -21,7 +21,6 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
     expire_suspended,
-    project_target_matches,
 )
 from src.core.treasury import treasury_key
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
@@ -105,7 +104,7 @@ def _scored(state) -> GoalScore:
 def test_the_goal_walks_to_the_survey_place():
     quest = _survey()
     score = _scored(_holding(_world(), quest))
-    assert (score.kind, score.target_id, score.target_pos) == (GoalKind.QUEST, quest.id, quest.metadata["target_pos"])
+    assert (score.kind, score.target_id, score.target_pos, score.project_id) == (GoalKind.QUEST, quest.id, quest.metadata["target_pos"], quest.id)
     assert score.utility > 0.0
 
 
@@ -134,7 +133,7 @@ def test_the_better_of_two_held_quests_is_bid_and_the_other_is_left_alone():
 
 
 def _candidate(quest, place=(30.0, 12.0)) -> GoalScore:
-    return GoalScore(kind=GoalKind.QUEST, utility=30.0, target_id=quest.id, target_pos=place)
+    return GoalScore(kind=GoalKind.QUEST, utility=30.0, target_id=quest.id, target_pos=place, project_id=quest.id)
 
 
 @pytest.mark.parametrize("case", ["current", "suspended", "not_current"])
@@ -178,9 +177,11 @@ def test_a_held_quest_picked_for_want_of_a_place_contests_and_walks_to_its_own_p
         assert [o.target_position for o in record.objectives if o.id == record.active_objective_id] == [place]
 
 
-def test_a_quest_matches_only_itself():
+def test_a_bid_routes_to_the_quest_it_names_and_a_bid_of_the_kind_finds_neither():
     first, second = _survey(7), _survey(8)
-    assert project_target_matches(first, first.id, None) and not project_target_matches(first, second.id, None)
+    body = _holding(_world(), first, second).entities[1]
+    assert pursued_record(body, _candidate(first)).id == first.id
+    assert pursued_record(body, replace(_candidate(first), project_id=None)) is None
 
 
 def test_a_suspended_quest_is_ended_by_its_own_clock_only():

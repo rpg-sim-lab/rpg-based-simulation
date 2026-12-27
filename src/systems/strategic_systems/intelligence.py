@@ -126,7 +126,7 @@ from src.core.arrival import own_land_walk_ended
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win, needs_a_new_place, current_project_serves
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
-from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
+from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.strategy.errand import errand_closed
 from src.systems.strategic_systems.goal_end import choose_after_end, goal_pass_view, without_repeat
@@ -1031,19 +1031,12 @@ class StrategicIntelligenceSystem:
             if proj and proj.status == ProjectStatus.ACTIVE:
                 boredom_upd[proj.kind] = 0.1
         # 1. Detour Completion & Project Resumption
-        active_or_completed_detour = None
-        if strat.current_project_id:
-            p = strat.projects.get(strat.current_project_id)
-            if p and p.kind == "detour":
-                active_or_completed_detour = p
-        else:
-            # Check for a detour that just completed but isn't current anymore
-            active_or_completed_detour = next((p for p in strat.projects.values() if p.kind == "detour" and p.status == ProjectStatus.COMPLETED), None)
-
-        if active_or_completed_detour and active_or_completed_detour.status == ProjectStatus.COMPLETED:
+        done_detour = interrupted_by_a_done_detour(strat)
+        if done_detour:
+            detour, interrupted = done_detour
             # Phase 6: Resolve associated blockers
             blockers_to_resolve = []
-            for obj in active_or_completed_detour.objectives:
+            for obj in detour.objectives:
                 if obj.status == ObjectiveStatus.RESOLVED:
                      blockers_to_resolve.extend(obj.blocker_ids)
             
@@ -1053,19 +1046,17 @@ class StrategicIntelligenceSystem:
                 if b:
                     blocker_updates.append(replace(b, resolved=True))
 
-            suspended = next((p for p in strat.projects.values() if p.status == ProjectStatus.SUSPENDED), None)
-            if suspended:
-                resumed_up = StrategicIntelligenceSystem.resume_project(entity, suspended.id)
-                if resumed_up:
-                    final_resumed = replace(
-                        resumed_up,
-                        projects_add_or_update=resumed_up.projects_add_or_update + [active_or_completed_detour],
-                        blockers_add_or_update=resumed_up.blockers_add_or_update + blocker_updates,
-                        boredom_delta=boredom_upd,
-                        leads_add_or_update=memory_upd.leads_add_or_update,
-                        leads_remove=memory_upd.leads_remove
-                    )
-                    return final_resumed
+            resumed_up = StrategicIntelligenceSystem.resume_project(entity, interrupted.id)
+            if resumed_up:
+                final_resumed = replace(
+                    resumed_up,
+                    projects_add_or_update=resumed_up.projects_add_or_update + [detour],
+                    blockers_add_or_update=resumed_up.blockers_add_or_update + blocker_updates,
+                    boredom_delta=boredom_upd,
+                    leads_add_or_update=memory_upd.leads_add_or_update,
+                    leads_remove=memory_upd.leads_remove
+                )
+                return final_resumed
 
         # 2. Project Abandonment (PH6)
         if strat.current_project_id:

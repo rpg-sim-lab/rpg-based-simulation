@@ -54,6 +54,8 @@ class GoalScore:
     escalation: float = 0.0
     # Set only when the time-of-day factor changed `utility`: what the same modifiers give without it. The winner floor reads this.
     unfactored_utility: Optional[float] = None
+    # The live record this goal pursues, set by a scorer that already holds it.
+    project_id: Optional[str] = None
 
     @property
     def floor_utility(self) -> float:

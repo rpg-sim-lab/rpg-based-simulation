@@ -8,10 +8,13 @@ a matching target continues (current) or resumes; a different target is supersed
 from __future__ import annotations
 
 import pickle
-from dataclasses import replace
+from dataclasses import fields, replace
 
 import pytest
 
+from src.ai.goals.base import GoalScore
+from src.ai.goals.live_record_route import pursued_record, route_live_record
+from src.core.quests import QuestState
 from src.engine.service_prices import REST_PRICE_GOLD
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
@@ -85,6 +88,33 @@ def test_a_dead_record_takes_no_part_in_the_lookup(dead):
     projects = {p.id: p for p in (_project("dead", dead, created=99), _project("live", ProjectStatus.SUSPENDED, created=1))}
     assert same_kind_record(projects, FATIGUE).id == "live"
     assert same_kind_record({"dead": projects["dead"]}, FATIGUE) is None
+
+
+def _quest(pid, status=ProjectStatus.ACTIVE, created=0):
+    base = _project(pid, status, created=created)
+    return QuestState(**{f.name: getattr(base, f.name) for f in fields(ProjectState)})
+
+
+@pytest.mark.parametrize("current", (None, "quest"))
+def test_a_named_only_record_is_not_found_by_kind_current_or_not(current):
+    quest, plain = _quest("quest", created=9), _project("plain", ProjectStatus.SUSPENDED, created=1)
+    assert same_kind_record({"quest": quest, "plain": plain}, FATIGUE, current).id == "plain"
+    assert same_kind_record({"quest": quest}, FATIGUE, current) is None
+
+
+def test_a_named_score_takes_its_record_at_any_target():
+    quest = _quest("quest", ProjectStatus.ACTIVE)
+    entity = _entity([quest], current="quest")
+    named = GoalScore(kind=FATIGUE, utility=50.0, target_id=ELSEWHERE, project_id="quest")
+    route = route_live_record(entity, named, lambda *_: None, _state(entity))
+    assert route.target_matches and route.existing.id == "quest"
+
+
+@pytest.mark.parametrize("projects", ([], [_project("gone", ProjectStatus.COMPLETED)]))
+def test_a_name_with_no_live_record_is_an_error(projects):
+    entity = _entity(projects)
+    with pytest.raises(ValueError, match="body 1: the fatigue goal names project gone"):
+        pursued_record(entity, GoalScore(kind=FATIGUE, utility=50.0, target_id=INN, project_id="gone"))
 
 
 def test_target_match_reads_the_entity_key_when_either_side_has_one_else_the_id_and_none_matches_none():

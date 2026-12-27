@@ -2,8 +2,9 @@
 from dataclasses import replace
 from src.core.state import AuthoritativeState
 from src.core.updates import StateUpdate, EntityUpdate
-from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus, LeadState, LeadCertainty, BlockerState
+from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus, LeadState, LeadCertainty, BlockerState, StrategicComponent
 from src.systems.strategic import StrategicIntelligenceSystem
+from src.systems.strategic_systems.detour import interrupted_by_a_done_detour
 from src.core.builder import V2EntityBuilder
 from src.core.enums import ReasonCode
 from src.core.state import IntentResult
@@ -50,9 +51,9 @@ def test_a_harvest_step_that_did_not_fail_files_no_blocker():
 
 def test_detour_completion_and_resumption():
     # 1. Setup: Suspended parent + Active detour
-    parent = ProjectState(id="parent", kind="harvesting", status=ProjectStatus.SUSPENDED)
+    parent = ProjectState(id="parent", kind="harvesting", status=ProjectStatus.SUSPENDED, suspended_since=50)
     detour_obj = ObjectiveState(id="d_obj", kind="reach_location", target="(5, 5)", status=ObjectiveStatus.ACTIVE)
-    detour = ProjectState(id="detour", kind="detour", status=ProjectStatus.ACTIVE, objectives=[detour_obj], active_objective_id="d_obj")
+    detour = ProjectState(id="detour", kind="detour", status=ProjectStatus.ACTIVE, objectives=[detour_obj], active_objective_id="d_obj", created_tick=50)
     
     entity = create_mock_entity(1, pos=(0,0))
     entity = replace(entity, strategic=replace(entity.strategic, 
@@ -74,6 +75,38 @@ def test_detour_completion_and_resumption():
     
     assert ent_up.strategic.current_project_id_set == "parent"
     assert any(p.id == "parent" and p.status == ProjectStatus.ACTIVE for p in ent_up.strategic.projects_add_or_update)
+
+def _held(pid, kind, status, *, since=None, created=0):
+    return ProjectState(id=pid, kind=kind, status=status, suspended_since=since, created_tick=created)
+
+
+def _returned_to(*projects, current=None):
+    strategic = StrategicComponent(projects={p.id: p for p in projects}, current_project_id=current)
+    pair = interrupted_by_a_done_detour(strategic)
+    return None if pair is None else (pair[0].id, pair[1].id)
+
+
+def test_a_detour_inside_a_detour_returns_to_the_one_it_interrupted():
+    projects = (_held("parent", "harvesting", ProjectStatus.SUSPENDED, since=50),
+                _held("a", "detour", ProjectStatus.SUSPENDED, since=60, created=50),
+                _held("b", "detour", ProjectStatus.COMPLETED, created=60))
+    assert _returned_to(*projects, current="b") == ("b", "a")
+    assert _returned_to(*projects) == ("b", "a")
+
+
+def test_a_detour_with_no_project_suspended_on_its_tick_resumes_nothing():
+    projects = (_held("parent", "harvesting", ProjectStatus.SUSPENDED, since=90),
+                _held("old", "detour", ProjectStatus.COMPLETED, created=20))
+    assert _returned_to(*projects) is None
+    assert _returned_to(*projects, current="old") is None
+
+
+def test_a_current_project_that_is_no_done_detour_resumes_nothing():
+    projects = (_held("parent", "harvesting", ProjectStatus.SUSPENDED, since=20),
+                _held("old", "detour", ProjectStatus.COMPLETED, created=20),
+                _held("now", "social", ProjectStatus.ACTIVE))
+    assert _returned_to(*projects, current="now") is None
+
 
 def test_access_blocker_resolution():
     # 1. Setup: Project blocked by ACCESS

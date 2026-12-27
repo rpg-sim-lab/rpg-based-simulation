@@ -16,7 +16,7 @@ from typing import List, Optional, Tuple
 from src.core.state import EntityState
 from src.core.strategic import (
     BlockerState, LeadKind, LeadState, LeadCertainty, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ConcernState, live_projects_in_the_trim
+    CognitionProfile, ConcernState, live_projects_in_the_trim, ProjectState, ProjectStatus, StrategicComponent
 )
 from src.core.updates import StrategicUpdate
 from src.engine.domain.lead_routing import LeadRoutingSystem
@@ -35,6 +35,25 @@ def merge_concerns_in_cap_order(stored: List[ConcernState], added: List[ConcernS
 def _names_nowhere(lead: LeadState) -> bool:
     """A coarse location report with no place in it and no told region (M1 S3): a detour to it would aim at a name and never end."""
     return lead.kind == "location" and lead.certainty in (LeadCertainty.VAGUE, LeadCertainty.APPROXIMATE) and not lead.detail
+
+
+def interrupted_by_a_done_detour(strategic: StrategicComponent) -> Optional[Tuple[ProjectState, ProjectState]]:
+    """(finished detour, the project it interrupted), or None. The interrupted one is SUSPENDED with `suspended_since` equal to the detour's
+    `created_tick`, which holds only while a detour is made in the pass that suspends. With a current project only that one is looked at;
+    with none, every finished detour, newest first (ties by id)."""
+    if strategic.current_project_id:
+        current = strategic.projects.get(strategic.current_project_id)
+        detours = [current] if current is not None else []
+    else:
+        detours = sorted(strategic.projects.values(), key=lambda p: (-p.created_tick, p.id))
+    for detour in detours:
+        if detour.kind != "detour" or detour.status != ProjectStatus.COMPLETED:
+            continue
+        interrupted = min((p for p in strategic.projects.values() if p.status == ProjectStatus.SUSPENDED and p.suspended_since == detour.created_tick),
+                          key=lambda p: p.id, default=None)
+        if interrupted is not None:
+            return detour, interrupted
+    return None
 
 
 class DetourSuggestionResult:

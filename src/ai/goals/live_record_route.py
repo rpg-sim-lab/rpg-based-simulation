@@ -34,7 +34,6 @@ from src.core.strategic import (
     is_resting_step,
     live_projects,
     project_target_matches,
-    same_kind,
     same_kind_record,
     supersede_record,
 )
@@ -210,8 +209,18 @@ def _resting_record_taken_up(entity: EntityState, existing: ProjectState, best_c
 def needs_a_new_place(entity: EntityState, score: Any) -> bool:
     """True when taking up `score` would add a live project: no live record of its kind (the lookup `route_live_record` continues or resumes from) and no escalated need, which is never refused
     a place (`escalated_need_wins`). With no place free the competition leaves such a goal out before the pick (TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE)."""
+    return pursued_record(entity, score) is None and not escalated_need_wins(entity, score.kind)
+
+
+def pursued_record(entity: EntityState, score: Any) -> Optional[ProjectState]:
+    """The live record ``score`` pursues: the one it names, else the kind's (`same_kind_record`). A name with no live record is a scorer bug."""
     strat = entity.strategic
-    return same_kind_record(strat.projects, score.kind, strat.current_project_id) is None and not escalated_need_wins(entity, score.kind)
+    if score.project_id is None:
+        return same_kind_record(strat.projects, score.kind, strat.current_project_id)
+    named = strat.projects.get(score.project_id)
+    if named is None or not is_live_project(named):
+        raise ValueError(f"body {entity.id}: the {getattr(score.kind, 'value', score.kind)} goal names project {score.project_id}, which is missing or ended")
+    return named
 
 
 # The goals whose project is stored under a ProjectKind (the dedicated candidate branches of the strategic pass), so no live record ever matches their own kind.
@@ -228,9 +237,9 @@ def current_project_serves(entity: EntityState, score: Any) -> bool:
 
 
 def walk_at(record: ProjectState, target_pos: Optional[tuple[float, float]]) -> ProjectState:
-    """``record`` with its active objective walking to ``target_pos``, for a record with an identity of its own: its place can move while it
-    stays the same effort. Any other record, and one already walking there, is returned as it is."""
-    if record.identity_target is None or target_pos is None:
+    """``record`` with its active objective walking to ``target_pos``, for a record a goal names: its place can move while it
+    stays the same effort. One already walking there is returned as it is."""
+    if target_pos is None:
         return record
     objectives = [replace(o, target_position=target_pos) if o.id == record.active_objective_id and o.target_position != target_pos else o for o in record.objectives]
     return record if all(a is b for a, b in zip(objectives, record.objectives)) else replace(record, objectives=objectives)
@@ -239,7 +248,7 @@ def walk_at(record: ProjectState, target_pos: Optional[tuple[float, float]]) -> 
 def _walking(route: LiveRecordRoute, target_pos: Optional[tuple[float, float]]) -> LiveRecordRoute:
     """``route`` with the record it continues, resumes, makes current or contests walking to the candidate's place."""
     record = route.existing
-    if record is None or record.identity_target is None:
+    if record is None:
         return route
     if route.orphan is not None:
         return replace(route, orphan=walk_at(route.orphan, target_pos))
@@ -253,16 +262,9 @@ def _walking(route: LiveRecordRoute, target_pos: Optional[tuple[float, float]]) 
 
 def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any,
                       contest_suspended: bool = False) -> LiveRecordRoute:
-    """`_route`, with a record that has an identity of its own walking to the candidate's place (`walk_at`)."""
-    return _walking(_route(entity, best_candidate, resume, state, contest_suspended), best_candidate.target_pos)
-
-
-def _named_or_kind_record(entity: EntityState, best_candidate: Any) -> Optional[ProjectState]:
-    """The live record the candidate names by its own identity, else the kind's (`same_kind_record`)."""
-    strat = entity.strategic
-    own = next((p for p in strat.projects.values() if p.identity_target is not None and p.identity_target == str(best_candidate.target_id)
-                and same_kind(p, best_candidate.kind) and is_live_project(p)), None)
-    return own or same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
+    """`_route`, with a record the candidate names walking to the candidate's place (`walk_at`)."""
+    route = _route(entity, best_candidate, resume, state, contest_suspended)
+    return route if best_candidate.project_id is None else _walking(route, best_candidate.target_pos)
 
 
 def _resumed_route(entity: EntityState, existing: ProjectState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]],
@@ -281,15 +283,16 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
            contest_suspended: bool) -> LiveRecordRoute:
     """The live record a goal of `best_candidate.kind` continues, resumes, makes current or contests the current project with (see the module docstring).
 
-    The record is the current project when it is of the kind, else the newest live one (`same_kind_record`); a COMPLETED or ABANDONED record and storage order take no part. A
+    The record is the one the candidate names, else the current project when it is of the kind, else the newest live one (`pursued_record`); a COMPLETED or ABANDONED record and storage order take no part. A named record matches at any target. A
     matching target never creates a same-target duplicate: the current project continues; a SUSPENDED record is resumed (`resume`, existing behaviour); an ACTIVE one that lost
     `current_project_id` (several writers clear it without ending the project) is made current again, or, beside another live current project, contests it through the switch check.
     A different target returns the record with `update` None: the caller's candidate may supersede it, except that a current NEED project on an earn objective is re-pointed to the
     open consume way (`repoint_earn_to_consume`; `state` is required: a default would silently disable the re-point). `contest_suspended` is set for a goal picked because a higher one was left
     out for want of a place: its SUSPENDED record then contests a live current project through the switch check instead of resuming outright."""
     strat = entity.strategic
-    existing = _named_or_kind_record(entity, best_candidate)
-    matches = existing is not None and (project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id, best_candidate.errand_act)
+    existing = pursued_record(entity, best_candidate)
+    matches = existing is not None and (best_candidate.project_id is not None
+                                        or project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id, best_candidate.errand_act)
                                         or _resting_record_taken_up(entity, existing, best_candidate))
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)

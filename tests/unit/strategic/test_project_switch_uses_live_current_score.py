@@ -7,10 +7,11 @@ project with a duplicate (the old one suspended). The comparison now sees the cu
 """
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import fields, replace
 
 from src.ai.goals.base import GoalScore
 from src.core.builder import V2EntityBuilder
+from src.core.quests import QuestState
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
     GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus,
@@ -67,6 +68,23 @@ def test_no_live_score_for_the_goal_leaves_the_entity_alone():
 def test_no_current_project_leaves_the_entity_alone():
     entity = _entity([_project("p", GoalKind.FATIGUE)], None)
     assert with_live_current_score(entity, [_score(GoalKind.FATIGUE, 77.0)]) is entity
+
+
+def _as_quest(project):
+    return QuestState(**{f.name: getattr(project, f.name) for f in fields(ProjectState)})
+
+
+def test_a_quest_takes_only_the_score_that_names_it():
+    entity = _entity([_as_quest(_project("q", GoalKind.QUEST))], "q")
+    unnamed, other = _score(GoalKind.QUEST, 77.0), replace(_score(GoalKind.QUEST, 66.0), project_id="another")
+    assert with_live_current_score(entity, [unnamed, other]) is entity
+    refreshed = with_live_current_score(entity, [unnamed, replace(_score(GoalKind.QUEST, 55.0), project_id="q")])
+    assert refreshed.strategic.projects["q"].score == 55.0
+
+
+def test_a_named_score_never_refreshes_another_record_of_its_kind():
+    entity = _entity([_project("p", GoalKind.FATIGUE, score=10.0)], "p")
+    assert with_live_current_score(entity, [replace(_score(GoalKind.FATIGUE, 77.0), project_id="another")]) is entity
 
 
 # --- through the real arbiter ---------------------------------------------------------------------------------------------
