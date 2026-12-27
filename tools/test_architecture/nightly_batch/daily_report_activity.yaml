@@ -32,3 +32,11 @@ other_column: Other kinds
 fewest_creatures: 3           # a column with fewer creatures shows "–" for distance and different goals
 name_other_above_percent: 5   # "Other" above this share of all living time names its largest raw names
 names_shown: 2
+
+# The "Danger" column of section 2 (daily_report_danger.py; TCK-20261226-THE-DAILY-REPORT-SHOWS-ONE-DANGER-COLUMN-BESIDE-THE-STABILITY-SCORE).
+# A rate is blows per living creature per day.
+danger:
+  span_ticks: 100                    # blows and living ticks are summed per this many ticks; a day must be a multiple of it
+  low_below: 2                       # "low": the rate over the whole run is below this
+  too_much_from: 7                   # "too much": the rate over the whole run is this or more
+  runs_out_below_share: 0.3333333333 # "runs out": the last day's rate is below this share of the first day's

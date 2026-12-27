@@ -6,7 +6,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from tools.test_architecture import daily_report_activity
+from tools.test_architecture import daily_report_activity, nightly_batch_activity
+from tools.test_architecture import daily_report_danger as danger
 from tools.test_architecture import daily_report_pick as picker
 from tools.test_architecture import daily_report_score as score
 
@@ -44,6 +45,7 @@ class Facts:
     keys: Sequence[score.Cell]  # the runs both batches have; all of today's without an earlier batch
     history: Mapping[str, Any]  # today's history row
     days: Optional[int]
+    activity: nightly_batch_activity.Settings  # the activity settings file, read once per page
 
 
 @dataclass(frozen=True)
@@ -81,7 +83,8 @@ def facts(today: Batch, before: Optional[Batch], date: str, settings: Optional[s
     runs = score.runs_of(records, keys)
     lengths = [run.last_tick // side[key]["ticks_per_day"] for key, run in (runs or {}).items() if side[key].get("ticks_per_day")]
     return Facts(summary, reference, compare, score.glance(side, records, keys, settings),
-                 None if old is None else score.glance(old, ref_records, keys, settings), settings, keys, row, max(lengths, default=None))
+                 None if old is None else score.glance(old, ref_records, keys, settings), settings, keys, row, max(lengths, default=None),
+                 nightly_batch_activity.load_settings())
 
 
 def num(value: Optional[float]) -> str:
@@ -195,7 +198,7 @@ def _score_cell(f: Facts, world: str) -> str:
 
 
 def _world_rows(f: Facts) -> List[str]:
-    rows = ["| World | Score, last → now | Life | Land and towns | Weakest part |", "|---|---|---|---|---|"]
+    rows = ["| World | Score, last → now | Life | Land and towns | Weakest part | Danger, first → last day |", "|---|---|---|---|---|---|"]
     worlds = f.compare.now.worlds
     for world in sorted(worlds, key=lambda w: (worlds[w].score is None, worlds[w].score or 0, w)):
         mine = worlds[world]
@@ -203,7 +206,8 @@ def _world_rows(f: Facts) -> List[str]:
         weak = score.weakest(parts) if mine.score is not None else []
         said = f"{_join([PART_NAMES[name] for name in weak])} ({num(parts[weak[0]])})" if weak else NONE
         icon = f"{ICONS[score.colour(mine.score, f.settings)]} " if mine.score is not None else ""
-        rows.append(f"| {icon}`{world}` | {_score_cell(f, world)} | {num(mine.life)} | {num(mine.land)} | {said} |")
+        blows = danger.cell_text([c for c in f.summary.get("cells", []) if c["world"] == world], f.activity)
+        rows.append(f"| {icon}`{world}` | {_score_cell(f, world)} | {num(mine.life)} | {num(mine.land)} | {said} | {blows} |")
     return rows
 
 
@@ -267,7 +271,7 @@ def score_section(f: Facts, previous: Optional[Mapping[str, Any]] = None) -> Lis
             value = NONE if now.get(name) is None and old.get(name) is None else _change(old.get(name), now.get(name))
             lines.append(f"| {f'**{half}**' if not at else ''} | {what} | {why} | {value} |")
     lines += ["", "The part rows count all worlds together, so their average can differ a little from the score at the top.", ""]
-    lines += _world_rows(f) + ["", _colour_line(f.settings), ""]
+    lines += _world_rows(f) + ["", _colour_line(f.settings), "", danger.sentence(f.activity), ""]
     said = _says(f)
     return lines + ([said, ""] if said else []) + _how(f)
 
@@ -355,7 +359,7 @@ def glance_section(f: Facts, ref_day: str = "") -> List[str]:
         lines.append(f"The same numbers every day, also when nothing changed. \"Last\" is {when}. Both columns cover the {len(f.keys)} runs that both "
                      f"days have{out}.")
     lines += [""] + _kind_table(f) + _death_table(f) + _fight_table(f) + _food_tables(f) + _two_runs(f)
-    lines += daily_report_activity.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference))
+    lines += daily_report_activity.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference), f.activity)
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
                     "| Level-ups and where experience came from | Recorded since #1359, not in this report yet |",
                     "| Share of attacks that miss | Not recorded; only hits are |", "", "</details>"]

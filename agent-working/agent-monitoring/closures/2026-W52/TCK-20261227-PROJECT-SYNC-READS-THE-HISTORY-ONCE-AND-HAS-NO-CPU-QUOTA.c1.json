@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c9100ff924195088d6f002bbcba023f016dec69a",
+  "close_ts": "2026-12-27T03:58:53Z",
+  "closure_id": "TCK-20261227-PROJECT-SYNC-READS-THE-HISTORY-ONCE-AND-HAS-NO-CPU-QUOTA#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-PROJECT-SYNC-READS-THE-HISTORY-ONCE-AND-HAS-NO-CPU-QUOTA",
+    "claude-TCK-20261227-PROJECT-SYNC-READS-THE-HISTORY-ONCE-AND-HAS-NO-CPU-QUOTA-1798343931762"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-PROJECT-SYNC-READS-THE-HISTORY-ONCE-AND-HAS-NO-CPU-QUOTA",
+  "tier": "hotfix",
+  "writer": "hand"
+}
