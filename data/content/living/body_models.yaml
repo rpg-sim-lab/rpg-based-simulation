@@ -4,6 +4,8 @@
   traits: ["humanoid", "tool_user"]
   movement_modes: ["walk"]
   equipment_slots: ["weapon", "armor", "tool", "trinket"]
+  wear_min_gain: 0
+  wear_reach_loss: 6
   size: "medium"
   yields: ["bone"]
   diet: ["plant", "meat", "prepared"]
@@ -16,6 +18,8 @@
   traits: ["humanoid", "tool_user", "small_body"]
   movement_modes: ["walk", "scramble"]
   equipment_slots: ["weapon", "armor", "tool", "trinket"]
+  wear_min_gain: 0
+  wear_reach_loss: 6
   size: "small"
   yields: ["bone"]
   diet: ["plant", "meat", "prepared"]
@@ -52,6 +56,8 @@
   traits: ["humanoid", "large_body", "tool_user"]
   movement_modes: ["walk"]
   equipment_slots: ["weapon", "armor", "tool"]
+  wear_min_gain: 0
+  wear_reach_loss: 6
   size: "large"
   yields: ["bone"]
   diet: ["plant", "meat", "prepared"]

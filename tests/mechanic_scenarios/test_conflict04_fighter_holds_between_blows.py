@@ -7,7 +7,8 @@ CP-S19: an adjacent pair starting past the stall threshold is never sent to a ST
 tiles apart is.
 
 World: the compiled `mechanic_scenario_combat_judgement_withdrawal` arena (a real hostile pair). The two arms differ only in the
-precondition under test. Per-tick facts are read from the real kernel, the opportunity attacks from the authoritative combat
+precondition under test. CP-S18's flight arms run with the arena's region enlarged, so there is room to leave (a way out leads out of the
+attacker's reach); one more row keeps the small arena. Per-tick facts are read from the real kernel, the opportunity attacks from the authoritative combat
 resolution call (`CombatResolutionSystem.resolve_multi_attack`), not from a log line.
 """
 from __future__ import annotations
@@ -18,13 +19,18 @@ from typing import Any, Dict, List
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.content.decision_settings import decision_settings
+from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, TaskComponent
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.combat import CombatResolutionSystem
+from src.engine.decision.danger_reading import within_engaged_reach
 from src.engine.domain.combat_actions import CombatActions
 from src.engine.power_judgement import judge_power
 from src.engine.tactical import TacticalDecisionSystem
+from src.engine.tactical_destinations import retreat_destination
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
@@ -37,9 +43,26 @@ F, H = 2, 1  # F is the strong orc_warchief: the arena's posture gate would with
 F_POS = (1.0, 1.0)  # the arena is the region (0, 0, 3, 3)
 ADJ, APART = (1.0, 2.0), (1.0, 3.0)
 NON_CAUTIOUS, CAUTIOUS = "undead_purpose", "humanoid_survival"  # safety low / high (need_profiles.yaml)
+ROOMY_BOUNDS = (0, -12, 3, 3)  # 13 free tiles straight behind a body on y=1 that flees an attacker at a greater y
 
 
-def _stage(state: AuthoritativeState, *, h_pos, need_profile: str, readiness: float, stale: int = 0, hp: int = 5000) -> AuthoritativeState:
+def with_room_to_leave(state: AuthoritativeState) -> AuthoritativeState:
+    """The same world with only its one region larger, so a full flight step fits behind the body."""
+    (region_id, region), = state.regions.items()
+    return replace(state, regions={region_id: replace(region, bounds=ROOMY_BOUNDS)}, _regions_global_bounds=None)
+
+
+def assert_room_to_leave(state: AuthoritativeState, body_id: int, attacker_id: int) -> None:
+    """Setup check: the straight flight point exists and the attacker's blow could not keep the body engaged there."""
+    body, attacker = state.entities[body_id], state.entities[attacker_id]
+    point = retreat_destination(state, body, [attacker], purpose_of(body, None, MovementMode.RETREAT))
+    assert point is not None and not within_engaged_reach(point, attacker, decision_settings()), f"setup: no way out ({point})"
+
+
+def _stage(state: AuthoritativeState, *, h_pos, need_profile: str, readiness: float, stale: int = 0, hp: int = 5000,
+           roomy: bool = False) -> AuthoritativeState:
+    if roomy:
+        state = with_room_to_leave(state)
     entities = dict(state.entities)
     for eid, pos in ((F, F_POS), (H, h_pos)):
         e = entities[eid]
@@ -115,7 +138,8 @@ def _trace(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
 
 
 def test_cp_s18_main_non_cautious_fighter_holds_between_blows():
-    state = _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, need_profile=NON_CAUTIOUS, readiness=0.0)
+    state = _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, need_profile=NON_CAUTIOUS, readiness=0.0, roomy=True)
+    assert_room_to_leave(state, F, H)
     out = _trace(state, 70)  # readiness refills at 2 per tick from 0: 100 at tick 50
     rows = out["rows"]
     assert {r["f_pos"] for r in rows} == {F_POS}, "the fighter stepped between blows"
@@ -128,8 +152,8 @@ def test_cp_s18_main_non_cautious_fighter_holds_between_blows():
     assert min(r["h_hp"] for r in rows) < 5000, "the swing did not lower the hostile's HP"
 
 
-def test_cp_s18_control_cautious_fighter_leaves_and_pays_the_opportunity_attack():
-    state = _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, need_profile=CAUTIOUS, readiness=0.0)
+def _cautious_hit_by_a_stronger_one(*, roomy: bool) -> AuthoritativeState:
+    state = _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, need_profile=CAUTIOUS, readiness=0.0, roomy=roomy)
     f = state.entities[F]
     f = replace(f, combat=replace(f.combat, max_hp=12000))  # under half its hp, so it counts one band under the hostile
     met = OpponentModel(subject_key=opponent_subject_key(H), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())  # it reads H's real strength
@@ -139,9 +163,24 @@ def test_cp_s18_control_cautious_fighter_leaves_and_pays_the_opportunity_attack(
     object.__setattr__(state, "entities", {**state.entities, F: f})
     judged = judge_power(f, state.entities[H], state)
     assert judged.perceived_band > judged.own_band, "setup: the hitter is the stronger of the two"
+    return state
+
+
+def test_cp_s18_control_cautious_fighter_leaves_and_pays_the_opportunity_attack():
+    state = _cautious_hit_by_a_stronger_one(roomy=True)
+    assert_room_to_leave(state, F, H)
     out = _trace(state, 40)
     assert {r["f_pos"] for r in out["rows"]} != {F_POS}, "the cautious fighter did not leave"
     assert len(out["oa_on_f"]) >= 1, "leaving the engagement paid no opportunity attack"
+
+
+def test_with_no_room_to_leave_the_cautious_fighter_turns_and_fights():
+    out = _trace(_cautious_hit_by_a_stronger_one(roomy=False), 70)  # readiness refills from 0: 100 at tick 50
+    assert {r["f_pos"] for r in out["rows"]} == {F_POS}, "the fighter stepped with no way out"
+    assert out["oa_on_f"] == [], "a free swing landed on the fighter"
+    assert any(d["eid"] == F and d["action"] == "ATTACK" for d in out["decisions"]), "the fighter never turned on the hitter"
+    assert any(s["eid"] == F and s["failure"] is None for s in out["swings"]), "its swing never resolved"
+    assert min(r["h_hp"] for r in out["rows"]) < 5000, "the swing did not lower the hitter's HP"
 
 
 def test_cp_s19_main_adjacent_pair_past_the_stall_threshold_never_breaks():

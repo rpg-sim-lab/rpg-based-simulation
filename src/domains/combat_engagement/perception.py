@@ -11,6 +11,7 @@ and the actor's perception change how sure the estimate is, not what it says.
 from __future__ import annotations
 from typing import Optional
 
+from src.content.body_states import wounded_health_share
 from src.content.power_settings import PowerSettings, power_settings
 from src.core.state import EntityState
 from src.domains.combat_engagement.schema import PerceivedOpponentEstimate, OpponentModel, PowerJudgement
@@ -49,7 +50,7 @@ class OpponentPerceptionService:
         hp_ratio = target_hp / target_max_hp
         if hp_ratio < 0.3:
             visible_signals.append("critical_health")
-        elif hp_ratio < 0.7:
+        elif hp_ratio < wounded_health_share():
             visible_signals.append("wounded")
         else:
             visible_signals.append("healthy")

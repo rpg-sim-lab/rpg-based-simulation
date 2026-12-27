@@ -25,7 +25,7 @@ def world(monkeypatch):
     ctx = SimpleNamespace(unseen=set(), calls=[], view=[])
     subject = _body(100, 0)
     ctx.subject = subject
-    ctx.state = SimpleNamespace(world_time=0, tick=7)
+    ctx.state = SimpleNamespace(world_time=0, tick=7, entities={})
 
     def fake_view(state, subj, radius=10.0):
         ctx.view_radius = radius
@@ -39,7 +39,7 @@ def world(monkeypatch):
 
     monkeypatch.setattr(pn.SimulationDomainLogic, "get_neighbor_view", staticmethod(fake_view))
     monkeypatch.setattr(pn, "perceives", fake_perceives)
-    monkeypatch.setattr(pn.SensoryFilter, "filter_saliency", staticmethod(lambda subj, nb, max_targets=5: [b for _, b in sorted(nb, key=lambda t: abs(t[1].navigation.position[0]))][:max_targets]))
+    monkeypatch.setattr(pn.SensoryFilter, "filter_saliency", staticmethod(lambda subj, nb, max_targets=5, *, tick, bodies: [b for _, b in sorted(nb, key=lambda t: abs(t[1].navigation.position[0]))][:max_targets]))
     return ctx
 
 

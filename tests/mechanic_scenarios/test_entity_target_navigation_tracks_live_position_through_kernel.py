@@ -21,8 +21,8 @@ Three arenas. MEETING is the pair above made EQUAL in what each believes: each h
 about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, each pursuing body stays within MAX_BODY_GAP of the opponent's live tile (the body is judged, not the stored target: see below), and they reach each other. It carries no count, because since
 TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in a few pursuit ticks a side.
 
-The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away (with 3 hp at t0 before the undead chaser; with the human chaser's own numbers,
-no bravery, and the same learned belief on both sides before the human), its own brain flees, and the pursuer follows. Nothing is forced
+The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away (with 56 of 80 hp at t0 before the undead chaser, hurt but never injured, so not
+slowed; with the human chaser's own numbers, no bravery, and the same learned belief on both sides before the human), its own brain flees, and the pursuer follows. Nothing is forced
 per tick. ``N_FLOOR`` is the owner's number. The chase rows judge the BODY, not the stored navigation target: the target is written again only when the brain is asked, while the movement phase
 follows the live quarry. On every pursuit tick the pursuer stands at most MAX_BODY_GAP tiles (Manhattan) from the quarry's live tile, and it steps on while the quarry runs. The control holds the
 body at its first stored target and must fail. Reaching and attacking are asserted only in the standing-quarry
@@ -59,7 +59,8 @@ SEED = 42
 TICKS = 60
 FIRST, SECOND = 12, 44                   # compiled bodies of frontier_extended s42: a human of the merchant_league (hp80) and an undead of undead_remnants (hp130)
 DISTANCE = 4  # MEETING: tiles apart in a row (Chebyshev = Manhattan), inside the five within which each body is asked about the fight
-CHASE_DISTANCE, FLEEING_HP = 4, 3  # CHASE: tiles apart, and the quarry's health at t0
+CHASE_DISTANCE, FLEEING_HP = 4, 3  # CHASE: tiles apart, and the standing quarry's health at t0 (the still control)
+HURT_QUARRY_HP = 56  # CHASE: the undead chaser's quarry at t0, of 80: hurt, and never injured, so not slowed
 N_FLOOR = 9  # pursuit ticks of a chasing body: the owner's number (#715 6974976880)
 MAX_BODY_GAP = 3  # MEETING and CHASE: the furthest (Manhattan) a pursuing body may stand from its opponent's live tile
 INTERCEPT_LEAD = 2  # how far ahead of the quarry the code aims an intercept
@@ -148,7 +149,7 @@ def _is_intercept_tick(me, other_id):
     return me.task.work_kind == "ENTITY_MOVE" and me.navigation.movement_mode is MovementMode.INTERCEPT and payload.get("target_id") == other_id and payload.get("reason") == "INTERCEPTING"
 
 
-def _run(intercepts=None, attacks=None, **arena):
+def _run(intercepts=None, attacks=None, injured=None, **arena):
     """``(samples, targets_seen, skipped, closest)``; a sample is ``(tick, entity id, nav target, opponent position, own position)``, ``closest`` the least Manhattan distance the two stood apart."""
     state = _arena(**arena)
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
@@ -164,6 +165,8 @@ def _run(intercepts=None, attacks=None, **arena):
             entities = kernel._state.entities
             for eid, other in ((FIRST, SECOND), (SECOND, FIRST)):
                 me, foe = entities[eid], entities[other]
+                if injured is not None and any(s.kind == "injured" for s in me.combat.status_effects):
+                    injured.add((tick, eid))
                 if attacks is not None and me.task.payload.get("action") == "ATTACK" and me.task.payload.get("target_id") == other:
                     attacks.add((tick, eid))  # before the alive filter: the killing swing counts
                 if not (me.combat.alive and foe.combat.alive):
@@ -210,12 +213,12 @@ def _assert_follows_a_moving_opponent(samples, pursuer):
     assert _moved_clearly([s[4] for s in mine]), f"entity {pursuer} never stepped on while its quarry ran"
 
 
-def _chase(pursuer, still=False):
+def _chase(pursuer, still=False, injured=None):
     """``(run, intercepts, attacks)``: intercept steps are sampled for the human chaser only. The fleeing quarry of the human chaser has the chaser's own numbers and is timid: a quarry at
-    FLEEING_HP keeps away before the chaser has started, so the chase would begin too far behind."""
+    FLEEING_HP keeps away before the chaser has started, so the chase would begin too far behind. The undead chaser's quarry has HURT_QUARRY_HP."""
     intercepts, attacks = set(), set()
-    quarry = {"timid_equal": True} if pursuer == FIRST and not still else {"right_hp": FLEEING_HP}
-    run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, left=pursuer, distance=CHASE_DISTANCE, still=still, **quarry)
+    quarry = {"timid_equal": True} if pursuer == FIRST and not still else {"right_hp": FLEEING_HP if still else HURT_QUARRY_HP}
+    run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, injured=injured, left=pursuer, distance=CHASE_DISTANCE, still=still, **quarry)
     return run, intercepts, attacks
 
 
@@ -235,8 +238,11 @@ def _off(target, tile):
 
 @pytest.mark.parametrize("pursuer", [FIRST, SECOND], ids=["the_human_chases", "the_undead_chases"])
 def test_navigation_target_tracks_a_fleeing_opponents_live_position(caplog, pursuer):
-    (samples, *_), _, _ = _chase(pursuer)
+    injured = set()
+    (samples, *_), _, _ = _chase(pursuer, injured=injured)
 
+    if pursuer == SECOND:
+        assert not [tick for tick, eid in injured if eid == FIRST], "the quarry became injured"
     _assert_follows_a_moving_opponent(samples, pursuer)
     _no_hard_law_violation(caplog)
 
@@ -255,7 +261,10 @@ def test_control_a_quarry_that_stands_still_is_targeted_on_its_tile_and_reached(
 @pytest.mark.parametrize("pursuer", [FIRST, SECOND], ids=["the_human_chases", "the_undead_chases"])
 def test_control_a_body_held_at_its_first_target_fails_the_chase(pursuer):
     """The run's own samples with the pursuer's BODY held at its first stored target: the asserts above must reject them."""
-    (samples, *_), _, _ = _chase(pursuer)
+    injured = set()
+    (samples, *_), _, _ = _chase(pursuer, injured=injured)
+    if pursuer == SECOND:
+        assert not [tick for tick, eid in injured if eid == FIRST], "the quarry became injured"
     mine = [s for s in samples if s[1] == pursuer]
     held = [(tick, who, target, foe_pos, mine[0][2]) for tick, who, target, foe_pos, _ in mine]
 

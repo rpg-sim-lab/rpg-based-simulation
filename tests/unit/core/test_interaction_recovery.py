@@ -1,6 +1,6 @@
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, EntityState, InventoryComponent, InteractionComponent, ResourceNodeState, ItemStack, BuildingState
+from src.core.state import AuthoritativeState, EntityState, InventoryComponent, InteractionComponent, ResourceNodeState, ItemStack, BuildingState, TaskComponent
 from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, InventoryUpdate
 from src.engine.interaction import InteractionSystem, UNKNOWN_ITEM_REJECTION_KEY
 from src.engine.town_resolution import TownResolutionSystem
@@ -50,7 +50,8 @@ def test_channeled_looting_one_shot():
               .build())
     
     # Set interaction state
-    entity = replace(entity, interaction=InteractionComponent(progress=9, target_node_id=10))
+    entity = replace(entity, interaction=InteractionComponent(progress=9, target_node_id=10),
+                     task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": 10}))  # progress counts only for held work
     
     state = AuthoritativeState(
         tick=1,

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "cfcbfa1328e32c014d4f8b1bc9f03fde75f029e3",
+  "close_ts": "2026-12-26T15:11:19Z",
+  "closure_id": "TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE",
+    "claude-TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE-1798297877247"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE",
+  "tier": "standard",
+  "writer": "hand"
+}

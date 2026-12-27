@@ -3,12 +3,15 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
+from src.core.arrival import has_arrived
 from src.core.enums import ReasonCode
+from src.core.inventory import InventoryService
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
-from src.engine.appraisal import can_eat_item, refuses_body_kind
+from src.engine.appraisal import can_eat_item, can_gather_item, refuses_body_kind
 from src.engine.repair import repair_update
+from src.engine.wear import wear_update
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate, 
     InteractionUpdate, NavigationUpdate, ResourceTransferIntent, StaminaUpdate
@@ -22,8 +25,9 @@ if TYPE_CHECKING:
 # a bed only improves recovery (the inn's town service adds its own on top).
 
 
-def interact_target_unavailable(state: Any, target_id: Any) -> Optional[ReasonCode]:
-    """Why an INTERACT with resource node `target_id` can never gather anything now, or None: the node is gone or has no charges left.
+def interact_target_unavailable(state: Any, entity: EntityState, target_id: Any) -> Optional[ReasonCode]:
+    """Why an INTERACT with resource node `target_id` can never gather anything for `entity` now, or None: the node is gone, its item is not for
+    this body to gather, or it has no charges left.
 
     Assumes every INTERACT target is a resource node, which is true today (the only INTERACT dispatches are the tactical pass,
     tactical.py, and the objective intent resolver, action_intent.py). An INTERACT with another kind of target would need its own check."""
@@ -32,16 +36,45 @@ def interact_target_unavailable(state: Any, target_id: Any) -> Optional[ReasonCo
     node = state.resource_nodes.get(target_id)
     if node is None:
         return ReasonCode.SOURCE_MISSING
+    if not can_gather_item(entity, node.yields_item):
+        return ReasonCode.CANNOT_GATHER
     return ReasonCode.SOURCE_DEPLETED if node.remaining_charges <= 0 else None
 
 
 def interact_released(entity: EntityState, state: Any, target_id: Any) -> Optional[Dict[int, EntityUpdate]]:
     """The update for an INTERACT whose node cannot yield: nothing is spent or gathered, and the typed reason ends the held task so the
     brain re-decides (pipeline_phases/actions.py) instead of the entity re-sending a no-op for hundreds of ticks. None when it can yield."""
-    reason = interact_target_unavailable(state, target_id)
+    reason = interact_target_unavailable(state, entity, target_id)
     if reason is None:
         return None
     return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=reason))}
+
+
+def start_refusal(entity: EntityState, state: Any, target_id: Any) -> Optional[ReasonCode]:
+    """Why work on resource node ``target_id`` may not start (nothing is spent), or None: out of reach, or the bag cannot take its yield.
+    A yield no content knows is let through, so that the enforcement phase records it."""
+    node = state.resource_nodes.get(target_id) if state is not None else None
+    if node is None:
+        return None
+    if not has_arrived(entity.navigation.position, node.position):
+        return ReasonCode.OUT_OF_RANGE
+    items = [ItemStack(node.yields_item, 1)]
+    if not InventoryService.can_add_items(entity.inventory, items) and not InventoryService.unknown_item_ids(items):
+        return ReasonCode.INVENTORY_FULL
+    return None
+
+
+def interact_start(entity: EntityState, state: Any, target_id: Any) -> Dict[int, EntityUpdate]:
+    """The INTERACT act: it starts a work and pays for it once; `InteractionPhase.advance_held_gathering` gives the points."""
+    released = interact_released(entity, state, target_id)
+    if released is not None:
+        return released
+    if target_id is not None and entity.interaction.target_node_id == target_id:
+        return {entity.id: EntityUpdate(entity_id=entity.id)}  # already started: the work goes on without another act
+    refusal = start_refusal(entity, state, target_id)
+    if refusal is not None:
+        return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=refusal))}
+    return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-100.0, interaction=InteractionUpdate(target_node_id=target_id, progress_delta=0))}
 
 
 def carried_meal(entity: EntityState, current_tick: int) -> List[ResourceTransferIntent]:
@@ -132,7 +165,7 @@ class CoreActions:
                 readiness_delta=0.0,
                 biological=BiologicalUpdate(rest_pressure_delta=-30.0)
             )}
-        return {}
+        return {entity.id: wear_update(entity)} if action == "EQUIP" else {}
 
     @staticmethod
     def execute_recruit(
@@ -639,9 +672,4 @@ class CoreActions:
         entity: EntityState,
         payload: Dict[str, Any], state: Any = None
     ) -> Dict[int, EntityUpdate]:
-        target_id = payload.get("target_id")
-        return interact_released(entity, state, target_id) or {entity.id: EntityUpdate(
-            entity_id=entity.id,
-            readiness_delta=-100.0,
-            interaction=InteractionUpdate(target_node_id=target_id, progress_delta=1)
-        )}
+        return interact_start(entity, state, payload.get("target_id"))

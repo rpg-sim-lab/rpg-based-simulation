@@ -1,19 +1,19 @@
 {
-  "manifest_id": "prov_ee81dad8b6587b6d",
+  "manifest_id": "prov_92f3b1d5a01c53f8",
   "world_id": "simq_routing_test",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "8504a9263b589394f9b4043f73d501b3ff4ef06d4640ae7d5fab4d25e2d7bc56",
+  "catalog_fingerprint": "aacb64c0a29469a0d0fb55c94f1c46593f6369fff4a050f58c77e2a27fcf72e6",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
-    "hero_adventurers": "503b573ddd611eb2f17e3444c00548d5bab5eab7f249e5ff9963b9ed679fc288",
+    "hero_adventurers": "058697d3dcfca095cf2248c3268b13d1668826726b44d5e62bf7c5b71f121849",
     "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2"
   },
   "composition_fingerprint": "8d1c517e34b3f2f1325f4ecc921a5ea9c10427e7d7c91846e5c0d915a1be16ad",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "ee81dad8b6587b6da59d117d13f573b1024162d2ac1c682ec6b2526b9a488a5b",
-  "created_at": "2026-12-23T08:19:30.076879Z",
+  "content_fingerprint": "92f3b1d5a01c53f8a860943ba01b2b161b858d5b994686bc87f442eae67415cb",
+  "created_at": "2026-12-27T03:28:23.542449Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -568,7 +568,7 @@
         "role": "raider",
         "faction": "goblin_warband",
         "stats_profile": "goblin_raider_base",
-        "inventory_profile": "goblin_looter_pouch",
+        "inventory_profile": "raider_kit",
         "cognition_profile": "opportunistic_humanoid",
         "compatibility_projection": {
           "legacy_engine_role": "MONSTER",

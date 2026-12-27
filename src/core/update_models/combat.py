@@ -31,10 +31,11 @@ class EquipmentUpdate:
     slot_updates: Dict[EquipSlot, str | None] = field(default_factory=dict)
     durability_delta: Dict[EquipSlot, float] = field(default_factory=dict)
     durability_set: Dict[EquipSlot, float] = field(default_factory=dict)
+    wear: Dict[EquipSlot, str] = field(default_factory=dict)  # slot changes that take only if the item is in the bag when applied
 
     def is_noop(self) -> bool:
         """True when no slot change and no durability change is staged."""
-        return not self.slot_updates and not self.durability_delta and not self.durability_set
+        return not self.slot_updates and not self.durability_delta and not self.durability_set and not self.wear
 
     def merge(self, other: EquipmentUpdate) -> EquipmentUpdate:
         """Merge another EquipmentUpdate into this one."""
@@ -50,6 +51,8 @@ class EquipmentUpdate:
             changes["durability_delta"] = new_deltas
         if other.durability_set:
             changes["durability_set"] = {**self.durability_set, **other.durability_set}
+        if other.wear:
+            changes["wear"] = {**self.wear, **other.wear}
         return replace(self, **changes)
 
 

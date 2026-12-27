@@ -34,6 +34,8 @@ class PowerJudgement:
     own_base_band: int = 0
     own_condition_delta: int = 0
     own_power: float = 0.0  # the observer's own true power, the one scale a posture reads its opponent on
+    own_company_count: int = 0  # the observer's own companions, counted only up to the data's company_min_bodies
+    own_company_delta: int = 0  # the bands those companions add to the own band
 
 
 class CombatPosture(str, Enum):

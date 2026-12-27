@@ -30,6 +30,15 @@ def in_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "
     return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
 
 
+def just_left_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "EntityState") -> bool:
+    """``target`` stepped on the previous tick from a tile in attack reach: a quarry that a pursuit had reached, or a blow was waiting for, and that walked off."""
+    before = target.navigation.last_position
+    if before is None or target.navigation.last_moved_tick != state.tick - 1:
+        return False
+    distance = manhattan_tile_distance(entity.navigation.position, before)
+    return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
+
+
 def swing_target_left(state: "AuthoritativeState", entity: "EntityState") -> bool:
     """True for a held attack or skill waiting on readiness whose target no longer stands in its reach (the attack's or the skill's range), or is not
     perceived (gone, dead or out of its senses). Such a swing cannot land when readiness is back, so it is no wait: the body chooses again."""

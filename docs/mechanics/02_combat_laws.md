@@ -60,6 +60,9 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 
 ---
 
+*   **Gear of the role** (divergence 2.321): heroes start carrying an iron sword and leather armour, goblin raiders and orc brutes a rusted sword. A body puts its gear on when it has nothing to compare, so these bodies hit harder, and heroes take less, once dressed.
+*   **A caster's staff** (divergence 2.321): `wooden_staff` and `apprentice_staff` have range 3, the reach a magic weapon without its own row has, so putting one on does not shorten a caster's reach.
+
 ## 4. Victory & Rewards
 When an entity's HP reaches 0, the resolution system determines the final outcome based on the target's role and lifecycle.
 
@@ -155,9 +158,11 @@ A fighter does not step off an engagement into a blow it knows will finish it, w
 
 A hit is recorded with every body that struck in it. A simultaneous group hit (several engaged hostiles take their opportunity attacks on a disengaging subject in one tick) lowers the subject's health once; `CombatComponent.last_hit_attackers` lists every attacker in attacker-list order and `last_hit_damages` the share each took, summing to `last_hit_damage`; `last_attacker_id` stays the first (primary) attacker for the death cause. Every other hit records one attacker holding the whole blow. The next damaging hit replaces the set, so only the latest hit is remembered. The swing the subject has felt (the two rules above) is the sum of the shares of the last hit's attackers that are engaged with it and alive now, no longer the whole blow credited to the first attacker (divergence 2.148, amends 2.204).
 
-**Flight or strike.** Which one a body does is decided by their bids in the one comparison (ch04, "One comparison"): an equal or weaker body with a way out flees, a cornered one strikes an attacker in reach, a rested stronger one strikes (divergence 2.295). The recorded combat posture takes no part.
+**Company.** Whether a body judges it can win counts its own companions as well as the other's: two or more within 4 tiles of it raise its own band by one; its own are those of the same faction, while the other's side still counts faction or species (the rule is in ch04 §13.2; divergence 2.299).
 
-**No strike on sight.** A strike answering danger is aimed at a body that is engaged or closing, or at a near one only if the subject chose to fight it (divergence 2.298). A body that hit the fighter within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. Between bodies of the same standing the order is: in swing reach now, the chosen target, the stronger strike weight, the body already held; then the older target order (adjacent, hit the fighter within 10 ticks, a known attacker of an ally, the group's target by trust, lower health, nearer, lower id) (divergence 2.149, as amended). A hostile that targets the fighter but has not hit it has no standing from that.
+**Flight or strike.** Which one a body does is decided by their bids in the one comparison (ch04, "One comparison"): an equal or weaker body with a way out flees, a cornered one turns on the attacker that is hitting it, and goes to it if it stands off, a rested stronger one strikes (divergence 2.295). The recorded combat posture takes no part. A way out is a place where the attacker could no longer reach it; a run into a dead end is none. When the straight way is a dead end, the body does not look for another way: neither sideways along the edge nor toward its home, even if that lies clear. A cornered child may strike: nothing keeps a child from striking, and this was already so before. The cautious and the much weaker are not excepted either; a child is weak by its numbers, not by a ban.
+
+**No strike on sight.** A strike answering danger is aimed at a body that is engaged or closing, or at a near one only if the subject chose to fight it (divergence 2.298). A body that hit the fighter within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. Between bodies of the same standing the order is: in swing reach now, on the body (ch04, "Who can be struck"), the chosen target, the stronger strike weight, the body already held; then the older target order (adjacent, hit the fighter within 10 ticks, a known attacker of an ally, the group's target by trust, lower health, nearer, lower id) (divergence 2.149, as amended). A hostile that targets the fighter but has not hit it has no standing from that.
 
 **Permission ends with the engagement.** A recent hit between two bodies permits an attack between them, whatever their factions, for the engagement hold (21 ticks), so permission and engagement end together after a blow: a pair that traded blows may go on striking until 21 ticks after the last hit. The 10-tick window (`ATTACKED_RECENTLY_WINDOW_TICKS`, D-13 in the deferred tuning decisions register) no longer bounds permission. It still orders equal targets, and still dates a hit where a body is judged to be coming for another or is located by the pain it caused.
 
@@ -229,7 +234,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     Friendly-Fire Law intact once species-level hostility feeds attack legality
     (`LegalityServiceV2.verify_attack_legality`, `src/engine/legality.py:243`).
 *   **Range & LoS**: Attacks additionally require the target within `effective_range` (melee: must
-    be exactly adjacent) and unobstructed line of sight.
+    be exactly adjacent) and unobstructed line of sight. A body's range is its worn weapon's, else its own
+    reach (`01_entity_anatomy.md` § "Derived Combat Stats"); a wound or a level does not change it.
 *   **Unrecoverable-Failure Task Reset**: An `ATTACK` task that fails with
     `ReasonCode.TARGET_INCAPACITATED` (the target died or otherwise became inactive since the
     attack was chosen) resets the entity's task to idle (`ActionRoutingPhase.route()`,
@@ -290,7 +296,9 @@ perceive it. When there is no attack target, a posture and posture target stored
     occupied tile, the refused step fell to the sidestep ladder (`MovementSystem._find_sidestep`) and the attacker stepped off
     adjacency and took an opportunity attack (COMB-009/272). The cost: an attacker whose target steps away no longer closes the gap
     through live tracking; it closes after OUT_OF_RANGE returns it to the brain, which for an idle entity runs once per
-    `strategic_intelligence` cadence (10 in the live NORMAL policy, `policy.py:92`).
+    `strategic_intelligence` cadence (10 in the live NORMAL policy, `policy.py:92`). A body holding STRIKE does not wait for that
+    turn once its quarry is in its reach: it strikes or goes on. It is woken while the quarry stands in reach, and on the tick after the quarry steps out of reach (the way a pursuit that just ended on reaching it
+    loses it again). Beside a quarry it never reached, with no way to it, it still waits for its turn (`docs/engine/contracts/tactical_contract.md` section 5, "Wakes of a fight").
     A target that this tick's OWN update clears and does not set (`navigation.target_clear`: a typed wait's HOLD, an ATTACK or
     SKILL emission, a kill, a collapse) is not walked on that tick either: the movement phase reads the tick-start entity, which
     still carries the target the update is removing, so `movement_target` returns no target for such an update
@@ -331,6 +339,14 @@ reads the factor: it stays the plain `move_cost / speed` readiness check. The co
 A river stays walkable (3.0). Cave, ruin and river are D33 placeholders. Per-body movement styles
 are a later change (M1). The numbers `terrain.yaml` declared before D72 were read by nothing; they
 are replaced by the ruled values above.
+
+**A badly hurt body is slower (TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS).** A body whose health share (`hp / max_hp`) drops strictly below 0.70 holds the state `injured`, a status
+effect, until the share is 0.80 or more, or it dies. It is entered and left where health is committed (hits, hazard and starving losses, natural healing, a level-up refill, a change of `max_hp`) and
+at world compile (`src/engine/body_states.py`, rule in `src/content/body_states.py`). A step of such a body takes `max(tile cost, 1.0) x 1.4` ticks: a road and plain ground both cost 1.4. With several
+slowing states the slowest pace counts; they do not multiply. A blow slows the next step, not the one being taken. The thresholds and the pace are provisional values in
+`data/content/combat/body_states.yaml`; the same 0.70 is what the brain's wounded term and near rule, how strong a body looks, and
+the `wounded` sign of an opponent estimate read. Two other places keep their own share: the guard-a-wounded-ally branch (an ally below 0.7,
+the leader below 0.8, written in `src/engine/tactical.py`) and the self estimate's `wounded` constraint (below 0.5).
 
 **Routes weigh the cost (D75 route step, divergence 2.128).** The route toward a target is the greedy axis-dominant walk unless a bounded A* over the declared
 terrain cost (`src/engine/route_search.py`, node cap `ROUTE_NODE_CAP`) finds a cheaper one, in which case the entity takes the first tile of that route. A road

@@ -38,6 +38,8 @@ _TAG = ""
 def _own_run_ids(monkeypatch):
     """Run ids no other test can have: ``marked_processes`` scans the whole host for the id, and CI runs tests in parallel."""
     monkeypatch.setattr(sys.modules[__name__], "_TAG", uuid.uuid4().hex[:8])
+    for module in (hr, hw):  # CI's hostname has no entry in limits.yaml
+        monkeypatch.setattr(module, "host_tag", lambda *a, **k: "u24desktop")
 
 
 def _rid(n: int = 1) -> str:
@@ -57,7 +59,7 @@ def _me() -> st.ProcessId:
 
 
 def _claim(root: Path, n: int = 1, supervisor: st.ProcessId | None = None, **kw) -> hr.RunRecord:
-    return hr.claim(root, _request(n, **kw), supervisor or _me(), 3, 3)
+    return hr.claim(root, _request(n, **kw), supervisor or _me(), 3, 3, 9)
 
 
 def _dead() -> st.ProcessId:
@@ -124,7 +126,7 @@ def test_claim_refuses_a_second_run_for_a_ticket_or_a_worktree(tmp_path, kw, why
 def test_claim_refuses_at_the_host_limit_and_on_a_lease_held_by_another(tmp_path):
     _claim(tmp_path, 1)
     with pytest.raises(hr.RunRefused, match="open on this host"):
-        hr.claim(tmp_path, _request(2), _me(), 3, 1)
+        hr.claim(tmp_path, _request(2), _me(), 3, 1, 9)
     st.take_lease(tmp_path, tmp_path / "leased", "someone-else", "sid", None)
     with pytest.raises(hr.RunRefused, match="writer lease"):
         _claim(tmp_path, 3, worktree=str((tmp_path / "leased").resolve()))
@@ -140,7 +142,7 @@ def test_a_slot_with_a_live_session_is_not_free(tmp_path):
 def _race(args) -> str:
     root, n = args
     try:
-        hr.claim(Path(root), _request(n, ticket_id="TCK-same"), _me_of_parent(), 3, 3)
+        hr.claim(Path(root), _request(n, ticket_id="TCK-same"), _me_of_parent(), 3, 3, 9)
     except hr.RunRefused:
         return "refused"
     return "claimed"
@@ -224,19 +226,41 @@ def test_a_hook_refusal_is_not_ours():
     assert not hs.is_own_limit(hs.Denial("Bash", "ls", "r", "hook"), _settings_deny(), _ask_rules())
 
 
-def test_the_settings_file_keeps_the_four_edit_guards_and_the_three_queue_allows():
+def test_the_settings_file_keeps_the_four_edit_guards_and_allows_only_the_queue_scripts_and_ruff_check():
     settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
     assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)",
             "Bash(git -C *)", "Bash(git -c *)", "Bash(python3 *headless_cli stop*)"} <= set(settings["deny"])
-    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)"]
+    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)", "ruff check *)",
+                                                              "python -m codebase.health check)",
+                                                              "python -m codebase.structure.import_contracts ci)"]
 
 
-def test_every_script_and_report_flag_the_worker_rules_name_is_one_the_worker_may_use():
-    settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
-    allowed = [rule[len("Bash("):-1] for rule in settings["allow"] if rule.startswith("Bash(")]
-    scripts = re.findall(r"[^\s`]*\b\w+\.sh\b[^`\n]*", hw.WORKER_RULES)
-    assert {s.split()[0].rsplit("/", 1)[-1] for s in scripts} == {"rpg_light.sh", "host_ask.sh", "host_wait.sh"}
-    assert all(any(fnmatch.fnmatch(s, rule) for rule in allowed) for s in scripts), scripts
+@pytest.mark.parametrize("tag,roles,scripts", [
+    ("u24desktop", (ROLE, "rpg-implementer", "testing-implementer"),
+     {"ruff", "python", "rpg_light.sh", "host_ask.sh", "host_wait.sh"}),
+    ("ubuntu", ("rpg-implementer-ubuntu",), {"ruff", "python", "worker_tests.sh", "worker_mypy.sh"}),
+])
+def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monkeypatch, tag, roles, scripts):
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
+    rules = hw.load_limits(_REPO_ROOT, "HEAD").check_rules
+    commands = [c for c in re.findall(r"`(/[^`]+)`", rules)]
+    assert {c.split()[0].rsplit("/", 1)[-1] for c in commands} == scripts
+    assert {c.split(" -m ", 1)[1] for c in commands if " -m " in c} == {"codebase.health check", "codebase.structure.import_contracts ci"}
+    for role in roles:
+        settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{role}.json").read_text(encoding="utf-8"))
+        allowed = [r[len("Bash("):-1] for r in settings["permissions"]["allow"] if r.startswith("Bash(")]
+        assert all(any(fnmatch.fnmatch(c, rule) for rule in allowed) for c in commands), (role, commands)
+
+
+def test_every_repository_script_in_the_check_rules_is_executable() -> None:
+    """A worker calls it by its full path, so without the mode bit it gets "Permission denied" (rc 126)."""
+    limits = (_REPO_ROOT / hw.HEADLESS_DIR / "limits.yaml").read_text(encoding="utf-8")
+    scripts = {_REPO_ROOT / rest for rest in re.findall(r"/rpg-based-simulation/(tools/[^\s`]+)", limits)}
+    assert _REPO_ROOT / "tools/sessions/worker_tests.sh" in scripts
+    assert [str(s) for s in scripts if not os.access(s, os.X_OK)] == []
+
+
+def test_every_report_flag_the_worker_rules_name_is_one_report_takes():
     for flag in set(re.findall(r"`(--[a-z-]+)`", hw.WORKER_RULES)) - {"--summary"}:
         value = "ok" if flag == "--status" else "x"
         hc._parser().parse_args(["report", "--status", "ok", flag, value])
@@ -392,6 +416,25 @@ def test_the_worker_env_carries_the_light_test_settings_of_limits_yaml(tmp_path)
     assert env["PY"].endswith("/python") and "rpg-measure" in env["RPG_LIGHT_CACHE_DIR"]
 
 
+def test_claim_refuses_a_second_open_run_of_one_planner(tmp_path):
+    hr.claim(tmp_path, _request(1), _me(), 3, 3, 1)
+    with pytest.raises(hr.RunRefused, match=f"{PLANNER} already has the open run {_rid(1)}"):
+        hr.claim(tmp_path, _request(2), _me(), 3, 3, 1)
+    assert hr.claim(tmp_path, _request(2, planner="rpg-planner"), _me(), 3, 3, 1).ended_at is None
+
+
+@pytest.mark.parametrize("tag,lead", [("u24desktop", "lead-planner-u24"), ("ubuntu", "lead-planner")])
+def test_the_host_lead_follows_the_host_not_the_role_name(tmp_path, monkeypatch, tag, lead):
+    monkeypatch.setattr(hr, "host_tag", lambda *a, **k: tag)
+    assert _claim(tmp_path, role="rpg-implementer").host_lead == lead
+
+
+def test_an_unlisted_host_is_refused_with_its_tag(monkeypatch):
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: "elsewhere")
+    with pytest.raises(hr.RunRefused, match="host 'elsewhere' has no entry"):
+        hw.load_limits(_REPO_ROOT, "HEAD")
+
+
 def test_seat_status_shows_open_runs_only(tmp_path):
     _claim(tmp_path, 1)
     _claim(tmp_path, 2, supervisor=_dead())
@@ -444,10 +487,116 @@ def test_the_pack_takes_plan_and_test_plan_from_either_folder_and_the_stored_one
     assert pack.count("plan.md from") == 2
 
 
-def test_the_pack_says_a_refused_command_is_repeated_only_in_a_named_form(tmp_path):
-    pack = " ".join(hw.build_pack(tmp_path / "s", _tree(tmp_path), "TCK-1", "build", "x", cap_tokens=20000).split())
-    assert ("A refused command may be repeated only in a form these rules already name. Anything else that is "
-            "refused: report `blocked`, never work around it.") in pack
+def test_the_pack_says_a_worker_stops_after_any_refused_command_and_carries_the_host_checks(tmp_path):
+    pack = hw.build_pack(tmp_path / "s", _tree(tmp_path), "TCK-1", "build", "x", cap_tokens=20000,
+                         check_rules="- run `<worktree>/check.sh`\n")
+    flat = " ".join(pack.split())
+    assert "Change files only with Edit and Write" in flat
+    assert "One plain command per call, searches too" in flat
+    assert ("After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat "
+            "it in another form and do not finish the same work with another tool.") in flat
+    assert "may be repeated" not in flat and "<check_rules>" not in pack
+    assert f"- run `{tmp_path / 'tree'}/check.sh`" in pack
+
+
+@pytest.mark.parametrize("folder", ["done", "done/some-batch"])
+def test_a_fix_run_takes_a_closed_ticket_and_says_so_and_a_build_run_does_not(tmp_path, folder):
+    wt = _tree(tmp_path)
+    ticket = wt / TICKETS / folder / "TCK-1.md"
+    ticket.parent.mkdir(parents=True)
+    (wt / TICKETS / "inprogress" / "TCK-1.md").rename(ticket)
+    pack = hw.build_pack(tmp_path / "s", wt, "TCK-1", "fix", "x", cap_tokens=20000)
+    assert "the ticket" in pack and "do not run close_ticket.py" in " ".join(pack.split())
+    with pytest.raises(hr.RunRefused, match="no in-progress ticket"):
+        hw.build_pack(tmp_path / "s", wt, "TCK-1", "build", "x", cap_tokens=20000)
+
+
+def _ended(state: Path, n: int, report: dict | None = None) -> hr.RunRecord:
+    """An ended run of TCK-1, later numbers started later, with `report` as its report.json if given."""
+    record = _claim(state, n, supervisor=_dead(), ticket_id="TCK-1")
+    if report is not None:
+        _report(state, record, **report)
+    hr.close(state, record.run_id, 0)
+    return hr.update(state, record.run_id, started_at=f"2026-12-27T00:00:{n:02d}Z")
+
+
+def _pack(tmp_path: Path, cap_tokens: int = 20000, **tree) -> str:
+    return hw.build_pack(tmp_path / "s", _tree(tmp_path, **tree), "TCK-1", "build", "step one", cap_tokens=cap_tokens)
+
+
+def _note(tag: str) -> dict:
+    return {"status": "ok", **{key: [f"{key} {tag}"] for key in ("evidence", "decided", "tried", "left")}}
+
+
+def test_the_next_pack_holds_the_reports_text_decisions_failed_tries_and_what_is_left(tmp_path):
+    _ended(tmp_path / "s", 1, _note("first"))
+    pack = _pack(tmp_path)
+    assert "# Previous runs" in pack
+    for key in ("evidence", "decided", "tried", "left"):
+        assert f"- {key}:\n  - {key} first" in pack
+
+
+def test_a_run_without_a_report_still_gives_the_next_pack_its_state_commit_and_files(tmp_path):
+    done = _ended(tmp_path / "s", 1)
+    hr.update(tmp_path / "s", done.run_id, head_sha="abc123", changed_files=["tools/x.py"])
+    pack = _pack(tmp_path)
+    assert f"- status: {done.status}" in pack and "- head_sha: abc123" in pack and "tools/x.py" in pack
+    assert "ended without one" in pack and "- evidence:" not in pack
+
+
+def test_a_third_run_gets_the_decisions_and_failed_tries_of_the_first_but_not_its_text(tmp_path):
+    first = _ended(tmp_path / "s", 1, _note("first"))
+    _ended(tmp_path / "s", 2, _note("second"))
+    pack = _pack(tmp_path)
+    assert f"## Earlier run {first.run_id}: build, {first.status}" in pack
+    assert "decided first" in pack and "tried first" in pack
+    assert "evidence first" not in pack and "left first" not in pack
+    assert pack.index("evidence second") < pack.index("decided first")
+
+
+def test_an_old_report_without_the_new_fields_is_read(tmp_path):
+    _ended(tmp_path / "s", 1, {"status": "ok"})
+    _ended(tmp_path / "s", 2, {"status": "ok", "evidence": ["old text"]})
+    pack = _pack(tmp_path)
+    assert "- evidence:\n  - old text" in pack and "- decided:" not in pack and "ended without one" not in pack
+
+
+def test_at_a_small_cap_ticket_plan_and_step_stay_whole_and_the_previous_runs_are_named_as_cut(tmp_path):
+    _ended(tmp_path / "s", 1, {"status": "ok", "evidence": ["e" * 9000]})
+    pack = _pack(tmp_path, cap_tokens=600)
+    assert "the ticket" in pack and "the plan" in pack and "step one" in pack
+    assert "(Cut at the start-pack cap, read the files if needed: Previous runs.)" in pack
+
+
+@pytest.mark.parametrize("flags,expected", [
+    ([], ([], [], [])),
+    (["--decided", "a", "--decided", "b", "--tried", "c", "--left", "d"], (["a", "b"], ["c"], ["d"])),
+])
+def test_report_writes_the_note_for_the_next_worker_and_needs_none_of_it(tmp_path, monkeypatch, flags, expected):
+    record = _claim(tmp_path)
+    monkeypatch.setattr(hc.st, "state_root", lambda *_: tmp_path)
+    monkeypatch.setenv(hr.MARKER, record.run_id)
+    assert hc.main(["report", "--status", "ok", *flags]) == 0
+    written = json.loads((hr.run_dir(tmp_path, record.ticket_id, record.run_id) / "report.json").read_text())
+    assert (written["decided"], written["tried"], written["left"]) == expected
+
+
+@pytest.mark.parametrize("ended,peak,cost,tail", [
+    (None, 250_000, 1.0, None),
+    ("t", 0, 1.0, None),
+    ("t", 129_400, 1.0, "  peak 129k context, 1.00 USD"),
+    ("t", 199_999, None, "  peak 199k context"),
+    ("t", 200_000, 2.5, "  peak 200k context, 2.50 USD  step too big for one run: cut the next one smaller"),
+    ("t", 279_000, 4.0, "  peak 279k context, 4.00 USD  step too big for one run: cut the next one smaller"),
+])
+def test_the_line_of_an_ended_run_shows_its_peak_and_cost_and_a_hint_from_200k(tmp_path, ended, peak, cost, tail):
+    record = _claim(tmp_path)
+    record = hr.update(tmp_path, record.run_id, ended_at=ended, peak_context_tokens=peak, cost_usd=cost)
+    line = hc._describe(record)
+    if tail is None:
+        assert line.endswith(ended or "open")
+    else:
+        assert line.endswith(f"  {ended}{tail}")
 
 
 def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_path):
@@ -457,4 +606,5 @@ def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_pa
     env = hw.worker_env(base, "seat-3", "r1", tmp_path)
     assert env == {"PATH": "/bin", "HOST_QUEUE_ROOT": "/q", "ANTHROPIC_BASE_URL": "u", "SEAT": "seat-3",
                    "SESSION_ROLE": "seat-3", hr.MARKER: "r1", "GH_CONFIG_DIR": str(tmp_path / "gh"),
-                   "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0"}
+                   "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0", "TMPDIR": "/tmp",
+                   "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0"}

@@ -7,7 +7,8 @@ Four tests:
 3. DESIGN_ONLY with no evidence_tests is NOT a violation.
 4. ::node_id suffix that does not exist in the file is a violation.
 """
-from src.content.matrix import CONTENT_USAGE_MATRIX, ContentFamilyMatrixEntry
+from src.content.matrix import CONTENT_USAGE_MATRIX
+from src.content.matrix_entry import ContentFamilyMatrixEntry
 from src.content.validator import validate_matrix_evidence
 
 

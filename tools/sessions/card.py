@@ -125,7 +125,7 @@ def _group_glob_items(globs: list[str] | tuple[str, ...], pattern: re.Pattern[st
     return out
 
 
-COUNT_NOTE = "counts; see `route`"
+COUNT_NOTE = "see `route`"
 _COUNT_ITEM = re.compile(r"^.+/ \(\d+ files\)$")
 
 
@@ -273,7 +273,7 @@ def _authority_line(role: Role, authority: Authority) -> str:
     line += f"Needs the user: {', '.join(needs_user)}."
     grants = authority.grants_for(role.role)
     if grants:
-        line += " Granted: " + "; ".join(f"{'/'.join(g.actions)} ({g.date})" for g in grants) + "."
+        line += " Granted: " + "; ".join("/".join(g.actions) for g in grants) + "."
     return line
 
 

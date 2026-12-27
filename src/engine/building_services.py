@@ -9,7 +9,7 @@ update. The action runs wherever the subject is processed (the main thread or a 
 """
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 from src.core.service_refusals import ServiceRefusal
 from src.core.updates import (
@@ -36,9 +36,11 @@ from src.engine.spatial_query import SpatialQueryService
 SERVICE_KINDS = {"REST": frozenset({"inn", "home"}), "EAT": frozenset({"inn"}), "SELL": frozenset({"shop"}), "REPAIR": frozenset({"blacksmith"})}
 
 
-def no_bed_in_reach(state: Any, entity: Any) -> Optional[Any]:
-    """The building in whose reach the subject stands (the REST service reach) that declares beds and has none for it (none free, or the bed not payable: `service_admission.no_bed_for`), or None (F3, divergence 2.155)."""
-    tile = service_tile(state, (int(entity.navigation.position[0]), int(entity.navigation.position[1])), SERVICE_KINDS["REST"])
+def no_bed_in_reach(state: Any, entity: Any, at: Optional[Tuple[int, int]] = None) -> Optional[Any]:
+    """The building in whose reach the subject stands (the REST service reach) that declares beds and has none for it (none free, or the bed not payable: `service_admission.no_bed_for`), or None (F3, divergence 2.155).
+    ``at`` asks the same of another tile (default: the subject's own)."""
+    at = (int(entity.navigation.position[0]), int(entity.navigation.position[1])) if at is None else at
+    tile = service_tile(state, at, SERVICE_KINDS["REST"])
     building = SpatialQueryService.get_building_at(state, tile) if tile is not None else None
     return building if no_bed_for(state, entity, building) else None
 

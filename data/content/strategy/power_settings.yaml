@@ -7,8 +7,8 @@
   band_step: 1.5                  # posture and outmatch scaling per band of difference
   basis_confidence: {observed: 0.7, fought: 0.9, kind_belief: 0.4}   # the judgement's confidence by its basis
   condition_fraction: 0.5         # a body under this fraction of its max hp counts one band lower
-  company_radius_tiles: 4         # Manhattan distance from the other body
-  company_min_bodies: 2           # this many companions count the other one band higher
+  company_radius_tiles: 4         # Manhattan distance: from the other body for its company, from the observer for its own
+  company_min_bodies: 2           # this many companions count that side one band higher
   outmatch_ratio: 1.5             # near hostiles outmatch a subject when their summed weights (band_step ^ band difference) reach this (was OUTMATCH_RATIO in tactical_threat.py)
   avoid_ratio: 1.5                # a posture refusal reads AVOID when the other's scaled power exceeds the actor's own times this (strict; was the selector's 1.5)
   decisive_hp_fraction: 0.5       # strictly more than this share of a max hp teaches the species' danger (taken from it, or dealt to a body that dies)

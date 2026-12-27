@@ -9,7 +9,19 @@ import pytest
 from dataclasses import replace
 
 from src.core.state import AuthoritativeState, IntentResult
-from src.core.strategic import ProjectState, ProjectStatus, ProjectKind
+from src.core.strategic import (
+    BlockerKind,
+    BlockerState,
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectKind,
+    ProjectState,
+    ProjectStatus,
+)
+from src.strategy.errand import resting
 from src.systems.strategic_systems.intelligence import (
     StrategicIntelligenceSystem,
     _MAX_CONSECUTIVE_REJECTIONS,
@@ -191,3 +203,37 @@ class TestBoredomPenaltyOnAbandonment:
         assert upd.boredom_delta.get(kind_key, 0) > 0, (
             f"Expected positive boredom delta for {kind_key}, got {upd.boredom_delta}"
         )
+
+
+# ---------------------------------------------------------------------------
+# Test 6: the abandon is a typed end (divergence 2.307)
+# ---------------------------------------------------------------------------
+def _backed_off(kind, *, objectives=(), blockers=None):
+    """The entity and the update of the pass that takes a ``kind`` project over the backoff limit."""
+    entity = _make_entity(failure_count=_MAX_CONSECUTIVE_REJECTIONS - 1, intent_results=[_rejected_result()])
+    project = replace(entity.strategic.projects["proj_test"], kind=kind, objectives=list(objectives),
+                      active_objective_id=objectives[0].id if objectives else None)
+    strategic = replace(entity.strategic, projects={project.id: project}, blockers=dict(blockers or {}))
+    entity = replace(entity, strategic=strategic)
+    return entity, StrategicIntelligenceSystem.evaluate_strategic_intent(_make_state(), entity, force=True)
+
+
+@pytest.mark.parametrize("kind", [ProjectKind.HARVESTING, GoalKind.CURIOSITY, "resolve_blocker"])
+def test_the_backoff_ends_any_project_rejected_out_with_its_tick(kind):
+    _, upd = _backed_off(kind)
+    [ended] = [p for p in upd.projects_add_or_update if p.id == "proj_test"]
+    assert (ended.status, ended.ended_by, ended.ended_tick) == (ProjectStatus.ABANDONED, ProjectEnd.REJECTED_OUT, 100)
+
+
+def test_an_errand_ended_by_the_backoff_rests_its_place():
+    objective = ObjectiveState(id="curiosity_building:7", kind=ObjectiveKind.REACH_LOCATION, target="building:7", target_position=(30.0, 10.0),
+                               status=ObjectiveStatus.ACTIVE, errand_act="look")
+    entity, upd = _backed_off(GoalKind.CURIOSITY, objectives=[objective])
+    ended = replace(entity, strategic=replace(entity.strategic, projects={p.id: p for p in upd.projects_add_or_update}))
+    assert resting(ended, "look", "building:7", 101)
+
+
+def test_the_backoff_end_writes_no_blocker():
+    blocker = BlockerState(id="b1", kind=BlockerKind.MATERIAL, subject="iron_ore")
+    _, upd = _backed_off("resolve_blocker", blockers={blocker.id: blocker})
+    assert not upd.blockers_add_or_update

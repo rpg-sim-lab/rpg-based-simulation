@@ -22,7 +22,8 @@ here -- see delivery_process.md's PR Lifecycle step 3.
 - Durable state, lifecycle and clocks: <!-- `N/A: no src change` when the diff touches no src/ -->
 
 ## SimQ coverage
-<!-- a diff that touches src/: the SimQ event or pillar that covers it, or "none, on purpose, because ...".
+<!-- a diff that touches src/: name the event this PR records for its new logic; then what SimQ still cannot see, and for
+     each piece whether it is worth measuring. Or "no new logic" and why.
      No src/ change: `n/a: no src/ change` -->
 
 ## Verification

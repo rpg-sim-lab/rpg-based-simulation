@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "4c0e465149fa727b25e3d692e0aba7d947def075",
+  "close_ts": "2026-12-26T05:45:21Z",
+  "closure_id": "TCK-20261225-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-SPEND-THEIR-TIME-ON#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-SPEND-THEIR-TIME-ON",
+    "claude-TCK-20261225-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-SPEND-THEIR-TIME-ON-1798263919690"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-SPEND-THEIR-TIME-ON",
+  "tier": "standard",
+  "writer": "hand"
+}

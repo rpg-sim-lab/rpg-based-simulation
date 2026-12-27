@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "19770e06fb101dd77f0aa3ed4a1ede046b5a29e8",
+  "close_ts": "2026-12-26T04:16:50Z",
+  "closure_id": "TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA",
+    "claude-TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA-1798258607598"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b8f1cfa0-bc40-48ce-b83c-f5c91af52928": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "b8f1cfa0-bc40-48ce-b83c-f5c91af52928"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA",
+  "tier": "hotfix",
+  "writer": "hand"
+}

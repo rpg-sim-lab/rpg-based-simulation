@@ -241,3 +241,33 @@ def test_the_posting_module_needs_only_the_standard_library():
     code = f"import sys; sys.path.insert(0, {str(root)!r}); import tools.test_architecture.daily_report_post"
     done = subprocess.run([sys.executable, "-I", "-S", "-c", code], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
+
+
+def test_the_page_has_the_danger_column_and_it_changes_no_score_order_or_history_row() -> None:
+    """The same batch with and without the ``danger`` sum differs in the last column only."""
+    plain = [cell("a"), cell("b", town=(2, 0))]
+    summed = {"ticks": {}, "bodies": {}, "other": {}, "unlisted": {}, "last_tick": 200, "danger": {"span_ticks": 10, "spans": [[5, 10]] * 20}}
+    measured = [{**row, "activity": summed} for row in plain]
+
+    def table(said: str) -> list:
+        return [line for line in said.splitlines() if line.startswith(("| 🔴 `", "| 🟠 `", "| 🟡 `", "| 🟢 `"))]
+
+    with_it, without = page(measured, measured), page(plain, plain)
+    assert "| Weakest part | Danger, first → last day |" in with_it and "It does not change the score." in with_it
+    assert all(line.endswith("| 5.0 → 5.0, **steady** |") for line in table(with_it))
+    assert all(line.endswith("| – |") for line in table(without))
+    assert [line.rsplit("|", 2)[0] for line in table(with_it)] == [line.rsplit("|", 2)[0] for line in table(without)] and len(table(with_it)) == 2
+    rows = [sections.facts(sections.Batch(batch(side), records(side)), None, "2026-12-26").history for side in (measured, plain)]
+    assert rows[0] == rows[1]
+
+
+def test_the_page_has_the_rest_and_money_tables_and_level_ups_are_no_longer_unmeasured() -> None:
+    said = page(worlds(1), worlds(1))
+    assert said.index("### What creatures do") < said.index("### Rest, levels, money and inns") < said.index("### Not measured yet")
+    assert "| Where experience came from |" in said and "Level-ups and where experience came from" not in said
+
+
+def test_two_batches_of_one_date_are_told_apart_in_the_history_table():
+    rows = [{"run": 1, "day": "2026-12-24"}, {"run": 2, "day": "2026-12-25"}, {"run": 3, "day": "2026-12-25"}]
+    said = "\n".join(sections.history_section(rows))
+    assert "| 12-24 |" in said and "| 12-25 (run 2) |" in said and "| 12-25 (run 3) |" in said

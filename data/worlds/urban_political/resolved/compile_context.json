@@ -432,7 +432,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         13.0,
@@ -446,9 +446,10 @@
           39.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "hero",
       "faction_id": null,
       "traits": [],
       "themes": [],
@@ -459,7 +460,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "pop_1": {
       "legacy_role": 0,
@@ -470,7 +476,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         22.0,
@@ -484,9 +490,10 @@
           26.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "hero",
       "faction_id": null,
       "traits": [],
       "themes": [],
@@ -497,7 +504,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "pop_2": {
       "legacy_role": 0,
@@ -508,7 +520,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         31.0,
@@ -522,9 +534,10 @@
           38.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "hero",
       "faction_id": null,
       "traits": [],
       "themes": [],
@@ -535,7 +548,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "trading_pop_0": {
       "legacy_role": 1,
@@ -580,9 +598,10 @@
           27.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "traveling_merchant",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "merchant",
       "faction_id": null,
       "traits": [],
       "themes": [],

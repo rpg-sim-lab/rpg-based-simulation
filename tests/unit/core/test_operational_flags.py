@@ -4,6 +4,10 @@ from src.config.validator import ProfileValidator, ConfigValidationError
 from src.core.state import AuthoritativeState
 from src.engine.kernel import Kernel
 from unittest.mock import MagicMock
+from tests.helpers.planted_change import with_one_hp_more
+from tests.helpers.slow_clock import slow_step_ns, slow_the_clock
+
+AUDIT = {"audit_mode": True}
 
 
 def test_safe_operational_flags_accepted(tmp_path):
@@ -96,15 +100,19 @@ def test_flags_cannot_alter_authoritative_semantics():
 
 def _flag_profile() -> RuntimeProfile:
     # max_ram_mb is out of reach on purpose: a process above the ceiling drops the kernel to SURVIVAL and switches replay off, which would
-    # make these flag tests depend on host memory (TCK-20261018-TWO-BARE-KERNEL-TESTS-DEPEND-ON-HOST-MEMORY). Not pinned: the mode is live.
+    # make these flag tests depend on host memory (TCK-20261018-TWO-BARE-KERNEL-TESTS-DEPEND-ON-HOST-MEMORY). The runs are in audit_mode, so the
+    # host's speed changes nothing either.
     return RuntimeProfile(
         name="FLAG_OBEDIENCE", hardware_class=HardwareClass.CLASS_B, max_ram_mb=1_000_000, max_cpu_percent=100.0, max_worker_count=0,
         max_queue_depth=10, max_replay_buffer_kb=64, max_observability_budget_percent=5.0, max_tick_budget_ms=100000.0,
     )
 
 
-def _run_with_flags(flags, ticks=3):
-    """Run a small kernel with a recording replay manager; return (replay emit count, policy.replay_allowed per tick, final state hash)."""
+def _run_with_flags(flags, ticks=3, slow=False, planted=False):
+    """Run a small kernel with a recording replay manager; return (emit count, policy.replay_allowed per tick, final state hash, mode).
+
+    `slow`: the ticks run on a clock made slow on purpose. `planted`: one entity starts with one hp more, the control of the hash comparison.
+    """
     from src.engine.checkpoint import CanonicalStateHasher
     from src.perf.scenarios import build_idle_state
     from src.platform.rng import DeterministicRNG
@@ -112,13 +120,17 @@ def _run_with_flags(flags, ticks=3):
     replay = MagicMock()
     replay.get_stats.return_value = {"backlog_kb": 0}
     replay.replay_metrics.return_value = {"pending_replay_flushes": 0}
-    kernel = Kernel(profile=_flag_profile(), state=build_idle_state(entity_count=10), rng=DeterministicRNG(7), replay=replay,
-                    flags={"no_frame_pacing": True, **flags})
+    state = build_idle_state(entity_count=10)
+    kernel = Kernel(profile=_flag_profile(), state=with_one_hp_more(state) if planted else state, rng=DeterministicRNG(7), replay=replay,
+                    flags={"no_frame_pacing": True, **AUDIT, **flags})
     allowed_per_tick = [kernel._current_policy.replay_allowed]
     try:
-        for _ in range(ticks):
-            kernel.tick_once()
-            allowed_per_tick.append(kernel._current_policy.replay_allowed)
+        with pytest.MonkeyPatch.context() as clock:
+            if slow:
+                slow_the_clock(clock, slow_step_ns(_flag_profile().max_tick_budget_ms))
+            for _ in range(ticks):
+                kernel.tick_once()
+                allowed_per_tick.append(kernel._current_policy.replay_allowed)
         return replay.emit.call_count, allowed_per_tick, CanonicalStateHasher.get_hash(kernel.state), kernel._status.current_mode.name
     finally:
         kernel.shutdown()
@@ -127,7 +139,7 @@ def _run_with_flags(flags, ticks=3):
 def test_no_replay_stops_the_replay_sink():
     """`no_replay` is the kernel's real replay switch: replay_allowed is False from construction and after every governor evaluation, and nothing is emitted."""
     emitted_without, allowed_without, hash_without, _ = _run_with_flags({})
-    emitted_with, allowed_with, hash_with, _ = _run_with_flags({"no_replay": True})
+    emitted_with, allowed_with, hash_with, _ = _run_with_flags({"no_replay": True}, slow=True)
     assert emitted_without > 0, "the control run never emitted, so a silent sink would prove nothing"
     assert emitted_with == 0
     assert allowed_with == [False] * len(allowed_with)
@@ -140,14 +152,16 @@ def test_unimplemented_operational_flags_change_nothing():
     is implemented, this fails and the operational-controls matrix must change with it."""
     baseline = _run_with_flags({})
     for flag in ("FORCE_REPLAY_OFF", "SELECT_PROFILE", "FORCE_DEGRADED", "MINIMAL_DIAGNOSTICS"):
-        assert _run_with_flags({flag: True}) == baseline, flag
+        assert _run_with_flags({flag: True}, slow=True) == baseline, flag
 
 
 def test_validated_but_unread_flags_change_nothing():
     """`SURVIVAL_ONLY` and `REPLAY_ENABLED` are checked by `validate_flags` and read by nothing else."""
     baseline = _run_with_flags({})
-    assert _run_with_flags({"SURVIVAL_ONLY": True}) == baseline
-    assert _run_with_flags({"REPLAY_ENABLED": True}) == baseline
+    assert _run_with_flags({"SURVIVAL_ONLY": True}, slow=True) == baseline
+    assert _run_with_flags({"REPLAY_ENABLED": True}, slow=True) == baseline
+    # Control: a real difference of state still turns the comparison red.
+    assert _run_with_flags({}, planted=True)[2] != baseline[2]
 
 
 @pytest.mark.parametrize("flag", ["FORCE_NORMAL", "BYPASS_GOVERNOR", "DISABLE_RESOURCE_CEILINGS"])

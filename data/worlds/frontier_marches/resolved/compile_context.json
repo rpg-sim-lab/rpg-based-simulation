@@ -489,7 +489,7 @@
       "def": 2,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": "goblin_looter_pouch",
+      "inventory_seed": "raider_kit",
       "cognition_seed": "opportunistic_humanoid",
       "spawn_position": [
         103.0,
@@ -537,10 +537,11 @@
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "goblin_survival",
       "sense_profile_id": "goblin_alert_senses",
-      "inventory_profile_id": "goblin_looter_pouch",
+      "inventory_profile_id": "raider_kit",
       "skill_profile_id": "goblin_raider_skills",
       "starting_gold": 5,
       "starting_items": {
+        "rusted_sword": 1,
         "goblin_token": 1
       }
     },
@@ -663,7 +664,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         13.0,
@@ -677,9 +678,10 @@
           39.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "hero",
       "faction_id": null,
       "traits": [],
       "themes": [],
@@ -690,7 +692,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "pop_1": {
       "legacy_role": 0,
@@ -701,7 +708,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         22.0,
@@ -715,9 +722,10 @@
           26.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "hero",
       "faction_id": null,
       "traits": [],
       "themes": [],
@@ -728,7 +736,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "pop_2": {
       "legacy_role": 0,
@@ -739,7 +752,7 @@
       "def": 0,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": null,
+      "inventory_seed": "adventurer_kit",
       "cognition_seed": null,
       "spawn_position": [
         31.0,
@@ -753,9 +766,10 @@
           38.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "town_hero",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "hero",
       "faction_id": null,
       "traits": [],
       "themes": [],
@@ -766,7 +780,12 @@
       "need_profile_id": null,
       "sense_profile_id": null,
       "inventory_profile_id": null,
-      "skill_profile_id": null
+      "skill_profile_id": null,
+      "starting_gold": 0,
+      "starting_items": {
+        "iron_sword": 1,
+        "leather_armor": 1
+      }
     },
     "old_mine_spider_cluster_cave_spider": {
       "legacy_role": 2,
@@ -837,7 +856,7 @@
       "def": 5,
       "attack_range": 1,
       "readiness": 100.0,
-      "inventory_seed": "goblin_looter_pouch",
+      "inventory_seed": "raider_kit",
       "cognition_seed": "opportunistic_humanoid",
       "spawn_position": [
         186.0,
@@ -887,10 +906,11 @@
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "humanoid_survival",
       "sense_profile_id": "normal_humanoid_senses",
-      "inventory_profile_id": "goblin_looter_pouch",
+      "inventory_profile_id": "raider_kit",
       "skill_profile_id": null,
       "starting_gold": 5,
       "starting_items": {
+        "rusted_sword": 1,
         "goblin_token": 1
       }
     },

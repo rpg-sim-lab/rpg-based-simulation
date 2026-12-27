@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "03e1ace399822961f614066bd9d629ffc23d18d8",
+  "close_ts": "2026-12-26T08:05:13Z",
+  "closure_id": "TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES",
+    "claude-TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES-1798272308445"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES",
+  "tier": "standard",
+  "writer": "hand"
+}

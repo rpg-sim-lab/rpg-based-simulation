@@ -1,62 +1,79 @@
 """
 tests/integration/domains/progression/test_recipe_reachability_under_real_kernel_tick.py
 
-TCK-20260904-RECIPE-CATALOG-NAMESPACE-BRIDGE — proves the bridge holds under a real
-Kernel.tick_once() loop, not just hand-constructed unit fixtures: any known_recipes id that
-BlacksmithSystem.enforce() organically writes during real ticks must resolve in the same
-src/core/registries.py::RecipeRegistry that recipe_materials() (and therefore
-PossessionUnderstandingService/GrowthGapEvaluator) reads. Before this ticket, BlacksmithSystem
-wrote src/core/recipes.py-shaped literals while recipe_materials() read src/core/recipes.py's own
-3-entry registry -- coincidentally consistent only because both were the same tiny legacy set;
-after this ticket both sides read src/core/registries.py's real, catalog-backed ~46-entry registry.
+A recipe learned through a real Kernel.tick_once() is reported as `recipe_learned` and resolves in the live registry
+(TCK-20260904-RECIPE-CATALOG-NAMESPACE-BRIDGE: the ids the blacksmith system writes are the ids
+src/core/registries.py::RecipeRegistry knows, which PossessionUnderstandingService reads).
+
+The scene is built by hand. Compiled worlds have no `building_tiles`, and the learning step of the blacksmith system reads only that map,
+so no body learns this way in the game today (TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD). This test proves
+the learn-and-report path, not that a world reaches it.
 """
-import sys
-from pathlib import Path
+from src.config.profiles import PROD_SMALL
+from src.core.builder import V2EntityBuilder
+from src.core.enums import EntityRole
+from src.core.registries import RecipeRegistry
+from src.core.state import AuthoritativeState, RegionState
+from src.domains.progression.possession import PossessionUnderstandingService
+from src.engine.kernel import Kernel
+from src.observability.event_extractor import EventExtractor
+from src.platform.rng import DeterministicRNG
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from tools.calibrate_simq import _load_world_state  # noqa: E402
-from src.config.profiles import PROD_SMALL  # noqa: E402
-from src.core.registries import RecipeRegistry  # noqa: E402
-from src.domains.progression.possession import PossessionUnderstandingService  # noqa: E402
-from src.engine.kernel import Kernel  # noqa: E402
-from src.platform.rng import DeterministicRNG  # noqa: E402
+_SMITHY = (5, 5)
+_AT_SMITHY, _ELSEWHERE = 1, 2
 
 
-def test_organically_learned_recipes_resolve_in_live_registry_after_real_ticks():
-    state, _report = _load_world_state("sandbox_world", 42)
-    rng = DeterministicRNG(state.seed)
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=rng, flags={"no_frame_pacing": True})
+def _citizen(entity_id, x, y):
+    return (
+        V2EntityBuilder(entity_id)
+        .kind("citizen")
+        .location(x, y)
+        .identity(role=EntityRole.CITIZEN)
+        .combat(readiness=100.0)
+        .build()
+    )
+
+
+def test_recipes_learned_at_a_smithy_are_reported_and_resolve_in_the_live_registry():
+    # kind="TOWN": the default "FOREST" lets the spawn service seed a monster beside the two citizens.
+    state = AuthoritativeState(
+        tick=0, seed=42, world_time=0,
+        entities={_AT_SMITHY: _citizen(_AT_SMITHY, 5.0, 5.0), _ELSEWHERE: _citizen(_ELSEWHERE, 15.0, 15.0)},
+        regions={"town": RegionState(id="town", name="Town", bounds=(0, 0, 20, 20), kind="TOWN")},
+        building_tiles={_SMITHY: "blacksmith"},
+    )
+    kernel = Kernel(
+        profile=PROD_SMALL, state=state, rng=DeterministicRNG(state.seed),
+        flags={"audit_mode": True, "no_frame_pacing": True, "no_replay": True},
+    )
+    gained: set[tuple[int, str]] = set()
     try:
-        for _ in range(500):
+        extractor = EventExtractor()
+        prior = kernel.state
+        for _ in range(5):
             kernel.tick_once()
+            now = kernel.state
+            gained = {
+                (eid, recipe_id)
+                for eid, body in now.entities.items()
+                if eid in prior.entities
+                for recipe_id in set(body.identity.known_recipes) - set(prior.entities[eid].identity.known_recipes)
+            }
+            reported = {
+                (event.entity_id, event.payload["recipe_id"])
+                for event in extractor.extract(prior, now, None, mode=None)
+                if event.event_type == "recipe_learned"
+            }
+            assert reported == gained, f"tick {now.tick}: the recipe_learned events are not the recipes the bodies gained"
+            prior = now
+            if gained:
+                break
     finally:
         kernel.shutdown()
 
-    final_state = kernel.state
-    checked_any = False
-    for entity in final_state.entities.values():
-        known_recipes = getattr(getattr(entity, "identity", None), "known_recipes", None) or ()
-        if not known_recipes:
-            continue
-        checked_any = True
-        for recipe_id in known_recipes:
-            assert RecipeRegistry.contains(recipe_id), (
-                f"BlacksmithSystem organically wrote known_recipes id {recipe_id!r} that "
-                f"registries.py::RecipeRegistry (the registry recipe_materials() reads) does not "
-                f"recognize -- the bridge is broken under real usage."
-            )
-        # Must not raise on a real, organically-populated known_recipes set -- proves
-        # PossessionUnderstandingService genuinely consumes what BlacksmithSystem writes,
-        # not just the hand-picked ids used by the unit-level fixtures.
-        PossessionUnderstandingService.evaluate(entity, final_state)
-
-    if not checked_any:
-        import warnings
-        warnings.warn(
-            "no entity organically learned any recipe within 500 ticks on sandbox_world -- "
-            "same real-pathing-dependent condition documented on "
-            "test_recipe_learned_fires_through_real_kernel_tick_once; the reachability this test "
-            "guards is otherwise covered by test_material_possession_predicate_craft_prefixed_"
-            "known_recipes_now_match and test_growth_gap_craft_prefixed_known_recipes_now_produce_"
-            "material_gap using a real registries.py recipe id."
-        )
+    assert {eid for eid, _ in gained} == {_AT_SMITHY}, "only the body on the smithy tile learns"
+    assert not kernel.state.entities[_ELSEWHERE].identity.known_recipes
+    for _, recipe_id in gained:
+        assert RecipeRegistry.contains(recipe_id), f"the live registry does not know the learned recipe {recipe_id!r}"
+    # Must not raise on the set the real run wrote, not only on hand-picked ids.
+    PossessionUnderstandingService.evaluate(kernel.state.entities[_AT_SMITHY], kernel.state)

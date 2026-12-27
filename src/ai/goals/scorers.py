@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import contextlib
-from typing import Any, Optional, Tuple
+from typing import Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
@@ -12,22 +12,21 @@ from src.ai.goals.present_threat import (
     still_worth_engaging,
 )
 from src.ai.goals.told_area import material_destination
-from src.ai.goals.ways import inn_in_reach
+from src.ai.goals.ways import inn_in_reach, known_bed
 from src.content.guild_affinity import guild_settings
 from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
-from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import REST_HERE_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
-from src.engine.appraisal import can_eat_item
+from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
+from src.engine.appraisal import can_gather_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
-from src.engine.decision.motive import engage_motive
+from src.engine.decision.motive import engage_motive, fight_wish
 from src.engine.hostility import Relation, is_engaged, relation
 from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
 from src.engine.need_pull import (
@@ -35,12 +34,12 @@ from src.engine.need_pull import (
     sleep_pull,
     step_travel_tiles,
 )
+from src.engine.rest_tile import rest_tile_for
 from src.engine.serves import held_against, keeps_coin, serves
-from src.engine.service_admission import admits, admits_at
+from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
-from src.engine.way_in_range import way_in_range
 
 
 def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
@@ -73,22 +72,16 @@ class HarvestScorer(GoalScorer):
         if held is not None:
             return held
 
-        # M1 item 4 S2a: the harvest target is CHOSEN among the nodes THIS subject knows (never the whole-map scan): nearest by its own position, the one gate the diet (decision 44, below).
-        known = known_place_of(state, entity, CLASS_NODE, food_only=False)
+        # M1 item 4 S2a: the harvest target is CHOSEN among the nodes THIS subject knows (never the whole-map scan): nearest by its own position, the one gate what the body may gather.
+        known = known_place_of(state, entity, CLASS_NODE, food_only=False, accept=lambda p: (
+            (node := state.resource_nodes.get(int(p.place_id.split(":", 1)[1]))) is None or can_gather_item(entity, node.yields_item)))
         best_node = state.resource_nodes.get(int(known.place_id.split(":", 1)[1])) if known is not None else None
-        if best_node and not _may_gather(entity, best_node.yields_item):
-            return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)  # decision 44: a diet that cannot eat the food does not gather it
         if best_node:
             dist = max(1.0, abs(best_node.position[0] - entity.navigation.position[0]) + abs(best_node.position[1] - entity.navigation.position[1]))
             best_score = 50.0 / dist
             return GoalScore(kind=GoalKind.HARVESTING, utility=best_score, target_id=str(best_node.id), target_pos=best_node.position)
         
         return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)
-
-def _may_gather(entity: EntityState, item_id: str) -> bool:
-    """False for a food item the subject's diet cannot eat (a meat-only kind does not gather berries); anything that is not food is gathered as before."""
-    return food_hunger_recovery(item_id) <= 0.0 or can_eat_item(entity, item_id)
-
 
 def _travel_tiles(entity: EntityState, target_pos: Tuple[float, float]) -> float:
     """Manhattan walk, in tiles, from the entity to `target_pos` (positions are whole tiles, MOV-07)."""
@@ -118,11 +111,9 @@ def _has_sleep_project(entity: EntityState) -> bool:
     return project is not None and project.kind == GoalKind.FATIGUE and project.status == ProjectStatus.ACTIVE
 
 
-def _bed_is_a_way(entity: EntityState, state: AuthoritativeState, bed: Optional[Any]) -> bool:
-    """A bed is a way to rest only when the inn would deliver it to this subject (the coin trait, the payment law, a free bed) and it is within bed reach and inside the subject's home range.
-    One rule for the sleep and recover goals; with no such bed the body rests where it stands (`REST_HERE_TARGET_ID`), which is always open."""
-    return (bed is not None and admits_at(entity, bed, "REST", state)
-            and _travel_tiles(entity, bed.position) <= SLEEP_DEBT.bed_reach and way_in_range(entity, bed.position))
+def _rest_target_id(entity: EntityState, spot: Tuple[float, float]) -> str:
+    """``rest_here`` when the tile is the one the body stands on, else ``rest_spot`` (a walk to it)."""
+    return REST_HERE_TARGET_ID if _travel_tiles(entity, spot) == 0 else REST_SPOT_TARGET_ID
 
 
 class SleepScorer(GoalScorer):
@@ -135,19 +126,19 @@ class SleepScorer(GoalScorer):
 
         utility = bio.sleep_debt
 
-        from src.engine.spatial_query import SpatialQueryService
-        best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        if not _bed_is_a_way(entity, state, best_bldg):
-            best_bldg = None
+        bed = known_bed(entity, state)   # with none the body rests on a tile where its rest is not refused (`rest_tile_for`)
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
-        if best_bldg:
-            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, best_bldg.position)))
-            return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        if bed:
+            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, bed.position)))
+            return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=bed.place_id.split(":", 1)[1], target_pos=bed.position)
 
-        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, 0.0))
-        here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
-        return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
+        spot = rest_tile_for(state, entity, GoalKind.FATIGUE)
+        if spot is None:  # never a goal that the act will refuse
+            return GoalScore(kind=GoalKind.FATIGUE, utility=0.0)
+        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, spot)))
+        return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=_rest_target_id(entity, spot), target_pos=spot)
+
 
 def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, utility: float, access: NeedAccess) -> GoalScore:
     """Decision 27: no way is open now (`access` says why), so the pull goes to the step that opens one (forage); with no step the
@@ -295,9 +286,10 @@ def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
 def _seen_or_reported(
     entity: EntityState, state: AuthoritativeState, seen: GoalScore, neighbors: list, reading: Optional[DangerReading]
 ) -> GoalScore:
-    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it.
+    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the fight wish times a factor in [0, 1]: the report's factor already reads
+    the hearer's life stage, so the engage motive's factor is left out. For an adult it never exceeds the seen score; for a child or an elder it may.
     A reported source that is now in view must be worth engaging, like a seen one."""
-    base = _engage_base(entity)
+    base = fight_wish(entity)
     in_view = {n.id: n for n in neighbors}
     answers = [a for a in reported_dangers(entity, state)
                if a.report.source_id not in in_view or still_worth_engaging(entity, in_view[a.report.source_id], state, reading)]
@@ -338,15 +330,16 @@ class RecoverScorer(GoalScorer):
         utility = (1.0 - hp_ratio) * 80.0
         utility += (1.0 - stamina_ratio) * 40.0
         
-        from src.engine.spatial_query import SpatialQueryService
-        best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        if best_bldg and _bed_is_a_way(entity, state, best_bldg):
-            return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        bed = known_bed(entity, state)
+        if bed:
+            return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=bed.place_id.split(":", 1)[1], target_pos=bed.position)
         if present_threat_to(entity, state):  # nobody lies down to rest beside a threat: with no usable bed there is nothing to recover by
             return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
 
-        here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
-        return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
+        spot = rest_tile_for(state, entity, GoalKind.RECOVER)
+        if spot is None:
+            return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
+        return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=_rest_target_id(entity, spot), target_pos=spot)
 
 
 def _blocker_place(state: AuthoritativeState, entity: EntityState, blocker: BlockerState) -> Optional[Tuple[float, float]]:
@@ -377,7 +370,8 @@ class ResolveBlockerScorer(GoalScorer):
             return GoalScore(kind=GoalKind.RESOLVE_BLOCKER, utility=0.0)
             
         for blocker in active_blockers:
-            target_pos = _blocker_place(state, entity, blocker) or state.town_center
+            # Only a place the blocker itself names: a blocker with none is no errand (TOWN_RETURN draws a full bag).
+            target_pos = _blocker_place(state, entity, blocker)
             if target_pos is not None:
                 return GoalScore(
                     kind=GoalKind.RESOLVE_BLOCKER,
@@ -408,13 +402,13 @@ class GuildNeedScorer(GoalScorer):
     is not drawn to it, and a nearer hostile hall is passed over for a serving one.
 
     Utility signal mirrors GuildAction.visit()'s own existing precondition: spare project
-    capacity. Moderate, non-urgent magnitude — Tier 4 (Economic) per
-    docs/mechanics/04_strategic_cognition.md's own goal hierarchy, comparable to harvesting. The
-    value is `visit_utility` in data/content/strategy/guild_settings.yaml; the join's is above it
-    there (checked when a catalog is installed), so when neither is under way the join wins,
-    before the score modifiers: one that lowers only the join can undo that. A visit already
-    running is finished first, and a pending committed GUILD intention also goes first. If a body
-    held a suspended join to the same hall while a visit ran, the join would be resumed at once."""
+    capacity. Tier 4 (Economic) per docs/mechanics/04_strategic_cognition.md's own goal hierarchy. The
+    utility is the best quest bid the hall has for this body (src/town/quest_offer.py), or
+    `quest_bid_base` for a visit for vein leads alone. The join's `join_utility` is above that base
+    (checked when a catalog is installed), so a body that has its coin joins before it takes work and a
+    poor one works first. A visit already running is finished first, and a pending committed GUILD
+    intention also goes first. If a body held a suspended join to the same hall while a visit ran, the
+    join would be resumed at once."""
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         flags = getattr(state, "feature_flags", None) or {}
         if flags.get("ENABLE_GUILD_QUEST_GENERATION", "OFF") != "ON":
@@ -427,8 +421,12 @@ class GuildNeedScorer(GoalScorer):
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall",
                                                         accept=lambda hall: hall.functional and serves(state, entity, hall))
-        if not best_bldg:
+        from src.town.guild import GuildAction
+        from src.town.quest_offer import quest_offer_bid
+        offer = quest_offer_bid(state, entity, best_bldg.id) if best_bldg else 0.0
+        if not best_bldg or not (offer or GuildAction.has_leads_for(entity, state)):
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
-        return GoalScore(kind=GoalKind.GUILD, utility=guild_settings().visit_utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        utility = offer or guild_settings().quest_bid_base  # no quest here: the visit is for vein leads
+        return GoalScore(kind=GoalKind.GUILD, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
 

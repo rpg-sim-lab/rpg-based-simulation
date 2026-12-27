@@ -11,9 +11,8 @@ from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.core.treasury import total_coin, treasury_key
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.updates import StateUpdate
-from src.engine.cadence import SystemCadence
 from src.engine.place_tax import tax_on
-from src.engine.town_resolution import TownResolutionSystem
+from src.engine.town_upkeep import TownUpkeepSystem
 
 HERO = int(Faction.HERO_GUILD)
 KEY = treasury_key(HERO)
@@ -70,7 +69,7 @@ def test_there_is_no_periodic_levy_an_idler_in_a_held_town_is_never_taxed():
     idler = V2EntityBuilder(7).kind("peasant").location(6.0, 6.0).inventory(gold=5).faction(int(Faction.NEUTRAL)).build() \
         if hasattr(V2EntityBuilder, "faction") else V2EntityBuilder(7).kind("peasant").location(6.0, 6.0).inventory(gold=5).build()
     state = _town(tick=40, entities={7: idler})
-    out = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(state, StateUpdate())
     upd = out.entity_updates.get(7)
     assert upd is None or not any(t.source_kind == "TAX" for t in upd.resource_transfers)
     assert total_coin(state) == total_coin(state)  # the idler's coin is untouched: nothing in the update names it
@@ -79,13 +78,13 @@ def test_there_is_no_periodic_levy_an_idler_in_a_held_town_is_never_taxed():
 
 def test_a_building_meets_its_upkeep_from_its_own_purse_and_the_treasury_pays_nothing():
     state = _town(treasury=1000.0, inn_gold=50, shop_gold=500, tick=40)
-    out = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(state, StateUpdate())
     assert KEY not in out.resource_updates and not out.building_updates      # no top-up, no sink: the purses are only checked
 
 
 def test_the_treasury_tops_up_only_the_shortfall():
     state = _town(treasury=1000.0, inn_gold=3, shop_gold=0, tick=40)
-    out = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(state, StateUpdate())
     assert out.resource_updates[KEY] == -(3.0 + 6.0)                           # 3 short at the inn, 6 (one shift's wage) at the shop
     assert out.building_updates[1].inventory.gold_delta == 3 and out.building_updates[2].inventory.gold_delta == 6
     assert all(u.functional_set is None for u in out.building_updates.values())  # funded buildings stay open
@@ -93,7 +92,7 @@ def test_the_treasury_tops_up_only_the_shortfall():
 
 def test_a_building_neither_it_nor_the_treasury_can_pay_closes_and_no_coin_moves():
     state = _town(treasury=7.0, inn_gold=0, shop_gold=0, tick=40)
-    out = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(state, StateUpdate())
     paid = [b for b, u in out.building_updates.items() if u.inventory and u.inventory.gold_delta == 6]
     disabled = [b for b, u in out.building_updates.items() if u.functional_set is False]
     assert paid == [1] and disabled == [2]                                      # building 1 is topped up (7 >= 6); building 2 finds 1 left and is not
@@ -105,7 +104,7 @@ def test_an_unpaid_building_opens_again_when_upkeep_is_paid_in_full():
     state = _town(treasury=1000.0, inn_gold=0, tick=40)
     closed = rep(state.buildings[1], functional=False)          # closed for want of upkeep: it still stands (hp > 0)
     state = rep(state, buildings={**state.buildings, 1: closed})
-    out = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(state, StateUpdate())
     assert out.building_updates[1].functional_set is True and out.building_updates[1].inventory.gold_delta == 6
 
 
@@ -114,13 +113,13 @@ def test_upkeep_does_not_reopen_a_wrecked_building():
     state = _town(treasury=1000.0, tick=40)
     wreck = rep(state.buildings[1], functional=False, hp=0)
     state = rep(state, buildings={**state.buildings, 1: wreck})
-    out = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(state, StateUpdate())
     assert 1 not in out.building_updates
 
 
 def test_a_building_nobody_holds_is_not_paid_for():
     state = _town(owner=None, tick=40)
-    out = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence())
+    out = TownUpkeepSystem.resolve(state, StateUpdate())
     assert not out.building_updates and KEY not in out.resource_updates
 
 

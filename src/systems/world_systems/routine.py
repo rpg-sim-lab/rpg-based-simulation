@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import List, Optional
 from src.content.occupation_roles import role_of
+from src.core.quests import QuestState
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ConcernState
 from src.core.enums import ReasonCode
@@ -83,7 +84,7 @@ class RoutineService:
         # 2. Reward Pending (Quests)
         from src.core.quests import QuestStatus
         for p in entity.strategic.projects.values():
-            if p.kind == "quest" and hasattr(p, "quest_status"):
+            if isinstance(p, QuestState):
                  if p.quest_status == QuestStatus.COMPLETED:
                       concerns.append(ConcernState(
                           id=f"concern_reward_{p.id}",
@@ -101,7 +102,8 @@ class RoutineService:
         Returns a utility boost for routine-related projects.
         VERIFIED v2: routine_goal_biasing
         """
-        is_young = entity.lifecycle.age_ticks < entity.lifecycle.max_age_ticks * 0.2
+        max_age = entity.lifecycle.max_age_ticks
+        is_young = max_age is not None and entity.lifecycle.age_ticks < max_age * 0.2
 
         if project_kind == "exploration" and is_young:
             return 5.0 # Young entities are curious

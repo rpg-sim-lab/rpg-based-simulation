@@ -85,9 +85,10 @@ def test_the_blocker_goal_takes_the_first_blocker_that_has_a_place():
     score = ResolveBlockerScorer().score(body, _state(body))
     assert (score.utility, score.target_id, score.target_pos) == (80.0, "b2", (3.0, 4.0))
     with_town = ResolveBlockerScorer().score(body, _state(body, town_center=TOWN))
-    assert (with_town.target_id, with_town.target_pos) == ("b1", TOWN)
+    assert (with_town.target_id, with_town.target_pos) == ("b2", (3.0, 4.0))  # a town changes nothing
     alone = _body(blockers=[nowhere])
     assert ResolveBlockerScorer().score(alone, _state(alone)).utility == 0.0
+    assert ResolveBlockerScorer().score(alone, _state(alone, town_center=TOWN)).utility == 0.0
 
 
 @pytest.mark.parametrize("hp", [30, 45])
@@ -101,7 +102,11 @@ def test_no_bed_and_a_threat_beside_the_body_means_no_rest(hp, town_center):
 def test_an_inn_in_reach_stays_a_way_to_recover_beside_a_threat():
     body = replace(_body(), inventory=replace(_body().inventory, gold=10))
     inn = BuildingState(id=10, kind="inn", position=(AT[0] + 3, AT[1]))
-    assert RecoverScorer().score(body, _state(body, _foe(), buildings={10: inn})).target_id == "10"
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    state = _state(body, _foe(), buildings={10: inn})
+    body = with_known_places(body, [_building_place(state, inn,int(state.tick), perception_settings())], 8)
+    assert RecoverScorer().score(body, state).target_id == "10"
 
 
 @pytest.mark.parametrize("town_center", [None, TOWN])

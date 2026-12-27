@@ -73,3 +73,4 @@ def test_build_newborn_applies_the_rule(catalog):
     assert child.navigation.home_position == MOTHERS_HOME   # the mother's home, with the birth set off it
     assert child.navigation.position == BIRTH_TILE
     assert child.navigation.leash_radius == 0.0
+    assert child.navigation.home_fed_tick == 120   # own land: the home was given at the birth tick
