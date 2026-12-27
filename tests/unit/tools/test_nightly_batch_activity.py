@@ -74,6 +74,25 @@ def test_a_key_row_drops_a_body_it_does_not_hold():
     assert activity.of_rows(rows, SETTINGS)["bodies"] == {"human": [(3, 0, 0), (1, 0, 0)]}
 
 
+def _mark(tick: int, kind: str = "fight") -> dict:
+    return {"type": "mark", "kind": kind, "t": tick, "body": 2, "attacker": 1, "victim": 2}
+
+
+def test_blows_and_living_ticks_are_summed_per_hundred_ticks_from_tick_one() -> None:
+    """A blow on tick 100 is in the first span and one on tick 101 in the second; one on tick 0 is not counted."""
+    rows = [_body(1, "human"), _body(2, "wolf"), _mark(0), _row(0, {1: _state(), 2: _state()}, "key"), _mark(100), _row(100, {}),
+            _mark(101), _mark(101), _row(101, {2: {"alive": False}}), _row(301, {})]
+    summed = activity.of_rows(rows, SETTINGS)
+    # tick 101 is a living tick of body 1 only; ticks 201 to 300 have nothing
+    assert summed["danger"] == {"span_ticks": 100, "spans": [[1, 2], [2, 1], [0, 0], [0, 1]]}
+
+
+def test_a_gone_mark_and_an_unknown_mark_add_no_blow() -> None:
+    """Only a ``fight`` mark is a blow."""
+    rows = [_body(1, "human"), _row(0, {1: _state()}, "key"), _mark(1, "trade"), {"type": "mark", "kind": "gone", "t": 1, "body": 2}, _row(1, {})]
+    assert activity.of_rows(rows, SETTINGS)["danger"]["spans"] == [[0, 1]]
+
+
 def _cell(bodies, ticks, day=10, **more):
     return {"ticks_per_day": day, "activity": {"bodies": bodies, "ticks": ticks, "other": {}, "unlisted": {}, "last_tick": 20, **more}}
 
