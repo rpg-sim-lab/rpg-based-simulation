@@ -208,18 +208,21 @@ def _walk_and_end_held_rest(state: "AuthoritativeState", entity: "EntityState", 
     return _end_held_sleep(entity, state.tick, obj, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
 
 
+def _current_project_and_objective(entity: "EntityState") -> Tuple[Optional["ProjectState"], Optional["ObjectiveState"]]:
+    """The body's current project and the objective it names, each None when it is missing."""
+    strat = entity.strategic
+    project = strat.projects.get(strat.current_project_id or "")
+    if project is None or not strat.current_objective_id:
+        return project, None
+    return project, next((o for o in project.objectives if o.id == strat.current_objective_id), None)
+
+
 def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbors: Optional[List["EntityState"]], resolve: Resolver,
                      hostiles: Sequence["EntityState"] = ()) -> Optional[EntityUpdate]:
     """The step toward the current objective, or None when the objective gives no step (a finished one gives none, `gives_direction`; DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` are the attack targets in
     sight, read by the fatigue arrival."""
-    strat = entity.strategic
-    if not strat.current_objective_id:
-        return None
-    project = strat.projects.get(strat.current_project_id or "")
-    if not project:
-        return None
-    obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
-    if obj is None:
+    project, obj = _current_project_and_objective(entity)
+    if project is None or obj is None:
         return None
     if not gives_direction(obj):
         return _continue_lodged_rest(state, entity, project, obj)
@@ -248,11 +251,9 @@ def _meal_at_corpse(
 def arrived_meal(state: "AuthoritativeState", entity: "EntityState", resolve: Resolver) -> Optional[Meal]:
     """The meal the subject's hunger project has arrived at, as (what it eats, the eat update), or None: the served meal of the building in reach, or
     the carcass its objective names. No line of its own: the comparison's floor is the only one."""
-    strat = entity.strategic
-    project = strat.projects.get(strat.current_project_id or "")
+    project, obj = _current_project_and_objective(entity)
     if project is None or project.status != ProjectStatus.ACTIVE or not same_kind(project, GoalKind.HUNGER):
         return None
-    obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
     if obj is None or not gives_direction(obj) or obj.kind != "reach_location" or not obj.target or _held_target_unperceived(state, entity, obj):
         return None
     target_pos, node_id, building_id = resolve(state, obj)
