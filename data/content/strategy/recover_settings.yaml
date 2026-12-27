@@ -1,0 +1,13 @@
+# data/content/strategy/recover_settings.yaml
+# The stamina lines of the recover goal (rpg-designer 2026-12-25). The health lines are not here: they are the `enter` and `leave` of the row `injured` in combat/body_states.yaml.
+# A one-record catalog family like defaults.yaml: the values are part of the catalog fingerprint (the run's identity); read through the warmed catalog by
+# src/content/recover_settings.py, never from the file at tick time.
+#
+# stamina_start: a body below this share of its stamina starts to recover. A share in [0, 1].
+# stamina_end: a recovering body is not done until its stamina share is at least this. A share in [0, 1].
+- id: "recover_settings"
+  display_name: "Recover settings"
+  description: "The stamina lines at which recovering starts and ends"
+  schema_version: "recoversettings.v1"
+  stamina_start: 0.50
+  stamina_end: 0.90

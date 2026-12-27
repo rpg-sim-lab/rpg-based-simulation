@@ -86,6 +86,7 @@ from src.content.schema import (
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
+    RecoverSettingsDefinition,
     HazardSettingsDefinition,
     PowerSettingsDefinition,
     DangerSettingsDefinition,
@@ -183,7 +184,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("combat.body_states", "combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
-    ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("strategy.recover_settings", "strategy/recover_settings.yaml", RecoverSettingsDefinition, "recover_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("strategy.power_settings","strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.hazard_settings", "world/hazard_settings.yaml", HazardSettingsDefinition, "hazard_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("world.upkeep_settings", "world/upkeep_settings.yaml", UpkeepSettingsDefinition, "upkeep_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("perception.danger_settings", "perception/danger_settings.yaml", DangerSettingsDefinition, "danger_settings", required=False),  # town defence step A: a one-record family, so its values are in the catalog fingerprint
@@ -454,6 +456,7 @@ class CatalogRepository(ProfileLookups):
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
         self.body_states: Dict[str, BodyStateDefinition] = {}
+        self.recover_settings: Dict[str, RecoverSettingsDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
         self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
         self.upkeep_settings: Dict[str, UpkeepSettingsDefinition] = {}
@@ -799,6 +802,7 @@ class CatalogRepository(ProfileLookups):
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
             "body_states": self.body_states,
+            "recover_settings": self.recover_settings,
             "power_settings": self.power_settings,
             "hazard_settings": self.hazard_settings,
             "upkeep_settings": self.upkeep_settings,

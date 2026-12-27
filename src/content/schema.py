@@ -810,6 +810,12 @@ class WayroundSettingsDefinition(CatalogBaseDefinition):
     wayround_quiet_ticks: int = Field(..., ge=1, strict=True, description="The longest gap, in ticks, between two events of one pursuit; past it the next event opens a fresh count; an integer >= 1")
 
 
+class RecoverSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the recover goal's stamina lines: a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity). The health lines are the injured body state's."""
+    stamina_start: float = Field(..., ge=0.0, le=1.0, description="Below this stamina share a body starts to recover")
+    stamina_end: float = Field(..., ge=0.0, le=1.0, description="A recovering body is not done below this stamina share")
+
+
 class PursuitSettingsDefinition(CatalogBaseDefinition):
     """Schema for the held-pursuit law's numbers (divergence 2.270): a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity)."""
     redecide_cadence_ticks: int = Field(..., ge=1, strict=True, description="Ticks between the brain wakes of a holder of an entity-tracking move")
