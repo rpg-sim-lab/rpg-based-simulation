@@ -1,0 +1,96 @@
+---
+status: active
+layer: strategy
+authority: P2
+audience: agent
+ticket_id: TCK-20261227-SKILLS-BY-NATURE-AND-NEED
+phase: open
+date: 2026-12-27
+tags: []
+---
+
+# TCK-20261227-SKILLS-BY-NATURE-AND-NEED
+
+## Title
+Skills by nature and need: every kind has a blow of its own, and any clever body can learn one
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Route
+R3
+
+## Estimate
+files 12; src 150-300; layers 3
+
+## Request Summary
+Part 1b of the character building design (rpg-designer), approved by the owner on 2026-12-27 (#1093 8122652005; skills from many sources with requirements: 8120809778). What a player sees: wolves bite hard, orcs strike heavily, any clever body can learn Power Strike.
+
+## Scope
+1. A skill row names its sources and its requirements. A body learns a skill when one source is present and all requirements hold.
+2. Sources in this part: *natural* (from the kind and its body, from an age) and today's level unlocks. The other sources come with the parts that need them; no field without a reader.
+3. Requirements in this part: a body part or natural trait, a least attribute, an earlier skill, wits. Never a kind, role or class name. The hero-role test in the level-up grant goes, with its name_switch_allowlist entry.
+4. A skill is an accent: rest time of about six blows, in data (today 3 to 5 ticks, less than one blow).
+5. Simple strikes only: natural skills made of the effects that exist. First values by common sense, no tuning.
+6. `verify_skill_legality` is deleted (no caller, misreads the ready tick); PROG-077 and PROG-084 then cite code that runs.
+7. A learned skill records an event in this change (who, which skill, which source); a weight row or an unscored reason with it.
+
+## Out of Scope
+Choosing among skills (a fixed rule until two skills really differ); new effects; practice and how well a skill is known (part 2); what a skill costs in stamina (part 4); how an observer judges a skill user: it may stay blind at first, at one skill in six blows it adds about 8 to 17%.
+
+## Acceptance Criteria
+- Real kernel, default flags, two kinds: a wolf uses its natural bite and an orc its heavy blow in a fight; the control body without the needed body part never does.
+- A clever body that is no hero learns Power Strike at its level; a dull one does not.
+- Over a long fight a skill comes about once in six blows.
+- No skill gain reads a role, class or kind name.
+- A checkpoint written before the change loads, and its bodies keep what they learned.
+
+## Related Tickets
+- TCK-20261227-THE-FOUR-SKILLS-MOVE-FROM-CODE-TO-DATA (goes first)
+- TCK-20261225-THE-LEVEL-UP-SKILL-GRANT-READS-THE-HERO-ROLE-AND-JUDGE-POWER-COUNTS-NO-SKILL (replaced by this ticket)
+- TCK-20261201-THE-SKILL-LEGALITY-CHECK-HAS-NO-CALLER-AND-READS-A-COOLDOWN-WRONG (scope 6 does it)
+- TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT (before or with this one: skill kills become common)
+- TCK-20261225-A-SKILL-HIT-THE-DEFENDER-SURVIVES-EMITS-NO-COMBAT-LOSS-EVENT (same reason)
+
+## Related Docs
+docs/core/attributes_and_classes.md; docs/mechanics/02_combat_laws.md; docs/mechanics/attribute_progression_contract.md
+
+## Related Stored Artifacts
+None yet.
+
+## Related Code Areas
+src/engine/evolution.py; src/progression/leveling.py; src/engine/tactical.py; src/engine/domain/skill_actions.py; src/engine/legality.py; data/content/living/species.yaml; the skill data of part 1a
+
+## Assumptions / Open Questions
+- Needs a design-fit review on its plan: a shared mechanism with later users (classes, teachers, scrolls, inheritance).
+- Bodies at world start and bodies born must both get their natural skills; the plan names both build paths.
+- Fights get harder for some kinds. Shifts in survival are disclosed, not tuned.
+
+## Durable state, lifecycle and clocks
+`learned_skills` exists and is kept for life. Nothing new is stored: sources and requirements are data.
+
+## Problem
+Only heroes learn skills, by level alone, and a skill can land on every blow.
+
+## Approach
+Rows with sources and requirements, one place that decides what a body learns, natural skills given where a body is made or reaches the age.
+
+## Revert Path
+Revert the pull request; bodies made in between keep unknown skill ids, which readers already ignore.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

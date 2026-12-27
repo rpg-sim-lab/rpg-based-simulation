@@ -27,6 +27,8 @@ bug
 P3
 
 ## Request Summary
+Settled 2026-12-27: remove it; done in TCK-20261227-SKILLS-BY-NATURE-AND-NEED, scope 6. Close this ticket with that one.
+
 Filed by rpg-planner on 2026-12-01, post-M1, on rpg-designer's word. INSPECTED on main b7ae07560.
 
 - `LegalityServiceV2.verify_skill_legality` (src/engine/legality.py:351) refuses a skill when `cooldowns.get(skill_id, 0) > 0`. The stored value is an absolute ready tick (src/engine/domain/skill_actions.py:104-113; the real refusal is `current_tick < ready`, :48), so the check would refuse a skill for good after its first use.
