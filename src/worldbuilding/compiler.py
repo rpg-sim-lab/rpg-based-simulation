@@ -43,7 +43,7 @@ from src.worldbuilding.diet_declaration import require_declared_population_speci
 from src.worldbuilding.schema import InvalidWorldSpecError, WorldSpec
 from src.worldbuilding.validator import refuse_unknown_yield
 from src.core.quests import QuestState, QuestStatus, QuestKind, RewardState
-from src.core.strategic import ProjectKind
+from src.core.strategic import GoalKind
 from src.domains.demographics.cohort import PopulationCohort
 from src.domains.information.schema import InformationSourceProfile
 from src.world.providers.information import InformationResponse as _ProviderInformationResponse
@@ -869,7 +869,7 @@ class WorldCompiler:
 
             q_state = QuestState(
                 id=qid,
-                kind=ProjectKind.QUEST,
+                kind=GoalKind.QUEST,
                 quest_kind=qkind,
                 quest_status=QuestStatus.ACTIVE,
                 goal_value=1.0,

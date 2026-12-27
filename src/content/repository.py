@@ -101,6 +101,7 @@ from src.content.schema import (
 from src.content.settings_schema import (
     AskSettingsDefinition,
     BodyStateDefinition,
+    CoinSettingsDefinition,
     CuriositySettingsDefinition,
     ErrandSettingsDefinition,
     RecoverSettingsDefinition,
@@ -197,6 +198,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.engagement_settings", "strategy/engagement_settings.yaml", EngagementSettingsDefinition, "engagement_settings", required=False),  # PERC-02b: a one-record family, so its value is in the catalog fingerprint
+    ContentFamilySpec("strategy.coin_settings", "strategy/coin_settings.yaml", CoinSettingsDefinition, "coin_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("strategy.errand_settings", "strategy/errand_settings.yaml", ErrandSettingsDefinition, "errand_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("strategy.curiosity_settings", "strategy/curiosity_settings.yaml", CuriositySettingsDefinition, "curiosity_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
@@ -449,6 +451,7 @@ class CatalogRepository(ProfileLookups):
         self.activity_settings: Dict[str, ActivitySettingsDefinition] = {}
         self.interruption_settings: Dict[str, InterruptionSettingsDefinition] = {}
         self.own_land_settings: Dict[str, OwnLandSettingsDefinition] = {}
+        self.coin_settings: Dict[str, CoinSettingsDefinition] = {}
         self.errand_settings: Dict[str, ErrandSettingsDefinition] = {}
         self.curiosity_settings: Dict[str, CuriositySettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
@@ -795,6 +798,7 @@ class CatalogRepository(ProfileLookups):
             "activity_settings": self.activity_settings,
             "interruption_settings": self.interruption_settings,
             "own_land_settings": self.own_land_settings,
+            "coin_settings": self.coin_settings,
             "errand_settings": self.errand_settings,
             "curiosity_settings": self.curiosity_settings,
             "perception_settings": self.perception_settings,
