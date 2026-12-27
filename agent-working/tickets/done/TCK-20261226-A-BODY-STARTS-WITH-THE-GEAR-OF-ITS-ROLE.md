@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-BODY-STARTS-WITH-THE-GEAR-OF-ITS-ROLE
-phase: open
+phase: done
 date: 2026-12-26
 tags: [content]
 ---
@@ -15,7 +15,7 @@ tags: [content]
 A body starts with the gear of its role
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -45,11 +45,11 @@ for heroes, a rusted sword for goblin raiders and orc brutes. Plan and rulings (
 New bows or an archer hero; moving the two staff rows of `core/items.py` to content; the label row's `hero_pocket`; merchants and scouts; the `town_hero` rows (PR #1412).
 
 ## Acceptance Criteria
-- [ ] A recipe body carries its recipe's profile items on the classic compile and the spawner; an unknown id fails at load.
-- [ ] Goblin raiders and orc brutes start with a rusted sword and keep their gold and token.
-- [ ] Heroes start with an iron sword and leather armour, no gold or potion.
-- [ ] Townspeople, animals and scouts are unchanged.
-- [ ] In a real kernel a hero and a raider wear the kit and hit for more.
+- [x] A recipe body carries its recipe's profile items on the classic compile and the spawner; an unknown id fails at load.
+- [x] Goblin raiders and orc brutes start with a rusted sword and keep their gold and token.
+- [x] Heroes start with an iron sword and leather armour, no gold or potion.
+- [x] Townspeople, animals and scouts are unchanged.
+- [x] In a real kernel a hero and a raider wear the kit and hit for more.
 
 ## Related Tickets
 - TCK-20261226-A-BODY-PUTS-ON-THE-BETTER-THING-IT-CARRIES (stacked on it)
@@ -104,7 +104,7 @@ is unchanged: from source, a body puts gear on only when it has nothing to compa
 chosen for the whole of that run, so the shaman does not put on its staff. Not run.
 
 ## Test Summary
-Result: no pytest run. Static only: code-health OK, mypy gate no new error, import contracts 17 kept.
+q924 on c707425b3, no marker filter: mechanic scenarios 840 collected, 835 passed, 5 xfailed; unit 3250/3250; integration 351/351; architecture 409/409; mypy 0 new; import contracts 17 kept; code health OK.
 
 ## Files Changed
 - src/worldassembly/recipe_inventory.py
