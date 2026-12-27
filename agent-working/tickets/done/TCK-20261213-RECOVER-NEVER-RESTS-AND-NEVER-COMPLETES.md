@@ -189,6 +189,7 @@ Scenarios: `tests/mechanic_scenarios/test_a_hurt_body_rests_awake_until_it_has_r
 - tests/unit/strategic/test_resting_in_place_never_walks.py
 - tests/unit/tools/test_mechanism_registry_completeness_check.py
 - tests/unit/world/test_land_hazard.py
+- docs/performance/phase_inventory.md and .json (regenerated after CI: the strategic pass is now called inside `let_go_of_dropped_rests`)
 - the ticket, its artifacts and the two follow-up tickets
 
 ## Completion Summary

@@ -8,7 +8,7 @@ tags: [performance, architecture, engine]
 
 # Authoritative Pipeline Phase Inventory
 
-Generated from commit `d5aaa9ba46ded684397dfdf3d3d2d2e2190cbf19` by `tools/perf/phase_inventory.py`.
+Generated from commit `4f5bb0bff4ea3403d319dca78e743a0b0b3c2e23` by `tools/perf/phase_inventory.py`.
 Regenerate with:
 
 ```
@@ -70,7 +70,7 @@ Counts below are measured, not asserted anywhere in a test: `refine()` changes o
 | 37 | `resource_transactions` | 394 | - | AuthoritativeApplyPipeline._resolve_resource_transactions | no |
 | 38 | `evolution` | 398 | - | EvolutionSystem.evaluate | no |
 | 39 | `progression_conversion` | 404 | ENABLE_PROGRESSION_EVOLUTION | ProgressionConversionPhase.execute | no |
-| 40 | `strategic_intelligence` | 415 | - | StrategicIntelligenceSystem.fused_strategic_pass | no |
+| 40 | `strategic_intelligence` | 415 | - | let_go_of_dropped_rests | no |
 | 41 | `belief_staleness_decay` | 425 | - | BeliefCycleSystem.resolve_lead_staleness | no |
 | 42 | `lead_contradiction` | 426 | - | AuthoritativeApplyPipeline._enforce_lead_contradiction | no |
 | 43 | `near_death_hardening` | 427 | - | AuthoritativeApplyPipeline._apply_near_death_hardening | no |
