@@ -1,6 +1,6 @@
 """Real kernel, default flags: a body walking to a node weighs its goals like any other body.
 
-TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS. A wolf on its way to its second node sees prey that does nothing, and
+TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS. A goblin on its way to its second node sees prey that does nothing, and
 takes up the hunt within one strategic cadence. Control: the same walk with no deer goes on to the end of the harvest. A human hurt on the same
 walk breaks off to recover."""
 from dataclasses import replace
@@ -53,8 +53,8 @@ def _stone(kernel):
 
 @pytest.mark.parametrize("offset", [(0.0, 2.0), (3.0, 2.0)])
 @pytest.mark.parametrize("prey_in_sight", [True, False])
-def test_a_wolf_on_its_way_to_a_node_takes_up_a_hunt_it_sees(offset, prey_in_sight):
-    kernel = _on_its_second_walk("wolf", Faction.MONSTER_HORDE)
+def test_a_goblin_on_its_way_to_a_node_takes_up_a_hunt_it_sees(offset, prey_in_sight):
+    kernel = _on_its_second_walk("goblin", Faction.MONSTER_HORDE)
     try:
         for _ in range(SETTLED):
             kernel.tick_once()

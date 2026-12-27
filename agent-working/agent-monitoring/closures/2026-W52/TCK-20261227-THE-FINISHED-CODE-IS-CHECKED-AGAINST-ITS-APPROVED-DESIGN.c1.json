@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "77fcc845c4f44810fc1b89a2eebe3f5d0b7cd40b",
+  "close_ts": "2026-12-27T05:33:01Z",
+  "closure_id": "TCK-20261227-THE-FINISHED-CODE-IS-CHECKED-AGAINST-ITS-APPROVED-DESIGN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-THE-FINISHED-CODE-IS-CHECKED-AGAINST-ITS-APPROVED-DESIGN",
+    "claude-TCK-20261227-THE-FINISHED-CODE-IS-CHECKED-AGAINST-ITS-APPROVED-DESIGN-1798349579535"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-THE-FINISHED-CODE-IS-CHECKED-AGAINST-ITS-APPROVED-DESIGN",
+  "tier": "hotfix",
+  "writer": "hand"
+}

@@ -93,7 +93,7 @@ class DetourSuggestionSystem:
             l for l in strategic.leads.values()
             if (not l.tested or (l.test_outcome == 'FAILURE' and l.failure_count < 3))
             and l.certainty != LeadCertainty.EXHAUSTED 
-            and l.suppression_until_tick < current_tick
+            and l.suppression_until_tick < current_tick and LeadRoutingSystem.can_act_on_material(entity, l)
         ]
 
         if not usable_leads:

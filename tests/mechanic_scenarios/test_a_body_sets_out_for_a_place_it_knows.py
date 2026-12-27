@@ -305,7 +305,7 @@ def test_a_second_option_row_ends_the_visit_arrived_for_a_body_that_cannot_use_t
     assert list(with_row.entities[body_id].inventory.items) == list(bag.items)
 
 
-@pytest.mark.parametrize("kind", ("merchant", "worker"))    # not the wolf: what it may gather is TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-...
+@pytest.mark.parametrize("kind", ("merchant", "worker"))    # not the wolf: it takes no material from a node (divergence 2.305) and no plant food
 def test_a_body_that_can_use_the_node_harvests_it_on_the_visit(kind, monkeypatch):
     body_id, profile = _subject_and_profile(kind)
     node, place, scene = _by_the_node(body_id, profile)
