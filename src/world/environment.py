@@ -1,10 +1,14 @@
 from __future__ import annotations
+
 from math import floor
-from typing import Dict, Any, List, Optional
-from src.content_semantics.land_hazard import hazard_full_health_ticks as hazard_full_health_ticks
+from typing import Dict
+
+from src.content_semantics.land_hazard import (
+    hazard_full_health_ticks as hazard_full_health_ticks,
+)
 from src.content_semantics.land_hazard import hazard_rate
-from src.core.state import RegionState, EntityState
 from src.core.enums import Faction
+from src.core.state import EntityState, RegionState
 
 
 class EnvironmentService:

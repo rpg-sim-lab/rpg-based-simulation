@@ -7,7 +7,10 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from src.content.common_knowledge_seed import warmed_catalog
-from src.content_semantics.faction import get_faction_id_str, get_faction_semantics_service
+from src.content_semantics.faction import (
+    get_faction_id_str,
+    get_faction_semantics_service,
+)
 from src.core.state import EntityState, RegionState
 
 HAZARD_SETTINGS_FILE = "data/content/world/hazard_settings.yaml"

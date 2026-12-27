@@ -19,7 +19,8 @@ CASES = {
 
 
 @pytest.mark.parametrize("case", CASES)
-def test_the_drain_takes_one_point_on_exactly_these_ticks(case):
+def test_the_drain_takes_one_point_on_exactly_these_ticks(case: str) -> None:
+    """The same ticks for the same body and land, and no tick at all for a body that endures it."""
     faction, land, ticks_hit = CASES[case]
     body = V2EntityBuilder(7).kind("human").location(5.0, 5.0).identity(properties={"faction_id": faction}).combat(hp=113, max_hp=113).build()
     region = replace(LAND, **land)
