@@ -4,43 +4,42 @@ Every region of one world is given an owner and switched to suppressed; the cont
 """
 from __future__ import annotations
 
-import shutil
-import uuid
 from dataclasses import replace
-from pathlib import Path
-from typing import Dict, Tuple
+
+import pytest
 
 from src.ai.goals.kind_group import is_person
 from src.core.enums import Faction
-from src.observability.reporting.artifact_repository import RunArtifactRepository
-from tools.test_architecture.rpg_gate_run import build_kernel
+from tests.helpers.scenario import Arm, compile_world, run_with_control
+
+pytestmark = [pytest.mark.domain("world"), pytest.mark.level("mechanic_scenario")]
 
 OWNER = Faction(1)  # its people and beasts are the defenders; factions 2 and 3 are strangers
 TICKS = 25  # past two town passes and, at tick 0, the readiness drain's first chance
 
 
-def _stats_by_tick(suppressed: bool) -> Tuple[list, Dict[int, Tuple[bool, bool]]]:
-    """Per tick ``{id: (atk, def, speed, readiness)}``, and per body (stranger to the owner, a person)."""
-    run_id = f"suppression_{uuid.uuid4().hex[:8]}"
-    kernel = build_kernel("frontier_living_world", 42, run_id)
-    try:
-        state = kernel.state
-        regions = {r_id: replace(r, owner_faction_id=OWNER, suppression_active=suppressed) for r_id, r in state.regions.items()}
-        object.__setattr__(state, "regions", regions)
-        bodies = {e.id: (e.identity.faction != OWNER, is_person(e)) for e in state.entities.values()}
-        seen = []
-        for _ in range(TICKS):
-            kernel.tick_once()
-            seen.append({e.id: (e.combat.atk, e.combat.def_stat, e.combat.speed, e.combat.readiness) for e in kernel.state.entities.values()})
-        assert all(r.suppression_active is suppressed for r in kernel.state.regions.values())  # the stage held for the whole run
-    finally:
-        kernel.shutdown()
-        shutil.rmtree(Path(RunArtifactRepository().resolve_path(run_id, "manifest")).parent, ignore_errors=True)
-    return seen, bodies
+def _owned(suppressed: bool):
+    def stage(state):
+        return replace(state, regions={r_id: replace(r, owner_faction_id=OWNER, suppression_active=suppressed) for r_id, r in state.regions.items()})
+    return stage
+
+
+def _switched(state, suppressed: bool) -> bool:
+    return all(r.suppression_active is suppressed for r in state.regions.values())
+
+
+def _check(state, arm: Arm) -> bool:
+    kinds = {(e.identity.faction != OWNER, is_person(e)) for e in state.entities.values()}
+    assert kinds == {(True, True), (True, False), (False, True), (False, False)}, "stranger and defender, person and not"
+    return _switched(state, arm == "treatment") and all(r.owner_faction_id == OWNER for r in state.regions.values())
+
+
+def _stats(state):
+    return {e.id: (e.combat.atk, e.combat.def_stat, e.combat.speed, e.combat.readiness) for e in state.entities.values()}
 
 
 def test_attack_defence_speed_and_readiness_are_as_outside_for_every_body():
-    outside, bodies = _stats_by_tick(False)
-    inside, _ = _stats_by_tick(True)
-    assert set(bodies.values()) == {(True, True), (True, False), (False, True), (False, False)}  # stranger and defender, person and not
-    assert inside == outside
+    run = run_with_control(lambda: compile_world("frontier_living_world"), ticks=TICKS, observe=_stats, trace=_stats,
+                           stage_treatment=_owned(True), stage_control=_owned(False), check_setup=_check)
+    assert _switched(run.treatment.final_state, True) and _switched(run.control.final_state, False), "suppression stayed as staged"
+    assert run.treatment.trace == run.control.trace
