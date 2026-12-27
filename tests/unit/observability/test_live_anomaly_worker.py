@@ -239,7 +239,8 @@ def test_worker_lifecycle_in_process():
     config = LiveWorkerConfig(
         stream_backend="in_process",
         enabled_rules=["CriticalEventObserved"],
-        output_mode="file"
+        output_mode="file",
+        max_memory_mb=float("inf"),  # the worker reads this whole process, which in a long test run is over the default limit
     )
     worker = LiveAnomalyWorker(config=config)
     
