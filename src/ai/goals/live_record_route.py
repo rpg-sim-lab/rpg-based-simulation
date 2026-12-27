@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.escalation import escalated_need_wins
+from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.agreed_task import is_agreed_task_objective
 from src.core.danger_report_objective import is_report_objective
 from src.core.state import EntityState
@@ -301,6 +302,22 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
         return LiveRecordRoute(existing, matches, None, _resting_at_candidate(existing, best_candidate))
     moved = _resting_at_candidate(existing, best_candidate)
     return LiveRecordRoute(existing, matches, StrategicUpdate(projects_add_or_update=[] if moved is existing else [moved], current_project_id_set=existing.id, current_objective_id_set=existing.active_objective_id))
+
+
+def current_goal_goes_on(entity: EntityState, scores: Sequence[Any], left_out: Sequence[Any], resume: Callable[[EntityState, str], Optional[StrategicUpdate]],
+                         state: Any) -> StrategicUpdate:
+    """What the pass writes for the running project after another goal lost the switch check: the next step its own goal gives in this pass (the next search cell, the meal after the
+    earning, the next round), if that goal's bid is one the pick would take (over the winner floor, with a target, not left out). Only an update that continues the CURRENT record is
+    taken, never another record, a resume or a new project; else the update is empty and the record stays as it is."""
+    current = entity.strategic.projects.get(entity.strategic.current_project_id or "")
+    if current is None:
+        return StrategicUpdate()
+    own = next((s for s in scores if same_kind(current, s.kind) and s not in left_out and s.floor_utility >= TIER5_WINNER_UTILITY_FLOOR
+                and (s.target_id is not None or s.target_pos is not None)), None)
+    update = None if own is None else route_live_record(entity, own, resume, state).update
+    if update is None or update.current_project_id_set not in (None, current.id) or any(p.id != current.id for p in update.projects_add_or_update):
+        return StrategicUpdate()
+    return update
 
 
 def orphan_switch_candidate(route: LiveRecordRoute, candidate: ProjectState, utility: float, current_tick: int) -> ProjectState:

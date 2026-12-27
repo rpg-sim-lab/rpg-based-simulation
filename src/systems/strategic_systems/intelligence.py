@@ -123,7 +123,7 @@ from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
 from src.core.arrival import own_land_walk_ended
-from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win, needs_a_new_place, current_project_serves
+from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win, needs_a_new_place, current_project_serves, current_goal_goes_on
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
@@ -1304,7 +1304,8 @@ class StrategicIntelligenceSystem:
                 f"chosen={chosen_kind} ({chosen_utility:.1f}), rejected={', '.join(rejected)}"
             )
 
-            
+
+        kept = StrategicUpdate()  # the running project's next step, when another goal loses the switch check
         if best_candidate:
             # TCK-20261027-CAPACITY-GATE-FIRST-RECORD-OF-KIND-IS-DEAD-SO-LIVE-SIBLING-NEVER-RESUMED: a goal continues, resumes or contests the LIVE record of its kind (live_record_route), never the first stored one.
             route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project, state)
@@ -1458,15 +1459,17 @@ class StrategicIntelligenceSystem:
                     **extra_ci,
                     **extra_routing
                 )
+            kept = current_goal_goes_on(entity, modified_scores, left_out, StrategicIntelligenceSystem.resume_project, state)
             if route.orphan is not None:
-                return replace(StrategicUpdate(), boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
+                return replace(kept, boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
 
             # Law 194-197: Enforce Strategic Bandwidth
             # Logic ID: 195, 196
             bandwidth_upd = DetourSuggestionSystem.enforce_bandwidth(entity, current_tick)
             if bandwidth_upd.leads_remove or bandwidth_upd.concerns_remove:
                 # Merge with current state of updates
-                return StrategicUpdate(
+                return replace(
+                    kept,
                     leads_add_or_update=memory_upd.leads_add_or_update,
                     leads_remove=sorted(set(memory_upd.leads_remove + bandwidth_upd.leads_remove)),
                     concerns_remove=bandwidth_upd.concerns_remove,
@@ -1476,7 +1479,7 @@ class StrategicIntelligenceSystem:
                 )
 
         # The lead cleanup and the boredom change leave together: an empty one adds nothing.
-        return replace(memory_upd, boredom_delta=boredom_upd)
+        return replace(memory_upd, boredom_delta=boredom_upd, projects_add_or_update=kept.projects_add_or_update, current_objective_id_set=kept.current_objective_id_set)
 
     @staticmethod
     def derive_cognition_profile(entity: EntityState) -> CognitionProfile:

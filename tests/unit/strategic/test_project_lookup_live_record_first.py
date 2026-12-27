@@ -20,7 +20,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
-    GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus,
+    SEARCH_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus,
     is_live_project, live_projects, project_target_matches, same_kind_record, supersede_record,
 )
 from src.engine.checkpoint import CanonicalStateHasher
@@ -386,6 +386,47 @@ def test_a_paused_hunger_past_its_onset_returns_past_the_lock_unless_a_threat_is
         state = replace(state, entities={**state.entities, hostile.id: hostile})
     update = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=True)
     assert (update.current_project_id_set == "sus") is returns
+
+
+# --- a goal that loses the switch check does not leave the running one without its next step -------------------------------
+
+def _searching(entity_projects=()):
+    """A hungry body whose current project is a search walking to (5, 5), with any other records beside it."""
+    search = _running(score=55.0, kind=GoalKind.HUNGER)
+    objective = replace(search.objectives[0], target=SEARCH_TARGET_ID, target_position=(5.0, 5.0))
+    body = _entity([replace(search, objectives=[objective]), *entity_projects], current="cur", sleep_debt=0.0)
+    return replace(body, biological=replace(body.biological, hunger=40.0))  # hungry, below the onset: under 20 the need reads as met
+
+
+def _bids(monkeypatch, rival, own_target, own_place, own_utility=55.0):
+    """The rival bids best and stays under the margin; the current goal bids second."""
+    goals = [GoalScore(kind=GoalKind.SOCIAL, utility=rival, target_id=INN, target_pos=(1.0, 1.0)),
+             GoalScore(kind=GoalKind.HUNGER, utility=own_utility, target_id=own_target, target_pos=own_place)]
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: goals)
+
+
+@pytest.mark.parametrize("others", [(), (_paused(),)], ids=["a fresh rival", "a paused rival"])
+def test_a_search_goes_from_cell_to_cell_while_a_rival_bids_best_and_loses(monkeypatch, others):
+    entity = _searching(others)
+    for cell in ((9.0, 9.0), (13.0, 9.0)):
+        _bids(monkeypatch, 60.0, SEARCH_TARGET_ID, cell)
+        update = _evaluate(entity)
+        assert update.current_project_id_set is None
+        assert [p.id for p in update.projects_add_or_update] == ["cur"]
+        assert [o.target_position for o in update.projects_add_or_update[0].objectives] == [cell]
+        projects = _apply(entity, update)
+        assert set(projects) == {p.id for p in entity.strategic.projects.values()}
+        entity = replace(entity, strategic=replace(entity.strategic, projects=projects))
+
+
+@pytest.mark.parametrize("target, utility", [(ELSEWHERE, 55.0), (SEARCH_TARGET_ID, 15.0)], ids=["another target", "a bid under the floor"])
+def test_the_running_record_stays_as_it_is_when_its_goal_gives_no_next_step(monkeypatch, target, utility):
+    entity = _searching()
+    record = _running(score=55.0, lock=10_000, kind=GoalKind.HUNGER)  # walking to "x", not a search; locked, so the rival loses whatever the running goal bids
+    entity = _hurt(replace(entity, strategic=replace(entity.strategic, projects={"cur": record})))
+    _bids(monkeypatch, 60.0, target, (9.0, 9.0), utility)
+    update = _evaluate(entity)
+    assert not update.projects_add_or_update and update.current_project_id_set is None and update.current_objective_id_set is None
 
 
 @pytest.mark.parametrize("name", ["HARVESTING", "SOCIAL"])
