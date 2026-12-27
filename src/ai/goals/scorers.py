@@ -19,7 +19,7 @@ from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
+from src.core.strategic import REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity, same_kind_record
 from src.engine.appraisal import can_gather_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
@@ -415,7 +415,9 @@ class GuildNeedScorer(GoalScorer):
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
         strat = entity.strategic
-        if not has_project_capacity(strat.projects, strat.profile.max_active_projects):
+        record = same_kind_record(strat.projects, GoalKind.GUILD, strat.current_project_id)
+        # its own live record, current or suspended, already holds its slot
+        if record is None and not has_project_capacity(strat.projects, strat.profile.max_active_projects):
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
         from src.engine.spatial_query import SpatialQueryService
