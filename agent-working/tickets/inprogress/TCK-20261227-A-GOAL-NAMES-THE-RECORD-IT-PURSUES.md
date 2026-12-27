@@ -90,6 +90,8 @@ Revert the pull request; no migration.
 - Ruled by rpg-planner: `tests/unit/strategic/test_occupation_change_scorer.py` no longer imports `_COMMITTED_INTENTION_ELIGIBLE_KINDS` or asserts on it (the set belonged to the removed reader; the registration test keeps its other assertions).
 - A step 2 edit had joined `BlockerState.last_project_end_tick` onto the comment above it, which removed the field; it is restored.
 - The frozen `tuning_literal_baseline.yaml` row for `_COMMITTED_INTENTION_BASE_UTILITY` is left as the plan says.
+- Review found a regression: a current quest that nothing bids for (reward pending, quarry out of sight) kept its old stored score, because its scorer returns an unnamed 0. Repaired in `live_current_score`: a current `named_only` project whose kind was scored, with no score naming it, counts as 0.
+- Repaired the `resumed` row of `test_the_project_of_this_pass_survives_the_capacity_trim_at_the_limit`: the parked project is now suspended on the detour's `created_tick`, and the row asserts that it is resumed.
 
 ## Test Summary
 Unrun (no pytest or mypy in this step). ruff (no new finding in src; the new scene file has annotation and docstring findings like other scenario files), code health (0 new, 0 worse) and import contracts (17 kept) were run.

@@ -77,9 +77,11 @@ def _as_quest(project):
 def test_a_quest_takes_only_the_score_that_names_it():
     entity = _entity([_as_quest(_project("q", GoalKind.QUEST))], "q")
     unnamed, other = _score(GoalKind.QUEST, 77.0), replace(_score(GoalKind.QUEST, 66.0), project_id="another")
-    assert with_live_current_score(entity, [unnamed, other]) is entity
+    for scores in ([unnamed], [other], [unnamed, other]):
+        assert with_live_current_score(entity, scores).strategic.projects["q"].score == 0.0  # it cannot be pursued now
     refreshed = with_live_current_score(entity, [unnamed, replace(_score(GoalKind.QUEST, 55.0), project_id="q")])
     assert refreshed.strategic.projects["q"].score == 55.0
+    assert with_live_current_score(entity, [_score(GoalKind.FATIGUE, 77.0)]) is entity
 
 
 def test_a_named_score_never_refreshes_another_record_of_its_kind():

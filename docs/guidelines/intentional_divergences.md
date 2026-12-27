@@ -4429,11 +4429,12 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 | No current project, an old finished detour stored | resumes any suspended project | nothing is resumed; the goals compete |
 | The interrupted project has ended meanwhile | another suspended project is resumed and the detour's blockers are marked resolved | neither; the goals compete |
 | Body with two quests | the current quest can get the other quest's score | it gets only its own |
+| Current quest that cannot be pursued now (reward pending, quarry out of sight) | score 0 | score 0 as well |
 | 20 refused passes in a row on a `resolve_blocker` | the blocker is not stamped | the blocker's quiet spell counts from this end, so the blocker can stay longer |
 | A shopping project whose shop no longer works | no reason stored | `PLACE_GONE` and the tick |
 
 - **Rationale**: **Bug Fix**.
-- **Limits**: with no quest and no detour, only the last two rows apply: the same goals, and a changed state hash from such an end on.
+- **Limits**: with no quest and no detour, only the last two rows apply: the same goals, and a changed state hash from such an end on. When the interrupted project has ended, the detour's blocker is not marked resolved, so the next goal can start one more detour to the same tile.
 - **Verification**: `tests/mechanic_scenarios/test_a_goal_names_the_record_it_pursues.py`, `tests/unit/strategic/test_blocker_detour_and_resumption.py`, `tests/unit/strategic/test_rejection_backoff.py`, `tests/unit/resource/test_domain_8_economy.py`.
 
 ### 2.318 A Quest That Ended Is Not Advanced Or Paid By A Later Kill (ch04, "A Rewarded Quest Ends Its Project Record"; TCK-20261227-A-QUEST-THAT-ENDED-IS-NOT-PAID-BY-A-LATER-KILL)

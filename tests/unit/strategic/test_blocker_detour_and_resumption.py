@@ -2,7 +2,8 @@
 from dataclasses import replace
 from src.core.state import AuthoritativeState
 from src.core.updates import StateUpdate, EntityUpdate
-from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus, LeadState, LeadCertainty, BlockerState, StrategicComponent
+from src.core.quests import QuestState
+from src.core.strategic import GoalKind, ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus, LeadState, LeadCertainty, BlockerState, StrategicComponent
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.systems.strategic_systems.detour import interrupted_by_a_done_detour
 from src.core.builder import V2EntityBuilder
@@ -106,6 +107,20 @@ def test_a_current_project_that_is_no_done_detour_resumes_nothing():
                 _held("old", "detour", ProjectStatus.COMPLETED, created=20),
                 _held("now", "social", ProjectStatus.ACTIVE))
     assert _returned_to(*projects, current="now") is None
+
+
+def test_of_two_finished_detours_the_newest_one_returns_to_what_it_interrupted():
+    projects = (_held("first", "harvesting", ProjectStatus.SUSPENDED, since=20),
+                _held("second", "social", ProjectStatus.SUSPENDED, since=60),
+                _held("older", "detour", ProjectStatus.COMPLETED, created=20),
+                _held("newer", "detour", ProjectStatus.COMPLETED, created=60))
+    assert _returned_to(*projects) == ("newer", "second")
+
+
+def test_an_interrupted_quest_is_resumed_when_its_detour_is_done():
+    quest = QuestState(id="q", kind=GoalKind.QUEST, status=ProjectStatus.SUSPENDED, suspended_since=50)
+    detour = _held("d", "detour", ProjectStatus.COMPLETED, created=50)
+    assert _returned_to(quest, detour, current="d") == ("d", "q")
 
 
 def test_access_blocker_resolution():

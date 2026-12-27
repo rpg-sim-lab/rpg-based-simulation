@@ -736,12 +736,19 @@ def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) ->
     Only a project whose kind is a `GoalKind` stores a utility (the generic branch); a `ProjectKind` project (an adventure
     route, a contract) stores a raw score on another scale (`_score_scale_max`) and is left alone, as is a
     project whose goal has no live score this evaluation.
+
+    A ``named_only`` project takes only the score that names it. When none does but this evaluation scored its kind (unnamed,
+    or naming another record), it cannot be pursued now and its live score is 0.0; an unnamed utility is never copied to it.
+    With no score of its kind at all it is left alone like any other.
     """
     strat = entity.strategic
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
     if current is None or not isinstance(current.kind, GoalKind):
         return None
-    live = next((s.utility for s in live_scores if _scores_project(s, current)), None)
+    scores = list(live_scores)
+    live = next((s.utility for s in scores if _scores_project(s, current)), None)
+    if live is None and current.named_only and any(s.kind == current.kind for s in scores):
+        live = 0.0
     if live is None or live == current.score:
         return None
     return current.id, live

@@ -346,8 +346,10 @@ def _fused(hero):
 ])
 def test_the_project_of_this_pass_survives_the_capacity_trim_at_the_limit(monkeypatch, ended, parked_status, winner):
     """The trim reads the body as it was before the pass: the ended record still counts and the new one does not."""
-    parked = replace(_project(ProjectKind.EXPLORATION, pid="parked"), status=parked_status, suspended_since=T0 - 5)
     current = _project(ended, position=HERE, target="shop_5", oid=f"{ended}_5")
+    # A detour resumes the project suspended on the tick the detour was made.
+    since = current.created_tick if ended == "detour" else T0 - 5
+    parked = replace(_project(ProjectKind.EXPLORATION, pid="parked"), status=parked_status, suspended_since=since)
     hero = _hero(current, others=[parked])
     hero = replace(hero, strategic=replace(hero.strategic, profile=replace(hero.strategic.profile, max_active_projects=2)))
     _winner(monkeypatch, winner)
@@ -357,6 +359,8 @@ def test_the_project_of_this_pass_survives_the_capacity_trim_at_the_limit(monkey
     assert after.current_project_id not in (None, "", "p1")
     assert after.projects[after.current_project_id].status == ProjectStatus.ACTIVE
     assert "parked" in after.projects
+    if ended == "detour":
+        assert after.current_project_id == "parked"
 
 
 def test_a_rest_chosen_as_a_walking_goal_ends_does_not_walk_the_old_target(monkeypatch):

@@ -91,6 +91,9 @@ Step 2 follows step 1 because both edit `intel` and `core`. Nothing else depends
 | 2. A detour returns to the project it interrupted | 1 | scene 2 and the unit rows |
 | 3. No quest and no detour: same goals, or named | 1, 2 | existing routing, switch and scoring tests unchanged; the table above |
 
+## Deviations
+- Step 1 item 8 did not cover a current quest that nothing bids for: its scorer returns an unnamed 0, which never matched it, so it kept its old stored score (ruling of rpg-planner after review). `live_current_score` now gives a current `named_only` project 0 when its kind was scored and no score names it; an unnamed utility is never copied to it. Another held quest worth more from here can then take over without a margin, which is accepted.
+
 ## Anti-Drift Notes
 - An untyped ABANDONED still has other sources (the target is gone, the fight is not worth it). Do not write that it means a trim.
 - `ended_by` is written only by `end_record`; never set it with `replace`.

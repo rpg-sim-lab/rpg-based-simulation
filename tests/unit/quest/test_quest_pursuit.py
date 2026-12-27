@@ -179,6 +179,33 @@ def test_a_held_quest_picked_for_want_of_a_place_contests_and_walks_to_its_own_p
         assert [o.target_position for o in record.objectives if o.id == record.active_objective_id] == [place]
 
 
+@pytest.mark.parametrize("pursuable", [False, True], ids=["cannot_now", "control"])
+@pytest.mark.parametrize("case", ["reward_pending", "quarry_unseen"])
+def test_a_current_quest_that_cannot_be_pursued_now_gives_way(monkeypatch, case, pursuable):
+    """Its live score is 0, not the stored 30, so a goal bidding 25 takes over; a quest that can be walked to and bids more stays."""
+    quest = _survey() if case == "reward_pending" else _hunt()
+    step = ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=quest.id, status=ObjectiveStatus.ACTIVE)
+    quest = replace(quest, score=30.0, objectives=[step], active_objective_id=step.id)
+    if case == "reward_pending" and not pursuable:
+        quest = replace(quest, quest_status=QuestStatus.REWARD_PENDING)
+    wolf = make_entity(2, kind="wolf", pos=(14.0, 10.0), faction=Faction.MONSTER_HORDE)
+    state = _holding(_world(extra=[wolf] if case == "quarry_unseen" and pursuable else []), quest, current=quest.id)
+    other = GoalScore(kind=GoalKind.SOCIAL, utility=25.0, target_id="someone", target_pos=(5.0, 5.0))
+    bid = _scored(state)
+    assert bid.utility > other.utility if pursuable else (bid.utility, bid.project_id) == (0.0, None)
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates",
+                        lambda entity, world, _: sorted([QuestGoalScorer().score(entity, world), other], key=lambda s: -s.utility))
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent(state, state.entities[1], force=True)
+
+    taken = [p.kind for p in update.projects_add_or_update if p.id == update.current_project_id_set]
+    if pursuable:
+        assert update.current_project_id_set in (None, "", quest.id)
+        assert GoalKind.SOCIAL not in [p.kind for p in update.projects_add_or_update]
+    else:
+        assert taken == [GoalKind.SOCIAL]
+
+
 def test_a_bid_routes_to_the_quest_it_names_and_a_bid_of_the_kind_finds_neither():
     first, second = _survey(7), _survey(8)
     body = _holding(_world(), first, second).entities[1]
