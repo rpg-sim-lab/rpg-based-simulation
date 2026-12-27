@@ -40,6 +40,7 @@ From the SimQ audit (row 6, work, shops and door refusals: PARTIAL, inspected). 
 2. Run-ledger counts of refusals by reason and kind; a producer for the gate's per-group coin flows (O5).
 3. A world or scene that exercises refusals, so the events are proven live.
 4. Check whether `gold_transferred` has an emitter; feed it or delete the rule.
+5. Refused gathers (added 2026-12-27 from #1449): a daily or run count of `INTERACTION_CANNOT_GATHER` (a body worked a node whose item it may not gather). Today it is only a `rejections_delta` key; SimQ reads the population totals of rejections, not this key.
 
 ## Out of Scope
 - Balance tuning of individual weights.
@@ -49,6 +50,7 @@ From the SimQ audit (row 6, work, shops and door refusals: PARTIAL, inspected). 
 ## Acceptance Criteria
 - A refusal and an unpaid shift each appear in the run output with a typed reason.
 - The gold_transferred rule is fed or gone.
+- The refused-gather count is shown by kind of body; it stays near 0, and a rise means that some path still sends bodies to nodes they cannot use.
 - Every new event has a weight row (or is report-only, on purpose) and an event-ledger doc entry; the PR names its SimQ coverage.
 
 ## Related Tickets
