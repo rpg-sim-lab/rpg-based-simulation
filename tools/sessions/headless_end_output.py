@@ -1,6 +1,7 @@
 """What tests left in a finished worker's worktree: which ignored files `headless_cli end` may remove with it.
 
-Two kinds only. A path in `TEST_OUTPUT` is written again by the next test run. A folder of `data/runs/` is judged alone:
+Two kinds only. A path in `TEST_OUTPUT` is written again by the next test run, under the same name, so a text that cites
+the name cites no copy of it. A folder of `data/runs/` is judged alone:
 it may go when its name is one the engine makes up, every file in it is newer than the worker's first run, and its id is
 cited nowhere. Everything else stays unknown, and unknown refuses.
 """
@@ -18,11 +19,17 @@ from pathlib import Path
 TEST_OUTPUT = (
     "reports/arena_conquest/", "reports/arena_quests/", "reports/arena_regional/", "reports/arena_stress/",
     "reports/arena_tactics/", "reports/arena_test/", "reports/certification/", "reports/code_health/",
-    "reports/test_watchdog/", "tmp/cert_test/", "tmp/reports/phase1/", "tmp/test_harness_contract/",
+    "reports/test_watchdog/", "data/runs/fieldparity_0/", "data/runs/fieldparity_150/", "data/runs/fieldparity_600/",
+    "tmp/cert_test/", "tmp/reports/phase1/", "tmp/test_harness_contract/",
     "tmp/test_harness_resilience/", "tmp/test_recorder/", "tmp/test_run/")
+LOCK_FILE = "visual_assets/catalog/.store.lock"  # names its last holder only; the next store command makes it again
 RUNS = "data/runs/"
-# The names src/engine/run_identity.py and src/engine/scenario_checkpoint.py make up; group 1 is what a text would cite.
-_AUTOMATIC = re.compile(r"(?:(run_\d{9,})_\d+_\d+|(restored_.+_\d+))_[0-9a-f]{8}")
+WORKER_STATUS = "workers"  # a folder of status files, one per anomaly worker, each judged alone
+# The made-up names, and the part a text would cite: run ids of the engine and of a restored checkpoint, the runs of the
+# hash-seed replay test (`_<pid>`), the status file of an anomaly worker nobody named.
+_AUTOMATIC = tuple(re.compile(p) for p in (
+    r"(run_\d{9,})_\d+_\d+_[0-9a-f]{8}", r"(restored_.+_\d+)_[0-9a-f]{8}", r"(replay_hashseed_(?:birth|plain)_\d+)",
+    WORKER_STATUS + r"/((?:live-)?worker-[0-9a-f]{8})\.json"))
 CITING_PATHS = ("agent-working/tickets", "agent-working/stored_artifacts", "docs", "registries")
 _GREP_TIMEOUT_S = 300
 
@@ -53,14 +60,20 @@ def files_under(wt: Path, entry: str) -> list[str]:
 
 def citation_key(run_id: str) -> str | None:
     """The part of an automatic run id that a text citing it holds, or None for a name someone chose."""
-    match = _AUTOMATIC.fullmatch(run_id)
-    return (match[1] or match[2]) if match else None
+    return next((match[1] for pattern in _AUTOMATIC if (match := pattern.fullmatch(run_id))), None)
+
+
+def _run_of(path: str) -> str:
+    """The part of `data/runs/` a file is judged with: its run folder, or itself when it is a worker's status file."""
+    rest = path.removeprefix(RUNS)
+    folder = rest.split("/")[0]
+    return rest if folder == WORKER_STATUS else folder
 
 
 def _sort_entry(paths: list[str], entry: str) -> tuple[list[str], list[str], list[str]]:
     """The files of one entry as (listed test output, files inside a run, unknown)."""
-    in_run = [p for p in paths if p.startswith(RUNS) and "/" in p.removeprefix(RUNS)]
-    listed = [p for p in paths if p.startswith(TEST_OUTPUT)]
+    listed = [p for p in paths if p == LOCK_FILE or p.startswith(TEST_OUTPUT)]
+    in_run = [p for p in paths if p not in listed and p.startswith(RUNS) and "/" in p.removeprefix(RUNS)]
     known = {*in_run, *listed}
     unknown = [p for p in paths if p not in known]
     return listed, in_run, [entry] if unknown and unknown == paths else unknown  # a wholly unknown folder: named once
@@ -84,7 +97,7 @@ def judge(wt: Path, entries: Iterable[str], since: datetime) -> tuple[Output, li
         files += listed + in_run
         unknown += strange
         for path in in_run:
-            runs.setdefault(path.removeprefix(RUNS).split("/")[0], []).append(path)
+            runs.setdefault(_run_of(path), []).append(path)
     for run_id, inside in runs.items():
         if why := _why_not(wt, run_id, inside, since):
             unknown.append(f"{RUNS}{run_id} ({why})")

@@ -218,10 +218,11 @@ branch is kept. It refuses, names the check and changes nothing unless all of th
 - `git status` shows nothing but monitoring shards, and every ignored file is a known cache, a generated copy or test
   output.
 
-Test output is a written list of folders that every test run writes again, plus runs in `data/runs/` that have an
-automatic name, are newer than the worker's first run and are cited nowhere. The search covers tickets, stored artifacts,
-docs and registries on `main` and on every checked-out branch, the PR, the worker's reports and the handover notes; it does
-not see a citation that is only in an uncommitted file elsewhere. A refusal names the run: look at it, then clean it by run
+Test output is a written list of folders that every test run writes again and the asset store's lock file, plus runs and
+worker status files in `data/runs/` that have an automatic name, are newer than the worker's first run and are cited
+nowhere. The search covers tickets, stored artifacts, docs and registries on `main` and on every checked-out branch, the
+PR, the worker's reports and the handover notes; it does not see a citation that is only in an uncommitted file
+elsewhere. A refusal names the run: look at it, then clean it by run
 id. `end` prints the test output it removed.
 
 Monitoring rows the worker did not commit are appended to **your** branch's shard and read back first; commit them.
