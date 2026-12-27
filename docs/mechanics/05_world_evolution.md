@@ -110,7 +110,7 @@ As `Hazard Level` increases, entities within the region suffer (`Hazard Level` i
     So deep land kills by staying in it (3 to 16 hours at these levels), not on contact. An awake, unweakened body out-heals levels up to 0.125, and there is no cut to zero for low levels.
 *   **Environmental Fatigue**: Sleep Debt increases by **+1.0** (extra exhaustion) due to extreme conditions.
 *   **Settled land and the near wild are survivable** (owner decision 30, rule ENV-08): towns, settlements, camps and the near edge of the wild carry no standing ambient hazard (`trading_hometown`, `survivor_outpost` and the `wolf_den_near_forest` `near_forest` are 0.0 in content); lethal ambient danger belongs to deep or cursed land. A visit to deep land and back costs health and does not kill a healthy body; staying there does.
-*   **Suppression**: If a region is "Suppressed," entities lose **-5.0 Readiness** per tick, significantly slowing down their action frequency.
+*   **Suppression**: If a region is "Suppressed," nobody can sabotage, recruit or steal there. It changes no body's values: a body that enters keeps its attack, defence, speed and readiness. No world switches it on today.
 
 #### Native Endurance to a Region's Hazard Kind
 Every region carries a `hazard_kind` tag (e.g. `"PHYSICAL"` — the default, `"NATURAL_TERRAIN"`,

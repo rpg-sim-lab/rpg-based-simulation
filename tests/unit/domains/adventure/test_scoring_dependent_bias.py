@@ -11,7 +11,6 @@ from src.core.self_model import (
 from src.core.state import BiologicalComponent, CombatComponent
 from src.domains.adventure.schema import AdventureRouteOption, RouteFamily
 from src.domains.adventure.scoring import AdventureRouteScorer
-from src.domains.campaigns.progression_plan import BuildGoal, ProgressionPlan
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -38,25 +37,6 @@ def _route(family: RouteFamily, benefit: float = 0.5) -> AdventureRouteOption:
         confidence=0.8,
         expected_benefit=benefit,
         expected_risk=0.1,
-    )
-
-
-def _plan_with_head(target_route_family: str, status: str) -> ProgressionPlan:
-    return ProgressionPlan(
-        entity_id=1,
-        goal_queue=(
-            BuildGoal(
-                goal_id="g1",
-                target_route_family=target_route_family,
-                target_item_id=None,
-                target_level=None,
-                status=status,
-            ),
-        ),
-        milestone_checks=(),
-        revision_triggers=(),
-        created_episode=0,
-        last_revised_episode=0,
     )
 
 
@@ -100,12 +80,8 @@ def test_dependent_bias_independent_of_other_additive_terms():
     entity_with_dependent = _build_entity(dependent_entity_ids=[2])
     entity_without_dependent = _build_entity()
     route = _route(RouteFamily.RECOVER)
-    plan = _plan_with_head("recover", "pending")
 
     baseline = AdventureRouteScorer.score(entity_without_dependent, route)
-    result = AdventureRouteScorer.score(entity_with_dependent, route, progression_plan=plan)
+    result = AdventureRouteScorer.score(entity_with_dependent, route)
 
-    dependent_delta = result.dependent_bias
-    plan_advance_bonus = result.plan_advance_bonus
-
-    assert abs(result.score - (baseline.score + dependent_delta + plan_advance_bonus)) < 0.01
+    assert abs(result.score - (baseline.score + result.dependent_bias)) < 0.01

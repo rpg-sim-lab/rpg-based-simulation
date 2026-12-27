@@ -32,7 +32,7 @@ from src.engine.perception_signals import LIVING_SCENT_LEVEL, STILL_ACTIVITY_LEV
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Level → float mapping (shared with pressure_resolver)
+# Level → float mapping
 # ---------------------------------------------------------------------------
 
 _LEVEL_TO_FLOAT: Dict[str, float] = {

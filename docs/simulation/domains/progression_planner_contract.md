@@ -94,43 +94,6 @@ Empty `milestone_checks` is a no-op; returns the plan object unchanged (identity
 
 ---
 
-## Plan-Advance Scoring Bonus (E61C)
-
-`AdventureRouteScorer.score()` gains an optional `progression_plan` parameter.
-
-### Formula
-
-```
-score = urgency + benefit + personality_bias + plan_advance_bonus + confidence_bonus
-        - risk_penalty - blocker_penalty
-```
-
-### Plan-Advance Bonus Rule
-
-| Condition | Bonus |
-|---|---|
-| `progression_plan is None` | 0.0 |
-| `goal_queue` is empty | 0.0 |
-| `head_goal.status` is `"completed"` or `"blocked"` | 0.0 |
-| `route.family.value != head_goal.target_route_family` | 0.0 |
-| All guards pass | **+1.5** |
-
-Cap: `plan_advance_bonus = min(plan_advance_bonus, 3.0)` (future-proofing for multi-bonus stacking).
-Currently this cap has no effect since the maximum single bonus is 1.5.
-
-### Head Goal Selection
-
-Only `goal_queue[0]` (the head goal) is considered. Multi-goal lookahead is deferred (post-E61).
-
-### Audit Field
-
-`AdventureRouteOption.plan_advance_bonus: float = 0.0` records the applied bonus for traceability.
-Set to `1.5` when the bonus fires; `0.0` otherwise.
-
----
-
----
-
 ## Initial Plan Generation (E61D)
 
 `PlanRevisionService.generate_initial_plan(entity_id, carry_forward, episode_index) -> ProgressionPlan`
@@ -210,23 +173,10 @@ No dedicated "mentor" role exists in `EntityCarryForward`; detection is purely s
 
 ## Relationship to `StrategicComponent.committed_intentions` (Distinct Concept)
 
-As of `TCK-20260812-COMMITTED-INTENTION-SEQUENCE`, a second, structurally unrelated planning
-concept exists: `StrategicComponent.committed_intentions` (`src/core/strategic.py`), documented in
-`docs/mechanics/04_strategic_cognition.md` §4 ("Committed Intentions (Multi-Step Planning)"). Do
-not conflate the two — they have non-overlapping responsibility, per
-`docs/architecture/2026-08-12-multi-step-persistent-planning-design.md` Design §3:
-
-| | `ProgressionPlan.goal_queue` (this doc) | `StrategicComponent.committed_intentions` |
-|---|---|---|
-| Cadence | Episode-cadence — written only from `CampaignOrchestrator._build_initial_state()`/`_advance_state()` | Tick-cadence — consulted every eligible `evaluate_strategic_intent()` tick |
-| Horizon | Long (18+ months / multi-episode) | Medium (a handful of ticks to a fraction of an episode) |
-| How it's consulted | Advisory only — `goal_queue[0]` contributes a flat `+1.5` scoring nudge (see "Plan-Advance Scoring Bonus" above); never writes `current_project_id` directly | Materializes `committed_intentions[0]` as an ordinary tier-5 `GoalScore` candidate that competes through, and can win, `evaluate_project_switch()` |
-| Write path status | Live (E61A–E61D) | Not yet implemented — `TCK-20260812-COMMITTED-INTENTION-SEQUENCE` landed consume-side only; nothing in production constructs a `CommittedIntention` yet |
-
-**Auto-seed relationship (deferred, not implemented):** a future ticket could have
-`goal_queue`'s head-goal bias seed the initial `committed_intentions` ordering at plan-creation
-time. This is explicitly *not* implemented by `TCK-20260812-COMMITTED-INTENTION-SEQUENCE` — see
-that design doc's Open Question 4 and its post-landing resolution note.
+`StrategicComponent.committed_intentions` (`src/core/strategic.py`;
+`docs/mechanics/04_strategic_cognition.md`, "Committed Intentions") is a separate record. Nothing
+writes it and nothing reads it for a choice. `goal_queue` is written at episode cadence by
+`CampaignOrchestrator` and no scorer reads it either (divergence 2.315).
 
 ---
 
@@ -236,5 +186,5 @@ that design doc's Open Question 4 and its post-landing resolution note.
 |---|---|
 | PROG-110 | ProgressionPlan model serializes/deserializes with full round-trip fidelity |
 | PROG-111 | ProgressionPlan exported at episode end; dead entity plans are dropped |
-| PROG-112 | Routes matching head BuildGoal target_route_family receive a +1.5 plan-advance bonus |
+| PROG-112 | Plan-advance bonus: unsupported, removed (divergence 2.315) |
 | PROG-113 | PlanRevisionService detects mentor-dead and item-unavailable blockers, rotates goal_queue, emits plan_revision NarrativeLedgerEntry |

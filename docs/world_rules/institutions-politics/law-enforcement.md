@@ -134,13 +134,13 @@ all, a prior, more basic question AUTH-05 does not address.
 
 **Repository evidence: PARTIAL — no law-specific scoping mechanism exists, but the general
 pattern (location + affiliation determining an applied effect) is already real elsewhere in
-this engine.** `region.suppression_active` combined with `entity.identity.faction !=
-region.owner_faction_id` (`src/engine/town_resolution.py`) applies a real, scoped combat
-penalty only to entities of a non-controlling faction physically located in a suppressed
-region — a live instance of exactly the location-plus-affiliation scoping shape this Rule
-requires, though built for a military-suppression mechanic, not a law/rule mechanic. No
-mechanism scopes a *law* or *institutional rule*'s own applicability this way, since no
-in-world law concept exists at all (LAW-01's own finding).
+this engine.** A building serves or hires a subject only while the faction that holds the
+building's region is not hostile to that subject — a live instance of exactly the
+location-plus-affiliation scoping shape this Rule requires, though built for trade and work,
+not as a law/rule mechanic. No mechanism scopes a *law* or *institutional rule*'s own
+applicability this way, since no in-world law concept exists at all (LAW-01's own finding).
+(Until 2026-12 this evidence was a combat penalty on strangers in a suppressed region. It was
+removed: it lowered stored values for good, and nothing ever switched it on.)
 
 **Scenarios:** [IP-S11](../scenarios/institutions-politics-batch-10.md#ip-s11).
 
@@ -202,7 +202,7 @@ valid or important.**
 - **Confirmed MISSING — no institutional-record concept (as distinct from world truth and
   individual belief) exists.** See LAW-02 above.
 - **PARTIAL — the general location-plus-affiliation scoping pattern LAW-03 requires already
-  exists elsewhere in the engine** (`region.suppression_active`), **but is not applied to any
+  exists elsewhere in the engine** (who a building serves or hires), **but is not applied to any
   law/rule concept**, since none exists. See LAW-03 above; cross-referenced in
   `politics-authority.md`'s own Repository Findings.
 

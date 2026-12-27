@@ -18,6 +18,7 @@ from src.core.state import AuthoritativeState
 from src.core.strategic import CommittedIntention, CognitionProfile, StrategicComponent
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
 from src.engine.pipeline_phases.capacity_enforcement import CapacityEnforcementPhase
+from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
 
 def test_committed_intention_dataclass_shape():
@@ -111,6 +112,17 @@ def test_max_committed_intentions_cap_enforced_on_add():
     refined_strat_upd = _run_capacity_enforcement(entity, strat_upd)
 
     assert "ci_3" in refined_strat_upd.committed_intentions_remove
+
+
+def test_a_stored_pending_intention_changes_no_decision():
+    """Nothing reads a stored intention for a choice: the body decides as one without it."""
+    plain = V2EntityBuilder(1).kind("hero").location(0.0, 0.0).build()
+    holding = dataclasses.replace(plain, strategic=dataclasses.replace(plain.strategic, committed_intentions=(_ci(0),)))
+
+    def decide(entity):
+        return StrategicIntelligenceSystem.evaluate_strategic_intent(AuthoritativeState(tick=50, seed=42, entities={1: entity}), entity, force=True)
+
+    assert decide(holding) == decide(plain)
 
 
 def test_under_cap_no_removal():

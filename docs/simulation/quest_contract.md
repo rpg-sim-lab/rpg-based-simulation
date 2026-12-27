@@ -145,7 +145,7 @@ A body of level 13 or more is offered nothing.
 `src/town/quest_offer.py`. All of these hold, or no quest is offered:
 
 - the body keeps and trades coin (`can_take_quest`, the species trait; never a role);
-- it has room for a project and holds fewer than `quest_hold_max` (1) live quests;
+- it has room for a project (its own live visit to the hall is not counted: the update that adds the quest completes it) and holds fewer than `quest_hold_max` (1) live quests;
 - the hall has a holder (`reward_payer`: the owner of the hall's ground) and the holder's treasury covers the reward gold at that moment. No coin is reserved.
 
 The posting hall is the quest's `source_building_id`, so its holder pays. `GuildNeedScorer` bids for a hall visit only when the hall can give a quest or a vein lead the body does not hold; the visit is worth the best quest the hall can give, and `quest_bid_base` for leads alone. A quest the body would not pursue even next to it (bid under the winner floor) is not drawn.

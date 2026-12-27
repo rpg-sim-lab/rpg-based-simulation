@@ -74,9 +74,11 @@ def goal_pass_view(entity: EntityState, staged: StrategicUpdate) -> EntityState:
 
 
 def _repeats(ended: ProjectState, chosen: ProjectState) -> bool:
-    """True when ``chosen`` would take the ended record's id, or is the same kind at the same target."""
+    """True when ``chosen`` would take the ended record's id, or is the same kind at the same target (never true of two ``named_only`` records)."""
     if chosen.id == ended.id:
         return True
+    if ended.named_only or chosen.named_only:
+        return False
     step = next((o for o in chosen.objectives if o.id == chosen.active_objective_id), None)
     target, target_entity, act = (step.target, step.target_entity_id, step.errand_act) if step is not None else (None, None, None)
     return chosen.kind == ended.kind and project_target_matches(ended, target, target_entity, act)
@@ -94,6 +96,20 @@ def without_repeat(entity: EntityState, staged: StrategicUpdate, view: EntitySta
     """``intent``, the goal pass that followed ``staged``, or nothing when it would take up again what ``staged`` ended."""
     ended = _ended_record(entity, staged)
     return StrategicUpdate() if ended is not None and _chosen_repeats(ended, view, intent) else intent
+
+
+def behind_suspension(entity: EntityState, staged: StrategicUpdate, intent: StrategicUpdate) -> StrategicUpdate:
+    """``intent`` without the writes that would make ACTIVE again a current project ``staged`` suspended and cleared (the goal pass still reads it
+    as current: the suspension is not overlaid on its view, so the project cannot be paused and resumed in one tick). A write that ends the record,
+    one that makes it current again, the writes of other records and all bookkeeping stay."""
+    current = entity.strategic.current_project_id
+    if not current or staged.current_project_id_set != "" or intent.current_project_id_set == current:
+        return intent
+    record = next((p for p in reversed(staged.projects_add_or_update) if p.id == current), None)
+    if record is None or record.status != ProjectStatus.SUSPENDED:
+        return intent
+    kept = [p for p in intent.projects_add_or_update if p.id != current or p.status != ProjectStatus.ACTIVE]
+    return replace(intent, projects_add_or_update=kept, current_objective_id_set=intent.current_objective_id_set if intent.current_project_id_set else None)
 
 
 def choose_after_end(entity: EntityState, first: StrategicUpdate, state: AuthoritativeState,

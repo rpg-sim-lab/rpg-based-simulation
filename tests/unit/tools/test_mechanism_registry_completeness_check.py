@@ -346,7 +346,8 @@ def test_wider_scope_numbers_pinned():
     # 296 -> 297 (same ticket): +src/ai/goals/agreed_task.py, not yet cited by a mechanism (rpg-planner binds).
     # 297 on the merge with main 99015241e: its one new unbound file beside this branch's three.
     # 300 on the merge with main c9100ff92: its 297 and this branch's three.
-    assert wider["unbound_files"] == 300
+    # 300 -> 299 (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN): src/engine/search_cells.py is now bound under `errand_step`; the new ground_walk.py is bound there too.
+    assert wider["unbound_files"] == 299
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

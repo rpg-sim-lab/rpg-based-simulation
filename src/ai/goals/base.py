@@ -4,7 +4,7 @@ from enum import Enum
 from typing import List, Protocol, Dict, Any, Optional
 from src.core.state import EntityState, AuthoritativeState
 
-from src.core.strategic import GoalKind
+from src.core.strategic import ErrandSearch, GoalKind
 
 class NeedAccess(str, Enum):
     """Whether a need goal has a way to be met within reach (SURV-06). A typed state, so the funnel counts it and no meaning sits in a reason string.
@@ -44,6 +44,8 @@ class GoalScore:
     target_entity_id: Optional[int] = None
     # Set only by a scorer whose goal is an errand (`ErrandAct` value); copied into ObjectiveState.errand_act at objective creation.
     errand_act: Optional[str] = None
+    # Set only with a ground errand's act; copied into ObjectiveState.errand_search.
+    errand_search: Optional[ErrandSearch] = None
     # Set by need goals (hunger): whether a way to meet the need is within reach for this subject.
     need_access: Optional[NeedAccess] = None
     # Decision 27, set only when need_access says no way is open: the opening step this goal's target belongs to, or
@@ -54,6 +56,8 @@ class GoalScore:
     escalation: float = 0.0
     # Set only when the time-of-day factor changed `utility`: what the same modifiers give without it. The winner floor reads this.
     unfactored_utility: Optional[float] = None
+    # The live record this goal pursues, set by a scorer that already holds it.
+    project_id: Optional[str] = None
 
     @property
     def floor_utility(self) -> float:
