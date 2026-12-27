@@ -65,8 +65,3 @@ def through_evolution_and_apply(e: EntityState, update: EntityUpdate) -> EntityS
 
 def hp_stamina(e: EntityState) -> Tuple[float, float]:
     return e.combat.hp, e.stamina.current
-
-
-def is_refilled(e: EntityState) -> bool:
-    """True when hp is at the (new) max and stamina at its max."""
-    return e.combat.hp == e.combat.max_hp and e.stamina.current == e.stamina.max_stamina

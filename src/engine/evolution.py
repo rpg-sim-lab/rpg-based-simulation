@@ -110,8 +110,6 @@ class EvolutionSystem:
                 if entity.identity.role == EntityRole.HERO:
                     skills_to_learn = [skill for lvl in range(old_level + 1, new_level + 1) for skill in LevelingService.get_unlocked_skills(lvl, settings)]
                     id_upd = replace(id_upd, learned_skills=sorted(set(id_upd.learned_skills + skills_to_learn)))
-                
-                cb_upd = replace(cb_upd, hp_delta=cb_upd.hp_delta + (settings.hp_per_level * levels_gained))
 
             update.entity_updates[e_id] = replace(
                 ent_upd,

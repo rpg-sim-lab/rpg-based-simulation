@@ -49,7 +49,7 @@ rpg-designer's rule (2026-12-26; read in chapter 01, nothing run). It replaces t
 - On a level-up maximum health rises by what the level gives and current health by the same amount. Missing health stays missing. Every kind, every way of gaining a level.
 - Stamina keeps its refill. Everything else about levelling stays.
 - Chapter 01 "Level Up Rewards" (Restore) changes in the same PR, with a new divergence entry; 2.259 stays as history.
-- Order: after TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES; its own PR; not in one daily run with TCK-20261226-A-NEARLY-DEAD-FOE-IS-JUDGED-AS-STRONG-AS-ONE-AT-JUST-UNDER-HALF-HEALTH.
+- Order: its own PR; not in one daily run with TCK-20261226-A-NEARLY-DEAD-FOE-IS-JUDGED-AS-STRONG-AS-ONE-AT-JUST-UNDER-HALF-HEALTH.
 
 ## Out of Scope
 - The goblin's strength, and how much XP a kill gives.
@@ -85,18 +85,38 @@ None.
 No new state expected: whether a fight is open is already recorded.
 
 ## Problem
-A strong body that kills one person at a time gets a full recovery from the killing itself.
+A strong body that kills one person at a time gets a full recovery from the killing itself. A level set health to the new maximum (`src/engine/apply.py:716`) after adding 20 health per level (`src/engine/evolution.py:114`).
 
 ## Approach
-Decided: a body keeps its wounds and gets only the extra health of the new level (#1093 8083793468, 2026-12-26). Starts after TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES is on main; own PR.
+A body keeps its wounds and gets only the rise of maximum health (#1093 8083793468, 2026-12-26). Both the refill and the 20 health per level are removed; stamina still refills; own PR.
 
 ## Revert Path
 Revert the PR that lands it.
 
 ## Implementation Notes
+- `_health_after_recompute` (`src/engine/apply.py`) adds `max(0, new maximum - maximum at tick start)` on a real level rise; nothing for a body the tick's losses ended; never above the maximum.
+- `hp_per_level` is removed (field, data, doc lines, test rows); `progressionsettings.v3` to `v4`.
+- No second place refills health on a level: `max_hp` / `evolution_level_set` under `src` show only this apply block; `EvolutionSystem` wrote the 20. `src/domains/campaigns/survivor_rebuild.py:139` builds a survivor at full health between campaigns, which is not a level-up.
+- A gear or attribute change in the same tick as a level is part of the same rise; an AP vitality act's own `hp_delta` is applied beside it.
+- SimQ: a level is recorded by the `level_up` event; no event shows the health kept. No event added.
 
 ## Test Summary
+Unrun (pytest and mypy are queued by rpg-planner on the commit). Code health check and import contracts pass.
+
+Existing tests changed, with the reason:
+- `test_xp_without_a_level_does_not_refill.py`: the level row asserted the refill; replaced by the wounded, two-level, full, killed and no-rise rows.
+- `test_xp_without_a_level_does_not_refill_through_the_real_tick.py`: D' asserted the refill.
+- `test_losses_settle_before_heals.py`: the `level_up` row expected the maximum; `evolution.evaluate` leaves `HEAL_WRITERS`.
+- `test_progression_settings_in_data.py`: `hp_per_level` rows removed; a level now writes `hp_delta` 0.
+- `test_leveling.py`: comment only.
+- `tests/helpers/xp_refill_scenes.py`: unused `is_refilled` removed.
+
+New: `tests/mechanic_scenarios/test_a_level_up_keeps_the_wounds.py` (person and undead, control is the old refill through a small patch).
 
 ## Files Changed
+- `src/engine/apply.py`, `src/engine/evolution.py`, `src/content/schema.py`, `src/content/progression_settings.py`
+- `data/content/progression/progression_settings.yaml`
+- `docs/mechanics/01_entity_anatomy.md`, `docs/mechanics/attribute_progression_contract.md`, `docs/guidelines/intentional_divergences.md` (2.323, note on 2.259)
+- the tests listed above
 
 ## Completion Summary

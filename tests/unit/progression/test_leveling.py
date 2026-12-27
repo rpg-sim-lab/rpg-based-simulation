@@ -46,7 +46,7 @@ def test_automatic_level_up():
     assert new_ent.combat.atk == 15
     assert new_ent.combat.def_stat == 8
     
-    # RPG-0064: HP is refilled to NEW max_hp on level up
+    # RPG-0064: HP rises by what the maximum rose, so a body at full health is still at full health (divergence 2.323)
     assert new_ent.combat.hp == 123
 
 @pytest.mark.v2_contract
