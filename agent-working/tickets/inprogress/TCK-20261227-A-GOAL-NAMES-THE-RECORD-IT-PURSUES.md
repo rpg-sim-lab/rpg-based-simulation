@@ -54,6 +54,7 @@ Ambition, plan and weariness records, the plan's bid, the exempt place, the erra
 - TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP (the slice)
 - TCK-20261028-MAPPED-GOAL-KINDS-NEVER-MATCH-THEIR-OWN-PROJECT-RECORDS
 - TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE
+- TCK-20261226-A-BACKOFF-END-STAMPS-NO-BLOCKER-AND-A-SHOPPING-ABANDON-IS-UNTYPED (all of it is done here)
 
 ## Related Docs
 - docs/plans/systemic_world/cognition_milestone_design.md
@@ -86,7 +87,8 @@ Revert the pull request; no migration.
 - No event added: nothing new is chosen. A change of the current project (a resume) is recorded by the cognition recorder's `PROJECT_CHANGED` diff reason; an ABANDONED record by `commitment_abandoned`; the typed `ended_by` stays on the record.
 - Step 2 built. Differs from the plan in one place: main already ends the rejection backoff with `REJECTED_OUT` (divergence 2.307), so no `INTENTS_REJECTED` value was added; only the blocker stamp was missing. 2.315 and `plan.md` say so.
 - A quest that ends in a pass cannot be named by its own scorer in that pass: the scorers and the routing read the same subject (a second choice reads the view with the end applied; the quest phase's deadline end is only staged, so both still see the live record). `pursued_record`'s error is unchanged.
-- Open for rpg-planner: `tests/unit/strategic/test_occupation_change_scorer.py` imports `_COMMITTED_INTENTION_ELIGIBLE_KINDS`, which step 2 deletes. `test_plan.md` does not name it, so it is unedited and will fail at import. Proposed fix: drop the import and the one assertion that reads it.
+- Ruled by rpg-planner: `tests/unit/strategic/test_occupation_change_scorer.py` no longer imports `_COMMITTED_INTENTION_ELIGIBLE_KINDS` or asserts on it (the set belonged to the removed reader; the registration test keeps its other assertions).
+- A step 2 edit had joined `BlockerState.last_project_end_tick` onto the comment above it, which removed the field; it is restored.
 - The frozen `tuning_literal_baseline.yaml` row for `_COMMITTED_INTENTION_BASE_UTILITY` is left as the plan says.
 
 ## Test Summary

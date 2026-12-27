@@ -364,7 +364,8 @@ class BlockerState:
     # The tick this blocker was last inferred (observed); None until then. The quiet spell (`BLOCKER_QUIET_SPELL_TICKS`) counts from it. Refreshed by a re-inference.
     last_seen_tick: Optional[int] = None
     # The tick the latest resolve_blocker project naming this blocker ended (any typed end), written by the SAME update that ends it (`ended_blocker_stamps`), so the quiet spell still holds
-    # when the capacity trim drops the ended record in its end tick. None until a project naming it ends. Appended LAST; omitted from the canonical dict while None.    last_project_end_tick: Optional[int] = None
+    # when the capacity trim drops the ended record in its end tick. None until a project naming it ends. Appended LAST; omitted from the canonical dict while None.
+    last_project_end_tick: Optional[int] = None
 
     def canonical_dict(self) -> Dict[str, Any]:
         """The canonical-dict entry of this blocker: every field, `failure_count`, `last_seen_tick` and `last_project_end_tick` omitted while at their default."""
