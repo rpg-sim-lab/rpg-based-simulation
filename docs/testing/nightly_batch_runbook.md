@@ -136,7 +136,7 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
 |---|---|
 | 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
 | 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world with its Danger column, and how the score works |
-| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do |
+| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do, rest, levels, money and inns |
 | 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
 | 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
 
@@ -198,6 +198,20 @@ not download the records. Goal names, the rows they fall in and the kind columns
   shows "–".
 - A run whose record is missing, not whole, or stops before the run's end is not measured and is left out; the line above the table says how many
   runs it covers. With an earlier batch that has the numbers, both days cover the runs measured on both.
+
+### Rest, levels, money and inns
+
+Four rows, each last → now over the runs both days have.
+
+- **Collapsed from tiredness** and **level-ups**, per 100 living days: the run's `body_collapsed` and `level_up` event counts, divided by the living
+  days of the `activity` block. Every kind of creature counts.
+- **Townspeople with less coin than a bed costs**, at the end of each full day: living humans outside the bandit company. The bed price is
+  `REST_PRICE_GOLD` of `src/engine/service_prices.py`, read by the shard while it sums the record and carried in the block.
+- **All four tiles beside an inn held**, share of each full day: every one of the four tiles (not the diagonal ones) has a living body that is not
+  lodged. Inns are those standing at the start.
+- The last two come from the `town` part of the `activity` block, so only a whole record gives them.
+- "–" shows for a side with a run that lacks the numbers (an earlier batch from before them, or a record that is not whole), and, for the two
+  shares, for runs of different length or a day that is not a multiple of the span. It is never 0.
 
 ### The items
 

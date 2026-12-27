@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_dd4b1b39fa3ab0e8",
+  "manifest_id": "prov_0d3b7162cace3612",
   "world_id": "resource_dense_basin",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
+  "catalog_fingerprint": "aacb64c0a29469a0d0fb55c94f1c46593f6369fff4a050f58c77e2a27fcf72e6",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2",
@@ -10,8 +10,8 @@
   },
   "composition_fingerprint": "fff27e15225a18ae52fdb63f067507c68ba7662019105d16eac1b6f6ff8786ee",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "dd4b1b39fa3ab0e8323c404b1863435f48c65eef09ca71c96c2dc3e6de616558",
-  "created_at": "2026-12-26T01:57:03.893316Z",
+  "content_fingerprint": "0d3b7162cace361219f2657bf5020947135251e7658deae57dd771bd884810c6",
+  "created_at": "2026-12-27T03:28:19.903244Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -674,7 +674,7 @@
         "role": "raider",
         "faction": "orc_clan",
         "stats_profile": "orc_brute_base",
-        "inventory_profile": "goblin_looter_pouch",
+        "inventory_profile": "raider_kit",
         "cognition_profile": "opportunistic_humanoid",
         "compatibility_projection": {
           "legacy_engine_role": "MONSTER",

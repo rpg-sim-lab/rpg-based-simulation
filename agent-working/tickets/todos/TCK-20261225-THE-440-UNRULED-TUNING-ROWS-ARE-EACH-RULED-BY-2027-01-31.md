@@ -38,6 +38,9 @@ Filed at the close of milestone 1 (#1093 8066747749). On record commit e5ba1823e
 ## Scope
 Each unruled row is ruled by 2027-01-31: a tuning value, or not one, with a reason. A row ruled as tuning moves into data when its file is next changed. Work in batches by folder; each batch is hash-equal. The rulings are rpg-planner's.
 
+Also in this work, outside the allow-list (rpg-planner, 2026-12-26): the staff reach and attack rows at `src/core/items.py:76` and `:92`
+(`wooden_staff`, `apprentice_staff`) move into content.
+
 ## Out of Scope
 Changing any value; tuning.
 

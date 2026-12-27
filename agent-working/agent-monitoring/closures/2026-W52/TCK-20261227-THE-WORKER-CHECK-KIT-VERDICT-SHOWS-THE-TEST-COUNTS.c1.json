@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "77fcc845c4f44810fc1b89a2eebe3f5d0b7cd40b",
+  "close_ts": "2026-12-27T05:33:22Z",
+  "closure_id": "TCK-20261227-THE-WORKER-CHECK-KIT-VERDICT-SHOWS-THE-TEST-COUNTS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-THE-WORKER-CHECK-KIT-VERDICT-SHOWS-THE-TEST-COUNTS",
+    "claude-TCK-20261227-THE-WORKER-CHECK-KIT-VERDICT-SHOWS-THE-TEST-COUNTS-1798349601060"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-THE-WORKER-CHECK-KIT-VERDICT-SHOWS-THE-TEST-COUNTS",
+  "tier": "hotfix",
+  "writer": "hand"
+}
