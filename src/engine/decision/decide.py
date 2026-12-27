@@ -146,11 +146,16 @@ def comparison_due(entity: "EntityState", reading: DangerReading) -> bool:
 
 
 def may_carry_on(entity: "EntityState", reading: DangerReading) -> bool:
-    """False beside a chosen fight in view, and for a retreat project while there is danger (its next step is the flight proposal)."""
+    """False beside a chosen fight in view, for a goal worth nothing now (a ``GoalKind`` project scored 0 is not carried on), and for a retreat
+    project while there is danger (its next step is the flight proposal)."""
     if chosen_in_view(entity, reading):
         return False
     project = _active_project(entity)
-    return not (reading.total > 0 and project is not None and same_kind(project, GoalKind.COMBAT_RETREAT))
+    if project is None:
+        return True
+    if isinstance(project.kind, GoalKind) and project.score <= 0:
+        return False
+    return not (reading.total > 0 and same_kind(project, GoalKind.COMBAT_RETREAT))
 
 
 def eat_here_proposal(entity: "EntityState", subject: IntentSubject) -> Proposal:

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1ddba4015d071dc59b178066ee66753e61a8fdd1",
+  "close_ts": "2026-12-27T08:41:18Z",
+  "closure_id": "TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN",
+    "claude-TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN-1798360874567"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a7900e13-8848-40e4-abe7-819d7167e0b1": "rpg-implementer-3"
+  },
+  "session_ids": [
+    "a7900e13-8848-40e4-abe7-819d7167e0b1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN",
+  "tier": "standard",
+  "writer": "hand"
+}

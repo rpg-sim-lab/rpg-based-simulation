@@ -119,7 +119,7 @@
   mutation_source: "EntityUpdate.strategic (StrategicUpdate)"
   status: observed
   evidence: "docs/simulation_quality/event_type_coverage.md §1.2/§1.3 (Strategic* translated events, belief_*, lead_*)"
-  event_types: ["strategic_goal_changed", "project_started", "project_completed", "project_abandoned", "knowledge_default_fallback", "belief_assimilated", "belief_updated", "lead_certainty_updated"]
+  event_types: ["strategic_goal_changed", "project_started", "project_completed", "project_abandoned", "knowledge_default_fallback", "belief_assimilated", "belief_updated", "lead_certainty_updated", "search_started", "search_ended"]
   notes: "Extensively covered. Blockers and overload sub-fields not individually re-verified — the strategic pipeline's own event surface is already the largest in the corpus."
 
 - id: ENTITY-017

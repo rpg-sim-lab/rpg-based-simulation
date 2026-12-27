@@ -104,3 +104,20 @@ PR A: 1 first; 2 and 3 independent. PR B (on PR A, after #1424 is on main): 4 ->
 ## Open for the planner
 - Ruling 6 also says "Raiders and heroes get curiosity in PR B; no data row here". This is ambiguous beside the split above, where PR B is the search: it can mean another piece of work's PR B, or rows added in this PR B (`opportunistic_raider`, `disciplined_protector`; both profiles are shared by several species and archetypes). This plan adds no data row. By default only `human` maps to a curious profile, so the scene sets the profile on its second species' body.
 - PR A and PR B share one ticket, and each PR must close a completed ticket: PR A needs its own ticket, or the two land under another arrangement.
+
+## Deviations (steps 4-8, implementation)
+- `strategy` is below `engine` in the layer contract, so `strategy.errand` cannot import the cell walk: `errand_closed` / `errand_end` take `ground` (`GroundRemains`), passed by the strategic pass from `engine/ground_walk.py`. `present` takes (state, body, project, objective, ground).
+- The ranking, next leg and held leg are in the new `engine/ground_walk.py`; `walks_cells` is in `search_cells.py`.
+- `bid_per_bravery` applies to (bravery - 0.5): a term on bravery itself would outbid the visit for every body with any bravery.
+- `stale_ticks` and `nearby_tiles` stay required for the explore row (the dullness reads them); reach and fear fields are visit-only.
+- Divergence 2.308. `make knowledge-index-update` not run.
+- A goal scored 0 is not carried on (`may_carry_on` False at score 0), for every goal kind (approved by rpg-planner).
+- The curiosity utility is 0 under a present threat (approved by rpg-planner).
+- The guild visit still bids at full project capacity when it has its own live record, current or suspended: that record already holds its slot (approved by rpg-planner).
+- `town/quest_offer.quest_budget` rule: the body's own live hall visit does not count against the project limit (approved by rpg-planner).
+- Two events, `search_started` and `search_ended` (approved by rpg-planner).
+- A walk ends `PLACE_GONE` once the body cannot see to search (`ground_walk.can_see_to_search`, shared with the bid); a search objective with no brief or option row raises `ValueError`.
+- The cell ranking is by eight compass sectors; scorer options are tried from the highest bid (ties by row order); neutral bravery is `neutral_bravery` in `curiosity_settings` data.
+- PR A (steps 1-3) reached main before PR B; this ticket closes with PR B.
+- The kernel scene uses a merchant and a wolf given a curious drive profile, unhomed; the danger arm is the merchant only.
+- Design-fit verdict on the plan: COUPLED at 50c329da3 (`moving` also decided which cells are marked); fixed in b038dbe87 by a separate field `marks_cells`; recheck FIT. Finished code: FOLLOWS THE DESIGN; the three later rules and two events are listed in this section.
