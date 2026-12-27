@@ -490,7 +490,8 @@ NO_TICKET_NA = "N/A: no ticket on this branch"
 NO_SRC_SIMQ_NA = "n/a: no src/ change"
 SIMQ_HEADING = "## SimQ coverage"
 SIMQ_PLACEHOLDER = (
-    '<!-- UNFILLED: name the SimQ event or pillar that covers this behaviour change, or write "none, on purpose, because ..." -->'
+    "<!-- UNFILLED: name the event this PR records for its new logic; then what SimQ still cannot see, and for each piece whether "
+    'it is worth measuring. Or write "no new logic" and why -->'
 )
 NOT_RECORDED = "(none recorded: ticket has no ## Durable state, lifecycle and clocks section)"
 
@@ -890,7 +891,7 @@ def _governing_filler(ctx: dict) -> str:
 
 
 def simq_coverage_text(src_changed: Optional[bool]) -> str:
-    """`## SimQ coverage` (owner decision #1093 7608097334): n/a without src/, else the placeholder the author must replace
+    """`## SimQ coverage` (owner decisions #1093 7608097334, 8110827018, 8111058491): n/a without src/, else the placeholder the author must replace
     (also when the diff could not be read). Judging what is written is the reviewer's job."""
     return NO_SRC_SIMQ_NA if src_changed is False else SIMQ_PLACEHOLDER
 

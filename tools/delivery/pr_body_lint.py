@@ -105,12 +105,15 @@ def find_missing_lifecycle(body: Optional[str]) -> Optional[str]:
 # without src/ and an HTML-comment placeholder with it. The file list comes from the CI job (`PR_FILES_FILE`, written by
 # `gh api .../pulls/N/files`); when it cannot be read the check warns and passes (report, never block on tooling failure).
 # No src/ path: pass whatever the section says. A src/ path and a template-shaped body: the section must be present and hold
-# written text (the placeholder comment is not text); "none, on purpose, because ..." passes, and whether it is right is the
-# reviewer's call. A body with no `## Tickets` heading is not template-shaped and is not checked.
+# written text (the placeholder comment is not text), and whether it is right is the reviewer's call. "None, on purpose" is no
+# longer an answer (owner decision #1093 8110827018): it is reported as a warning and does not fail. A body with no `## Tickets` heading is not template-shaped and is not checked.
 SIMQ_HEADING = "## SimQ coverage"
 # Equal to pr_render.NO_SRC_SIMQ_NA (this script runs alone in a sparse checkout, so it cannot import it; a test pins the two together).
 NO_SRC_SIMQ_NA = "n/a: no src/ change"
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+_OLD_ANSWER_RE = re.compile(r"\bnone\W+on purpose\b", re.IGNORECASE)
+SIMQ_ANSWER = ("name the event this PR records for its new logic, then what SimQ still cannot see, and for each piece whether it is "
+               'worth measuring; or write "no new logic" and why')
 
 
 def find_missing_simq_coverage(body: Optional[str], files: Optional[list]) -> Optional[str]:
@@ -131,6 +134,13 @@ def find_missing_simq_coverage(body: Optional[str], files: Optional[list]) -> Op
         return (f"the PR touches src/ but its {SIMQ_HEADING} section still says \"{NO_SRC_SIMQ_NA}\" "
                 "(the body was rendered before the branch's first src/ commit)")
     return None
+
+
+def says_none_on_purpose(body: Optional[str], files: Optional[list]) -> bool:
+    """True when a src/ PR's `## SimQ coverage` section still gives the answer the owner ruled out."""
+    section = _h2_section(body or "", SIMQ_HEADING)
+    touches_src = any(f.startswith("src/") for f in files or ())
+    return touches_src and section is not None and bool(_OLD_ANSWER_RE.search(_HTML_COMMENT_RE.sub("", section)))
 
 
 def read_changed_files(environ) -> Optional[list]:
@@ -188,12 +198,13 @@ def main(argv=None, environ=None) -> int:
     else:
         print("durable-state line check: ran, OK (line present, or no ticket dated 2026-11-19 or later in the body, or not template-shaped).")
     if simq:
-        print(f"::error::PR body: {simq}. Re-render the body with tools/delivery/pr_render.py, or write the coverage: "
-              'name the SimQ event or pillar that covers this change, or write "none, on purpose, because ...".')
+        print(f"::error::PR body: {simq}. Re-render the body with tools/delivery/pr_render.py, or write the section: {SIMQ_ANSWER}.")
     elif files is None:
         print("::warning::SimQ coverage check skipped: the PR's changed-file list could not be read (reported, not failing).")
     else:
         print("SimQ coverage check: ran, OK (no src/ path, or the section holds text, or the body is not template-shaped).")
+    if says_none_on_purpose(body, files):
+        print(f'::warning::PR body: "none, on purpose" is no longer an answer in {SIMQ_HEADING} (reported, not failing): {SIMQ_ANSWER}.')
     return 1 if hits or simq else 0
 
 
