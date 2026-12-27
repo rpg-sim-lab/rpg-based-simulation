@@ -166,6 +166,20 @@ Verdict: FIT | COUPLED | OWNER_DECISION
 Reason: <one sentence>
 ```
 
+### Second run, on the finished code
+
+Runs only when the prompt says `design-fit, finished code` and gives the ticket, plan.md, the first design-fit reply and a file with the diff. Read these four, nothing else, and answer two questions:
+1. Does the code follow the approved design: keys, lifecycle, names, seams?
+2. Does it add a durable record or field, a shared mechanism or a domain seam that the plan does not name?
+
+Do not review the design again or check rules. Reply with only this, at most 100 words:
+```
+DESIGN-CHECK <ticket id>
+Follows: yes | no <what differs, file:line>
+Not in the plan: none | <what, file:line>
+VERDICT: FOLLOWS | DEVIATES
+```
+
 ## Background Commands
 
 Never end your turn while a `run_in_background` Bash command you started is still running. Either run the command in the foreground, or poll for the command's own completion within the same turn before returning control. You are not auto-resumed the way the top-level orchestrator is — an unfinished background command left running when you end your turn stalls the pipeline until it is manually detected and you are re-prompted.

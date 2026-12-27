@@ -4,6 +4,7 @@
 # Installed beside the queue scripts; the job folder is the one that holds this copy. The checks run in bubblewrap with
 # everything read-only except <job folder>/work, so they cannot touch the kit's copy, the log or the queue.
 # rc 21 = refused, nothing run. Else the last line is VERDICT: ... and rc is 0 only when every given part is 0.
+# With tests, that line ends with their counts: a worker may not open the log to look for them.
 # Written for the planner-path kit reader (classify.py): no command substitution, no helper functions, no arrays of
 # options, and every step that is not on its allowlist has a gate and a memory-capped scope.
 set -u
@@ -62,7 +63,7 @@ if [ -n "${MEASURE_WANT:-}" ]; then
   [ -f "$tree/$MEASURE_WANT" ] || { echo "REFUSED: MEASURE_WANT is not a file: $MEASURE_WANT"; exit 21; }
 fi
 
-ruff_rc=- mypy_rc=- tests_rc=- measure_rc=-
+ruff_rc=- mypy_rc=- tests_rc=- measure_rc=- counts=
 
 if [ -n "${RUFF_WANT:-}" ]; then
   rpg_host_gate || exit 9
@@ -108,6 +109,11 @@ if [ -n "${TESTS_WANT:-}" ]; then
     --setenv TMPDIR /tmp --setenv PYTHONPATH "$tree" --setenv PATH "${PY%/*}:/usr/bin:/bin" --chdir "$tree" -- \
     python3 -B -m pytest "${test_paths[@]}" -q -o cache_dir="$work/pytest_cache" >"$job/tests.log" 2>&1
   tests_rc=$?
+  tail -n 20 "$job/tests.log" | grep -aE '^=* ?[0-9]+ [a-z]+.* in [0-9.]+s' | tail -n 1 | \
+    sed -e 's/ in [0-9.]*s.*//' -e 's/^=* *//' >"$job/counts.txt"
+  counts=
+  read -r counts <"$job/counts.txt"
+  counts=" counts=\"${counts:--}\""
   echo "--- tests rc=$tests_rc"; tail -n 60 "$job/tests.log"
 fi
 
@@ -131,5 +137,5 @@ for part in "$ruff_rc" "$mypy_rc" "$tests_rc" "$measure_rc"; do
     [ "$part" = 0 ] || rc=1
   fi
 done
-echo "VERDICT: ruff=$ruff_rc mypy=$mypy_rc tests=$tests_rc measure=$measure_rc"
+echo "VERDICT: ruff=$ruff_rc mypy=$mypy_rc tests=$tests_rc measure=$measure_rc$counts"
 exit "$rc"
