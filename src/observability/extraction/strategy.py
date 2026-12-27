@@ -113,7 +113,7 @@ def belief_events(ctx: ExtractContext, eid: int, e_upd_ext: Any) -> list[Simulat
     return events
 
 
-def cognition_update_events(eid: int, prior_ent: Any, e_upd: Any, tick: int) -> list[SimulationEvent]:
+def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = None) -> list[SimulationEvent]:
     """The COGNITION events one entity update carries, in this order: blocker_removed (divergence 2.214),
     one per blocker removed with a typed reason (``blockers_removed_for``, ordered by blocker id; the reason
     lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events."""

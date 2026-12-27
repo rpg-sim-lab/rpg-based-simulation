@@ -117,7 +117,7 @@ class StrategyShaper:
                     payload={"entity_id": eid, "reason": defer_reason, "tick": tick},
                 ))
 
-            events.extend(cognition_update_events(eid, prior_ent, e_upd, tick))  # COGNITION: blocker_removed, self_model_updated, search_*
+            events.extend(cognition_update_events(eid, e_upd, tick, prior_ent))  # COGNITION: blocker_removed, self_model_updated, search_*
 
             # INFORMATION: belief_assimilated + belief_updated
             if prop.get("last_assimilated_tick") == prior_state.tick:
