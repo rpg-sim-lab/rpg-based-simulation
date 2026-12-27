@@ -70,7 +70,7 @@ Not proven: why the loop became more common. It existed before. More townspeople
 - docs/guidelines/intentional_divergences.md 2.155, 2.227, 2.267
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR/plan.md
 
 ## Related Code Areas
 - src/ai/goals/scorers.py (SleepScorer, RecoverScorer)
@@ -79,7 +79,7 @@ None.
 - src/engine/service_reach.py
 
 ## Assumptions / Open Questions
-- Which rule (question to rpg-designer): (a) the rest goal names the nearest free tile that is no service door, and the body walks there; or (b) any body with no business left at a door leaves it, which would also answer the guild-door ticket. rpg-planner recommends (a) first, because it removes the contradiction itself.
+- RULED by rpg-designer 2026-12-27: (a), the rest goal names the nearest allowed tile; details in the plan. (b), a body with no business left at a door leaves it, waits for a table of the awake door holders after this change.
 - Divergence number 2.319 is reserved.
 
 ## Durable state, lifecycle and clocks
@@ -89,7 +89,7 @@ None expected: the target tile is part of the existing objective.
 A tired body without coin on an inn's door tile is told to rest there and refused there, over and over. It blocks the inn for bodies that can pay, so they neither eat nor sleep in a bed.
 
 ## Approach
-Ruling first, then plan.md. One predicate for "may I rest on this tile", read by the goal and by the act.
+See plan.md. One predicate for "may I rest on this tile", read by the goal and by the act.
 
 ## Revert Path
 Revert the PR.
