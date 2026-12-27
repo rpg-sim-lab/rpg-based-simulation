@@ -86,8 +86,19 @@ Revert the commit; old summaries stay readable.
 
 ## Implementation Notes
 
+- `nightly_batch_town.TownSum` sums empty purses and held inns per span; `Activity` adds it to the `activity` block as `town` when it has a bed
+  price, which `nightly_batch_record` reads from `src/engine/service_prices.py`.
+- `daily_report_town` writes the sub-section "Rest, levels, money and inns"; "Not measured yet" keeps only where experience came from.
+- Readings taken where the plan was not exact: a side that cannot be read for a share shows "–" in both share rows; with no readable run there is
+  one "Day 1" column of dashes; the bed price in the label is today's, else the last batch's.
+
 ## Test Summary
+New `test_nightly_batch_town.py` and `test_daily_report_town.py`, one page test in `test_daily_report_score.py`. Results: see the queued check.
 
 ## Files Changed
+- `tools/test_architecture/`: `nightly_batch_town.py` and `daily_report_town.py` (new), `nightly_batch_activity.py`, `nightly_batch_record.py`,
+  `daily_report_sections.py`
+- `tests/unit/tools/`: `test_nightly_batch_town.py`, `test_daily_report_town.py` (new), `test_daily_report_score.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
