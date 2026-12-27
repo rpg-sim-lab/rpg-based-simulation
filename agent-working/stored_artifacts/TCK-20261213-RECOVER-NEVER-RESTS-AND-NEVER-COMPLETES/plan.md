@@ -117,3 +117,16 @@ Added tests: recover to sleep and sleep to recover in one bed, for a body with c
 Tests: unit rows for own, walked and searched tile, for a known place, for none, for a body that endures the hazard, and for a sleeper that stays. Scene, two kinds hurt on the same land: the one the land harms walks out and heals, the one that endures it rests where it stands; control: the same land with no hazard. Bible chapter 04 and divergence 2.320 get the rule.
 
 **Seen, not repaired here:** 2 of 42 hazard deaths were of sleeping bodies; 1,335 of 154,626 ticks asleep were on harmful land. Bodies that stay on such land with another goal: TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT.
+
+### Answers to the design-fit review of points 14 to 20, and rpg-planner's OK (2026-12-27). These win over the points above
+Verdict FIT: the new function names the land and the body, not the rest, so a later reader (the ticket for leaving harmful land, the ticket for a tolerance per body) uses it as it is. Its text is in design_fit_review.md. rpg-planner: code may follow; home counts as a known place; `may_rest_at` is false on harmful land; the bodies with a threat in view stay as they are.
+
+21. **Home of the function.** `src/content_semantics/land_hazard.py` (new), below both the engine and the world, so no import rule is loosened and the baseline is not touched. It holds `hazard_rate(region, entity) -> float`, health points per tick, 0.0 for a body that endures the hazard, and `hazard_full_health_ticks`, moved with it. The drain in `src/world/environment.py` calls it with the float order unchanged: one row shows the same drain tick by tick for a harmed body, an enduring one, a calamity and MIASMA.
+22. **Known place:** the nearest by distance among home and the remembered buildings, not held by a hostile faction by the sign the body remembers (the reading `serves.py` already has, made public, not copied). Limit, said in 2.320: whether the remembered land harms is read from the region as it is today, because a place record stores no hazard.
+23. **Nobody rests on a building tile,** so the walk to a known building must be given a real tile once the body stands on harmless land. A row each for recover and for sleep: target the building, cross the border, target a free harmless tile, rest there. The adventure recovery route keeps its first position; said in the docs.
+24. **Cost, corrects point 18.** `may_rest_at` is also asked in the tactical decision, not only when goals are scored. The harm test is one region lookup and comes last, after the set tests; the answer per region is kept for the length of one search. Nothing is stored in state.
+25. `test_draining_ground_of_its_own_stops_nothing` states the old rule. It becomes: a harmed body is sent off such ground, an enduring one stays.
+26. **Results to report** (six worlds, 3000 ticks, before and after): hazard deaths; collapses; bodies that lose their place for sleep, and how many of them have a range that lies wholly in harmful land. More collapses is disclosed, not tuned. A body that can never sleep is a finding to rpg-planner.
+27. **SimQ line:** these deaths are already scored by their cause HAZARD; this section needs no new event.
+
+Order of landing: after 2.322 and after the ticket in which a goal names its record.
