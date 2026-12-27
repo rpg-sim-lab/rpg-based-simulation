@@ -58,7 +58,8 @@ def test_the_scene_is_the_pinned_one():
 def test_row_1_one_blow_from_death_an_evasive_body_flees_the_weaker_attacker(hunter_at):
     winner, bids, _ = _compared(*_scene(hp=5, damage=17, style=2, hunter_at=hunter_at))
     assert winner == "FLEE"
-    assert (bids["FLEE"], bids["STRIKE"]) == (pytest.approx(180.0), pytest.approx(23.2, abs=0.5))
+    # STRIKE is its share of the danger, strike weight over caution: the merchant now carries its row's profile ids, so safety 0.9 raises caution 0.8 to 1.16.
+    assert (bids["FLEE"], bids["STRIKE"]) == (pytest.approx(180.0), pytest.approx(15.98, abs=0.5))
 
 
 def test_row_2_with_no_chance_to_get_away_it_strikes():
