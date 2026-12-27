@@ -97,7 +97,7 @@ class PopulationRecipeSpec(BaseModel):
         description="The archetype row the bodies are identified as. It must have this recipe's faction, role and species")
     archetype_label_only: bool = Field(
         default=False,
-        description="Only the archetype id (and what readers look up by it) applies to the bodies: stats, goods, traits and profiles stay the recipe's")
+        description="Only the archetype id (and what readers look up by it) and the row's need and drive profile ids apply to the bodies: stats, goods, traits and other profiles stay the recipe's")
 
     @model_validator(mode="after")
     def _validate_label_only(self) -> "PopulationRecipeSpec":

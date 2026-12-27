@@ -156,6 +156,8 @@ class WorldEntitySpawner:
                     "faction_id": profile.faction_id,
                     "role_id": profile.role_id,
                     "population_id": spawn.population_id,
+                    # a label-only body's row names them; an archetype-less one has none
+                    **{key: value for key in ("need_profile_id", "drive_profile_id") if (value := getattr(profile, key))},
                 },
                 personality=personality,
                 occupation=profile.role_id,
