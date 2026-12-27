@@ -18,6 +18,7 @@ from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.lodging_rules import SLEEP_ACTIONS
 from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, TargetPurpose, purpose_of
 from src.core.strategic import (
+    REST_SPOT_TARGET_ID,
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
     GoalKind,
@@ -95,7 +96,8 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         target_pos = entity.navigation.position  # arrived where it stands: the recorded tile is never walked back to
     if not target_pos:
         return None
-    if not has_arrived(entity.navigation.position, target_pos):
+    short_of_spot = obj.target == REST_SPOT_TARGET_ID and tuple(entity.navigation.position) != tuple(target_pos)  # the tile to rest on is stood on, one tile beside it may be a door
+    if short_of_spot or not has_arrived(entity.navigation.position, target_pos):
         purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
         if propose_target(entity, target_pos, state.tick, purpose) is None:
             return ObjectiveDestinationSuppressed(entity_id=entity.id)
