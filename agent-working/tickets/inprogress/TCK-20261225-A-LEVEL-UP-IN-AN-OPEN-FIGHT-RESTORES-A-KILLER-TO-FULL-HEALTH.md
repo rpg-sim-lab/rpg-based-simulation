@@ -101,7 +101,11 @@ Revert the PR that lands it.
 - SimQ: a level is recorded by the `level_up` event; no event shows the health kept. No event added.
 
 ## Test Summary
-Unrun (pytest and mypy are queued by rpg-planner on the commit). Code health check and import contracts pass.
+Host run q955 on 73e137d09: 5355 passed, 7 failed, mypy clean. The seven, per rpg-planner's ruling (the corrections are not yet run; code health check and import contracts pass):
+- `test_xp_without_a_level_does_not_refill.py`, four rows (wounded, two levels, full body, no rise): the helper body's maximum of 500 is not the derived one, so the recompute lowered it. The level rows now use a body with the derived maximum.
+- `test_body_states.py`, `test_a_level_up_refill_leaves`: asserted the refill. Now two rows (the rise carries the body out of the state; it falls short), named `test_a_level_up_adds_only_its_rise_and_the_state_follows_the_new_share`.
+- `test_level_up_keeps_kind.py`: expected 20 health. Now asserts no health is written; named `test_levels_and_stats_rise_on_a_crossing_and_no_health_is_written`.
+- `test_defeat_deaths_are_recorded_in_unscripted_corpus_play`: over its time limit; main's version (new seed order) taken unchanged by the merge of 5561bdd4c.
 
 Existing tests changed, with the reason:
 - `test_xp_without_a_level_does_not_refill.py`: the level row asserted the refill; replaced by the wounded, two-level, full, killed and no-rise rows.
