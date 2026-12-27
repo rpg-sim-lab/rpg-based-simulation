@@ -15,7 +15,7 @@ tags: [strategy]
 A suspended join is resumed over a running visit without the switch check
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

@@ -15,7 +15,7 @@ tags: []
 A suspended project is resumed without a margin over the current one
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P3
+P1
 
 ## Route
 R2
@@ -36,8 +36,7 @@ files 3; src 20-80; layers 2
 rpg-planner (2026-12-26): divergence 2.143 calls the direct resume existing behaviour, not endorsed.
 
 ## Scope
-- Ask rpg-designer whether every resume should contest the current project through the switch check.
-- If yes, do so, and remove the special condition (`contest_suspended`) from the live-record route.
+- Beside a live current project every resume contests it through the switch check, for every goal kind (rpg-designer: yes, 2026-12-27). Remove the special condition (`contest_suspended`) from the live-record route.
 
 ## Out of Scope
 The switch check itself; the suspension lifetime.
@@ -65,18 +64,22 @@ Read on the code of 2026-12-26; check again before planning.
 overlap scan: 2 hits, none a duplicate: TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED (a missing test of the same path) and TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP (at which step a plan resumes, not whether it should).
 
 ## Durable state, lifecycle and clocks
-Any memory added here names its writer, its lifetime and its end in the plan.
+No new field. A project that loses its place to a resumed one is SUSPENDED with its clock, by the switch check's own writer; it was left ACTIVE without a clock.
 
 ## Problem
 A winning goal with a suspended record resumes it at once, whatever the current project is worth; only a goal picked because a higher one was left out contests the current project.
 
 ## Approach
-Ask the rule owner first.
+The suspended record becomes the candidate of the switch check, as the lost ACTIVE record beside it already is. Plan: agent-working/stored_artifacts/TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE/plan.md.
 
 ## Revert Path
 Revert the PR.
 
 ## Implementation Notes
+Ruling by rpg-planner with rpg-designer's yes, 2026-12-27. Built before TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES, which it blocks; divergence 2.322.
+- A pressing need that was itself paused (hunger replaced by flight) returns by the need rule, without the margin.
+- Work with its own clock is never lost to the 200 ticks of a suspension: a held quest already (`runs_own_clock`), a plan step later.
+- The return from a detour stays as it is.
 
 ## Test Summary
 
