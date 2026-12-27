@@ -13,8 +13,11 @@ from dataclasses import replace
 import pytest
 
 from src.engine.service_prices import REST_PRICE_GOLD
+from src.ai.goals.base import GoalScore
+from src.ai.goals.live_record_route import route_live_record
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
+from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
     GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus,
@@ -22,6 +25,7 @@ from src.core.strategic import (
 )
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.known_places import _building_place, with_known_places
+from src.systems.strategic_systems import intelligence
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
 FATIGUE = GoalKind.FATIGUE
@@ -298,6 +302,90 @@ def test_an_active_matching_record_is_made_current_when_the_current_project_is_d
     orphan = _project("orphan", ProjectStatus.ACTIVE, created=3)
     update = _evaluate(_entity([done, orphan], current="done"))
     assert update.current_project_id_set == "orphan"
+
+
+# --- a paused record beside a running goal contests it (divergence 2.322) --------------------------------------------------
+
+def _paused(kind=GoalKind.SOCIAL, **kw):
+    return _project("sus", ProjectStatus.SUSPENDED, kind=kind, created=1, **kw)
+
+
+def _running(score=50.0, lock=0, kind="travel"):
+    return _project("cur", ProjectStatus.ACTIVE, target="x", kind=kind, score=score, lock=lock, created=2)
+
+
+def _score(monkeypatch, kind, utility, target=INN):
+    """The scored competition replaced by one goal, so its worth is exact; the rest of the strategic pass is the real one."""
+    goal = GoalScore(kind=kind, utility=utility, target_id=target, target_pos=(5.0, 5.0))
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: [goal])
+
+
+@pytest.mark.parametrize("kind", [GoalKind.SOCIAL, GoalKind.FATIGUE])
+@pytest.mark.parametrize("beside", [ProjectStatus.ACTIVE, ProjectStatus.COMPLETED, None])
+def test_the_route_of_a_paused_record_is_a_candidate_beside_a_live_current_project_and_a_resume_otherwise(kind, beside):
+    others = [] if beside is None else [_project("cur", beside, target="x", kind="travel", created=2)]
+    entity = _entity([_paused(kind), *others], current="cur" if others else None)
+    route = route_live_record(entity, GoalScore(kind=kind, utility=30.0, target_id=INN), StrategicIntelligenceSystem.resume_project, _state(entity))
+    if beside == ProjectStatus.ACTIVE:
+        assert route.update is None
+        assert (route.orphan.id, route.orphan.status, route.orphan.suspended_since) == ("sus", ProjectStatus.ACTIVE, None)
+    else:
+        assert route.orphan is None
+        assert route.update.current_project_id_set == "sus"
+
+
+def test_a_resume_that_gives_no_record_beside_a_running_goal_makes_no_candidate_and_writes_nothing():
+    entity = _entity([_running(), _paused()], current="cur")
+    route = route_live_record(entity, GoalScore(kind=GoalKind.SOCIAL, utility=90.0, target_id=INN), lambda *_: None, _state(entity))
+    assert route.orphan is None and route.update is not None
+    assert not route.update.projects_add_or_update and route.update.current_project_id_set is None
+
+
+@pytest.mark.parametrize("cap", [3, 2], ids=["a free place", "no free place"])
+@pytest.mark.parametrize("utility, resumes", [(55.0, False), (65.0, True)], ids=["under the margin", "over the margin"])
+def test_a_paused_goal_takes_the_place_of_the_running_one_only_over_the_margin(monkeypatch, utility, resumes, cap):
+    """The margin is 9. A loss writes no record, so the paused one keeps its clock and target; a paused record has its place, so the capacity gate is not asked."""
+    _score(monkeypatch, GoalKind.SOCIAL, utility)
+    entity = _entity([_running(), _paused()], current="cur", max_projects=cap, sleep_debt=0.0)
+    update = _evaluate(entity)
+    if not resumes:
+        assert not update.projects_add_or_update and update.current_project_id_set is None
+        return
+    assert update.current_project_id_set == "sus"
+    after = _apply(entity, update)
+    assert set(after) == {"cur", "sus"}
+    assert (after["cur"].status, after["cur"].suspended_since) == (ProjectStatus.SUSPENDED, 500)
+    assert (after["sus"].status, after["sus"].suspended_since, after["sus"].score) == (ProjectStatus.ACTIVE, None, utility)
+
+
+def _hurt(entity):
+    """Below 80% health: the running project's lock still counts (a healthy body with no hostile near reads it as expired, STRAT-236)."""
+    return replace(entity, combat=replace(entity.combat, hp=entity.combat.max_hp // 2))
+
+
+@pytest.mark.parametrize("utility, lock, taken", [(26.0, 10_000, False), (40.0, 10_000, False), (40.0, 0, True)],
+                         ids=["the join's own bid, locked", "over the margin, locked", "over the margin, unlocked"])
+def test_a_paused_guild_join_does_not_displace_a_locked_guild_visit(monkeypatch, utility, lock, taken):
+    """TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK."""
+    _score(monkeypatch, GoalKind.GUILD_JOIN, utility)
+    entity = _hurt(_entity([_running(score=25.0, lock=lock, kind=GoalKind.GUILD), _paused(GoalKind.GUILD_JOIN)], current="cur", sleep_debt=0.0))
+    update = _evaluate(entity)
+    assert (update.current_project_id_set == "sus") is taken
+    assert bool(update.projects_add_or_update) is taken
+
+
+@pytest.mark.parametrize("threat, returns", [(False, True), (True, False)], ids=["no threat", "a present threat"])
+def test_a_paused_hunger_past_its_onset_returns_past_the_lock_unless_a_threat_is_present(monkeypatch, threat, returns):
+    _score(monkeypatch, GoalKind.HUNGER, 70.0)
+    entity = _entity([_running(score=90.0, lock=10_000), _paused(GoalKind.HUNGER)], current="cur", sleep_debt=0.0)
+    entity = _hurt(replace(entity, identity=replace(entity.identity, faction=Faction.HERO_GUILD), biological=replace(entity.biological, hunger=90.0)))
+    state = _state(entity)
+    if threat:
+        hostile = V2EntityBuilder(2).kind("goblin").location(0.0, 1.0).build()
+        hostile = replace(hostile, identity=replace(hostile.identity, faction=Faction.MONSTER_HORDE))
+        state = replace(state, entities={**state.entities, hostile.id: hostile})
+    update = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=True)
+    assert (update.current_project_id_set == "sus") is returns
 
 
 @pytest.mark.parametrize("name", ["HARVESTING", "SOCIAL"])

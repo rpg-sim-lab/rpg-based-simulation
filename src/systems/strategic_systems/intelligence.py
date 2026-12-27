@@ -1279,12 +1279,10 @@ class StrategicIntelligenceSystem:
         left_out = [s for s in modified_scores if full and needs_a_new_place(entity, s) and not current_project_serves(entity, s)]
         served: List[Any] = []  # the goal the current project already serves: it goes on, and only an escalated need is still tried
         best_candidate = None
-        passed_over = False  # a goal that would have won was left out
         for g_score in modified_scores:
             if g_score.floor_utility < TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
                 continue
             if g_score in left_out:
-                passed_over = True
                 continue
             if full and current_project_serves(entity, g_score):
                 served.append(g_score)
@@ -1309,7 +1307,7 @@ class StrategicIntelligenceSystem:
             
         if best_candidate:
             # TCK-20261027-CAPACITY-GATE-FIRST-RECORD-OF-KIND-IS-DEAD-SO-LIVE-SIBLING-NEVER-RESUMED: a goal continues, resumes or contests the LIVE record of its kind (live_record_route), never the first stored one.
-            route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project, state, contest_suspended=passed_over)
+            route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project, state)
             if route.update is not None:
                 return replace(route.update, boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
 

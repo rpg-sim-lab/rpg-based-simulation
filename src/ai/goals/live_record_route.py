@@ -47,8 +47,8 @@ from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
 class LiveRecordRoute:
     """The live record of the winning goal's kind, whether its target matches, and what to do with it.
 
-    `update` is set when the record is dealt with here (continue, resume, make current): the caller returns it with its own bookkeeping deltas. `orphan` is set for an ACTIVE
-    record at the matching target while ANOTHER live project is current: it goes through the switch check as the candidate."""
+    `update` is set when the record is dealt with here (continue, resume, make current): the caller returns it with its own bookkeeping deltas. `orphan` is set for a record at
+    the matching target while ANOTHER live project is current, an ACTIVE one or a paused one as it would be resumed: it goes through the switch check as the candidate."""
     existing: Optional[ProjectState]
     target_matches: bool
     update: Optional[StrategicUpdate] = None
@@ -251,10 +251,9 @@ def _walking(route: LiveRecordRoute, target_pos: Optional[tuple[float, float]]) 
     return replace(route, update=replace(route.update, projects_add_or_update=written))
 
 
-def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any,
-                      contest_suspended: bool = False) -> LiveRecordRoute:
+def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any) -> LiveRecordRoute:
     """`_route`, with a record that has an identity of its own walking to the candidate's place (`walk_at`)."""
-    return _walking(_route(entity, best_candidate, resume, state, contest_suspended), best_candidate.target_pos)
+    return _walking(_route(entity, best_candidate, resume, state), best_candidate.target_pos)
 
 
 def _named_or_kind_record(entity: EntityState, best_candidate: Any) -> Optional[ProjectState]:
@@ -265,28 +264,25 @@ def _named_or_kind_record(entity: EntityState, best_candidate: Any) -> Optional[
     return own or same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
 
 
-def _resumed_route(entity: EntityState, existing: ProjectState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]],
-                   contest_suspended: bool) -> LiveRecordRoute:
-    """The route for a SUSPENDED record at the matching target: resumed outright, or put through the switch check."""
+def _resumed_route(entity: EntityState, existing: ProjectState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]]) -> LiveRecordRoute:
+    """The route for a SUSPENDED record at the matching target: beside a live current project the resumed record is put through the switch check, else it is resumed. A resume
+    that gives no record changes nothing: the update is empty, so no second record of the goal is made."""
     strat = entity.strategic
     resumed = _resumed_at_candidate(resume(entity, existing.id), existing.id, best_candidate)
-    # A direct resume asks no margin over the current project; a goal that is here only because a higher one had no place must pass one. This condition goes away if every resume
-    # comes to contest the current project (TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE).
-    if contest_suspended and strat.current_project_id in live_projects(strat.projects):
-        return LiveRecordRoute(existing, True, None, resumed.projects_add_or_update[0])
+    record = next((p for p in resumed.projects_add_or_update if p.id == existing.id), None)
+    if record is not None and strat.current_project_id in live_projects(strat.projects):
+        return LiveRecordRoute(existing, True, None, record)
     return LiveRecordRoute(existing, True, resumed)
 
 
-def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any,
-           contest_suspended: bool) -> LiveRecordRoute:
+def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any) -> LiveRecordRoute:
     """The live record a goal of `best_candidate.kind` continues, resumes, makes current or contests the current project with (see the module docstring).
 
     The record is the current project when it is of the kind, else the newest live one (`same_kind_record`); a COMPLETED or ABANDONED record and storage order take no part. A
-    matching target never creates a same-target duplicate: the current project continues; a SUSPENDED record is resumed (`resume`, existing behaviour); an ACTIVE one that lost
-    `current_project_id` (several writers clear it without ending the project) is made current again, or, beside another live current project, contests it through the switch check.
+    matching target never creates a same-target duplicate: the current project continues; a SUSPENDED record (as `resume` gives it) and an ACTIVE one that lost
+    `current_project_id` (several writers clear it without ending the project) are taken up again, or, beside another live current project, contest it through the switch check.
     A different target returns the record with `update` None: the caller's candidate may supersede it, except that a current NEED project on an earn objective is re-pointed to the
-    open consume way (`repoint_earn_to_consume`; `state` is required: a default would silently disable the re-point). `contest_suspended` is set for a goal picked because a higher one was left
-    out for want of a place: its SUSPENDED record then contests a live current project through the switch check instead of resuming outright."""
+    open consume way (`repoint_earn_to_consume`; `state` is required: a default would silently disable the re-point)."""
     strat = entity.strategic
     existing = _named_or_kind_record(entity, best_candidate)
     matches = existing is not None and (project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id, best_candidate.errand_act)
@@ -300,7 +296,7 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
     if existing.id == strat.current_project_id:
         return LiveRecordRoute(existing, matches, retarget_search_objective(entity, existing, best_candidate) or StrategicUpdate())
     if existing.status == ProjectStatus.SUSPENDED:
-        return _resumed_route(entity, existing, best_candidate, resume, contest_suspended)
+        return _resumed_route(entity, existing, best_candidate, resume)
     if strat.current_project_id and strat.current_project_id in live_projects(strat.projects):
         return LiveRecordRoute(existing, matches, None, _resting_at_candidate(existing, best_candidate))
     moved = _resting_at_candidate(existing, best_candidate)
