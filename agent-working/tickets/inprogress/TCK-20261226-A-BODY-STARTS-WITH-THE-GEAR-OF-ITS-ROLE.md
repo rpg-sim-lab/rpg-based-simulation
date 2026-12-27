@@ -95,7 +95,9 @@ Revert the pull request; no migration.
 ## Implementation Notes
 Step 1 (code only). `worldassembly/recipe_inventory.recipe_purse` fills the label-only profile; `founder_content.with_profile_inventory`
 is shared with the spawner's legacy guard, which applied no inventory (deviation in plan.md). No body's items change with today's data: no
-recipe names a profile. Data rows (items 2 and 3) are not written yet.
+recipe names a profile. Data rows (items 2 and 3) are not written in that step.
+
+Step 2 (data, after main `c9100ff92`). `raider_kit`, `adventurer_kit` on the 3 `hero_adventurers` recipes, divergence 2.321. The `town_hero` recipe in `standard_villagers` is left bare: no world takes it.
 
 Staff reach: a scene, `test_a_staff_keeps_a_casters_reach.py`, covers it. The `old_rule` arm of `test_a_wounded_archer_keeps_its_reach.py`
 is unchanged: from source, a body puts gear on only when it has nothing to compare (`tactical._act_at_hand`), and the foe is beside or
@@ -116,7 +118,16 @@ Result: no pytest run. Static only: code-health OK, mypy gate no new error, impo
 - src/core/items.py
 - tests/mechanic_scenarios/test_a_staff_keeps_a_casters_reach.py
 - agent-working/tickets/todos/TCK-20261225-THE-440-UNRULED-TUNING-ROWS-ARE-EACH-RULED-BY-2027-01-31.md
+- data/content/entities/entity_archetypes.yaml
+- data/content/entities/inventory_profiles.yaml
+- data/content/world_modules/hero_adventurers.yaml
+- tests/helpers/lone_strike.py
+- tests/mechanic_scenarios/test_a_hero_and_a_raider_wear_the_gear_of_their_role.py
+- docs/core/items_and_inventory.md
+- docs/mechanics/02_combat_laws.md
+- docs/world/assembly_contract.md
+- docs/guidelines/intentional_divergences.md
 
 ## Completion Summary
-Code step only: a recipe's own inventory profile now reaches both build paths and an unknown id refuses the load. The data rows and tests in
-a real kernel remain.
+A recipe's own inventory profile reaches both build paths and an unknown id refuses the load. Heroes start with an iron sword and leather armour,
+goblin raiders and orc brutes with a rusted sword; staffs tagged magic reach 3.

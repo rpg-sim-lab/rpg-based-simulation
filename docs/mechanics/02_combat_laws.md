@@ -60,8 +60,8 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 
 ---
 
-*   **Gear of the role** (divergence 2.320): heroes start carrying an iron sword and leather armour, goblin raiders and orc brutes a rusted sword. A body puts its gear on when it has nothing to compare, so these bodies hit harder, and heroes take less, once dressed.
-*   **A caster's staff** (divergence 2.320): `wooden_staff` and `apprentice_staff` have range 3, the reach a magic weapon without its own row has, so putting one on does not shorten a caster's reach.
+*   **Gear of the role** (divergence 2.321): heroes start carrying an iron sword and leather armour, goblin raiders and orc brutes a rusted sword. A body puts its gear on when it has nothing to compare, so these bodies hit harder, and heroes take less, once dressed.
+*   **A caster's staff** (divergence 2.321): `wooden_staff` and `apprentice_staff` have range 3, the reach a magic weapon without its own row has, so putting one on does not shorten a caster's reach.
 
 ## 4. Victory & Rewards
 When an entity's HP reaches 0, the resolution system determines the final outcome based on the target's role and lifecycle.
