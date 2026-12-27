@@ -54,7 +54,7 @@ hosts:
           never the ignore list or the baseline)
         - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_tests.sh <worktree> <test paths>`
         - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_mypy.sh <worktree>` after a change under src/ (types of all of src/, only new errors shown;
-          rc 2 = not checked, say so in the report)
+          rc 2 = not checked, say so in the report). It shares a lock with the tests: let your own test run end before you start it
       - There is no form for measurements on this host: say in the report that they were not run.
     worker_env:
       PY: /data/vboxuser/Work/rpg-based-simulation/.venv/bin/python

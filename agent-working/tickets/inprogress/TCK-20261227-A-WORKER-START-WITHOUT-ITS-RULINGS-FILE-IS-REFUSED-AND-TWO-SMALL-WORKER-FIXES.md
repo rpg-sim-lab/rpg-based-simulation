@@ -12,7 +12,7 @@ tags: [process-improvement]
 # TCK-20261227-A-WORKER-START-WITHOUT-ITS-RULINGS-FILE-IS-REFUSED-AND-TWO-SMALL-WORKER-FIXES
 
 ## Title
-A worker start is refused when its rulings file is missing, and two more small worker fixes
+A worker start is refused when its rulings file is missing, and three more small worker fixes
 
 ## Status
 INPROGRESS
@@ -30,7 +30,7 @@ P2
 R1
 
 ## Estimate
-files 5; src 0; layers 1
+files 6; src 0; layers 1
 
 ## Request Summary
 Found in the ubuntu worker trial (items 1 and 2, reported by lead-planner-u24 on 2026-12-27) and in the first use of the hand-on note on u24 (item 3).
@@ -39,6 +39,7 @@ Found in the ubuntu worker trial (items 1 and 2, reported by lead-planner-u24 on
 1. `headless_cli start --rulings <file>` refuses, before a run or worker starts, when the path is not a readable file; the message names the path.
 2. The worker rules say: let your own test run end before you start the type check.
 3. The start pack's "Previous runs" part shows a long `changed_files` list as the count and the first 20 paths. `run.json` keeps the whole list.
+4. The worker rules say that the report text must not name the launcher's file: the limits deny any `python3` command that contains it, so the report call is refused. The limits stay as they are.
 
 ## Out of Scope
 Letting the type check wait for the lock; the rule to stop after a refused command (owner, #1093 8066747749).
@@ -47,6 +48,7 @@ Letting the type check wait for the lock; the rule to stop after a refused comma
 1. A start with a missing rulings file ends with an error and no run record; a start without `--rulings` and one with a real file still work (tests).
 2. The worker rules of a host whose tests and type check share a lock hold the line; the pinned text test follows.
 3. With 21 or more changed files the pack shows 20 paths and the total; with 20 or fewer it shows all (tests).
+4. The common worker rules hold the line (pinned text test).
 
 ## Related Tickets
 - TCK-20261227-A-WORKER-HANDS-ITS-NOTE-TO-THE-NEXT-ONE-AND-STEPS-FIT-ONE-RUN (done)
@@ -70,6 +72,7 @@ N/A: no src change.
 1. `start` only resolves the path, and the pack builder's `_read` returns nothing for a missing file, so the pack has no Rulings part and nobody is told. Ubuntu run r20261227135339-1e4bcf started that way (reported).
 2. On ubuntu the tests and the type check share one lock and the type check refuses when it is held. Two runs in a row ended `blocked` on this, the last r20261227131930-1adbd4 (reported).
 3. After a merge of main the list held 114 files in run r20261227125857-c34592: 8.2k of the pack's 42.8k characters.
+4. Run r20261227173126-008152 finished and committed its work, but its report call was refused because the evidence said where ruff found old findings, and the run ended `failed`.
 
 ## Approach
 Check the file in `start`; one line in the worker rules; cut the list where the pack is built.
@@ -78,6 +81,7 @@ Check the file in `start`; one line in the worker rules; cut the list where the 
 Revert the commit.
 
 ## Implementation Notes
+- The line about the shared lock (scope 2) is in the ubuntu check rules; the planner wrote it, because workers may not edit that folder.
 
 ## Test Summary
 
