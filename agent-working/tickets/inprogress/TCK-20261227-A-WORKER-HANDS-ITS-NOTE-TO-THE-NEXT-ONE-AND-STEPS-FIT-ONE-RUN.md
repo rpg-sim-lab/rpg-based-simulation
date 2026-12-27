@@ -79,9 +79,20 @@ Read the earlier runs' `report.json` when the pack is built; show peak and cost,
 Revert the commits. Old reports without the new fields stay readable, and so do new ones for the old code.
 
 ## Implementation Notes
+- `report` takes `--decided`, `--tried`, `--left`; `report.json` holds them as lists. `RunRecord` is unchanged.
+- The pack part is now "Previous runs" (`_previous_runs`), read from each run's `report.json` through
+  `headless_runs.read_json_object` (the old private reader, made public under a name that fits its settings-file use).
+- `STEP_CONTEXT_TOKENS = 200_000` in `headless_cli.py`. The peak is shown rounded down, so 199,999 reads `199k`.
+- `stop` prints the same line, so it shows the figures too.
 
 ## Test Summary
+- Light script over the seven `tests/tools` files that name a changed module: 228 passed.
+- New tests are in `test_session_headless_runs.py`, which holds the pack and report-file helpers.
+- `ruff check` on the changed files reports only findings on lines this ticket did not change.
 
 ## Files Changed
+- `tools/sessions/headless_cli.py`, `headless_runs.py`, `headless_worker.py`
+- `tests/tools/test_session_headless_runs.py`
+- `docs/guides/cross_session_messages.md`
 
 ## Completion Summary
