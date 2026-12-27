@@ -12,12 +12,12 @@ Cross-domain view kept by `lead-planner`. **Advice only**: the lead never dispat
 from the owner to a domain planner. The owner log is issue #1093 (decisions, merges and rule changes only; #715 and #1045 are closed).
 Standing owner rules are on `rules_in_force.md`, one row each; this page does not repeat them.
 
-Eighth status pass: 2026-12-15 at `main` 575632a62 (seventh 2026-11-17 at efba7d95c). Host u24desktop rows come from
-`lead-planner-u24`'s catch-up (#634 7737213999); its host page `hosts/u24desktop.md` was last written 2026-10-29 and is stale.
+Ninth status pass: 2026-12-26 at `main` 19770e06f (eighth 2026-12-15). Rows not touched in this pass: perf, host u24desktop;
+`hosts/u24desktop.md` was last written 2026-10-29 and is stale.
 
 **Read first:**
-- **M1 is still open** (systemic_foundation; the gate label stays M1). No todo pickups until it closes (#1093 7609112756), except the
-  delivery-route items (7647520657) and named one-off exceptions on #1093.
+- **Milestone 1 (systemic_foundation) is closed** since 2026-12-25 on e5ba1823e, with its gaps listed (#1093 8066747749); the todo hold
+  has ended. The next stage is the scored brain and ambitions; magic stays unplanned until it settles (7836525274).
 - **RPG first** on contention (#715 6911759453); fantasy RPG core first (7131896269).
 - **Keep off on ubuntu** (u24 lanes are in them): combat/movement/scheduler wake and held-move code; `tests/simulation_quality` and
   `grade_anchors.json`; `tools/test_architecture/slow_known_reds.yaml`; the `registries/session_roles.yaml` card render.
@@ -25,17 +25,15 @@ Eighth status pass: 2026-12-15 at `main` 575632a62 (seventh 2026-11-17 at efba7d
 
 | epic or batch | owner role | state | depends-on | blocked-by | lead's recommended next step | owner decision needed (y/n) |
 |---|---|---|---|---|---|---|
-| Milestone 1, kinds by properties (`TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC`) | rpg-planner (u24) | open. Lane A: held-pursuit P1 (`TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN`), final kit verified, close and reviews next | none | none | P1 merge ask, then the ONE re-anchor | y: P1 merge |
-| The ONE SimQ re-anchor (`TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS`) | rpg-planner (u24) | waits for P1. 103 held rows, 11 at_the_line cells (7695079193), 5 unowned corpus guards. Ubuntu host is valid for it; hand-off A measured the 5 guards (#634 7739324551, seal f30862f9) | P1 merge | P1 | rpg-planner sends kit and shas via the leads | y: non-held guard re-anchors |
-| Item 8, the hero is work and the guild is membership (`TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP`) | rpg-planner (u24); built on ubuntu by rpg-planner-ubuntu / rpg-implementer-ubuntu | spec and investigation on `rpg-ubuntu-item8-kernel-spec` 80e686d49; rulings A-E (#634 7739331577): ubuntu builds R3a (HERO privilege removals) | P1, re-anchor | P1 (code), re-anchor (merge) | plan to rpg-planner (u24) via the leads | n |
-| Slow regression known reds | rpg-planner (u24) | bravery_quartile and slow-defeat entries expire 12-29 (#1136); behavioral_5k and perf reds expire 12-31 | none | none | owners fix or renew before expiry | n |
-| Cognition milestone C0-C6 (`TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1`) | rpg-planner | held (#1045 7548260204) | M1 | M1 | none until M1 closes | n |
-| AI-first SDLC evolution (`ai-first-sdlc-evolution`), incl. delivery routes | agent-working planners | route items run alongside M1 (7647520657); the rest held; epic idle past 5 days | none | 7609112756 | route items only | n |
+| Milestone 1, kinds by properties (`TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC`) | rpg-planner (u24) | closed by the owner 2026-12-25; closing docs merged (#1395) | none | none | none | n |
+| Slow regression known reds | rpg-planner (u24), perf-planner | 4 entries left: behavioral_5k expires 2027-01-31, three perf ones 2027-02-28 | none | none | rebaseline behavioral_5k now that Milestone 1 is closed | n |
+| Cognition milestone (`TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1`), slices in the order of #1093 8062534127 | rpg-planner, rpg-planner-ubuntu | scored brain switch-over merged (#1394, 19770e06f); the plans that waited for it start | none | none | partner PR, helpers, material PR, goods goal | y: merges |
+| AI-first SDLC evolution (`ai-first-sdlc-evolution`), incl. delivery routes | agent-working planners | 12 of its tickets retired by the owner's to-do review (#1393, #1093 8067514804) | none | none | only what is left and saves time | n |
 | Seat start context (`TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS`) | agent-working-planner-u24 | on its branch; low-impact exception (#1093 7722860839). Text moved out of CLAUDE.md comes to ubuntu's agent-working-planner via the leads before the PR | none | yields to M1 | review the moved text when relayed | n |
-| Next-generation engine; distributed-workers experiment | architecture-planner-u24 | ADRs accepted; nothing implemented | M1 | M1 | none until after M1 | n |
+| Next-generation engine; distributed-workers experiment | architecture-planner-u24 | ADRs accepted; nothing implemented | none | none | after the scored brain, on the owner's word | n |
 | Perf roadmap | perf-planner | findings are flags only (#715 7277753834) | none | owner rule | none | n |
-| Dependabot alerts | lead | summary offered only on the owner's ask | none | none | none | n |
-| Machine resources, host ubuntu | lead-planner | 8 seats up (lead, rpg-planner-ubuntu, rpg-implementer-ubuntu, agent-working-designer, agent-working-planner, agent-working-implementer, testing-planner, perf-planner). `/data` 89 % (11 GB free); about 6 GB memory available. Heavy runs one at a time | none | none | keep `/data` above 10 GB free before a heavy run | n |
+| Dependabot alerts | lead | 6 open, all `domutils` in the docs website's build tools | none | upstream packages pin older majors | check whether an override builds | n |
+| Machine resources, host ubuntu | lead-planner | 10 seats up with this one; one heavy job at a time, order by rpg-planner-ubuntu | none | none | none | n |
 | Machine resources, host u24desktop | lead-planner-u24 | M1 runs on `/mnt/data2` | none | none | none | n |
 
 **Merged recently:** #1132 (STRAT-273/373 docs), #1133 (engage verdicts), #1134 (min_events), #1136 (known reds), #1137 (real token

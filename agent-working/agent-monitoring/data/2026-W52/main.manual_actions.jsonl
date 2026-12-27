@@ -12,3 +12,6 @@
 {"ts":"2026-12-24T04:11:28.929266Z","category":"handover_recovery","source":"sample","session_id":"59da7bdf-5eb2-4a40-89d8-4ca72697e489","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-12-24T07:07:33.763616Z","category":"handover_recovery","source":"sample","session_id":"0ac7e1fe-7057-458e-a10e-37f9bca58df8","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-12-24T07:58:23.941672Z","category":"handover_recovery","source":"sample","session_id":"48f653ed-7ce0-446b-ad7f-8279ca197b6c","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T08:33:24.691161Z","category":"manual_wake","source":"sample","session_id":"48f653ed-7ce0-446b-ad7f-8279ca197b6c","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T09:28:30.999277Z","category":"handover_recovery","source":"sample","session_id":"53641a44-2187-42dc-915d-ef6af1fab13d","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T10:35:09.808543Z","category":"handover_recovery","source":"sample","session_id":"2cf7f201-20c5-4b56-8f5d-723183e9d394","session_role":"lead-planner","batch":null,"count":1}
