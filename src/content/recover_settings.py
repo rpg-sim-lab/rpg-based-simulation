@@ -37,6 +37,7 @@ def recover_settings(catalog: Optional[Any] = None) -> RecoverSettings:
 
 
 def health_share(entity: EntityState) -> float:
+    """The body's health as a share of its maximum."""
     return float(entity.combat.hp / max(1, entity.combat.max_hp))
 
 
