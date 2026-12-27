@@ -12,6 +12,7 @@ ExecCondition=/usr/bin/awk '/^MemAvailable:/ { exit ($$2 < 1048576) ? 1 : 0 }' /
 ExecStart=@REPO@/.venv/bin/python tools/sessions/project_sync.py --apply --fetch
 Nice=19
 IOSchedulingClass=idle
-CPUQuota=25%
+# A weight, never CPUQuota: a throttled process cannot exit when killed, and the user manager then starts nothing (ubuntu, 2026-12-27).
+CPUWeight=1
 MemoryMax=256M
 TimeoutStartSec=15min

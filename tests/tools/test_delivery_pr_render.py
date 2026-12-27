@@ -1475,7 +1475,7 @@ def test_check_ignores_a_hand_written_simq_section_but_compares_the_na_text():
     sections = pr_render.load_template()
     rendered_src = f"## SimQ coverage\n{pr_render.SIMQ_PLACEHOLDER}\n\nCloses: X"
     assert "## SimQ coverage" not in pr_render.compare_generated_body(
-        "## SimQ coverage\nnone, on purpose, because no behaviour change\n\nCloses: X", rendered_src, sections)["differing_sections"]
+        "## SimQ coverage\nNo new logic: a rename.\n\nCloses: X", rendered_src, sections)["differing_sections"]
     rendered_na = "## SimQ coverage\nn/a: no src/ change\n\nCloses: X"
     assert "## SimQ coverage" in pr_render.compare_generated_body(
         "## SimQ coverage\nsomething else\n\nCloses: X", rendered_na, sections)["differing_sections"]
