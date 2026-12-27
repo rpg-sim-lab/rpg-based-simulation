@@ -206,6 +206,39 @@ def test_a_current_quest_that_cannot_be_pursued_now_gives_way(monkeypatch, case,
         assert taken == [GoalKind.SOCIAL]
 
 
+def test_a_held_quest_that_loses_its_place_to_a_paused_goal_keeps_its_own_clock(monkeypatch):
+    quest = _survey()
+    paused = ProjectState(id="talk", kind=GoalKind.SOCIAL, status=ProjectStatus.SUSPENDED, suspended_since=TAKEN, score=10.0, active_objective_id="o",
+                          objectives=[ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target="someone", target_position=(5.0, 5.0), status=ObjectiveStatus.ACTIVE)])
+    state = _holding(_world(), quest, paused, current=quest.id)
+    goal = GoalScore(kind=GoalKind.SOCIAL, utility=90.0, target_id="someone", target_pos=(5.0, 5.0))
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: [goal])
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent(state, state.entities[1], force=True)
+
+    assert update.current_project_id_set == paused.id
+    (left,) = [p for p in update.projects_add_or_update if p.id == quest.id]
+    assert (left.status, left.suspended_since) == (ProjectStatus.SUSPENDED, state.tick)
+    assert expire_suspended({left.id: left}, state.tick + 100000) == []
+
+
+@pytest.mark.parametrize("running_is_named", [False, True], ids=["other_quest_named", "control"])
+def test_after_a_lost_contest_only_the_running_quests_own_bid_moves_it_on(monkeypatch, running_is_named):
+    running, held = _survey(7), replace(_survey(8), status=ProjectStatus.SUSPENDED, suspended_since=TAKEN)
+    state = _holding(_world(), running, held, current=running.id)
+    body = state.entities[1]
+    sticky = replace(body.strategic, profile=replace(body.strategic.profile, max_active_projects=5, interruption_resistance=100.0, resistance_multiplier=1.0))
+    state = replace(state, entities={**state.entities, 1: replace(body, strategic=sticky)})
+    third = GoalScore(kind=GoalKind.SOCIAL, utility=90.0, target_id="someone", target_pos=(5.0, 5.0))
+    bids = [third, replace(_candidate(held), utility=30.0)] + ([replace(_candidate(running), utility=25.0)] if running_is_named else [])
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: bids)
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent(state, state.entities[1], force=True)
+
+    assert update.current_project_id_set is None
+    assert [p.id for p in update.projects_add_or_update] == ([running.id] if running_is_named else [])
+
+
 def test_a_bid_routes_to_the_quest_it_names_and_a_bid_of_the_kind_finds_neither():
     first, second = _survey(7), _survey(8)
     body = _holding(_world(), first, second).entities[1]

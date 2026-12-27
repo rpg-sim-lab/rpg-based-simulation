@@ -98,6 +98,20 @@ def without_repeat(entity: EntityState, staged: StrategicUpdate, view: EntitySta
     return StrategicUpdate() if ended is not None and _chosen_repeats(ended, view, intent) else intent
 
 
+def behind_suspension(entity: EntityState, staged: StrategicUpdate, intent: StrategicUpdate) -> StrategicUpdate:
+    """``intent`` without the writes that would make ACTIVE again a current project ``staged`` suspended and cleared (the goal pass still reads it
+    as current: the suspension is not overlaid on its view, so the project cannot be paused and resumed in one tick). A write that ends the record,
+    one that makes it current again, the writes of other records and all bookkeeping stay."""
+    current = entity.strategic.current_project_id
+    if not current or staged.current_project_id_set != "" or intent.current_project_id_set == current:
+        return intent
+    record = next((p for p in reversed(staged.projects_add_or_update) if p.id == current), None)
+    if record is None or record.status != ProjectStatus.SUSPENDED:
+        return intent
+    kept = [p for p in intent.projects_add_or_update if p.id != current or p.status != ProjectStatus.ACTIVE]
+    return replace(intent, projects_add_or_update=kept, current_objective_id_set=intent.current_objective_id_set if intent.current_project_id_set else None)
+
+
 def choose_after_end(entity: EntityState, first: StrategicUpdate, state: AuthoritativeState,
                      evaluate: Callable[[AuthoritativeState, EntityState], StrategicUpdate]) -> StrategicUpdate:
     """``first``, followed by the choice ``evaluate`` makes on the subject without its just-ended project. ``first`` alone when it ended

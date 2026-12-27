@@ -736,7 +736,7 @@ class LiveScore(Protocol):
         ...
 
 
-def _scores_project(score: LiveScore, project: ProjectState) -> bool:
+def scores_project(score: LiveScore, project: ProjectState) -> bool:
     """True when ``score`` is the live score of ``project``: a named score belongs to that record only, an unnamed one by kind and never to a ``named_only`` record."""
     if score.project_id is not None:
         return score.project_id == project.id
@@ -760,7 +760,7 @@ def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) ->
     if current is None or not isinstance(current.kind, GoalKind):
         return None
     scores = list(live_scores)
-    live = next((s.utility for s in scores if _scores_project(s, current)), None)
+    live = next((s.utility for s in scores if scores_project(s, current)), None)
     if live is None and current.named_only and any(s.kind == current.kind for s in scores):
         live = 0.0
     if live is None or live == current.score:

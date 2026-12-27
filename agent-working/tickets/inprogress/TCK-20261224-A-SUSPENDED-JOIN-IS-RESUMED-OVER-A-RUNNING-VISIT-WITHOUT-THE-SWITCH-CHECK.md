@@ -15,7 +15,7 @@ tags: [strategy]
 A suspended join is resumed over a running visit without the switch check
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -82,9 +82,12 @@ Send the resume through the switch check when another live project is current; m
 Revert the PR.
 
 ## Implementation Notes
+Closed by the change of TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE. The lock holds only for a hurt or threatened body (STRAT-236); the join's own bid of 26 is also under the margin over a visit of 25.
 
 ## Test Summary
+`test_a_paused_guild_join_does_not_displace_a_locked_guild_visit` in `tests/unit/strategic/test_project_lookup_live_record_first.py`. Runs on the standard worlds were not compared: no measurement form on this host.
 
 ## Files Changed
+See the ticket named above.
 
 ## Completion Summary

@@ -92,6 +92,7 @@ Revert the pull request; no migration.
 - The frozen `tuning_literal_baseline.yaml` row for `_COMMITTED_INTENTION_BASE_UTILITY` is left as the plan says.
 - Review found a regression: a current quest that nothing bids for (reward pending, quarry out of sight) kept its old stored score, because its scorer returns an unnamed 0. Repaired in `live_current_score`: a current `named_only` project whose kind was scored, with no score naming it, counts as 0.
 - Repaired the `resumed` row of `test_the_project_of_this_pass_survives_the_capacity_trim_at_the_limit`: the parked project is now suspended on the detour's `created_tick`, and the row asserts that it is resumed.
+- 2026-12-27: merged `54925fbf3` (search for the unknown, gather, main) and `06d52adc3` (a paused goal needs the margin to come back, 2.322). With 2.322, a score that names a paused record finds that record and it still passes the switch check; `current_goal_goes_on` takes only a score of the running record (`scores_project`, made public), which ends 2.322's limit between two held quests. New row in `test_quest_pursuit.py`.
 
 ## Test Summary
 Unrun (no pytest or mypy in this step). ruff (no new finding in src; the new scene file has annotation and docstring findings like other scenario files), code health (0 new, 0 worse) and import contracts (17 kept) were run.
