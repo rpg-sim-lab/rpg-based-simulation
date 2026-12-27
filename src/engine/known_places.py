@@ -59,11 +59,13 @@ from src.engine.search_cells import (
     is_partial_mark,
     looking_regions,
     marks_for,
+    walks_cells,
     with_marks,
 )
 from src.engine.serves import controlling_faction, keeps_coin, serves
 from src.engine.service_admission import no_bed_for
 from src.engine.spatial_query import SpatialQueryService
+from src.strategy.errand import walking_errand
 
 logger = logging.getLogger(__name__)
 
@@ -250,6 +252,17 @@ def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_c
 def perception_probe(state: Any, subject: Any, settings: PerceptionSettings) -> bool:
     """True when a proximity mark may be written now: ``search_probe`` says ``PROBE_OK``, or ``PROBE_NIGHT`` (then the mark is short-lived)."""
     return search_probe(state, subject, settings) in (PROBE_OK, PROBE_NIGHT)
+
+
+def walk_probe(state: Any, subject: Any, settings: PerceptionSettings, classes: Tuple[str, ...]) -> str:
+    """``search_probe`` for a walk that looks for ``classes`` rather than food: the food search's probe (the classes alone when the diet has nothing searchable) AND every class of the walk, under the same
+    light and reach. So a mark still means the food was looked for, and the walk's places with it."""
+    probe = search_probe(state, subject, settings, classes)
+    if probe not in (PROBE_OK, PROBE_NIGHT):
+        return probe
+    night = is_night(state.world_time)
+    reach = settings.search_night_reach_tiles if probe == PROBE_NIGHT else None
+    return probe if all(_class_perceived(subject, settings, cls, night, reach) for cls in classes) else PROBE_TOO_DARK
 
 
 def is_night_mark(subject: Any, cell: Tuple[int, int], now: int, settings: PerceptionSettings) -> bool:
@@ -767,12 +780,21 @@ def _search_sight(state: Any, e: Any, spatial: SpatialMemory, settings: Percepti
     (M1 item 4 S3): a node probe, and a node with no food scent (a vein) perceivable, so that the mark means the body perceived every place it
     was looking for and the food search may skip the cell."""
     looking = bool(looking_regions(spatial))
-    hungry = hunger_project_active(e)
-    if not due or not (looking or hungry):
+    walking = walks_cells(e)
+    if not due or not (looking or walking):
         return None, False
-    sight = search_probe(state, e, settings) if hungry else None
+    sight = _walk_sight(state, e, settings) if walking else None
     area_sight = looking and search_probe(state, e, settings, (CLASS_NODE,)) in (PROBE_OK, PROBE_NIGHT) and _vein_perceived(state, e, settings)
     return sight, area_sight
+
+
+def _walk_sight(state: Any, e: Any, settings: PerceptionSettings) -> Optional[str]:
+    """The probe of a body that ``walks_cells``: the food search's on a hunger project, else that of its errand's brief."""
+    if hunger_project_active(e):
+        return search_probe(state, e, settings)
+    objective = walking_errand(e)
+    brief = None if objective is None else objective.errand_search
+    return None if brief is None else walk_probe(state, e, settings, brief.classes)
 
 
 def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionSettings, tick: int) -> Any:
@@ -786,7 +808,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
     new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears its refusal)
-    # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
+    # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, for a body that walks cells its position, and on a hunger project its arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
     sight, area_sight = _search_sight(state, e, new_spatial, settings, due)
     marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=sight in (PROBE_OK, PROBE_NIGHT), night_sight=sight == PROBE_NIGHT, area_sight=area_sight)

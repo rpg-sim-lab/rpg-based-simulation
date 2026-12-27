@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.core.strategic import ErrandAct, ProjectEnd, is_live_project
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
 
@@ -112,10 +113,10 @@ def belief_events(ctx: ExtractContext, eid: int, e_upd_ext: Any) -> list[Simulat
     return events
 
 
-def cognition_update_events(eid: int, e_upd: Any, tick: int) -> list[SimulationEvent]:
+def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = None) -> list[SimulationEvent]:
     """The COGNITION events one entity update carries, in this order: blocker_removed (divergence 2.214),
     one per blocker removed with a typed reason (``blockers_removed_for``, ordered by blocker id; the reason
-    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle."""
+    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events."""
     removed = getattr(getattr(e_upd, "strategic", None), "blockers_removed_for", None) or {}
     events = [
         SimulationEvent(
@@ -132,6 +133,43 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int) -> list[SimulationE
             tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="",
             payload={},
+        ))
+    events.extend(_search_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
+    return events
+
+
+#: How a search's typed end reads; any other end, and none, is "given_up".
+_SEARCH_ENDS: dict[object, str] = {ProjectEnd.ARRIVED: "found", ProjectEnd.TIME_SPENT: "exhausted", ProjectEnd.PLACE_GONE: "exhausted"}
+
+
+def _searching(project: Any) -> bool:
+    return project is not None and is_live_project(project) and any(o.errand_act == ErrandAct.EXPLORE.value for o in project.objectives)
+
+
+def _search_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+    """search_started and search_ended, only when a walk over unseen cells becomes live or stops being live (a suspended one is live). Compared from the records; nothing is stored."""
+    prior_projects = getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}
+    after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
+    after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
+    events: list[SimulationEvent] = []
+    for pid, project in after.items():
+        was, now = _searching(prior_projects.get(pid)), _searching(project)
+        if was == now:
+            continue
+        payload = {"entity_id": eid, "project_id": pid, "tick": tick}
+        if now:  # two literal calls: the emitted-event scan reads the names
+            events.append(SimulationEvent(
+                event_type="search_started", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload=payload,
+            ))
+            continue
+        end = getattr(project, "ended_by", None)
+        events.append(SimulationEvent(
+            event_type="search_ended", event_category="strategy",
+            tick=tick, entity_id=eid, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={**payload, "reason": _SEARCH_ENDS.get(end, "given_up"), "ended_by": getattr(end, "value", None)},
         ))
     return events
 
