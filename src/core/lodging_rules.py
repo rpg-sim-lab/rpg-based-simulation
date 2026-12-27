@@ -4,7 +4,9 @@
 A lodger holds its bed only while it uses it: it STAYS while its task is a rest (asleep or awake), a sleep or a meal, and LEAVES when anything else (including no task) is decided."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Mapping, Optional
+
+from src.core.strategic import GoalKind, ProjectState, ProjectStatus
 
 SLEEP_ACTIONS = frozenset({"SLEEP", "REST"})  # the actions that put a subject to sleep; each is held until the debt is below the wake line
 REST_AWAKE = "REST_AWAKE"  # resting to heal: the body uses a bed or lies on its tile, but stays awake (no sleep debt is paid off, it is not a sleeper)
@@ -14,6 +16,12 @@ BED_ACTIONS = frozenset({"REST", REST_AWAKE})  # the held actions that use a bed
 def is_resting_awake(task: Any) -> bool:
     """True when ``task`` is a held rest of a body that stays awake (``REST_AWAKE``)."""
     return bool(task.work_kind == "ENTITY_ACT" and task.payload.get("action") == REST_AWAKE)
+
+
+def active_recover_project(projects: Mapping[str, ProjectState], current_id: Optional[str]) -> Optional[ProjectState]:
+    """The ACTIVE recover project ``current_id`` names in ``projects``, or None: the project an awake rest is held for."""
+    project = projects.get(current_id or "")
+    return project if project is not None and project.kind == GoalKind.RECOVER and project.status == ProjectStatus.ACTIVE else None
 
 
 def keeps_lodging(work_kind: Optional[str], payload: Any) -> bool:

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
-from src.core.lodging_rules import is_resting_awake
+from src.core.lodging_rules import active_recover_project, is_resting_awake
 from src.core.calendar import is_night
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState
@@ -93,8 +93,10 @@ class DeterministicScheduler:
             # below it the goals decide: eat if a way is open, else sleep.
             return wakes_now(ent, state.tick) or woke_last_tick(ent, state.tick)   # the wake tick, when the body chooses, and the next, when the step follows
         if is_resting_awake(ent.task):
-            # An awake rest holds no brain either: a pressing need wakes it on the cadence, and a threat engaged or closing at once.
-            return ((need_is_pressing(ent.biological.hunger, ent.biological.sleep_debt) and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
+            # An awake rest holds no brain either. The goal it rests for is gone (no active recover project is current): it decides now. Else a pressing need wakes it on the
+            # cadence, and a threat engaged or closing at once.
+            return (active_recover_project(ent.strategic.projects, ent.strategic.current_project_id) is None
+                    or (need_is_pressing(ent.biological.hunger, ent.biological.sleep_debt) and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
                     or held_work_is_threatened(ent, state))
         if work_kind == "ENTITY_ACT" and ent.task.payload.get("action") == "WORK":
             # A held shift runs no brain, and hunger does not interrupt a shift the subject can finish (it was only taken if it fits before the starvation line).

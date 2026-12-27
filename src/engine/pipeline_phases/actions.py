@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 
 from src.content.recover_settings import is_recovered
 from src.core.enums import ReasonCode
-from src.core.lodging_rules import REST_AWAKE, is_resting_awake
+from src.core.lodging_rules import REST_AWAKE, active_recover_project, is_resting_awake
 from src.core.movement_modes import MovementMode
 from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import (
@@ -143,14 +143,21 @@ def _awake_rest_ends(update: EntityUpdate, entity: EntityState, action: str, out
     current = entity.strategic.current_project_id
     if staged is not None and staged.current_project_id_set is not None:
         current = staged.current_project_id_set
-    project = projects.get(current or "")
+    project = active_recover_project(projects, current)
     ended = replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
-    if project is None or project.kind != GoalKind.RECOVER or project.status != ProjectStatus.ACTIVE:
+    if project is None:
         return ended
     if not is_recovered(entity):
         return update
     done = StrategicUpdate(projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)], current_project_id_set="", current_objective_id_set="")
     return replace(ended, strategic=staged.merge(done) if staged else done)
+
+
+def _held_rest_or_sleep_ends(update: EntityUpdate, began: EntityState, working: EntityState, action: str, outcome: str) -> EntityUpdate:
+    """``update`` with what this tick ends of a held sleep or rest: a rested sleep completes its fatigue project and ends a collapse's HOLD, and an awake rest ends with its recover project.
+    ``began`` is the body as the tick began (a rest taken this tick is not touched); ``working`` is the body with what this tick has staged."""
+    slept = _collapse_hold_ends(_rested_sleep_ends_fatigue(update, working, action, outcome), working, action)
+    return _awake_rest_ends(slept, began, action, outcome)
 
 
 def _killing_blow(action: str, outcome: str, actor_id: int, action_updates: dict) -> bool:
@@ -408,8 +415,7 @@ class ActionRoutingPhase:
                 merged = existing_upd.merge(action_upd)
                 if action_eid == eid:
                     merged = replace(merged, task=annotated_task)
-                    merged = _collapse_hold_ends(_hold_in_place(merged) if killing else _rested_sleep_ends_fatigue(merged, working_entity, action, outcome), working_entity, action)  # a collapse's HOLD ends with its sleep (a kill's task ends in the kill tick itself)
-                    merged = _awake_rest_ends(merged, entity, action, outcome)  # `entity`: the body as the tick began, so a rest taken this tick is not touched
+                    merged = _hold_in_place(merged) if killing else _held_rest_or_sleep_ends(merged, entity, working_entity, action, outcome)  # a kill's task ends in the kill tick itself
                 refined_entity_updates[action_eid] = merged
                 # Update sliding entities for later actors
                 if action_eid in working_entities:

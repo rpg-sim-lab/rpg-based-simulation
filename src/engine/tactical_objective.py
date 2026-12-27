@@ -180,6 +180,11 @@ def _end_held_sleep(entity: "EntityState", tick: int, obj: "ObjectiveState", upd
     return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
 
 
+def _walk_and_end_held_rest(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
+    """The walk (or arrival) of a reach-location objective, releasing the held task it replaces and ending a held sleep or rest that the walk takes the body out of."""
+    return _end_held_sleep(entity, state.tick, obj, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
+
+
 def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbors: Optional[List["EntityState"]], resolve: Resolver,
                      hostiles: Sequence["EntityState"] = ()) -> Optional[EntityUpdate]:
     """The step toward the current objective, or None when the objective gives no step (a finished one gives none, `gives_direction`; DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` are the attack targets in
@@ -196,15 +201,11 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
     if not gives_direction(obj):
         return _continue_lodged_rest(state, entity, project, obj)
     if obj.kind == "reach_location":
-        if not obj.target:
-            return None
-        if _held_target_unperceived(state, entity, obj):
+        if not obj.target or _held_target_unperceived(state, entity, obj):
             return None
         if _fatigue_arrival_waits(state, entity, obj, resolve, hostiles):
             return EntityUpdate(entity_id=entity.id)
-        if (awake_rest := recover_rest_update(state, entity, project, obj, hostiles)) is not None:
-            return awake_rest
-        return _end_held_sleep(entity, state.tick, obj, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
+        return recover_rest_update(state, entity, project, obj, hostiles) or _walk_and_end_held_rest(state, entity, project, obj, resolve)
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
         return _end_held_sleep(entity, state.tick, obj, _other_objective_step(state, entity, obj, neighbors, resolve))
     return None
