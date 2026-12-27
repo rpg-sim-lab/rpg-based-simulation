@@ -55,6 +55,8 @@ Most are still alive at the end: 3,100 ticks at maximum hunger does not kill the
 
 2026-12-25 (rpg-planner, daily batch run 51674504298 at d1641d699; food rows are taken when hunger reaches 95, 247 to 4,392 ticks before the death; no food place was in reach in any of them; read from the records, nothing run): human 33 (generated_frontier_3_42 s43, dies t3838, never ate): it knew no way to eat, while the world offered INN_MEAL, BUY and WORK_SHIFT; human 3 (sandbox_world s43, t2803, never ate): it knew an inn 55 tiles away, out of reach. Spiders 71 and 37 (frontier_marches s42, s43) and wolf 5 (highland_traverse s43) never ate and had no way to eat at all; spiders 51 and 37 (generated_frontier_3_42 s43) never ate and could only hunt.
 
+2026-12-28 (rpg-planner, daily batch run 52174106328 at e674c1aae): one cause of the first shape is found: a body with the price of a meal that knows a workplace and no inn works on and never searches. Owned by TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL-WORKS-ON-INSTEAD-OF-LOOKING-FOR-FOOD.
+
 ## Scope
 1. Trace first, no src change. On the head that holds the day/night PR and the recover fix (TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE), list every V9 body, not only five per cell.
 2. For each listed human and one body of each other kind, report the project and step held while starving, which ways to eat were open, why each was not taken, and why starvation damage did not end the wait.
