@@ -178,6 +178,22 @@ def test_a_held_quest_picked_for_want_of_a_place_contests_and_walks_to_its_own_p
         assert [o.target_position for o in record.objectives if o.id == record.active_objective_id] == [place]
 
 
+def test_a_held_quest_that_loses_its_place_to_a_paused_goal_keeps_its_own_clock(monkeypatch):
+    quest = _survey()
+    paused = ProjectState(id="talk", kind=GoalKind.SOCIAL, status=ProjectStatus.SUSPENDED, suspended_since=TAKEN, score=10.0, active_objective_id="o",
+                          objectives=[ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target="someone", target_position=(5.0, 5.0), status=ObjectiveStatus.ACTIVE)])
+    state = _holding(_world(), quest, paused, current=quest.id)
+    goal = GoalScore(kind=GoalKind.SOCIAL, utility=90.0, target_id="someone", target_pos=(5.0, 5.0))
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: [goal])
+
+    update = intelligence.StrategicIntelligenceSystem.evaluate_strategic_intent(state, state.entities[1], force=True)
+
+    assert update.current_project_id_set == paused.id
+    (left,) = [p for p in update.projects_add_or_update if p.id == quest.id]
+    assert (left.status, left.suspended_since) == (ProjectStatus.SUSPENDED, state.tick)
+    assert expire_suspended({left.id: left}, state.tick + 100000) == []
+
+
 def test_a_quest_matches_only_itself():
     first, second = _survey(7), _survey(8)
     assert project_target_matches(first, first.id, None) and not project_target_matches(first, second.id, None)
