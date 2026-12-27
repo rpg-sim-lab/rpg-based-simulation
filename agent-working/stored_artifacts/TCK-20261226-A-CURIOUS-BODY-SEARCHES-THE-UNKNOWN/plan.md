@@ -116,3 +116,7 @@ PR A: 1 first; 2 and 3 independent. PR B (on PR A, after #1424 is on main): 4 ->
 - The guild visit still bids at full project capacity when it has its own live record, current or suspended: that record already holds its slot (approved by rpg-planner).
 - `town/quest_offer.quest_budget` rule: the body's own live hall visit does not count against the project limit (approved by rpg-planner).
 - Two events, `search_started` and `search_ended` (approved by rpg-planner).
+- A walk ends `PLACE_GONE` once the body cannot see to search (`ground_walk.can_see_to_search`, shared with the bid); a search objective with no brief or option row raises `ValueError`.
+- The cell ranking is by eight compass sectors; scorer options are tried from the highest bid (ties by row order); neutral bravery is `neutral_bravery` in `curiosity_settings` data.
+- PR A (steps 1-3) reached main before PR B; this ticket closes with PR B.
+- The kernel scene uses a merchant and a wolf given a curious drive profile, unhomed; the danger arm is the merchant only.

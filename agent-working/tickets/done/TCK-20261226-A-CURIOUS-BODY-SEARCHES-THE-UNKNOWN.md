@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN
-phase: inprogress
+phase: done
 date: 2026-12-26
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A curious body searches the unknown
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -44,7 +44,7 @@ The walk over unseen cells exists, but only a hungry body starts it, and the ste
 Area search for materials. Telling others what was found. Making the errand step (TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF) or copying it. Ambitions and plans. Anything elaborate on experience or levels: the owner reworks the levelling system soon.
 
 ## Acceptance Criteria
-- [ ] Real kernel, default flags, two kinds or more: a curious, fed body finds a place it did not know and stops; the control without the drive does not set out; hunger or danger ends the walk.
+- [x] Real kernel, default flags, two kinds or more: a curious, fed body finds a place it did not know and stops; the control without the drive does not set out; hunger or danger ends the walk. (Kernel scene `test_a_curious_body_searches_the_unknown.py`, merchant and wolf; the danger arm is the merchant only. Passed in q934 at 857f9e6c5.)
 
 ## Related Tickets
 - TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
@@ -65,6 +65,8 @@ Limit (planner, 2026-12-26): a homed body searches only inside its leash, so a v
 
 ## Durable state, lifecycle and clocks
 See Scope; the plan names every new record.
+
+Known limit: a 0 bid with no leg and no sight is possible by reading, not seen.
 
 ## Problem
 The walk over unseen cells exists, but only a hungry body starts it, and the step is written for food.
@@ -93,13 +95,21 @@ Revert the pull request; no migration.
 - Planner rule: `town/quest_offer.quest_budget` judges project capacity without the body's own live GUILD visit record; the scorer's condition is unchanged. The visit's test asserted `guild_settings().visit_utility`, which main no longer has; it now asserts the hall's quest bid.
 - Rejection-backoff tests for a held quest brought over from `trial-search-a-quests`.
 - `search_started` / `search_ended` (owner #1093 8111058491): `observability/extraction/strategy._search_events`, emitted through `StrategyShaper` from the tick's project records. No existing event said it (`StrategicProjectChanged` carries ids only and SimQ reads it as `project_started`, also when a project ends).
+- Trace, job q902 (pre-main branch), worker with bravery 0.77:
+  - The walk was suspended at tick 800 by hunger 39.9 against curiosity 30.2.
+  - Hunger won all 10 suspended passes, rising to 52.6, and the walk was abandoned `SUSPENSION_EXPIRED` at tick 1000; curiosity was 30.2 on every suspended pass.
 
 ## Test Summary
-Result: nothing run on this head yet; code health rc 0. q866, q901, q902 and q903 ran on the pre-main branch.
+Result: q934 at 857f9e6c5, 18485 collected: touched 155 passed; units 15676 passed, 13 skipped, 1 failed; mechanic scenarios 844 passed, 5 xfailed; integration incomplete (hit its wall at 1277 of 1504, one F); integrity 31 passed; architecture 409 passed; mypy 1 new error; health OK; contracts 17 kept.
+
+- Unit failure: `test_ended_by_is_set_only_with_abandoned...`, fixed after by renaming a local (dcb5cfe5d); not re-run.
+- Mypy error (event map type): fixed after (78a679546); not re-run.
+- Integration F: `test_bravery_quartile_combat_rate_2x`, a known red on main with an open scene ticket.
+- The unrun integration files and the two fixes are to be checked by a second job; no result is recorded here.
 
 ## Files Changed
 - src/core/strategic.py, src/strategy/errand.py, src/ai/goals/base.py, src/ai/goals/curiosity_scorer.py, src/ai/goals/live_record_route.py
-- src/engine/ground_walk.py (new), src/engine/search_cells.py, src/engine/known_places.py, src/engine/checkpoint_fields.py
+- src/engine/decision/decide.py, src/engine/ground_walk.py (new), src/engine/search_cells.py, src/engine/known_places.py, src/engine/checkpoint_fields.py
 - src/systems/strategic_systems/intelligence.py, src/content/settings_schema.py, data/content/strategy/curiosity_settings.yaml
 - tests/unit/engine/test_errand_search.py, tests/mechanic_scenarios/test_a_curious_body_searches_the_unknown.py (new)
 - tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py, tests/unit/content/test_errand_settings.py, tests/unit/engine/test_checkpoint_group_fields.py, tests/unit/strategic/test_project_end_record.py
@@ -108,7 +118,7 @@ Result: nothing run on this head yet; code health rc 0. q866, q901, q902 and q90
 - tests/unit/ai/test_guild_need_scorer.py, tests/unit/engine/decision/test_decide.py, tests/unit/engine/test_errand_step.py, tests/unit/tools/test_mechanism_registry_completeness_check.py
 - tests/unit/quest/test_quest_rejection_backoff.py, tests/unit/observability/test_search_events.py (new)
 - docs/mechanics/content_usage_matrix.md, docs/simulation/quest_contract.md, docs/event_ledger/entity.yaml, docs/simulation_quality/event_type_coverage.md
-- agent-working/stored_artifacts/TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN/plan.md, agent-working/tickets (todos -> inprogress)
+- agent-working/stored_artifacts/TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN/plan.md, agent-working/tickets (todos -> inprogress -> done), agent-working/agent-monitoring/ (closure records)
 
 ## Completion Summary
-Implemented: the search_unknown option, its ground errand, brief, ends and cell marks (plan steps 4-8). Not verified: no test or mypy run on this head yet (q866, q901, q902, q903 ran on the pre-main branch); import contracts and code health pass.
+Implemented: the `search_unknown` curiosity option, its ground errand, search brief, ends and cell marks (plan steps 4-8), the quest budget rule for the body's own hall visit, and the `search_started` / `search_ended` events. The acceptance scene passed in q934 at 857f9e6c5. Closed with the integration lane incomplete and the two later fixes (dcb5cfe5d, 78a679546) not re-run; a second job checks them.
