@@ -51,3 +51,7 @@ Goal changes per body per day and `SUSPENSION_EXPIRED` ends per day. Wrong if: t
 
 ## Out of scope
 The switch check itself, the margin's size, the 200 ticks, which project a finished detour returns to.
+
+## Deviations
+- **A goal suspended in this tick stays suspended** (found by the review of the finished code; rpg-planner, 2026-12-27). A won flight or strike stages the suspension of the current project before the goal pass, whose view overlays only an ENDED project, so it still read the record as current and `current_goal_goes_on` (or an older won retarget) wrote it `ACTIVE` again: `ACTIVE`, not current, no clock. `behind_suspension` (`goal_end.py`) drops those writes and their objective id. The view is left as it is, so a project cannot be paused and resumed in one tick.
+- **The end's cause is in the event** (rpg-planner, 2026-12-27): `commitment_abandoned` from the shaper carries `project_kind` and `ended_by`. The rollback path is unchanged (no test holds the two paths equal). The event is not sent for a body under 20% health.

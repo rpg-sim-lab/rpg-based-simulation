@@ -83,17 +83,18 @@ Ruling by rpg-planner with rpg-designer's yes, 2026-12-27. Built before TCK-2026
 - Built: a paused record beside a live current project is the switch check's candidate (`_resumed_route`); `contest_suspended` and `passed_over` are gone. A resume that gives no record returns an empty update, so no duplicate project is made.
 - Built: after a lost contest `current_goal_goes_on` takes the running goal's own next step, only when it continues the current record.
 - Found: a lock counts as expired for a healthy body with no hostile near (STRAT-236), so it protects a running project only when the body is hurt or threatened.
-- Events: a change of the current project shows as `StrategicProjectChanged` (cognition event mapper). No event shows the end `SUSPENSION_EXPIRED`.
+- Events: a change of the current project shows as `StrategicProjectChanged` (cognition event mapper). The end `SUSPENSION_EXPIRED` shows in `commitment_abandoned`, which now carries `project_kind` and `ended_by` (not sent for a body under 20% health).
+- Fixed after review: the goal pass no longer writes `ACTIVE` again a project that a won flight or strike suspended in the same tick (`behind_suspension`).
 
 ## Test Summary
 - Kernel scene, human and wolf, two goals crossing by 4: changes of the current goal after the pause, one per kind before, none after. More rows: the paused goal far ahead is taken up; it is taken up when the running one ends.
 - Passed: unit strategic, ai, quest, core, engine, tools; architecture; mechanic scenarios; type, health and import checks.
-- Red: `test_bravery_quartile_combat_rate_2x` (integration scenarios): 1.35x where 1.5x is needed. With both new rules switched off in place it reads 1.41x, still red. Not changed.
+- Red: `test_bravery_quartile_combat_rate_2x` (integration scenarios): 1.35x where 1.5x is needed. With both new rules switched off in place it reads 1.41x, still red. Not changed: a known red on main's own limit (TCK-20261227-THE-BRAVERY-TEST-CANNOT-TELL-ITS-LIMIT-FROM-CHANCE).
 - Not run: measurements (no form on this host).
 
 ## Files Changed
-- `src/ai/goals/live_record_route.py`, `src/systems/strategic_systems/intelligence.py`
-- `tests/unit/strategic/test_project_lookup_live_record_first.py`, `tests/unit/quest/test_quest_pursuit.py`, `tests/mechanic_scenarios/test_a_paused_goal_returns_only_over_the_margin.py`
-- `docs/guidelines/intentional_divergences.md` (2.322), `docs/mechanics/04_strategic_cognition.md`
+- `src/ai/goals/live_record_route.py`, `src/systems/strategic_systems/intelligence.py`, `src/systems/strategic_systems/goal_end.py`, `src/observability/shapers/agency.py`
+- `tests/unit/strategic/test_project_lookup_live_record_first.py`, `tests/unit/quest/test_quest_pursuit.py`, `tests/mechanic_scenarios/test_a_paused_goal_returns_only_over_the_margin.py`, `tests/unit/observability/test_event_shapers_agency.py`
+- `docs/guidelines/intentional_divergences.md` (2.322), `docs/mechanics/04_strategic_cognition.md`, `docs/simulation_quality/event_type_coverage.md`
 
 ## Completion Summary

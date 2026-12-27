@@ -378,6 +378,17 @@ def test_a_paused_guild_join_does_not_displace_a_locked_guild_visit(monkeypatch,
     assert bool(update.projects_add_or_update) is taken
 
 
+@pytest.mark.parametrize("utility, lock, returns", [(70.0, 10_000, False), (90.0, 10_000, True), (55.0, 0, False), (70.0, 0, True)],
+                         ids=["locked, under the urgency floor", "locked, over the floor", "unlocked, under the margin", "unlocked, over the margin"])
+def test_a_paused_retreat_returns_by_the_lock_and_margin_of_any_goal(monkeypatch, utility, lock, returns):
+    """A retreat is no standing need: past a lock it needs a worth over the running one's plus the margin AND over the urgency floor of 80; without a lock, over the margin of 9."""
+    _score(monkeypatch, GoalKind.COMBAT_RETREAT, utility)
+    entity = _hurt(_entity([_running(score=50.0, lock=lock), _paused(GoalKind.COMBAT_RETREAT)], current="cur", sleep_debt=0.0))
+    update = _evaluate(entity)
+    assert (update.current_project_id_set == "sus") is returns
+    assert bool(update.projects_add_or_update) is returns
+
+
 @pytest.mark.parametrize("threat, returns", [(False, True), (True, False)], ids=["no threat", "a present threat"])
 def test_a_paused_hunger_past_its_onset_returns_past_the_lock_unless_a_threat_is_present(monkeypatch, threat, returns):
     _score(monkeypatch, GoalKind.HUNGER, 70.0)
