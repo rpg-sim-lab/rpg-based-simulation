@@ -23,8 +23,12 @@ from src.core.strategic import (
     SEARCH_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus,
     is_live_project, live_projects, project_target_matches, same_kind_record, supersede_record,
 )
+from src.core.updates import EntityUpdate, StateUpdate
+from src.engine.apply import ApplyPath
+from src.engine.cadence import SystemCadence
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.known_places import _building_place, with_known_places
+from src.engine.tactical import _suspend_project_for_threat
 from src.systems.strategic_systems import intelligence
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
@@ -427,6 +431,56 @@ def test_the_running_record_stays_as_it_is_when_its_goal_gives_no_next_step(monk
     _bids(monkeypatch, 60.0, target, (9.0, 9.0), utility)
     update = _evaluate(entity)
     assert not update.projects_add_or_update and update.current_project_id_set is None and update.current_objective_id_set is None
+
+
+# --- a goal suspended earlier in this tick stays suspended -----------------------------------------------------------------
+
+NEW_CELL = (9.0, 9.0)
+
+
+def _fused(entity, suspended):
+    """One fused strategic pass, applied, over what the earlier half of the tick staged: the threat suspension of a won flight or strike, or nothing."""
+    update = StateUpdate()
+    if suspended:
+        staged = _suspend_project_for_threat(entity, [V2EntityBuilder(2).kind("goblin").build()], 500)
+        update = StateUpdate(entity_updates={entity.id: EntityUpdate(entity_id=entity.id, strategic=staged)})
+    state = _state(entity)
+    after = StrategicIntelligenceSystem.fused_strategic_pass(state, update, SystemCadence(strategic_intelligence=1))
+    return ApplyPath.apply_partial(state, after).entities[entity.id].strategic
+
+
+def _rival_bids_best(monkeypatch):
+    _bids(monkeypatch, 60.0, SEARCH_TARGET_ID, NEW_CELL)
+
+
+def _own_goal_wins(monkeypatch):
+    goals = [GoalScore(kind=GoalKind.HUNGER, utility=55.0, target_id=SEARCH_TARGET_ID, target_pos=NEW_CELL)]
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", lambda *_: goals)
+
+
+@pytest.mark.parametrize("bids", [_rival_bids_best, _own_goal_wins], ids=["a rival bids best and loses", "its own goal wins"])
+def test_a_search_suspended_this_tick_is_not_written_active_again_by_the_goal_pass(monkeypatch, bids):
+    bids(monkeypatch)
+    after = _fused(_searching(), suspended=True)
+    assert (after.projects["cur"].status, after.projects["cur"].suspended_since) == (ProjectStatus.SUSPENDED, 500)
+    assert (after.current_project_id, after.current_objective_id) in (("", ""), (None, None))
+
+
+@pytest.mark.parametrize("bids", [_rival_bids_best, _own_goal_wins], ids=["a rival bids best and loses", "its own goal wins"])
+def test_with_nothing_suspended_the_search_goes_on_to_the_new_cell(monkeypatch, bids):
+    bids(monkeypatch)
+    after = _fused(_searching(), suspended=False)
+    assert (after.current_project_id, after.projects["cur"].status) == ("cur", ProjectStatus.ACTIVE)
+    assert [o.target_position for o in after.projects["cur"].objectives] == [NEW_CELL]
+
+
+def test_a_goal_chosen_after_the_suspension_is_current_and_the_old_record_stays_suspended(monkeypatch):
+    _bids(monkeypatch, 90.0, SEARCH_TARGET_ID, NEW_CELL)
+    after = _fused(_searching(), suspended=True)
+    assert after.current_project_id not in (None, "", "cur")
+    assert after.projects[after.current_project_id].kind == GoalKind.SOCIAL
+    assert after.current_objective_id == after.projects[after.current_project_id].active_objective_id
+    assert (after.projects["cur"].status, after.projects["cur"].suspended_since) == (ProjectStatus.SUSPENDED, 500)
 
 
 @pytest.mark.parametrize("name", ["HARVESTING", "SOCIAL"])
