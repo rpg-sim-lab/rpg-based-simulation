@@ -82,12 +82,6 @@ _GOAL_UTILITY_SCORE_MAX: float = 100.0
 # both score systems. STRAT-186.
 _INTERRUPTION_URGENCY_FLOOR_PCT: float = 0.8
 
-# TCK-20260812-COMMITTED-INTENTION-SEQUENCE: fixed, mid-scale utility for a materialized
-# CommittedIntention candidate -- above the 20.0 winner floor (intelligence.py:1412), below the
-# 100.0 GoalKind scale ceiling (_GOAL_UTILITY_SCORE_MAX), so it competes as an ordinary
-# mid-strength tier-5 candidate rather than a guaranteed winner or loser.
-_COMMITTED_INTENTION_BASE_UTILITY: float = 50.0
-
 if TYPE_CHECKING:
     from src.engine.cadence import SystemCadence
 
@@ -121,7 +115,6 @@ from src.ai.goals.escalation import escalated_need_wins
 from src.ai.goals.perceived_view import noticing_context_for, perceived_nearby, perceived_nearby_with_ids
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
-from src.ai.goals.base import GoalScore
 from src.core.arrival import own_land_walk_ended
 from src.ai.goals.live_record_route import (
     current_goal_goes_on,
@@ -134,7 +127,7 @@ from src.ai.goals.live_record_route import (
 )
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
-from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
+from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, without_repeat
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
@@ -143,16 +136,6 @@ from src.systems.strategic_systems.belief import BeliefCycleSystem
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
-
-# TCK-20260812-COMMITTED-INTENTION-SEQUENCE: the 10 pre-epic "generic" GoalKind values, each with
-# a live registered scorer (src/ai/goals/__init__.py). Excludes ADVENTURE_ROUTE/SOCIAL_CONTRACT,
-# which materialize through dedicated branches requiring
-# synthetic metadata a committed intention has no legitimate way to populate -- MVP scope.
-_COMMITTED_INTENTION_ELIGIBLE_KINDS = frozenset({
-    GoalKind.HARVESTING, GoalKind.FATIGUE, GoalKind.HUNGER, GoalKind.SOCIAL,
-    GoalKind.TOWN_RETURN, GoalKind.COMBAT_ENGAGE, GoalKind.COMBAT_RETREAT,
-    GoalKind.RECOVER, GoalKind.RESOLVE_BLOCKER, GoalKind.GUILD,
-})
 
 
 def _score_scale_max(kind) -> float:
@@ -1038,19 +1021,12 @@ class StrategicIntelligenceSystem:
             if proj and proj.status == ProjectStatus.ACTIVE:
                 boredom_upd[proj.kind] = 0.1
         # 1. Detour Completion & Project Resumption
-        active_or_completed_detour = None
-        if strat.current_project_id:
-            p = strat.projects.get(strat.current_project_id)
-            if p and p.kind == "detour":
-                active_or_completed_detour = p
-        else:
-            # Check for a detour that just completed but isn't current anymore
-            active_or_completed_detour = next((p for p in strat.projects.values() if p.kind == "detour" and p.status == ProjectStatus.COMPLETED), None)
-
-        if active_or_completed_detour and active_or_completed_detour.status == ProjectStatus.COMPLETED:
+        done_detour = interrupted_by_a_done_detour(strat)
+        if done_detour:
+            detour, interrupted = done_detour
             # Phase 6: Resolve associated blockers
             blockers_to_resolve = []
-            for obj in active_or_completed_detour.objectives:
+            for obj in detour.objectives:
                 if obj.status == ObjectiveStatus.RESOLVED:
                      blockers_to_resolve.extend(obj.blocker_ids)
             
@@ -1060,19 +1036,17 @@ class StrategicIntelligenceSystem:
                 if b:
                     blocker_updates.append(replace(b, resolved=True))
 
-            suspended = next((p for p in strat.projects.values() if p.status == ProjectStatus.SUSPENDED), None)
-            if suspended:
-                resumed_up = StrategicIntelligenceSystem.resume_project(entity, suspended.id)
-                if resumed_up:
-                    final_resumed = replace(
-                        resumed_up,
-                        projects_add_or_update=resumed_up.projects_add_or_update + [active_or_completed_detour],
-                        blockers_add_or_update=resumed_up.blockers_add_or_update + blocker_updates,
-                        boredom_delta=boredom_upd,
-                        leads_add_or_update=memory_upd.leads_add_or_update,
-                        leads_remove=memory_upd.leads_remove
-                    )
-                    return final_resumed
+            resumed_up = StrategicIntelligenceSystem.resume_project(entity, interrupted.id)
+            if resumed_up:
+                final_resumed = replace(
+                    resumed_up,
+                    projects_add_or_update=resumed_up.projects_add_or_update + [detour],
+                    blockers_add_or_update=resumed_up.blockers_add_or_update + blocker_updates,
+                    boredom_delta=boredom_upd,
+                    leads_add_or_update=memory_upd.leads_add_or_update,
+                    leads_remove=memory_upd.leads_remove
+                )
+                return final_resumed
 
         # 2. Project Abandonment (PH6)
         if strat.current_project_id:
@@ -1101,6 +1075,7 @@ class StrategicIntelligenceSystem:
                         projects_add_or_update=[abandoned],
                         current_project_id_set="",
                         current_objective_id_set="",
+                        blockers_add_or_update=ended_blocker_stamps(strat.blockers, [abandoned]),  # 2.214
                         boredom_delta=boredom_upd,
                         leads_add_or_update=memory_upd.leads_add_or_update,
                         leads_remove=memory_upd.leads_remove
@@ -1203,7 +1178,7 @@ class StrategicIntelligenceSystem:
                          building = state.buildings.get(b_id)
                          if not building or not building.functional:
                               return StrategicUpdate(
-                                 projects_add_or_update=[replace(project, status=ProjectStatus.ABANDONED)],
+                                 projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE, current_tick)],
                                  current_project_id_set="",
                                  current_objective_id_set="",
                                  boredom_delta=boredom_upd,
@@ -1245,38 +1220,6 @@ class StrategicIntelligenceSystem:
         
         # 4. Goal Scoring & Routine Biasing
         all_scores = GoalRegistry.get_all_scores(entity, state, *held.scorer_args())
-
-        # TCK-20260812-COMMITTED-INTENTION-SEQUENCE: materialize committed_intentions[0] (when
-        # due) as an ordinary tier-5 candidate, injected before routine/role-boost so it is
-        # boosted like a live scorer's candidate. "When due" reduces to head.status == "pending"
-        # -- the arbiter's own lock/margin logic (evaluate_project_switch(), unmodified) does the
-        # rest, exactly as it already does for every other tier-5 candidate.
-        if strat.committed_intentions:
-            head = strat.committed_intentions[0]
-            if head.status == "pending":
-                try:
-                    head_kind = GoalKind(head.goal_kind)
-                except ValueError:
-                    head_kind = None
-                if head_kind in _COMMITTED_INTENTION_ELIGIBLE_KINDS:
-                    # A resumed COMBAT_ENGAGE intention's target_hint is an entity id; carry it as the
-                    # typed target so the objective it materialises into gets live position and a
-                    # lifecycle too (otherwise it would be the untyped REACH_LOCATION-on-an-entity-id
-                    # shape this ticket removes).
-                    _hint_entity_id = None
-                    if head_kind == GoalKind.COMBAT_ENGAGE and head.target_hint:
-                        try:
-                            _hint_entity_id = int(head.target_hint)
-                        except ValueError:
-                            _hint_entity_id = None
-                    all_scores = all_scores + [GoalScore(
-                        kind=head_kind,
-                        utility=_COMMITTED_INTENTION_BASE_UTILITY,
-                        target_id=head.target_hint,
-                        target_pos=None,
-                        metadata={"committed_intention_id": head.intention_id},
-                        target_entity_id=_hint_entity_id,
-                    )]
 
         modified_scores = _rank_tier5_candidates(entity, state, all_scores)
         scored.extend(modified_scores)
@@ -1441,13 +1384,6 @@ class StrategicIntelligenceSystem:
             switch_up = StrategicIntelligenceSystem.evaluate_project_switch(with_live_current_score(entity, modified_scores), candidate_proj, current_tick, state=state)
             switch_up = supersede_on_win(switch_up, route, candidate_proj, current_tick, entity.strategic.blockers)
             if switch_up:
-                # TCK-20260812-COMMITTED-INTENTION-SEQUENCE: win-transition bookkeeping. Only
-                # fires when the winning candidate is THIS tick's synthesized committed-intention
-                # candidate (matched by the metadata tag set at injection, above) -- a live
-                # scorer's candidate for the same GoalKind must not advance the sequence.
-                extra_ci: dict[str, Any] = {}
-                if strat.committed_intentions and best_candidate.metadata.get("committed_intention_id") == strat.committed_intentions[0].intention_id:
-                    extra_ci["committed_intentions_add_or_update"] = [replace(strat.committed_intentions[0], status="active")]
                 # TCK-20260813-ADVENTURE-ROUTE-LAST-ROUTING-FAMILY-RESTORE: restore
                 # last_routing_family/last_routing_tick emission for a winning, accepted
                 # ADVENTURE_ROUTE candidate. .value is required -- RouteFamily(str, Enum) means
@@ -1463,7 +1399,6 @@ class StrategicIntelligenceSystem:
                     boredom_delta=boredom_upd,
                     leads_add_or_update=memory_upd.leads_add_or_update,
                     leads_remove=memory_upd.leads_remove,
-                    **extra_ci,
                     **extra_routing
                 )
             kept = current_goal_goes_on(entity, modified_scores, left_out, StrategicIntelligenceSystem.resume_project, state)

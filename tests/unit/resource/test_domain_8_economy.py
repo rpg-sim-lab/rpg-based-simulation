@@ -164,9 +164,9 @@ def test_regional_price_modifiers(economic_state):
 def test_scarcity_aware_ai(economic_state):
     # RPG-ECON-203: Strategic intelligence response to non-functional buildings
     from src.systems.strategic import StrategicIntelligenceSystem
-    from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState
+    from src.core.strategic import ProjectEnd, ProjectState, ProjectStatus, ObjectiveState
     from src.core.updates import EntityUpdate
-    
+
     # 1. Entity has an active shopping project for iron_ore
     obj = ObjectiveState(id="shopping_501", kind="reach_location", target="501", status="ACTIVE")
     project = ProjectState(id="p1", kind="shopping", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id)
@@ -187,3 +187,4 @@ def test_scarcity_aware_ai(economic_state):
     p_upd = next((p for p in strat_upd.projects_add_or_update if p.id == "p1"), None)
     assert p_upd is not None
     assert p_upd.status == ProjectStatus.ABANDONED
+    assert (p_upd.ended_by, p_upd.ended_tick) == (ProjectEnd.PLACE_GONE, 9)

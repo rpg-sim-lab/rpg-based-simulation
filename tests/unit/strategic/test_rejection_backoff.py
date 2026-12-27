@@ -233,7 +233,9 @@ def test_an_errand_ended_by_the_backoff_rests_its_place():
     assert resting(ended, "look", "building:7", 101)
 
 
-def test_the_backoff_end_writes_no_blocker():
+def test_the_backoff_end_of_a_resolve_blocker_stamps_its_blocker():
     blocker = BlockerState(id="b1", kind=BlockerKind.MATERIAL, subject="iron_ore")
-    _, upd = _backed_off("resolve_blocker", blockers={blocker.id: blocker})
-    assert not upd.blockers_add_or_update
+    objective = ObjectiveState(id="resolve_blocker_b1", kind=ObjectiveKind.REACH_LOCATION, target=blocker.id, status=ObjectiveStatus.ACTIVE)
+    _, upd = _backed_off("resolve_blocker", objectives=[objective], blockers={blocker.id: blocker})
+    [stamped] = upd.blockers_add_or_update
+    assert (stamped.id, stamped.last_project_end_tick) == (blocker.id, 100)
