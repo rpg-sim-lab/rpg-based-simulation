@@ -90,6 +90,8 @@ Revert the commits. Old reports without the new fields stay readable, and so do 
 - New tests are in `test_session_headless_runs.py`, which holds the pack and report-file helpers.
 - `ruff check` on the changed files reports only findings on lines this ticket did not change.
 
+Known gap: the type check in the host queue did not run (a measure job went first); CI runs it. No worker has started from the new pack yet.
+
 ## Files Changed
 - `tools/sessions/headless_cli.py`, `headless_runs.py`, `headless_worker.py`
 - `tests/tools/test_session_headless_runs.py`

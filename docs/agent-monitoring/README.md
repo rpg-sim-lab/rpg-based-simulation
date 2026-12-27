@@ -352,7 +352,8 @@ when the tier plan marks the phase `full` and the closer narrated none, and prin
 and Architecture-Verify are `skipped` with `skip_reason: no_hand_tool`. Document-Update is `ok` (derived by the recorder,
 naming up to three files) when the ticket's own changed files include a `docs/` file other than `docs/REGISTRY.yaml` and
 `docs/parity_ledger/**`; otherwise, or when git cannot say what changed, it is `skipped` with `no_hand_tool`. A narrated
-event always wins, and no other phase is added.
+event always wins, and no other phase is added. So a planner that ran the second design check names Architecture-Verify in
+`--events` (`docs/guides/delivery_process.md`, "Design-fit review").
 
 The default Review `skipped` hides a review that did happen: every standard ticket reaches main through a PR its domain
 planner reviews by comment. `--review-ref <PR#>#<comment id>` (`TCK-20261031-HAND-CLOSE-REVIEW-PHASE-RECORDS-THE-PR-REVIEW`,
