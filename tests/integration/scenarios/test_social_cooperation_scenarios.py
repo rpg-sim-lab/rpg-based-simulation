@@ -100,4 +100,4 @@ def test_scenario_7_2_no_good_partner_causes_defer():
     decision_posture = a_up.property_updates["last_cooperation_decision"]
 
     assert decision_posture == CooperationPosture.DEFER_NO_PARTNER.value
-    assert "cooperation_blocker" in a_up.property_updates
+    assert a_up.strategic is None or not a_up.strategic.blockers_add_or_update

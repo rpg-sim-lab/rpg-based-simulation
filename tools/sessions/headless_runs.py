@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from tools.delivery.host_test_caps import host_tag
 from tools.sessions import headless_stream as hs
 from tools.sessions import state as st
 from tools.sessions import status_lines as sl
@@ -29,7 +30,9 @@ MARKER = "HEADLESS_RUN_ID"
 RECORD_VERSION = 1
 QUIET_AFTER_S = 20 * 60
 KILL_GRACE_S = 10
+CLAUDE_COPY = "claude.json"  # the worker's private copy of ~/.claude.json, gone when the run closes
 _TS = "%Y-%m-%dT%H:%M:%SZ"
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class RunRefused(ValueError):
@@ -200,8 +203,9 @@ def end_processes(run_id: str, grace_s: float | None = None) -> None:
 
 # ---- claim ---------------------------------------------------------------------------------------
 
-def host_lead_for(role: str) -> str:
-    return "lead-planner-u24" if role.endswith("-u24") else "lead-planner"
+def host_lead_for(tag: str) -> str:
+    """The lead of the host the worker runs on: role names do not carry it."""
+    return "lead-planner-u24" if tag == "u24desktop" else "lead-planner"
 
 
 def _free_slot(root: Path, role: str, max_sessions: int, open_runs: list[RunRecord]) -> str:
@@ -214,8 +218,8 @@ def _free_slot(root: Path, role: str, max_sessions: int, open_runs: list[RunReco
 
 
 def claim(root: Path, request: RunRequest, supervisor: st.ProcessId, max_sessions: int,
-          max_open: int) -> RunRecord:
-    """Reconcile, check ticket, worktree, host cap, slot and lease, and write the record: all inside one lock."""
+          max_open: int, max_per_planner: int) -> RunRecord:
+    """Reconcile, check ticket, worktree, planner, host cap, slot and lease, and write the record: all in one lock."""
     with lock(root):
         _reconcile_unlocked(root)
         open_runs = [r for r in all_runs(root) if r.ended_at is None]
@@ -224,6 +228,10 @@ def claim(root: Path, request: RunRequest, supervisor: st.ProcessId, max_session
                 raise RunRefused(f"ticket {request.ticket_id} already has the open run {other.run_id}")
             if other.worktree == request.worktree:
                 raise RunRefused(f"worktree {request.worktree} is used by the open run {other.run_id}")
+        mine = [r.run_id for r in open_runs if r.planner == request.planner]
+        if len(mine) >= max_per_planner:
+            raise RunRefused(f"{request.planner} already has the open run {', '.join(mine)} "
+                             f"(the limit is {max_per_planner} per planner)")
         if len(open_runs) >= max_open:
             raise RunRefused(f"{len(open_runs)} headless runs are open on this host (the limit is {max_open})")
         seat = _free_slot(root, request.role, max_sessions, open_runs)
@@ -233,7 +241,7 @@ def claim(root: Path, request: RunRequest, supervisor: st.ProcessId, max_session
         started = _now()
         record = RunRecord(
             run_id=request.run_id, ticket_id=request.ticket_id, seat=seat, role=request.role, phase=request.phase,
-            step=request.step, planner=request.planner, host_lead=host_lead_for(request.role),
+            step=request.step, planner=request.planner, host_lead=host_lead_for(host_tag(_REPO_ROOT)),
             session_id=request.session_id, worktree=request.worktree, branch=request.branch,
             base_sha=request.base_sha, supervisor=asdict(supervisor), started_at=_stamp(started),
             deadline_at=_stamp(started + timedelta(seconds=request.timeout_s)),
@@ -259,7 +267,8 @@ def spawn_unless_stopped(root: Path, run_id: str,
 def close_unstarted(root: Path, run_id: str) -> None:
     """End, as failed, a claimed run whose preparation broke before a worker was started."""
     with lock(root):
-        _update(root, run_id, status="failed", ended_at=_stamp(_now()))
+        record = _update(root, run_id, status="failed", ended_at=_stamp(_now()))
+        _drop_claude_copy(run_dir(root, record.ticket_id, run_id))
 
 
 # ---- close and reconcile -------------------------------------------------------------------------
@@ -302,8 +311,13 @@ def _denial_row(denial: hs.Denial, ticket_id: str, deny: list[str], ask: list[st
             "owner_sentence": None if ours else f"I approve {command or denial.tool} for {ticket_id}"}
 
 
+def _drop_claude_copy(folder: Path) -> None:
+    (folder / CLAUDE_COPY).unlink(missing_ok=True)
+
+
 def _close_unlocked(root: Path, record: RunRecord, rc: int | None) -> RunRecord:
     folder = run_dir(root, record.ticket_id, record.run_id)
+    _drop_claude_copy(folder)
     stream = hs.parse_stream(folder / "stream.jsonl")
     report = _read_report(folder / "report.json")
     deny, ask = _read_rules(folder)

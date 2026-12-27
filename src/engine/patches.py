@@ -4,7 +4,9 @@ from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 
 from src.core.approach_memory import approach_after
+from src.core.ask_memory import merged_ask_memory
 from src.core.health_rule import settle_health
+from src.core.navigation_purpose import purpose_and_gate_after
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
 from src.core.strategic import with_project_scores
@@ -279,23 +281,8 @@ def _target_and_path(u_nav: Any, stored_nav: Any) -> tuple:
     return target, path
 
 
-def _purpose_and_gate(u_nav: Any, stored_nav: Any, final_target: Any) -> tuple:
-    """The stored target's purpose and gate flag after a navigation update (the #996 rework, design section 4): they are written ONLY together with the target the patch keeps.
-    A cleared target takes neither; a target that is not the stored one takes the update's own (a write with no purpose stores None and False); the target that stays the stored one keeps the stored pair,
-    unless the update re-emits that same target and names them. So when `anchored_target` DROPS the update's set and keeps the stored target, the dropped write's purpose and flag are dropped with it."""
-    if final_target is None:
-        return None, False
-    if final_target != stored_nav.target:
-        return u_nav.target_purpose_set, bool(u_nav.target_gated_set)
-    if u_nav.target_set is not None and final_target == u_nav.target_set:
-        purpose = u_nav.target_purpose_set if u_nav.target_purpose_set is not None else stored_nav.target_purpose
-        gated = u_nav.target_gated_set if u_nav.target_gated_set is not None else stored_nav.target_gated
-        return purpose, gated
-    return stored_nav.target_purpose, stored_nav.target_gated
-
-
 def _arrived_flag(u_nav: Any, stored_nav: Any, final_target: Any) -> bool:
-    """The arrived-this-attempt flag a navigation update leaves (ruling 476631fe, owner #715 7130852946): it belongs to the target the patch KEEPS, decided here next to `_purpose_and_gate` from ``final_target``. No target
+    """The arrived-this-attempt flag a navigation update leaves (ruling 476631fe, owner #715 7130852946): it belongs to the target the patch KEEPS, decided here as `purpose_and_gate_after` decides, from ``final_target``. No target
     kept: False. A kept target that is not the stored one (a new value, or the update's set replacing it): False, so a True measured on the old target is dropped with it (safe: the next resolve measures again). The target that
     stays the stored one keeps the stored flag, or takes True when movement measured the arrival in this update. Covers target_clear, clear_target, the give-up drops, the A'' anchor clears and lodging's `_without_walk` in one place."""
     if final_target is None or final_target != stored_nav.target:
@@ -339,7 +326,7 @@ class NavigationPatch(ComponentPatch):
         if self.navigation:
             u_nav = self.navigation
             final_target, final_path = _target_and_path(u_nav, new_nav)  # F2 v2.2a A'': an anchor (the give-up's, or the strategic pass's) drops a same-update set near it and clears a stored target near it (the path with it); anywhere else today's precedence
-            final_purpose, final_gated = _purpose_and_gate(u_nav, new_nav, final_target)
+            final_purpose, final_gated = purpose_and_gate_after(u_nav, new_nav, final_target)
             new_nav = replace(
                 new_nav,
                 target=final_target,
@@ -615,12 +602,15 @@ class StrategicPatch(ComponentPatch):
 
             nci = merge_committed_intentions(new_strat.committed_intentions, u_strat.committed_intentions_add_or_update, u_strat.committed_intentions_remove)
 
+            nask = merged_ask_memory(new_strat.ask_again_at, u_strat.ask_again_at_add, u_strat.ask_again_at_remove)
+
             new_strat = replace(new_strat,
                 blockers=shallow_freeze(nb), leads=shallow_freeze(nl), directives=shallow_freeze(nd),
                 projects=shallow_freeze(np), concerns=shallow_freeze(nc), candidate_zones=shallow_freeze(ncz),
                 hypotheses=shallow_freeze(nh), contracts=shallow_freeze(ncon), marriages=shallow_freeze(nmar), turning_points=tuple(ntp),
                 boredom=shallow_freeze(nbor), source_trust=shallow_freeze(ntrust), beliefs=shallow_freeze(nbel),
                 committed_intentions=nci,
+                ask_again_at=shallow_freeze(nask),
                 current_project_id=u_strat.current_project_id_set if u_strat.current_project_id_set is not None else new_strat.current_project_id,
                 current_objective_id=u_strat.current_objective_id_set if u_strat.current_objective_id_set is not None else new_strat.current_objective_id,
                 # Idea 59/65: intentionally the REVERSE of every other _set field above -- an

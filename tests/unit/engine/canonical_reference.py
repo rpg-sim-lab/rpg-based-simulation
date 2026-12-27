@@ -57,7 +57,8 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
             "committed_intentions": [asdict(ci) for ci in self.strategic.committed_intentions],
             "boredom": dict(sorted(self.strategic.boredom.items())),
             "beliefs": {k: asdict(v) for k, v in sorted(self.strategic.beliefs.items())},
-            "marriages": {k: asdict(v) for k, v in sorted(self.strategic.marriages.items())}
+            "marriages": {k: asdict(v) for k, v in sorted(self.strategic.marriages.items())},
+            **({} if not self.strategic.ask_again_at else {"ask_again_at": dict(sorted(self.strategic.ask_again_at.items()))}),
         },
         "social": {
             "trust_history": {str(k): v for k, v in sorted(self.social.trust_history.items())},

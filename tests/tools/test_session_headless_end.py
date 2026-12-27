@@ -95,7 +95,7 @@ class World:
         request = hr.RunRequest(run_id="r1", ticket_id="TCK-1", role=ROLE, phase="build", step="s", planner=PLANNER,
                                 session_id="s", worktree=str(worktree or self.wt), branch="topic",
                                 base_sha=self.head, timeout_s=60, max_budget_usd=1.0)
-        hr.claim(self.state, request, st.process_identity(os.getpid()), 3, 3)
+        hr.claim(self.state, request, st.process_identity(os.getpid()), 3, 3, 9)
         return hr.update(self.state, "r1", ended_at="2026-12-23T01:00:00Z", status="ok") if ended \
             else hr.find_run(self.state, "r1")
 
@@ -112,6 +112,12 @@ class World:
     def files(self) -> dict:
         return {str(p): p.read_bytes() for tree in (self.wt, self.caller) for p in sorted(tree.rglob("*"))
                 if p.is_file()}
+
+
+@pytest.fixture(autouse=True)
+def _listed_host(monkeypatch):
+    for module in (hr, hw):  # CI's hostname has no entry in limits.yaml
+        monkeypatch.setattr(module, "host_tag", lambda *a, **k: "u24desktop")
 
 
 @pytest.fixture
@@ -142,6 +148,14 @@ def test_unsaved_rows_go_to_the_callers_shard_and_only_the_new_ones(make):
     assert (week / "planner-topic.events.jsonl").read_text() == '{"event": 1}\n'
     assert (world.caller / SHARD).read_text() == '{"row": 1}\n'  # the same-named shard is not written
     assert done.saved_rows == 2 and len(done.saved_to) == 2 and not world.wt.exists()
+
+
+def test_another_planners_worker_is_refused(make):
+    """A planner with the grant removes only the worktrees of its own workers."""
+    world = make(GRANT + GRANT.replace("authority:\n", "").replace(PLANNER, "rpg-planner"))
+    world.run()
+    world.environ = {"SESSION_ROLE": "rpg-planner"}
+    assert f"is a worker of {PLANNER}, not of rpg-planner" in world.refused("planner")
 
 
 def test_no_run_record_is_refused(make):
@@ -282,7 +296,7 @@ def test_a_fourth_open_run_is_refused(make):
                                 planner=PLANNER, session_id="s", worktree=f"/w{n}", branch="b", base_sha="0",
                                 timeout_s=60, max_budget_usd=1.0)
         if n < limit:
-            hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit)
+            hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit, 9)
         else:
             with pytest.raises(hr.RunRefused, match="limit is 3"):
-                hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit)
+                hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit, 9)

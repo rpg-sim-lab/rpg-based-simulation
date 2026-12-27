@@ -9,7 +9,7 @@ from src.core.registries import RecipeRegistry as LiveRecipeRegistry
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
-    from src.core.updates import StateUpdate
+    from src.core.updates import StateUpdate, StrategicUpdate
 
 @dataclass(frozen=True, slots=True)
 class V2Recipe:
@@ -17,6 +17,15 @@ class V2Recipe:
     output_item: str
     gold_cost: int
     materials: Dict[str, int]
+
+
+def _with_blockers(staged: StrategicUpdate | None, crafting: StrategicUpdate) -> StrategicUpdate:
+    """``staged`` plus the crafting blockers it does not already carry: the strategic pass's writes for this body stay."""
+    if staged is None:
+        return crafting
+    held = {b.id for b in staged.blockers_add_or_update}
+    return replace(staged, blockers_add_or_update=[*staged.blockers_add_or_update, *(b for b in crafting.blockers_add_or_update if b.id not in held)])
+
 
 class BlacksmithSystem:
     """
@@ -195,7 +204,7 @@ class BlacksmithSystem:
                 strat_up = StrategicIntelligenceSystem.generate_crafting_blockers(
                     entity, recipe.materials, recipe.gold_cost
                 )
-                refined_entity_updates[e_id] = replace(existing_upd, strategic=strat_up)
+                refined_entity_updates[e_id] = replace(existing_upd, strategic=_with_blockers(existing_upd.strategic, strat_up))
                 continue
                 
             can_craft = True
@@ -212,7 +221,7 @@ class BlacksmithSystem:
                 strat_up = StrategicIntelligenceSystem.generate_crafting_blockers(
                     entity, recipe.materials, recipe.gold_cost
                 )
-                refined_entity_updates[e_id] = replace(existing_upd, strategic=strat_up)
+                refined_entity_updates[e_id] = replace(existing_upd, strategic=_with_blockers(existing_upd.strategic, strat_up))
                 continue
 
             # Phase 3 Law: Resource Conservation (Atomic Crafting)

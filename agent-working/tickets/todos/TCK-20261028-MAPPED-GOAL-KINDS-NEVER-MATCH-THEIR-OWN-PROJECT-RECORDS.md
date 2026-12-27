@@ -65,6 +65,7 @@ Investigation only, then numbers to rpg-designer before any fix shape:
 - Sequenced after :1610 lands, so it reads the new lookup. Not dispatched yet.
 
 ## Implementation Notes
+- 2026-12-26 (TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE): `current_project_serves` (`src/ai/goals/live_record_route.py`) keeps a ProjectKind current project going when one of these goals comes up at full places. It stands in for the missing record match and goes away with this ticket.
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: not shown to be stuck; investigation-first by its own ruling.
 
 ### Like-for-like probe, 2026-10-29 (lane A, need_probe_base.py; data /mnt/data/scratch-rpg-implementer/c1610/needbase/ and needc/)

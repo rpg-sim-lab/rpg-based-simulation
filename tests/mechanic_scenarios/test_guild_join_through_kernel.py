@@ -11,10 +11,18 @@ import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.core.state import guild_memberships_of
-from src.core.strategic import GoalKind, ProjectStatus
+from src.core.strategic import (
+    REST_HERE_TARGET_ID,
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ProjectState,
+    ProjectStatus,
+)
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
+from src.systems.strategic_systems import intelligence
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world, empty_inventories
@@ -182,3 +190,33 @@ def test_a_hero_whose_hall_cannot_be_reached_still_visits():
     if not _projects(state, body_id, GoalKind.GUILD_JOIN):
         raise SetupError("the hero never took the join project")
     assert visited, "the hero never turned from the hall it cannot reach to the quest visit"
+
+
+def _record(project_id, kind, target, position, status):
+    step = ObjectiveState(id=f"o_{project_id}", kind=ObjectiveKind.REACH_LOCATION, target=target, target_position=position)
+    return ProjectState(id=project_id, kind=kind, status=status, objectives=[step], active_objective_id=step.id, score=25.0,
+                        suspended_since=0 if status == ProjectStatus.SUSPENDED else None)
+
+
+def test_a_body_with_no_free_project_place_takes_its_next_goal_instead_of_the_join(monkeypatch):
+    """TCK-20261223-A-BODY-WITH-NO-ROOM-FOR-A-PROJECT-DOES-NOT-CHOOSE-THE-GUILD-JOIN, under the general rule of
+    TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE: the join is left out, and a tired body rests."""
+    state, body_id = _setup("OFF")
+    body = state.entities[body_id]
+    here = body.navigation.position
+    records = [_record("hurt", GoalKind.RECOVER, "8", here, ProjectStatus.SUSPENDED),
+               _record("tired", GoalKind.FATIGUE, REST_HERE_TARGET_ID, here, ProjectStatus.SUSPENDED),
+               _record("friends", GoalKind.SOCIAL, "9", here, ProjectStatus.SUSPENDED)]
+    strategic = replace(body.strategic, projects={r.id: r for r in records}, current_project_id=None, current_objective_id=None,
+                        profile=replace(body.strategic.profile, max_active_projects=3))
+    body = replace(body, strategic=strategic, biological=replace(body.biological, sleep_debt=42.0))  # tired enough to pass the floor, below the join's own value
+    left = set()
+    traced = intelligence._trace_goal_choice
+    monkeypatch.setattr(intelligence, "_trace_goal_choice", lambda *args: (left.update(score.kind for score in args[4].no_free_place), traced(*args)))
+
+    rested, after = _tick_until(replace(state, entities={body_id: body}),
+                                lambda s: s.entities[body_id].strategic.current_project_id == "tired", 40)
+
+    assert rested
+    assert GoalKind.GUILD_JOIN in left
+    assert not _projects(after, body_id, GoalKind.GUILD_JOIN)

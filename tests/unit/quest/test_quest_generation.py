@@ -1,4 +1,5 @@
 import pytest
+from src.content.guild_affinity import guild_settings
 from src.quests.generator import QuestGenerator, QuestPressureProfile
 from src.core.quests import QuestKind
 from src.core.models.quests import QuestOpportunity
@@ -23,36 +24,27 @@ def test_quest_generator_determinism():
     assert q1.reward.xp == q2.reward.xp
 
 def test_level_banding_tier1():
-    # Level 1 should get TIER 1 templates (Slimes or Woods)
+    # Level 1 is offered the survey: the only template of its band with a progress rule.
     q = QuestGenerator.generate(123, 1, 10)
-    assert q.quest_kind in [QuestKind.HUNT, QuestKind.EXPLORE]
-    assert q.name in ["Clear the Slimes", "Survey the Woods"]
+    assert (q.quest_kind, q.name) == (QuestKind.EXPLORE, "Survey the Woods")
 
 def test_level_banding_tier3():
-    # Level 15 should get TIER 3 templates (Bandits or Outpost)
-    q = QuestGenerator.generate(123, 15, 10)
-    assert q.quest_kind in [QuestKind.BOUNTY, QuestKind.LIBERATE]
-    assert q.name in ["Bounty: Bandit Leader", "Liberate the Outpost"]
+    # Level 15's band holds only templates with no progress rule yet (bounty, liberate): nothing is offered.
+    assert QuestGenerator.generate(123, 15, 10) is None
 
 def test_reward_scaling():
-    # Level 1 vs Level 5 for the same template "Clear the Slimes"
-    # Note: Seed might choose different templates if not careful.
-    # We can test scaling by comparing same template if we find it.
-    
-    # Force seed that picks "Clear the Slimes" for both if possible
-    # Or just check if level 10 rewards are higher than level 1 on average.
-    
+    # The same template at level 1 and level 8: coin grows with the level, experience is one number.
     q_low = QuestGenerator.generate(seed=1, level=1, tick=0)
-    q_high = QuestGenerator.generate(seed=1, level=100, tick=0)
-    
-    # Level 100 will pick TIER 3, so naturally higher
-    assert q_high.reward.xp > q_low.reward.xp
-    assert q_high.reward.gold > q_low.reward.gold
+    q_high = QuestGenerator.generate(seed=1, level=8, tick=0, existing_ids={"q_wolf_hunt"})
+
+    assert (q_low.name, q_high.name) == ("Survey the Woods", "Survey the Woods")
+    assert (q_low.reward.gold, q_high.reward.gold) == (30, 51)
+    assert q_high.reward.xp == q_low.reward.xp == 33
 
 def test_duplicate_suppression():
     # We'll use a seed that would normally pick a certain quest
     seed = 42
-    level = 1
+    level = 6  # two templates in band
     tick = 10
 
     q_orig = QuestGenerator.generate(seed, level, tick)
@@ -78,14 +70,10 @@ def test_quest_generation_favors_hunt_under_high_trauma():
     assert hunt_count > 15
 
 
-def test_quest_generation_favors_gather_under_high_scarcity():
+def test_scarcity_draws_no_gather_quest_while_gather_has_no_progress_rule():
     profile = QuestPressureProfile(scarcity=1.0)
-    gather_count = 0
-    for seed in range(30):
-        q = QuestGenerator.generate(seed, 8, 100, pressure_profile=profile)
-        if q.quest_kind == QuestKind.GATHER:
-            gather_count += 1
-    assert gather_count > 15
+    kinds = {QuestGenerator.generate(seed, 8, 100, pressure_profile=profile).quest_kind for seed in range(30)}
+    assert kinds == {QuestKind.EXPLORE, QuestKind.HUNT}
 
 
 def test_quest_generation_neutral_profile_matches_legacy_none():
@@ -99,8 +87,7 @@ def test_level_gating_overrides_pressure():
     profile = QuestPressureProfile(trauma=1.0, hazard=1.0, scarcity=1.0)
     for seed in range(10):
         q = QuestGenerator.generate(seed, 1, 100, pressure_profile=profile)
-        assert q.name in ["Clear the Slimes", "Survey the Woods"]
-        assert q.name not in ["Bounty: Bandit Leader", "Liberate the Outpost"]
+        assert q.name == "Survey the Woods"
 
 
 def test_pressure_driven_selection_determinism():
@@ -247,7 +234,7 @@ def test_explore_quest_gets_target_pos_when_origin_given():
     assert "target_pos" in q.metadata
     tx, ty = q.metadata["target_pos"]
     dist = ((tx - 100.0) ** 2 + (ty - 100.0) ** 2) ** 0.5
-    assert QuestGenerator._EXPLORE_TARGET_MIN_DIST <= dist <= QuestGenerator._EXPLORE_TARGET_MAX_DIST
+    assert guild_settings().explore_min_distance <= dist <= guild_settings().explore_max_distance
 
 
 def test_explore_quest_target_pos_deterministic():
@@ -262,10 +249,10 @@ def test_explore_quest_without_origin_pos_has_no_target_pos():
 
 
 def test_non_explore_quest_has_empty_metadata_regardless_of_origin():
-    # Level 15 always draws a TIER 3 (BOUNTY/LIBERATE) template -- never EXPLORE.
-    q = QuestGenerator.generate(123, 15, 10, origin_pos=(5.0, 5.0))
-    assert q.quest_kind != QuestKind.EXPLORE
-    assert q.metadata == {}
+    # Level 9 is offered only the wolf cull: its metadata names the species and no place.
+    q = QuestGenerator.generate(123, 9, 10, origin_pos=(5.0, 5.0))
+    assert q.quest_kind == QuestKind.HUNT
+    assert q.metadata == {"target_kind": "wolf"}
 
 
 def test_evaluate_explore_completes_quest_once_entity_reaches_target_pos():
@@ -327,17 +314,12 @@ def test_wolf_hunt_quest_gets_real_target_kind():
     assert q.metadata.get("target_kind") == "wolf"
 
 
-def test_slime_cull_quest_has_no_target_kind():
-    """q_slime_cull (level 1-5) must NOT carry a target_kind -- no "slime" species/archetype exists
-    anywhere in the real content corpus, so fabricating one would silently mask a real content
-    gap rather than leave it honestly disclosed as uncompletable."""
-    found_slime = False
-    for seed in range(200):
-        q = QuestGenerator.generate(seed, 1, 10)
-        if q is not None and q.name == "Clear the Slimes":
-            found_slime = True
-            assert "target_kind" not in q.metadata
-    assert found_slime, "q_slime_cull never drawn in 200 seeds -- test setup problem"
+def test_a_hunt_template_with_no_species_to_kill_is_never_offered():
+    """Replaces the slime-cull row: no offered HUNT quest may lack a target_kind, at any level."""
+    for level in range(1, 20):
+        for seed in range(30):
+            q = QuestGenerator.generate(seed, level, 10)
+            assert q is None or q.quest_kind != QuestKind.HUNT or q.metadata["target_kind"]
 
 
 def test_evaluate_combat_victory_completes_wolf_hunt_quest_on_matching_kill():

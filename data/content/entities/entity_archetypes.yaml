@@ -426,7 +426,7 @@
   stat_profile: "warlord_base"
   combat_profile: "brute_crush"
   cognition_profile: "opportunistic_humanoid"
-  drive_profile: "disciplined_protector"
+  drive_profile: "warband_leader"
   inventory_profile: "boss_hoard_token"
   skill_profile: "warrior_skills"
   traits: ["humanoid", "tool_user", "large_body", "leader", "disciplined"]

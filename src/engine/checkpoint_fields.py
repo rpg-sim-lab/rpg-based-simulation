@@ -52,6 +52,17 @@ def _navigations(state: Any) -> Iterable[Any]:
         yield (f"entity {e.id}", e.navigation)
 
 
+def _strategics(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        yield (f"entity {e.id}", e.strategic)
+
+
+def _contracts(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        for contract in e.strategic.contracts.values():
+            yield (f"entity {e.id} contract {contract.id}", contract)
+
+
 def _memory_models(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         yield (f"entity {e.id}", e.cognition.memory)
@@ -68,6 +79,11 @@ def _known_places(state: Any) -> Iterable[Any]:
         for place_class in sorted(PLACE_ID_PREFIX):
             for place in known_places_of(e, place_class):
                 yield (f"entity {e.id} {place.place_id}", place)
+
+
+def _place_signs(state: Any) -> Iterable[Any]:
+    for label, place in _known_places(state):
+        yield (label, place.seen_state)
 
 
 def _refusals_from_tick(value: Any) -> Any:
@@ -121,6 +137,12 @@ def _projects(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         for project in ((getattr(getattr(e, "strategic", None), "projects", None)) or {}).values():
             yield (f"project {project.id} of entity {e.id}", project)
+
+
+def _objectives(state: Any) -> Iterable[Any]:
+    for label, project in _projects(state):
+        for objective in project.objectives:
+            yield (f"{label} {objective.id}", objective)
 
 
 def _blockers(state: Any) -> Iterable[Any]:
@@ -179,6 +201,8 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("target_gated", _navigations, "target_gated", fill=lambda state, owner: False, ruling="rpg-designer 2026-11-23, experience memory (#715 7091099713): a target that predates the latch flag was not recorded as gated; False is exactly that state", record="NavigationComponent"),
     FieldRule("arrived_this_attempt", _navigations, "arrived_this_attempt", fill=lambda state, owner: False, ruling="rpg-designer ruling 476631fe, owner #715 7130852946 and 7130979190: a state that predates the arrived-this-attempt flag did not record that the body had reached its target; False is exactly that state", record="NavigationComponent"),
     FieldRule("navigation", _memory_models, "navigation", fill=lambda state, owner: NavigationExperienceMemory(), ruling="rpg-designer 2026-11-23, experience memory (#715 7091099713): a state that predates the navigation experience memory held none; the empty memory is exactly that state", record="MemoryModel"),
+    FieldRule("ask_again_at", _strategics, "ask_again_at", fill=lambda state, owner: {}, ruling="TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH (design-fit FIT): a state that predates the ask memory had asked nobody", record="StrategicComponent"),
+    FieldRule("task", _contracts, "task", fill=lambda state, owner: None, ruling="TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH: a contract that predates the task field named none; None is exactly that state", record="ContractState"),
     FieldRule("lodged_in", _navigations, "lodged_in", fill=lambda state, owner: None, ruling="2.155: a state that predates lodging lodged no one", record="NavigationComponent"),
     # PERC-02 (2.210): a state that predates the step clock never recorded a step, so the body reads still until it steps; None is exactly that state.
     FieldRule("last_moved_tick", _navigations, "last_moved_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, PERC-02: a state that predates the step clock recorded no step", record="NavigationComponent"),
@@ -188,6 +212,8 @@ FIELD_RULES: List[FieldRule] = [
     # N10 (2.212): a state that predates the suspension clock stamped none; `expire_suspended` stamps a SUSPENDED record on first sight.
     FieldRule("ended_tick", _projects, "ended_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, churn: a project that ended before the field kept no end tick", record="ProjectState"),
     FieldRule("suspended_since", _projects, "suspended_since", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-16, N10: a state that predates the suspension clock had none", record="ProjectState"),
+    # A state that predates errands held none: None is exactly that state. After the project rows, which fill the records that hold the objectives.
+    FieldRule("errand_act", _objectives, "errand_act", fill=lambda state, owner: None, ruling="TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF: a state that predates errands had no errand", record="ObjectiveState"),
     # 2.214: a state that predates the blocker lifecycle never timed a blocker out and never stamped when one was last inferred.
     FieldRule("failure_count", _blockers, "failure_count", fill=lambda state, owner: 0, ruling="rpg-designer 2026-11-17, blocker churn: a state that predates the blocker lifecycle had no timeouts", record="BlockerState"),
     FieldRule("last_project_end_tick", _blockers, "last_project_end_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, churn: a blocker that predates the field had no project end recorded", record="BlockerState"),
@@ -209,6 +235,7 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("known_places", _spatial_memories, "known_places", fill=lambda state, owner: {}, ruling="rpg-planner ruling 4 on the M1 item 4 S1 plan: a state that predates the known-places writer remembered no place", record="SpatialMemory"),
     # M1 item 4 S2a (the SEARCH cell rule): a state that predates it had swept no cell, so an empty mapping is exactly that state.
     FieldRule("refusals", _known_places, "refusals", fill=lambda state, owner: (), replaces="refused_tick", upgrade=_refusals_from_tick, ruling="owner #1045 7580116693 (S2b refusal memory) and rpg-planner's design-fit reply on TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES: refused_tick becomes the trade-or-work entry of KnownPlace.refusals; a state with none, or that predates the memory, had no arrival refusal", record="KnownPlace"),
+    FieldRule("holder", _place_signs, "holder", fill=lambda state, owner: None, ruling="TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS (plan v2 PR B, rpg-planner's design-fit reply): a sign that predates the holder recorded none; None (not known) is exactly that state", record="PlaceSign"),
     FieldRule("swept_cells", _spatial_memories, "swept_cells", fill=lambda state, owner: {}, ruling="owner #1045 7509610684 (S2a package v2: swept_cells, the durable field): a state that predates the cell rule had swept no cell", record="SpatialMemory"),
     # 2.270: a state that predates the approach memory had remembered no quarry distance, so None is exactly that state.
     # Item 8 stage 8b: a state that predates the guild record had no guild and no membership, so an empty mapping is exactly that state.

@@ -32,7 +32,7 @@ def _state_of(body):
 
 def _knows_the_inns(body, state):
     """The body is told of every building of the scene (the record constructor starting knowledge uses): the sleep and recover goals choose among the places a body knows."""
-    return with_known_places(body, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
+    return with_known_places(body, [_building_place(state, b,int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
 
 
 def _score(body, inn_at=None):

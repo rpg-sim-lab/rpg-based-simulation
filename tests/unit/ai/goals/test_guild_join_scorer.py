@@ -3,9 +3,12 @@ from __future__ import annotations
 
 from src.ai.goals import GoalRegistry
 from src.ai.goals.guild_join_scorer import GuildJoinScorer
+from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
+from src.core.cognition import KnownPlace, PlaceSign
 from src.core.state import AuthoritativeState, BuildingState, GuildMembership, GuildState
 from src.core.strategic import GoalKind
+from src.engine.known_places import with_known_places
 
 HALL = BuildingState(id=20000, kind="guild_hall", position=(50.0, 50.0), hp=800, max_hp=800, functional=True)
 TOWN_HALL = BuildingState(id=20001, kind="town_hall", position=(5.0, 5.0), hp=500, max_hp=500, functional=True)
@@ -16,8 +19,10 @@ def _state(entity, guilds=None, buildings=None):
     return AuthoritativeState(tick=3, seed=1, entities={entity.id: entity}, buildings=buildings or {20000: HALL, 20001: TOWN_HALL}, guilds=held)
 
 
-def _body(kind="hero"):
-    return V2EntityBuilder(1).kind(kind).identity(occupation=kind).location(10.0, 10.0).build()
+def _body(occupation="hero"):
+    body = V2EntityBuilder(1).kind("human").identity(occupation=occupation).location(10.0, 10.0).build()
+    hall = KnownPlace(f"building:{HALL.id}", HALL.kind, HALL.position, 1, PlaceSign())
+    return with_known_places(body, [hall], perception_settings().known_places_per_kind)
 
 
 def test_the_scorer_is_registered_under_its_own_goal_kind():
@@ -54,9 +59,9 @@ def test_an_open_record_in_that_guild_scores_zero_and_a_closed_one_does_not():
     assert GuildJoinScorer().score(body, _state(body, guilds=closed)).utility > 0
 
 
-def test_no_hall_standing_scores_zero():
-    body = _body("hero")
-    assert GuildJoinScorer().score(body, _state(body, buildings={20001: TOWN_HALL})).utility == 0.0
+def test_a_body_that_remembers_no_hall_scores_zero_although_one_stands():
+    body = V2EntityBuilder(1).kind("human").identity(occupation="hero").location(10.0, 10.0).build()
+    assert GuildJoinScorer().score(body, _state(body)).utility == 0.0
 
 
 def test_join_decision_is_read_only():

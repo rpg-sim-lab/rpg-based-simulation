@@ -76,6 +76,7 @@ A pipeline step before position swaps and movement routing clears a stored targe
 Revert the merge commit.
 
 ## Implementation Notes
+- Design-fit reply (given by message, quoted here): OWNER_DECISION on plan v2 (4f0385126), one coupling: a group walk is tied to the follower's own goal, not to the group. The owner accepted it, #1093 8083681157 item 4.
 - Coded 2026-12-26 after the owner accepted plan v2, group walks outside it (#1093 8083681157 item 4). `engine/walk_ownership.py`; pipeline step `walk_ownership`; the adoption write also rewrites on a changed purpose or an orphaned walk.
 
 - The goal pass takes a walk over only when the tile differs, the walk was filed with a different purpose, or it is orphaned. A walk with no filed purpose stays as on main: the first cut backfilled one and made the slow path write where the fast path does not (`position_objective_walk_set` in the fused-pass characterisation test).

@@ -3,10 +3,12 @@ from __future__ import annotations
 from typing import Optional
 from src.core.state import AuthoritativeState, EntityState
 from src.quests.generator import QuestGenerator, QuestPressureProfile
+from src.town.quest_offer import has_quest_to_offer, quest_budget
 from src.core.registries import ResourceRegistry
-from src.core.strategic import LeadState, LeadCertainty, has_project_capacity
+from src.core.strategic import LeadState, LeadCertainty
 from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate
 from src.core.enums import Domain
+from src.engine.legality import LegalityServiceV2
 from src.engine.spatial_query import SpatialQueryService
 from src.platform.rng import DeterministicRNG
 
@@ -48,7 +50,12 @@ class GuildAction:
     """Action to visit the Guild for quests and world intelligence."""
 
     @staticmethod
-    def visit(entity: EntityState, state: AuthoritativeState) -> Optional[StateUpdate]:
+    def has_anything_for(entity: EntityState, state: AuthoritativeState, building_id: int) -> bool:
+        """True when a visit to this hall could give the body a quest or a vein lead it does not hold."""
+        return has_quest_to_offer(state, entity, building_id) or bool(_vein_region_leads(entity, state))
+
+    @staticmethod
+    def visit(entity: EntityState, state: AuthoritativeState, building_id: Optional[int] = None) -> Optional[StateUpdate]:
         """
         Provide 1-2 new strategic leads: VAGUE, naming only a vein's region (M1 item 4 S3). No coordinate is written into a lead. Deterministic: uses world state and entity identity.
         """
@@ -61,7 +68,8 @@ class GuildAction:
         
         # 3. Create a quest if the entity has space
         new_projects = []
-        if has_project_capacity(entity.strategic.projects, entity.strategic.profile.max_active_projects):
+        budget = quest_budget(state, entity, building_id)  # None: no quest for this body here (no hall given: no holder to pay)
+        if budget is not None:
             # Resolve region for pressure-driven quest selection.
             # Mirrors ResourceOpportunityProvider.get_opportunities() exactly:
             # src/world/providers/resources.py:40 (region fallback) and :60-66 (node->region match).
@@ -90,7 +98,6 @@ class GuildAction:
             pressure_profile = QuestPressureProfile(trauma=trauma, hazard=hazard, scarcity=scarcity)
 
             # Generate 1 quest scaled to entity level
-            building_id = 1000 # Dummy guild ID for now
             quests = QuestGenerator.generate_quests(
                 seed=state.tick + entity.id,
                 level=entity.identity.evolution_level,
@@ -99,6 +106,8 @@ class GuildAction:
                 count=1,
                 pressure_profile=pressure_profile,
                 origin_pos=entity.navigation.position,
+                max_gold=budget,
+                is_open=lambda tile: LegalityServiceV2.is_statically_open(tile, state),
             )
             new_projects.extend(quests)
             
