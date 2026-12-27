@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P2
 audience: agent
 ticket_id: TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE
-phase: open
+phase: done
 date: 2026-11-01
 tags: [cooperation, social]
 ---
@@ -15,7 +15,7 @@ tags: [cooperation, social]
 One pair can hold about 12 ACTIVE recruit contracts at once, each with a new id. Count it across the runs first; P2 if material.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -41,7 +41,7 @@ strategic.contracts per living at t2000, base 6fdfdf555 to branch edb638b6a: 55 
 - The contract's time limit.
 
 ## Acceptance Criteria
-1. Counts are in investigation.md with run, seed and commit.
+1. Counts: from q647, cited below (not the three-world count).
 2. rpg-designer's ruling is recorded word for word before any fix, or the ticket closes by disposition if the counts are not material.
 3. Fix criteria are set from that ruling, with a positive control.
 
@@ -64,10 +64,26 @@ None yet.
 - Note for the binding fix: formation takes the first contract by sorted id. With several ACTIVE for one pair, the group ends when that one ends, and could re-form on the next. The re-measure's re-formation count will show this.
 - Not dispatched.
 
+## Problem
+One pair could hold many accepted agreements at once, each with its own end.
+
+## Approach
+No new offer while either of the two holds an open offer or a live agreement with the other (ruled in TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED, scope point 2).
+
+## Revert Path
+Revert the PR that lands it.
+
 ## Implementation Notes
+Fixed together with TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED; the count that made it material is there: 101 agreements in 270 ticks, only two pairs repeated (seed 44, host run q647). The three-world count of scope 1 was not made: the ruling came from that run.
+
 ## Test Summary
+Tests of the partner list and of the offer decision in `tests/unit/domains/cooperation`, and the scene `test_a_helper_walks_to_the_told_place.py`.
+
 ## Files Changed
+`src/domains/cooperation/providers.py`
+
 ## Completion Summary
+A pair holds at most one open offer or live agreement, in either direction.
 
 ## Evidence added 2026-11-01 (profile inside GroupPhase.resolve, frontier_living_world s42 2000t, pinned FULL, on the churn tree with step (a), a6902557b; raw /data/vboxuser/Work/groups_base/out_profA/frontier_profile.json)
 `_formation_partner` calls per window (t<=666, 667-1333, >=1334): 53,049 / 160,805 / 178,874. `_gather_formation` per call: 4.5 / 9.7 / 15.1 us (cProfile-inflated). Consistent with contracts per ungrouped entity rising; contracts were not counted per window, so this is not shown. Base's loop also scans every contract with no break, so the scan is not new to the churn fix. When this ticket's counts run, count contracts per ungrouped entity per 1000t, including at 5000t, since a rising scan would show in 5000t tick time.

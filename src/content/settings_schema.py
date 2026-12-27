@@ -44,6 +44,8 @@ class AskSettingsDefinition(CatalogBaseDefinition):
     wait_days: int = Field(..., ge=1, strict=True, description="Days of game time before the same body is asked again")
     max_entries: int = Field(..., ge=1, strict=True, description="Safety cap on one asker's ask memory; a drop is counted")
     helpers_per_task: int = Field(..., ge=1, strict=True, description="Live agreements for one task at which the asker stops asking for it")
+    help_bid_base: float = Field(..., ge=0.0, strict=True, description="A helper's score for the walk to the told place before trust")
+    help_bid_per_trust: float = Field(..., ge=0.0, strict=True, description="Added to that score at full trust in the asker")
 
 
 # The known-place classes an errand may go to: keys of ``core.cognition.PLACE_ID_PREFIX``.

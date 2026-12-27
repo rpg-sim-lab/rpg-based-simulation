@@ -823,7 +823,7 @@ MAX`-anchored 2.9-ceiling scale, not the 100.0 one.
 
 The same constant has a third consumer as of TCK-20260811-SOCIAL-CONTRACT-GOAL-SCORER:
 `SocialContractGoalScorer` (`src/ai/goals/social_contract_scorer.py`) normalizes its own raw contract
-score (`clamp(trust*1.0 + urgency*1.0 + value*0.9 - risk_weight*0.3, 0.0, 2.9)`, independently
+score (`clamp(trust*1.0 + urgency*1.0 + value*0.9, 0.0, 2.9)`, for a `LOAN` only, independently
 calibrated to the same 0-2.9 ceiling) onto the same `GoalScore.utility` 0-100 scale via the same
 `utility = (raw_score / _ADVENTURE_ROUTE_SCORE_MAX) * _GOAL_UTILITY_SCORE_MAX` formula. This constant
 is therefore now shared by two structurally unrelated raw-score domains (adventure routing, social
@@ -834,7 +834,7 @@ materialization branch for a winning `SOCIAL_CONTRACT` candidate (`intelligence.
 `elif best_candidate.kind == GoalKind.SOCIAL_CONTRACT:` branch) commits `ProjectState.score` from
 `metadata["raw_score"]`, never from `best_candidate.utility`.
 
-A winning `SOCIAL_CONTRACT` candidate is held to two further rules (`TCK-20261005-SOCIAL-CONTRACT-OBJECTIVE-TARGETS-A-MOVING-COUNTERPARTY-AS-A-FIXED-POINT`). **Whose contract it is:** the scorer ignores a contract the holder itself sourced, because the objective targets `contract.source_id` and for such a contract that is the holder's own position. The cooperation domain (`domains/cooperation/services.py`, REQUEST_HELP and HIRE_SUPPORT) is the only production producer and creates its contracts that way, so none of them materializes an objective (the corpus previously produced two, both self-targeted). **When it ends:** a project that serves a contract (`proj_contract_<contract id>_t<tick>`) ends when its contract is no longer `ACTIVE`: `FULFILLED` completes it; any other status, or the contract gone from the entity, abandons it (`entity_target_objective.contract_objective_outcome`, applied by `evaluate_strategic_intent` and scheduled by the strategic work queue through the shared `objective_outcome`).
+Only a `LOAN` bids as a `SOCIAL_CONTRACT` candidate. A recruitment does not: the helper works on the task it was told (SOC-05, section 17), and no one is sent to the other party's position. A winning candidate is held to two further rules (`TCK-20261005-SOCIAL-CONTRACT-OBJECTIVE-TARGETS-A-MOVING-COUNTERPARTY-AS-A-FIXED-POINT`). **Whose contract it is:** the scorer ignores a contract the holder itself sourced, because the objective targets `contract.source_id` and for such a contract that is the holder's own position. **When it ends:** a project that serves a contract (`proj_contract_<contract id>_t<tick>`) ends when its contract is no longer `ACTIVE`: `FULFILLED` completes it; any other status, or the contract gone from the entity, abandons it (`entity_target_objective.contract_objective_outcome`, applied by `evaluate_strategic_intent` and scheduled by the strategic work queue through the shared `objective_outcome`).
 
 ---
 
@@ -2079,3 +2079,13 @@ An errand is a walk to a place a body remembers, to do one act there. It is an o
 - **Leaving it be.** A place whose errand ended in one of these ways, or in a given-up walk, is not chosen again for that act for `rest_ticks`. A superseded or expired errand does not rest the place. The ended project record is the memory; an errand trimmed for capacity while still live leaves none.
 
 **Limits.** Only known places are read, so a place only heard of is not yet a destination. A body with no curiosity drive never sets out; no drive profile is given one by this rule. A visit changes nothing but what the body sees on the way.
+
+## 17. Walking To An Agreed Task
+
+A body that agreed to help holds the task it was told (chapter 07 section 12). The goal `agreed_task` is the walk to that task's told place: an ordinary project with one `REACH_LOCATION` objective that names the agreement and no body.
+
+- **The bid.** `help_bid_base + help_bid_per_trust x trust`, where trust in the asker is the bond's sentiment mapped to 0..1, else the trust history, else one half. Both numbers are data: the ask settings record. It is weighed like any other goal and follows the time of day like other social errands.
+- **No bid.** With no task held, a task whose time is up, the body already there, or a walk to that place the body has given up on.
+- **The ends.** The project completes when the body no longer holds the task. A new told place moves the same project.
+
+**Limits.** A need wins over the walk only when the body has a way to meet it; a hungry body with no way to any meal walks on. A meal carried in the bag is eaten without taking up a goal.

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 
 from src.core.approach_memory import approach_after
+from src.core.agreed_task import merged_agreed_tasks
 from src.core.ask_memory import merged_ask_memory
 from src.core.health_rule import settle_health
 from src.core.navigation_purpose import purpose_and_gate_after
@@ -611,6 +612,7 @@ class StrategicPatch(ComponentPatch):
                 boredom=shallow_freeze(nbor), source_trust=shallow_freeze(ntrust), beliefs=shallow_freeze(nbel),
                 committed_intentions=nci,
                 ask_again_at=shallow_freeze(nask),
+                agreed_tasks=shallow_freeze(merged_agreed_tasks(new_strat.agreed_tasks, u_strat.agreed_tasks_add, u_strat.agreed_tasks_remove)),
                 current_project_id=u_strat.current_project_id_set if u_strat.current_project_id_set is not None else new_strat.current_project_id,
                 current_objective_id=u_strat.current_objective_id_set if u_strat.current_objective_id_set is not None else new_strat.current_objective_id,
                 # Idea 59/65: intentionally the REVERSE of every other _set field above -- an

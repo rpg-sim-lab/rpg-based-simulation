@@ -187,6 +187,7 @@ class GoalKind(str, Enum):
     COMBAT_ENGAGE = "combat_engage"
     COMBAT_RETREAT = "combat_retreat"
     OWN_LAND = "own_land"  # a territorial body's rounds of its own land
+    AGREED_TASK = "agreed_task"  # the walk to the place of a task the body agreed to help with
     CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
@@ -268,6 +269,18 @@ class ContractTask:
     that agreement lives."""
     kind: str
     target: str
+    place: Optional[tuple[float, float]] = None  # where the asker was told to be going; appended last, omitted from the canonical dict while None
+
+
+@dataclass(frozen=True, slots=True)
+class AgreedTask:
+    """A helper's own entry for an agreement it accepted (``src.core.agreed_task``). Not a second agreement: it has no status,
+    settles nothing and may be out of date."""
+    agreement_id: str
+    asker_id: int
+    task: ContractTask
+    accepted_tick: int
+    until_tick: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -846,5 +859,8 @@ class StrategicComponent:
     # Boredom (PH5 M2)
     boredom: Dict[str, float] = field(default_factory=dict) # GoalKind -> score
 
-    # Whom this body asked, and the tick from which it may ask again (src/core/ask_memory.py). LAST field: its FIELD_RULES row fills {}.
+    # Whom this body asked, and the tick from which it may ask again (src/core/ask_memory.py). Its FIELD_RULES row fills {}.
     ask_again_at: Dict[str, int] = field(default_factory=dict)
+
+    # The tasks this body agreed to help with, by agreement id (src/core/agreed_task.py). LAST field: its FIELD_RULES row fills {}.
+    agreed_tasks: Dict[str, AgreedTask] = field(default_factory=dict)

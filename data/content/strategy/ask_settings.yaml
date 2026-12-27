@@ -5,6 +5,7 @@
 # wait_days: days of game time before the same body is asked again (rpg-designer 2026-12-25: one day).
 # max_entries: a safety cap on the asker's ask memory, set well above the bodies one asker meets in a day; a drop is counted.
 # helpers_per_task: live agreements for one task at which the asker stops asking for that task.
+# help_bid_base, help_bid_per_trust: a helper's score for walking to the told place is base + per_trust x its trust (0 to 1) in the asker.
 - id: "ask_settings"
   display_name: "Ask settings"
   description: "How long a body waits before it asks the same body again"
@@ -12,3 +13,5 @@
   wait_days: 1
   max_entries: 64
   helpers_per_task: 1
+  help_bid_base: 25
+  help_bid_per_trust: 15

@@ -28,6 +28,7 @@ from src.core.state import AuthoritativeState
 from src.core.builder import V2EntityBuilder
 from src.core.updates import StateUpdate
 from src.domains.cooperation.phase import CooperationPhase
+from src.engine.agreed_task_phase import asking_view
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +91,7 @@ def test_cooperation_phase_sets_property_when_enabled():
     state = _state_flag_on(hero1, hero2)
     update = StateUpdate()
 
-    result = CooperationPhase.execute(state, update)
+    result = CooperationPhase.execute(state, update, asking_view(state))
 
     entities_with_decision = [
         eid
