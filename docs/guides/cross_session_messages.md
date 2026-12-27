@@ -173,7 +173,8 @@ Start, wait and review:
 
 Tests, two routes (u24desktop): the light script for `tests/tools` and `tests/static`; for other folders, mypy and one
 committed measurement script, the queue kit `worker_check_kit.sh` on a commit. **You approve** that job; one with a measurement is
-rpg-planner's to approve (#1093 7921008571). On ubuntu the worker runs `tools/sessions/worker_tests.sh`; it has no mypy or measurement form.
+rpg-planner's to approve (#1093 7921008571). On ubuntu the worker runs `tools/sessions/worker_tests.sh` and,
+after a change under `src/`, `tools/sessions/worker_mypy.sh` (the CI type check); it has no measurement form.
 
 When the run ends with:
 
@@ -212,7 +213,14 @@ branch is kept. It refuses, names the check and changes nothing unless all of th
 - the worktree is not the main checkout, a shared worktree of the roster or the one you are in, is on the run's branch
   and has no live writer lease;
 - `gh` shows that branch's PR merged at the worktree's HEAD, and no open PR;
-- `git status` shows nothing but monitoring shards, and every ignored file is a known cache or generated copy.
+- `git status` shows nothing but monitoring shards, and every ignored file is a known cache, a generated copy or test
+  output.
+
+Test output is a written list of folders that every test run writes again, plus runs in `data/runs/` that have an
+automatic name, are newer than the worker's first run and are cited nowhere. The search covers tickets, stored artifacts,
+docs and registries on `main` and on every checked-out branch, the PR, the worker's reports and the handover notes; it does
+not see a citation that is only in an uncommitted file elsewhere. A refusal names the run: look at it, then clean it by run
+id. `end` prints the test output it removed.
 
 Monitoring rows the worker did not commit are appended to **your** branch's shard and read back first; commit them.
 The entry in `session_authority.yaml` is the owner's: until it is on `main`, `start` and `end` refuse.
