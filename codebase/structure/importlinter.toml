@@ -156,7 +156,6 @@ ignored_imports = [
     "src.engine.scenario_runtime -> src.observability.events",
     "src.engine.shop -> src.systems.economy_systems.reputation_discount",
     "src.engine.shop -> src.systems.market",
-    "src.engine.tactical -> src.world.motivation.pressure_resolver",
     "src.engine.world_dynamics -> src.systems.world_systems.generator",
     "src.engine.world_dynamics -> src.world.births",
     "src.engine.world_dynamics -> src.world.boss",
