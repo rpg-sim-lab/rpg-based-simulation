@@ -90,3 +90,30 @@ Two worker steps, one PR: (1) the act, its rates, bed, wake and stay rules, with
 13. **A rest whose goal is gone ends on the next tick.** When another goal replaces recover, the scheduler lets the holder decide on the next tick instead of at the next need cadence, so a sleeper-to-be keeps its bed without a second charge. It fires only at that replacement, never while the recover project is current and active.
 
 Added tests: recover to sleep and sleep to recover in one bed, for a body with coin left and for one with none: same bed, one charge; the starving row of point 10.
+
+### No rest on land that harms the body (rpg-planner's ruling, 2026-12-27)
+**Found.** `rest_tile_for` offers the body's own tile first and never asks what the land does to it; the search accepts land as bad as the present one. On main (seeds 42 and 43 to t1430) all 11 hazard deaths had recover as goal, 10 of them resting on their own harmful tile. This branch alone does not repair it.
+
+**Counted** on this branch at 8fec89741, `frontier_living_world`, seeds 42 to 47, 3000 ticks, 1,785 scorings of recover for a hurt body:
+
+| what recover got | passes |
+|---|---|
+| a harmless tile | 727 |
+| a bed | 106 |
+| a tile on harmful land | 411 (23%) |
+| nothing | 541 (30%) |
+
+- The 411 would get: a harmless tile within the 12-tile search 297; a known harmless building that is open to it 71; only its home 32; nothing 11. Whether a way leads there was not tested.
+- The 541 with nothing are not answered by this section: in every one of them a present threat was in view, and nobody lies down beside a threat. 188 of them stood on harmful land. They stay as they are; flight and fight are the ways out.
+
+14. **One rule for "this land harms this body".** The rate inside `EnvironmentService.calculate_hazard_drain` (level, calamity, MIASMA, endurance of the faction) becomes one function there, `hazard_rate(region, entity) -> float`, which the drain itself uses. A tile harms the body when the rate of its region is above 0. No kind and no role in the test.
+15. **`rest_tile_for`, for recover and sleep:** own tile, walked-to tile and searched tile must each be harmless ("no worse than here" goes). The door clearance is given up as today, the harmless rule never.
+16. **Then a place it knows:** the nearest harmless place among the buildings it remembers and its home, open to it (`way_in_range`, `destination_open`). Nothing is read from the true map about places it does not know, and the 12 tiles stay. On the way, the first scoring on harmless land names a tile there. With no such place the goal is not offered.
+17. **The act** asks the same: `may_rest_at` is false on a harmful tile, so no rest starts there. A body asleep or lodged keeps its place.
+18. **Cost:** asked when the goals are scored, as today; nothing per tick. The harmless test comes before the dearer tests of a tile, once per region of a search.
+19. **Bed goal unchanged.** No town has a standing hazard (ENV-08), so `known_bed` asks nothing new.
+20. The adventure recovery route asks the same function and gets the same places; it still does not rest there (its own ticket).
+
+Tests: unit rows for own, walked and searched tile, for a known place, for none, for a body that endures the hazard, and for a sleeper that stays. Scene, two kinds hurt on the same land: the one the land harms walks out and heals, the one that endures it rests where it stands; control: the same land with no hazard. Bible chapter 04 and divergence 2.320 get the rule.
+
+**Seen, not repaired here:** 2 of 42 hazard deaths were of sleeping bodies; 1,335 of 154,626 ticks asleep were on harmful land. Bodies that stay on such land with another goal: TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT.
