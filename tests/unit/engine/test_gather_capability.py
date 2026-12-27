@@ -36,6 +36,7 @@ from src.engine.known_places import node_sign, with_known_places
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_objective import pursue_objective
+from src.systems.strategic_systems.detour import DetourSuggestionSystem
 from src.world.providers.resources import ResourceOpportunityProvider
 from tests.helpers.clock import DAY_WORLD_TIME
 
@@ -150,3 +151,12 @@ def test_authoritative_apply_transfers_nothing_and_counts_the_rejection():
     assert not refined.node_updates
     assert refined.rejections_delta[CANNOT_GATHER_REJECTION_KEY] == 1
     assert not InteractionSystem.can_take(state, body, NODE_ID)
+
+
+@pytest.mark.parametrize("species,detours", [("wolf", []), ("goblin", ["l1"])])
+def test_a_detour_to_a_material_lead_is_suggested_only_to_a_body_that_may_gather_it(species, detours):
+    body = (V2EntityBuilder(1).kind(species).location(*HERE)
+            .strategic(blockers={"b1": BlockerState(id="b1", kind="material", subject="iron_ore", severity=0.8)},
+                       leads={"l1": LeadState(id="l1", kind="location", subject="iron_ore", detail="48,12", certainty=LeadCertainty.PRECISE)})
+            .build())
+    assert [s.lead_id for s in DetourSuggestionSystem.suggest_detours(body, current_tick=100)] == detours

@@ -61,7 +61,7 @@ Split by rpg-planner's ruling: "1) Food by diet, materials by the trait; I accep
 agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/
 
 ## Related Code Areas
-src/ai/goals/scorers.py (HarvestScorer, _may_gather), src/systems/strategic_systems/intelligence.py (goal selection, blocker_node), src/engine/interaction.py.
+src/ai/goals/scorers.py (HarvestScorer, _may_gather), src/systems/strategic_systems/intelligence.py (goal selection, blocker_node), src/engine/interaction.py, src/systems/strategic_systems/detour.py, src/engine/domain/lead_routing.py (`can_act_on_material`).
 
 ## Assumptions / Open Questions
 - Ruled: the species' `tool_user` trait. The visit scene needs PR #1424, not yet in origin/main (2026-12-26).
@@ -110,10 +110,11 @@ Scenes of main's #1431 in `tests/integration/strategic/`, changed on rpg-planner
 ## Files Changed
 - src/engine/appraisal.py, src/engine/interaction.py, src/engine/lead_search.py, src/engine/tactical_objective.py, src/engine/domain/core_actions.py, src/engine/pipeline_phases/actions.py
 - src/ai/goals/scorers.py, src/world/providers/resources.py, src/core/enums.py, src/core/food_taboos.py, src/engine/body_verdicts.py
+- src/systems/strategic_systems/detour.py, src/engine/domain/lead_routing.py
 - tests/unit/engine/test_gather_capability.py, tests/mechanic_scenarios/test_only_a_tool_user_gathers_a_material.py, tests/unit/ai/test_hunt_steps.py, tests/unit/engine/test_tactical_objective_arrival_rule.py
 - tests/integration/strategic/test_a_harvester_weighs_its_goals_on_its_way.py, tests/integration/strategic/test_a_harvester_answers_a_foe_that_has_struck.py, tests/integration/strategic/test_a_harvest_files_only_a_blocker_that_can_end.py
 - docs/mechanics/03_economic_laws.md, docs/guidelines/intentional_divergences.md (2.305)
 - agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/investigation.md, plan.md, test_plan.md
 
 ## Completion Summary
-A resource node's non-food item is now taken only by a species with `tool_user` (unknown species ungated); food follows diet as before. One predicate is read at selection, arrival, dispatch and authoritative apply. Host job q906 was green at 9336a0401; later test and doc changes have not been run. The detour suggestion does not ask the predicate (limits of divergence 2.305).
+A resource node's non-food item is now taken only by a species with `tool_user` (unknown species ungated); food follows diet as before. One predicate is read at selection, arrival, dispatch and authoritative apply. Host job q906 was green at 9336a0401; later test and doc changes have not been run. The detour suggestion asks it once per lead (`LeadRoutingSystem.can_act_on_material`); that change and its test row have not been run.
