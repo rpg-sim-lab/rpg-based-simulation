@@ -6,7 +6,12 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional, Tuple
 
-from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ProjectState, ProjectStatus
+from src.core.strategic import (
+    REST_HERE_TARGET_ID,
+    GoalKind,
+    ProjectState,
+    ProjectStatus,
+)
 
 SLEEP_ACTIONS = frozenset({"SLEEP", "REST"})  # the actions that put a subject to sleep; each is held until the debt is below the wake line
 REST_AWAKE = "REST_AWAKE"  # resting to heal: the body uses a bed or lies on its tile, but stays awake (no sleep debt is paid off, it is not a sleeper)
