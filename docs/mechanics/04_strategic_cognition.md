@@ -2085,6 +2085,8 @@ An errand is a walk to a place a body remembers, to do one act there. It is an o
 
 **Limits.** A homed body searches only inside its leash, so it may soon be searched out. A visit reads only known places, so a place only heard of is not yet a destination. A body with no curiosity drive never sets out; no drive profile is given one by this rule. A visit changes nothing but what the body sees on the way.
 
+**Events.** `search_started` when a walk over unseen cells becomes live, and `search_ended` when it stops being live, with the reason `found` (`ARRIVED`), `exhausted` (`TIME_SPENT`, `PLACE_GONE`) or `given_up` (every other end) and the typed end if it has one. Changes only; observability, no pillar scores them.
+
 ## 17. Walking To An Agreed Task
 
 A body that agreed to help holds the task it was told (chapter 07 section 12). The goal `agreed_task` is the walk to that task's told place: an ordinary project with one `REACH_LOCATION` objective that names the agreement and no body.

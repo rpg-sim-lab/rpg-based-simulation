@@ -88,6 +88,11 @@ Revert the pull request; no migration.
   - `test_project_end_record.py` ProjectEnd set: + `TIME_SPENT` (new end).
   - Visit scene: visit claims read `_visits` / `_visit_ended` (errands whose target is not `unexplored`), since a curious body may now also search.
 
+- Carried onto main 1ddba4015d (after PR A, quests, #1446). `unbound_files` 300 -> 299.
+- Planner rule: `town/quest_offer.quest_budget` judges project capacity without the body's own live GUILD visit record; the scorer's condition is unchanged. The visit's test asserted `guild_settings().visit_utility`, which main no longer has; it now asserts the hall's quest bid.
+- Rejection-backoff tests for a held quest brought over from `trial-search-a-quests`.
+- `search_started` / `search_ended` (owner #1093 8111058491): `observability/extraction/strategy.search_events`, emitted by `StrategyShaper` from the tick's project records. No existing event said it (`StrategicProjectChanged` carries ids only and SimQ reads it as `project_started`, also when a project ends).
+
 ## Test Summary
 Result: not run (host queue); code health rc 0.
 
@@ -98,6 +103,11 @@ Result: not run (host queue); code health rc 0.
 - tests/unit/engine/test_errand_search.py, tests/mechanic_scenarios/test_a_curious_body_searches_the_unknown.py (new)
 - tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py, tests/unit/content/test_errand_settings.py, tests/unit/engine/test_checkpoint_group_fields.py, tests/unit/strategic/test_project_end_record.py
 - docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md, registries/mechanisms.yaml
+- src/town/quest_offer.py, src/observability/extraction/strategy.py, src/observability/shapers/strategy.py, src/ai/goals/scorers.py
+- tests/unit/ai/test_guild_need_scorer.py, tests/unit/engine/decision/test_decide.py, tests/unit/engine/test_errand_step.py, tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tests/unit/quest/test_quest_rejection_backoff.py, tests/unit/observability/test_search_events.py (new)
+- docs/simulation/quest_contract.md, docs/event_ledger/entity.yaml, docs/simulation_quality/event_type_coverage.md
+- agent-working/stored_artifacts/TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN/plan.md, agent-working/tickets (todos -> inprogress)
 
 ## Completion Summary
 Implemented: the search_unknown option, its ground errand, brief, ends and cell marks (plan steps 4-8). Not verified: no test, mypy or import-contract run yet.
