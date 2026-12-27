@@ -95,6 +95,7 @@ Revert the PR's commits; there is no off switch.
 
 ## Implementation Notes
 The plan moved here from the parent. The branch was built on the own-land branch; after main took that in squashed, files this slice never changed were taken from main.
+- The committed compile_context.json of the 14 labelled worlds were regenerated: 35 bodies gain need_profile_id and drive_profile_id (need humanoid_survival 35; drive disciplined_protector 30, profit_seeker 4, opportunistic_raider 1); no other body data moved. Fingerprints and manifest ids follow. dungeon_crawl and swamp_border_world lose one catalog warning each (CAT-DEAD-001, "Archetype 'town_hero' is active but never consumed"): a label-only population now reads that row.
 
 ## Test Summary
 
