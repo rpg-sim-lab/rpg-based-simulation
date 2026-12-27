@@ -1,0 +1,103 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR
+phase: open
+date: 2026-12-27
+tags: []
+---
+
+# TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR
+
+## Title
+A body that cannot pay for a bed goes and sleeps somewhere else, and does not hold the inn's door
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 6; src S; layers 2
+
+## Request Summary
+Found from the daily batch 52007441323 (main 1e02979e1) against 51892200015 (0ae0b5e41), after the lead reported that collapses (5,654 -> 12,031) and refused rests (2,946 -> 6,938) doubled.
+
+Measured from the review records:
+- An inn is used from its four orthogonal tiles. In hero_guild_routing (both seeds) and resource_dense_basin s42 all four are held 97-100% of the time from tick 2400 to the end; sandbox_world is held 48-98%. The older batch had 0-83% there.
+- 85-96% of the time the holder has less than the 10 coin a bed costs. On average 2 to 6 other bodies wait within 6 tiles with a hunger or sleep goal and enough coin for it. Example: hero_guild_routing s42, body 12 has 225 coin and keeps a hunger goal beside the inn from about tick 4200 to the end.
+- People were lodged in the inn 1.8% (s42) and 3.4% (s43) of their time, against 11.6% and 7.9% in the older batch. The beds were not what ran out.
+- Sleep goals that end within 12 ticks happen almost only on a door tile (4,227 at a door, 75 elsewhere, in 14 runs). Per 10,000 body-ticks they rose in 13 of 14 runs, for example 13.8 -> 31.2 and 18.9 -> 52.2.
+
+Cause of the loop, from the code and one followed body (hero_guild_routing s42, body 8, on tile (40,32) from tick 3456 on): with no bed it can pay for, the sleep goal's target is `rest_here`, the tile the body stands on, described as "always open". The first execution of a REST in reach of a building with beds is refused when that building has no bed for the body, and "cannot pay" counts as no bed. The sleep goal ends way-closed, the body has no goal, and the next choice is `rest_here` on the same tile. It repeats until the body collapses on the door.
+
+Not proven: why the loop became more common. It existed before. More townspeople alive (202 -> 351) and beds chosen from memory (#1407) are both candidates.
+
+## Scope
+1. The sleep goal and the REST act agree: a body is never sent to rest on a tile where its rest is refused.
+2. A body with no bed that it can use, standing at a service door, goes to rest on a tile that is no service door.
+3. The same rule for every kind and every building with beds; no inn-only or coin-only exception.
+
+## Out of Scope
+- Holders that are awake with another goal, and queues at other doors: TCK-20261223-BODIES-STANDING-ROUND-A-GUILD-DOOR-KEEP-OTHERS-FROM-FINISHING-THEIR-VISIT and TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS.
+- Prices, wages and the number of beds.
+
+## Acceptance Criteria
+- Real-kernel scenario, two kinds: a tired body with too little coin on an inn's door tile sleeps on another tile and does not collapse on the door; a body that can pay gets in. Red before the change.
+- Control: a body that can pay and has a free bed still lodges; a tired body away from any inn still sleeps where it stands.
+- After the merge, the next daily batch shows the share of time with all four doors held and the count of refused rests, next to the numbers above.
+
+## Related Tickets
+- TCK-20261223-BODIES-STANDING-ROUND-A-GUILD-DOOR-KEEP-OTHERS-FROM-FINISHING-THEIR-VISIT
+- TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS
+- TCK-20261031-A-SLEEPER-HOLDS-A-DOOR-OR-SERVICE-TILE (done)
+- TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER (done; made "cannot pay" count as no bed)
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md
+- docs/guidelines/intentional_divergences.md 2.155, 2.227, 2.267
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- src/ai/goals/scorers.py (SleepScorer, RecoverScorer)
+- src/engine/building_services.py (with_service, no_bed_in_reach)
+- src/engine/tactical_rest.py
+- src/engine/service_reach.py
+
+## Assumptions / Open Questions
+- Which rule (question to rpg-designer): (a) the rest goal names the nearest free tile that is no service door, and the body walks there; or (b) any body with no business left at a door leaves it, which would also answer the guild-door ticket. rpg-planner recommends (a) first, because it removes the contradiction itself.
+- Divergence number 2.319 is reserved.
+
+## Durable state, lifecycle and clocks
+None expected: the target tile is part of the existing objective.
+
+## Problem
+A tired body without coin on an inn's door tile is told to rest there and refused there, over and over. It blocks the inn for bodies that can pay, so they neither eat nor sleep in a bed.
+
+## Approach
+Ruling first, then plan.md. One predicate for "may I rest on this tile", read by the goal and by the act.
+
+## Revert Path
+Revert the PR.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
