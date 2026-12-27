@@ -116,5 +116,7 @@ Scenes of main's #1431 in `tests/integration/strategic/`, changed on rpg-planner
 - docs/mechanics/03_economic_laws.md, docs/guidelines/intentional_divergences.md (2.305)
 - agent-working/stored_artifacts/TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED/investigation.md, plan.md, test_plan.md
 
+- Limit: a generic node lead ("resource_node") is refused to a body without tools, even for a food. No writer in src gives a lead that subject today (planner, by reading).
+
 ## Completion Summary
 A resource node's non-food item is now taken only by a species with `tool_user` (unknown species ungated); food follows diet as before. One predicate is read at selection, arrival, dispatch and authoritative apply. Host job q906 was green at 9336a0401; later test and doc changes have not been run. The detour suggestion asks it once per lead (`LeadRoutingSystem.can_act_on_material`); that change and its test row have not been run.
