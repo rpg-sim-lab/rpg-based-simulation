@@ -41,7 +41,7 @@ def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winne
 
 
 def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> List[Any]:
-    """PH9 routine and role boosts, PH7 leadership influence, then the score modifiers; returns the candidates sorted best first (utility
+    """PH9 routine and role boosts, then the score modifiers; returns the candidates sorted best first (utility
     descending, ties by kind). Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
     to keep that function inside its length ceiling)."""
     # PH9: Routine & Life-Rhythm Biasing
@@ -51,9 +51,6 @@ def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> Li
                 RoutineService.get_role_utility_boost(entity, s.kind.lower()))
         for s in all_scores
     ]
-
-    # PH7: Leadership Influence
-    all_scores = PartyCoordinationSystem.apply_leadership_influence(entity, state, all_scores)
 
     modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, all_scores)
     modified_scores.sort(key=lambda x: (-x.utility, x.kind))
@@ -105,7 +102,7 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, live_current_score, LiveScore
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, is_resting_step, live_current_score, LiveScore
 )
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
@@ -114,7 +111,7 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
-from src.strategy.resting_in_place import end_walk, staged_current_step, walk_left_over
+from src.strategy.resting_in_place import end_walk, staged_current_step, stays_where_it_sleeps, walk_left_over
 from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
@@ -129,7 +126,6 @@ from src.core.arrival import own_land_walk_ended
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win, needs_a_new_place, current_project_serves
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
-from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.strategy.errand import errand_closed
@@ -544,7 +540,7 @@ class StrategicIntelligenceSystem:
                 ent_upd, has_nav_update = end_walk(ent_upd), True
 
             mat_blockers = [b for b in active_blockers if b.kind == "material" and not b.resolved]
-            if mat_blockers and not is_rest_here(active_obj):   # resting in place: a material blocker starts no walk
+            if mat_blockers and not is_resting_step(active_obj):   # resting with no bed: a material blocker starts no walk
                 target_mat = mat_blockers[0].subject
                 goal = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
                 if goal is not None and not lodged_stayer:
@@ -561,7 +557,7 @@ class StrategicIntelligenceSystem:
                 # creation-time `target_position` snapshot here dragged the entity back to a stale point one
                 # strategic pass after its pursuit ended. The objective still owns the direction, but it
                 # names no point, so no walk target is set.
-                if getattr(active_obj, 'target_entity_id', None) is None and not is_rest_here(active_obj):  # a rest-here step also names no point
+                if getattr(active_obj, 'target_entity_id', None) is None and not is_rest_here(active_obj) and not stays_where_it_sleeps(entity, active_obj):  # a rest-here step also names no point
                     target_pos = getattr(active_obj, 'target_position', None)
                     purpose = purpose_of(entity, _staged())
                     filed = stored_purpose(entity)  # a walk filed with no purpose is left as it is: it has no owner to hand over
@@ -1091,7 +1087,7 @@ class StrategicIntelligenceSystem:
 
                 # If project has failed too many consecutive times, abandon it.
                 if project.failure_count >= _MAX_CONSECUTIVE_REJECTIONS:
-                    abandoned = replace(project, status=ProjectStatus.ABANDONED)
+                    abandoned = end_record(project, ProjectStatus.ABANDONED, ProjectEnd.REJECTED_OUT, current_tick)
                     # Frustration penalty (Phase 6 spec)
                     boredom_upd[project.kind] = boredom_upd.get(project.kind, 0.0) + 0.5
                     return StrategicUpdate(

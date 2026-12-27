@@ -9,6 +9,7 @@ from src.core.state import AuthoritativeState
 from src.core.builder import V2EntityBuilder
 from src.domains.cooperation.providers import PartnerCandidateProvider, CandidateBudget
 from src.domains.cooperation.evaluators import HelpNeed
+from src.engine.agreed_task_phase import asking_view
 
 
 def test_provider_excludes_dead_entities():
@@ -21,7 +22,7 @@ def test_provider_excludes_dead_entities():
     help_need = HelpNeed("combat_support_needed", 0.8, "Test need")
     
     budget = CandidateBudget(max_candidates=5, spatial_radius=10.0)
-    candidates = PartnerCandidateProvider.get_candidates(req, state, (help_need,), budget)
+    candidates = PartnerCandidateProvider.get_candidates(req, asking_view(state), (help_need,), budget)
     
     assert len(candidates) == 0
 
@@ -38,11 +39,12 @@ def test_provider_prefers_trusted_nearby_candidate():
     req.social.trust_history[2] = 0.9 # Trusted
     req.social.trust_history[3] = 0.2 # Untrusted
     
-    state = AuthoritativeState(entities={1: req, 2: cand_a, 3: cand_b}, tick=1, seed=123)
+    # Midday: by night neither side of a 7-tile pair is in sight, and only a body that can be told is a candidate.
+    state = AuthoritativeState(entities={1: req, 2: cand_a, 3: cand_b}, tick=1, seed=123, world_time=1200)
     help_need = HelpNeed("combat_support_needed", 0.8, "Test need")
     
     budget = CandidateBudget(max_candidates=5, spatial_radius=10.0)
-    candidates = PartnerCandidateProvider.get_candidates(req, state, (help_need,), budget)
+    candidates = PartnerCandidateProvider.get_candidates(req, asking_view(state), (help_need,), budget)
     
     assert len(candidates) == 2
     assert candidates[0].entity_id == 2 # Candidate A preferred due to high trust scoring

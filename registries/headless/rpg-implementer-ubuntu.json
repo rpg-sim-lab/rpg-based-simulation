@@ -2,6 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_tests.sh *)",
+      "Bash(/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_mypy.sh *)",
       "Bash(/data/vboxuser/Work/rpg-based-simulation/.venv/bin/ruff check *)"
     ],
     "deny": [

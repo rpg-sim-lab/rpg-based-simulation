@@ -10,7 +10,7 @@ from src.config.profiles import PROD_SMALL
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
 from src.core.state import AuthoritativeState
-from src.core.strategic import ContractStatus
+from src.core.strategic import ContractStatus, ObjectiveKind, ObjectiveState, ProjectKind, ProjectState
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 
@@ -23,15 +23,24 @@ def _body(entity_id, kind, x, **identity):
     return (builder.identity(**identity) if identity else builder).build()
 
 
+def _walking_somewhere(strategic):
+    """A walk with a place, so the asker has a task to tell."""
+    objective = ObjectiveState(id="errand_step", kind=ObjectiveKind.REACH_LOCATION, target="errand", target_position=(20.0, 5.0))
+    project = ProjectState(id="errand", kind=ProjectKind.COMBAT, objectives=[objective], active_objective_id=objective.id)
+    return replace(strategic, projects={**strategic.projects, project.id: project}, current_project_id=project.id,
+                   current_objective_id=objective.id)
+
+
 def _stage(kernel, *, tick=None):
-    """Keep the asker badly wounded and everybody where it started; optionally move the clock."""
+    """Keep the asker badly wounded, walking somewhere and everybody where it started; optionally move the clock."""
     state = kernel._state
     homes = {ASKER: (5.0, 5.0), FIRST: (6.0, 5.0), NEWCOMER: (4.0, 5.0)}
     entities = dict(state.entities)
     for entity_id, entity in list(entities.items()):
         combat = replace(entity.combat, hp=20 if entity_id == ASKER else 100)
         navigation = replace(entity.navigation, position=homes[entity_id], target=None)
-        entities[entity_id] = replace(entity, combat=combat, navigation=navigation)
+        strategic = _walking_somewhere(entity.strategic) if entity_id == ASKER else entity.strategic
+        entities[entity_id] = replace(entity, combat=combat, navigation=navigation, strategic=strategic)
     object.__setattr__(state, "entities", entities)
     if tick is not None:
         object.__setattr__(state, "tick", tick)
@@ -77,6 +86,21 @@ def test_a_body_with_nobody_to_ask_stores_no_blocker(kind):
         strategic = kernel._state.entities[ASKER].strategic
         assert [b.id for b in strategic.blockers.values() if b.subject == "suitable_partner"] == []
         assert strategic.ask_again_at == {}
+    finally:
+        kernel.shutdown()
+
+
+@pytest.mark.parametrize("kind", ["HERO", "wolf"])
+def test_the_helper_holds_the_task_as_long_as_the_agreement(kind):
+    kernel = _kernel([_body(ASKER, kind, 5), _body(FIRST, kind, 6)])
+    try:
+        _run(kernel, 60)
+        (agreement,) = kernel._state.entities[ASKER].strategic.contracts.values()
+        entry = kernel._state.entities[FIRST].strategic.agreed_tasks[agreement.id]
+        assert (entry.asker_id, entry.until_tick, entry.task.place) == (ASKER, agreement.expiry_tick, (20.0, 5.0))
+
+        _run(kernel, 100)
+        assert agreement.id not in kernel._state.entities[FIRST].strategic.agreed_tasks
     finally:
         kernel.shutdown()
 

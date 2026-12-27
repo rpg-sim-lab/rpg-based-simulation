@@ -13,8 +13,13 @@ population_recipes:
     faction: "town_council"
     spawn_region: "hometown"
     stats_profile: "hero_base"
+    species_id: "human"
+    archetype_id: "town_hero"
+    archetype_label_only: true
   - role: "worker"
     count: 3
     faction: "town_council"
     spawn_region: "hometown"
+    species_id: "human"
+    archetype_id: "village_worker"
 

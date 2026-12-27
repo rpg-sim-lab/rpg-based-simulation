@@ -13,6 +13,7 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
+from src.ai.goals.agreed_task import agreed_task_outcome
 from src.ai.goals.perceived_view import held_target_perceived
 from src.ai.goals.present_threat import (
     Weighing,
@@ -144,9 +145,12 @@ def objective_outcome(
     hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState", weighing: Weighing = Weighing()
 ) -> Optional[ObjectiveOutcome]:
     """The one predicate for "has this project's active objective ended": a retreat by its threat, entity-targeted objectives by their target, contract projects
-    by their contract, a reported answer by its report. Shared by the evaluator and the work queue."""
+    by their contract, a reported answer by its report, an agreed task by the helper's entry. Shared by the evaluator and the work queue."""
     if project.kind == GoalKind.COMBAT_RETREAT:
         return retreat_outcome(hero, state, project, objective, weighing)
+    if project.kind == GoalKind.AGREED_TASK:
+        told = agreed_task_outcome(hero, state, objective)
+        return None if told is None else ObjectiveOutcome(*told)
     if is_report_objective(project, objective):
         reported = report_outcome(hero, state, objective)
         return None if reported is None else ObjectiveOutcome(*reported)

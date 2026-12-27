@@ -45,6 +45,16 @@ class SleepDebtTable:
         """Tiles a tired subject will walk for a bed (data: `activity_settings.yaml` sleep.bed_reach_tiles)."""
         return sleep_numbers().bed_reach_tiles
 
+    @property
+    def door_clearance(self) -> int:
+        """Tiles a body resting without a bed keeps from every door tile, where it can (data: sleep.door_clearance_tiles)."""
+        return sleep_numbers().door_clearance_tiles
+
+    @property
+    def rest_search(self) -> int:
+        """How far a body with no bed looks for a tile to rest on (data: sleep.rest_search_tiles)."""
+        return sleep_numbers().rest_search_tiles
+
 
 SLEEP_DEBT = SleepDebtTable()
 COLLAPSE_LINE = SLEEP_DEBT.collapse_line

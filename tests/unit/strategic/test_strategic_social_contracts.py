@@ -10,7 +10,7 @@ from src.systems.strategic import StrategicIntelligenceSystem
 
 def test_accepted_contract_spawns_project_and_objective():
     """
-    Verify accepting a recruitment contract ultimately produces a strategic project & objective
+    Verify accepting a loan contract ultimately produces a strategic project & objective
     -- rewritten (TCK-20260811-SOCIAL-CONTRACT-GOAL-SCORER, per the ticket's own Scope: "rewritten
     as a scorer-output assertion, not just extended") since accept_contract() itself no longer
     builds any ProjectState/ObjectiveState or sets current_project_id_set directly. The three
@@ -21,10 +21,10 @@ def test_accepted_contract_spawns_project_and_objective():
     """
     contract = ContractState(
         id="c1",
-        kind=ContractKind.RECRUITMENT,
+        kind=ContractKind.LOAN,
         source_id=2,
         target_id=1,
-        terms={"daily_pay": 20, "duration": 100, "risk_level": "NORMAL"},
+        terms={"amount": 100, "duration": 100},
         status=ContractStatus.OFFERED,
     )
     ent = (
@@ -63,7 +63,7 @@ def test_accepted_contract_spawns_project_and_objective():
     result = StrategicIntelligenceSystem.evaluate_strategic_intent(state, ent_active, force=True)
     assert result is not None
     proj = result.projects_add_or_update[0]
-    assert proj.kind == ProjectKind.COMBAT
+    assert proj.kind == ProjectKind.SOCIAL
     assert proj.objectives[0].target == "2"
 
 def test_contract_failure_degrades_trust():
