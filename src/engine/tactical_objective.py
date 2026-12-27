@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
 from src.core.arrival import has_arrived
 from src.core.calendar import is_night
 from src.core.held_intent import IntentSubject, SubjectKind
-from src.core.lodging_rules import SLEEP_ACTIONS
+from src.core.lodging_rules import REST_AWAKE, SLEEP_ACTIONS
 from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, TargetPurpose, purpose_of
 from src.core.strategic import (
     REST_SPOT_TARGET_ID,
@@ -164,11 +164,15 @@ def _end_held_sleep(entity: "EntityState", tick: int, obj: "ObjectiveState", upd
     It ends in the same update for a walk to a known way, so the body goes (and a lodger leaves its bed): only on the tick after a wake,
     when the pass has chosen the goal the step belongs to. A SEARCH has no known food at its end, so the body sleeps on where it lies and
     searches once rested. A walk names only a destination, so without the end the held task stands, the body counts as resting and a
-    lodger's destination is stripped (`lodging.suppress_stayer_movement`)."""
+    lodger's destination is stripped (`lodging.suppress_stayer_movement`).
+    A held awake rest (``REST_AWAKE``) is ended by any such step at once: its body did not sleep, so there is no wake tick to wait for and it walks to a SEARCH too."""
     if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None:
         return update
-    if entity.task.payload.get("action") not in SLEEP_ACTIONS or update.navigation.target_set == entity.navigation.position:
+    action = entity.task.payload.get("action")
+    if (action not in SLEEP_ACTIONS and action != REST_AWAKE) or update.navigation.target_set == entity.navigation.position:
         return update
+    if action == REST_AWAKE:
+        return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
     if obj.target == SEARCH_TARGET_ID:
         return EntityUpdate(entity_id=entity.id)
     if not woke_last_tick(entity, tick):

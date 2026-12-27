@@ -7,6 +7,7 @@ from src.core.arrival import has_arrived
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
 from src.core.items import food_hunger_recovery
+from src.core.lodging_rules import REST_AWAKE
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
 from src.engine.appraisal import can_eat_item, refuses_body_kind
@@ -162,6 +163,9 @@ class CoreActions:
                 readiness_delta=0.0,
                 biological=BiologicalUpdate(rest_pressure_delta=-30.0)
             )}
+        elif action == REST_AWAKE:
+            # Awake: no rest pressure is lowered and no sleep debt paid off. Healing and stamina accrue passively while the act is held (apply.py).
+            return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
         return {entity.id: wear_update(entity)} if action == "EQUIP" else {}
 
     @staticmethod

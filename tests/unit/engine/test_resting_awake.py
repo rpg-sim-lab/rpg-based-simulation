@@ -1,0 +1,171 @@
+"""The held act ``REST_AWAKE``: a body rests to heal in a bed or on its tile and stays awake. It heals and regains stamina at the resting rates, pays off no sleep debt,
+is woken by a pressing need or a threat, and a walking step ends it. Nothing in the game starts the act yet, so every body here is staged already holding it."""
+from dataclasses import replace
+from typing import Any, Optional
+
+import pytest
+
+from src.core.enums import Faction
+from src.core.lodging_rules import (
+    BED_ACTIONS,
+    REST_AWAKE,
+    SLEEP_ACTIONS,
+    is_resting_awake,
+    keeps_lodging,
+)
+from src.core.state import EntityState
+from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus
+from src.core.updates import EntityUpdate, NavigationUpdate
+from src.engine import apply as apply_path
+from src.engine.building_services import with_service
+from src.engine.domain.action_router import ActionRouter
+from src.engine.interruption import hit_wakes
+from src.engine.lodging import is_lodged, lodgers_of
+from src.engine.natural_healing import heal_period
+from src.engine.scheduler import DeterministicScheduler
+from src.engine.sleep_debt import is_asleep
+from src.engine.tactical_objective import _end_held_sleep
+from tests.unit.engine.lodging_kernel import INN_ID, REACH, hero, kernel, run
+
+FAR = (20.0, 20.0)
+KINDS = ("human", "wolf")
+
+
+def _rester(eid: int = 1, pos: tuple = FAR, kind: str = "human", action: Optional[str] = REST_AWAKE) -> EntityState:
+    subject = hero(eid, pos, debt=10.0, action=action, project=False)
+    identity = replace(subject.identity, properties={"species_id": kind})
+    return replace(subject, kind=kind, identity=identity)
+
+
+def _with(subject: EntityState, **parts: dict[str, Any]) -> EntityState:
+    return replace(subject, **{name: replace(getattr(subject, name), **changes) for name, changes in parts.items()})
+
+
+def test_the_act_is_a_bed_action_that_keeps_a_lodging_and_is_no_sleep_action() -> None:
+    assert REST_AWAKE in BED_ACTIONS and "REST" in BED_ACTIONS and REST_AWAKE not in SLEEP_ACTIONS
+    assert keeps_lodging("ENTITY_ACT", {"action": REST_AWAKE})
+    body = _rester()
+    assert is_resting_awake(body.task) and not is_asleep(body)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_router_runs_the_act_and_lowers_no_rest_pressure(kind: str) -> None:
+    body = _rester(kind=kind)
+    update = ActionRouter.execute_action(body, payload=dict(body.task.payload), current_tick=5)[body.id]
+    assert update.biological is None and update.navigation is None and not update.resource_transfers
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_held_awake_rest_stays_held_in_the_open(kind: str) -> None:
+    k = kernel([_rester(kind=kind)])
+    try:
+        run(k, 25)
+        body = k._state.entities[1]
+        assert body.task.payload.get("action") == REST_AWAKE and body.task.payload.get("outcome") == "SUCCESS"
+    finally:
+        k.shutdown()
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_health_accrues_at_the_resting_rate(kind: str) -> None:
+    resting = _with(_rester(kind=kind), combat={"hp": 50})
+    idle = replace(resting, task=replace(resting.task, payload={}))
+    period = heal_period(resting.combat.max_hp, True, 1.0)
+    awake_period = heal_period(resting.combat.max_hp, False, 1.0)
+    assert period < awake_period
+
+    def heals(subject: EntityState) -> int:
+        return sum(apply_path._passive_health_step(subject, subject.combat, subject.biological, tick, 1)[0] - subject.combat.hp for tick in range(period * awake_period))
+
+    assert heals(resting) == awake_period and heals(idle) == period
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_stamina_returns_faster_and_sleep_debt_rises_as_for_an_idle_body(kind: str) -> None:
+    after = {}
+    for action in (REST_AWAKE, None):
+        k = kernel([_with(_rester(kind=kind, action=action), stamina={"current": 1.0})])
+        try:
+            run(k, 20)
+            after[action] = k._state.entities[1]
+        finally:
+            k.shutdown()
+    assert after[REST_AWAKE].stamina.current > after[None].stamina.current
+    assert after[REST_AWAKE].biological.sleep_debt == after[None].biological.sleep_debt > 10.0
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_pressing_need_wakes_a_holder_on_the_cadence_and_nothing_else_does(kind: str) -> None:
+    quiet = _with(_rester(kind=kind), biological={"hunger": 0.0})
+    hungry = _with(quiet, biological={"hunger": 90.0})
+    k = kernel([quiet])
+    try:
+        state = k._state
+
+        def woken(body: EntityState) -> list[int]:
+            return [t for t in range(100, 140) if DeterministicScheduler._is_need_woken(body, replace(state, tick=t), "ENTITY_ACT")]
+
+        assert woken(quiet) == []
+        ticks = woken(hungry)
+        assert ticks and len(ticks) < 40
+    finally:
+        k.shutdown()
+
+
+def test_a_threat_in_reach_wakes_a_holder() -> None:
+    body = _rester(pos=(5.0, 5.0))
+    foe = _rester(2, pos=(6.0, 5.0), kind="wolf", action=None)
+    foe = _with(foe, identity={"faction": Faction.MONSTER_HORDE})
+    struck = _with(body, combat={"last_hit_tick": 1, "last_hit_attackers": (2,), "last_attacker_id": 2})
+    k = kernel([struck, foe])
+    try:
+        assert not DeterministicScheduler._is_need_woken(struck, replace(k._state, entities={1: struck}), "ENTITY_ACT")
+        assert DeterministicScheduler._is_need_woken(struck, k._state, "ENTITY_ACT")
+    finally:
+        k.shutdown()
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_blow_wakes_a_holder_on_the_next_tick(kind: str) -> None:
+    body = _with(_rester(kind=kind), combat={"last_hit_tick": 9})
+    assert hit_wakes(body, 10) and not hit_wakes(body, 11)
+
+
+@pytest.mark.parametrize("target", ["node:1", "search"])
+def test_a_walking_step_ends_a_held_awake_rest_at_once(target: str) -> None:
+    body = _rester()
+    objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=target, status=ObjectiveStatus.ACTIVE)
+    step = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(30.0, 30.0)))
+    update = _end_held_sleep(body, 7, objective, step)
+    assert update.navigation.target_set == (30.0, 30.0) and update.task.payload_set == {}
+    stand = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=body.navigation.position))
+    assert _end_held_sleep(body, 7, objective, stand) is stand
+
+
+def test_a_held_awake_rest_keeps_the_bed_and_an_ended_one_leaves_it() -> None:
+    k = kernel([_rester(pos=REACH[0])], beds=1)
+    try:
+        run(k, 25)
+        body = k._state.entities[1]
+        assert is_lodged(body) and body.task.payload.get("action") == REST_AWAKE and body.inventory.gold < 50
+        paid = body.inventory.gold
+        run(k, 5)
+        assert k._state.entities[1].inventory.gold == paid
+        ended = replace(k._state.entities[1], task=replace(k._state.entities[1].task, payload={}))
+        object.__setattr__(k._state, "entities", {1: ended})
+        run(k, 1)
+        assert not is_lodged(k._state.entities[1]) and lodgers_of(k._state, INN_ID) == ()
+    finally:
+        k.shutdown()
+
+
+def test_with_no_bed_free_the_act_is_refused_and_ends() -> None:
+    k = kernel([_rester(1, pos=REACH[0]), _rester(2, pos=REACH[1])], beds=1)
+    try:
+        run(k, 4)
+        loser = k._state.entities[2]
+        assert not is_lodged(loser) and not loser.task.payload and loser.inventory.gold == 50
+        out = with_service({2: EntityUpdate(entity_id=2)}, _rester(2, pos=REACH[1]), REST_AWAKE, k._state.tick, k._state)[2]
+        assert out.navigation.failure_reason == "NO_BED_FREE" and not out.resource_transfers
+    finally:
+        k.shutdown()

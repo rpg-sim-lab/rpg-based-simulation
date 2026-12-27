@@ -1,12 +1,19 @@
 # Compliance IDs: STRAT-295
 """The stay-or-leave rule of a lodger (F3, divergence 2.155), kept in core so the decision layers (systems) and the apply layers (engine) read one definition.
 
-A lodger holds its bed only while it uses it: it STAYS while its task is a rest, a sleep or a meal, and LEAVES when anything else (including no task) is decided."""
+A lodger holds its bed only while it uses it: it STAYS while its task is a rest (asleep or awake), a sleep or a meal, and LEAVES when anything else (including no task) is decided."""
 from __future__ import annotations
 
 from typing import Any, Optional
 
 SLEEP_ACTIONS = frozenset({"SLEEP", "REST"})  # the actions that put a subject to sleep; each is held until the debt is below the wake line
+REST_AWAKE = "REST_AWAKE"  # resting to heal: the body uses a bed or lies on its tile, but stays awake (no sleep debt is paid off, it is not a sleeper)
+BED_ACTIONS = frozenset({"REST", REST_AWAKE})  # the held actions that use a bed
+
+
+def is_resting_awake(task: Any) -> bool:
+    """True when ``task`` is a held rest of a body that stays awake (``REST_AWAKE``)."""
+    return bool(task.work_kind == "ENTITY_ACT" and task.payload.get("action") == REST_AWAKE)
 
 
 def keeps_lodging(work_kind: Optional[str], payload: Any) -> bool:
@@ -16,7 +23,7 @@ def keeps_lodging(work_kind: Optional[str], payload: Any) -> bool:
     action = (payload or {}).get("action") if isinstance(payload, dict) else None
     if not action:
         return False
-    return action in SLEEP_ACTIONS or action == "EAT"
+    return action in SLEEP_ACTIONS or action in BED_ACTIONS or action == "EAT"
 
 
 def is_lodged_stayer(entity: Any) -> bool:

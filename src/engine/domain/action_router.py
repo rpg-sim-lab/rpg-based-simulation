@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from src.core.enums import ReasonCode
+from src.core.lodging_rules import REST_AWAKE
 from src.core.service_refusals import ServiceRefusal
 from src.core.updates import EntityUpdate, NavigationUpdate
 from src.engine.appraisal import can_use_inn_meal
@@ -69,7 +70,7 @@ class ActionRouter:
         action = payload.get("action") if payload else None
 
         # Survival actions (biological necessities) bypass combat readiness.
-        if action in ("SLEEP", "EAT", "REST", "SELL", "EQUIP"):
+        if action in ("SLEEP", "EAT", "REST", REST_AWAKE, "SELL", "EQUIP"):
             # A building service (bed, meal, sale) lands with its action, whichever tick the decision was made on (building_services.py).
             return _survival_action(entity, action, payload, current_tick, context)
 

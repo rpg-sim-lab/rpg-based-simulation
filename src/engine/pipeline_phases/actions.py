@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 from src.core.enums import ReasonCode
+from src.core.lodging_rules import REST_AWAKE
 from src.core.movement_modes import MovementMode
 from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import (
@@ -60,13 +61,14 @@ _ENDS_HELD_EAT_REASONS = frozenset({
     ReasonCode.INSUFFICIENT_GOLD.value,
 })
 
-_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value})}
+_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value})}
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
-    """A survival action that succeeded ends its task, except a shift of work, which is held until its last tick (work_shift.py), and a sleep (a collapse, a
-    rest in place, a rest at a bed), which is held until the debt is below the wake line (sleep_debt.py). ``held`` is (the task payload, the acting entity)."""
-    if not (is_survival and outcome == "SUCCESS"):
+    """A survival action that succeeded ends its task, except a shift of work, which is held until its last tick (work_shift.py), a sleep (a collapse, a
+    rest in place, a rest at a bed), which is held until the debt is below the wake line (sleep_debt.py), and an awake rest (``REST_AWAKE``), which its success never ends.
+    ``held`` is (the task payload, the acting entity)."""
+    if not (is_survival and outcome == "SUCCESS") or action == REST_AWAKE:
         return False
     if action == "WORK":
         return shift_done(actor_update)
@@ -278,7 +280,7 @@ class ActionRoutingPhase:
 
             # Survival actions (EAT/REST/SLEEP) bypass combat readiness —
             # biological necessity is never gated by combat cooldown.
-            is_survival = action in ("EAT", "REST", "SLEEP", "SELL", "WORK", "EQUIP")
+            is_survival = action in ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP")
 
             working_entity = working_entities.get(eid, entity)
 
