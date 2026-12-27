@@ -15,7 +15,7 @@ tags: []
 A body that goes to recover stands idle when it arrives, and its recover project never completes
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
