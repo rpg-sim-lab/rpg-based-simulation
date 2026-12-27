@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-A-WORKER-HANDS-ITS-NOTE-TO-THE-NEXT-ONE-AND-STEPS-FIT-ONE-RUN
-phase: open
+phase: done
 date: 2026-12-27
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 A worker's note reaches the next worker by itself, and a step is cut to fit one run
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -98,3 +98,4 @@ Known gap: the type check in the host queue did not run (a measure job went firs
 - `docs/guides/cross_session_messages.md`
 
 ## Completion Summary
+The next worker on a ticket starts with what earlier runs reported, decided and tried; the planner sees when a step was too big.
