@@ -135,7 +135,7 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
 | Section | What it shows |
 |---|---|
 | 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
-| 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world, and how the score works |
+| 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world with its Danger column, and how the score works |
 | 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do |
 | 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
 | 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
@@ -159,6 +159,29 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
   shows "–" for every number that comes from them; numbers from its summary stay.
 - History rows are carried in each report's folded key numbers, so they outlive the artifacts. The rows of 12-24 and 12-25 are in
   `nightly_batch/daily_report_history.json`.
+
+### The danger column
+
+The world table shows, beside the score, how much the creatures of a world fight: a world in which nothing threatens anyone scores high on
+stability. It changes no score, order or history row. The cell reads `4.1 → 1.0, **runs out**`: the rate on the first day, the rate on the last
+day, and one word. A rate is blows per living creature per day: the blows of that day in all the world's runs, divided by the creature-days lived
+on it. A blow is one `fight` mark of the review record, so hits are counted and misses are not, a body hit by several attackers in one tick counts
+once, and deaths from hazards are not danger from enemies. Only full days count.
+
+The first word that applies, with the limits in `danger` of `nightly_batch/daily_report_activity.yaml`:
+
+| Word | Rule |
+|---|---|
+| no fights | no blow on any day (shown without rates) |
+| low | the rate over the whole run is below `low_below` (2) |
+| too much | the rate over the whole run is `too_much_from` (7) or more |
+| runs out | the last day's rate is below `runs_out_below_share` (a third) of the first day's, or nobody lived on the last day |
+| steady | everything else |
+
+A day without a living creature shows "–" for its rate. The whole cell shows "–" and no word when the world cannot be read: a run failed, or its
+record is missing, not whole or stops early; a day is not a multiple of `span_ticks`; there are fewer than two full days; the runs differ in
+length of day or number of days; or nobody lived at all. "–" is never the same as "no fights". With two runs per world a word can change from one
+day to the next by chance.
 
 ### What creatures do
 

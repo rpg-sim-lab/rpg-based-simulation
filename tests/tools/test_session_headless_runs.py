@@ -230,19 +230,22 @@ def test_the_settings_file_keeps_the_four_edit_guards_and_allows_only_the_queue_
     settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
     assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)",
             "Bash(git -C *)", "Bash(git -c *)", "Bash(python3 *headless_cli stop*)"} <= set(settings["deny"])
-    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)", "ruff check *)"]
+    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)", "ruff check *)",
+                                                              "python -m codebase.health check)",
+                                                              "python -m codebase.structure.import_contracts ci)"]
 
 
 @pytest.mark.parametrize("tag,roles,scripts", [
     ("u24desktop", (ROLE, "rpg-implementer", "testing-implementer"),
-     {"ruff", "rpg_light.sh", "host_ask.sh", "host_wait.sh"}),
-    ("ubuntu", ("rpg-implementer-ubuntu",), {"ruff", "worker_tests.sh", "worker_mypy.sh"}),
+     {"ruff", "python", "rpg_light.sh", "host_ask.sh", "host_wait.sh"}),
+    ("ubuntu", ("rpg-implementer-ubuntu",), {"ruff", "python", "worker_tests.sh", "worker_mypy.sh"}),
 ])
 def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monkeypatch, tag, roles, scripts):
     monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
     rules = hw.load_limits(_REPO_ROOT, "HEAD").check_rules
     commands = [c for c in re.findall(r"`(/[^`]+)`", rules)]
     assert {c.split()[0].rsplit("/", 1)[-1] for c in commands} == scripts
+    assert {c.split(" -m ", 1)[1] for c in commands if " -m " in c} == {"codebase.health check", "codebase.structure.import_contracts ci"}
     for role in roles:
         settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{role}.json").read_text(encoding="utf-8"))
         allowed = [r[len("Bash("):-1] for r in settings["permissions"]["allow"] if r.startswith("Bash(")]
