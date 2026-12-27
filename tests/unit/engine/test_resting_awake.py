@@ -151,6 +151,22 @@ def test_a_holder_whose_goal_is_gone_is_woken_at_once(kind: str) -> None:
         k.shutdown()
 
 
+@pytest.mark.parametrize(("target", "place", "woken"), [("rest_spot", (26.0, 20.0), True), (str(INN_ID), (5.0, 5.0), True), ("rest_spot", FAR, False), (REST_HERE_TARGET_ID, (26.0, 20.0), False)],
+                         ids=["its land harms it now", "a bed it can pay for now", "the tile it lies on", "resting in place"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_holder_is_woken_only_when_its_own_goal_names_another_place(kind: str, target: str, place: tuple, woken: bool) -> None:
+    resting = _with(_rester(kind=kind), biological={"hunger": 0.0, "sleep_debt": 0.0})
+    project = resting.strategic.projects["p1"]
+    moved = replace(project, objectives=[replace(project.objectives[0], target=target, target_position=place)])
+    body = _with(resting, strategic={"projects": {"p1": moved}})
+    k = kernel([body])
+    try:
+        ticks = [t for t in range(101, 111) if DeterministicScheduler._is_need_woken(body, replace(k._state, tick=t), "ENTITY_ACT")]
+        assert ticks == (list(range(101, 111)) if woken else [])
+    finally:
+        k.shutdown()
+
+
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_holder_with_no_goal_that_acts_lets_go_on_the_next_tick(kind: str) -> None:
     body = _with(_rester(pos=REACH[0], kind=kind), combat={"hp": 100}, biological={"hunger": 0.0, "sleep_debt": 0.0})

@@ -1,6 +1,7 @@
 """Real-kernel scenes: a body rests only on land that takes no health from it (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES, divergence 2.320).
 
 Two kinds hurt on the same land: the one the land harms walks out and rests past the border, the one that endures it rests where it stands. Control: the same land with no hazard.
+Land that turns harmful under a resting body sends it on; land that stays harmless leaves it where it lies.
 With no harmless tile within the search, the walk goes to a building the body knows, and a tile beside it is named once the body stands on harmless land.
 """
 from __future__ import annotations
@@ -88,3 +89,22 @@ def test_with_no_harmless_tile_in_reach_it_walks_to_a_building_it_knows_and_rest
     assert run.first_tick is not None, f"it never rested: {body.navigation.position} {body.task.payload}"
     x, y = body.navigation.position
     assert y >= BORDER and abs(x - SMITHY_AT[0]) + abs(y - SMITHY_AT[1]) > 0, f"on harmless land, not on the building: {(x, y)}"
+
+
+def test_a_resting_body_moves_on_when_its_land_turns_harmful_and_stays_where_it_lies_when_not() -> None:
+    def lies_resting(level: float) -> Any:
+        def stage(state: AuthoritativeState) -> AuthoritativeState:
+            first = run_scenario(replace(state, regions=_land(0.0)), ticks=60, observe=_rows).final_state
+            return replace(first, regions=_land(level))
+        return stage
+
+    def setup(state: AuthoritativeState, arm: str) -> bool:
+        return all(is_resting_awake(state.entities[i].task) for i in (PERSON, WOLF)) and state.entities[PERSON].navigation.position == PERSON_AT
+
+    run = run_with_control(_two_kinds, ticks=300, observe=_rows, trace=_rows, check_setup=setup, stage_treatment=lies_resting(0.2), stage_control=lies_resting(0.0))
+
+    person = run.treatment.observed[PERSON]
+    assert person[0][1] >= BORDER and person[1], f"the person rests past the border: {person}"
+    assert all(rows[WOLF][:2] == (WOLF_AT, True) for rows in run.treatment.trace), "the wolf endures it and never gets up"
+    for body_id, at in ((PERSON, PERSON_AT), (WOLF, WOLF_AT)):
+        assert all(rows[body_id][:2] == (at, True) for rows in run.control.trace), "harmless land: no body moves or gets up"

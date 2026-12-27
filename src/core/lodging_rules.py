@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional, Tuple
 
-from src.core.strategic import GoalKind, ProjectState, ProjectStatus
+from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ProjectState, ProjectStatus
 
 SLEEP_ACTIONS = frozenset({"SLEEP", "REST"})  # the actions that put a subject to sleep; each is held until the debt is below the wake line
 REST_AWAKE = "REST_AWAKE"  # resting to heal: the body uses a bed or lies on its tile, but stays awake (no sleep debt is paid off, it is not a sleeper)
@@ -22,6 +22,18 @@ def active_recover_project(projects: Mapping[str, ProjectState], current_id: Opt
     """The ACTIVE recover project ``current_id`` names in ``projects``, or None: the project an awake rest is held for."""
     project = projects.get(current_id or "")
     return project if project is not None and project.kind == GoalKind.RECOVER and project.status == ProjectStatus.ACTIVE else None
+
+
+def awake_rest_is_where_its_goal_is(entity: Any) -> bool:
+    """True when the current ACTIVE recover project of ``entity`` rests where the body lies: its step rests in place, or names the body's own tile (a lodger's is its building's). False with no such
+    project, and once the goal names another place: its own land came to harm it, or a bed is a way now."""
+    project = active_recover_project(entity.strategic.projects, entity.strategic.current_project_id)
+    if project is None:
+        return False
+    step = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    if step is None or step.target == REST_HERE_TARGET_ID or step.target_position is None:
+        return True
+    return tuple(int(c) for c in step.target_position) == tuple(int(c) for c in entity.navigation.position)
 
 
 def projects_after(strategic: Any, staged: Any) -> Tuple[Mapping[str, ProjectState], Optional[str]]:
