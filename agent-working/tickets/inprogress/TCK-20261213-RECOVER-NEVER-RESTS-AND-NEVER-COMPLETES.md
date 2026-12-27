@@ -80,10 +80,10 @@ The recover project gets an end; no new durable field is expected.
 Going to recover does nothing once the body arrives, and the goal has no end of its own.
 
 ## Approach
-Reuse the fatigue rest path on arrival and add a completion line from data.
+An awake rest (`REST_AWAKE`) on arrival, in a paid bed or on the body's tile; end lines and bid weights in data; an interrupted recovery resumes its project; awake rests are recorded.
 
 ## Revert Path
-Revert the one commit; no data migration.
+Revert the branch's commits; no data migration.
 
 ## Implementation Notes
 ### Ruling by rpg-designer, 2026-12-25 (read on main 1937b1fd5, nothing run)
@@ -112,10 +112,12 @@ Step 2, part (2026-12-27): the lines (data), the start of the act, the goal's bi
 - A recover project suspended with health between 0.70 and 0.80 is not bid again, so it expires.
 Not built yet: the events, the docs, divergence 2.320, the follow-up ticket, most unit rows of the goal and the end.
 
+Step 3 (2026-12-27, rulings of rpg-planner): the two open points are closed. A holder of the awake rest with no active recover project wakes and decides on that tick; a suspended recover project keeps its end line and is resumed. The bid weights are data. Awake rests are recorded (`awake_rest_started`, `awake_rest_ended`, tally counts; `rest_refused` names the action). Docs, divergence 2.320 and the follow-up ticket TCK-20261227-THE-ADVENTURE-RECOVERY-ROUTE-STOPS-BESIDE-ITS-SPOT-AND-DOES-NOT-REST are written. A refused awake rest is also counted in `rest_refused_at_start`. The level-up unit row stages refilled health and stamina; it does not drive a real level-up.
+
 ## Test Summary
-Step 2: `tests/mechanic_scenarios/test_a_hurt_body_rests_awake_until_it_has_recovered.py`, `tests/unit/content/test_recover_settings.py`.
-Step 1: `tests/unit/engine/test_resting_awake.py` (the act's readers, one price per stay, a recover project at a bed).
+Scenarios: `tests/mechanic_scenarios/test_a_hurt_body_rests_awake_until_it_has_recovered.py`. Unit: `tests/unit/engine/test_resting_awake.py`, `tests/unit/engine/test_recover_lines.py`, `tests/unit/content/test_recover_settings.py`, `tests/unit/observability/test_sleep_ledger.py`.
 
 ## Files Changed
+Under `src/`: ai/goals (scorers, ways), content (body_states, matrix_settings, recover_settings, repository, settings_schema), core/lodging_rules, engine (apply, building_arrival, building_services, domain/action_router, domain/core_actions, lodging, pipeline_phases/actions, scheduler, service_admission, tactical_objective, tactical_rest), observability (awake_rest_ledger, sleep_ledger), systems/strategic_systems/intelligence. Data and config: recover_settings.yaml, scoring_weights.yaml. Docs: mechanics 01 and 04, intentional_divergences, event_ledger/entity.yaml. Tests as above, plus the tuning-literal allowlist and `test_resting_in_place_never_walks.py`.
 
 ## Completion Summary
