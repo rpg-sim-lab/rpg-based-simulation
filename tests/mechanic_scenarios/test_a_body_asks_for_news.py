@@ -43,17 +43,17 @@ TELLER = 950_001
 FOUND = f"building:{SITE_IDS[0]}"
 ASKED = f"body:{TELLER}"
 LONG = 900
-FAR_TELLER = 8          # tiles south: in sight from the start, several turns' walk from talking distance
+FAR_TELLER = 7          # tiles east and south: 9.9 straight (in sight), 14 to walk, so the asker's next brain turn (10 ticks on) comes before it is near enough to be told
 # A cognition profile that shares no language with the asker's kind: the animal one for a person, a speaking one for a wolf.
 STRANGER = {"merchant": "instinctive_animal", "wolf": "arcane_scholar"}
 
 
 def _with_teller(body_id: int, *, profile=None, far=False):
-    """A second body that saw the first site's building just now: two tiles from the start on the side away from the place, or ``far`` off to the south (the walk to it takes several turns)."""
+    """A second body that saw the first site's building just now: two tiles from the start on the side away from the place, or ``far`` off to the south-east (the walk to it outlasts the asker's brain cadence)."""
     def apply(state):
         body = state.entities[body_id]
         x, y = _sites()[0]
-        spots = ((x, y + FAR_TELLER), (x + 1, y + FAR_TELLER - 1), (x, y + FAR_TELLER - 1)) if far else ((x - 2, y), (x, y - 2), (x - 1, y - 1))
+        spots = ((x + FAR_TELLER, y + FAR_TELLER), (x + FAR_TELLER - 1, y + FAR_TELLER), (x + FAR_TELLER, y + FAR_TELLER - 1)) if far else ((x - 2, y), (x, y - 2), (x - 1, y - 1))
         spot = next(p for p in spots if LegalityServiceV2.is_statically_open(p, state))
         properties = {**body.identity.properties, "drive_profile_id": INCURIOUS}
         if profile:
