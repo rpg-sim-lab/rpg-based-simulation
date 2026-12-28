@@ -15,7 +15,7 @@ tags: [cognition]
 A body chooses where the points of a level-up go
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
