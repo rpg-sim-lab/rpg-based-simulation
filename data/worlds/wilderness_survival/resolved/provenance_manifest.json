@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_1f3456e1d74b1817",
+  "manifest_id": "prov_f186cbf879b4a111",
   "world_id": "wilderness_survival",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "4f5eb0d787701c19e5caf094747c8ecc81e5a9139394d4c078343f5c8103bb35",
+  "catalog_fingerprint": "ce547a873b40612ab20e2064c13c02d0a8aa5a16d8671991ea6fe7e82d3636cf",
   "module_fingerprints": {
     "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
     "survivor_camp_shelter": "c017935a30d51e3b5b293be4cc2c54cc8ef7a0f4a72a0932be26983db7ddc355",
@@ -11,8 +11,8 @@
   },
   "composition_fingerprint": "7365bbbc187e289a2241a1d504e2d75ecb6ff8314cdb3c27fb1470cf2a03abf9",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "1f3456e1d74b1817ce2cb86f0662e2692935a552f0eaa770aff5d59e0439a0bd",
-  "created_at": "2026-12-28T07:10:59.220374Z",
+  "content_fingerprint": "f186cbf879b4a11113871699658a36e518843213e87aacae89c3aa4a9e649367",
+  "created_at": "2026-12-28T09:11:14.178133Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
