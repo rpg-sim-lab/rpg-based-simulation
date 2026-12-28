@@ -13,7 +13,7 @@ tags: [testing, observability]
 
 One rule decides everything: a quest is counted once per body and project id, and a number that could not be read is never 0.
 
-1. **First check** (no code): how the replay writes the quest update (`entity_updates[<id>].quest`: `quest_id`, `status_set` as a name or a number), and how a project record writes `kind`. Read the serializer and the update model; the real-kernel test proves it. Two quests of one body in one tick are merged into one update (`QuestUpdate.merge`): read what is kept, and if a finished quest can be lost there, say so in the ticket and in the runbook in one sentence. If the replay does not hold the status at all, "finished" becomes "not measured" with that reason; go on with the other two.
+1. **First check** (no code): how the replay writes the quest update (`entity_updates[<id>].quest`: `quest_id`, `status_set` as a name or a number), and how a project record writes `kind`. Read the serializer and the update model; the real-kernel test proves it. Updates of two quests of one body in one tick arrive as one update with `quest_id` "MULTI" and the real ones in `multi_updates`: read those, and never count "MULTI" as a quest. If the replay does not hold the status at all, "finished" becomes "not measured" with that reason; go on with the other two.
 2. **New file `tools/test_architecture/nightly_batch_quests.py`.**
    - `quests(run_artifacts) -> {"created": n, "taken": n, "finished": n}` or `{"not_read": "<reason>"}`, with the same exceptions caught as `nightly_batch_repeat.repeated_moves`.
    - Call `nightly_batch_repeat.check_manifest`, then refuse a replay with a missing tick, as `walk` does.

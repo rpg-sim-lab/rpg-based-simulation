@@ -20,6 +20,7 @@ New `tests/unit/tools/test_nightly_batch_quests.py`, with small built replays (l
 5. Finished, then removed from the body before the end: still counted.
 6. The same project id on two bodies counts twice; a project of another kind never counts.
 7. No quests: 0, 0, 0. No manifest, a missing tick, a broken record: `not_read` with a reason. In the technical report the two read differently ("0" and the not-read text), and the reason is listed.
-8. A reference batch without the block does not break the report.
+8. A "MULTI" quest update with two finished quests: finished is 2.
+9. A reference batch without the block does not break the report.
 
 Extend the existing real-kernel test in `tests/unit/tools/test_nightly_batch_metrics.py`: the block is there; created and taken equal `cognition_metrics` on the same replay; `final_hash` of the cell equals the hash of the kernel's state taken before `compute`. If the run finishes no quest, assert that the count equals the run's `quest_reward_dispensed` events all the same (0 = 0 is fine; the built replays prove the rest). No second kernel run.
