@@ -38,7 +38,7 @@ The writer starts an unknown body at 0.0 and adds to it, clamped to -1..1. Most 
 Today only the two negative writers run (a companion who abandons the group, a betrayal), so the harm shows as soon as anything raises trust. The disclosure rows S1 and S3 name both halves (owner, 2026-10-18: one trust scale contract for every reader).
 
 ## Scope
-1. One scale and one starting value for trust, written once and asked by every reader and by the writer. The number for a stranger is a designer value in data.
+1. One scale and one starting value for trust, written once and asked by every reader and by the writer. The scale and the value for a stranger are ruled below.
 2. Every reader goes through that one place; no reader keeps a default of its own.
 3. The rows S1 and S3 of the v1 disclosure are updated in the same PR.
 
@@ -69,7 +69,8 @@ None yet.
 - Read as 0.0: grief_triggers.py, party_composition.py.
 
 ## Assumptions / Open Questions
-- The starting value for a stranger: rpg-designer, at the plan. A design-fit review is due (one shared contract for many readers).
+- RULED by rpg-designer, 2026-12-28: the scale is -1 to 1 and a stranger is 0, "no opinion". A decision that works from 0 to 1 converts in one shared function, (trust + 1) / 2, so a stranger still reads 0.5 in the eight files. For the two files that read 0.0 the plan says for each whether 0 is meant on the stored scale (keep it) or on the 0 to 1 scale (convert it). Thresholds are not retuned.
+- A design-fit review is due (one shared contract for many readers).
 - Place: before any change that raises trust, and before or with the single record per known body. No place in the present order.
 
 ## Durable state, lifecycle and clocks
