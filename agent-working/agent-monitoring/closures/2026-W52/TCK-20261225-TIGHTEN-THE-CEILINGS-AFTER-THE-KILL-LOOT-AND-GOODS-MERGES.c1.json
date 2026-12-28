@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0ac0a86d066ced2670ff65b12717291abe8655f5",
+  "close_ts": "2026-12-25T14:36:51Z",
+  "closure_id": "TCK-20261225-TIGHTEN-THE-CEILINGS-AFTER-THE-KILL-LOOT-AND-GOODS-MERGES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-TIGHTEN-THE-CEILINGS-AFTER-THE-KILL-LOOT-AND-GOODS-MERGES",
+    "claude-TCK-20261225-TIGHTEN-THE-CEILINGS-AFTER-THE-KILL-LOOT-AND-GOODS-MERGES-1798209409875"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-TIGHTEN-THE-CEILINGS-AFTER-THE-KILL-LOOT-AND-GOODS-MERGES",
+  "tier": "hotfix",
+  "writer": "hand"
+}

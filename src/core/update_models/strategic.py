@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 if TYPE_CHECKING:
     from src.core.strategic import (
+        AgreedTask,
         BlockerRemoval,
         BlockerState,
         CandidateZone,
@@ -78,6 +79,12 @@ class StrategicUpdate:
     # Home/Exile (idea 59/65) -- set once at birth, or once at displacement if previously unset;
     # never overwrites an already-set value (a refugee's home_region_id is their *original* home).
     home_region_id_set: Optional[str] = None
+    # Ask memory (src/core/ask_memory.py): removals apply before additions.
+    ask_again_at_add: Dict[str, int] = field(default_factory=dict)
+    ask_again_at_remove: Tuple[str, ...] = ()
+    # Agreed tasks of a helper (src/core/agreed_task.py): removals apply before additions.
+    agreed_tasks_add: Dict[str, AgreedTask] = field(default_factory=dict)
+    agreed_tasks_remove: Tuple[str, ...] = ()
 
     def is_noop(self) -> bool:
         """True when no blocker, lead, directive, project, concern, zone, hypothesis or intention change is staged."""
@@ -96,7 +103,9 @@ class StrategicUpdate:
                 self.overload_tick_set is None and self.last_routing_family_set is None and
                 self.last_routing_tick_set is None and not self.beliefs_add_or_update and
                 not self.beliefs_remove and not self.committed_intentions_add_or_update and
-                not self.committed_intentions_remove and self.home_region_id_set is None)
+                not self.committed_intentions_remove and self.home_region_id_set is None and
+                not self.ask_again_at_add and not self.ask_again_at_remove and
+                not self.agreed_tasks_add and not self.agreed_tasks_remove)
 
     def with_project_score(self, refreshed: Optional[Tuple[str, float]]) -> StrategicUpdate:
         """This update with one more (project id, score) to set; unchanged when there is none."""
@@ -148,5 +157,9 @@ class StrategicUpdate:
             beliefs_remove=self.beliefs_remove + other.beliefs_remove,
             committed_intentions_add_or_update=self.committed_intentions_add_or_update + other.committed_intentions_add_or_update,
             committed_intentions_remove=self.committed_intentions_remove + other.committed_intentions_remove,
+            ask_again_at_add={**self.ask_again_at_add, **other.ask_again_at_add},
+            ask_again_at_remove=self.ask_again_at_remove + other.ask_again_at_remove,
+            agreed_tasks_add={**self.agreed_tasks_add, **other.agreed_tasks_add},
+            agreed_tasks_remove=self.agreed_tasks_remove + other.agreed_tasks_remove,
             home_region_id_set=other.home_region_id_set if other.home_region_id_set is not None else self.home_region_id_set
         )

@@ -44,6 +44,14 @@ class XpCredit:
 
 
 @dataclass(frozen=True, slots=True)
+class PurchaseNote:
+    """What one accepted shop purchase of this tick moved. Carried on the tick's ``StateUpdate`` for observability only: apply never reads it, so it is in no saved record and no hash."""
+    buyer_id: int
+    item_ids: tuple
+    coin_paid: int
+
+
+@dataclass(frozen=True, slots=True)
 class ResourceTransferIntent:
     """
     Proposed atomic transfer between a world source and an entity.

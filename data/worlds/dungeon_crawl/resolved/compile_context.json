@@ -106,17 +106,18 @@
           50.0
         ]
       ],
-      "archetype_id": null,
+      "archetype_id": "bandit_scout",
+      "archetype_label_only": true,
       "species_id": "human",
-      "role_id": null,
+      "role_id": "scout",
       "faction_id": null,
       "traits": [],
       "themes": [],
       "stat_profile_id": null,
       "combat_profile_id": null,
       "cognition_profile_id": null,
-      "drive_profile_id": null,
-      "need_profile_id": null,
+      "drive_profile_id": "opportunistic_raider",
+      "need_profile_id": "humanoid_survival",
       "sense_profile_id": null,
       "inventory_profile_id": null,
       "skill_profile_id": null

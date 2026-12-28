@@ -19,7 +19,7 @@ _ENTITY_NAMES = {"entity", "ent", "prior_ent", "new_ent", "e", "target", "hostil
 _KEPT = {
     "src/engine/compactor.py": "rows 1-7 plumbing: KindPatch no-op test",
     "src/engine/patches.py": "rows 1-7 plumbing: KindPatch apply (and a status-effect `e.kind`)",
-    "src/observability/event_shapers.py": "row 14 display: demographic_kind_change compares previous and new kind",
+    "src/observability/shapers/progression.py": "row 14 display: demographic_kind_change compares previous and new kind",
     "src/observability/extraction/progression.py": "row 14 display: kind change event",
     "src/engine/building_arrival.py": "not an entity kind: a building / project `kind` read through getattr",
     "src/engine/tactical_avoid.py": "not an entity kind: a project `kind` read through getattr",
@@ -164,8 +164,8 @@ def scan_occupation_species_id_compares(sources):
 
 # the known REPORTED hits: (file, the compare as ast.unparse writes it). The follow-up P3 rpg-planner (u24) files covers them; a new one fails until ruled.
 _KNOWN_REPORTED = {
-    ("src/observability/event_shapers.py", "occupation in self._BOSS_KINDS"),
-    ("src/observability/event_shapers.py", "occupation_of(e) not in SPAWN_CADENCE_EXCLUDED_OCCUPATIONS"),
+    ("src/observability/shapers/world_dynamics.py", "occupation in self._BOSS_KINDS"),
+    ("src/observability/shapers/world_dynamics.py", "occupation_of(e) not in SPAWN_CADENCE_EXCLUDED_OCCUPATIONS"),
     ("src/observability/extraction/resources.py", "occupation_of(e) not in SPAWN_CADENCE_EXCLUDED_OCCUPATIONS"),
     ("src/observability/extraction/world.py", "occupation in BOSS_ENTITY_OCCUPATIONS"),
 }

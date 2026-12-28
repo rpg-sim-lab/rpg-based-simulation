@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 # from dataclasses import replace
 from typing import Dict, Any, List, Optional
+from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
 
 def replace(obj: Any, **changes: Any) -> Any:
@@ -39,6 +40,8 @@ from src.core.quests import QuestState, QuestStatus
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
 from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.biological_needs import hunger_after_accrual, need_rates
+from src.engine.body_states import settle_body_states
+from src.engine.wear import take_off_what_left
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.core.inventory import InventoryService
@@ -105,8 +108,13 @@ def _passive_health_step(entity: Any, comb: Any, bio: Any, tick: int, lifecycle_
     if not entity.combat.alive:
         return comb.hp, 0
     drain = hp_loss(bio.hunger, entity.combat.max_hp, tick, entity.id, lifecycle_cadence) if bio.hunger >= STARVING_LINE else 0
-    heal = hp_gain(comb, bio, is_asleep(entity), tick // max(1, lifecycle_cadence), entity.id) if drain == 0 else 0  # decision 42
+    heal = hp_gain(comb, bio, is_asleep(entity) or is_resting_awake(entity.task), tick // max(1, lifecycle_cadence), entity.id) if drain == 0 else 0  # decision 42
     return max(0, comb.hp - drain + heal), drain
+
+
+def _rests_for_stamina(entity: Any) -> bool:
+    """True when the body's stamina returns at the resting rate: it holds its tile, or it rests awake."""
+    return entity.navigation.movement_mode == MovementMode.HOLD or is_resting_awake(entity.task)
 
 
 def _hunger_took_the_last_health(hp: int, losses: int, drain: int) -> bool:
@@ -123,9 +131,13 @@ def _without_a_late_heal(new_hp: int, hp: int, losses: int) -> int:
     return new_hp
 
 
-def _health_after_refill(comb: Any, hp_before: int) -> Any:
-    """The combat component with its health settled after a level-up's refill: never above ``max_hp``, and no refill for a body the tick's losses ended."""
-    hp = min(comb.hp, comb.max_hp) if comb.alive else min(comb.hp, comb.max_hp, hp_before)
+def _health_after_recompute(comb: Any, level_max_rise: int) -> Any:
+    """The combat component with its health settled after the derived-stats recompute: never above ``max_hp``; a level-up adds the rise of the maximum to current health and nothing more.
+
+    ``level_max_rise`` is the new maximum less the one the body began the tick with when its level rose, else 0 (ch01 Level Up Rewards, divergence 2.323). A change of gear in the same tick
+    as a level is part of that one difference, and so is an attribute change (an act's own ``hp_delta`` is applied beside it). A fall gives 0, and so does a body the tick's losses ended."""
+    gain = max(0, level_max_rise) if comb.alive else 0
+    hp = min(comb.hp + gain, comb.max_hp)
     return comb if hp == comb.hp else replace(comb, hp=hp)
 
 
@@ -191,7 +203,7 @@ class ApplyPath:
                     changes["lifecycle"] = replace(life,
                         age_ticks=new_age,
                         active=(life.active or (
-                            new_hp > 0 and new_age < life.max_age_ticks
+                            new_hp > 0 and (life.max_age_ticks is None or new_age < life.max_age_ticks)
                             and life.death_reason is None and not life.is_permadeath
                         )),
                         passive_death_cause=passive_cause,
@@ -205,8 +217,7 @@ class ApplyPath:
             # Stamina Regen
             stamina = entity.stamina
             if stamina.current < stamina.max_stamina:
-                is_resting = (entity.navigation.movement_mode == MovementMode.HOLD)
-                stam_regen = StaminaService.tick_regen(stamina, is_resting=is_resting) * rscale
+                stam_regen = StaminaService.tick_regen(stamina, is_resting=_rests_for_stamina(entity)) * rscale
                 if stam_regen > 0:
                     new_stam = min(stamina.max_stamina, stamina.current + stam_regen)
                     if new_stam != stamina.current:
@@ -232,12 +243,6 @@ class ApplyPath:
                 if nav.region_id != region.id:
                     changes["navigation"] = replace(nav, region_id=region.id)
 
-                # Suppression Readiness Drain
-                if region.suppression_active:
-                    comb = changes.get("combat", entity.combat)
-                    if comb.readiness > 0:
-                        changes["combat"] = replace(comb, readiness=max(0.0, comb.readiness - 5.0))
-                        
                 # Environmental Exposure (Fatigue)
                 exposure_mults = EnvironmentService.get_weather_multipliers(region)
                 if exposure_mults.get("stamina_drain", 1.0) > 1.0:
@@ -268,7 +273,7 @@ class ApplyPath:
                 new_region_id = new_region.id if new_region is not None else None
                 if nav.region_id != new_region_id:
                     changes["navigation"] = replace(nav, region_id=new_region_id)
-
+        settle_body_states(entity, changes)  # after every health writer of the tick: the passive step, the update, the max-health recompute and the refill
         return changes
 
     @staticmethod
@@ -662,7 +667,7 @@ class ApplyPath:
         # PH8 Derived Stats Re-calc
         curr_id = changes.get("identity", entity.identity)
         stats_dirty = (
-            update.attributes is not None or 
+            take_off_what_left(entity, changes) or update.attributes is not None or  # take-off first: it edits `changes`, so it runs on every apply
             update.equipment is not None or 
             (update.identity is not None and (
                 update.identity.learned_skills or
@@ -694,7 +699,7 @@ class ApplyPath:
                 base_atk=new_com.base_atk,
                 base_def=new_com.base_def,
                 base_evasion=new_com.base_evasion,
-                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus,
+                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
             )
             
             new_com = replace(new_com,
@@ -708,13 +713,13 @@ class ApplyPath:
                 tactical_role=derived.get("tactical_role", new_com.tactical_role)
             )
             
-            hp_before_refill = new_com.hp
-            # Refill only when the level REALLY rises (the same test `stats_dirty` uses above): XP alone, or any identity update that merely restates the level, restores nothing.
+            level_max_rise = 0
+            # Only when the level REALLY rises (the same test `stats_dirty` uses above): XP alone, or any identity update that merely restates the level, gives nothing.
             if update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level:
-                new_com = replace(new_com, hp=derived["max_hp"])
+                level_max_rise = new_com.max_hp - entity.combat.max_hp
                 new_stam = changes.get("stamina", entity.stamina)
                 changes["stamina"] = replace(new_stam, current=new_stam.max_stamina)
-            changes["combat"] = _health_after_refill(new_com, hp_before_refill)
+            changes["combat"] = _health_after_recompute(new_com, level_max_rise)
 
         return changes
 
@@ -763,7 +768,7 @@ class ApplyPath:
         object.__setattr__(res, "chase_ticks", nav.chase_ticks)
         object.__setattr__(res, "max_chase_ticks", nav.max_chase_ticks)
         object.__setattr__(res, "returning_home", nav.returning_home)
-        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
+        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals", "home_fed_tick"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
             object.__setattr__(res, name, getattr(nav, name))
         return res
 

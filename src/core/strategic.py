@@ -4,9 +4,10 @@
 from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
-from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING, TypeGuard
+from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Literal, Protocol, Tuple, TYPE_CHECKING, TypeGuard
 from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
+from src.core.calendar import TICKS_PER_DAY
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -33,7 +34,11 @@ SEEK_WORK_TARGET_ID = "town_center"
 SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, designer Q5): a need project on it is pre-empted by any step that opens a known way
 
 
-REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open.
+REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open, and each to the other on the same project.
+REST_SPOT_TARGET_ID = "rest_spot"  # the walk of those goals to the tile the body will rest on when its own is not allowed (`rest_tile`): `target_position` IS the destination, unlike rest_here
+RESTING_TARGET_IDS = frozenset({REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID})
+UNEXPLORED_TARGET_ID = "unexplored"  # the ground errand's objective target: no known place, its position is the current leg of the walk over unseen cells
+OWN_LAND_TARGET_ID = "own_land"  # the own-land goal's objective target; its position is the current point of the rounds
 
 
 class ProjectEnd(str, Enum):
@@ -42,13 +47,18 @@ class ProjectEnd(str, Enum):
     Each value names the terminal status it pairs with:
       `SUPERSEDED_BY_TARGET` (ABANDONED): a candidate of the same kind at a different target replaced this live record (`supersede_record`).
       `THREAT_CLEARED` (COMPLETED): a COMBAT_RETREAT project whose threat is gone.
-      `WAY_CLOSED` (ABANDONED): a fatigue project whose subject reached the building and no bed was free (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218).
+      `WAY_CLOSED` (ABANDONED): a fatigue or recover project whose subject reached the building and found no bed for it (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218), or a guild_join project whose subject reached a hall that does not serve it (divergence 2.313).
       `SUSPENSION_EXPIRED` (ABANDONED): a SUSPENDED project that stayed suspended for `SUSPENSION_TTL_TICKS` without resuming (N10, divergence 2.212); every project kind.
       `BLOCKER_TIMEOUT` (ABANDONED): a resolve_blocker project that ran for the 50-tick window without its blocker resolving (divergence 2.214).
       `BLOCKER_CLEARED` (COMPLETED): a resolve_blocker project whose blocker was removed after a quiet spell (divergence 2.214).
       `DESTINATION_GIVEN_UP` (ABANDONED): the subject gave up reaching this project's destination ACCESS_GIVEUP_LIMIT times (give-up-filed ACCESS blocker, F2, divergence 2.220); every project kind.
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
+      `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
+      `PLACE_GONE` (ABANDONED): the place it was for is gone, no longer known, or no longer works (an errand's place left the body's known places; a shop is dead); for a walk over unseen cells, no cell is left or the body cannot see to search now.
+      `REFUSED` (ABANDONED): the errand's act said no at its place.
+      `TIME_SPENT` (ABANDONED): a walk over unseen cells used up its time without finding a place the body did not know.
+      `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -59,6 +69,41 @@ class ProjectEnd(str, Enum):
     DESTINATION_GIVEN_UP = "DESTINATION_GIVEN_UP"
     DEATH = "DEATH"
     GOAL_RETIRED = "GOAL_RETIRED"
+    ARRIVED = "ARRIVED"
+    EXPIRED = "EXPIRED"  # ABANDONED: the record passed its own deadline
+    PLACE_GONE = "PLACE_GONE"
+    REFUSED = "REFUSED"
+    REJECTED_OUT = "REJECTED_OUT"
+    TIME_SPENT = "TIME_SPENT"
+
+
+class ErrandAct(str, Enum):
+    """The one thing an errand does at its place. A new act is a new value here and its function in `strategy.errand.ERRAND_ACTS`."""
+    LOOK = "look"
+    EXPLORE = "explore"
+    ASK = "ask"
+    BUY = "buy"
+    LESSON = "lesson"
+
+
+#: An ``ask`` errand's ``target``: the body asked. Not ``target_entity_id``, which runs the combat and contract lifecycles.
+BODY_TARGET_PREFIX = "body:"
+
+
+def body_target(entity_id: int) -> str:
+    """The errand target naming this body."""
+    return f"{BODY_TARGET_PREFIX}{int(entity_id)}"
+
+
+def body_target_id(target: str) -> int:
+    """The body an errand target names."""
+    return int(target.removeprefix(BODY_TARGET_PREFIX))
+
+
+def lesson_transaction_id(student_id: int, tick: int) -> str:
+    """The id of this student's one lesson of this day. An accepted transfer leaves it in ``processed_transaction_ids``, so it is the durable record of the day of the last lesson; any future pruning
+    of that list must keep the current day's ids."""
+    return f"lesson:{int(student_id)}:{int(tick) // TICKS_PER_DAY}"
 
 
 class ObjectiveStatus(str, Enum):
@@ -174,6 +219,12 @@ class GoalKind(str, Enum):
     TOWN_RETURN = "town_return"
     COMBAT_ENGAGE = "combat_engage"
     COMBAT_RETREAT = "combat_retreat"
+    OWN_LAND = "own_land"  # a territorial body's rounds of its own land
+    AGREED_TASK = "agreed_task"  # the walk to the place of a task the body agreed to help with
+    CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
+    QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
+    GEAR = "better_gear"  # an errand that gets a better piece of gear; the ways are data (gear settings)
+    STRENGTH = "strength"  # an errand that makes the body stronger; the ways are data (strength settings)
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"
@@ -248,6 +299,27 @@ class RiskLevel(str, Enum):
 
 
 @dataclass(frozen=True, slots=True)
+class ContractTask:
+    """What a helper was asked for: the asker's objective kind and its target ("" if none). Compared only through ``task_key``
+    (``src.core.ask_memory``). A generic goal can give a node and a building the same bare id, so one ask may be missed while
+    that agreement lives."""
+    kind: str
+    target: str
+    place: Optional[tuple[float, float]] = None  # where the asker was told to be going; appended last, omitted from the canonical dict while None
+
+
+@dataclass(frozen=True, slots=True)
+class AgreedTask:
+    """A helper's own entry for an agreement it accepted (``src.core.agreed_task``). Not a second agreement: it has no status,
+    settles nothing and may be out of date."""
+    agreement_id: str
+    asker_id: int
+    task: ContractTask
+    accepted_tick: int
+    until_tick: int
+
+
+@dataclass(frozen=True, slots=True)
 class ContractState:
     """
     A formal obligation between two or more parties.
@@ -262,6 +334,7 @@ class ContractState:
     status: ContractStatus = ContractStatus.OFFERED
     created_tick: int = 0
     negotiation_count: int = 0
+    task: Optional[ContractTask] = None  # appended last; omitted from the canonical dict while None
 
 
 def contract_is_due(contract: ContractState, tick: int) -> bool:
@@ -421,6 +494,14 @@ class DirectiveState:
 
 
 @dataclass(frozen=True, slots=True)
+class ErrandBrief:
+    """What a walk over unseen cells, or an ask, was set out to learn, fixed when its objective is made and never rewritten."""
+    classes: Tuple[str, ...]        # the known-place classes it looks for
+    known_before: Tuple[str, ...]   # sorted ids of the places of those classes known when it set out
+    until_tick: int                 # spent from this tick on (suspended ticks count)
+
+
+@dataclass(frozen=True, slots=True)
 class ObjectiveState:
     """Concrete goal within a project."""
     id: str
@@ -436,11 +517,21 @@ class ObjectiveState:
     # or leaves perception. None for every place-targeted objective, and then omitted from the
     # canonical dict (EntityState.to_canonical_dict) so unrelated state hashes do not move.
     target_entity_id: Optional[int] = None
+    # The act of an errand (`ErrandAct` value): an objective with one set is an errand to the place (or, for an ask, the body) `target` names. None for every other objective, and then omitted from the
+    # canonical dict.
+    errand_act: Optional[str] = None
+    # The brief of a ground errand or an ask. None for every other objective, and then omitted from the canonical dict. Appended LAST.
+    errand_search: Optional[ErrandBrief] = None
 
 
 def is_rest_here(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:
     """True for a sleep or recover step resting where the body stands (`REST_HERE_TARGET_ID`). Its `target_position` records where the body was, never a destination: resting in place never walks."""
     return objective is not None and objective.target == REST_HERE_TARGET_ID
+
+
+def is_resting_step(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:
+    """True for a sleep or recover step with no bed: resting where the body stands, or walking to the tile it will rest on (`RESTING_TARGET_IDS`)."""
+    return objective is not None and objective.target in RESTING_TARGET_IDS
 
 
 def gives_direction(objective: ObjectiveState) -> bool:
@@ -450,9 +541,9 @@ def gives_direction(objective: ObjectiveState) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class ProjectState:
-    """A bounded strategic effort with objectives."""
+    """A bounded strategic effort with objectives. ``kind`` is the class it was opened as: a route or contract ``ProjectKind``, or the ``GoalKind`` of the goal that pursues it (``same_kind``)."""
     id: str
-    kind: ProjectKind
+    kind: ProjectKind | GoalKind | Literal["detour"]  # a detour is opened as neither: its scale and printed name depend on that
     status: ProjectStatus = ProjectStatus.ACTIVE
     score: float = 0.0  # Current evaluation score
     lock_until_tick: int = 0  # Prevents switching before this tick
@@ -483,9 +574,19 @@ class ProjectState:
             extra["ended_tick"] = self.ended_tick
         return extra
 
+    @property
+    def runs_own_clock(self) -> bool:
+        """True while a deadline of the record's own will end it, so the suspension clock leaves it alone."""
+        return False
+
+    @property
+    def named_only(self) -> bool:
+        """True for a record with an aim of its own: only a goal that names it takes it up or ends it."""
+        return False
+
     def canonical_objectives(self) -> List[Dict[str, Any]]:
-        """The objectives for the canonical dict: every field, `target_entity_id` omitted while None."""
-        return [{f: val for f, val in dataclasses.asdict(o).items() if not (f == "target_entity_id" and val is None)} for o in self.objectives]
+        """The objectives for the canonical dict: every field, `target_entity_id`, `errand_act` and `errand_search` omitted while None."""
+        return [{f: val for f, val in dataclasses.asdict(o).items() if not (f in ("target_entity_id", "errand_act", "errand_search") and val is None)} for o in self.objectives]
 
 
 # TCK-20261007-STRATEGIC-CAPACITY-GATE-COUNTS-TERMINAL-PROJECTS-SO-NO-NEW-PROJECT-KIND-CAN-START: ONE rule for which projects
@@ -518,21 +619,24 @@ def same_kind_record(projects: Mapping[str, ProjectState], kind: Any, current_pr
     Kind identity is ``same_kind`` (same enum class and value).
     1. the current project when it is of the kind (and live);
     2. else the newest live record of the kind by ``created_tick`` (a tie goes to the larger id), an ACTIVE one before a SUSPENDED one;
-    3. else None: a COMPLETED or ABANDONED record is a record, not an effort in progress (2.77), and takes no part."""
+    3. else None: a COMPLETED or ABANDONED record is a record, not an effort in progress (2.77), and takes no part.
+    A ``named_only`` record is never found by kind, current or not."""
     current = projects.get(current_project_id) if current_project_id else None
-    if current is not None and same_kind(current, kind) and is_live_project(current):
+    if current is not None and same_kind(current, kind) and is_live_project(current) and not current.named_only:
         return current
-    live = [p for p in projects.values() if same_kind(p, kind) and is_live_project(p)]
+    live = [p for p in projects.values() if same_kind(p, kind) and is_live_project(p) and not p.named_only]
     if not live:
         return None
     return max(live, key=lambda p: (p.status == ProjectStatus.ACTIVE, p.created_tick, p.id))
 
 
-def project_target_matches(project: ProjectState, target_id: Any, target_entity_id: Optional[int]) -> bool:
+def project_target_matches(project: ProjectState, target_id: Any, target_entity_id: Optional[int], errand_act: Optional[str] = None) -> bool:
     """True when the project's typed target equals the candidate's: ``target_entity_id`` when either side has one, else ``target_id``; both None is a match, so a kind with no
-    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active)."""
+    typed target stays kind-only. The project's target is its active objective's (the first objective when none is active). A second act on the same place is another target."""
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None) or (project.objectives[0] if project.objectives else None)
     record_target, record_entity = (objective.target, objective.target_entity_id) if objective is not None else (None, None)
+    if (None if objective is None else objective.errand_act) != errand_act:
+        return False
     if record_entity is not None or target_entity_id is not None:
         return record_entity == target_entity_id
     return (None if record_target is None else str(record_target)) == (None if target_id is None else str(target_id))
@@ -583,7 +687,7 @@ def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[Pr
         if project.kind in RETIRED_PROJECT_KINDS and is_live_project(project) and project.ended_by is None:
             out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.GOAL_RETIRED, tick))
             continue
-        if project.status != ProjectStatus.SUSPENDED:
+        if project.status != ProjectStatus.SUSPENDED or project.runs_own_clock:
             continue
         if project.suspended_since is None:
             out.append(dataclasses.replace(project, suspended_since=tick))
@@ -652,6 +756,18 @@ class LiveScore(Protocol):
         """The goal's live utility."""
         ...
 
+    @property
+    def project_id(self) -> Optional[str]:
+        """The record the goal names, or None for a goal that finds its record by kind."""
+        ...
+
+
+def scores_project(score: LiveScore, project: ProjectState) -> bool:
+    """True when ``score`` is the live score of ``project``: a named score belongs to that record only, an unnamed one by kind and never to a ``named_only`` record."""
+    if score.project_id is not None:
+        return score.project_id == project.id
+    return score.kind == project.kind and not project.named_only
+
 
 def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) -> Optional[Tuple[str, float]]:
     """
@@ -660,12 +776,19 @@ def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) ->
     Only a project whose kind is a `GoalKind` stores a utility (the generic branch); a `ProjectKind` project (an adventure
     route, a contract) stores a raw score on another scale (`_score_scale_max`) and is left alone, as is a
     project whose goal has no live score this evaluation.
+
+    A ``named_only`` project takes only the score that names it. When none does but this evaluation scored its kind (unnamed,
+    or naming another record), it cannot be pursued now and its live score is 0.0; an unnamed utility is never copied to it.
+    With no score of its kind at all it is left alone like any other.
     """
     strat = entity.strategic
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
     if current is None or not isinstance(current.kind, GoalKind):
         return None
-    live = next((s.utility for s in live_scores if s.kind == current.kind), None)
+    scores = list(live_scores)
+    live = next((s.utility for s in scores if scores_project(s, current)), None)
+    if live is None and current.named_only and any(s.kind == current.kind for s in scores):
+        live = 0.0
     if live is None or live == current.score:
         return None
     return current.id, live
@@ -816,3 +939,9 @@ class StrategicComponent:
 
     # Boredom (PH5 M2)
     boredom: Dict[str, float] = field(default_factory=dict) # GoalKind -> score
+
+    # Whom this body asked, and the tick from which it may ask again (src/core/ask_memory.py). Its FIELD_RULES row fills {}.
+    ask_again_at: Dict[str, int] = field(default_factory=dict)
+
+    # The tasks this body agreed to help with, by agreement id (src/core/agreed_task.py). LAST field: its FIELD_RULES row fills {}.
+    agreed_tasks: Dict[str, AgreedTask] = field(default_factory=dict)

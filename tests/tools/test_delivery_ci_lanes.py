@@ -122,9 +122,10 @@ def test_each_frontend_lane_runs_for_its_own_directory_only(workflow):
     assert game["dashboard-frontend"].verdict == "skipped" and game["frontend"].verdict != "skipped"
 
 
-def test_scenario_lane_does_not_run_when_perf_covers_it(workflow):
-    assert _verdicts(workflow, PR_536)["scenario-lane"].verdict == "skipped"
-    # PERF_RE does not name tests/mechanic_scenarios, so a scenario-test-only diff runs the dedicated lane instead.
+def test_a_src_change_runs_both_the_perf_and_the_scenario_lane(workflow):
+    v = _verdicts(workflow, PR_536)
+    assert v["perf-cert-arena"].verdict == lanes.UNKNOWN_DRAFT and v["scenario-lane"].verdict == lanes.UNKNOWN_DRAFT
+    # PERF_RE does not name tests/mechanic_scenarios, so a scenario-test-only diff runs the scenario lane alone.
     only_scenarios = _verdicts(workflow, ["tests/mechanic_scenarios/test_x.py"])
     assert only_scenarios["perf-cert-arena"].verdict == "skipped"
     assert only_scenarios["scenario-lane"].verdict == lanes.UNKNOWN_DRAFT  # CI-skip ticket: draft-dependent now

@@ -1,4 +1,4 @@
-"""Decisions 44 to 49 in the tactical pass: who a creature treats as a target, who it avoids, and a carcass its hunger goal points at.
+"""Decisions 44 to 49 in the tactical pass: who a creature treats as a target, the move away from a threat, and a carcass its hunger goal points at.
 
 Pure builders of ``EntityUpdate`` and a classifier; they read the acting entity and what it perceives and write nothing.
 """
@@ -9,14 +9,16 @@ from typing import TYPE_CHECKING, Any, Dict, List, NamedTuple, Optional, Sequenc
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
-from src.engine.appraisal import WARY_DISTANCE, Relation
+from src.engine.appraisal import Relation
 from src.engine.hostility import ATTACK_RELATIONS, relation
+from src.engine.positioning import PositioningService
 from src.engine.tactical_destinations import retreat_destination
-from src.engine.tile_distance import manhattan_tile_distance
+from src.strategy.destination_suppression import propose_target
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.engine.judgement_context import JudgementContext
+    from src.engine.perceived_neighbours import UncappedPerceived
 
 
 class Neighbourhood(NamedTuple):
@@ -28,12 +30,15 @@ class Neighbourhood(NamedTuple):
     hostile_identity_sources: Dict[int, str]
 
 
-def classify_neighbours(entity: "EntityState", neighbors: Sequence["EntityState"], source: Tuple[str, str], state: "JudgementContext") -> Neighbourhood:
+def classify_neighbours(
+    entity: "EntityState", neighbors: Sequence["EntityState"], source: Tuple[str, str], state: "JudgementContext",
+    perceived: Optional["UncappedPerceived"] = None,
+) -> Neighbourhood:
     """Sorts ``neighbors`` by ``hostility.relation``: FACTION_HOSTILE, PREDATION and SIDE_ATTACKER are attack targets; THREATENING and WARY are avoided and
     never enter the hostile list (a plant-eater must never treat a wolf as an engagement target)."""
     hood = Neighbourhood([], [], [], {})
     for n in neighbors:
-        rel = relation(entity, n, source, state=state)
+        rel = relation(entity, n, source, state=state, perceived=perceived)
         if rel in ATTACK_RELATIONS:
             hood.hostiles.append(n)
             hood.hostile_identity_sources[n.id] = source[1]
@@ -63,23 +68,21 @@ def _retreat_hold(entity: "EntityState", reason: str, strat_up: Any) -> EntityUp
     return _flight_update(entity, where, reason, strat_up, NavigationUpdate(target_set=where, movement_mode_set=MovementMode.RETREAT, target_purpose_set=ungated_purpose(entity, MovementMode.RETREAT), target_gated_set=False))
 
 
-def avoid_what_can_eat_me(
-    state: "AuthoritativeState", entity: "EntityState", hood: Neighbourhood, strat_up: Any
-) -> Optional[EntityUpdate]:
-    """A creature with no attack target flees what is coming for it (THREATENING: a decided flight, ``FLEE_THREAT``) and keeps its distance
-    from what could eat it and it cannot overcome (WARY within ``WARY_DISTANCE``: ``KEEP_DISTANCE``, not a flight); otherwise None."""
-    if hood.hostiles:
-        return None
-    if hood.threatening:
-        purpose = purpose_of(entity, None, MovementMode.RETREAT)
-        away = retreat_destination(state, entity, hood.threatening, purpose)
-        if away is None:
-            return _retreat_hold(entity, "FLEE_THREAT", strat_up)
-        return _retreat(entity, away, "FLEE_THREAT", strat_up, purpose)
-    near = [w for w in hood.wary if manhattan_tile_distance(entity.navigation.position, w.navigation.position) <= WARY_DISTANCE]
+def flight_from(
+    state: "AuthoritativeState", entity: "EntityState", threats: Sequence["EntityState"], reason: str, strat_up: Any
+) -> EntityUpdate:
+    """The move that carries out a won flight (``FLEE_THREAT``: a decided flight) or keeping away (``KEEP_DISTANCE``: not a flight) from ``threats``.
+    A flight from a ranged attacker takes cover when there is some; with no tile to go to the subject holds its own."""
     purpose = purpose_of(entity, None, MovementMode.RETREAT)
-    distant = retreat_destination(state, entity, near, purpose) if near else None
-    return _retreat(entity, distant, "KEEP_DISTANCE", strat_up, purpose) if distant is not None else None
+    ranged = [t for t in threats if t.combat.range > 2] if reason == "FLEE_THREAT" else []
+    if ranged:
+        cover = PositioningService.find_nearest_cover(entity, ranged[0], state)
+        if cover and cover != entity.navigation.position and propose_target(entity, cover, state.tick, purpose) is not None:
+            return _retreat(entity, cover, reason, strat_up, purpose)
+    away = retreat_destination(state, entity, threats, purpose)
+    if away is None:
+        return _retreat_hold(entity, reason, strat_up)
+    return _retreat(entity, away, reason, strat_up, purpose)
 
 
 def eat_at_hunger_corpse(entity: "EntityState", state: "AuthoritativeState", project: Any, objective: Any) -> Optional[EntityUpdate]:

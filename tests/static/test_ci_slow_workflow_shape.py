@@ -29,6 +29,8 @@ _MAKEFILE_PATH = _ROOT / "Makefile"
 _CORPUS_RUN = "make simq-corpus-diversity-slow-isolated"
 _SLOW_TESTS_RUN = '-m "slow or extra_slow"'
 _LEGACY_RUN = "make lane-legacy-regression"
+_ARENA_RUN = "pytest tests/arena "
+_TEST_STEP_RUNS = (_CORPUS_RUN, _ARENA_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN)
 _NOT_CANCELLED = "${{ !cancelled() }}"
 
 
@@ -84,7 +86,7 @@ def test_steps_five_to_seven_continue_on_error_and_never_use_always() -> None:
     Trunk's exit-0-when-all-quarantined): a workflow that is red forever gets ignored, so the job's verdict
     belongs to the report step, which exits 1 only for an UNOWNED or EXPIRED red, a missing step or a GitHub
     error. `always()` stays forbidden: it would turn an evicted (cancelled) run into a reported result."""
-    for needle in (_CORPUS_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN):
+    for needle in _TEST_STEP_RUNS:
         step = _step_running(needle)
         assert step.get("continue-on-error") is True, step["name"]
         assert "always()" not in str(step.get("if", "")), step["name"]
@@ -99,23 +101,23 @@ def test_report_step_is_not_continue_on_error_so_it_alone_decides_the_job_conclu
 
 
 def test_each_test_step_has_an_id_for_the_summary_to_read() -> None:
-    for needle in (_CORPUS_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN):
+    for needle in _TEST_STEP_RUNS:
         assert _step_running(needle).get("id"), needle
 
 
 def test_summary_step_reports_every_test_step_outcome() -> None:
     summary = _summary_step()
     assert summary.get("if") == _NOT_CANCELLED
-    for needle in (_CORPUS_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN):
+    for needle in _TEST_STEP_RUNS:
         step_id = _step_running(needle)["id"]
         names = [name for name, value in summary["env"].items() if value == f"${{{{ steps.{step_id}.outcome }}}}"]
         assert len(names) == 1 and f"${{{names[0]}}}" in summary["run"], step_id
 
 
-def test_summary_step_runs_after_the_three_test_steps() -> None:
+def test_summary_step_runs_after_every_test_step() -> None:
     steps = _slow_job_steps()
     summary_index = steps.index(_summary_step())
-    for needle in (_CORPUS_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN):
+    for needle in _TEST_STEP_RUNS:
         assert steps.index(_step_running(needle)) < summary_index
 
 
@@ -148,7 +150,7 @@ def test_report_step_runs_last_but_for_uploads_and_is_not_gated_on_success() -> 
     report = _report_step()
     assert report.get("if") == _NOT_CANCELLED
     assert steps.index(report) > steps.index(_summary_step())
-    for needle in (_CORPUS_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN):
+    for needle in _TEST_STEP_RUNS:
         assert steps.index(_step_running(needle)) < steps.index(report)
 
 
@@ -156,6 +158,18 @@ def test_each_test_step_writes_junit_into_the_report_directory() -> None:
     assert "--junitxml=reports/slow/slow_tests.xml" in _step_running(_SLOW_TESTS_RUN)["run"]
     legacy = _step_running(_LEGACY_RUN)
     assert "reports/slow/legacy_regression.xml" in legacy["env"]["PYTEST_ADDOPTS"]
+
+
+def test_arena_tests_are_loaded_alone_and_left_out_of_the_two_whole_suite_steps() -> None:
+    """TCK-20261228-THE-ARENA-TESTS-RUN-IN-THEIR-OWN-STEP-SO-LOADING-THE-SUITE-DOES-NOT-FILL-THEIR-MEMORY-LIMIT:
+    their memory limit counts the whole pytest process, so a step that loads all of tests/ must not hold them, and
+    their own step must run every one of them (no marker filter)."""
+    arena = _step_running(_ARENA_RUN)
+    assert arena.get("if") == _NOT_CANCELLED
+    assert "--junitxml=reports/slow/arena.xml" in arena["run"] and "--resource-budget large" in arena["run"]
+    assert " -m " not in arena["run"] and " -k " not in arena["run"]
+    assert "--ignore=tests/arena" in _step_running(_SLOW_TESTS_RUN)["run"]
+    assert "--ignore=tests/arena" in _step_running(_LEGACY_RUN)["env"]["PYTEST_ADDOPTS"]
 
 
 def test_isolated_corpus_loop_still_runs_every_id_and_keeps_its_floor() -> None:
@@ -253,6 +267,7 @@ def _annotate_step_after(needle: str) -> dict:
 def test_each_junit_writing_step_is_followed_by_an_annotate_step_on_always() -> None:
     expected_file = {
         _CORPUS_RUN: "reports/slow/corpus_*.xml",
+        _ARENA_RUN: "reports/slow/arena.xml",
         _SLOW_TESTS_RUN: "reports/slow/slow_tests.xml",
         _LEGACY_RUN: "reports/slow/legacy_regression.xml",
     }
@@ -270,7 +285,7 @@ def test_each_junit_writing_step_is_followed_by_an_annotate_step_on_always() -> 
 def test_annotate_steps_come_before_the_report_step() -> None:
     steps = _slow_job_steps()
     report_index = steps.index(_report_step())
-    for needle in (_CORPUS_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN):
+    for needle in _TEST_STEP_RUNS:
         assert steps.index(_annotate_step_after(needle)) < report_index
 
 

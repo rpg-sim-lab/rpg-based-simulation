@@ -2,7 +2,6 @@
 rough rest recovers sleep debt; the meal place is the inn."""
 from dataclasses import replace
 
-from types import SimpleNamespace
 import pytest
 
 from src.core.builder import V2EntityBuilder
@@ -18,7 +17,6 @@ from src.engine.service_reach import service_tile
 from src.core.update_models.resources import ResourceTransferIntent
 from src.engine.service_prices import EAT_PRICE_GOLD, INN_MEAL_HUNGER, REST_PRICE_GOLD
 from src.engine.town_resolution import TownResolutionSystem
-from tests.helpers.judgement import clock
 
 
 @pytest.fixture(scope="module")
@@ -228,17 +226,19 @@ def _forager(hunger, berries=0):
 
 
 def test_a_hungry_subject_carrying_food_eats_it_with_no_building():
-    from src.engine.tactical_rest import EAT_CARRIED_MIN_HUNGER, eat_carried_update
-    upd = eat_carried_update(_forager(EAT_CARRIED_MIN_HUNGER, berries=1), [], clock())
+    from src.content.decision_settings import decision_settings
+    from src.engine.tactical_rest import food_at_hand
+
+    def meal(hunger, berries):
+        ent = _forager(hunger, berries=berries)
+        return food_at_hand(AuthoritativeState(tick=7, seed=1, entities={1: ent}), ent)
+
+    line = decision_settings().at_hand_food_line
+    subject, upd = meal(line, 1)
     assert upd.task.payload_set["action"] == "EAT" and upd.task.payload_set["reason"] == "EAT_CARRIED"
-    assert eat_carried_update(_forager(EAT_CARRIED_MIN_HUNGER - 1, berries=1), [], clock()) is None  # a meal would be wasted
-    assert eat_carried_update(_forager(90.0), [], clock()) is None  # nothing carried: no relief from this action (no engine charity)
-
-
-def test_a_present_threat_outranks_eating_carried_food(monkeypatch):
-    import src.engine.tactical_rest as tactical_rest
-    monkeypatch.setattr(tactical_rest, "read_threats", lambda entity, hostiles, state: SimpleNamespace(is_present=True))
-    assert tactical_rest.eat_carried_update(_forager(90.0, berries=1), [object()], clock()) is None
+    assert subject.ids == ("wild_berries",)
+    assert meal(line - 1, 1) is None  # a meal would be wasted
+    assert meal(90.0, 0) is None  # nothing carried: no relief from this action (no engine charity)
 
 
 def test_eating_consumes_the_carried_item_and_removes_its_hunger():

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1937b1fd5f64310244f47f34bd6ba0b8b8e19440",
+  "close_ts": "2026-12-25T16:34:41Z",
+  "closure_id": "TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST",
+    "claude-TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST-1798216479222"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST",
+  "tier": "standard",
+  "writer": "hand"
+}

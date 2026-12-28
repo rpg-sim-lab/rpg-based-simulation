@@ -2,9 +2,9 @@
 import { KIND_COLORS, STATE_COLORS } from '@/constants/colors'
 import { buildTerrainPalette, type TerrainPalette } from '@/constants/terrainPalette'
 import type { Manifest } from '@/types/api'
-import type { Point, Sign } from '@/lib/scene/overlay'
+import type { PeopleMark, Point, Sign } from '@/lib/scene/overlay'
 import type { SceneBody, SceneObjects, SceneTerrain } from '@/lib/scene/types'
-import type { BodyFields, ReviewRecord } from '@/lib/reviewRecord/record'
+import { peopleName, type BodyFields, type ReviewRecord } from '@/lib/reviewRecord/record'
 
 export const SIGN_TICKS = 3
 
@@ -33,6 +33,39 @@ export function kindColor(kind: string): string {
   let hash = 0
   for (const char of kind) hash = (hash * 31 + char.charCodeAt(0)) % 360
   return `hsl(${hash}, 65%, 60%)`
+}
+
+/** A steady colour per people: by the faction's rank among the header's ids, so no two of them share one. */
+export function peopleColor(record: ReviewRecord, factionId: string): string {
+  const ids = Object.keys(record.peoples).sort()
+  const rank = ids.includes(factionId) ? ids.indexOf(factionId) : ids.length
+  return `hsl(${(rank * 137) % 360}, 90%, 50%)`
+}
+
+export interface KindCount { label: string; count: number; color: string; peopleColor: string | null }
+
+/** The living bodies at `tick`, counted by kind and people. */
+export function countsAt(record: ReviewRecord, tick: number): KindCount[] {
+  const out = new Map<string, KindCount>()
+  for (const body of bodiesAt(record, tick)) {
+    const faction = record.states.get(tick)?.get(body.id)?.faction_id
+    const people = peopleName(record, faction)
+    const label = `${body.kind}, ${people ?? 'people unknown'}`
+    const row = out.get(label) ?? { label, count: 0, color: body.color, peopleColor: faction ? peopleColor(record, faction) : null }
+    out.set(label, { ...row, count: row.count + 1 })
+  }
+  return [...out.values()].sort((a, b) => a.label.localeCompare(b.label))
+}
+
+/** Where to mark each living body with its people's colour; a body of unknown people gets no mark. */
+export function peopleMarksAt(record: ReviewRecord, tick: number): PeopleMark[] {
+  const out: PeopleMark[] = []
+  for (const [, fields] of record.states.get(tick) ?? []) {
+    if (fields.alive !== false && fields.position && fields.faction_id) {
+      out.push({ x: fields.position[0], y: fields.position[1], color: peopleColor(record, fields.faction_id) })
+    }
+  }
+  return out
 }
 
 function fighting(record: ReviewRecord, tick: number): Set<number> {

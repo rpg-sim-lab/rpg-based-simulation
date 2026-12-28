@@ -129,7 +129,7 @@ def faction_update_events(ctx: ExtractContext) -> list[SimulationEvent]:
     # ENABLE_PUSH_EVENT_SHAPERS is "ON" (default); this loop is the rollback path when it
     # isn't. Every event this loop produces (diplomatic_transition, alliance_proposed,
     # alliance_accepted, territory_ownership_changed, resource_seized, faction_tension_delta)
-    # is migrated — no partial-condition case here. faction_extinct (a separate block, below)
+    # is migrated — no partial-condition case here. faction_extinct (below)
     # is explicitly DEFERRED, not migrated, and stays fully unconditional.
     _seen_diplo_pairs: set = set()
     _tension_levels: dict = {}
@@ -144,58 +144,51 @@ def faction_update_events(ctx: ExtractContext) -> list[SimulationEvent]:
     return events
 
 
-def _living_faction_id_set(ctx: ExtractContext) -> set[Any]:
-    """Ids of the factions that have a living member in the current state."""
-    current_state = ctx.current_state
-    _living_faction_ids: set = set()
-    for _ent in (getattr(current_state, "entities", {}) or {}).values():
-        _hp = getattr(_ent, "hp", None)
-        _fac = getattr(getattr(_ent, "identity", None), "faction", None)
-        _hp_alive = _hp is None or (isinstance(_hp, (int, float)) and _hp > 0)
-        if _fac is not None and _hp_alive:
-            _living_faction_ids.add(str(_fac))
-    return _living_faction_ids
+def _people_of_living_body(entity: Any) -> str | None:
+    """The catalog faction of a body that is alive and has one, else None (a dead body, or one that belongs to no people)."""
+    if getattr(getattr(entity, "combat", None), "alive", None) is not True:
+        return None
+    faction_id = getattr(getattr(entity, "identity", None), "properties", {}).get("faction_id")
+    return faction_id if isinstance(faction_id, str) and faction_id else None
 
 
-def _extinct_events(ctx: ExtractContext, _living_faction_ids: set[Any]) -> list[SimulationEvent]:
-    """faction_extinct for each faction that lost its last living member."""
-    tick = ctx.tick
-    prior_state = ctx.prior_state
-    current_state = ctx.current_state
-    events: list[SimulationEvent] = []
-    for _fid, _fstate in (getattr(current_state, "factions", {}) or {}).items():
-        if str(_fid) in _living_faction_ids:
+def _lost_members(prior: dict, current: dict) -> tuple[set[str], set[str]]:
+    """The factions that lost a living member between the two states, and those of them that lost one to death."""
+    lost: set[str] = set()
+    died: set[str] = set()
+    for eid, prior_ent in prior.items():
+        faction_id = _people_of_living_body(prior_ent)
+        if faction_id is None:
             continue
-        _prior_living = any(
-            getattr(getattr(_pe, "identity", None), "faction", None) is not None
-            and str(getattr(getattr(_pe, "identity", None), "faction", "")) == str(_fid)
-            and (
-                (lambda _h: _h is None or (isinstance(_h, (int, float)) and _h > 0))(
-                    getattr(_pe, "hp", None)
-                )
-            )
-            for _pe in (getattr(prior_state, "entities", {}) or {}).values()
-        )
-        if _prior_living:
-            events.append(SimulationEvent(
-                event_type="faction_extinct", event_category="faction",
-                tick=tick, entity_id=None, severity="WARNING",
-                source_system="event_extractor", message="",
-                payload={"faction_id": str(_fid)},
-            ))
-    return events
+        entity = current.get(eid)
+        if _people_of_living_body(entity) != faction_id:
+            lost.add(faction_id)
+            if entity is not None and entity.combat.alive is False:
+                died.add(faction_id)
+    return lost, died
 
 
 def faction_extinct_events(ctx: ExtractContext) -> list[SimulationEvent]:
-    """faction_extinct, only when faction state changed this tick (rollback path only)."""
-    update = ctx.update
-    _push_shapers_phase2_active = ctx.push_shapers_phase2_active
+    """faction_extinct for each faction that lost its last living member on this tick, in faction-id order.
+
+    Read from the two states, never from the update: a body can die in apply (hunger accrual) with no entity update, and dead bodies stay in the state. Members are counted by
+    ``combat.alive`` and the catalog ``properties["faction_id"]``. The living are counted only on a tick on which some faction lost a member, so a faction with no member at the start is never reported.
+    """
+    current, prior = ctx.current_state.entities, ctx.prior_state.entities
+    if not isinstance(current, dict) or not isinstance(prior, dict):
+        return []
+    lost, died = _lost_members(prior, current)
+    if not lost:
+        return []
+    remaining = {_people_of_living_body(entity) for entity in current.values()}
     events: list[SimulationEvent] = []
-    # FACTION: faction_extinct (PP-08/PP-33) — only when faction state changed this tick.
-    # Flag-gated (TCK-20260806-PUSH-CUTOVER-PHASE2): live behind
-    # DeferredInstrumentationShaper when ENABLE_PUSH_EVENT_SHAPERS_PHASE2 is "ON" (default);
-    # this block is the rollback path.
-    _faction_upd_list = getattr(update, "faction_updates", None)
-    if not _push_shapers_phase2_active and isinstance(_faction_upd_list, list) and _faction_upd_list:
-        events.extend(_extinct_events(ctx, _living_faction_id_set(ctx)))
+    for faction_id in sorted(lost - remaining):
+        payload: dict[str, Any] = {"faction_id": faction_id}
+        if faction_id in died:
+            payload["last_death_tick"] = ctx.tick
+        events.append(SimulationEvent(
+            event_type="faction_extinct", event_category="faction",
+            tick=ctx.tick, entity_id=None, severity="WARNING",
+            source_system="event_extractor", message="", payload=payload,
+        ))
     return events

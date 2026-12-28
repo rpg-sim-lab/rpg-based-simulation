@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "64421f78ffd0d6a685fdc9fff166852e5e5c6021",
+  "close_ts": "2026-12-27T08:48:53Z",
+  "closure_id": "TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK",
+    "claude-TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK-1798361331399"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9359a0f3-d068-4719-aa92-44486669d907": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "9359a0f3-d068-4719-aa92-44486669d907"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -7,10 +7,13 @@ The PREDICTED outcome on main (apply.py:699: any `evolution_level_set` plus a st
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from src.core.state import EquipSlot, WoundState
 from src.core.updates import AttributeUpdate, CombatUpdate, EntityUpdate, EquipmentUpdate, IdentityUpdate, RewardUpdate, WoundUpdate
+from src.engine.apply import ApplyPath
 from src.progression.leveling import LevelingService
 from tests.helpers import xp_refill_scenes as X
 
@@ -101,14 +104,61 @@ def test_direct_a_dirty_test_identity_field_at_an_equal_level_does_not_refill(id
     assert after.combat.hp == min(X.HP_BEFORE, after.combat.max_hp)
 
 
-# ---- positive row: a real level rise still refills (green on main AND after the fix) ----
+# ---- level rows: a real level rise adds the rise of the maximum to health and refills stamina (divergence 2.323) ----
 
-def test_a_real_level_rise_through_evolution_still_refills_to_the_new_max():
-    """Row 4 at unit level. PREDICTION main and after: level 2, hp = max, stamina = max."""
+def _derived_body(*, points: int = 0, full: bool = False):
+    """A body whose maximum health is the one its attributes and gear give (one pass through the apply's recompute), so a level's rise is the level's own."""
+    b = ApplyPath._apply_entity_update(X.body(points=points), _upd(equipment=EquipmentUpdate()))
+    return replace(b, combat=replace(b.combat, hp=b.combat.max_hp)) if full else b
+
+
+def _levelled(levels: int = 1, full: bool = False):
+    """(before, after) of a body whose XP carries it ``levels`` levels in one tick."""
+    need = sum(LevelingService.get_xp_required(n) for n in range(1, levels + 1))
+    before = _derived_body(points=need - 5, full=full)
+    after = X.through_evolution_and_apply(before, _upd(identity=IdentityUpdate(evolution_points_delta=10), equipment=WEAR))
+    assert after.identity.evolution_level == 1 + levels
+    return before, after
+
+
+def test_a_wounded_body_that_levels_gains_only_the_added_health():
+    before, after = _levelled()
+    rise = after.combat.max_hp - before.combat.max_hp
+    assert rise > 0
+    assert after.combat.hp == X.HP_BEFORE + rise
+    assert after.stamina.current == after.stamina.max_stamina
+
+
+def test_two_levels_in_one_tick_give_the_sum_of_both():
+    before, one = _levelled()
+    _, two = _levelled(levels=2)
+    rise = two.combat.max_hp - before.combat.max_hp
+    assert rise > one.combat.max_hp - before.combat.max_hp > 0
+    assert two.combat.hp == X.HP_BEFORE + rise
+
+
+def test_a_body_at_full_health_is_still_full_after_a_level():
+    before, after = _levelled(full=True)
+    assert after.combat.hp == after.combat.max_hp > before.combat.max_hp
+
+
+def test_a_body_killed_in_the_tick_it_levels_stays_dead():
     need = LevelingService.get_xp_required(1)
-    after = X.through_evolution_and_apply(X.body(points=need - 5), _upd(identity=IdentityUpdate(evolution_points_delta=10), equipment=WEAR))
+    killed = CombatUpdate(damage_taken=X.HP_BEFORE, hp_delta=-X.HP_BEFORE, alive_set=False)
+    after = X.through_evolution_and_apply(X.body(points=need - 5), _upd(identity=IdentityUpdate(evolution_points_delta=10), combat=killed))
     assert after.identity.evolution_level == 2
-    assert X.is_refilled(after), "the documented level-up refill (divergences 2.114)"
+    assert (after.combat.hp, after.combat.alive) == (0, False)
+
+
+def test_a_level_that_adds_no_maximum_health_leaves_health_unchanged():
+    """The attributes this tick loses cancel the level's growth, so the recompute gives no rise."""
+    before, plain = _levelled()
+    grown = plain.attributes
+    cancel = AttributeUpdate(vitality_delta=before.attributes.vitality - grown.vitality, endurance_delta=before.attributes.endurance - grown.endurance)
+    need = LevelingService.get_xp_required(1)
+    after = X.through_evolution_and_apply(_derived_body(points=need - 5), _upd(identity=IdentityUpdate(evolution_points_delta=10), attributes=cancel))
+    assert after.identity.evolution_level == 2 and after.combat.max_hp == before.combat.max_hp
+    assert after.combat.hp == X.HP_BEFORE
 
 
 # ---- already full / the AP rule (rows 7, 12) ----
@@ -119,7 +169,6 @@ def test_an_already_full_body_is_unchanged_by_xp_with_wear():
     # the first call below is SET-UP only (it refills on main); the row is the second call
     state_after = X.through_evolution_and_apply(full, _upd(identity=IdentityUpdate(evolution_points_delta=10), equipment=WEAR))
     # bring it to full by the apply's own max, then repeat: a full body stays full and a level stays 1
-    from dataclasses import replace
     topped = replace(state_after, combat=replace(state_after.combat, hp=state_after.combat.max_hp), stamina=replace(state_after.stamina, current=state_after.stamina.max_stamina))
     again = X.through_evolution_and_apply(topped, _upd(identity=IdentityUpdate(evolution_points_delta=10), equipment=WEAR))
     assert X.hp_stamina(again) == X.hp_stamina(topped) and again.identity.evolution_level == 1

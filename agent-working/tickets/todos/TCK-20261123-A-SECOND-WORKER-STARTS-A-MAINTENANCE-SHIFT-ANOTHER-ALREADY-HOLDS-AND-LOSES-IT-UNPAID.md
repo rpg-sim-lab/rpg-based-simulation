@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 This is the cause of #995's one remaining P2 HARD hit, per rpg-designer's h3 trace read: freemeal_pre/trace_h3_designer_read/READ.md, kit v7, trace of 13844fee8 at urban_political s42 (executed reads; code inspected at 13844fee8).
@@ -89,6 +89,7 @@ The defect: shift_startable / can_pay_shift answer True for a single maintenance
 `maintenance_holders` is durable building state: a typed model, granted in apply, released at shift end or the holder's death, kept or cleared over the upkeep reset per the owner's answer, inspected in the building read model, and tested. To be filled at scope.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** The owner's ruling was "late" (#1093 8067514804). Not built.
 
 ## Test Summary
 

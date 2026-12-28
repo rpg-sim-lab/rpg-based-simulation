@@ -1,0 +1,74 @@
+{
+  "source_repo": "rpg-sim-lab/rpg-based-simulation",
+  "ticket_ref": "origin/main",
+  "utc_offset_hours": 7,
+  "usual_days": 7,
+  "transcript_folders": {
+    "note": "Folder names under the transcript root; an excluded name wins.",
+    "include": ["*rpg-based-simulation*", "*rpg-wt*"],
+    "exclude": ["*probe*", "*scratchpad*"]
+  },
+  "prices_usd_per_mtok": [
+    {
+      "match": ["opus-5-6", "opus-5-5"],
+      "read_on": "2026-12-28",
+      "source": "platform.claude.com model pages",
+      "fresh_input": 4.0,
+      "cache_write_5m": 5.0,
+      "cache_write_1h": 8.0,
+      "cache_read": 0.2,
+      "output": 20.0
+    },
+    {
+      "match": ["sonnet-5-6", "sonnet-5-5"],
+      "read_on": "2026-12-28",
+      "source": "platform.claude.com model pages",
+      "fresh_input": 2.0,
+      "cache_write_5m": 2.5,
+      "cache_write_1h": 4.0,
+      "cache_read": 0.1,
+      "output": 10.0
+    },
+    {
+      "match": ["haiku-5-5"],
+      "note": "The price for prompts up to 100,000 tokens.",
+      "read_on": "2026-12-28",
+      "source": "platform.claude.com model pages",
+      "fresh_input": 0.1,
+      "cache_write_5m": 0.125,
+      "cache_write_1h": 0.2,
+      "cache_read": 0.01,
+      "output": 0.5
+    }
+  ],
+  "seat_groups": {
+    "note": "Name patterns of seats; a seat that matches none is 'other'.",
+    "planning": ["*planner*", "*designer*", "lead*"],
+    "building": ["*implementer*"]
+  },
+  "domains": [
+    {"name": "Agent working", "layers": ["ai", "guidelines", "observability"]},
+    {"name": "Testing", "layers": ["testing", "performance"]}
+  ],
+  "other_domain": "RPG",
+  "limits": {
+    "note": "A warning is raised above a limit; disk_free_gb below it, stale_in_progress_days from it on.",
+    "stale_in_progress_days": 10,
+    "worker_runs_per_ticket": 5,
+    "compactions_per_seat_day": 8,
+    "disk_free_gb": 5,
+    "merge_wait_hours": 5,
+    "planning_share_above_usual": 0.05,
+    "change_band": 0.25,
+    "named_closed_days": 30,
+    "quota_expected_share": 100,
+    "quota_stale_hours": 24
+  },
+  "hosts": ["u24desktop", "ubuntu"],
+  "text": {
+    "model": "sonnet",
+    "max_budget_usd": 0.3,
+    "timeout_s": 180,
+    "max_chars": {"summary": 400, "note": 160, "built": 200}
+  }
+}

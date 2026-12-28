@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Route
 R2
@@ -80,6 +80,7 @@ One small choice function reading the table; the draw uses the registered sub-id
 Revert the merge commit.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Follows the ambition ticket.
 
 ## Test Summary
 

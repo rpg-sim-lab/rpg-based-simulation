@@ -1,0 +1,9 @@
+{"ts":"2026-12-24T15:04:25.209777Z","category":"handover_recovery","source":"sample","session_id":"ae2013b4-5e05-4279-b58c-430edb4a6e68","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T15:09:02.406002Z","category":"handover_recovery","source":"sample","session_id":"467ba66d-decc-45dc-a919-ab113dc0b24c","session_role":"agent-working-planner","batch":null,"count":1}
+{"ts":"2026-12-24T15:10:58.147870Z","category":"handover_recovery","source":"sample","session_id":"0bc6e114-22d7-4a73-848f-693085cd8bac","session_role":"codebase-implementer","batch":null,"count":1}
+{"ts":"2026-12-24T16:53:38.111133Z","category":"handover_recovery","source":"sample","session_id":"2028aa38-4884-4c97-ad61-51526a169af3","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-25T02:10:01.473967Z","category":"handover_recovery","source":"sample","session_id":"16b5a263-ed52-4de6-a94c-99c71b54935f","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-25T02:19:53.394205Z","category":"handover_recovery","source":"sample","session_id":"8529e006-916f-40bf-aefa-2a45945b861b","session_role":"codebase-implementer","batch":null,"count":1}
+{"ts":"2026-12-25T04:04:38.549167Z","category":"handover_recovery","source":"sample","session_id":"b8f1cfa0-bc40-48ce-b83c-f5c91af52928","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}
+{"ts":"2026-12-25T04:23:09.185951Z","category":"handover_recovery","source":"sample","session_id":"09dae08e-11a0-4f93-b276-b4649664f5a8","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-25T05:59:20.033045Z","category":"handover_recovery","source":"sample","session_id":"059eb5b1-8229-4ff5-b291-75cc2c356f99","session_role":"lead-planner","batch":null,"count":1}

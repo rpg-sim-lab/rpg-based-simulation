@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Dict, Any, Optional
+from typing import Dict, Iterator, Any, Optional
 from src.core.state import ItemKind, EquipSlot
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +21,11 @@ class ItemRegistry:
     @classmethod
     def get(cls, item_id: str) -> Optional[ItemDefinition]:
         return cls._items.get(item_id)
+
+    @classmethod
+    def definitions(cls) -> Iterator[ItemDefinition]:
+        """Every item definition, in item-id order."""
+        return (cls._items[item_id] for item_id in sorted(cls._items))
 
     @classmethod
     def bootstrap(cls, data: Dict[str, Any]) -> None:
@@ -73,7 +78,7 @@ class ItemRegistry:
                     props["slot"] = EquipSlot.MAIN_HAND
                 elif item_id == "wooden_staff":
                     props["atk_bonus"] = 5
-                    props["range"] = 2
+                    props["range"] = 3
                     props["slot"] = EquipSlot.MAIN_HAND
                 elif item_id == "basic_bow":
                     props["atk_bonus"] = 4
@@ -89,7 +94,7 @@ class ItemRegistry:
                     props["slot"] = EquipSlot.MAIN_HAND
                 elif item_id == "apprentice_staff":
                     props["atk_bonus"] = 7
-                    props["range"] = 2
+                    props["range"] = 3
                     props["slot"] = EquipSlot.MAIN_HAND
                 elif item_id == "leather_armor":
                     props["def_bonus"] = 5

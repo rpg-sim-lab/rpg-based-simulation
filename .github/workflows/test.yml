@@ -936,9 +936,8 @@ jobs:
           if [ "${PR_DRAFT}" = "true" ]; then CODE="run_code_lanes=false"; fi
           echo "$CODE" >> "$GITHUB_OUTPUT"
           # D-R2 scenario lane: routing lives in tools/test_architecture/scenario_lane_paths.py (fail open).
-          # perf-cert-arena already runs tests/mechanic_scenarios, so the dedicated job runs only when
-          # perf does not (exactly once per PR). The summary names matched and unknown paths either way.
-          if SCEN=$(echo "$CHANGED" | python3 -m tools.test_architecture.scenario_lane_paths --perf-covers "$PERF_COVERS" 2>&1); then
+          # The scenario-lane job is the only job that runs tests/mechanic_scenarios. The summary names matched and unknown paths.
+          if SCEN=$(echo "$CHANGED" | python3 -m tools.test_architecture.scenario_lane_paths 2>&1); then
             # Fail open unless the first line is exactly the flag (stderr noise must not corrupt the output file).
             FLAG=$(echo "$SCEN" | grep -m1 -E '^run_scenario_lane=(true|false)$' || echo "run_scenario_lane=true")
             echo "$FLAG" >> "$GITHUB_OUTPUT"
@@ -990,8 +989,8 @@ jobs:
     # the paired step measured 15 s on a real PR run (run 38414975279: two scenarios, base and head, no retry), so one retry per scenario at most doubles it
     # to 30 s. Worst case 262 + 30 = 292 s; 2 x that = 585 s, so 10 minutes. Both arms measured in that run (perf-tripwire artifact).
     # TCK-20261224-THE-PERF-CERT-ARENA-JOB-REACHES-ITS-TIME-CAP-BECAUSE-OF-THE-SCENARIOS: the job outgrew that cap. On 2026-12-24 finished runs took 381 to 587 s;
-    # run 51587938202 was cancelled at 610 s (test step 523 s, tripwire 45 s); push run 51581710604 spent 376 s in the one serial test step (521 tests run). The
-    # mechanic scenarios now run in their own parallel step. The first parallel run (51600137704): job 392 s, serial step 104 s, scenarios 192 s. 15 minutes is temporary: TCK-20261224-THE-PERF-CERT-ARENA-JOB-CAP-IS-SET-FROM-THE-PARALLEL-RUNS-ON-MAIN
+    # run 51587938202 was cancelled at 610 s (test step 523 s, tripwire 45 s). The mechanic scenarios have since left for the scenario-lane job
+    # (TCK-20261228-THE-MECHANIC-SCENARIOS-RUN-IN-THEIR-OWN-TWO-CI-JOBS). 15 minutes is temporary: TCK-20261224-THE-PERF-CERT-ARENA-JOB-CAP-IS-SET-FROM-THE-PARALLEL-RUNS-ON-MAIN
     # takes the raise back after 20 finished runs on main (cap = twice the new p95, at most 15).
     timeout-minutes: 15
     needs: [changed-files, resync-gate]
@@ -1001,23 +1000,14 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
-      # Perf, certification and arena stay serial (parallel load changes timings); the scenarios run in parallel. The second step runs even when the
-      # first fails, and each writes its own junit file, merged below into the path the "Job summary" step reads.
+      # Perf, certification and arena stay serial: parallel load changes timings.
       - name: "Run: perf, certification, arena"
         run: |
           pytest tests/perf \
                  tests/certification \
                  tests/arena \
                  -m "not slow and not extra_slow" --tb=short -q \
-                 --junit-xml=reports/junit/perf-cert-arena-serial.xml
-      - name: "Run: tests/mechanic_scenarios"
-        if: always()
-        run: |
-          pytest tests/mechanic_scenarios -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
-                 --junit-xml=reports/junit/perf-cert-arena-scenarios.xml
-      - name: Merge JUnit XML
-        if: always()
-        run: python3 tools/ci_junit_merge.py --out reports/junit/perf-cert-arena.xml reports/junit/perf-cert-arena-serial.xml reports/junit/perf-cert-arena-scenarios.xml
+                 --junit-xml=reports/junit/perf-cert-arena.xml
       - name: Fetch base branch for collect-only diff
         if: github.event_name == 'pull_request'
         env:
@@ -1038,7 +1028,6 @@ jobs:
             cd /tmp/base-checkout && pytest tests/perf \
                    tests/certification \
                    tests/arena \
-                   tests/mechanic_scenarios \
                    -m "not slow and not extra_slow" --collect-only -q > /tmp/base-collect.txt 2>&1 || true
           fi
       # ── Paired perf tripwire (TCK-20261011-PERF-M2-T03B-CI-PAIRED-STEP; owner decision OD-2, report-only OD-8) ──
@@ -1098,14 +1087,19 @@ jobs:
         run: python3 tools/ci_junit_summary.py "reports/junit/perf-cert-arena.xml" "perf-cert-arena" "/tmp/base-collect.txt" >> "$GITHUB_STEP_SUMMARY"
 
   # ── Scenario lane (D-R2; not a merge gate by convention -- main has no branch protection) ──
-  # Runs tests/mechanic_scenarios only when perf-cert-arena does not already cover it, so the lane runs
-  # exactly once per PR. Wall time is written to the job summary from the first run, so lane cost
-  # evidence accumulates per PR (roadmap D-R2: cost is shared with feature teams before promotion).
+  # The only job that runs tests/mechanic_scenarios, in two parallel halves (GitHub shows them as "Scenario lane (0)" and "(1)").
+  # Wall time is written to each job summary, so lane cost evidence accumulates per PR (roadmap D-R2: cost is shared with
+  # feature teams before promotion).
   scenario-lane:
     name: "Scenario lane"
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || (needs.changed-files.outputs.run_scenario_lane == 'true' && needs.changed-files.outputs.run_perf_cert_arena != 'true')) && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_scenario_lane == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -1113,17 +1107,25 @@ jobs:
       - run: uv sync --locked --no-install-project --no-group lint
       - id: started
         run: echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      # Every test_*.py, sorted; each half ignores the other's files, so a new file lands in exactly one half. HALF unset
+      # (a local lane run) runs all. The command names the directory because the lane parsers read it from there.
       - name: Run
+        env:
+          HALF: ${{ matrix.half }}
         run: |
-          pytest tests/mechanic_scenarios \
-                 -m "not slow and not extra_slow" --tb=short -q \
+          mapfile -t FILES < <(find tests/mechanic_scenarios -name 'test_*.py' | LC_ALL=C sort)
+          mapfile -t SKIP < <(printf '%s\n' "${FILES[@]}" | awk -v half="${HALF:-}" 'half != "" && NR % 2 != half { print "--ignore=" $0 }')
+          if [ -z "${FILES[0]:-}" ] || [ "${#FILES[@]}" -le "${#SKIP[@]}" ]; then echo "::error::no scenario test file selected"; exit 1; fi
+          pytest tests/mechanic_scenarios "${SKIP[@]}" \
+                 -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/scenario-lane.xml
       - name: Job summary
         if: always()
         env:
           STARTED_AT: ${{ steps.started.outputs.t }}
+          HALF: ${{ matrix.half }}
         run: |
-          python3 tools/ci_junit_summary.py "reports/junit/scenario-lane.xml" "scenario-lane" >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/ci_junit_summary.py "reports/junit/scenario-lane.xml" "scenario-lane ($HALF)" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Scenario lane wall time (test step onward): $(( $(date +%s) - ${STARTED_AT} ))s" >> "$GITHUB_STEP_SUMMARY"
 

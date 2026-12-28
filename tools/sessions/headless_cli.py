@@ -39,6 +39,8 @@ from tools.sessions.roster import load_roster  # noqa: E402
 
 SUPERVISOR = Path(__file__).resolve().parent / "headless_supervisor.py"
 EXIT_OK, EXIT_ENDED_OTHERWISE, EXIT_NO_RUN, EXIT_QUIET = 0, 1, 2, 3
+STEP_CONTEXT_TOKENS = 200_000  # a run that peaks here or above was given too big a step
+REFUSED_SHOWN = 300  # characters of a refused command that `wait` prints
 
 
 def _git(worktree: Path, *args: str) -> str:
@@ -83,9 +85,29 @@ def _granted_limits(a: argparse.Namespace) -> tuple[int, float]:
     return (a.timeout * 60 if a.timeout else timeout_s), a.budget or budget
 
 
+def _require_open_pr(wt: Path) -> None:
+    """A fix run on a closed ticket is for an open PR of the worktree's branch; anything else is refused."""
+    branch = _git(wt, "rev-parse", "--abbrev-ref", "HEAD")
+    argv = ["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "number"]
+    try:
+        out = subprocess.run(argv, cwd=wt, capture_output=True, text=True, timeout=60)
+        if out.returncode != 0:
+            raise hr.RunRefused(f"the ticket is closed and gh cannot list the PR of {branch}: {out.stderr.strip()}")
+        found = json.loads(out.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+        raise hr.RunRefused(f"the ticket is closed and gh cannot list the PR of {branch}: {exc}") from exc
+    if not found:
+        raise hr.RunRefused(f"the ticket is closed and {branch} has no open PR")
+
+
 def start(a: argparse.Namespace) -> int:
+    rulings = Path(a.rulings).resolve() if a.rulings is not None else None
+    if rulings is not None:
+        hw.readable_rulings(rulings)
     timeout_s, budget = _granted_limits(a)
     wt = _ready_worktree(a)
+    if a.phase == "fix" and hw.closed_ticket(wt, a.ticket) is not None:
+        _require_open_pr(wt)
     request = hr.RunRequest(
         run_id=f"r{time.strftime('%Y%m%d%H%M%S', time.gmtime())}-{uuid.uuid4().hex[:6]}", ticket_id=a.ticket,
         role=a.role, phase=a.phase, step=a.step, planner=a.planner, session_id=str(uuid.uuid4()), worktree=str(wt),
@@ -94,8 +116,8 @@ def start(a: argparse.Namespace) -> int:
     )
     argv = [sys.executable, str(SUPERVISOR), "--request", json.dumps(asdict(request)),
             "--state-root", str(st.state_root(_REPO_ROOT)), "--settings-ref", a.settings_ref]
-    if a.rulings:
-        argv += ["--rulings", str(Path(a.rulings).resolve())]
+    if rulings is not None:
+        argv += ["--rulings", str(rulings)]
     # our own supervisor with our own argv; no shell. A new session, so the caller's end does not reach it.
     proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosemgrep
                             text=True, start_new_session=True)
@@ -122,7 +144,7 @@ def report(a: argparse.Namespace) -> int:
     payload = {
         "status": a.status, "commands": a.command, "evidence": a.evidence, "question": a.question,
         "question_for": a.question_for, "open_questions": a.open_question, "next_step_safe": a.next_step_safe,
-        "waiting_job": a.waiting_job,
+        "waiting_job": a.waiting_job, "decided": a.decided, "tried": a.tried, "left": a.left,
     }
     st._atomic_write(hr.run_dir(root, record.ticket_id, run_id) / "report.json", payload)
     print(f"reported {a.status} for {run_id}")
@@ -132,7 +154,15 @@ def report(a: argparse.Namespace) -> int:
 def _describe(record: hr.RunRecord) -> str:
     state = "orphaned, " if hr.is_orphaned(record) else ""
     end = record.ended_at or "open"
-    return f"{record.run_id}  {record.ticket_id}  {record.seat}  {record.phase}  {state}{record.status}  {end}"
+    line = f"{record.run_id}  {record.ticket_id}  {record.seat}  {record.phase}  {state}{record.status}  {end}"
+    if record.ended_at and record.peak_context_tokens > 0:
+        cost = "" if record.cost_usd is None else f", {record.cost_usd:.2f} USD"
+        line += f"  peak {record.peak_context_tokens // 1000}k context{cost}"
+        if record.peak_context_tokens >= STEP_CONTEXT_TOKENS:
+            line += "  step too big for one run: cut the next one smaller"
+    if record.denials:
+        line += f"  {len(record.denials)} refused" + (", went on" if hr.went_on_after_refusal(record) else "")
+    return line
 
 
 def wait(a: argparse.Namespace) -> int:
@@ -145,6 +175,8 @@ def wait(a: argparse.Namespace) -> int:
             return EXIT_NO_RUN
         if record.ended_at or (record.status == "stalled" and not a.through_quiet):
             print(_describe(record))
+            for denial in record.denials:
+                print(f"  refused {denial['tool']}: {denial['command'][:REFUSED_SHOWN]}")
             if not record.ended_at:
                 return EXIT_QUIET
             return EXIT_OK if record.status == "ok" else EXIT_ENDED_OTHERWISE
@@ -170,6 +202,9 @@ def stop(a: argparse.Namespace) -> int:
 def end(a: argparse.Namespace) -> int:
     done = he.end(_REPO_ROOT, st.state_root(_REPO_ROOT), a.ticket, Path.cwd())
     print(f"removed {done.worktree} (PR #{done.pr}); branch {done.branch} is kept")
+    if done.output.files:
+        print(f"test output removed with it: {done.output.files} files, {done.output.size / 1e6:.1f} MB; "
+              f"runs: {', '.join(done.output.runs) or 'none'}")
     if done.saved_rows:
         print(f"saved {done.saved_rows} monitoring rows; commit: {' '.join(done.saved_to)}")
     return EXIT_OK
@@ -198,7 +233,7 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--settings-ref", default=hw.LIMITS_REF, help="only origin/main: where the limits are read")
     r = sub.add_parser("report")
     r.add_argument("--status", choices=hs.REPORT_STATUSES, required=True)
-    for flag in ("--command", "--evidence", "--open-question"):
+    for flag in ("--command", "--evidence", "--open-question", "--decided", "--tried", "--left"):
         r.add_argument(flag, action="append", default=[])
     for flag in ("--question", "--question-for", "--next-step-safe", "--waiting-job"):
         r.add_argument(flag)

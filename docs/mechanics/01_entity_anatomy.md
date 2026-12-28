@@ -45,7 +45,24 @@ Evasion = base_evasion + (agility * 0.001) + gear_evasion
 
 # Movement
 Move_Cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
+
+# Reach
+Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
+
+`base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
+profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a
+range replaces it only while worn; taking it off, or the weapon breaking, gives the own reach back. It is left
+out of the canonical dict when it is 1. A state restored from before the field reads 1.
+
+**Putting on carried gear.** A worn slot is a reference to an item in the bag, so wearing adds and removes no item. A body with nothing to
+compare (no danger, no chosen fight in view) and no meal at hand puts on the one carried weapon or armour that gains most over what is worn
+there, one item per turn, at the cost of a turn (reflex `EQUIP_CARRIED`; no goal bids on it). Who can is the body model's `equipment_slots`;
+the gain must exceed its `wear_min_gain` (`data/content/living/body_models.yaml`). An empty slot scores 0, so equal items never trade places.
+A broken slot takes nothing, because durability belongs to the slot. The change is applied only if the item is in the bag at apply, and a slot
+is cleared when the last unit of its item leaves the bag. A weapon whose reach is shorter than the body's own reach loses the body model's
+`wear_reach_loss` in score per tile lost, carried or worn alike: at 6, a reach-3 body leaves a sword worth 12 or less in the bag. A longer
+reach than the body's own earns nothing.
 
 `base_hp`, `base_atk`, `base_def` and `base_evasion` are per-entity durable state on the combat
 component, written once at spawn and never mutated afterwards. A stat profile declares the FINAL
@@ -56,6 +73,11 @@ contribution` (it may be negative); entities built without a profile keep the ge
 is the sole definition of the four derived stats; the formulas above are unchanged. The recalculation
 is currently unreachable in corpus play and must not be activated before spawn and derivation agree on
 `Move_Cost`, attack range, readiness speed and tactical role (see parity ledger `PROG-127`).
+
+Limits (TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH): attack range now agrees between spawn and recalculation.
+`Move_Cost` still does not: a spawned body carries the component default 10.0 until its first recalculation.
+A campaign survivor is rebuilt from a carry-forward record that holds no reach, so it comes back with reach 1
+unless a weapon it wears states another.
 
 ### Tactical Role Selection
 An entity's `TacticalRole` is derived from its highest attribute. To prevent "flickering" between roles, a **5-point hysteresis** is applied.
@@ -107,7 +129,7 @@ Lack of sleep ends in collapse, never in lost health. The stages derive from `sl
 - **Collapse** (debt 98 or more, the pre-existing drain line): the subject's decision is a held `SLEEP` where it stands (a walk in progress stops); it takes no other action and can be attacked. **While asleep (a collapse, a rest in place, a rest at a bed) the debt falls per tick at twice the kind's own accrual rate** (people 0.1 against 0.05), and the sleep is held until the debt is below the wake line, the rested debt 5 (data, `activity_settings.yaml`; owner #1093 7652019492, divergence 2.267; before it was SURV-07's onset, about 59); then the subject decides (decision 32). A sleep that ends because the body is rested completes its current fatigue project in the same tick (STRAT-371). A collapse from 98 lasts about 930 ticks (about 9 hours). No health is lost to lack of sleep, so `PassiveDeathCause.SLEEP_DEPRIVATION` is no longer written. A bed still improves quality and has no separate rate; the bed reach is 30 tiles (designer-ruled).
 
 ### Natural Healing (owner decision 42, memo row 65)
-Every living body heals a little all the time, wherever it is. A body of `max_hp` regains 1 HP once every `round(9600 / max_hp)` life-due ticks awake and once every `round(4800 / max_hp)` ticks in a held `SLEEP` or `REST` (a collapse included), staggered by entity id, so a body of any size is whole again in about 4 days awake or 2 days resting. It follows the staged-starvation and sleep-debt stages: no healing at or past the starving line (hunger 95), half speed while weakened by hunger or by sleep debt (the worse of the two decides). It is derived from `hp`, `max_hp`, `hunger`, `sleep_debt` and the task (no new state) and tuned in one table, `src/engine/natural_healing.py::HEALING` (named placeholders; per-kind rates come with M1's body properties). A town tile heals a hurt body 1 HP on each town-resolution pass, but not at or past the starving line: the gate reads the hunger after that tick's biological accrual step (`src/engine/biological_needs.py::hunger_after_accrual`, applied when the biological cadence is due), so a body that crosses hunger 95 on a tick is not healed on it. The gate mirrors only the biological-due condition, not the apply path's passive and lifecycle-active conditions, so on a tick where apply would not accrue it can refuse a heal to a body just under 95 that then stays under; it errs only toward not healing, by at most a fraction of one accrual step, and never heals past the line and a starving body in town loses HP on the drain's schedule and gains none (`src/engine/town_resolution.py`, Part A). A paid inn rest and a level-up still heal as before. Health never exceeds `max_hp`: the combat patch writer clamps every update (`hp_delta` and `max_hp_delta` together) to `min(max_hp, max(0, hp + hp_delta))`, so no source of healing (a paid rest, a level-up, a tile) can lift a body past its maximum.
+Every living body heals a little all the time, wherever it is. A body of `max_hp` regains 1 HP once every `round(9600 / max_hp)` life-due ticks awake and once every `round(4800 / max_hp)` ticks in a held `SLEEP` or `REST` (a collapse included) or an awake rest to heal (which also returns stamina at the resting rate and pays off no sleep debt), staggered by entity id, so a body of any size is whole again in about 4 days awake or 2 days resting. It follows the staged-starvation and sleep-debt stages: no healing at or past the starving line (hunger 95), half speed while weakened by hunger or by sleep debt (the worse of the two decides). It is derived from `hp`, `max_hp`, `hunger`, `sleep_debt` and the task (no new state) and tuned in one table, `src/engine/natural_healing.py::HEALING` (named placeholders; per-kind rates come with M1's body properties). A town tile heals a hurt body 1 HP on each town-resolution pass, but not at or past the starving line: the gate reads the hunger after that tick's biological accrual step (`src/engine/biological_needs.py::hunger_after_accrual`, applied when the biological cadence is due), so a body that crosses hunger 95 on a tick is not healed on it. The gate mirrors only the biological-due condition, not the apply path's passive and lifecycle-active conditions, so on a tick where apply would not accrue it can refuse a heal to a body just under 95 that then stays under; it errs only toward not healing, by at most a fraction of one accrual step, and never heals past the line and a starving body in town loses HP on the drain's schedule and gains none (`src/engine/town_resolution.py`, Part A). A paid inn rest and a level-up still heal as before. Health never exceeds `max_hp`: the combat patch writer clamps every update (`hp_delta` and `max_hp_delta` together) to `min(max_hp, max(0, hp + hp_delta))`, so no source of healing (a paid rest, a level-up, a tile) can lift a body past its maximum.
 
 ### Staged Starvation (SURV-02, owner decision 36)
 Past the hunger line a person weakens first and loses health only slowly. The stages derive from `hunger` alone (no extra state) and are tuned in one table, `src/engine/starvation.py::STARVATION`:
@@ -140,7 +162,7 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
-**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, the bravery weight and HP per level) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, and the bravery weight) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
 
 ### Combat Experience (fight XP and the kill bonus)
 Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071, Q1 A), combat XP has two sources, and both read properties of the two bodies, never a role, an occupation, a faction or a kind name:
@@ -151,6 +173,9 @@ Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-K
 *   **Values (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL; owner #1045 7407486804 "Land fix, pause pace"):** fight_xp_base 40, kill_xp_bonus 8 (kept at round half up(0.2 × fight_xp_base)), fight_xp_max_factor_sum 1.5, fight_quiet_ticks 40 (were 25, 50, no cap, 40: levelling step 3's interim), measured on the gate's 15 cells, round I1 (tabulation sha256 06d5cf76de4a54f246681b86d58e3236a97f74c434d60400e4bf3aa70ad00363). One kill is no longer a level: no body reaches level 2 within its first fight (was 42). Known pace limits, paused until the fight-supply work (TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK): the level 3-4 target is met in 5 of the 10 crowded and frontier cells (need 7), because 4 of the 5 short leaders, with 6-10 fights survived, die between t2168 and t2636 still at level 2; urban s42's leader dies at t301 at level 1; fighting survivors at level 2+ are 0.783 / 0.738 / 0.302 (crowded / frontier / urban), a bar rpg-designer found mis-specified (read 09613b52). Revert: `fight_xp_max_factor_sum: null` with 25 / 50.
 *   **Path:** both are `ResourceTransferIntent`s (`FIGHT_XP`, `KILL_REWARD`) carrying their terms (`XpGrant`), resolved by `resource_transactions` into `evolution_points`, then levelled by `evolution` in the same tick. Raw workers cannot emit either kind. Neither creates coin (`02_combat_laws.md`, "Kill Rewards").
 
+### Lesson Experience
+A lesson (chapter 04 section 19) gives at most the data amount (`data/content/strategy/strength_settings.yaml`), in a `LESSON` transfer beside its price, under the same rested multiplier as any XP; never enough to reach the teacher's level.
+
 ### Experience (XP) Curve
 The XP required to reach the **next** level scales exponentially.
 ```python
@@ -158,7 +183,9 @@ XP_Required = int(100 * (level ** 1.5))
 ```
 
 ### Level Up Rewards
-*   **Restore**: XP alone restores nothing; only a level-up restores health and stamina in full (to the NEW maximum). An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
+*   **Health**: a level-up raises maximum health by what the level gives and current health by the same amount, so missing health stays missing. Every kind, every way of gaining a level; several levels at once give the sum. A body that the tick's losses end gains nothing, and a level that adds no maximum health changes no health (divergence 2.323; owner #1093 8083793468).
+*   **Stamina**: a level-up refills stamina in full.
+*   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
 *   **Attribute growth**: each level gives every body the same points, strength 5, vitality 5 and endurance 2, times its aptitude. No role or kind name is read, and there is no milestone extra.
     *   A body whose species has wits of medium or more chooses the split by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength` (bravery 0 gives 2/8/2, 0.5 gives 5/5/2, 1 gives 8/2/2). Owner #1045 7332882672 and #1093 8028119382. The choice is made once per level-up (`src/engine/level_up_choice.py`), so several levels at once repeat one split.
     *   Any other body, and an undeclared species, grows 5/5/2.

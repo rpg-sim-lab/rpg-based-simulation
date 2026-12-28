@@ -3,10 +3,12 @@ from dataclasses import replace
 from src.core.state import (
     AuthoritativeState, EntityState, IdentityComponent, PersonalityComponent,
     StrategicComponent, BiologicalComponent, CombatComponent, StaminaComponent,
-    BuildingState
+    BuildingState, RegionState
 )
 from src.core.strategic import BlockerState, GoalKind, LeadState, ObjectiveKind, REST_HERE_TARGET_ID
 from src.core.enums import Faction
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import decide
 from tests.helpers.clock import DAY_WORLD_TIME
 from src.core.builder import V2EntityBuilder
 from src.core.updates import StrategicUpdate, EntityUpdate
@@ -120,14 +122,34 @@ def test_combat_retreat_scorer(base_state):
 
     # Day clock (rpg-designer ruling ba60c385): the gate scores Manhattan distance, the goblin at (2,2) is Manhattan 4 from the hero, and the night reach of a still small body is 2 tiles,
     # so by night it is unseen; by day the calibrated gate reaches it (divergence 2.229).
-    state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity}, town_center=(0.0, 0.0), world_time=DAY_WORLD_TIME)
+    # The region gives a way out; without one nobody can bid a flight.
+    open_ground = {"open": RegionState(id="open", name="Open", bounds=(-50, -50, 50, 50))}
+    state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity}, town_center=(0.0, 0.0), world_time=DAY_WORLD_TIME, regions=open_ground)
     
-    score_brave = scorer.score(brave_entity, state)
-    score_coward = scorer.score(coward_entity, state)
-    
-    assert score_coward.utility > score_brave.utility
+    # An idle foe starts no retreat.
+    assert scorer.score(brave_entity, state).utility == 0.0
+    assert scorer.score(coward_entity, state).utility == 0.0
+
+    # The goblin has landed a small blow on each, so it is acting: flight wins.
+    blow = dict(last_attacker_id=2, last_hit_tick=state.tick, last_hit_damage=1, last_hit_attackers=(2,), last_hit_damages=(1,))
+    brave_hit, coward_hit = (replace(e, combat=replace(e.combat, **blow)) for e in (brave_entity, coward_entity))
+    hit_state = replace(state, entities={1: brave_hit, 2: hostile, 3: coward_hit})
+    score_brave = scorer.score(brave_hit, hit_state)
+    score_coward = scorer.score(coward_hit, hit_state)
+
+    # A flee bid is the danger, or the share of it that the strike weight leaves: bravery lowers it only where the brave one's strike is the larger.
+    assert score_coward.utility > 0
+    assert score_coward.utility >= score_brave.utility
     assert score_brave.target_id == "town_center"
     assert score_brave.target_pos == (0.0, 0.0)
+
+    # The same wounded pair, now much the stronger of the two sides, so that the brave one's strike outbids its flight.
+    # An idle stranger is not struck, so without the blow there is no strike to weigh.
+    brave_strong, coward_strong = (replace(e, combat=replace(e.combat, atk=400, **blow)) for e in (brave_entity, coward_entity))
+    strong_state = replace(state, entities={1: brave_strong, 2: hostile, 3: coward_strong})
+    bids = decide(brave_strong, strong_state, read_danger(brave_strong, strong_state)).answers
+    assert bids.strike is not None and bids.strike > bids.flee, f"the scene must make the brave one's strike the larger: {bids}"
+    assert scorer.score(coward_strong, strong_state).utility > scorer.score(brave_strong, strong_state).utility
 
 
 def test_recover_scorer(base_state):
@@ -152,7 +174,10 @@ def test_recover_scorer(base_state):
 
     inn = BuildingState(id=10, kind="inn", position=(5.0, 5.0))
     state_with_inn = replace(base_state, buildings={10: inn})
-    
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    entity_weak = with_known_places(entity_weak, [_building_place(state_with_inn, inn,int(state_with_inn.tick), perception_settings())], 8)  # the goal chooses among the inns the body knows
+
     score = scorer.score(entity_weak, state_with_inn)
     assert score.utility > 0.0
     assert score.target_id == "10"

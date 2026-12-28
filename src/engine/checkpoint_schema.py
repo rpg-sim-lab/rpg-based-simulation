@@ -3,7 +3,8 @@
 
 ``save`` records, in the JSON header, ``{"<module>.<qualname>": [ordered field names]}`` for every dataclass the payload contains, taken from the pickler itself so it covers the
 records actually written. ``restore`` compares it with the current classes BEFORE ``pickle.loads``: a slotted dataclass unpickles positionally, so an insert, reorder, rename or
-removal would silently shift values. Only an append named in ``FIELD_RULES`` (``record`` + ``field``) is accepted; ``fill_missing_fields`` then fills it.
+removal would silently shift values. Only an append named in ``FIELD_RULES`` (``record`` + ``field``) is accepted, and a rename a row declares (``replaces``);
+``fill_missing_fields`` then fills or converts it.
 Not detected: enum member renames, changed field types or defaults, a field that keeps its name but changes meaning.
 """
 from __future__ import annotations
@@ -110,9 +111,16 @@ def _resolve(key: str) -> Optional[type]:
     return None
 
 
+def _renamed(cls: type, saved: List[str], rows: List[FieldRule]) -> List[str]:
+    """The saved field list with each name a row declares replaced (``replaces``) read as its new name."""
+    renames = {r.replaces: r.field for r in rows if r.replaces and r.record == cls.__qualname__}
+    return [renames.get(n, n) for n in saved]
+
+
 def _change(cls: type, old: List[str], rows: List[FieldRule]) -> Optional[str]:
     """How the saved field list ``old`` differs from the current ``cls``, or None when it is accepted (equal, or an append that every row fills)."""
     now = [f.name for f in dataclasses.fields(cls)]
+    old = _renamed(cls, old, rows)
     if now == old:
         return None
     if now[: len(old)] == old:

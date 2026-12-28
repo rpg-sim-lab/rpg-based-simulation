@@ -5,6 +5,8 @@ from src.platform.rng import DeterministicRNG
 from src.engine.checkpoint import CanonicalStateHasher
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
+from tests.helpers.planted_change import with_one_hp_more
+from tests.helpers.slow_clock import slow_step_ns, slow_the_clock
 
 # The verified reproducibility envelope: the single source for tests/helpers/replay_diff.py, which must
 # not restate these bounds. Widen only together with a test that proves the wider scope.
@@ -23,13 +25,16 @@ REPRODUCIBILITY_PROFILE = RuntimeProfile(
 )
 
 
-def test_reproducibility():
-    """Seed 42, 10 ticks, must yield identical final hashes across 10 runs."""
+def test_reproducibility(monkeypatch):
+    """Seed 42, 10 ticks, must yield identical final hashes across 10 runs.
+
+    Every run is in audit_mode, so the host's speed changes nothing; the last run is made slow on purpose to prove it.
+    """
     hashes = []
 
     profile = REPRODUCIBILITY_PROFILE
 
-    for _ in range(10):
+    for run in range(10):
         # Initial state with some entities to increase complexity
         e1 = V2EntityBuilder(1).location(0.0, 0.0).identity(role=EntityRole.HERO).build()
         e2 = V2EntityBuilder(2).location(5.0, 5.0).identity(role=EntityRole.MONSTER).build()
@@ -39,10 +44,13 @@ def test_reproducibility():
             2: e2
         })
         rng = DeterministicRNG(REPRODUCIBILITY_SEED)
-        kernel = Kernel(profile, state, rng)
+        kernel = Kernel(profile, state, rng, flags={"audit_mode": True})
         try:
-            for _ in range(REPRODUCIBILITY_TICKS):
-                kernel.tick_once()
+            with monkeypatch.context() as slow:
+                if run == 9:
+                    slow_the_clock(slow, slow_step_ns(profile.max_tick_budget_ms))
+                for _ in range(REPRODUCIBILITY_TICKS):
+                    kernel.tick_once()
             hashes.append(CanonicalStateHasher.get_hash(kernel._state))
         finally:
             kernel.shutdown()
@@ -50,6 +58,8 @@ def test_reproducibility():
     # All hashes must be identical
     assert len(set(hashes)) == 1
     assert hashes[0] is not None
+    # Control: a real difference of state still turns the comparison red.
+    assert CanonicalStateHasher.get_hash(with_one_hp_more(kernel._state)) not in hashes
 
 
 def test_seed_divergence():

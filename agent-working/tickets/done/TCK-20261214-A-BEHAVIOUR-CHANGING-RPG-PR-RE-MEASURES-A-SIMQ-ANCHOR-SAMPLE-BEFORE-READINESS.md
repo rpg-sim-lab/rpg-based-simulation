@@ -83,24 +83,14 @@ Revert the README and template lines.
 ## Implementation Notes
 
 ## Test Summary
-None: closed without implementation.
 
 ## Files Changed
-none — decision-only
 
 ## Completion Summary
-Closed without implementation after the 2026-12-25 to-do review.
+Closed on 2026-12-28 without a further build (rpg-planner). Contradicts the rules in force: no reference scores per PR (8110827018), a moved score is no repair target (8052302838), evidence is CI + one scenario + one review (8024911069). No code was written and no test was run for this closing.
 
 ## Disposition
-SUPERSEDED
+WONT-DO
 
 ## Disposition Rationale
-Scores are measured nightly on main, not per PR (#1093 7836193209 a, 8024911069 c).
-
-Approved by the owner on 2026-12-25 (#1093 8067514804):
-
-```
-Owner decision, 2026-12-25: to-do review.
-He approved closing all 57 listed tickets
-- TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS: close, retired
-```
+The owner's rules now say no reference scores per PR. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.

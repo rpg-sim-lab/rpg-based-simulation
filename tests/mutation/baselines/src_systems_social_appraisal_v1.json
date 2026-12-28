@@ -74,6 +74,7 @@
       "tests/unit/strategic/test_strategic_social_contracts.py",
       "tests/unit/systems/test_quest_activation_pathway.py"
     ],
+    "files_removed_since": [{"path": "tests/unit/strategic/test_committed_intention_materialization.py", "ticket": "TCK-20261227-A-GOAL-NAMES-THE-RECORD-IT-PURSUES"}],
     "count": 313
   },
   "selection": {

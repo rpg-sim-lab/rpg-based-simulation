@@ -1,7 +1,7 @@
 """
 src/observability/cognition/reflex_trace.py
 ───────────────────────────────────────────────────────────────────────────────
-Typed record of one reflex firing (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED).
+Typed record of one reflex firing, and the record of one comparison (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED).
 
 One ``ReflexRecord`` per time a fixed rule in the tactical pass sets an entity's action before, or instead of, the goal competition.
 Report-only: it holds the numbers the gate already used, copied from values the engine passes in; it never reads the clock, draws random
@@ -11,7 +11,7 @@ competition. Contract: docs/observability/goal_choice_trace_contract.md ("Reflex
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Sequence, Tuple
+from typing import Any, Dict, Mapping, Sequence, Tuple
 
 from src.core.reflex_id import REFLEX_CLASS, PreemptedGoal, ReflexId, ReflexInput
 
@@ -54,3 +54,8 @@ class ReflexRecord:
 def build_reflex_record(tick: int, entity_id: int, reflex: ReflexId, inputs: Sequence[ReflexInput], preempted: PreemptedGoal = PreemptedGoal()) -> ReflexRecord:
     """Build the record from values already computed by the caller (read only)."""
     return ReflexRecord(tick=tick, entity_id=entity_id, reflex=reflex, inputs=tuple(inputs), preempted=preempted)
+
+
+def comparison_to_dict(row: Mapping[str, Any]) -> Dict[str, Any]:
+    """JSON-ready record of one comparison: the engine's row, marked as ``record: comparison``."""
+    return {**row, "schema_version": SCHEMA_VERSION, "record": "comparison"}

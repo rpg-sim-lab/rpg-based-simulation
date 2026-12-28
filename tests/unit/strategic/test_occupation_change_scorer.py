@@ -25,7 +25,7 @@ from src.core.strategic import (
 from src.world.occupation_config import MIN_OCCUPATION_SLOTS
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.systems.strategic_systems.intelligence import (
-    _score_scale_max, _ADVENTURE_ROUTE_SCORE_MAX, _COMMITTED_INTENTION_ELIGIBLE_KINDS,
+    _score_scale_max, _ADVENTURE_ROUTE_SCORE_MAX,
 )
 
 _REGION = RegionState(id="town", name="Town", bounds=(0, 0, 10, 10))
@@ -105,7 +105,6 @@ def test_occupation_change_goal_registered_in_goal_registry():
     assert isinstance(
         GoalRegistry._scorers[GoalKind.OCCUPATION_CHANGE], OccupationChangeGoalScorer
     )
-    assert GoalKind.OCCUPATION_CHANGE not in _COMMITTED_INTENTION_ELIGIBLE_KINDS
 
 
 # --- Materialization ------------------------------------------------------------------------

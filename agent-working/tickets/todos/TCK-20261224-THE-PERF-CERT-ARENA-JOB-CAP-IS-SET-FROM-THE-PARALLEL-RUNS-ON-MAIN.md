@@ -34,6 +34,7 @@ files 2; src 0; layers 1
 
 ## Request Summary
 Source: testing-planner, 2026-12-24. The cap was raised from 10 to 15 minutes as a temporary measure. A cap raise names the ticket that takes it back (#715 6785100551); this is that ticket. Status: waiting for 20 finished runs on main.
+The 20 runs count from the merge of TCK-20261228-THE-MECHANIC-SCENARIOS-RUN-IN-THEIR-OWN-TWO-CI-JOBS, which takes the scenarios out of the job.
 
 ## Scope
 1. After 20 finished runs of the job on main, set the cap to twice the new p95, at most 15 minutes.

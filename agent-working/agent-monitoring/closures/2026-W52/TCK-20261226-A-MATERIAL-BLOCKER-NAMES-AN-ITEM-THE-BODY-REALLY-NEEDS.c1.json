@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "059e9d805e7ed5fcd3c95728c0bb7c2a3845670f",
+  "close_ts": "2026-12-26T13:58:39Z",
+  "closure_id": "TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS",
+    "claude-TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS-1798293517951"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS",
+  "tier": "standard",
+  "writer": "hand"
+}

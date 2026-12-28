@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Roadmap §12.3 milestone 1, decision 63: retire the hero role and the hero-guild faction as kinds of being.
@@ -69,6 +69,7 @@ src/core/, guild and membership systems
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Done together with TCK-20261224-ITEM-8-STAGE-8E-THE-HERO-GUILD-FACTION-IS-DELETED-ONCE-NOTHING-READS-IT; both stay open because rows elsewhere name this ticket as owner. Jobs, guild membership, town councils and the lost hero privileges are done tickets; 8e is the open stage. Keep in mind: Row L5: no town can be declared for the orc clan or swamp tribe. Check first: the stage list in m1_kernel_spec_item_8.md against the done tickets.
 - 2026-12-15, owner dispatch yes #1093 7737836215 (item 3), relayed to ubuntu's lead on #634 7737844717. The ubuntu RPG seats build it. The order is rule text and kernel spec, then investigation and plan, and the plan goes to rpg-planner before Implement. It merges only after TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN and TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS. Until the re-anchor merges, it does not touch movement, held-pursuit or combat files, or grade_anchors.json. Its own SimQ moves are re-pinned in its own PR, attributed, against the post-re-anchor main.
 - 2026-12-15, stage asks (lead-planner-u24, under #1045 7580614369): 7737836215 dispatches the whole item, so stages 8a0-8e need no separate owner asks. The 12-02 line in the accepted rule text ("each code stage is its own owner ask") predates that rule. Each stage's PR is still an owner merge, brought by the lead, and any new design question (such as same-kind multiple memberships) goes to the owner. Inputs are on evidence/item8-rule-text-inputs f17b43ae7; accepted-v2 3bd182b9 supersedes draft2 45f599a7. Implement waits on item 7's code step, except for stages rpg-planner rules independent.
 - 2026-12-02, owner answers #1045 7332882672 (ask m1close/item8_hero_work_guild_membership_owner_ask.md 4a3aa0e5; designer draft2 45f599a7 section 5): the recommended option on all six. Q1 A, adventuring is the person's own decision as an occupation; Q2 A, the starting adventurers begin with it as the world's past; Q3 A, nothing is gated by membership; Q4 A, town_council owns towns and treasuries and the guild only its building; Q5 A, no death is remembered more for a label; Q6 A, wits band medium or more spend points, others grow by aptitude. Q7 (dragonkin) was answered as item 7 D. Rule text only; code steps are their own asks.

@@ -1,6 +1,6 @@
 // One body's moments, folded. The wording and the rules are the text reader's (tools/rpg_measure/review_record_reader.py);
 // tests/fixtures/review_record/timelines_expected.json holds both to the same lines.
-import { UNKNOWN, bodyName, buildingName, gapLine, gaps, placeName } from '@/lib/reviewRecord/record'
+import { UNKNOWN, bodyName, buildingName, firstFields, gapLine, gaps, peopleName, placeName } from '@/lib/reviewRecord/record'
 import type { BodyFields, Goal, Mark, ReviewRecord } from '@/lib/reviewRecord/record'
 
 export const QUIET_TICKS_THAT_END_A_FIGHT = 3
@@ -56,6 +56,7 @@ function changes(record: ReviewRecord, before: BodyFields, after: BodyFields): A
   }
   if (differs('movement_mode')) out.push([4, '', `mode ${after.movement_mode ?? UNKNOWN}`])
   if (differs('goal')) out.push([5, '', `goal ${goalText(record, after.goal)}`])
+  if (differs('faction_id')) out.push([6, '', `people ${peopleName(record, before.faction_id) ?? 'unknown'} -> ${peopleName(record, after.faction_id) ?? 'unknown'}`])
   if (differs('level')) out.push([6, '', `level ${before.level ?? UNKNOWN} -> ${after.level ?? UNKNOWN}`])
   if (differs('gold')) out.push([6, 'gold', `gold ${before.gold ?? UNKNOWN} -> ${after.gold ?? UNKNOWN}`])
   return out
@@ -147,14 +148,9 @@ export function itinerary(record: ReviewRecord, bodyId: number, until = Infinity
   return lines.concat(folded(found))
 }
 
-/** The body's name and the level it was first recorded with. */
+/** The body's name, its people and the level it was first recorded with. */
 export function heading(record: ReviewRecord, bodyId: number): string {
-  let level: number | string = UNKNOWN
-  for (const bodies of record.states.values()) {
-    const fields = bodies.get(bodyId)
-    if (!fields) continue
-    level = fields.level ?? UNKNOWN
-    break
-  }
-  return `${bodyName(record, bodyId)}, level ${level}`
+  const first = firstFields(record, bodyId)
+  const people = peopleName(record, first?.faction_id) ?? 'people unknown'
+  return `${bodyName(record, bodyId)}, ${people}, level ${first?.level ?? UNKNOWN}`
 }

@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState, GuildClosedBy, GuildMembership, GuildState
-from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus
 from src.core.update_models.combat import CombatUpdate
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
@@ -21,8 +21,8 @@ def _join_project(target: str = "20000") -> ProjectState:
     return ProjectState(id="proj_join", kind=GoalKind.GUILD_JOIN, status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id="join_obj", score=25.0)
 
 
-def _joiner(eid: int = 1, pos=(50.0, 50.0), kind: str = "hero", project: ProjectState | None = None):
-    builder = V2EntityBuilder(eid).kind(kind).identity(occupation=kind).location(*pos)
+def _joiner(eid: int = 1, pos=(50.0, 50.0), occupation: str = "hero", project: ProjectState | None = None, kind: str = "human"):
+    builder = V2EntityBuilder(eid).kind(kind).identity(occupation=occupation).location(*pos)
     if project is not None:
         builder = builder.strategic(projects={project.id: project}, current_project_id=project.id, current_objective_id="join_obj")
     return builder.build()
@@ -51,6 +51,14 @@ def test_join_needs_the_hall_not_the_town_hall():
     state = _state([_joiner(project=_join_project(target="20001"))], buildings={20000: HALL, 20001: TOWN_HALL})
     update = GuildJoinPhase.resolve(state, StateUpdate())
     assert update.guild_updates == [] and update.entity_updates == {}
+
+
+def test_a_body_that_keeps_no_coin_is_refused_at_the_door():
+    state = _state([_joiner(project=_join_project(), kind="hero")])  # a body kind with no species keeps no coin
+    update = GuildJoinPhase.resolve(state, StateUpdate())
+    ended = update.entity_updates[1].strategic.projects_add_or_update[0]
+    assert update.guild_updates == []
+    assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED)
 
 
 def test_a_body_still_walking_joins_nothing():
@@ -87,7 +95,7 @@ def test_a_join_by_a_body_that_dies_this_tick_is_refused():
 
 def test_leave_closes_with_left():
     held = GuildState(guild_id="guild_hall", building_ids=(20000,), memberships=(GuildMembership(entity_id=1, joined_tick=3),))
-    state = _state([_joiner(kind="citizen")], guild=held)  # its occupation no longer declares this guild
+    state = _state([_joiner(occupation="citizen")], guild=held)  # its occupation no longer declares this guild
     update = GuildJoinPhase.resolve(state, StateUpdate())
     assert update.guild_updates[0].leave_entity_ids == (1,)
     closed = _applied(state, update).guilds["guild_hall"].memberships[0]

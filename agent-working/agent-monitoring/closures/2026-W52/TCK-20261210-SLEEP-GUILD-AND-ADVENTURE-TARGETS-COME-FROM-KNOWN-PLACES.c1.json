@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "19770e06fb101dd77f0aa3ed4a1ede046b5a29e8",
+  "close_ts": "2026-12-25T21:50:38Z",
+  "closure_id": "TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-a3d523d7f3054545",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES",
+    "claude-TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES-1798235433638"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES",
+  "tier": "standard",
+  "writer": "hand"
+}

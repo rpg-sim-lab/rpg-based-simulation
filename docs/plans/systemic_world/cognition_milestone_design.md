@@ -422,7 +422,7 @@ Q2.1, Q2.2 and Q2.3 are answered yes (#1045 7471998475).
 - **Bound:** K_bodies (data; first value 12). Eviction by lowest salience, then oldest last_seen_tick, then lowest subject_id.
 - **Lifecycle end:** when the holder learns the subject is dead (it sees the corpse, or is told), fact DEAD is added and the belief stays, evicted normally; a dead nemesis still matters for vengeance achieved. On the holder's death the whole set is cleared.
 - **Written** on perception, on interaction (trade, fight, group) and on being told.
-- **Readers:** plan steps (find a buyer or teacher, target a nemesis), the standing and kin ambitions, judge_power layers (a) and (b), and role models (§7).
+- **Readers:** plan steps (find a buyer or teacher, target a nemesis), the standing and kin ambitions, and judge_power layers (a) and (b).
 - This replaces SocialMemory (an empty shell, cognition.py:332-337).
 
 ### Opportunities: unify with leads
@@ -536,8 +536,8 @@ Turning points, scars and achieved ambitions make two same-kind bodies different
 |---|---|---|
 | ENABLE_SELF_MODEL_COGNITION | rework | B4: event-driven, capabilities filled |
 | ENABLE_MEMORY_UPDATE (SpatialMemory) | cut, superseded | known_places (item 4) plus B3 |
-| ENABLE_HABIT_BIAS_ACTION_STYLE | open, A3 decides | style only; no conflict with B1-B5 |
-| ENABLE_ROLE_MODEL_IMITATION | rework | a reader: an admired body's ambition kind adds history fit (§2); today it has no reader |
+| ENABLE_HABIT_BIAS_ACTION_STYLE | cut | writes only failures (#1093 8026826158) |
+| ENABLE_ROLE_MODEL_IMITATION | cut | replaced by known paths, "the admired one" (character building design; #1093 8122652005) |
 | ENABLE_INFORMATION_INTENT_EXECUTION | rework | into B3 plan steps |
 | ENABLE_INFORMATION_HUB_ACCUMULATION | rework or cut | region-level, no reader; B3 telling replaces it |
 | ENABLE_PROGRESSION_EVOLUTION | rework | options become plan steps (§5) |

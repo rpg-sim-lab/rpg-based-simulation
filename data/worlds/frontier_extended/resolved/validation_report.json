@@ -753,6 +753,36 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Item 'hide' is active but never consumed by any downstream component",
+      "target": "hide"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'bone' is active but never consumed by any downstream component",
+      "target": "bone"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'silk' is active but never consumed by any downstream component",
+      "target": "silk"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'scale' is active but never consumed by any downstream component",
+      "target": "scale"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Item 'slime_gel' is active but never consumed by any downstream component",
+      "target": "slime_gel"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Ecology 'dragon_cult_volcanic_ecology' is active but never consumed by any downstream component",
       "target": "dragon_cult_volcanic_ecology"
     },

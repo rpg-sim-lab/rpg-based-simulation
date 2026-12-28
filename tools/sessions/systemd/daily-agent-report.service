@@ -1,0 +1,20 @@
+# TCK-20261228-A-DAILY-REPORT-ABOUT-THE-AGENTS-WORK-IS-POSTED-EACH-MORNING. Template: replace @REPO@ with this host's MAIN
+# checkout (see "Daily agent report" in docs/agent-monitoring/README.md). The owner installs it; no seat installs, enables or starts it.
+[Unit]
+Description=Post yesterday's report about the agents' work (daily_agent_report.py --post)
+Documentation=file://@REPO@/docs/agent-monitoring/README.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+# The user manager's PATH may not hold claude and gh.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# The ticket numbers are read from origin/main. The "-" lets the report go on when the fetch fails.
+ExecStartPre=-/usr/bin/git fetch --quiet origin main
+ExecStart=@REPO@/.venv/bin/python tools/agent-monitoring/daily_agent_report.py --post
+Nice=19
+IOSchedulingClass=idle
+# A weight, never CPUQuota: a throttled process cannot exit when killed, and the user manager then starts nothing (ubuntu, 2026-12-27).
+CPUWeight=1
+MemoryMax=1G
+TimeoutStartSec=20min

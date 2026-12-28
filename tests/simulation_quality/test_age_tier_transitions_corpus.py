@@ -18,11 +18,11 @@ on directly below.
 """
 from __future__ import annotations
 
+from src.content.life_stages import life_stages
 from src.config.profiles import PROD_SMALL
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, LifeStage
-from src.domains.demographics.cohort import ADULT_ELDER_BOUNDARY_TICKS, YOUNG_ADULT_BOUNDARY_TICKS
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 
@@ -32,11 +32,11 @@ def _child_about_to_come_of_age(entity_id: int) -> "EntityState":
     # Coming-of-Age roll to fire, matching every real CHILD-construction path in the codebase.
     return (
         V2EntityBuilder(entity_id)
-        .kind("citizen")
+        .kind("human")
         .location(0.0, 0.0)
         .identity(role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL, life_stage=LifeStage.CHILD)
         .lifecycle(
-            age_ticks=YOUNG_ADULT_BOUNDARY_TICKS,
+            age_ticks=life_stages("human").adult_ticks,
             max_age_ticks=99_999_999,
             parent_a_entity_id=1001,
             parent_b_entity_id=1002,
@@ -49,10 +49,10 @@ def _child_about_to_come_of_age(entity_id: int) -> "EntityState":
 def _adult_about_to_become_elder(entity_id: int) -> "EntityState":
     return (
         V2EntityBuilder(entity_id)
-        .kind("citizen")
+        .kind("human")
         .location(5.0, 5.0)
         .identity(role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL, life_stage=LifeStage.ADULT)
-        .lifecycle(age_ticks=ADULT_ELDER_BOUNDARY_TICKS, max_age_ticks=99_999_999)
+        .lifecycle(age_ticks=life_stages("human").old_ticks, max_age_ticks=99_999_999)
         .build()
     )
 
@@ -70,7 +70,7 @@ def test_young_adult_transition_and_coming_of_age_fire_at_real_threshold():
     final = kernel.state.entities[1]
 
     assert final.identity.life_stage == LifeStage.ADULT, (
-        "identity.life_stage must flip CHILD->ADULT at the real 3,456,000-tick young->adult boundary"
+        "identity.life_stage must flip CHILD->ADULT at the declared adult age"
     )
     # Coming of Age fires a one-shot roll over the open jobs (shopkeeper, worker,
     # guard) -- CITIZEN is never a candidate, so a real fire must move the role away from CITIZEN.
@@ -99,7 +99,7 @@ def test_adult_elder_transition_and_elder_attribute_deltas_fire_at_real_threshol
     final = kernel.state.entities[2]
 
     assert final.identity.life_stage == LifeStage.ELDER, (
-        "identity.life_stage must flip ADULT->ELDER at the real 17,280,000-tick adult->elder boundary"
+        "identity.life_stage must flip ADULT->ELDER at the declared old age"
     )
     assert final.attributes.strength < pre_strength, "elder attribute penalty must reduce strength"
     assert final.attributes.agility < pre_agility, "elder attribute penalty must reduce agility"

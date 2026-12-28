@@ -1,8 +1,6 @@
 """The shared scenario runner (tests/helpers/scenario.py): host independence, the two ways a control arm differs and the setup check."""
 from __future__ import annotations
 
-import itertools
-import time
 from contextlib import contextmanager
 from dataclasses import replace
 
@@ -15,13 +13,14 @@ from src.core.state import AuthoritativeState
 from src.engine.governor import ResourceGovernor
 from src.engine.phase_governor import PhaseBudgetGovernor
 from tests.helpers.scenario import compile_world, run_scenario, run_with_control
+from tests.helpers.slow_clock import slow_step_ns, slow_the_clock
 
 pytestmark = [pytest.mark.domain("substrate"), pytest.mark.level("unit")]
 
 WORLD = "frontier_living_world"
 TICKS = 12
 # Longer than the profile's tick budget, which these runs leave as it is.
-SLOW_STEP_NS = int(PROD_SMALL.max_tick_budget_ms * 2 * 1_000_000)
+SLOW_STEP_NS = slow_step_ns(PROD_SMALL.max_tick_budget_ms)
 
 
 def _hand_built() -> AuthoritativeState:
@@ -31,11 +30,6 @@ def _hand_built() -> AuthoritativeState:
 
 def _later(state: AuthoritativeState) -> AuthoritativeState:
     return replace(state, world_time=999)
-
-
-def _slow_the_clock(monkeypatch: pytest.MonkeyPatch) -> None:
-    ticker = itertools.count(0, SLOW_STEP_NS)
-    monkeypatch.setattr(time, "perf_counter_ns", lambda: next(ticker))
 
 
 def _budgets_seen(monkeypatch: pytest.MonkeyPatch, **runner_args) -> list:
@@ -51,7 +45,7 @@ def _budgets_seen(monkeypatch: pytest.MonkeyPatch, **runner_args) -> list:
 
     with monkeypatch.context() as patched:
         patched.setattr(PhaseBudgetGovernor, "evaluate", staticmethod(spy))
-        _slow_the_clock(patched)
+        slow_the_clock(patched, SLOW_STEP_NS)
         run_scenario(compile_world(WORLD), ticks=TICKS, observe=lambda s: s.tick, **runner_args)
     return seen
 
@@ -59,7 +53,7 @@ def _budgets_seen(monkeypatch: pytest.MonkeyPatch, **runner_args) -> list:
 def test_a_default_run_has_the_same_final_hash_when_the_host_is_slow(monkeypatch):
     plain = run_scenario(compile_world(WORLD), ticks=TICKS, observe=lambda s: s.tick)
     with monkeypatch.context() as patched:
-        _slow_the_clock(patched)
+        slow_the_clock(patched, SLOW_STEP_NS)
         slowed = run_scenario(compile_world(WORLD), ticks=TICKS, observe=lambda s: s.tick)
     assert slowed.final_hash == plain.final_hash
 

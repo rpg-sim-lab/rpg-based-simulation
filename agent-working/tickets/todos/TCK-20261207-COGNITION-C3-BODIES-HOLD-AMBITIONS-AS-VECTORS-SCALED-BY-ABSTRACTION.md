@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P3
 
 ## Request Summary
 **Order in force since 2026-12-25** (owner #1093 8062534127, section A of `docs/plans/systemic_world/cognition_milestone_design.md`; it wins over the text below): after the thin loop, as the FULL version: several ambitions at once in order of priority, vectors, and the rest of the catalogue. The first version, one ambition at a time, is TCK-20261225-A-BODY-HOLDS-ONE-AMBITION-AND-ITS-PLAN-BIDS-FOR-ITS-TIME.
@@ -85,6 +85,7 @@ Vector ambitions.
 Revert the PR.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** The full form of ambitions; the first form is TCK-20261225-A-BODY-HOLDS-ONE-AMBITION.
 
 ## Test Summary
 

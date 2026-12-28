@@ -1,8 +1,10 @@
 from __future__ import annotations
 import logging
+from dataclasses import asdict
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 
+from src.core.strategic import StrategicComponent
 from src.observability.events import SimulationEvent
 
 class EntityInspectionSnapshot(BaseModel):
@@ -34,6 +36,13 @@ class EntityInspectionSnapshot(BaseModel):
     #  "nemesis_blockers": [{"blocker_id", "antagonist_id", "severity"},...]}.
     # Populated from entity.strategic.concerns/blockers by NarrativeModifierExtractor.
     narrative_modifiers: Dict[str, Any] = Field(default_factory=dict)
+
+def _memory_fields(strategic: StrategicComponent) -> dict:
+    """The boredom map, the ask memory and the agreed tasks, as the inspector shows them."""
+    boredom = strategic.boredom.copy() if hasattr(strategic.boredom, "copy") else strategic.boredom
+    return {"boredom": boredom, "ask_again_at": dict(strategic.ask_again_at),
+            "agreed_tasks": {key: asdict(entry) for key, entry in strategic.agreed_tasks.items()}}
+
 
 class EntityInspector:
     """Thread-safe inspector of single entities for real-time observability."""
@@ -87,7 +96,7 @@ class EntityInspector:
             "blockers_count": len(entity.strategic.blockers),
             "contracts_count": len(entity.strategic.contracts),
             "leads_count": len(entity.strategic.leads),
-            "boredom": entity.strategic.boredom.copy() if hasattr(entity.strategic.boredom, "copy") else entity.strategic.boredom,
+            **_memory_fields(entity.strategic),
             "committed_intentions_count": len(entity.strategic.committed_intentions),
             "committed_intention_head": (
                 {

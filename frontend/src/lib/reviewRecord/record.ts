@@ -16,6 +16,7 @@ export interface BodyFields {
   max_hp?: number
   alive?: boolean
   level?: number
+  faction_id?: string | null
   work_kind?: string
   goal?: Goal | null
 }
@@ -41,6 +42,8 @@ export interface ReviewRecord {
   runId: string
   seed: number | null
   world: WorldHeader
+  /** faction id -> name, from the header; empty in a record written before it */
+  peoples: Record<string, string>
   kinds: Map<number, string>
   /** recorded tick -> every followed body's fields */
   states: Map<number, Map<number, BodyFields>>
@@ -102,6 +105,7 @@ export function parseRecord(text: string): ReviewRecord {
   if (header.schema !== SCHEMA_VERSION) throw new UnreadableRecord(`Schema version ${String(header.schema)}: this page reads version ${SCHEMA_VERSION}.`)
   const record: ReviewRecord = {
     runId: String(header.run_id), seed: (header.seed as number | undefined) ?? null, world: (header.world as WorldHeader | undefined) ?? {},
+    peoples: (header.peoples as Record<string, string> | undefined) ?? {},
     kinds: new Map(), states: new Map(), marks: [], problems: [], firstTick: 0, lastTick: 0,
   }
   let footer: Row | null = null
@@ -151,6 +155,19 @@ export function parseRecord(text: string): ReviewRecord {
 
 export const bodyName = (record: ReviewRecord, id: number | null | undefined): string =>
   id === null || id === undefined ? 'nobody' : `${record.kinds.get(id) ?? UNKNOWN}#${id}`
+
+/** The faction's name from the header, or its plain id; null where the record says none. */
+export const peopleName = (record: ReviewRecord, factionId: string | null | undefined): string | null =>
+  factionId ? (record.peoples[factionId] ?? factionId) : null
+
+/** The first fields recorded for a body. */
+export function firstFields(record: ReviewRecord, id: number): BodyFields | undefined {
+  for (const bodies of record.states.values()) {
+    const fields = bodies.get(id)
+    if (fields) return fields
+  }
+  return undefined
+}
 
 export function buildingName(record: ReviewRecord, id: number): string {
   return `${record.world.buildings?.find((b) => b.id === id)?.kind ?? UNKNOWN}#${id}`

@@ -13,6 +13,8 @@ This memo holds only choices that evidence and normal planner judgment cannot se
 questions, such as which code path owns a fact or how a merge is resolved, belong to the ticket
 planner and the implementers (`ticket_planner_handoff.md`).
 
+Rows marked DECIDED or ACCEPTED are owner decisions; only the others are proposals. What is built next: `simulation_master_plan.md` (owner, #1093 8152485659).
+
 Frontmatter `status: active` means "live working document", not approval.
 
 | # | Decision | Kind | Recommended default | Consequence of each choice | Needed by |

@@ -24,7 +24,7 @@ standard
 repair
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Child of `TCK-20261007-EPIC-DECISION-CORE-LIVE-MOTIVATION-AND-HONEST-FIGHT-OR-FLEE-INPUTS`. Measured on main `f8f1b69fd`: 666 of 666 compiled entities across the 24 corpus worlds carry neither `need_profile_id` nor `drive_profile_id`. Their breakdown:
@@ -72,6 +72,8 @@ Rule, decided by world-rule-catalog-design under the owner's delegation on 2026-
 - 2026-11-14 (rpg-planner): Moved under TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC by the owner (#715 6875278006) when TCK-20261007-EPIC-DECISION-CORE-LIVE-MOTIVATION-AND-HONEST-FIGHT-OR-FLEE-INPUTS closed. Re-scoped at dispatch: defaults read species and occupation, not role (M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD). **Dropped by the owner: the role-based drive defaults** (WORKER→cautious_commoner, GUARD/HERO→disciplined_protector, SHOPKEEPER→profit_seeker). The MONSTER per-species drive goes with M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS. Re-read this ticket's scope against milestone 1 before any dispatch.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Main part done by TCK-20261227-A-PLACED-BODY-CARRIES-ITS-ARCHETYPES-NEED-AND-DRIVE-PROFILE (#1458; content resolver read). Role-based defaults were dropped by the owner. Keep in mind: Boss, lair and calamity spawn paths; the provenance field; 35 hand-written humans with no archetype.
+- 2026-12-27: slice 1 done by TCK-20261227-A-PLACED-BODY-CARRIES-ITS-ARCHETYPES-NEED-AND-DRIVE-PROFILE (placed bodies carry their archetype's two ids). Left: the live spawn paths (boss, lair, calamity) and default profiles with visible provenance.
 
 ## Test Summary
 

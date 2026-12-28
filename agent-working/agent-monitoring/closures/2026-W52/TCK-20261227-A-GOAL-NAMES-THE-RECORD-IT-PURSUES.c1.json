@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "8d44c6734749e9e4dff8445f72c8944159e1474d",
+  "close_ts": "2026-12-27T14:18:55Z",
+  "closure_id": "TCK-20261227-A-GOAL-NAMES-THE-RECORD-IT-PURSUES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-A-GOAL-NAMES-THE-RECORD-IT-PURSUES",
+    "claude-TCK-20261227-A-GOAL-NAMES-THE-RECORD-IT-PURSUES-1798381133293"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "72092ed3-e063-495a-b894-6aa74c1ed638": "rpg-implementer-4"
+  },
+  "session_ids": [
+    "72092ed3-e063-495a-b894-6aa74c1ed638"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-A-GOAL-NAMES-THE-RECORD-IT-PURSUES",
+  "tier": "standard",
+  "writer": "hand"
+}

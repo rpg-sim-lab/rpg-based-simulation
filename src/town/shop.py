@@ -1,14 +1,24 @@
 # Compliance IDs: COMBAT-083, COMBAT-084, COMBAT-085, DATA-050, DATA-064, ECON-001, ECON-002, ECON-004, ECON-005, ECON-006, ECON-007, ECON-008, ECON-009, ECON-010, ECON-011, ECON-012, RES-007, RES-009, RES-011, RES-014, RES-015, RES-022, RES-023, RES-045, RES-065, SOC-012, STRAT-015, STRAT-016, STRAT-017, STRAT-022, STRAT-201
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Dict, Iterable, List, Optional
 
-from src.core.inventory import InventoryService
+from src.core.enums import ReasonCode
 from src.core.items import ItemRegistry
 from src.core.state import AuthoritativeState, BuildingState, EntityState, ItemStack
 from src.core.updates import EntityUpdate, InventoryUpdate, StateUpdate
+from src.engine.shop_purchase import plan_purchase
 from src.systems.economy_systems.market import MarketSystem
-from src.systems.economy_systems.reputation_discount import apply_reputation_discount
+
+
+def shop_at(entity: EntityState, buildings: Iterable[BuildingState]) -> Optional[BuildingState]:
+    """The functional shop the body stands at (Manhattan distance 2 or less): the nearest, then the lowest id."""
+    x, y = entity.position[0], entity.position[1]
+    ranked = sorted(
+        (abs(x - b.position[0]) + abs(y - b.position[1]), b.id, b)
+        for b in buildings if b.kind == "shop" and b.functional
+    )
+    return ranked[0][2] if ranked and ranked[0][0] <= 2.0 else None
 
 
 class ShopService:
@@ -21,53 +31,17 @@ class ShopService:
         quantity: int, 
         state: AuthoritativeState
     ) -> Optional[StateUpdate]:
-        """Entity buys item from a nearby shop."""
-        # 1. Proximity to any functional shop
-        shop = next((b for b in state.buildings.values() if b.kind == "shop" and b.functional), None)
+        """Entity buys item from the shop it stands at."""
+        # 1. The shop the body stands at
+        shop = shop_at(entity, state.buildings.values())
         if not shop:
             return None
             
-        dist = abs(entity.position[0] - shop.position[0]) + abs(entity.position[1] - shop.position[1])
-        if dist > 2.0:
+        # 2. Price, gold and capacity checks, and the intent (engine/shop_purchase.py)
+        intent = plan_purchase(state, entity, shop, item_id, quantity)
+        if isinstance(intent, ReasonCode):
             return None
-            
-        # 2. Check Cost
-        item_def = ItemRegistry.get(item_id)
-        if not item_def:
-            return None
-            
-        # Bible 03 section 4: Price = Item_Base_Value * Market_Multiplier, and the multiplier is only what MarketSystem derives from
-        # region and building modifiers (with the buy factor), so the shop prices a purchase with MarketSystem.calculate_price, the
-        # same path ShopSystem.enforce uses as the legal floor.
-        unit_price = MarketSystem.calculate_price(state, shop, item_id, is_buy=True)
-        total_cost = unit_price * quantity
-        total_cost = apply_reputation_discount(total_cost, entity.social.public_reputation)
-        price_multiplier = unit_price / item_def.value if item_def.value > 0 else 1.0
-        
-        if entity.inventory.gold < total_cost:
-            return None
-            
-        # 3. Check Capacity
-        if not InventoryService.can_add_item(entity.inventory, item_id, quantity):
-            return None
-            
-        # 4. Generate Intent
-        from src.core.updates import ResourceTransferIntent
-        return StateUpdate(
-            entity_updates={
-                entity.id: EntityUpdate(
-                    entity_id=entity.id,
-                    resource_transfers=[ResourceTransferIntent(
-                        source_id=shop.id,
-                        source_kind="SHOP_BUY",
-                        items_add=[ItemStack(item_id, quantity)],
-                        gold_cost=total_cost,
-                        price_multiplier=price_multiplier,
-                        transfer_kind="BUY"
-                    )]
-                )
-            }
-        )
+        return StateUpdate(entity_updates={entity.id: EntityUpdate(entity_id=entity.id, resource_transfers=[intent])})
 
     @staticmethod
     def sell_item(
@@ -76,13 +50,9 @@ class ShopService:
         quantity: int, 
         state: AuthoritativeState
     ) -> Optional[StateUpdate]:
-        """Entity sells item to a nearby shop."""
-        shop = next((b for b in state.buildings.values() if b.kind == "shop" and b.functional), None)
+        """Entity sells item to the shop it stands at."""
+        shop = shop_at(entity, state.buildings.values())
         if not shop:
-            return None
-            
-        dist = abs(entity.position[0] - shop.position[0]) + abs(entity.position[1] - shop.position[1])
-        if dist > 2.0:
             return None
             
         # 1. Check Inventory

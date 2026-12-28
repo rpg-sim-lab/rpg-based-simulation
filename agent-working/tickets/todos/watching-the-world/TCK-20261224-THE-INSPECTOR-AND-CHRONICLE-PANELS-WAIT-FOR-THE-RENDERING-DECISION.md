@@ -40,6 +40,9 @@ From TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES:
 1. The panel reads `GET /api/v1/entities/{id}` instead of `/state?selected=`, which the server never answers (`frontend/src/hooks/useSimulation.ts:281-286`).
 From TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES:
 3. A panel in the existing sidebar. A row names the body and the tick, and a click selects the body.
+From TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE:
+- Confirm what the panel shows today against a live server.
+- Move the panel to `GET /api/v1/entities/{id}` (detail) and `GET /api/v1/entities/{id}/quests` (paged history), once that PR lands.
 Checked (death count): the page already shows `stats.total_deaths` from `GET /api/v1/stats`; the server's total is wrong (it counts only ids that leave state.entities, and dead bodies stay), so the fix is server work, in TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES Scope 5. Nothing is left here for it.
 
 ## Out of Scope
@@ -52,6 +55,8 @@ From TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES:
 4. Frontend test pins the panel's data source.
 From TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES:
 4. Frontend test: rows show, and a click selects the body.
+From TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE:
+- The Inspect panel shows live entity detail and quest history from the v1 API, with a test.
 - CI green; one independent review.
 
 ## Related Tickets

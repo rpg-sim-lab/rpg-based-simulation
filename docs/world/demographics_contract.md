@@ -110,15 +110,9 @@ Adjacency: regions share one boundary edge with non-degenerate overlap on the ot
 
 ---
 
-## 4. Age Bracket Classification (E52C)
+## 4. Age Stages and the Elder Modifier (E52C)
 
-`get_age_bracket(age_ticks: int) -> str` — pure deterministic function:
-
-| Condition | Bracket |
-|---|---|
-| `age_ticks < 3000` | `"young"` |
-| `3000 ≤ age_ticks < 7000` | `"adult"` |
-| `age_ticks ≥ 7000` | `"elder"` |
+A body's stage (CHILD, ADULT, ELDER) comes from the ages its species declares: `life_stages` (`adult`, `old`, `death`, in days) in `data/content/living/species.yaml`, read by `src/content/life_stages.py` and applied by `stage_for` (`src/core/life_span.py`). Today every species declares 1440 / 7200 / 8400 days (3,456,000 / 17,280,000 / 20,160,000 ticks). A kind with no declaration never changes stage by age.
 
 Elder modifier (applied via `compute_elder_attribute_update`):
 

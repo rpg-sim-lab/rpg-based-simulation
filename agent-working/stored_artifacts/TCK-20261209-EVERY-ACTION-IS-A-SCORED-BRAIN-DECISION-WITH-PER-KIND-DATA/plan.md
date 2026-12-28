@@ -213,6 +213,8 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
 - *Eat here:* bids the hunger pull. The line of 40 is only for food at hand (pack, or a carcass beside it). A meal its hunger project has arrived at, at an inn or a carcass, needs only the floor of 20. The floor is tested on the bid before the bonus, so holding never keeps a meal going below hunger 20.
 - *Hunger under 20 at the project's own meal:* at danger 0 nothing changes: a body at its carcass eats as today, and the inn step ends the project as today. With danger above 0, eat here makes no bid. Carry on is withheld only while eat here actually bids; but if carry on's step would be that same meal, it is not offered either (no EAT under danger), and the body does nothing until `intelligence.py` ends the hunger project (hunger < 20) at its next goal pass. That short wait is not the "no bid explains it" stop signal.
 - *Counted hits:* `decide` passes the hits of living opponents in the open record only.
+- *Who the defence strike answers* (2026-12-25, designer): engaged and closing threats only. A near foe that is the chosen target keeps its bid (danger share plus motive); any other near foe gets no strike.
+- *One blow from death* (2026-12-25, designer): when the shares of the last hit from living perceived attackers that are engaged or closing, or from the strike's own target at any standing, are at least the body's hp, that strike's chance to win is that against a foe two bands stronger. No new number, setting or field; no time window.
 - *Held swing:* a won strike with an unready body holds the swing whenever the target is in attack reach (`in_attack_reach`), not only when adjacent (Q2). The full legality check with the readiness bypass stays, as in `held_swing_update` today, so permission and line of sight still count; only the adjacency test changes. A target in reach but out of sight means a step, not a hold.
 - *Exit:* every decision after the guard leaves through one function that sets or clears the held intent, including no danger and collapse. `since_tick` stays while action and subject stay. If the winner differs from the held task and issues none, the update carries an explicit idle task (sticky task law, `docs/engine/kernel.md`). Delete the two dead early returns in `execute_brain`.
 - *Stale intents:* a reader ignores an intent whose subject is not perceived (a place, item or carcass: not there).
@@ -241,6 +243,13 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
 - *Retreat:* the winning flee bid as `choose` returns it (so with the head start, added there once) when flee beats strike, else 0. The goal layer never compares or adds by itself: `flee_bid` and `beats_keeping_away` run `choose`. Unit row: a held flight's bid is the same number in the goal layer and in the brain. `present_threat_to` becomes `danger_to(entity, state) > 0` for the scorer, `retreat_outcome`, `retreat_window_update` and `escalated_need_takes_switch`, so a retreat ends on the test it began on (C9, divergence 2.156).
 - *Shifts (C10):* `held_work_is_threatened` means an engaged or closing threat, for all four readers. A carry-on result leaves a held act task untouched.
 - *Verify:* engage rows; both ends of the retreat; a victim gains no motive by any of the four routes; shift readers.
+- *From the uncalled parts:* the engage goal must drop a chosen target the law forbids (`pair_permitted` false) at its next pass. Until then `carry_on_proposal` withholds the project and no strike is offered, so nothing is bid at danger 0.
+
+- *Two strikes (designer, 2026-12-25):* `flee_bid` and `beats_keeping_away` must run `choose` over the same two strike proposals `decide` builds (the defence strike and the chosen target's own), or the goal layer and the brain differ. See `rpg-designer-scored-brain-two-enemies-answer.md` beside this plan.
+
+- *Amendment 6a (rpg-planner, 2026-12-25, after the step-3 trace):* on a body's ordinary 10-tick turn, if it perceives a living body it may start a fight with (the existing pair and start tests) and has no live fight or flight project, the pass weighs its goals that same tick. Read only on that due tick, for bodies no other tier took. No stored field. Seam: `weighs_now(entity, tick)` in `work_queue.py`, read by `build()` and by `eval_intents`.
+- *Ruling 2526 (rpg-planner, 2026-12-25):* (1) a fight does not end because the other side hits back: the victim test covers only a start or a resume and is skipped for the chosen target in both scorer paths; the project ends when its target stops passing `beats_keeping_away`. (2) Replaces 6b and "on the ordinary turn" in 6a: `sights_a_fight` fires on the tick before the body's ordinary brain turn, at the scheduler's cadence, so the pass writes the project and the brain reads it on its own turn. No stored field, no wake.
+- *Amendment F3 (same ruling):* with no way out, the strike takes the danger only for an ENGAGED threat in reach; for any other it does not and the body carries on. Rows: an engaged one in reach is fought; an idle one two bands stronger at 3 tiles is not approached.
 
 **Step 2.6 Wakes**
 - *Files:* `scheduler.py`, `candidate_selector.py`, `interruption.py`, `interruption_settings.yaml` (header comment only).
@@ -251,6 +260,9 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
   4. A swing whose task the actions phase ended (target dead, out of range, refused by the router) leaves an idle body that waits for its turn, as today, unless it is hit.
   5. A held `CARRY_ON_DECIDED` move is brain work on the body's ordinary turn (`(tick + id) % 10`, a wake on that cadence like the need wake; between turns it keeps walking). Without this a held move runs no brain, while today's carry-on walk (`_walk_to`: a target and no task) decides every 10 ticks.
 - *Verify:* a held swing is not woken until it lands; one decision per swing; a ready blow is not delayed by one or two attackers; a shift advances beside an idle hostile; **a carry-on walk with an enemy that starts closing is decided on its ordinary turn** (a decided walk of 15 tiles, a stronger foe starts closing at tick 3: the body flees by its next ordinary turn, and it steps on the ticks between).
+
+- *Amendment 6b (rpg-planner, 2026-12-25):* a decision just made is acted on the next tick: a body with no held work whose pass changed its current project last tick is brain work now. Use an existing tick on the project; if none tells it, ask before adding one. General for all goals.
+- *Amendment, item 1 (same ruling):* a body that holds STRIKE, has no work left (empty task), with the subject alive and perceived, is brain work that tick (covers a swing that ended out of range). This narrows item 4: only "target dead" and "refused by the router" still wait. Row: the hunger-85 scene lands a blow, or a trace shows why the prey honestly gets away.
 
 **Step 2.7 Trace**
 - *Files:* `tactical_reflex.py`, `core/reflex_id.py`, `docs/observability/goal_choice_trace_contract.md`.
@@ -347,7 +359,8 @@ Everything added that is used outside its own module. Contracts: `layers` in `co
 | 2 | `danger_to(entity, state) -> float` (replaces `present_threat_to`) | `ai/goals/present_threat.py` | scorers; `entity_target_objective`, `project_switch_rules` | systems -> ai, same tier, as today |
 | 2 | `may_start_on(me, other, state) -> bool`; `chosen_target(entity) -> Optional[int]` | `engine/decision/strike_candidates.py` | `decide`; slice 2 | same layer |
 | 2 | `beats_keeping_away(entity, other, state, reading) -> bool`; `flee_bid(entity, state, reading) -> float` (0 when strike wins) | `engine/decision/decide.py` | `ai/goals/scorers`, `live_record_route`, `present_threat` | ai -> engine |
-| 2 | `still_worth_engaging(entity, target, state) -> bool` (calls `read_danger(entity, state)` itself; wraps the test above and the victim test) | `ai/goals/present_threat.py` | `entity_target_objective`, `intelligence` (resume) | systems -> ai |
+| 2 | `still_worth_engaging(entity, target, state) -> bool` (start or resume: the victim test, skipped for the chosen target, then the test below) | `ai/goals/present_threat.py` | `ai/goals/scorers` | same layer |
+| 2 | `still_beats_keeping_away(entity, target, state) -> bool` (the ending test: `beats_keeping_away` on `read_danger(entity, state)`, no victim test) | `ai/goals/present_threat.py` | `entity_target_objective` | systems -> ai |
 | 2 | `engage_motive(entity) -> float` | `engine/decision/motive.py` | `decide`, `ai/goals/scorers` | same layer; ai -> engine |
 | 2 | `decide(entity, state, reading, others: Sequence[Proposal]) -> Decision` (winner, target, trace terms); `with_held_intent(entity, update, decision, tick) -> EntityUpdate` | `engine/decision/decide.py` | `tactical` only | same layer |
 | 2 | `LegalityServiceV2.pair_permitted(attacker, target, state) -> bool` | `engine/legality.py` | `strike_candidates`, `verify_attack_legality` | same layer |
@@ -430,7 +443,7 @@ Not in slice 1: the defender's duty and company terms; exempting guards or raisi
 | Q4 | Accept that an unseen attacker is forgotten after 10 ticks while danger lasts 21? | **ANSWERED:** accepted as ch04 limit 7, which cites `TCK-20261224-A-BODY-HIT-BY-AN-UNSEEN-ATTACKER-FORGETS-IT-BETWEEN-BLOWS` (slice 3) | rpg-designer |
 | Q5 | Two tickets ask for evidence the owner has since dropped: this one (kernel scenes, hunger rows, B7) and `TCK-20261223-A-HEALTHY-BODY-RUNS-...` (three-world counts) | Amend both: unit rows plus the one scenario; the second closes with PR 2 on the row "orc beside the shopkeeper it attacked" | rpg-planner |
 | Q6 | Does a finished (RESOLVED or FAILED) objective still count in `chosen_target` or in carry on's bid? | **RULED: no.** #1276's rule holds here too: a finished objective gives no direction. `chosen_target` returns None for it, and carry on makes no bid from it. Unit row in PR 2: a hunt whose objective is finished, an equal foe near: no carry-on bid, no engaged-by-choice standing. The other readers named in the ch04 limit stay as they are | rpg-planner |
-| Q7 | `tactical` needs the danger to build its proposals and `_answers` reads it again: twice? | **RULED: once.** The caller calls `read_danger` once and passes that `DangerReading` to `decide`; `_answers(entity, state, reading)` works out everything else from it. `flee_bid` and `beats_keeping_away` take the same argument. The reading always comes from `read_danger(entity, state)` for the same entity and state; no caller builds or filters one. Where this differs from a signature in 2.3 or the seam list, this row wins. Test: one `judge_power` per threat in one brain turn | rpg-planner |
+| Q7 | `tactical` needs the danger to build its proposals and `_answers` reads it again: twice? | **RULED: once.** The caller calls `read_danger` once and passes that `DangerReading` to `decide`; `_answers(entity, state, reading)` works out everything else from it. `flee_bid` and `beats_keeping_away` take the same argument. The reading always comes from `read_danger(entity, state)` for the same entity and state; no caller builds or filters one. Where this differs from a signature in 2.3 or the seam list, this row wins. Test: one `judge_power` per threat in the reading and the decision; classification may judge an eater/prey pair again | rpg-planner |
 
 No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to (d) or PR 1.
 
@@ -440,3 +453,105 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - Never tune the numbers to pass the scenario; a number that fails goes back to rpg-designer.
 - No branch on role, kind or name.
 - Stop and report if a body stands beside an attacker with no bid that explains it, or changes action more than once in 10 ticks under an unchanged threat. The short wait at hunger under 20 (2.3) is not such a case.
+
+## Deviations (PR 2, the uncalled parts)
+
+- `read_danger` is in `engine/decision/danger_reading.py`, not `threat_reading.py`: the two threat lists it reads come from modules that import `threat_reading`, and a deferred import needs a new code-health row.
+- `pair_permitted` is in `strike_candidates.py` and reads the reason code of `verify_attack_legality`; `legality.py` is unchanged, so its pinned verdict row stays.
+- Caution reads a new `MotivationPressureResolver.caution_safety` (the average); `resolve_pressures` keeps the larger value for `tactical.py`.
+- Q7: the reading judges each threat once. For a pair where one body can eat the other, `relation` -> `appraise` still judges inside classification.
+- `with_held_intent` writes the held intent only, with no idle task, and staleness is checked for body subjects only.
+- `carry_on_proposal` is in `decide.py`, for the caller to build its bid with.
+- Hits are counted only from perceived, living opponents (the plan says living).
+- The flight hold is in `danger_reading.py`; `closed_the_distance` takes a `within` distance for it. Plan input v2 is not in the repo, so its three flight rows are written from step 2.1's text: a step beyond `THREAT_RANGE`, a term within it, and neither.
+
+## Deviations (PR 2, step 2.3)
+
+- `decide` takes a `tie_break` callable (the pass's `target_score`), read after the strike weight and the held body. `target_score` no longer judges power or favours the previous task target: the strike weight and the held intent do that, so power is still judged once per threat.
+- `with_held_intent` is now `with_intent(entity, update, action, subject, tick)`: the pass also sets or clears the intent on exits that have no `Decision`. It is still the one writer.
+- One exit helper in `tactical.py` (`_leave`): an update with no task ends a held task of one of the four actions (a swing, a meal, a move at or away from a body, so a group move carrying `target_id` too) with an explicit idle task.
+- The arrived meal at a building is read through `building_arrival_update` (kept only when it returns `EAT`), so no second copy of its conditions or new place lookup.
+- Flight takes cover only from a ranged attacker and only for `FLEE_THREAT`, with no role condition.
+- `evaluate_entity_intent` keeps its `region_trauma` parameter, which it no longer reads.
+- `reflex_gate_of_reason`, `ReflexGate` and the unused reflex ids stay for step 2.7.
+- Three tuning-literal rows and the `_prey_in_sight` faction row are removed with their sites; one true-map row follows its read to `tactical_rest._carcass_beside`.
+- Not done in this step: tests of the deleted notice, panic, need-order and meal paths are not all restated; the five meal rows and several 2.3 verify rows have no test yet (see the ticket's Test Summary).
+
+## Deviations (PR 2, two enemies)
+
+`rpg-designer-scored-brain-two-enemies-answer.md` (beside this file, sha256 1214f90b9b7d) wins over v2.2 where they differ. A strike answers only the danger of the kind of threat it is aimed at.
+
+- The defence strike is one body: highest standing present (engaged, closing), and with neither present a near body only if it is the chosen target (no attack on sight, 2026-12-25), else no defence strike; then in reach now (`in_swing_reach`, the held swing's own test), the chosen target, strike weight, held STRIKE, `tie_break`, distance, id. The strike bid no longer picks the body.
+- A chosen target that is another body is a second STRIKE proposal: motive x min(1, chance to win), no share of the danger, no grudge. No new setting and no change in `core/decision_bids.py` (it is answered at danger 0 with grudge 0).
+- `Decision.target` is now read off the winning proposal (None unless a strike won). `Decision.answers` is the two answers to danger, so its `strike` is None with no defence strike.
+- "Highest standing present" is read over the whole danger reading, candidates or not.
+- Divergence 2.149 is kept; its text changes to this form and its 10-tick window becomes the engagement hold (21). `target_score` still reads 10 ticks, as a tie-break only. A group member hit by an equal enemy leaves more often than under v2.2 until companions count (slice 2): disclose it.
+- The Mechanics Bible and divergence text go in PR 2's docs step, not in this commit.
+
+## Deviations (PR 2, step 2.4)
+
+- Item 5 of step 2.6 (a held `CARRY_ON_DECIDED` move is brain work on the body's ordinary turn) is done here: without it the new held move would run no brain. The rest of 2.6 is not.
+- Only the plain objective walk (a target and no work) becomes `CARRY_ON_DECIDED`. Regroup, the contract guard and the leash keep their own reasons. A lodger, and a body holding an action other than a swing or a meal, keep today's update.
+- The weighed ids are every threat of that decision's reading, in the payload as `weighed_ids`.
+- `test_conflict04_movement_layer.py`'s step predicate now passes the weighed hostiles (C6).
+- Not restated: `test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py` pins that a posture stops a timid worker's blow. It is not in the plan's list.
+- Docs that still name `ACTION_WITHHELD_BY_POSTURE` or the posture gate (`docs/engine/kernel.md`, `registries/mechanisms.yaml`) are left to the docs step.
+
+## Deviations (PR 2, step 2.5)
+
+- `weighs_now(entity, tick)` keeps the state-free shape of the other branch (there: a new danger report or a woken sleeper), so amendment 6a, which must perceive, is a second test beside it: `present_threat.sights_a_fight(entity, state)`, asked by `_enqueue_late_urgent` and by `eval_intents`. A live hunt (a chosen target) also counts as a fight project.
+- `present_threat_to` keeps its name and is now `danger_to > 0`, so its four readers and the measurement kits need no change.
+- `beats_keeping_away` is true only when the winner is the strike on that body. A strike on another body (the defence strike) does not count.
+- The ending test is `still_beats_keeping_away`, with no victim test (ruling 2526): a blow from the chosen target does not end the fight, the comparison does.
+- `sights_a_fight` fires on the tick before the brain turn and takes the tick's `current_policy_set` for the scheduler's cadence; with no policy set (a direct caller) it uses `NEED_WAKE_CADENCE`. A body holding a move has no ordinary brain turn, so it reads the project on its next wake.
+- `intelligence.py` has no resume gate (it is at its line limits): an engagement resumed by the detour path is ended by the next pass's ending test. `live_record_route.py` needs no change: its target comes from the scorer, which already applied the test.
+- F3 is applied whenever the chance to get away is 0 (no way out, a lethal free swing, or five counted hits), in `decide._answers`.
+- A carry-on result leaves a running shift or a gathering as it is (`tactical._holds_act_task`).
+- `retreat_pull`, `_engage_base` and the retreat goal's emotion appraisal are left for step 2.8.
+
+## Deviations (PR 2, step 2.6)
+
+- Item 2 is not done: `MovementCandidateSelector.flight_leg_done` (pre-core PR (c), branch `rpg-flight-leg-redecides`) is not on this branch. `KEEP_DISTANCE` legs still end as an idle task that waits for its turn. It needs PR (c) merged in first.
+- Amendment 6b as written is replaced by ruling 2526 (the sighting pass moves one tick earlier). It is not general for all goals: a project written by any other pass is still acted on at the body's next turn.
+- Item 1 of the ruling: "refused by the router" is read off `navigation.last_failure_reason == ACTION_NOT_THE_HELD_INTENT`, which stays until the body's next successful step.
+- The hit wake leaves sleepers to `is_interrupted`, so the sleep hold still decides for them.
+- The wakes are `scheduler._is_fight_woken`; a hit or swing wake skips the readiness gate and the throttle, like the other wakes.
+- Ruling on the step 4 trace (X7): an engagement the strategic pass started gets one brain turn on the next tick (`interruption.fight_was_started`, read off the project's `created_tick`; no new field). A resumed or retargeted record keeps its old `created_tick` and waits for the body's turn. Sleepers and held shifts are left out.
+- Ruling on the step 4 trace (pocket orc): the idle-STRIKE wake now needs the target in attack reach, or a step on the previous tick (`navigation.last_moved_tick`). This narrows item 1 of the 2.5/2.6 ruling. A move that ends more than one tick after its last step, out of reach, waits for the body's turn.
+
+
+## Cost steps (2026-12-25, coordinator and rpg-planner)
+
+- The ending test of a running engagement is asked only on the brain turn, the tick before it and the tick after a hit. The close itself still runs only when the strategic pass evaluates the body.
+- One danger reading per body per strategic pass, handed to the close and both combat scorers. The work queue's test reads separately.
+- The company count tests distance before perception; the threat listing hands its perceived set to the appraisal.
+
+**PR body limits** (rpg-planner, 2026-12-25):
+
+- A comparison with no winner leaves the decided walk going: a body that H had not struck walks on and may take a free swing.
+- Only the last hit is remembered, so a later small hit replaces a lethal one (one-blow-from-death rule).
+- Designer's probe (1 hp merchant and an idle weaker raider, and a 5 hp variant with the raider adjacent): no fight was chosen in these two scenes. In one, food at 140 outbid everything; in the other the merchant died before a goal pass.
+- Known limit: the goal that starts a fight still does not read the body's health.
+- Strict xfail marker of `test_real_campaign_episode_makes_deliberate_attacks` removed: the campaign makes these chosen attacks at seed 42 (ten new swings, decisions as made, not all verified as landed hits): t4 30->42 (chosen), t5 42->30 (answer), t8 15->20 (chosen), t20 40->25 (chosen), t39 14->37 (chosen), t39 44->23 (chosen), t40 23->44 (answer), t46 17->18 (chosen), t60 40->25 (chosen), t68 14->37 (chosen).
+- Delayed close: a running engagement that should end closes only when the strategic pass next evaluates the body.
+- Cost step 0 (the company radius is tested before the perception gate, `power_judgement._company`) speeds up main too, so a head-against-main cost figure holds a gain that main would also get from it.
+- The walking guard's cold start: a body that first perceives a hostile on its own turn tick takes it one cadence later than a body with the hostile already in view (`late_same_offset`: 1 tick later than main). Stated as a limit, no code.
+- Group members do not join on an idle target until companions count (slice 2): a group's shared target only breaks ties.
+- Hunting: "may take prey y" is lost and accepted, the swing follows the chosen target; the next strategic pass does not choose y for being nearer (TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY).
+- A compiled council worker struck by a lizardfolk flees with a way out and strikes when cornered, whatever its bravery (0.767 and 0.102 answer the same).
+- Beside an idle foe with no bed in reach, a hurt body's RECOVER goal scores 0, so it does not take up a recovery there; the keep-away bid stands until the foe leaves or a bed is in reach.
+- Cost: after the one-gate-per-body cut the figure is stated as it is (rpg-planner takes it to the lead); the held-work pre-test was dropped.
+
+**PR body lines added** (rpg-planner, 2026-12-25, q505):
+
+- S4: a badly hurt hungry body now strikes the prey it hunts. With the hunger project it hunts the prey (its chosen fight); without one it has no bid until the next goal pass, cornered and unattacked (F3).
+- D3: a strategic pass that finds the body mid-leg, traced on the scratch merge with db083b40e: no write in 476 mid-leg passes. No source term was added.
+- Known failing: four cases of `test_a4_a_resolved_objective_gives_no_direction`, `[6-False-small_plant_eater-45]`, `[6-True-small_plant_eater-43]`, `[6-True-small_plant_eater-44]` and `[6-True-small_plant_eater-45]` (a defect of TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS; the test is not edited and no marker is added).
+
+## Deviations (q505)
+- AC5 and the two "decided flight holds" tickets: their strict xfail markers and both tickets stay; PR 2 does not close them. Recheck on the merge with #1331.
+
+## Deviations (step 2.2, C2 landed late)
+
+- C2 (`recently_fought` reads the engagement hold) was missed in step 2.2 and landed after the docs step, with divergence 2.297. The PR body line stands: permission and `engagement_candidates` go from 10 to 21 ticks.
+- `ch02` cannot say that only the tie-break keeps 10 ticks: coming-for-me and pain-locates-the-hitter read the same default window.

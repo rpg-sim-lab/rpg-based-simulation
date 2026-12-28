@@ -3,14 +3,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
+from src.core.enums import ReasonCode
+from src.core.held_intent import HeldAction
+from src.core.lodging_rules import awake_rest_is_where_its_goal_is, is_resting_awake
+from src.core.calendar import is_night
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState
 from src.core.work import WorkClass, WorkItem
 from src.engine.appraisal import can_eat_item
+from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
-from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
-from src.engine.interruption import wakes_now, woke_last_tick
+from src.engine.interruption import fight_was_started, hit_wakes, swing_is_over, wakes_now, woke_last_tick
+from src.engine.tactical_hold import in_swing_reach, just_left_swing_reach, swing_target_left
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -86,6 +92,12 @@ class DeterministicScheduler:
             # SURV-07, owner ruling 2026-10-11). Waking is a re-decision: while the debt is at the collapse line the decision is the collapse again (it holds),
             # below it the goals decide: eat if a way is open, else sleep.
             return wakes_now(ent, state.tick) or woke_last_tick(ent, state.tick)   # the wake tick, when the body chooses, and the next, when the step follows
+        if is_resting_awake(ent.task):
+            # An awake rest holds no brain either. The goal it rests for is gone, or names another place now: it decides now. Else a pressing need wakes it on the
+            # cadence, and a threat engaged or closing at once.
+            return (not awake_rest_is_where_its_goal_is(ent)
+                    or (need_is_pressing(ent.biological.hunger, ent.biological.sleep_debt) and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
+                    or held_work_is_threatened(ent, state))
         if work_kind == "ENTITY_ACT" and ent.task.payload.get("action") == "WORK":
             # A held shift runs no brain, and hunger does not interrupt a shift the subject can finish (it was only taken if it fits before the starvation line).
             # Only a present threat to life outranks it (tier 1): the brain re-decides, the task is replaced and the wage, paid on the last tick, is forfeited.
@@ -108,6 +120,40 @@ class DeterministicScheduler:
         sees what it was doing; an event like the need wake, so level of detail does not apply."""
         return (work_kind == "ENTITY_MOVE" and MovementCandidateSelector.tracked_move_kind(ent) is not None
                 and should_run(state.tick, ent.id, pursuit_settings().redecide_cadence_ticks))
+
+    @staticmethod
+    def _is_decided_walk_turn(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
+        """A held ``CARRY_ON_DECIDED`` walk is brain work on the body's ordinary turn, so an enemy that starts closing is decided on; between turns it walks."""
+        return (work_kind == "ENTITY_MOVE" and ent.task.payload.get("reason") == CARRY_ON_DECIDED
+                and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
+
+    @staticmethod
+    def _is_fight_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
+        """The events of a fight that hand a body back to its brain: an engagement the strategic cycle just started, a hit it took, its swing resolving or
+        its target leaving the reach of a swing still waiting, and a held STRIKE left with no work where it can be acted on."""
+        swing_done = work_kind == "ENTITY_ACT" and (swing_is_over(ent) or swing_target_left(state, ent))
+        if fight_was_started(ent, state.tick) or hit_wakes(ent, state.tick) or swing_done:
+            return True
+        return work_kind == "ENTITY_ACT" and not ent.task.payload and DeterministicScheduler._has_idle_strike(ent, state)
+
+    @staticmethod
+    def _has_idle_strike(ent: "EntityState", state: AuthoritativeState) -> bool:
+        """True when the body holds STRIKE on a living body it perceives and stands in attack reach of it, or stepped on the previous tick (its move just
+        ended), or the target stepped on the previous tick from a tile in reach. The last covers a pursuit that ended on reaching a quarry which then walked
+        off: the ending takes no step, so nothing else tells. One that is only idle beside a target that did not just leave its reach, as when there is no way
+        to it, waits for its turn. Not after the router refused a swing: that body waits for its turn."""
+        held = ent.task.held_intent
+        if held is None or held.action is not HeldAction.STRIKE or held.subject is None:
+            return False
+        if ent.navigation.last_failure_reason == ReasonCode.ACTION_NOT_THE_HELD_INTENT:
+            return False
+        night = is_night(state.world_time)
+        just_stepped = ent.navigation.last_moved_tick == state.tick - 1
+        return any(
+            (other := state.entities.get(int(i))) is not None and other.combat.alive and perceives(ent, other, night=night, tick=state.tick)
+            and (just_stepped or in_swing_reach(state, ent, other) or just_left_swing_reach(state, ent, other))
+            for i in held.subject.ids
+        )
 
     @staticmethod
     def _is_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str, wake_index: Dict[Any, List[int]]) -> bool:
@@ -160,6 +206,7 @@ class DeterministicScheduler:
         is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload)
         woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
                 or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
+                or self._is_decided_walk_turn(ent, state, work_kind) or self._is_fight_woken(ent, state, work_kind)
                 or MovementCandidateSelector.flight_leg_done(ent, state.tick)
                 or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act

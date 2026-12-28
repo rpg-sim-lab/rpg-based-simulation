@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "459b8f929b24ecd540a14f4de79b93d9c07acae0",
+  "close_ts": "2026-12-25T14:12:02Z",
+  "closure_id": "TCK-20261118-MOVEMENT-ROUTING-AND-WORLD-DYNAMICS-COST-5-PERCENT-EACH-IN-TWO-WORLDS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261118-MOVEMENT-ROUTING-AND-WORLD-DYNAMICS-COST-5-PERCENT-EACH-IN-TWO-WORLDS",
+    "claude-TCK-20261118-MOVEMENT-ROUTING-AND-WORLD-DYNAMICS-COST-5-PERCENT-EACH-IN-TWO-WORLDS-1798207920911"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261118-MOVEMENT-ROUTING-AND-WORLD-DYNAMICS-COST-5-PERCENT-EACH-IN-TWO-WORLDS",
+  "tier": "standard",
+  "writer": "hand"
+}

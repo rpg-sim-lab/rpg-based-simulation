@@ -15,6 +15,8 @@ FACTION events: diplomatic_transition, alliance_accepted, war_declared,
 from __future__ import annotations
 from unittest.mock import MagicMock
 
+from src.core.builder import V2EntityBuilder
+from src.core.enums import EntityRole, Faction
 from src.observability.config import ObservabilityMode
 from src.observability.event_extractor import EventExtractor
 
@@ -609,70 +611,48 @@ def test_faction_tension_delta_not_emitted_on_zero_delta():
 
 # ── F-20..F-22: faction_extinct ───────────────────────────────────────────────
 
-def _make_entity_with_faction(eid: int, faction_id: str, hp: int = 100):
-    e = MagicMock()
-    e.id = eid
-    e.hp = hp
-    e.kind = "hero"
-    e.combat = MagicMock()
-    e.combat.hp = hp
-    e.combat.max_hp = 100
-    e.lifecycle = MagicMock()
-    e.lifecycle.active = hp > 0
-    e.navigation = MagicMock()
-    e.navigation.position = (0.0, 0.0)
-    e.inventory = MagicMock()
-    e.inventory.gold = 0.0
-    e.identity = MagicMock()
-    e.identity.evolution_points = 0
-    e.identity.evolution_level = 1
-    e.identity.faction = faction_id
-    e.strategic = MagicMock()
-    e.strategic.projects = {}
-    e.strategic.leads = {}
-    e.strategic.contracts = {}
-    e.group_id = None
-    e.social = MagicMock()
-    e.social.public_reputation = 0.0
-    e.identity.occupation = "hero"
-    return e
+def _body(eid: int, faction_id: str | None, alive: bool = True):
+    """A body as the game builds it: ``combat.alive`` and the catalog ``properties["faction_id"]`` (a body may have none)."""
+    properties = {} if faction_id is None else {"faction_id": faction_id}
+    return (V2EntityBuilder(eid).kind("human").location(0, 0)
+            .identity(role=EntityRole.CITIZEN, faction=Faction.HERO_GUILD, properties=properties)
+            .combat(hp=100 if alive else 0, max_hp=100, attack_range=1, readiness=100.0, alive=alive).lifecycle(active=True).build())
+
+
+def _extinct(prior: dict, current: dict, update=None):
+    events = EventExtractor.extract(_state(prior), _state(current), update or _update(faction_updates=[]), ObservabilityMode.NORMAL)
+    return [e for e in events if e.event_type == "faction_extinct"]
 
 
 def test_faction_extinct_emitted_when_no_living_entities():
-    dead_ent = _make_entity_with_faction(1, "orc_clan", hp=0)
-    live_ent_prior = _make_entity_with_faction(1, "orc_clan", hp=50)
-
-    prior_state = _state({1: live_ent_prior}, factions={"orc_clan": MagicMock()})
-    curr_state = _state({1: dead_ent}, factions={"orc_clan": MagicMock()})
-
-    upd = _update(faction_updates=[_faction_update("orc_clan")])
-    events = EventExtractor.extract(prior_state, curr_state, upd, ObservabilityMode.NORMAL)
-    assert "faction_extinct" in _types(events)
+    events = _extinct({1: _body(1, "orc_clan")}, {1: _body(1, "orc_clan", alive=False)})
+    assert len(events) == 1
 
 
 def test_faction_extinct_payload_has_faction_id():
-    dead_ent = _make_entity_with_faction(1, "dark_elves", hp=0)
-    live_ent_prior = _make_entity_with_faction(1, "dark_elves", hp=30)
-
-    prior_state = _state({1: live_ent_prior}, factions={"dark_elves": MagicMock()})
-    curr_state = _state({1: dead_ent}, factions={"dark_elves": MagicMock()})
-
-    upd = _update(faction_updates=[_faction_update("dark_elves")])
-    events = EventExtractor.extract(prior_state, curr_state, upd, ObservabilityMode.NORMAL)
-    ev = next(x for x in events if x.event_type == "faction_extinct")
-    assert ev.payload["faction_id"] == "dark_elves"
+    (event,) = _extinct({1: _body(1, "dark_elves")}, {1: _body(1, "dark_elves", alive=False)})
+    assert event.payload == {"faction_id": "dark_elves", "last_death_tick": event.tick}
 
 
 def test_faction_extinct_not_emitted_when_living_entities_remain():
-    live_ent = _make_entity_with_faction(1, "dwarves", hp=80)
-    prior_live = _make_entity_with_faction(1, "dwarves", hp=100)
+    prior = {1: _body(1, "dwarves"), 2: _body(2, "dwarves")}
+    assert _extinct(prior, {1: _body(1, "dwarves", alive=False), 2: _body(2, "dwarves")}) == []
 
-    prior_state = _state({1: prior_live}, factions={"dwarves": MagicMock()})
-    curr_state = _state({1: live_ent}, factions={"dwarves": MagicMock()})
 
-    upd = _update(faction_updates=[_faction_update("dwarves")])
-    events = EventExtractor.extract(prior_state, curr_state, upd, ObservabilityMode.NORMAL)
-    assert "faction_extinct" not in _types(events)
+def test_two_factions_that_end_on_one_tick_are_both_named_in_order_and_a_body_of_no_faction_is_skipped():
+    prior = {1: _body(1, "orc_clan"), 2: _body(2, "bandit_company"), 3: _body(3, None)}
+    current = {eid: _body(eid, body.identity.properties.get("faction_id"), alive=False) for eid, body in prior.items()}
+    assert [e.payload["faction_id"] for e in _extinct(prior, current)] == ["bandit_company", "orc_clan"]
+
+
+def test_a_removed_last_member_ends_the_faction_without_a_death():
+    (event,) = _extinct({1: _body(1, "orc_clan")}, {})
+    assert event.payload == {"faction_id": "orc_clan"}
+
+
+def test_a_faction_already_dead_is_not_reported_again():
+    dead = {1: _body(1, "orc_clan", alive=False)}
+    assert _extinct(dead, dead) == []
 
 
 # ── F-23..F-24: FACTION gap documentation tests ──────────────────────────────

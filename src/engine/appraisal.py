@@ -2,7 +2,7 @@
 
 A kind declares properties (diet, edibility, size, power, wits) and nothing else. Whether one entity can eat, can overcome or is
 threatened by another is derived here, from those properties, the observer's own KNOW-04 prior and what is perceived. No function reads a
-role or a predator/prey label (the one declared trait read is ``person``, in ``kind_facts``), and none mutates state. Constants live in one table with their fiction reason.
+role or a predator/prey label (the declared traits ``person`` and ``tool_user`` are read in ``body_verdicts.kind_facts``; ``can_gather_item`` asks that fact), and none mutates state. Constants live in one table with their fiction reason.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
 from src.core.calendar import is_night
-from src.core.items import food_class
+from src.core.items import food_class, food_hunger_recovery
 from src.core.species import species_of
 from src.engine.behavior_consumers import get_kind_properties
 
@@ -36,13 +36,14 @@ from src.engine.tile_distance import manhattan_tile_distance
 if TYPE_CHECKING:
     from src.core.state import EntityState
     from src.engine.judgement_context import JudgementContext
+    from src.engine.perceived_neighbours import UncappedPerceived
 
 # Fiction reasons for the constants (one table, never scattered).
 THREAT_RANGE = 4  # tiles: close enough that a creature that can eat you and is coming for you has to be acted on now
 WARY_DISTANCE = 5  # tiles: farther than THREAT_RANGE, so a wary creature starts keeping its distance before it is in danger
 # A subject believes it can overcome a kind only when its own power band ranks STRICTLY above the danger it believes that kind poses; a tie
 # is "cannot": wild creatures avoid a fight with an equal.
-HUNT_HUNGER = 40.0  # hunger at which a subject will hunt: the line at which food on hand would be eaten (tactical_rest.EAT_CARRIED_MIN_HUNGER)
+HUNT_HUNGER = 40.0  # hunger at which a subject will hunt: the line at which food on hand would be eaten (``decision_settings`` at_hand_food_line)
 
 
 class Relation(str, Enum):
@@ -76,6 +77,14 @@ def kind_can_eat_item(species_id: Optional[str], item_id: str) -> bool:
     return item_class in body.diet
 
 
+def can_gather_item(gatherer: "EntityState", item_id: str) -> bool:
+    """Whether the body may take ``item_id`` from a resource node: food follows its diet (``can_eat_item``), anything else (wood, ore, herb) needs the
+    species trait ``tool_user``, because cutting, digging and picking take tools. An unknown species is not gated, as for diet."""
+    if food_hunger_recovery(item_id) > 0.0:
+        return can_eat_item(gatherer, item_id)
+    return kind_facts(species_of(gatherer)).tool_user is not False
+
+
 def can_use_inn_meal(eater: "EntityState") -> bool:
     """True when the inn's free meal (a prepared meal) is in the eater's diet; an undeclared diet keeps the legacy behaviour (hand-built entities only:
     a compiled world declares every body's diet, see ``kind_can_eat_item``)."""
@@ -83,28 +92,28 @@ def can_use_inn_meal(eater: "EntityState") -> bool:
     return body is None or body.diet is None or "prepared" in body.diet
 
 
-def can_overcome(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
+def can_overcome(entity: "EntityState", other: "EntityState", state: "JudgementContext", perceived: Optional["UncappedPerceived"] = None) -> bool:
     """True when ``entity``'s band ranks strictly above the band it can read for ``other``: the one power judgement (``power_judgement.judge_power``).
 
     It sees the other's visible condition, the subject's own condition and a group, and reads the other individual only as far as the subject knows it. A tie is "cannot overcome"."""
-    return judge_power(entity, other, state).can_overcome
+    return judge_power(entity, other, state, perceived=perceived).can_overcome
 
 
 def _distance(entity: "EntityState", other: "EntityState") -> float:
     return float(manhattan_tile_distance(entity.navigation.position, other.navigation.position))
 
 
-def appraise(entity: "EntityState", other: "EntityState", *, state: "JudgementContext") -> Relation:
-    """The non-faction relation of ``entity`` toward the perceived ``other``: PREDATION, THREATENING, WARY or NONE."""
+def appraise(entity: "EntityState", other: "EntityState", *, state: "JudgementContext", perceived: Optional["UncappedPerceived"] = None) -> Relation:
+    """The non-faction relation of ``entity`` toward the perceived ``other``: PREDATION, THREATENING, WARY or NONE. ``perceived`` is as in ``judge_power``."""
     night, tick = is_night(state.world_time), state.tick
     if entity.id == other.id or not perceives(entity, other, night=night, tick=tick):
         return Relation.NONE
     # Cheapest gate first; the KNOW-04 capability estimate runs only when every cheaper gate has passed.
-    if can_eat(entity, other) and entity.biological.hunger >= HUNT_HUNGER and can_overcome(entity, other, state):
+    if can_eat(entity, other) and entity.biological.hunger >= HUNT_HUNGER and can_overcome(entity, other, state, perceived):
         return Relation.PREDATION
     if can_eat(other, entity):
         if _distance(entity, other) <= THREAT_RANGE and coming_for(other, entity, tick):
             return Relation.THREATENING
-        if not can_overcome(entity, other, state):
+        if not can_overcome(entity, other, state, perceived):
             return Relation.WARY
     return Relation.NONE

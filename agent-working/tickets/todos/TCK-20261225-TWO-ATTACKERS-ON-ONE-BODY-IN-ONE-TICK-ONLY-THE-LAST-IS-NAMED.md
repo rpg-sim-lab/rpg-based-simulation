@@ -69,6 +69,7 @@ Read the `FightBlow` records.
 ## Revert Path
 Revert the PR: observers only.
 ## Implementation Notes
+The same merge has a second case (rpg-implementer-3, 2026-12-25, by reading; not executed): an attack with splash writes an update on the caster itself that names the caster as attacker. Merged after a real hit on the caster in that tick, it makes the caster its own last attacker. Check who then counts as its foe, and add a row for it.
 ## Test Summary
 ## Files Changed
 ## Completion Summary

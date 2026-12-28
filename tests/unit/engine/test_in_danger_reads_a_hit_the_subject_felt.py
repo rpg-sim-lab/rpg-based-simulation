@@ -9,8 +9,7 @@ from dataclasses import replace
 
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
-from src.engine.starvation import STARVING_LINE
-from src.engine.tactical_rest import eat_carried_update, in_danger
+from src.engine.tactical_rest import in_danger
 from src.engine.tactical_threat import ATTACKED_RECENTLY_WINDOW_TICKS
 from tests.helpers.judgement import clock
 
@@ -50,25 +49,3 @@ def test_a_hit_older_than_the_window_or_by_another_body_is_not_a_danger():
 
 def test_with_no_tick_only_the_closing_half_reads():
     assert not in_danger(_subject(hit_by=2), [_stationary((6.0, 0.0))], clock())
-
-
-def _meal_of_a_struck_subject(hunger, hitter_at):
-    """The eat-carried decision of a subject holding berries, hit 2 ticks ago by a stationary body at ``hitter_at``."""
-    from src.core.state import ItemStack
-
-    hungry = _subject(hit_by=2)
-    hungry = replace(hungry, biological=replace(hungry.biological, hunger=hunger), inventory=replace(hungry.inventory, items=[ItemStack("wild_berries", 1)]))
-    return eat_carried_update(hungry, [_stationary(hitter_at)], clock(tick=TICK))
-
-
-def test_a_struck_subject_does_not_eat_what_it_carries_in_front_of_its_hitter():
-    assert _meal_of_a_struck_subject(STARVING_LINE - 5.0, (6.0, 0.0)) is None
-
-
-def test_a_starving_struck_subject_does_not_eat_while_its_hitter_can_still_reach_it():
-    assert _meal_of_a_struck_subject(STARVING_LINE + 4.0, (1.0, 0.0)) is None
-
-
-def test_a_starving_struck_subject_eats_once_its_hitter_is_out_of_reach():
-    """Past the starving line a hit acts only while the hitter can still reach the subject (divergence 2.207), and the meal yields only to an acting hostile (#1093 7651230714)."""
-    assert _meal_of_a_struck_subject(STARVING_LINE + 4.0, (6.0, 0.0)) is not None

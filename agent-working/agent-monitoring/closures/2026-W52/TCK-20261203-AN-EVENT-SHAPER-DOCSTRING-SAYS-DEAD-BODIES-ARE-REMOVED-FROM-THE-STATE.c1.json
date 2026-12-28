@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ba74d3e42e4feb6ac6691f18c5d98e5533b8cae4",
+  "close_ts": "2026-12-25T15:39:39Z",
+  "closure_id": "TCK-20261203-AN-EVENT-SHAPER-DOCSTRING-SAYS-DEAD-BODIES-ARE-REMOVED-FROM-THE-STATE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261203-AN-EVENT-SHAPER-DOCSTRING-SAYS-DEAD-BODIES-ARE-REMOVED-FROM-THE-STATE",
+    "claude-TCK-20261203-AN-EVENT-SHAPER-DOCSTRING-SAYS-DEAD-BODIES-ARE-REMOVED-FROM-THE-STATE-1798213177557"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261203-AN-EVENT-SHAPER-DOCSTRING-SAYS-DEAD-BODIES-ARE-REMOVED-FROM-THE-STATE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

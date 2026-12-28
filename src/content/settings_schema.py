@@ -1,0 +1,189 @@
+"""Schemas of one-record settings families, beside ``src.content.schema`` (which is at its module length limit)."""
+from __future__ import annotations
+
+from typing import List, Literal, Optional, Tuple
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+
+from src.content.schema import CatalogBaseDefinition
+from src.core.cognition import CLASS_BUILDING, CLASS_NODE
+from src.core.strategic import ErrandAct
+
+
+class UpkeepSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the period of a town's debts and building upkeep: a one-record family, so the value is part of the catalog fingerprint."""
+    period_ticks: int = Field(..., ge=1, strict=True, description="Ticks of game time between two upkeep passes")
+
+
+class BodyStateDefinition(CatalogBaseDefinition):
+    """Schema for one body state: entered and left by a measure of the body, with its effect on the pace. The rows are part of the catalog fingerprint."""
+    measure: Literal["health_share"] = Field(..., description="What is read on the body")
+    worse_when: Literal["below", "above"] = Field(..., description="Which side of the thresholds is worse")
+    enter: float = Field(..., ge=0.0, le=1.0, description="Held once the measure is strictly worse than this")
+    leave: float = Field(..., ge=0.0, le=1.0, description="Left once the measure is this good or better")
+    pace: float = Field(..., ge=1.0, description="A step takes this many times as long")
+
+    @model_validator(mode="after")
+    def validate_thresholds(self) -> "BodyStateDefinition":
+        """Reject a leave threshold on the worse side of the enter threshold."""
+        low, high = (self.enter, self.leave) if self.worse_when == "below" else (self.leave, self.enter)
+        if low > high:
+            raise ValueError("leave must not be worse than enter")
+        return self
+
+
+class AskSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the values of asking somebody for help: a one-record family like `blocker_settings`."""
+    wait_days: int = Field(..., ge=1, strict=True, description="Days of game time before the same body is asked again")
+    max_entries: int = Field(..., ge=1, strict=True, description="Safety cap on one asker's ask memory; a drop is counted")
+    helpers_per_task: int = Field(..., ge=1, strict=True, description="Live agreements for one task at which the asker stops asking for it")
+    help_bid_base: float = Field(..., ge=0.0, strict=True, description="A helper's score for the walk to the told place before trust")
+    help_bid_per_trust: float = Field(..., ge=0.0, strict=True, description="Added to that score at full trust in the asker")
+
+
+# The known-place classes an errand may go to: keys of ``core.cognition.PLACE_ID_PREFIX``.
+ERRAND_PLACE_CLASSES = (CLASS_BUILDING, CLASS_NODE)
+
+
+class CuriosityOptionRow(BaseModel):
+    """One thing the curiosity goal may go to a known place for."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(..., min_length=1)
+    drive: str = Field(..., min_length=1, description="the drive profile word that pulls the body to it")
+    act: ErrandAct = Field(..., description="what is done there")
+    places: List[str] = Field(..., min_length=1, description="the known-place classes it may go to (explore: looks for)")
+    stale_ticks: int = Field(..., ge=1, strict=True, description="a place seen this long ago or longer is worth going to")
+    reach_base: float = Field(0.0, ge=0.0, description="visit only: tiles the body will go before the drive")
+    reach_per_drive: float = Field(0.0, ge=0.0, description="visit only: tiles added per unit of drive")
+    nearby_tiles: float = Field(..., ge=0.0, description="the reach of 'how little is new nearby'")
+    fear_tiles: float = Field(0.0, ge=0.0, description="visit only: a held danger report this near a place makes it cost more")
+    fear_cost: float = Field(0.0, ge=0.0, description="visit only: tiles added to the cost of a feared place")
+    give_up_ticks: int = Field(0, ge=0, strict=True, description="explore and ask: ticks the errand may take before it is spent")
+    talk_tiles: int = Field(0, ge=0, strict=True, description="ask only: how near the asker must be to hear")
+    bid_per_bravery: float = Field(0.0, ge=0.0, description="added to the bid per unit of bravery above neutral_bravery, taken off below it")
+
+    @model_validator(mode="after")
+    def validate_act_fields(self) -> "CuriosityOptionRow":
+        """A visit must give its reach and fear numbers, an explore its time, an ask its time and talking distance."""
+        timed = {ErrandAct.EXPLORE: ("give_up_ticks",), ErrandAct.ASK: ("give_up_ticks", "talk_tiles")}
+        if self.act in timed:
+            needed: Tuple[str, ...] = timed[self.act]
+        else:
+            needed = ("reach_base", "reach_per_drive", "fear_tiles", "fear_cost")
+        missing = [name for name in needed if name not in self.model_fields_set]
+        if missing:
+            raise ValueError(f"errand option {self.id!r}: act {self.act.value!r} needs {', '.join(missing)}")
+        short = [name for name in timed.get(self.act, ()) if getattr(self, name) < 1]
+        if short:
+            raise ValueError(f"errand option {self.id!r}: {', '.join(short)} must be at least 1")
+        return self
+
+    @field_validator("places")
+    @classmethod
+    def validate_places(cls, places: List[str], info: ValidationInfo) -> List[str]:
+        """Reject a class an errand cannot go to, naming the row and the class."""
+        for place_class in places:
+            if place_class not in ERRAND_PLACE_CLASSES:
+                raise ValueError(f"errand option {info.data.get('id')!r}: unknown place class {place_class!r} (known: {', '.join(ERRAND_PLACE_CLASSES)})")
+        return places
+
+
+class ErrandSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the errand step's numbers: a one-record family, so the values are part of the catalog fingerprint."""
+    look_ticks: int = Field(..., ge=1, strict=True, description="ticks a body stands at a place before a look is done")
+    rest_ticks: int = Field(..., ge=1, strict=True, description="ticks an ended errand's place is left alone")
+
+
+class RecoverSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the recover goal's stamina lines and bid weights: a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity). The health lines are the injured body state's."""
+    stamina_start: float = Field(..., ge=0.0, le=1.0, description="Below this stamina share a body starts to recover")
+    stamina_end: float = Field(..., ge=0.0, le=1.0, description="A recovering body is not done below this stamina share")
+    health_weight: float = Field(..., ge=0.0, description="The recover bid's weight of the missing health share")
+    stamina_weight: float = Field(..., ge=0.0, description="The recover bid's weight of the missing stamina share")
+
+
+class CuriositySettingsDefinition(CatalogBaseDefinition):
+    """Schema for what the curiosity goal bids and goes for: a one-record family, so the values are part of the catalog fingerprint."""
+    bid_base: float = Field(..., ge=0.0, description="the curiosity bid before the pull")
+    bid_per_pull: float = Field(..., ge=0.0, description="added per unit of drive times dullness")
+    bid_cap: float = Field(..., ge=0.0, description="the most the curiosity goal bids")
+    neutral_bravery: float = Field(..., ge=0.0, le=1.0, description="the bravery that neither raises nor lowers a bid")
+    options: List[CuriosityOptionRow] = Field(..., min_length=1)
+
+
+class CoinSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the coin a body keeps back, how much it wants coin and the shops' price spread: a one-record family."""
+    coin_reserve_meals: int = Field(..., ge=0, strict=True, description="coin a body wants to hold, in inn meals")
+    coin_want_base: float = Field(..., ge=0.0, description="share of the shortfall wanted with no wealth drive")
+    coin_want_per_drive: float = Field(..., ge=0.0, description="added per unit of wealth drive")
+    shop_buy_price_factor: float = Field(..., gt=0.0, description="what a shop asks for a unit, as a share of its value")
+    shop_sell_price_factor: float = Field(..., gt=0.0, description="what a shop pays for a unit, as a share of its value")
+
+
+class GearOptionRow(BaseModel):
+    """One way the gear goal may get better gear."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(..., min_length=1)
+    act: ErrandAct = Field(..., description="what is done at the place")
+    places: List[str] = Field(..., min_length=1, description="the building kinds the way goes to")
+    serves: Optional[str] = Field(None, min_length=1, description="the action the place's sign must show")
+    bid_base: float = Field(..., ge=0.0, description="the bid before the gain")
+    bid_per_gain: float = Field(..., ge=0.0, description="added per point of gear gain")
+    bid_cap: float = Field(..., ge=0.0, description="the most this way bids")
+
+
+class GearSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the gear goal's ways: a one-record family, so the values are part of the catalog fingerprint."""
+    options: List[GearOptionRow] = Field(..., min_length=1)
+
+
+class StrengthOptionRow(BaseModel):
+    """One way the strength goal may make a body stronger."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(..., min_length=1)
+    act: ErrandAct = Field(..., description="what is done")
+    drives: List[str] = Field(..., min_length=1, description="the drives that pull a body this way; the largest counts")
+    bid_base: float = Field(..., ge=0.0, description="the bid before the gain")
+    bid_per_gain: float = Field(..., ge=0.0, description="added per level of gain beyond the first")
+    bid_cap: float = Field(..., ge=0.0, description="the most this way bids")
+    give_up_ticks: int = Field(..., ge=1, strict=True, description="ticks the errand may take before it is spent")
+
+
+#: Mirrors of ``engine.evolution.xp_multiplier`` for a rested body (a code constant) and of the first level's step (``progression_settings.xp_curve_base``). A schema validator sees only its
+#: own record and may not import the engine, so they are repeated here; ``tests/unit/content/test_strength_settings.py`` holds them to the real ones.
+RESTED_XP_MULTIPLIER = 1.5
+FIRST_LEVEL_STEP = 100
+
+
+class LessonValues(BaseModel):
+    """What one lesson costs and gives."""
+    model_config = ConfigDict(extra="forbid")
+    price: int = Field(..., ge=0, strict=True, description="coin the student pays the teacher")
+    xp: int = Field(..., ge=1, strict=True, description="the most experience one lesson gives, before the rested multiplier")
+    talk_tiles: int = Field(..., ge=1, strict=True, description="how near the student must be to the teacher")
+
+    @model_validator(mode="after")
+    def validate_xp(self) -> "LessonValues":
+        """A rested lesson must stay under the first level's step, so one lesson is never a whole level."""
+        if self.xp * RESTED_XP_MULTIPLIER >= FIRST_LEVEL_STEP:
+            raise ValueError(f"lesson xp x {RESTED_XP_MULTIPLIER} must be under {FIRST_LEVEL_STEP}")
+        return self
+
+
+class StrengthActValues(BaseModel):
+    """The numbers of each act of the strength goal."""
+    model_config = ConfigDict(extra="forbid")
+    lesson: LessonValues
+
+
+class StrengthSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the strength goal's ways and acts: a one-record family, so the values are part of the catalog fingerprint."""
+    options: List[StrengthOptionRow] = Field(..., min_length=1)
+    acts: StrengthActValues

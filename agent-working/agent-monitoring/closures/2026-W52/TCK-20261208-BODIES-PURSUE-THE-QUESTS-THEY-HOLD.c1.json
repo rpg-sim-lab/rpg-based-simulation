@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5f60d6ae5422840d9d7486fea918c3ca1cf1fa17",
+  "close_ts": "2026-12-26T12:24:47Z",
+  "closure_id": "TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD",
+    "claude-TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD-1798287882989"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9": "rpg-implementer"
+  },
+  "session_ids": [
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD",
+  "tier": "standard",
+  "writer": "hand"
+}

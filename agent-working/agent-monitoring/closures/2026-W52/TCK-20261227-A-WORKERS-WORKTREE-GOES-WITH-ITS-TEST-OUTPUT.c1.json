@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1e02979e17b6308714a47d7e76007fdd034ff36d",
+  "close_ts": "2026-12-26T17:54:58Z",
+  "closure_id": "TCK-20261227-A-WORKERS-WORKTREE-GOES-WITH-ITS-TEST-OUTPUT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-A-WORKERS-WORKTREE-GOES-WITH-ITS-TEST-OUTPUT",
+    "claude-TCK-20261227-A-WORKERS-WORKTREE-GOES-WITH-ITS-TEST-OUTPUT-1798307696502"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-A-WORKERS-WORKTREE-GOES-WITH-ITS-TEST-OUTPUT",
+  "tier": "hotfix",
+  "writer": "hand"
+}

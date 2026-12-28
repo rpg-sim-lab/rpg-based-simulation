@@ -24,6 +24,8 @@ from src.core.treasury import total_coin
 from src.engine.rpg_depth import StaminaService
 from src.progression.combat_xp import kill_xp
 from tests.helpers import act_proposal_scenes as S
+from src.core.state import TaskComponent
+from src.engine.scheduler import DeterministicScheduler
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
 
@@ -101,10 +103,14 @@ def test_S1u_the_same_skill_by_an_unarmed_body_lands_once_and_drains_stamina_onc
 
 
 def _refill(state, eid):
-    """The attacker's readiness and stamina back to full, and the control's stamina to full, so a refusal cannot be a readiness or stamina refusal."""
+    """The attacker's readiness and stamina back to full, and the control's stamina to full, so a refusal cannot be a readiness or stamina refusal. The skill is staged again: a held skill is chosen again
+    after each swing, so the brain may have replaced it; and no blow or started fight wakes the attacker off it."""
     ents = dict(state.entities)
     a = ents[eid]
-    ents[eid] = replace(a, combat=replace(a.combat, readiness=100.0), stamina=replace(a.stamina, current=100.0))
+    a = replace(a, combat=replace(a.combat, readiness=100.0, last_hit_tick=None), stamina=replace(a.stamina, current=100.0),
+                task=TaskComponent(work_kind="ENTITY_ACT", payload=dict(SKILL)), strategic=replace(a.strategic, current_project_id=None, current_objective_id=None))
+    assert not DeterministicScheduler._is_fight_woken(a, state, "ENTITY_ACT"), "setup: the held skill is what runs"
+    ents[eid] = a
     c = ents[S.CONTROL_ID]
     ents[S.CONTROL_ID] = replace(c, stamina=replace(c.stamina, current=100.0))
     return replace(state, entities=ents)

@@ -42,6 +42,8 @@ Suggested by lead-planner-u24 on 2026-12-25 from the injured-state plan; checked
 
 Also (rpg-designer, 2026-12-25): a body closed in by its own friends, who would step aside, counts as walled in after scored brain PR 2 and fights. "Can I get away" should count a friend that yields as an open side, and the daily run should count how often this happens.
 
+Also (rpg-designer, 2026-12-25): a body with its back to the edge of the world counts as cornered although the tiles beside it are free, because the flight point is looked for only straight away from the foe (executed: a four by four test world, a timid body on the last row struck its foe). One question for map edge, wall, water and friends: is there a free step that brings the body farther from the foe, or at least not nearer with open ground behind it? Until then this is a disclosed limit of scored brain PR 2.
+
 ## Out of Scope
 - The injured state itself: TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS.
 - Judging another body's strength (cognition C5b).
@@ -50,6 +52,7 @@ Also (rpg-designer, 2026-12-25): a body closed in by its own friends, who would 
 - [ ] Real kernel, two kinds: an injured body with a foe it can match turns to fight sooner than the same body unhurt; control with the pace effect off.
 - [ ] An injured body that cannot win still flees.
 - [ ] A healthy body facing an injured foe weighs flight no lower than before.
+- [ ] A timid body on the last row of the world with free tiles beside it leaves along the edge; in a true corner it strikes. The same rule for a wall, water and a friend that yields.
 
 ## Related Tickets
 - TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS (first)

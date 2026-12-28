@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import Dict
 from src.core.state import LifeStage
+from src.core.strategic import GoalKind
 
 _STAGE_ORDINAL: Dict[LifeStage, int] = {
     LifeStage.CHILD: 0,
@@ -13,48 +14,29 @@ class LifeStageService:
     """Provides utility multipliers based on life stage."""
 
     @staticmethod
-    def get_goal_multipliers(stage: LifeStage) -> Dict[str, float]:
+    def get_goal_multipliers(stage: LifeStage) -> Dict[GoalKind, float]:
         """
         Returns a map of GoalKind -> multiplier.
         Base multiplier is 1.0.
+        How much a stage wants to start a fight is not here: ``engage_motive`` reads it from the decision settings.
         """
         multipliers = {
             LifeStage.CHILD: {
-                "exploration": 1.5,
-                "social": 1.2,
-                "harvesting": 0.5, # Children don't like work
-                "combat": 0.2,     # Children avoid combat
-                "fatigue": 0.8     # High energy
+                GoalKind.CURIOSITY: 1.5,
+                GoalKind.SOCIAL: 1.2,
+                GoalKind.HARVESTING: 0.5, # Children don't like work
+                GoalKind.FATIGUE: 0.8     # High energy
             },
             LifeStage.ADULT: {
                 # Neutral baseline
             },
             LifeStage.ELDER: {
-                "fatigue": 1.5,    # Elders need more rest
-                "combat": 0.5,     # Elders avoid physical combat
-                "social": 1.3,     # Elders socialize more
-                "harvesting": 0.7  # Elders work less
+                GoalKind.FATIGUE: 1.5,    # Elders need more rest
+                GoalKind.SOCIAL: 1.3,     # Elders socialize more
+                GoalKind.HARVESTING: 0.7  # Elders work less
             }
         }
         return multipliers.get(stage, {})
-
-    @staticmethod
-    def get_stage_for_age(age_ticks: int) -> LifeStage:
-        """
-        Pure per-entity age->LifeStage mapping. Numeric boundaries (12/60 fantasy years =
-        3456000/17280000 ticks, TCK-20260904-TEMPORAL-FANTASY-YEAR-AGING-MIGRATION) are
-        intentionally duplicated from get_age_bracket() (src/domains/demographics/cohort.py,
-        WORLD-DEMO-003 in docs/parity_ledger/world_dynamics.yaml) rather than imported --
-        separate vocabularies for separate subsystems (per-entity strategic cognition vs.
-        cohort-level aggregate demographics; see TCK-20260824-LIFE-STAGE-TRANSITIONS
-        investigation.md Design Decision 1), same underlying tick boundaries. If
-        get_age_bracket()'s thresholds ever change, this function's literals must change too.
-        """
-        if age_ticks < 3456000:
-            return LifeStage.CHILD
-        if age_ticks < 17280000:
-            return LifeStage.ADULT
-        return LifeStage.ELDER
 
     @staticmethod
     def is_forward_transition(current: LifeStage, target: LifeStage) -> bool:

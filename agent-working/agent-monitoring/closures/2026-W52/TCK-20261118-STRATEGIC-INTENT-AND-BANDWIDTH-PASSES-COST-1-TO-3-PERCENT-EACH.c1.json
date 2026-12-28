@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "459b8f929b24ecd540a14f4de79b93d9c07acae0",
+  "close_ts": "2026-12-25T14:12:31Z",
+  "closure_id": "TCK-20261118-STRATEGIC-INTENT-AND-BANDWIDTH-PASSES-COST-1-TO-3-PERCENT-EACH#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261118-STRATEGIC-INTENT-AND-BANDWIDTH-PASSES-COST-1-TO-3-PERCENT-EACH",
+    "claude-TCK-20261118-STRATEGIC-INTENT-AND-BANDWIDTH-PASSES-COST-1-TO-3-PERCENT-EACH-1798207949815"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261118-STRATEGIC-INTENT-AND-BANDWIDTH-PASSES-COST-1-TO-3-PERCENT-EACH",
+  "tier": "standard",
+  "writer": "hand"
+}

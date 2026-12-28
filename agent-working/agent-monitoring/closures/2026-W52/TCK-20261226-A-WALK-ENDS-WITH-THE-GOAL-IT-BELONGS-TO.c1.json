@@ -1,0 +1,47 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d1ee2c43f5f8d40b12dcc7ce591f3f368dd4cf4e",
+  "close_ts": "2026-12-26T07:29:48Z",
+  "closure_id": "TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-962b356dc80a4040",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-dde93e92898a4428",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-e0d8008a77b14b0b",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-f36eb8de5378418d",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO",
+    "claude-TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO-1798270182643"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9": "rpg-implementer"
+  },
+  "session_ids": [
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-WALK-ENDS-WITH-THE-GOAL-IT-BELONGS-TO",
+  "tier": "standard",
+  "writer": "hand"
+}

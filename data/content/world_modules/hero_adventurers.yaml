@@ -12,16 +12,25 @@ buildings:
 population_recipes:
   - role: "hero"
     species_id: "human"
+    archetype_id: "town_hero"
+    archetype_label_only: true
+    inventory_profile: "adventurer_kit"
     count: 1
     faction: "town_council"
     spawn_region: "hometown"
   - role: "hero"
     species_id: "human"
+    archetype_id: "town_hero"
+    archetype_label_only: true
+    inventory_profile: "adventurer_kit"
     count: 1
     faction: "town_council"
     spawn_region: "hometown"
   - role: "hero"
     species_id: "human"
+    archetype_id: "town_hero"
+    archetype_label_only: true
+    inventory_profile: "adventurer_kit"
     count: 1
     faction: "town_council"
     spawn_region: "hometown"

@@ -40,6 +40,9 @@ def test_the_files_that_end_a_project_are_the_known_ones():
     assert callers == {
         "core/strategic.py", "engine/building_arrival.py", "engine/lodging.py", "engine/tactical_objective.py",  # [TAG D NEW STEP] SEEK_WORK's arrival end (WAY_CLOSED, tactical_objective.py)
         "systems/strategic_systems/entity_target_objective.py", "systems/strategic_systems/intelligence.py", "systems/strategic_systems/blocker_lifecycle.py",
+        "strategy/errand.py",
+        "engine/pipeline_phases/quests.py",  # a quest at its deadline (EXPIRED); not a resolve_blocker
+        "engine/pipeline_phases/guild_join.py",  # a guild_join project refused at the hall's door (WAY_CLOSED); never a resolve_blocker project
     }
 
 
@@ -48,6 +51,7 @@ def test_every_site_that_can_end_a_resolve_blocker_stamps_the_blocker_in_the_sam
     assert "last_project_end_tick=current_tick" in text["systems/strategic_systems/intelligence.py"]          # the 50-tick timeout
     assert "ended_blocker_stamps(entity.strategic.blockers, written)" in text["systems/strategic_systems/intelligence.py"]  # the suspension expiry pass
     assert "ended_blocker_stamps({**(blockers or {}), **{b.id: b for b in switch_up.blockers_add_or_update}}, [ended])" in text["ai/goals/live_record_route.py"]            # the supersede on a win
+    assert "ended_blocker_stamps(strat.blockers, [abandoned])" in text["systems/strategic_systems/intelligence.py"]  # the rejection backoff
     expire_callers = {rel for rel, name, _ in _calls() if name == "expire_suspended"}
     supersede_callers = {rel for rel, name, _ in _calls() if name == "supersede_record"}
     assert expire_callers == {"systems/strategic_systems/intelligence.py"} and supersede_callers == {"ai/goals/live_record_route.py"}

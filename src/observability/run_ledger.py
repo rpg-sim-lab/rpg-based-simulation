@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional
 
 from src.ai.goals.kind_group import eats_outside_its_diet, is_person, kind_group
 from src.ai.goals.scorers_support import perceived_hostiles
+from src.core.ask_memory import AskDropCounts
 from src.core.conservation import PayeeMissingCounts
 from src.core.giveup_records import GiveUpDropCounts, HeldTargetAtAnchorCounts
 from src.core.movement_modes import MovementMode
@@ -38,7 +39,7 @@ LEDGER_TALLY_EVENT = "rpg_gate_ledger_tally"
 UNSOURCED = "unsourced"
 POPULATION_SAMPLE_EVERY = 500  # ticks between population samples (the first observed tick is always sampled): ten samples over a 5000-tick run
 _SOURCE = "run_ledger"
-_WORLD_EVENT_KEYS = ("FEEDING_KILL", "MEAT_DECAYED")
+_WORLD_EVENT_KEYS = ("FEEDING_KILL", "MEAT_DECAYED", "HOME_MOVED")
 _RAW_MEAT = "raw_meat"  # engine.carcass.RAW_MEAT_ITEM (observability may not import the engine; a test pins the two equal)
 PERCEPTION_SAMPLE_EVERY = 10  # ticks between perception samples (perceived_hostiles scans neighbours per entity); the sample count is in the tally
 FLEE_MODES = frozenset({MovementMode.RETREAT})
@@ -111,6 +112,7 @@ class RunLedger:
         cls._attacks = {}
         PayeeMissingCounts.reset()
         GiveUpDropCounts.reset()
+        AskDropCounts.reset()
         HeldTargetAtAnchorCounts.reset()
         cls._behaviour = {}
         cls._perception_samples = 0
@@ -478,7 +480,7 @@ class RunLedger:
             "transfers": dict(sorted(cls._transfers.items())), "hunger_drops": dict(sorted(cls._hunger_drops.items())), "diet_breaches": dict(sorted(cls._diet_breaches.items())),
             "deaths": dict(sorted(cls._deaths.items())), "adds": dict(sorted(cls._adds.items())),
             "world_events": dict(sorted(cls._world_events.items())), "meat": dict(sorted(cls._meat.items())),
-            "attacks": dict(sorted(cls._attacks.items())), "behaviour": dict(sorted(cls._behaviour.items())), "payee_missing": PayeeMissingCounts.counts(), "giveup_records_dropped": GiveUpDropCounts.dropped(), "held_target_at_consumed_anchor": HeldTargetAtAnchorCounts.held(), "perception_samples": cls._perception_samples, "out_of_world": dict(sorted(cls._out_of_world.items())), "out_of_world_examples": list(cls._out_of_world_examples), "unsourced_examples": list(cls._unsourced_examples),
+            "attacks": dict(sorted(cls._attacks.items())), "behaviour": dict(sorted(cls._behaviour.items())), "payee_missing": PayeeMissingCounts.counts(), "giveup_records_dropped": GiveUpDropCounts.dropped(), "ask_entries_dropped": AskDropCounts.dropped(), "held_target_at_consumed_anchor": HeldTargetAtAnchorCounts.held(), "perception_samples": cls._perception_samples, "out_of_world": dict(sorted(cls._out_of_world.items())), "out_of_world_examples": list(cls._out_of_world_examples), "unsourced_examples": list(cls._unsourced_examples),
         }
         if cls._watch is not None:
             stuck = sorted(cls._episodes, key=lambda r: (-int(r.get("ticks", 0)), int(r["entity_id"]), int(r["since"])))

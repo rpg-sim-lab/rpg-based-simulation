@@ -8,6 +8,8 @@ Verifies:
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from src.engine.kernel import Kernel
 from src.engine.service_prices import EAT_PRICE_GOLD
 from src.core.builder import V2EntityBuilder
@@ -45,8 +47,7 @@ def _state_with_tavern(hunger: float = 60.0, seed: int = 42) -> AuthoritativeSta
     from src.content.perception_settings import perception_settings
     from src.core.cognition import KnownPlace
     from src.engine.known_places import building_sign, with_known_places
-    entity = with_known_places(entity, [KnownPlace(f"building:{tavern.id}", tavern.kind, (float(tavern.position[0]), float(tavern.position[1])), 0, building_sign(tavern, perception_settings()))], 8)
-    return AuthoritativeState(
+    state = AuthoritativeState(
         tick=0,
         seed=seed,
         world_time=0,
@@ -54,6 +55,8 @@ def _state_with_tavern(hunger: float = 60.0, seed: int = 42) -> AuthoritativeSta
         buildings={100: tavern},
         building_tiles={(5, 5): "inn"},
     )
+    entity = with_known_places(entity, [KnownPlace(f"building:{tavern.id}", tavern.kind, (float(tavern.position[0]), float(tavern.position[1])), 0, building_sign(state, tavern, perception_settings()))], 8)
+    return replace(state, entities={1: entity})
 
 
 def test_hunger_satiation_resolves_in_food_world():

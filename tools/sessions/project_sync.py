@@ -311,14 +311,21 @@ def origin_info(root: Path, run: Runner = run_command, ref: str = "origin/main")
     return (sha.stdout.strip() if sha.returncode == 0 else "unknown"), stamp
 
 
-def done_date(root: Path, path: str, run: Runner = run_command, ref: str = "origin/main") -> datetime | None:
-    """When the ticket file reached done/ on `ref` (git, not frontmatter: the `date` field is the filing date)."""
-    out = run(["git", "log", "-1", "--diff-filter=A", "--format=%cI", ref, "--", path], root)
-    text = out.stdout.strip() if out.returncode == 0 else ""
-    try:
-        return datetime.fromisoformat(text) if text else None
-    except ValueError:
-        return None
+def done_dates(root: Path, run: Runner = run_command, ref: str = "origin/main") -> dict[str, datetime]:
+    """path -> when that file last reached done/ on `ref` (git, not frontmatter: the `date` field is the filing date).
+
+    One pass over the history for all of them: a `git log` per ticket walks it again each time. `--no-renames`, or a ticket
+    moved inside done/ counts as renamed, not added. Empty when git fails; a path without a date is noted by `build_plan`."""
+    out = run(["git", "log", "--diff-filter=A", "--no-renames", "--format=@%cI", "--name-only", ref, "--",
+               (TICKETS / "done").as_posix()], root)
+    dates: dict[str, datetime] = {}
+    when: datetime | None = None
+    for line in out.stdout.splitlines() if out.returncode == 0 else []:
+        if line.startswith("@"):
+            when = datetime.fromisoformat(line[1:])
+        elif line and when is not None:
+            dates.setdefault(line, when)  # newest first
+    return dates
 
 
 # ---------------------------------------------------------------- worktrees
@@ -1417,7 +1424,7 @@ def _main(argv: list[str] | None, info: dict) -> int:
                     frozenset(domain_names) | {UNASSIGNED, UNKNOWN} if domain_names else None,
                     make_code_domain(roster) if roster is not None else None)
     plan = build_plan(index, load_main, branches, prs, items, args.host, source, config,
-                      lambda path: done_date(args.root, path), now, extras)
+                      done_dates(args.root).get, now, extras)
     plan.notes = plan_notes + plan.notes
     if client is not None and not args.apply:  # a live dry run also says what --apply would refuse (the same check, before any write)
         from tools.sessions.project_client import check_plan_options

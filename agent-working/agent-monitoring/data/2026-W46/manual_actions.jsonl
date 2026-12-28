@@ -7,3 +7,5 @@
 {"ts":"2026-11-14T09:40:26.719825Z","category":"handover_recovery","source":"sample","session_id":"05a3e3b2-458c-4807-8405-50189ccbbdf4","session_role":"agent-working-planner-u24","batch":null,"count":1}
 {"ts":"2026-11-15T15:08:35.721177Z","category":"routing_correction","source":"sample","session_id":"5b947dd6-7130-427e-b48a-c448dd7d56f4","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-11-15T15:12:27.279910Z","category":"routing_correction","source":"sample","session_id":"5b947dd6-7130-427e-b48a-c448dd7d56f4","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-11-09T09:12:40.351373Z","category":"handover_recovery","source":"sample","session_id":"96b6172b-7a4e-4bd0-9f78-efaa8e2f84ac","session_role":"rpg-implementer","batch":null,"count":1}
+{"ts":"2026-11-14T09:41:14.461808Z","category":"handover_recovery","source":"sample","session_id":"e8978cfd-1544-4065-bbba-720acd4f6cf2","session_role":"agent-working-implementer-u24","batch":null,"count":1}

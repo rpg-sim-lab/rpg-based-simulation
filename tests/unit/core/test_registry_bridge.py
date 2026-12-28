@@ -186,7 +186,8 @@ def mock_catalog_repo():
                 "combat_profile": "beast_combat",
                 "cognition_profile": "beast_cognition",
                 "drive_profile": "beast_drive",
-                "inventory_profile": "beast_inventory"
+                "inventory_profile": "beast_inventory",
+                "defend_weight": 0.0
             },
             {
                 "id": "wolf_archetype",
@@ -197,7 +198,8 @@ def mock_catalog_repo():
                 "combat_profile": "beast_combat",
                 "cognition_profile": "beast_cognition",
                 "drive_profile": "beast_drive",
-                "inventory_profile": "beast_inventory"
+                "inventory_profile": "beast_inventory",
+                "defend_weight": 0.0
             }
         ]
         with open(os.path.join(tmp_dir, "entities", "entity_archetypes.yaml"), "w", encoding="utf-8") as f:

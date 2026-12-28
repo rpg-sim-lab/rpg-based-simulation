@@ -81,7 +81,7 @@ line, in the Review notes; lines in HTML comments or code fences do not count):
 
 ```
 Watch: hungry bodies eat at carcasses. Wrong if: a body eats with no food in reach [count=record:meal; wrong=InvariantViolation]
-Watch: nobody is refused at the inn for good. Wrong if: a body is refused all day [wrong=record:refusal]
+Watch: nobody is refused at the inn for good. Wrong if: a body is refused all day [count=record:refusal]
 ```
 
 A plain name is an event type; `record:<kind>` is a cause-record row kind. Both names and the whole bracket part are optional. Per world the report
@@ -89,16 +89,37 @@ says one of:
 
 | Result | Meaning |
 |---|---|
-| seen and wrong | the `wrong` name occurred |
+| seen and wrong | the `wrong` name occurred, and the last good batch did not have it |
+| cannot be judged by this event | the `wrong` name occurred, and the last good batch had it too, or there is none, or its counts cannot be read: read by hand, never red |
 | seen and fine | the `count` name occurred and the named `wrong` did not |
 | seen, read by hand | the `count` name occurred and no `wrong` is named |
 | never happened | the `count` name did not occur (the name is printed: check the spelling) |
 | wrong not seen | only `wrong` is named and it did not occur |
 | not read | a cell of the world has no counts, so nothing can be said |
 
-A line with no bracket part (read by hand), a malformed line and an unknown name are listed once. A name is known when a cell counted it or it is a
+The event after `wrong=` must be one that should never happen; otherwise leave the bracket out. A line with no bracket part (read by hand), a malformed line and an unknown name are listed once. A name is known when a cell counted it or it is a
 string literal in `src/`; there is no event registry, so a mistyped name that equals another literal reads "never happened". A line that the batch
 does not settle is carried for 7 batches, then listed once as "never seen" and dropped. None of this turns the report red.
+
+## Review records
+
+Every shard cell runs with the review record on ([`review_record.md`](../observability/review_record.md)): where every body is on every tick, so
+a finding can be looked up without a new run. The hash pair cell runs with the same setting. The batch's governor is pinned, so the record does
+not change a state hash. Each world's records are an artifact of its own, `nightly-batch-review-records-<world>`, packed as
+`<world>__s<seed>.review_record.jsonl.gz` and kept 14 days. The report lists per world how many are whole; a `missing`, `size_cap`, `gap`, `cut`
+or `copy_failed` record is named there and is no alarm. A crashed or timed-out cell's record is kept as far as it got.
+
+Download one and unpack it:
+
+```
+gh run download <run id> -n nightly-batch-review-records-<world> -D records
+gunzip records/<world>__s<seed>.review_record.jsonl.gz
+```
+
+The review page that plays this file is not built yet (TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY). Once it
+is, open the unpacked file in it. Until then read the JSON lines by the reader rule in `review_record.md`.
+
+A shard must stay under 45 min (its job limit is 90). If one does not, the record is kept for the first seed only.
 
 ## Worlds
 
@@ -114,8 +135,8 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
 | Section | What it shows |
 |---|---|
 | 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
-| 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world, and how the score works |
-| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ |
+| 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world with its Danger column, and how the score works |
+| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do, rest, levels, money and inns, how far creatures of one kind grow apart |
 | 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
 | 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
 
@@ -138,6 +159,92 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
   shows "–" for every number that comes from them; numbers from its summary stay.
 - History rows are carried in each report's folded key numbers, so they outlive the artifacts. The rows of 12-24 and 12-25 are in
   `nightly_batch/daily_report_history.json`.
+
+### The danger column
+
+The world table shows, beside the score, how much the creatures of a world fight: a world in which nothing threatens anyone scores high on
+stability. It changes no score, order or history row. The cell reads `4.1 → 1.0, **runs out**`: the rate on the first day, the rate on the last
+day, and one word. A rate is blows per living creature per day: the blows of that day in all the world's runs, divided by the creature-days lived
+on it. A blow is one `fight` mark of the review record, so hits are counted and misses are not, a body hit by several attackers in one tick counts
+once, and deaths from hazards are not danger from enemies. Only full days count.
+
+The first word that applies, with the limits in `danger` of `nightly_batch/daily_report_activity.yaml`:
+
+| Word | Rule |
+|---|---|
+| no fights | no blow on any day (shown without rates) |
+| low | the rate over the whole run is below `low_below` (2) |
+| too much | the rate over the whole run is `too_much_from` (7) or more |
+| runs out | the last day's rate is below `runs_out_below_share` (a third) of the first day's, or nobody lived on the last day |
+| steady | everything else |
+
+A day without a living creature shows "–" for its rate. The whole cell shows "–" and no word when the world cannot be read: a run failed, or its
+record is missing, not whole or stops early; a day is not a multiple of `span_ticks`; there are fewer than two full days; the runs differ in
+length of day or number of days; or nobody lived at all. "–" is never the same as "no fights". With two runs per world a word can change from one
+day to the next by chance.
+
+### What creatures do
+
+Summed per run from its review record while the record is packed, and carried in `summary.json` as the cell's `activity` block; the report job does
+not download the records. Goal names, the rows they fall in and the kind columns are in `nightly_batch/daily_report_activity.yaml`.
+
+- **Living time** is every tick from tick 1 in which a body is alive; the death tick is not counted. A row's share is its part of the living ticks of
+  that column. "No long-term goal" is a row of its own and is not the same as idle: such a body can still eat, flee or fight.
+- "Stuck, looking for a way" is a body that cannot get what its goal needs: a material, a partner or a free path.
+- The project's kind names what a body is doing; its objective's kind does only when the project name is missing or generic. A party follower's
+  project can carry its leader's objective kind, so a follower reads as doing what the leader does.
+- **Tiles walked** is each body's steps (along the two axes) per living day; the column shows the median body. **Different goals** counts the rows
+  (not "No long-term goal") a body had, over bodies that lived a full day: the median and the lowest. A column with fewer than three such bodies
+  shows "–".
+- A run whose record is missing, not whole, or stops before the run's end is not measured and is left out; the line above the table says how many
+  runs it covers. With an earlier batch that has the numbers, both days cover the runs measured on both.
+
+### Rest, levels, money and inns
+
+Four rows, each last → now over the runs both days have.
+
+- **Collapsed from tiredness** and **level-ups**, per 100 living days: the run's `body_collapsed` and `level_up` event counts, divided by the living
+  days of the `activity` block. Every kind of creature counts.
+- **Townspeople with less coin than a bed costs**, at the end of each full day: living humans outside the bandit company. The bed price is
+  `REST_PRICE_GOLD` of `src/engine/service_prices.py`, read by the shard while it sums the record and carried in the block.
+- **All four tiles beside an inn held**, share of each full day: every one of the four tiles (not the diagonal ones) has a living body that is not
+  lodged. Inns are those standing at the start.
+- The last two come from the `town` part of the `activity` block, so only a whole record gives them.
+- "–" shows for a side with a run that lacks the numbers (an earlier batch from before them, or a record that is not whole), and, for the two
+  shares, for runs of different length or a day that is not a multiple of the span. It is never 0.
+
+### Creatures of one kind grow apart
+
+Two tables, by kind and for all kinds together, for the creature milestone. The limits are in `growth` of
+`nightly_batch/daily_report_activity.yaml`, and each run's sum travels in the `growth` key of its `activity` block.
+
+- **Before and after** are each three batches of one commit, with three different pairs of seeds. "Before" is taken on the commit before the
+  milestone's changes and "after" on the commit after the last change, with the same three pairs of seeds. Each run has its own column, named by its
+  seeds, never an average. Under the section head one line per side names the commit and the runs. The runs are started by hand with `batch` off, one
+  after the other. They are held in `nightly_batch/creature_milestone_before.json` and `creature_milestone_after.json`; without a file that side has
+  no columns.
+- **Writing the files.** The summary of a run is in its artifact `nightly-batch-other` (in `nightly-batch-summary` for a scheduled batch), kept 30 days.
+  - `python3 -m tools.test_architecture.daily_report_growth --run <summary.json> --run <summary.json> --run <summary.json> --out <before file>`
+  - For "after", the same command with `--same-seeds-as <before file> --out <after file>`.
+  - It writes nothing, prints why and returns 2 for: another number than three; a repeated run; different commits or worlds; a seed in two runs; a run
+    without exactly one cell for each world and seed, or without the numbers for all of them; different limits; a summary that cannot be read. With
+    `--same-seeds-as` also for: other seeds, worlds or limits than "before", or the same commit.
+- **Target.** Under the pairs table one line says whether each of the three "after" runs has `target_percent` (10) or more pairs apart in every 100,
+  for all kinds together, on the exact counts (9.6 in 100 prints as 10% and has not reached it). Without the "after" file it says "not measured yet".
+  A daily run never counts for it.
+- **Days.** The daily runs are a trend only. One column is one calendar day of the report (today and the two before it; with an "after" file only
+  today), with the newest scheduled batch of that day, or "–". A batch started by hand is not a daily run: an earlier one is skipped, and today's is
+  shown, marked "(started by hand)". Each column covers all runs of its batch. The earlier days are read from their batch summaries on GitHub (kept 30
+  days).
+
+- **Pairs apart.** Two bodies of the same kind, work and level (`pair_level_from`, 2 or more) are a pair; bodies without a work pair with each other.
+  A pair is apart when their full health differs by `apart_percent` (10%) of the smaller one, or more. The number of pairs is printed beside the
+  share, because a share of a few pairs moves a lot by chance.
+- **Grown creatures.** The share of creatures at `grown_level` (3) or more, and the highest level reached.
+- A creature counts with its last level and full health, also when it died. Runs are added together before dividing.
+- "–" shows for a day without a batch, for a batch with a run that lacks the numbers, for any column made with other limits than today's, and for a
+  kind without pairs or creatures there. It is never 0.
+- The five pairs of brothers come from a scene, not from the daily worlds, and are not in these numbers.
 
 ### The items
 

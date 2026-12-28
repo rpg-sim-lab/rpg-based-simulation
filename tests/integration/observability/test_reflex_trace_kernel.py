@@ -26,10 +26,10 @@ from tests.mechanic_scenarios.test_flight_weighs_free_swing_through_kernel impor
 from tests.named_run_dirs import remove_run_dir
 
 # The scene is the flight-guard kernel scenario of test_flight_weighs_free_swing_through_kernel.py (divergence 2.202): a hurt cautious fighter engaged with a hostile whose
-# felt blow exceeds its hp. Its flight is proposed and withheld, so FLIGHT_WITHHELD_FELT_LETHAL fires. The one-hero scenario of the goal-choice twin reaches no tactical pass
+# felt blow exceeds its hp. It cannot get away, so it strikes: ATTACK_ENGAGE fires and the comparison is recorded. The one-hero scenario of the goal-choice twin reaches no tactical pass
 # (it wrote 0 records on the 2ccc4f02 run).
 TICKS = 12
-NAMED_REFLEX = ReflexId.FLIGHT_WITHHELD_FELT_LETHAL
+NAMED_REFLEX = ReflexId.ATTACK_ENGAGE
 
 REFLEX_FLAG = "OBS_REFLEX_TRACE"
 GOAL_FLAG = "OBS_GOAL_CHOICE_TRACE"
@@ -98,10 +98,14 @@ def test_flag_on_writes_valid_typed_records_a_summary_and_clears_the_slot(run_id
     assert get_active_goal_choice_writer() is None
     assert not os.path.exists(os.path.join(facts["run_dir"], "goal_choice_trace.jsonl"))  # the goal flag is off: no goal records ride along
     assert lines, "the scenario must fire at least one reflex to prove anything"
-    assert NAMED_REFLEX.value in {json.loads(line)["reflex"] for line in lines}, "the felt-lethal flight was not recorded as withheld"
+    records = [json.loads(line) for line in lines]
+    comparisons = [r for r in records if r.get("record") == "comparison"]
+    reflexes = [r for r in records if "record" not in r]
+    assert NAMED_REFLEX.value in {r["reflex"] for r in reflexes}, "the strike was not recorded"
+    assert any(r["winner"] == "STRIKE" for r in comparisons), "no comparison recorded the strike"
+    assert all(r["schema_version"] == 1 for r in records)
     known = {r.value for r in ReflexId}
-    for record in map(json.loads, lines):
-        assert record["schema_version"] == 1
+    for record in reflexes:
         assert record["reflex"] in known
         assert record["reflex_class"] == REFLEX_CLASS[ReflexId(record["reflex"])].value
         assert isinstance(record["inputs"], list)
@@ -125,7 +129,7 @@ def test_the_trace_is_the_same_set_across_two_seeded_runs(run_ids):
 
     def key(line: str):
         r = json.loads(line)
-        return (r["tick"], r["entity_id"], r["reflex"], line)
+        return (r["tick"], r["entity_id"], r.get("reflex", ""), line)
 
     assert sorted(map(key, lines_a)) == sorted(map(key, lines_b))  # file order is not guaranteed under workers; the join key is (tick, entity_id, reflex)
     assert summary_a["records_dropped"] == 0 and summary_b["records_dropped"] == 0

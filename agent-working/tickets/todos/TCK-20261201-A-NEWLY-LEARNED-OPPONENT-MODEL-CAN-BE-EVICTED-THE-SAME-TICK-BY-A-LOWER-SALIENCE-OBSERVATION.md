@@ -39,6 +39,7 @@ By reading: `store_opponent_model` (src/domains/combat_engagement/memory_store.p
 ## Scope
 1. The designer rules what the law is: may a lower-salience newcomer evict, is a same-tick learned model protected, and does a write that lowers salience of a fresh fight stand.
 2. A red test through the real tick, then the fix.
+3. (Added 2026-12-28, by reading) The engagement phase writes a model at every look, also when nothing new was seen: it sets the last-seen tick and recomputes the salience with an outcome severity of 0.0, so each look forgets how bad the last fight was. The same ruling says what a look without news may change. rpg-designer's memory page answers it in its law 7; that page waits for the owner.
 
 ## Out of Scope
 Any change to the cap. The strip and its measurement kit.

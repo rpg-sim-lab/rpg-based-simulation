@@ -136,7 +136,8 @@ def test_observability_engine_imports_go_through_kernel_facade():
 
 _OBS_DOMAINS_SYSTEMS_ALLOWED_FILES = {
     "src/observability/event_extractor.py",
-    "src/observability/event_shapers.py",
+    "src/observability/shapers/world_dynamics.py",
+    "src/observability/shapers/agency.py",
     "src/observability/cognition/recorder.py",
 }
 
@@ -149,8 +150,8 @@ _OBS_DOMAINS_SYSTEMS_PINNED_IMPORTS = {
 
 
 def test_observability_domains_systems_import_allowlist():
-    # src/observability/'s event_extractor.py, event_shapers.py, and cognition/recorder.py
-    # are the only files permitted to import from src.domains/src.systems, and only this
+    # src/observability/'s event_extractor.py, shapers/agency.py, shapers/world_dynamics.py and
+    # cognition/recorder.py are the only files permitted to import from src.domains/src.systems, and only this
     # fixed, pure/stateless allowlist for read-only event classification -- see
     # docs/guides/observability.md's Architecture boundary note. Expanding this allowlist
     # requires updating both this test and that doc note together, not a silent addition.

@@ -15,15 +15,17 @@ from src.core.calendar import is_night
 from src.core.species import species_of
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
-from src.engine import power_judgement
-from src.engine.body_verdicts import perceives
+from src.engine import hostility, power_judgement
+from src.engine.body_verdicts import perceives, source_identity
 from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceived
 from src.engine.power_judgement import PowerBasis, judge_power
+from src.engine.tactical_avoid import classify_neighbours
 from tests.helpers.scenario import compile_world
 
 RULES = PowerSettings(
     band_cuts=(16.0, 32.0, 64.0), band_step=1.5, observed_confidence=0.7, fought_confidence=0.9, kind_belief_confidence=0.4,
-    condition_fraction=0.5, company_radius_tiles=4, company_min_bodies=2, outmatch_ratio=1.5, avoid_ratio=1.5, decisive_hp_fraction=0.5,
+    condition_fraction=0.5, company_radius_tiles=4, company_enemy_radius_tiles=6, company_min_bodies=2, outmatch_ratio=1.5, avoid_ratio=1.5,
+    decisive_hp_fraction=0.5,
 )
 ATK = (1, 20, 40, 80)  # one atk per band
 DAY = next(t for t in range(0, 4800, 100) if not is_night(t))
@@ -69,7 +71,7 @@ def judge(world, observer, other, *company, when=DAY, **kwargs):
     rules = kwargs["settings"] or power_settings()
     counted = 1 if result.company_count >= rules.company_min_bodies else 0
     assert result.perceived_band == max(0, min(3, result.base_band + result.condition_delta + counted))
-    assert result.own_band == max(0, min(3, result.own_base_band + result.own_condition_delta))
+    assert result.own_band == max(0, min(3, result.own_base_band + result.own_condition_delta + result.own_company_delta))
     assert result.can_overcome == (result.own_band > result.perceived_band)
     return result
 
@@ -144,9 +146,27 @@ def test_the_kind_belief_does_not_move_with_the_other_bodys_stats(world, templat
 @pytest.mark.parametrize("count, offset, counted", [(1, 4, False), (2, 4, True), (2, 5, False)])
 def test_company_counts_two_bodies_within_the_radius(world, templates, count, offset, counted):
     observer, other = watched(world, templates, theirs=1)
-    mates = [body(templates["human"], 3 + i, 12 - offset) for i in range(count)]
+    mates = [body(templates["human"], 3 + i, 12 + offset) for i in range(count)]  # the far side: farther still from the observer
     result = judge(world, observer, other, *mates)
     assert (result.perceived_band == 2) is counted
+
+
+@pytest.mark.parametrize(
+    "other_x, x, counted",
+    [
+        (12, 4, 2),  # 8 from the other, 6 from the observer
+        (12, 3, 0),  # 7 from the observer
+        (13, 17, 2),  # 4 from the other, 7 from the observer
+        (12, 17, 0),  # 5 from the other, 7 from the observer
+    ],
+)
+def test_the_others_company_is_near_the_other_or_near_the_observer(world, templates, other_x, x, counted):
+    observer = body(templates["human"], 1, 10, known=(2,))
+    other = body(templates["human"], 2, other_x, faction="orc_clan")
+    mates = [body(templates["human"], i, x, faction="orc_clan") for i in (3, 4)]
+    result = judge(world, observer, other, *mates)
+    assert result.company_count == counted
+    assert result.perceived_band == result.base_band + (1 if counted else 0)
 
 
 def test_company_is_not_cut_off_by_the_saliency_cap_and_does_not_depend_on_order(world, templates):
@@ -166,6 +186,23 @@ def test_dead_lodged_and_out_of_sight_bodies_are_not_company(world, templates):
     lodged = replace(lodged, navigation=replace(lodged.navigation, lodged_in=1))
     unseen = body(templates["human"], 6, 200)
     assert judge(world, observer, other, dead, lodged, mate, unseen).company_count == 1
+
+
+def test_a_mixed_crowd_counts_only_near_living_alike_bodies_in_either_order(world, templates):
+    rules = replace(RULES, company_min_bodies=8)
+    observer, other = watched(world, templates)  # the other stands at x 12, the radius is 4
+    dead = body(templates["human"], 7, 13)
+    crowd = [
+        body(templates["human"], 3, 13), body(templates["human"], 4, 16),  # in: near, and exactly on the radius
+        body(templates["human"], 5, 17),  # perceived, past the radius
+        body(templates["wolf"], 6, 13, faction="wild_beast_pack"),  # near, reads unlike
+        replace(dead, combat=replace(dead.combat, alive=False, hp=0)),
+        body(templates["human"], 8, 200),  # out of sight
+    ]
+    forward = judge(world, observer, other, *crowd, settings=rules)
+    backward = judge(world, observer, other, *reversed(crowd), settings=rules)
+    assert forward == backward
+    assert forward.company_count == 2
 
 
 def test_company_shares_the_others_faction_or_species(world, templates, monkeypatch):
@@ -254,6 +291,23 @@ def test_a_capped_or_hand_built_list_is_refused_by_the_seam(world, templates):
 def test_with_no_settings_argument_the_shipped_record_is_read(world, templates):
     observer, other = watched(world, templates)
     assert judge(world, observer, other, settings=None).confidence == power_settings().observed_confidence
+
+
+def test_a_relation_that_judges_uses_the_perceived_set_it_is_handed(world, templates, monkeypatch):
+    monkeypatch.setattr(hostility, "faction_hostile", lambda *a, **k: False)  # so the appraisal, which judges, is asked
+    wolf = body(templates["wolf"], 1, 10, band=3, faction="wild_beast_pack")
+    wolf = replace(wolf, biological=replace(wolf.biological, hunger=80.0))
+    person = body(templates["human"], 2, 12, band=0)
+    state = state_of(world, wolf, person)
+    perceived = uncapped_perceived(wolf, state)
+    expected = classify_neighbours(wolf, [person], source_identity(wolf), state)
+    assert expected.hostiles == [person]
+
+    def reread(*_):
+        raise AssertionError("the perceived set was read again")
+
+    monkeypatch.setattr(power_judgement, "uncapped_perceived", reread)
+    assert classify_neighbours(wolf, [person], source_identity(wolf), state, perceived) == expected
 
 
 def test_judging_writes_nothing(world, templates):

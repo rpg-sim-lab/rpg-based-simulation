@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, Optional
 
+from src.core.cognition import PLACE_ID_PREFIX, known_place, known_places_of
+from src.core.strategic import ErrandAct, GoalKind, ProjectEnd, is_live_project
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
 
@@ -112,10 +115,10 @@ def belief_events(ctx: ExtractContext, eid: int, e_upd_ext: Any) -> list[Simulat
     return events
 
 
-def cognition_update_events(eid: int, e_upd: Any, tick: int) -> list[SimulationEvent]:
+def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = None) -> list[SimulationEvent]:
     """The COGNITION events one entity update carries, in this order: blocker_removed (divergence 2.214),
     one per blocker removed with a typed reason (``blockers_removed_for``, ordered by blocker id; the reason
-    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle."""
+    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events, then the told-fact events."""
     removed = getattr(getattr(e_upd, "strategic", None), "blockers_removed_for", None) or {}
     events = [
         SimulationEvent(
@@ -133,6 +136,141 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int) -> list[SimulationE
             source_system="event_shapers", message="",
             payload={},
         ))
+    events.extend(_search_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
+    events.extend(_gear_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
+    events.extend(_strength_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
+    events.extend(_fact_events(eid, prior_ent, getattr(e_upd, "cognition_bundle_set", None), tick))
+    return events
+
+
+#: How a search's typed end reads; any other end, and none, is "given_up".
+_SEARCH_ENDS: dict[object, str] = {ProjectEnd.ARRIVED: "found", ProjectEnd.TIME_SPENT: "exhausted", ProjectEnd.PLACE_GONE: "exhausted"}
+
+
+def _searching(project: Any) -> bool:
+    return project is not None and is_live_project(project) and any(o.errand_act == ErrandAct.EXPLORE.value for o in project.objectives)
+
+
+def _search_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+    """search_started and search_ended, only when a walk over unseen cells becomes live or stops being live (a suspended one is live). Compared from the records; nothing is stored."""
+    prior_projects = getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}
+    after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
+    after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
+    events: list[SimulationEvent] = []
+    for pid, project in after.items():
+        was, now = _searching(prior_projects.get(pid)), _searching(project)
+        if was == now:
+            continue
+        payload = {"entity_id": eid, "project_id": pid, "tick": tick}
+        if now:  # two literal calls: the emitted-event scan reads the names
+            events.append(SimulationEvent(
+                event_type="search_started", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload=payload,
+            ))
+            continue
+        end = getattr(project, "ended_by", None)
+        events.append(SimulationEvent(
+            event_type="search_ended", event_category="strategy",
+            tick=tick, entity_id=eid, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={**payload, "reason": _SEARCH_ENDS.get(end, "given_up"), "ended_by": getattr(end, "value", None)},
+        ))
+    return events
+
+
+#: How an errand's typed end reads; any other end, and none, is "given_up".
+_ERRAND_ENDS: dict[object, str] = {ProjectEnd.ARRIVED: "arrived", ProjectEnd.DEATH: "died"}
+
+
+def _errand_act(project: Any) -> Optional[str]:
+    """What the errand set out to do at its place."""
+    return next((o.errand_act for o in getattr(project, "objectives", ()) if o.errand_act), None)
+
+
+def _errand_turns(prior_ent: Any, strategic_upd: Any, goal: GoalKind) -> list[tuple[str, Any, bool, Any]]:
+    """(project id, record after or None, now live, record before) for each errand of ``goal`` that becomes live or stops being live. Compared from the records; nothing is stored."""
+    prior_projects = getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}
+    after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
+    after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
+
+    def live(project: Any) -> bool:
+        return project is not None and is_live_project(project) and getattr(project.kind, "value", project.kind) == goal.value
+
+    return [(pid, project, live(project), prior_projects.get(pid)) for pid, project in after.items() if live(prior_projects.get(pid)) != live(project)]
+
+
+def _end_payload(project: Any, prior: Any) -> dict[str, Any]:
+    end = getattr(project, "ended_by", None)
+    return {"reason": _ERRAND_ENDS.get(end, "given_up"), "act": _errand_act(project or prior), "ended_by": getattr(end, "value", None)}
+
+
+def _gear_errand_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+    """gear_errand_started and gear_errand_ended, only when an errand for better gear becomes live or stops being live.
+    What was bought, and for how much, is on the tick's ``shop_transaction``; what it replaced is on ``item_equipped`` when the body puts it on."""
+    events: list[SimulationEvent] = []
+    for pid, project, now, prior in _errand_turns(prior_ent, strategic_upd, GoalKind.GEAR):
+        payload = {"entity_id": eid, "project_id": pid, "tick": tick}
+        if now:  # two literal calls: the emitted-event scan reads the names
+            events.append(SimulationEvent(
+                event_type="gear_errand_started", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload=payload,
+            ))
+            continue
+        events.append(SimulationEvent(
+            event_type="gear_errand_ended", event_category="strategy",
+            tick=tick, entity_id=eid, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={**payload, **_end_payload(project, prior)},
+        ))
+    return events
+
+
+def _strength_errand_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+    """strength_errand_started and strength_errand_ended, only when an errand for getting stronger (now: a lesson) becomes live or stops being live.
+    An ``arrived`` end is a lesson taken."""
+    events: list[SimulationEvent] = []
+    for pid, project, now, prior in _errand_turns(prior_ent, strategic_upd, GoalKind.STRENGTH):
+        payload = {"entity_id": eid, "project_id": pid, "tick": tick}
+        if now:  # two literal calls: the emitted-event scan reads the names
+            events.append(SimulationEvent(
+                event_type="strength_errand_started", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload=payload,
+            ))
+            continue
+        events.append(SimulationEvent(
+            event_type="strength_errand_ended", event_category="strategy",
+            tick=tick, entity_id=eid, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={**payload, **_end_payload(project, prior)},
+        ))
+    return events
+
+
+def _fact_events(eid: int, prior_ent: Any, cognition: Any, tick: int) -> list[SimulationEvent]:
+    """fact_told (on the teller) and fact_taken (on the hearer), once for each place the hearer was told of and did not remember before this tick. Compared from the records; nothing is stored."""
+    if prior_ent is None or cognition is None:
+        return []
+    after: Any = SimpleNamespace(cognition=cognition)
+    events: list[SimulationEvent] = []
+    for place_class in PLACE_ID_PREFIX:
+        for place in known_places_of(after, place_class, accept=lambda p: p.told is not None):
+            if place.told is None or known_place(prior_ent, place.place_id) is not None:
+                continue
+            teller = place.told.source_id
+            payload = {"teller_id": teller, "hearer_id": eid, "fact": "place", "place_id": place.place_id, "tick": tick}
+            events.append(SimulationEvent(  # two literal calls: the emitted-event scan reads the names
+                event_type="fact_told", event_category="strategy",
+                tick=tick, entity_id=teller, severity="INFO",
+                source_system="event_shapers", message="", payload={"entity_id": teller, **payload},
+            ))
+            events.append(SimulationEvent(
+                event_type="fact_taken", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload={"entity_id": eid, **payload},
+            ))
     return events
 
 

@@ -9,10 +9,11 @@ import pytest
 
 from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.opening_steps import opening_steps, work_in_reach
-from src.core.state import BuildingState, InventoryComponent
+from src.core.state import BuildingState, InventoryComponent, TaskComponent
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.building_arrival import building_arrival_update
-from tests.unit.engine.test_earn_shift import _consumers, _inn, _knows_inns, _knows_work, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
+from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, shift_held, work_update
+from tests.unit.engine.test_earn_shift import _consumers, _hall, _inn, _knows_inns, _knows_work, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
 
 SHOP_ID = 12
 
@@ -60,6 +61,7 @@ def test_the_open_earn_step_and_the_shop_arrival_agree_on_the_same_state(shop_go
     # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the subject knows the shop it stands beside (S1's record constructor), and the step opens by the SIGN (the shop hires); the purse is read at the DOOR. So the
     # old claim "the step and the arrival agree" is kept in the form the new design gives it: the step is open exactly when the shop shows work, and the arrival dispatches the shift exactly when the door's own predicate (``shift_payable``) passes;
     # a shop that cannot pay its wage is refused at the door (``arrival_refusals``), and one that hires no one opens no step and dispatches no shift.
+    from src.core.cognition import RefusalPurpose
     from src.engine.known_places import arrival_refusals
     from src.engine.work_shift import shift_payable
     ent = _knows_work(ent, state)
@@ -73,7 +75,7 @@ def test_the_open_earn_step_and_the_shop_arrival_agree_on_the_same_state(shop_go
     from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
     ent = walking_to(ent, SHOP_ID)
     state = replace(state, entities={ent.id: ent})
-    verdict = arrival_refusals(state, ent).get(f"building:{SHOP_ID}")
+    verdict = arrival_refusals(state, ent).get((f"building:{SHOP_ID}", RefusalPurpose.TRADE_OR_WORK))
     assert (verdict is not None) is (hires and not payable) or not hires
 
 
@@ -104,13 +106,45 @@ def test_a_meal_in_reach_is_one_definition_for_the_way_set_and_the_arrival(inns,
         assert _meal_in_reach(state, ent) is False  # the nearest inn is out of range: a farther in-range inn does not stand in for it
 
 
-def test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_even_if_a_farther_one_is_in_it():
-    ent = _leashed(_worker(hunger=60.0, gold=5, pos=(20.0, 10.0)), (10.0, 10.0), 12)
+@pytest.mark.parametrize("gold", [0, 5])
+def test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_even_if_a_farther_one_is_in_it(gold):
+    """With no coin the shop's shift is given. With the price of a meal the visit ends and no shift starts: it lacks a place that sells one (TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL)."""
+    ent = _leashed(_worker(hunger=60.0, gold=gold, pos=(20.0, 10.0)), (10.0, 10.0), 12)
     state = _state(ent, _shop(pos=(21.0, 10.0)), _inn(pos=(25.0, 10.0), bid=20), _inn(pos=(8.0, 10.0), bid=21))
     ent = _knows_work(ent, state)   # 2026-12-10, rpg-planner decision (owner Q1(a), S2b-i): the subject knows the shop it stands beside
     state = _state(ent, _shop(pos=(21.0, 10.0)), _inn(pos=(25.0, 10.0), bid=20), _inn(pos=(8.0, 10.0), bid=21))
-    assert work_in_reach(ent, state) is not None  # the shop is within the range; the step is open
-    assert _action(building_arrival_update(state, ent, _project(), SHOP_ID)) == "WORK"  # so the arrival does not end the visit (it did on 4b10ece43)
+    update = building_arrival_update(state, ent, _project(), SHOP_ID)
+    if gold == 0:
+        assert work_in_reach(ent, state) is not None  # the shop is within the range; the step is open
+        assert _action(update) == "WORK"  # so the arrival does not end the visit (it did on 4b10ece43)
+    else:
+        assert work_in_reach(ent, state) is None
+        assert update.task is None and update.strategic.current_project_id_set == ""
+
+
+@pytest.mark.parametrize("threatened", [False, True])
+@pytest.mark.parametrize("gold", [0, 5])
+def test_a_workplace_arrival_ends_the_project_of_a_body_that_can_pay_and_knows_no_inn_threat_or_not(monkeypatch, gold, threatened):
+    for module in ("src.engine.work_shift", "src.engine.building_arrival"):
+        monkeypatch.setattr(f"{module}.held_work_is_threatened", lambda e, s: threatened)
+    ent = _worker(hunger=60.0, gold=gold, pos=(20.0, 10.0))
+    state = _state(ent, _hall())
+    update = building_arrival_update(state, ent, _project(target=10), 10)
+    if gold:
+        assert update.task is None and update.strategic.current_project_id_set == ""
+    elif threatened:
+        assert update.task is None and update.strategic is None   # held on the project until the threat is gone
+    else:
+        assert _action(update) == "WORK"
+
+
+def test_a_shift_in_progress_is_not_cut_when_the_body_holds_the_price_from_the_start():
+    ent = _worker(hunger=60.0, gold=5, pos=(20.0, 10.0))
+    ent = replace(ent, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": 10, SHIFT_START: 500}))
+    last = 500 + SHIFT_TICKS - 1
+    assert shift_held(ent, _state(ent, _hall(), tick=last - 1))
+    update = work_update(ent, ent.task.payload, last, _state(ent, _hall(), tick=last))[ent.id]
+    assert [t.transfer_kind for t in update.resource_transfers] == ["WAGE"]
 
 
 def test_a_tie_between_two_inns_picks_the_first_in_state_buildings_order_as_the_index_does():

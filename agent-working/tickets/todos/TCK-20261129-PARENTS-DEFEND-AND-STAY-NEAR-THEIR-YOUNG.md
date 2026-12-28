@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Filed by rpg-planner on 2026-11-29. Deferred to the post-M1 cognition plan, at the TOP of that list (owner #715 7242668577, the F1 condition, confirmed with option B in 7243168993).
@@ -79,6 +79,7 @@ Evidence (inspected, lane C, /mnt/data2/rpg-measure/m1close/newborn_deaths_calib
 - To be stated at plan time. Care ends at coming of age; the life-stage boundaries come from data.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** The planner paused it. Its condition (wolves hold their land) is met by #1408, but it is not in the owner's present order. Keep in mind: The design in parents_and_young_design.md; parked branch de8dd4e40e.
 
 ## Test Summary
 
@@ -88,3 +89,4 @@ Evidence (inspected, lane C, /mnt/data2/rpg-measure/m1close/newborn_deaths_calib
 
 ## Ruling 2026-12-25
 Built right after wolves hold their land (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND), before plans. (Owner, #1093 8067514804.)
+Design: docs/plans/systemic_world/parents_and_young_design.md, with rpg-planner's three answers at its end.

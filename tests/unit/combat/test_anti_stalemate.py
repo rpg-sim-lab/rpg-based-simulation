@@ -3,6 +3,7 @@ from dataclasses import replace
 from src.core.state import AuthoritativeState, TaskComponent, RegionState
 from src.engine.tactical import TacticalDecisionSystem
 from src.core.builder import V2EntityBuilder
+from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
 
 def create_mock_entity(eid, faction, hp=100, pos=(10.0, 10.0)):
@@ -13,7 +14,7 @@ def test_stalemate_break():
     target = create_mock_entity(2, 2, pos=(10, 14))  # a chase, not a melee pair
     
     # Pre-set high stale_ticks (11 > 10 threshold)
-    attacker = replace(attacker, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 11}))
+    attacker = choosing(replace(attacker, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 11})), 2)
     
     region = RegionState(id="field", name="Field", bounds=(5, 5, 30, 30))
     state = AuthoritativeState(tick=1, seed=42, world_time=DAY_WORLD_TIME, entities={1: attacker, 2: target}, regions={"field": region})
@@ -31,7 +32,7 @@ def test_stale_ticks_increment():
     target = create_mock_entity(2, 2, pos=(10, 14))  # pursuit still counts toward a stalemate
     
     # Pre-set stale_ticks = 5
-    attacker = replace(attacker, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 5}))
+    attacker = choosing(replace(attacker, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 5})), 2)
     
     state = AuthoritativeState(tick=1, seed=42, world_time=DAY_WORLD_TIME, entities={1: attacker, 2: target})
     
@@ -43,6 +44,7 @@ def _melee_pair(stale, readiness=100.0):
     attacker = create_mock_entity(1, 1)
     attacker = replace(attacker, combat=replace(attacker.combat, readiness=readiness),
                        task=TaskComponent(payload={"target_id": 2, "stale_ticks": stale}))
+    attacker = choosing(attacker, 2)
     target = create_mock_entity(2, 2, pos=(10, 11))
     region = RegionState(id="field", name="Field", bounds=(5, 5, 30, 30))
     state = AuthoritativeState(tick=1, seed=42, world_time=DAY_WORLD_TIME, entities={1: attacker, 2: target}, regions={"field": region})

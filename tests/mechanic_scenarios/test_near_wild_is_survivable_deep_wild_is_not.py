@@ -20,6 +20,7 @@ from typing import List, Tuple
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.core.arrival import has_arrived
 from src.core.enums import EntityRole
 from src.core.items import food_hunger_recovery
 from src.core.movement_modes import MovementMode
@@ -29,6 +30,7 @@ from src.engine.kernel import Kernel
 from src.engine.legality import LegalityServiceV2
 from src.engine.natural_healing import HEALING
 from src.platform.rng import DeterministicRNG
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
 from src.world.environment import hazard_full_health_ticks
@@ -65,7 +67,7 @@ def _carried(entity) -> int:
 
 def _move_to(entity, destination):
     return replace(entity, navigation=replace(entity.navigation, target=destination, target_purpose=purpose_of(entity, None, MovementMode.WANDER), target_gated=True),  # the #996 rework: the held move carries its stored purpose
-                   task=TaskComponent(work_kind="ENTITY_MOVE", payload={"reason": "KEEP_WALKING", "target_position": destination}))  # ends on the exact point only
+                   task=TaskComponent(work_kind="ENTITY_ACT", payload={}))  # a stored target on an idle body, walked to the exact point
 
 
 def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
@@ -84,7 +86,7 @@ def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
                      regions={i: replace(r, calamity_intensity=0.0) for i, r in state.regions.items()})
     walk = Walk(level=staged.regions["deep_forest"].hazard_level)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=staged, rng=DeterministicRNG(SEED),
-                    flags={"no_frame_pacing": True})
+                    flags={"no_frame_pacing": True}, governor=PinnedNormalGovernor())
     try:
         for _ in range(WINDOW):
             kernel.tick_once()
@@ -109,7 +111,10 @@ def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
                     break
             order = HOME if walk.reached_node else destination
             now = kernel._state
-            kernel._state = replace(now, entities={**now.entities, worker.id: _move_to(now.entities[worker.id], order)})
+            held = _move_to(now.entities[worker.id], order)
+            if destination_kind == "near_forest" and not walk.reached_node and has_arrived(held.navigation.position, node.position):
+                held = replace(held, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": node.id}))  # a node is gathered only by held work
+            kernel._state = replace(now, entities={**now.entities, worker.id: held})
     finally:
         kernel.shutdown()
     return walk
@@ -133,7 +138,7 @@ def visit_arm() -> Walk:
 def test_main_arm_the_worker_crosses_the_second_town_gathers_in_the_near_forest_and_walks_home_alive(main_arm):
     regions = {row[2] for row in main_arm.ticks}
     assert {"hometown", "trading_hometown", "near_forest"} <= regions  # the route really crossed the second town into the near forest
-    assert main_arm.reached_node and main_arm.ticks[-1][3] >= 1  # it gathered and still carries it
+    assert main_arm.reached_node  # it gathered at least 1 (set once it carries one); it may eat it on the way home
     assert main_arm.returned_home and main_arm.died_in is None
 
 

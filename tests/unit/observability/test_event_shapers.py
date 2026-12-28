@@ -6,9 +6,12 @@ agent-working/stored_artifacts/TCK-20260806-SIMQ-OBSERVABILITY-PUSH-MIGRATION-EP
 refinement" section for the architecture this exercises.
 """
 from __future__ import annotations
+import importlib
+import pkgutil
 from unittest.mock import MagicMock
 
 from src.core.update_models.combat import CombatUpdate, FightBlow
+from src.observability import shapers
 from src.observability.config import ObservabilityMode
 from src.observability.event_shapers import (
     CombatShaper, SHAPER_REGISTRY, run_shadow_shapers, EventShaper, _combat_entity_snapshot,
@@ -302,6 +305,10 @@ def test_run_shadow_shapers_does_not_touch_a_queue():
     module_names = set(dir(event_shapers))
     assert "BoundedObservabilityQueue" not in module_names
     assert "EventRecorder" not in module_names
+    for info in pkgutil.iter_modules(shapers.__path__, f"{shapers.__name__}."):
+        module_names = set(dir(importlib.import_module(info.name)))
+        assert "BoundedObservabilityQueue" not in module_names, info.name
+        assert "EventRecorder" not in module_names, info.name
 
 
 # ── _combat_entity_snapshot() (TCK-20260809-COMBAT-LIFECYCLE-OBSERVABILITY) ────

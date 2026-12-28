@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c5e7baa32d9155c19633b01a61473edbb50f8660",
+  "close_ts": "2026-12-25T15:01:39Z",
+  "closure_id": "TCK-20261116-PARITY-TEST-PATH-BECOMES-A-LIST#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261116-PARITY-TEST-PATH-BECOMES-A-LIST",
+    "claude-TCK-20261116-PARITY-TEST-PATH-BECOMES-A-LIST-1798210897455"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "99d961a5-debb-4624-a912-6afe849e7d58": "rpg-implementer-ubuntu-2"
+  },
+  "session_ids": [
+    "99d961a5-debb-4624-a912-6afe849e7d58"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261116-PARITY-TEST-PATH-BECOMES-A-LIST",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -24,6 +24,7 @@ from src.observability.review_record_rows import (
     body_facts,
     body_fields,
     mode_name,
+    people_names,
     static_world,
 )
 from src.observability.row_file import RowFile, open_next_free
@@ -172,7 +173,7 @@ class ReviewRecord:
         followed = {eid: body_fields(e) for eid, e in sorted(prior.entities.items()) if e.combat.alive}
         mode = mode_name(prior)
         rows: List[Dict[str, Any]] = [{"type": "header", "t": prior.tick, "schema": SCHEMA, "run_id": self.run_id, "seed": seed,
-                                       "keyframe_every": self.settings.keyframe_every_ticks, "world": static_world(prior)}]
+                                       "keyframe_every": self.settings.keyframe_every_ticks, "world": static_world(prior), "peoples": people_names()}]
         rows.extend({"type": "body", "t": prior.tick, **body_facts(entity)} for _, entity in sorted(prior.entities.items()))
         rows.append({"type": "key", "t": prior.tick, "mode": mode, "bodies": {str(eid): f for eid, f in followed.items()}})
         return rows, followed, mode

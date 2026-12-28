@@ -9,11 +9,12 @@ import pytest
 
 import src.core.registries  # noqa: F401
 from src.ai.goals.base import OpeningStepKind
-from src.ai.goals.opening_steps import opening_steps, work_in_reach
+from src.ai.goals.opening_steps import CAN_ALREADY_PAY, opening_steps, work_in_reach
 from src.ai.goals.scorers import EatScorer
 from src.ai.goals.ways import WayKind, ways_in_reach
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
+from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.core.strategic import ObjectiveState, ProjectState
 from src.engine import service_admission
@@ -24,6 +25,8 @@ from src.engine.scheduler import DeterministicScheduler
 from src.engine.service_admission import PaymentLaw
 from src.engine.starvation import STARVING_LINE, hp_loss_period
 from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, shift_takeable
+from src.engine.work_wake import held_work_is_threatened
+from tests.helpers.chosen_fight import struck_by
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -63,7 +66,7 @@ def _knows_inns(entity, state, hand=False):
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, arrival_places, perceive_places, with_known_places
     if hand:
-        places = [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"]
+        places = [_building_place(state, b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"]
     else:
         places = list(perceive_places(state, entity).places) + list(arrival_places(state, entity).places)
     return with_known_places(entity, places, 8)
@@ -74,7 +77,7 @@ def _knows_inns(entity, state, hand=False):
 def _knows_work(entity, state):
     from src.content.perception_settings import perception_settings
     from src.engine.known_places import _building_place, with_known_places
-    return with_known_places(entity, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind != "inn"], 8)
+    return with_known_places(entity, [_building_place(state, b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind != "inn"], 8)
 
 
 def _hp(entity, hp, max_hp=100):
@@ -150,6 +153,25 @@ def test_a_shift_that_cannot_finish_is_not_an_open_step_not_a_way_and_not_in_rea
     assert WayKind.WORK_SHIFT in ways_in_reach(early, _state(early, _hall()))
 
 
+@pytest.mark.parametrize("gold", [0, 5])
+@pytest.mark.parametrize("known", ["shop", "hall"])
+def test_earning_is_a_way_to_food_only_for_a_body_that_cannot_pay_and_the_step_and_the_way_set_agree(known, gold):
+    """TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL: a body the inn would serve lacks a place, not coin."""
+    shop = BuildingState(id=12, kind="shop", position=(11.0, 10.0), functional=True, hires_for_pay=False, inventory=InventoryComponent(gold=100))
+    building = shop if known == "shop" else _hall()
+    ent = _worker(hunger=40.0, gold=gold)
+    if known == "shop":
+        ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack(item_id="iron_ore", quantity=1)]))
+    ent = _knows_work(ent, _state(ent, building))
+    state = _state(ent, building)
+    step = next(s for s in opening_steps(ent, state) if s.kind is OpeningStepKind.EARN_THEN_BUY)
+    ways = ways_in_reach(ent, state)
+    assert step.available is (gold == 0)
+    assert (step.reason == CAN_ALREADY_PAY) is (gold == 5)
+    assert (WayKind.BUY in ways) is (gold == 0 and known == "shop")
+    assert (WayKind.WORK_SHIFT in ways) is (gold == 0 and known == "hall")
+
+
 def test_the_pull_of_the_earn_step_escalates_over_the_whole_step(monkeypatch):
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", PaymentLaw.ATOMIC)
     ent = _worker(hunger=60.0, pos=(10.0, 10.0))
@@ -191,12 +213,18 @@ def test_an_inn_that_also_hires_gives_the_meal_or_the_shift_by_what_the_law_admi
         assert update.task.payload_set[SHIFT_START] == 500 and update.task.payload_set["target_id"] == inn.id
 
 
-def test_a_town_hall_with_work_and_no_meal_gives_the_shift_on_either_law(monkeypatch):
-    for law in PaymentLaw:
-        monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", law)
-        hall = _hall((10.0, 11.0))
-        ent = _worker(hunger=50.0)
-        assert _action(_arrive(ent, hall, _state(ent, hall))) == "WORK"
+@pytest.mark.parametrize("law,expected", [
+    (PaymentLaw.ATOMIC, "WORK"),  # it cannot pay, so it works
+    (PaymentLaw.CLAMP, None),     # the inn feeds it for nothing, so it has no reason to earn
+])
+def test_a_broke_body_at_a_workplace_gets_the_shift_only_if_the_law_would_not_feed_it(monkeypatch, law, expected):
+    monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", law)
+    hall = _hall((10.0, 11.0))
+    ent = _worker(hunger=50.0)
+    update = _arrive(ent, hall, _state(ent, hall))
+    assert _action(update) == expected
+    if expected is None:
+        assert update.strategic is not None and update.strategic.current_project_id_set == ""
 
 
 def test_a_building_with_no_meal_and_no_takeable_shift_ends_the_project_by_the_existing_path(monkeypatch):
@@ -239,7 +267,9 @@ def test_hunger_does_not_wake_a_held_shift():
 def test_a_present_threat_wakes_a_held_shift_and_only_a_held_shift():
     work = _holder("WORK", hunger=50.0)
     wolf = _wolf_beside(work)
+    work = struck_by(work, wolf.id, tick=500)  # a wolf standing by is no present threat: it has struck the worker
     state = replace(_state(work, _hall()), entities={work.id: work, wolf.id: wolf})
+    assert held_work_is_threatened(work, state), "setup: the wolf is engaged"
     assert DeterministicScheduler._is_need_woken(work, state, "ENTITY_ACT") is True  # the brain re-decides; the shift ends and its wage is forfeited
     rest = _holder("EAT", hunger=50.0)
     state2 = replace(state, entities={rest.id: rest, wolf.id: wolf})
@@ -257,9 +287,11 @@ def test_a_shift_is_not_takeable_while_a_present_threat_holds_and_is_once_it_is_
     ent = _worker(hunger=80.0)
     calm = _state(ent, inn)
     assert shift_takeable(ent, calm, inn.position)
-    threatened = _with_wolf(calm, ent)
-    assert not shift_takeable(ent, threatened, inn.position)
-    assert DeterministicScheduler._is_need_woken(replace(ent, task=replace(ent.task, work_kind="ENTITY_ACT", payload={"action": "WORK", SHIFT_START: 1})),
+    hit = struck_by(ent, 2, tick=calm.tick)
+    threatened = _with_wolf(replace(calm, entities={hit.id: hit}), hit)
+    assert held_work_is_threatened(hit, threatened), "setup: the wolf is engaged"
+    assert not shift_takeable(hit, threatened, inn.position)
+    assert DeterministicScheduler._is_need_woken(replace(hit, task=replace(ent.task, work_kind="ENTITY_ACT", payload={"action": "WORK", SHIFT_START: 1})),
                                                  threatened, "ENTITY_ACT") is True  # the wake and the start read the same test
 
 
@@ -267,8 +299,10 @@ def test_a_threat_at_the_hiring_inn_gives_no_work_and_does_not_end_the_hunger_pr
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", PaymentLaw.ATOMIC)
     inn = _inn((10.0, 11.0), hires=True)
     ent = _worker(hunger=80.0)
-    threatened = _with_wolf(_state(ent, inn), ent)
-    update = _arrive(ent, inn, threatened)
+    hit = struck_by(ent, 2, tick=500)
+    threatened = _with_wolf(_state(hit, inn), hit)
+    assert held_work_is_threatened(hit, threatened), "setup: the wolf is engaged"
+    update = _arrive(hit, inn, threatened)
     assert _action(update) is None and update.task is None, "no WORK start under a present threat"
     assert update.strategic is None, "the hunger project is not ended, completed or abandoned: it stays current for the next decision"
     calm = _state(ent, inn)

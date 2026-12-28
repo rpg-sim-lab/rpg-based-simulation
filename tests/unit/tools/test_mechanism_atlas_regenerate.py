@@ -121,14 +121,16 @@ def test_mapping_covers_exactly_73_of_the_atlas_carded_mechanisms():
         # 2026-12-16 (R3a, TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF, rpg-planner approves): `regional_levy_and_conquest_debuffs` removed with its deleted file; it had no atlas card.
         # 2026-12-07 (TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES, owner #1045 7474528552): registered from code, no atlas card.
         "known_places",
+        "own_land",  # no atlas card
         # 2026-12-22 (TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH, rpg-planner approves): registered from code, no atlas card.
         "guild_membership",
         # 2026-12-23 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, rpg-planner approves): registered from code, no atlas card fits it.
         "attack_reports",
-        # 2026-12-24, rpg-planner approves: not yet called by any decision; gets its card when PR 2 of the scored brain switches the brain over.
-        "scored_decision",
+        # TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF: registered from code, no atlas card fits it (approved rpg-planner 2026-12-26).
+        "errand_step",
+        # 2026-12-25 (rpg-planner): `scored_decision` left this set when the scored brain's switch-over gave it an atlas card (73 mapped).
     }, f"expected exactly these 45 to be unmapped (no atlas card), got {unmapped}"
-    assert len(mapped) == 72  # 73 until `xp_leveling` merged into `evolution` (two cards, one id)
+    assert len(mapped) == 73  # 72 until `scored_decision` got its card; 73 until `xp_leveling` merged into `evolution` (two cards, one id)
 
 
 # --- compute_diffs on a synthetic fixture ------------------------------------------------------

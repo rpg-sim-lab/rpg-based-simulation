@@ -3,7 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional, cast
 
+from src.content.recover_settings import is_recovered
 from src.core.enums import ReasonCode
+from src.core.lodging_rules import REST_AWAKE, active_recover_project, is_resting_awake, projects_after
 from src.core.movement_modes import MovementMode
 from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import (
@@ -26,7 +28,7 @@ if TYPE_CHECKING:
 
 # Failure reasons the action router reports for a dispatched action that did nothing; retrying can never help.
 _UNRECOVERABLE_ANY_ACTION_REASONS = frozenset({
-    ReasonCode.ACTION_WITHHELD_BY_POSTURE.value,
+    ReasonCode.ACTION_NOT_THE_HELD_INTENT.value,
     ReasonCode.UNSUPPORTED_ACTION.value,
 })
 
@@ -38,11 +40,15 @@ _ENDS_HELD_ATTACK_REASONS = frozenset({
     ReasonCode.OUT_OF_RANGE.value,
 })
 
-# Failure reasons that end a held INTERACT: the resource node it works on is gone or out of charges, so no further tick can
-# gather anything. Only a fresh decision (another node, or the node once it regrows) can change that.
+# Failure reasons that end a held INTERACT: the resource node it works on is gone, out of charges or yields what this body
+# cannot gather, so no further tick can gather anything; or the act may not start it (out of reach, bag full). Only a fresh
+# decision can change that.
 _ENDS_HELD_INTERACT_REASONS = frozenset({
     ReasonCode.SOURCE_MISSING.value,
     ReasonCode.SOURCE_DEPLETED.value,
+    ReasonCode.CANNOT_GATHER.value,
+    ReasonCode.OUT_OF_RANGE.value,
+    ReasonCode.INVENTORY_FULL.value,
 })
 
 # Failure reasons that end a held REST: no bed was free at its first execution (F3, divergence 2.155); the rest does not run there and the subject re-decides.
@@ -58,13 +64,20 @@ _ENDS_HELD_EAT_REASONS = frozenset({
     ReasonCode.INSUFFICIENT_GOLD.value,
 })
 
-_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS}
+# Every failure the router reports for a BUY ends the task: the shop is not in reach, or `shop_purchase.plan_purchase` refused; only a new decision changes that.
+_ENDS_HELD_BUY_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.UNKNOWN_ITEM.value, ReasonCode.INSUFFICIENT_GOLD.value, ReasonCode.INVENTORY_FULL.value})
+
+# Every failure the router reports for a LESSON ends the task: the teacher is gone or out of reach, has nothing to teach, the coin is short or today's lesson was taken.
+_ENDS_HELD_LESSON_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.TARGET_INVALID.value, ReasonCode.INSUFFICIENT_GOLD.value, ReasonCode.IDEMPOTENCY_VIOLATION.value})
+
+_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
-    """A survival action that succeeded ends its task, except a shift of work, which is held until its last tick (work_shift.py), and a sleep (a collapse, a
-    rest in place, a rest at a bed), which is held until the debt is below the wake line (sleep_debt.py). ``held`` is (the task payload, the acting entity)."""
-    if not (is_survival and outcome == "SUCCESS"):
+    """A survival action that succeeded ends its task, except a shift of work, which is held until its last tick (work_shift.py), a sleep (a collapse, a
+    rest in place, a rest at a bed), which is held until the debt is below the wake line (sleep_debt.py), and an awake rest (``REST_AWAKE``), which its success never ends.
+    ``held`` is (the task payload, the acting entity)."""
+    if not (is_survival and outcome == "SUCCESS") or action == REST_AWAKE:
         return False
     if action == "WORK":
         return shift_done(actor_update)
@@ -128,6 +141,29 @@ def _rested_sleep_ends_fatigue(update: EntityUpdate, entity: EntityState, action
     return replace(update, strategic=update.strategic.merge(done) if update.strategic else done)
 
 
+def _awake_rest_ends(update: EntityUpdate, entity: EntityState, action: str, outcome: str) -> EntityUpdate:
+    """``update`` ending an awake rest (``REST_AWAKE``) that ``entity`` already held before this tick: with its recover project completed when the body is recovered, and with nothing
+    completed when its current project is no longer a recover project. A rest taken this tick, and any other act, is returned unchanged."""
+    if action != REST_AWAKE or outcome != "SUCCESS" or not is_resting_awake(entity.task):
+        return update
+    staged = update.strategic
+    project = active_recover_project(*projects_after(entity.strategic, staged))
+    ended = replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
+    if project is None:
+        return ended
+    if not is_recovered(entity):
+        return update
+    done = StrategicUpdate(projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)], current_project_id_set="", current_objective_id_set="")
+    return replace(ended, strategic=staged.merge(done) if staged else done)
+
+
+def _held_rest_or_sleep_ends(update: EntityUpdate, began: EntityState, working: EntityState, action: str, outcome: str) -> EntityUpdate:
+    """``update`` with what this tick ends of a held sleep or rest: a rested sleep completes its fatigue project and ends a collapse's HOLD, and an awake rest ends with its recover project.
+    ``began`` is the body as the tick began (a rest taken this tick is not touched); ``working`` is the body with what this tick has staged."""
+    slept = _collapse_hold_ends(_rested_sleep_ends_fatigue(update, working, action, outcome), working, action)
+    return _awake_rest_ends(slept, began, action, outcome)
+
+
 def _killing_blow(action: str, outcome: str, actor_id: int, action_updates: dict) -> bool:
     """True when a successful ATTACK by ``actor_id`` killed its target this tick (the target's combat update sets it not alive)."""
     return action == "ATTACK" and outcome == "SUCCESS" and any(
@@ -142,8 +178,8 @@ def _is_unrecoverable_action_failure(action: str, outcome: str, reason_value: ob
     swing every few ticks while the pair stays put never closes the range (a diagonal melee pair held 267 swings in
     one run, TCK-20261006-HELD-ATTACK-TASK-AGAINST-AN-OUT-OF-RANGE-TARGET-IS-NEVER-RE-DECIDED). Clearing it hands the
     entity back to the brain, whose tactical pass pursues whenever an attack is not legal. The router's
-    ``ACTION_WITHHELD_BY_POSTURE`` / ``UNSUPPORTED_ACTION`` end the task for ANY action: the router reports
-    them when it dispatched an action that did nothing (the combat-posture gate, an unrecognised action).
+    ``ACTION_NOT_THE_HELD_INTENT`` / ``UNSUPPORTED_ACTION`` end the task for ANY action: the router reports
+    them when it dispatched an action that did nothing (a swing the held intent does not permit, an unrecognised action).
     Left as a payload-bearing ``ENTITY_ACT`` the scheduler re-dispatches the same do-nothing action every
     tick -- measured holding one entity ~851 ticks until its target died
     (TCK-20261005-SILENT-NO-OP-RETURNS-IN-ACTIONROUTER-HOLD-THE-TASK-AND-ANNOTATE-FALSE-SUCCESS).
@@ -276,7 +312,7 @@ class ActionRoutingPhase:
 
             # Survival actions (EAT/REST/SLEEP) bypass combat readiness —
             # biological necessity is never gated by combat cooldown.
-            is_survival = action in ("EAT", "REST", "SLEEP", "SELL", "WORK")
+            is_survival = action in ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON")
 
             working_entity = working_entities.get(eid, entity)
 
@@ -383,7 +419,7 @@ class ActionRoutingPhase:
                 merged = existing_upd.merge(action_upd)
                 if action_eid == eid:
                     merged = replace(merged, task=annotated_task)
-                    merged = _collapse_hold_ends(_hold_in_place(merged) if killing else _rested_sleep_ends_fatigue(merged, working_entity, action, outcome), working_entity, action)  # a collapse's HOLD ends with its sleep (a kill's task ends in the kill tick itself)
+                    merged = _hold_in_place(merged) if killing else _held_rest_or_sleep_ends(merged, entity, working_entity, action, outcome)  # a kill's task ends in the kill tick itself
                 refined_entity_updates[action_eid] = merged
                 # Update sliding entities for later actors
                 if action_eid in working_entities:

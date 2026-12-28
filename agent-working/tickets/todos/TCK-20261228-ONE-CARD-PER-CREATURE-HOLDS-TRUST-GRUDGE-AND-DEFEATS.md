@@ -1,0 +1,93 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS
+phase: open
+date: 2026-12-28
+tags: []
+---
+
+# TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS
+
+## Title
+What a creature thinks of another stands on one card
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+refactor
+
+## Priority
+P1
+
+## Route
+R3
+
+## Estimate
+files 20; src 150-300; layers 3
+
+## Request Summary
+Part 3b of the milestone page "Creatures grow and fight in their own way", approved by the owner on 2026-12-28 (#1093 8142743587). Memory design v2, step 2a (#1093 8138663775). Trust, grudge, feelings, defeats and sworn enemies stand in separate records today.
+
+## Scope
+1. One card per creature: trust, grudge, how well I know it, how often it beat me, what it is to me; how sure and from whom; when last renewed.
+2. The same numbers are read by the same decisions, through one read function; nothing else walks through the store.
+3. Limit 16, the same for every kind, one row in data. The weakest goes first. Family and sworn enemies are not pushed out by strangers.
+4. The old records go in the same change; an old checkpoint loads and keeps what it held.
+
+## Out of Scope
+Fading (step 3), the strength estimate (3c), telling others about creatures, any little case without visible value in the simulation (owner, 8138663775).
+
+## Acceptance Criteria
+- Two neighbours after a blow: the same decisions as before the change while no more than 16 creatures are known.
+- No memory record is left without a limit, a writer and a decision that reads it.
+- Real kernel, default flags, two kinds or more, a final result and a control.
+- Its first values stand in data, conditions included; a row picks conditions the code knows by name and holds no formula (#1093 8142474941).
+- Its content covers every kind in the daily worlds, or one line says why a kind has none.
+- The PR body has the Watch / Wrong if line and the SimQ coverage line; the daily batch after it is read.
+
+## Related Tickets
+- TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER (goes first)
+- TCK-20261207-COGNITION-C4-BODIES-HOLD-TYPED-BELIEFS-ABOUT-OTHER-BODIES-AND-TELL-THEM (its record of beliefs becomes this card)
+
+## Related Docs
+docs/plans/systemic_world/memory_foundation_design.md
+
+## Related Stored Artifacts
+None yet.
+
+## Related Code Areas
+src/core/cognition.py; the social and strategic records and their readers (list at the plan)
+
+## Assumptions / Open Questions
+How the weakest is ranked before fading exists: at the plan.
+
+## Durable state, lifecycle and clocks
+A new durable record that replaces the present ones: one owner module, written on a change only, a renewal at most every 50 ticks, limit in data. Needs the design-fit review on the plan.
+
+## Problem
+Eight records speak of one creature, some without a limit, and no decision sees them together.
+
+## Approach
+Plan with a table of every present writer and reader first.
+
+## Revert Path
+Revert the PR; its rows and its code go together.
+
+## Implementation Notes
+Not started.
+
+## Test Summary
+Not started.
+
+## Files Changed
+None yet.
+
+## Completion Summary
+Not started.

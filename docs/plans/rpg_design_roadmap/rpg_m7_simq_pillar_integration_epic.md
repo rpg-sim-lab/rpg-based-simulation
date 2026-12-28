@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
@@ -7,6 +7,8 @@ tags: [content, architecture]
 ---
 
 # Epic Plan — RPG Design Roadmap, Milestone 7: Simulation Quality Pillar Integration
+
+Replaced: the order of work here is no longer used. The one simulation plan holds it now (owner, #1093 8152485659, 2026-12-28): `docs/plans/systemic_world/simulation_master_plan.md`; its coverage table says what happened to each idea.
 
 **Tracking ticket:** `TCK-20260823-EPIC-RPG-M7-SIMQ-INTEGRATION` (not yet created — scope-only, per
 `docs/plans/rpg_design_roadmap/rpg_design_roadmap.md`)

@@ -14,6 +14,8 @@ def building_profile(bld_def: Any, durability: dict) -> ResolvedBuildingProfile:
         service_profile_id=bld_def.service_profile_id if bld_def else None,
         starting_gold=bld_def.starting_gold if bld_def else 0,
         starting_stock=dict(bld_def.starting_stock) if bld_def else {},
+        shelf_slots=bld_def.shelf_slots if bld_def else None,
+        shelf_weight=bld_def.shelf_weight if bld_def else None,
         maintenance_shifts=bld_def.maintenance_shifts if bld_def else 1,
         hires_for_pay=bld_def.hires_for_pay if bld_def else False,
         beds=bld_def.beds if bld_def else 0,

@@ -14,8 +14,8 @@ from src.core.state import AuthoritativeState, BuildingState, RegionState
 from src.core.treasury import treasury_key
 from src.core.updates import BuildingUpdate, StateUpdate
 from src.engine.apply import ApplyPath
-from src.engine.cadence import SystemCadence
-from src.engine.town_resolution import TownResolutionSystem
+from src.engine.town_upkeep import TownUpkeepSystem
+from src.engine.upkeep_settings import upkeep_period_ticks
 
 HERO = int(Faction.HERO_GUILD)
 
@@ -66,20 +66,18 @@ def test_apply_sets_first_then_adds_the_delta(done, delta, set_to, expect):
 
 
 def test_the_counter_resets_at_the_upkeep_tick_and_not_on_other_ticks():
-    cadence = SystemCadence()
-    period = cadence.town_resolution * 2
-    at = TownResolutionSystem.resolve(_state(done=2, tick=period * 3), StateUpdate(), cadence=cadence)
+    period = upkeep_period_ticks()
+    at = TownUpkeepSystem.resolve(_state(done=2, tick=period * 3), StateUpdate())
     assert at.building_updates[1].maintenance_shifts_done_set == 0
-    off = TownResolutionSystem.resolve(_state(done=2, tick=period * 3 + 1), StateUpdate(), cadence=cadence)
+    off = TownUpkeepSystem.resolve(_state(done=2, tick=period * 3 + 1), StateUpdate())
     assert 1 not in off.building_updates or off.building_updates[1].maintenance_shifts_done_set is None
 
 
 def test_the_reset_covers_a_closed_building_and_skips_one_already_at_zero():
-    cadence = SystemCadence()
-    tick = cadence.town_resolution * 2 * 3
-    closed = TownResolutionSystem.resolve(_state(done=1, tick=tick, functional=False), StateUpdate(), cadence=cadence)
+    tick = upkeep_period_ticks() * 3
+    closed = TownUpkeepSystem.resolve(_state(done=1, tick=tick, functional=False), StateUpdate())
     assert closed.building_updates[1].maintenance_shifts_done_set == 0
-    zero = TownResolutionSystem.resolve(_state(done=0, tick=tick), StateUpdate(), cadence=cadence)
+    zero = TownUpkeepSystem.resolve(_state(done=0, tick=tick), StateUpdate())
     assert 1 not in zero.building_updates or zero.building_updates[1].maintenance_shifts_done_set is None
 
 

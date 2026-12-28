@@ -18,13 +18,14 @@ P1 Semantic Hardening Tests.
 """
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, GroupRecord, EntityState, IdentityComponent, CombatComponent, StrategicComponent, InventoryComponent, SocialComponent, TaskComponent, InteractionComponent, IntentResult
+from src.core.state import AuthoritativeState, RegionState, GroupRecord, EntityState, IdentityComponent, CombatComponent, StrategicComponent, InventoryComponent, SocialComponent, TaskComponent, InteractionComponent, IntentResult
 from src.core.enums import EntityRole, ActionStyle
 from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus, BlockerState, LeadState, LeadCertainty, DirectiveKind
 from src.engine.tactical import TacticalDecisionSystem
 from src.systems.strategic import StrategicIntelligenceSystem
 
 from src.core.builder import V2EntityBuilder
+from tests.helpers.chosen_fight import struck_by
 from tests.helpers.clock import DAY_WORLD_TIME
 
 def create_mock_entity(id, pos=(0.0, 0.0), hp=100, faction="HERO_FACTION"):
@@ -55,14 +56,15 @@ def test_party_agency_panic_override():
     # Add anchor to GroupRecord
     group = GroupRecord(id=100, leader_id=1, member_ids={1, 2}, anchor=(0,0), shared_target_id=99)
     
-    state = AuthoritativeState(tick=1, seed=1, entities={1: h1, 2: h2, 99: m99}, groups={100: group})
+    state = AuthoritativeState(tick=1, seed=1, entities={1: h1, 2: h2, 99: m99}, groups={100: group},
+                               regions={"field": RegionState(id="field", name="Field", bounds=(-10, -10, 20, 20))})  # a way out
     
     # Evaluate Hero 2
     update = TacticalDecisionSystem.evaluate_entity_intent(state, h2)
     
-    # Should be fleeing/retreating, NOT attacking 99
+    # Should be moving away, NOT attacking 99
     assert update.task.work_kind_set == "ENTITY_MOVE"
-    assert update.task.payload_set["reason"] == "PANIC_RETREAT"
+    assert update.task.payload_set["reason"] == "KEEP_DISTANCE"
 
 def test_party_agency_trust_bias():
     """
@@ -81,6 +83,7 @@ def test_party_agency_trust_bias():
     m98 = create_mock_entity(98, pos=(2,1), faction="MONSTER_FACTION") # Closer to h2
     
     group = GroupRecord(id=100, leader_id=1, member_ids={1, 2}, anchor=(0,0), shared_target_id=99)
+    h2 = struck_by(h2, 98, 99, tick=1)  # a group call starts no fight on an idle body: both have struck the member
     
     state = AuthoritativeState(tick=1, seed=1, entities={1: h1, 2: h2, 98: m98, 99: m99}, groups={100: group})
     
@@ -92,27 +95,29 @@ def test_party_agency_trust_bias():
 
 def test_strategic_interruption_hp():
     """
-    Requirement 10: low HP interrupts harvesting project.
+    Requirement 10: low HP interrupts harvesting project. A flight from an engaged enemy suspends it; keeping away from an idle one does not.
     """
     h1 = create_mock_entity(1, pos=(0,0), hp=30) # 30% HP
     project = ProjectState(id="p1", kind="harvesting", status=ProjectStatus.ACTIVE)
     h1 = replace(h1, strategic=replace(h1.strategic, current_project_id="p1", projects={"p1": project}))
-    
-    m99 = create_mock_entity(99, pos=(5,5), faction="MONSTER_FACTION")
-    # Skirmisher monster will trigger cover seeking/retreat
-    m99 = replace(m99, combat=replace(m99.combat, tactical_role="SKIRMISHER", range=5))
-    
-    state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=1, seed=1, entities={1: h1, 99: m99})
-    
-    # Evaluate Hero 1
-    update = TacticalDecisionSystem.evaluate_entity_intent(state, h1)
-    
-    # Should suspend project
+    region = RegionState(id="field", name="Field", bounds=(-10, -10, 20, 20))  # a way out
+
+    def evaluate(subject, foe_pos):
+        m99 = create_mock_entity(99, pos=foe_pos, faction="MONSTER_FACTION")
+        m99 = replace(m99, combat=replace(m99.combat, tactical_role="SKIRMISHER", range=5))
+        state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=1, seed=1, entities={1: subject, 99: m99}, regions={"field": region})
+        return TacticalDecisionSystem.evaluate_entity_intent(state, subject)
+
+    # Engaged: it struck the subject and stands within its own range.
+    update = evaluate(struck_by(h1, 99, tick=1), (0, 4))
     assert update.strategic is not None
     assert update.strategic.projects_add_or_update[0].status == ProjectStatus.SUSPENDED
-    
-    # Should be moving (either seeking cover, retreating, or pursuing)
     assert update.task.work_kind_set == "ENTITY_MOVE"
+
+    # Control: the same enemy idle and far off is kept away from, and the project stands.
+    idle = evaluate(h1, (5, 5))
+    assert idle.task.payload_set["reason"] == "KEEP_DISTANCE"
+    assert idle.strategic is None
 
 def test_strategic_inventory_detour():
     """

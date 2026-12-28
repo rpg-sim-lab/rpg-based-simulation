@@ -44,6 +44,7 @@ class ResolvedEntityProfile(BaseModel):
 
     # Archetype metadata fields (Phase 25)
     archetype_id: Optional[str] = None
+    archetype_label_only: bool = False  # only the id and the row's two profile ids apply: the body is built from the recipe, not from the archetype row
     species_id: Optional[str] = None
     role_id: Optional[str] = None
     faction_id: Optional[str] = None
@@ -73,6 +74,9 @@ class ResolvedBuildingProfile(BaseModel):
     # The building's till and stock at world creation (BuildingDefinition); zero and empty are left out of the serialized context.
     starting_gold: int = 0
     starting_stock: Dict[str, int] = Field(default_factory=dict)
+    # The room of the building's inventory (BuildingDefinition); unset keeps a backpack's and is left out of the serialized context.
+    shelf_slots: Optional[int] = None
+    shelf_weight: Optional[float] = None
     # The maintenance shifts the building needs each upkeep period (BuildingDefinition, EXCH-02 ruling 61); the ordinary 1 is left out of the serialized context.
     maintenance_shifts: int = 1
     # The building hires for pay from its own purse (BuildingDefinition.hires_for_pay, EXCH-02 ruling 66); false is left out of the serialized context.

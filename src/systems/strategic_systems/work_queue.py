@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Tuple, List, Set, Optional, TYPE_CHECKING
 from src.core.state import EntityState
 from src.core.strategic import ProjectStatus, ObjectiveStatus, ContractStatus
+from src.ai.goals.present_threat import Weighing, sights_a_fight
 from src.core.danger_report_objective import has_new_report
 from src.systems.strategic_systems.entity_target_objective import project_transition_pending
 
@@ -12,13 +13,16 @@ if TYPE_CHECKING:
     from src.core.dirty import DirtySet
 
 
-def _enqueue_late_urgent(entity: EntityState, e_id: int, dirty_strat: Set[int], dirty_tier: List[int], record_tier: List[int]) -> bool:
-    """Tier 6 (a dirty strategic entity) or 6b (F2 v2.2a C(b): a pending give-up record, which the subject's strategic pass consumes, so it is served the next pass and not left to the background sweep).
+def _enqueue_late_urgent(  # noqa: PLR0913 -- the two tiers' lists and what they test
+    state: AuthoritativeState, update: StateUpdate, entity: EntityState, dirty_strat: Set[int], dirty_tier: List[int], record_tier: List[int],
+) -> bool:
+    """Tier 6 (a dirty strategic entity) or 6b (F2 v2.2a C(b): a pending give-up record, which the subject's strategic pass consumes, so it is served the next pass and not left to the background sweep;
+    or a body in sight it may start a fight with, asked only of a body no other tier took).
     6b is the last urgent tier; every urgent tier is served in full (only tier 7 is bounded by the budget), so it takes nothing from the tiers above it. True when the entity was queued."""
-    target = dirty_tier if e_id in dirty_strat else (record_tier if entity.navigation.giveup_records else None)
+    target = dirty_tier if entity.id in dirty_strat else (record_tier if entity.navigation.giveup_records or sights_a_fight(entity, state, update.current_policy_set) else None)
     if target is None:
         return False
-    target.append(e_id)
+    target.append(entity.id)
     return True
 
 
@@ -115,7 +119,7 @@ class StrategicWorkQueue:
                         if obj is None or obj.status in (ObjectiveStatus.RESOLVED, ObjectiveStatus.FAILED):
                             tier3.append(e_id)
                             added = True
-                        elif project_transition_pending(entity, state, proj, obj):
+                        elif project_transition_pending(entity, state, proj, obj, Weighing(update.current_policy_set)):
                             # An objective that has ended (its entity target died, vanished or left perception, or its
                             # contract is no longer ACTIVE): a transition, evaluated now rather than at the next sweep.
                             tier3.append(e_id)
@@ -138,7 +142,7 @@ class StrategicWorkQueue:
 
             # 6. Dirty strategic entities, then 6b. a pending give-up record (F2 v2.2a C(b), divergence 2.220)
             if not added:
-                added = _enqueue_late_urgent(entity, e_id, dirty_strat, tier6, tier6b)
+                added = _enqueue_late_urgent(state, update, entity, dirty_strat, tier6, tier6b)
 
             # 7. Background sweep
             if not added:

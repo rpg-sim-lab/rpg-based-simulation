@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from src.content.perception_settings import PerceptionSettings
 from src.core.cognition import SpatialMemory
@@ -25,6 +25,7 @@ from src.core.standable_tile import static_obstruction
 from src.engine.need_pull import entity_hunger_is_pressing
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.spatial_query import SpatialQueryService
+from src.strategy.errand import walking_errand
 
 Cell = Tuple[int, int]
 NEED_PROJECT_KINDS = frozenset({"hunger", "fatigue"})  # the need kinds a give-up record's purpose may carry (navigation_purpose: "hunger" / "fatigue" are the need-project kinds)
@@ -215,8 +216,9 @@ def area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tu
     return [_region_tier(state, region, ring, total, settings) for ring in range(total + 1)]
 
 
-def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) -> Optional[Tuple[Optional[Tuple[float, float]], bool]]:
-    """The nearest unswept cell's target. Returns (target, False) when one is found, (None, True) when every cell of every tier is swept (SEARCHED_OUT), None when the world has no region to search in.
+def next_search_target(state: Any, entity: Any, settings: PerceptionSettings, rank: Optional[Callable[[Cell], Any]] = None,
+                       usable: Optional[Callable[[Tuple[float, float]], bool]] = None) -> Optional[Tuple[Optional[Tuple[float, float]], bool]]:
+    """The nearest unswept cell's target (``rank`` orders the cells of a tier another way; a target ``usable`` refuses is passed over). Returns (target, False) when one is found, (None, True) when every cell of every tier is swept (SEARCHED_OUT), None when the world has no region to search in.
     Nearest = Manhattan from the body to the cell's centre, ties by (cy, cx); a cell with no standable tile in the area counts as swept."""
     tiers = area_tiers(state, entity, settings)
     if not tiers:
@@ -225,11 +227,11 @@ def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) ->
     spatial = entity.cognition.memory.spatial
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
     for cells, allowed in tiers:
-        for cell in sorted(cells, key=lambda c: (abs(cell_centre(c, side)[0] - px) + abs(cell_centre(c, side)[1] - py), c[1], c[0])):
+        for cell in sorted(cells, key=rank or (lambda c: (abs(cell_centre(c, side)[0] - px) + abs(cell_centre(c, side)[1] - py), c[1], c[0]))):
             if is_swept(spatial, cell, now, forget):
                 continue
             target = snapped_target(state, cell, side, allowed)
-            if target is not None:
+            if target is not None and (usable is None or usable((float(target[0]), float(target[1])))):
                 return ((float(target[0]), float(target[1])), False)
     return (None, True)
 
@@ -337,6 +339,12 @@ def hunger_project_active(entity: Any) -> bool:
             and str(getattr(current.status, "value", current.status)).lower() == "active")
 
 
+def walks_cells(entity: Any) -> bool:
+    """True when the body's walk sweeps the cells it passes: an ACTIVE hunger project, or a current errand whose act says so. Never a ``moving`` target alone: a walk after a moving listener must not hide
+    cells from the food search."""
+    return hunger_project_active(entity) or walking_errand(entity) is not None
+
+
 def _giveup_marks(records: Iterable[NavigationExperience], spatial: SpatialMemory, now: int, settings: PerceptionSettings) -> Dict[Cell, int]:
     """Cells to mark from the navigation experiences (plan v12 A8, V12-1): the record's NEED purpose, whatever its status, a give-up cause (never OCCUPIED), not BODIES-only evidence; applied when its
     ``observed_tick`` is newer than the cell's mark and inside the forget window. Idempotent: a record already applied writes nothing."""
@@ -413,20 +421,21 @@ def _arrival_marks(state: Any, entity: Any, spatial: SpatialMemory, settings: Pe
 
 
 def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]], *, perceived_now: bool, night_sight: bool = False, area_sight: bool = False) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings, the known settlement places and how the body perceived this tick; one caller
-    """The cells this body marks swept this tick: give-up marks (gated on the RECORD's need purpose), and, for a body on an active hunger project only, the proximity mark (within ``search_mark_tiles`` of
-    the cell centre or of its snapped target, and ONLY on a tick on which this body's place perception ran: ``perceived_now``, required: the caller says whether the body perceived places this tick; a mark must mean "I perceived this cell") and the arrival marks (the town
-    centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project marks nothing but give-ups."""
+    """The cells this body marks swept this tick: give-up marks (gated on the RECORD's need purpose), and, for a body that ``walks_cells``, the proximity mark (within ``search_mark_tiles`` of
+    the cell centre or of its snapped target, and ONLY on a tick on which this body's place perception ran: ``perceived_now``, required: the caller says whether the body perceived places this tick; a mark must mean "I perceived this cell") and, on a hunger project only, the arrival marks (the town
+    centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project or ground errand marks nothing but give-ups."""
     marks = _giveup_marks(records, spatial, int(state.tick), settings)
     if area_sight and entity.navigation.lodged_in is None:
         marks.update(_area_marks(state, entity, spatial, settings))
-    if not hunger_project_active(entity) or entity.navigation.lodged_in is not None:   # a lodger perceives and arrives nowhere (the places readers return nothing for it), so it sweeps nothing: no proximity or arrival mark
+    if not walks_cells(entity) or entity.navigation.lodged_in is not None:   # a lodger perceives and arrives nowhere (the places readers return nothing for it), so it sweeps nothing: no proximity or arrival mark
         return marks
     if perceived_now:
         swept = _proximity_mark(state, entity, spatial, settings)
         if night_sight:   # a night search sees only ``search_night_reach_tiles``: its mark is backdated so it expires after ``search_night_mark_forget_ticks`` and the cell is looked at again soon
             swept = {cell: tick - (settings.search_cell_forget_ticks - settings.search_night_mark_forget_ticks) for cell, tick in swept.items()}
         marks.update(swept)
-    marks.update(_arrival_marks(state, entity, spatial, settings, settlement_positions))
+    if hunger_project_active(entity):
+        marks.update(_arrival_marks(state, entity, spatial, settings, settlement_positions))
     return marks
 
 

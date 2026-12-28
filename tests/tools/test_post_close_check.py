@@ -60,10 +60,10 @@ jobs:
     runs-on: x
     steps:
       - run: |
-          pytest tests/arena tests/mechanic_scenarios
+          pytest tests/arena
   scenario-lane:
     needs: [changed-files, resync-gate]
-    if: ${{ needs.changed-files.outputs.run_scenario_lane == 'true' && needs.changed-files.outputs.run_perf_cert_arena != 'true' }}
+    if: ${{ needs.changed-files.outputs.run_scenario_lane == 'true' }}
     runs-on: x
     steps:
       - run: |
@@ -553,6 +553,19 @@ def test_t6_resync_walk_matches_the_display_name(tmp_path: Path, api_name: str |
 DISPLAY = "Unit · infra / observability"
 
 
+@pytest.mark.parametrize("legs,expected", [
+    (("success", "success"), "skipped (unchanged re-sync; passed on prev12345)"),
+    (("success", "failure"), pcc.FLAG),
+    (("success", "cancelled"), WALK_UNKNOWN),
+])
+def test_t6_a_matrix_job_passed_only_if_every_leg_did(tmp_path: Path, legs: tuple[str, str], expected: str) -> None:
+    jobs = [{"name": f"{DISPLAY} ({i})", "conclusion": c} for i, c in enumerate(legs)]
+    api = fake_api({RUNS: (200, {"workflow_runs": [{"id": 2, "head_sha": "prev123456789"}]}),
+                    "/repos/o/r/actions/runs/2/jobs": (200, {"jobs": jobs})})
+    job = {j.name: j for j in pcc.parse_jobs(WORKFLOW)}
+    assert pcc.lane_state(ctx(tmp_path, [], needs=resync_needs(), api=api), job["unit-infra"], job)[0] == expected
+
+
 @pytest.mark.parametrize("earlier", ["skipped", "cancelled"])
 def test_t6_d1_the_walk_steps_over_a_skipped_or_cancelled_run_to_an_older_success(tmp_path: Path, earlier: str) -> None:
     runs = [{"id": 1, "head_sha": "abc123"}, {"id": 2, "head_sha": "newer0000"}, {"id": 3, "head_sha": "older1234567"}]
@@ -583,15 +596,19 @@ def test_t6_d2_a_path_unaffected_lane_on_a_resync_is_a_path_skip_with_no_api_cal
     assert calls == []
 
 
-def test_t6_path_skip_scenario_covered_by_perf_and_unexplained(tmp_path: Path) -> None:
+def test_t6_path_skip_scenario_by_its_own_result_and_unexplained(tmp_path: Path) -> None:
     job = {j.name: j for j in pcc.parse_jobs(WORKFLOW)}
     c = ctx(tmp_path, [])
     assert pcc.lane_state(c, job["perf-cert-arena"], job)[0] == "skipped (no affected path)"
     needs = ok_needs()
     needs["changed-files"]["outputs"].update(run_perf_cert_arena="true", run_scenario_lane="true")
     needs["perf-cert-arena"]["result"] = "success"
+    # The perf job passing says nothing about the scenarios: each result is the scenario job's own.
     state = pcc.lane_state(ctx(tmp_path, [], needs=needs), job["scenario-lane"], job)
-    assert state[0] == "skipped (covered by perf-cert-arena: ran, passed)" and state[2]
+    assert state == (pcc.FLAG, "skipped, unexplained", False)
+    for result, expected in (("success", "ran, passed"), ("failure", pcc.FLAG)):
+        needs["scenario-lane"]["result"] = result
+        assert pcc.lane_state(ctx(tmp_path, [], needs=needs), job["scenario-lane"], job)[0] == expected
     needs = ok_needs(tools_a_e="skipped")
     assert pcc.lane_state(ctx(tmp_path, [], needs=needs), job["tools-a-e"], job)[:2] == (pcc.FLAG, "skipped, unexplained")
     assert pcc.lane_state(c, job["simq-grade-drift"], job)[0] == "skipped (not run on pull_request)"

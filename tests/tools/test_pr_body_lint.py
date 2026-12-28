@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from tools.delivery import pr_body_lint, pr_render
@@ -31,8 +32,18 @@ def test_simq_coverage_on_a_src_pr_fails_when_absent_empty_or_unfilled_and_passe
     assert stale and "re-render" not in stale and "rendered before" in stale  # n/a from a pre-src render fails on a src/ PR
     assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text="<!-- c -->" + pr_render.NO_SRC_SIMQ_NA), _SRC)
     assert pr_body_lint.NO_SRC_SIMQ_NA == pr_render.NO_SRC_SIMQ_NA
-    for text in ("none, on purpose, because no behaviour change", "SimQ pillar combat"):
+    for text in ("No new logic: a rename.", "Records BED_REFUSED; SimQ still cannot see who gave up, worth measuring."):
         assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=text), _SRC) is None
+
+
+@pytest.mark.parametrize("text,files,warned", [
+    ("None, on purpose, because it is small", _SRC, True), ("**None**, on purpose.", _SRC, True), ("None on purpose", _SRC, True),
+    ("No new logic: a rename.", _SRC, False), ("none, on purpose", _NO_SRC, False), ("<!-- none, on purpose --> No new logic", _SRC, False)])
+def test_the_ruled_out_simq_answer_is_warned_about_and_does_not_fail(tmp_path, capsys, text, files, warned):
+    listed = tmp_path / "files.txt"
+    listed.write_text("\n".join(files), encoding="utf-8")
+    assert pr_body_lint.main(environ={"PR_BODY": _SIMQ_BODY.format(text=text), "PR_FILES_FILE": str(listed)}) == 0
+    assert ("no longer an answer" in capsys.readouterr().out) is warned
 
 
 def test_simq_coverage_on_a_non_src_pr_passes_whatever_the_section_says():

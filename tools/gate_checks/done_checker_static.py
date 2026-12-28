@@ -1326,12 +1326,16 @@ def _fail(evidence: str, reason: str) -> tuple[str, str]:
     return _Reasoned("FAIL", evidence, reason)
 
 
+# What "nothing was built" rules out. Docs and ticket files stay allowed: a no-build close often corrects them.
+_BUILT_PREFIXES = ("src/", "tools/", "tests/", "frontend/", "data/", "config/", ".github/")
+
+
 def _disposition_migration_result(ticket_id: str) -> tuple[str, str] | None:
     """TCK-20260930-DONE-CHECKER-DISPOSITION-CLOSURES: a ticket closed as a disposition (nothing
     implemented) has no staging artifacts to migrate. Returns None when the ticket has no
     `## Disposition` section (normal closure, caller's existing logic applies). Otherwise PASS only
-    when the value is canonical, `## Disposition Rationale` cites evidence, and no `src/` path is
-    attributed to the ticket (its own commits, plus uncommitted changes -- fail closed, the same
+    when the value is canonical, `## Disposition Rationale` cites evidence, and no path under
+    `_BUILT_PREFIXES` is attributed to the ticket (its own commits, plus uncommitted changes -- fail closed, the same
     convention as the docs-coverage check). Any failure names which requirement failed."""
     path = _resolve_ticket_body_path(ticket_id)
     if not path.exists():
@@ -1342,18 +1346,18 @@ def _disposition_migration_result(ticket_id: str) -> tuple[str, str] | None:
         return None
     if status == "FAIL":
         return _fail(f"Disposition present but invalid: {evidence}", "disposition_invalid")
-    src_paths = sorted(p for p in _git_touched_paths(ticket_id) if p.startswith("src/"))
-    if src_paths:
+    built = sorted(p for p in _git_touched_paths(ticket_id) if p.startswith(_BUILT_PREFIXES))
+    if built:
         return _fail(
-            f"Disposition present but src/ changes are attributed to this ticket: "
-            f"{', '.join(src_paths[:5])}{' ...' if len(src_paths) > 5 else ''}",
+            f"Disposition present but code, test or data changes are attributed to this ticket "
+            f"(its own commits, or uncommitted in this tree): {', '.join(built[:5])}{' ...' if len(built) > 5 else ''}",
             "disposition_src_changes",
         )
     value = parse_body_section(body, "Disposition")
     return (
         "PASS",
         f"disposition closure ({value}): no staging artifacts expected; rationale cites evidence; "
-        "no src/ changes attributed",
+        "no code, test or data changes attributed",
     )
 
 
