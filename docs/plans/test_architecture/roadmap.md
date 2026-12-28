@@ -146,8 +146,8 @@ Tests without an approved claim appear only as *executed evidence*:
 - **Rules:**
   - the impact report **never removes a lane**;
   - unknown impact triggers the **PR-eligible fallback**: every always-on PR job that holds core-RPG
-    tests, plus the path-filtered core-RPG lanes forced on (the scenario lane, today inside
-    `perf-cert-arena`, and `migration-lanes`). Jobs that CI runs only on `main`, nightly or by
+    tests, plus the path-filtered core-RPG lanes forced on (the `scenario-lane` job and
+    `migration-lanes`). Jobs that CI runs only on `main`, nightly or by
     manual dispatch (`slow`, the SimQ nightly) are **not** part of the PR fallback. Their results
     are reported separately as nightly evidence, never as PR evidence;
   - it reports *selected*, *lane-triggered* and *executed* as three separate facts.
@@ -228,8 +228,8 @@ Neither is a gate. Both feed the post-pilot review (§6).
 5. **Run.** The test-scoper runs the recommended commands locally.
    - **D-R2 (approved with changes, implemented 2026-09-30):** a `src/systems/…` change triggers the
      scenario lane on the PR, and so does a change to `tests/mechanic_scenarios/**` alone. The lane
-     runs once per PR: inside `perf-cert-arena` when that job's filter matches, otherwise in the
-     dedicated non-required `scenario-lane` job. The job is not a merge gate by convention
+     runs once per PR, in the dedicated non-required `scenario-lane` job, in two parallel halves
+     (since 2026-12-28, `perf-cert-arena` no longer runs the scenarios). The job is not a merge gate by convention
      (`main` has no branch protection).
    - The agent still runs the scenario tests locally, and the report records what was supplied.
 6. **Report.** The report shows the new test classified, executed and passed in its lane.

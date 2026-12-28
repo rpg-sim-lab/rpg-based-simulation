@@ -374,7 +374,8 @@ def glance_section(f: Facts, ref_day: str = "", growth_days: Optional[Sequence[d
     lines += daily_report_activity.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference), f.activity)
     lines += daily_report_town.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference))
     lines += daily_report_growth.lines(_only_today(f) if growth_days is None else growth_days,
-                                       daily_report_growth.read_before(daily_report_growth.BEFORE), f.activity.growth.target_percent,
+                                       daily_report_growth.read_runs(daily_report_growth.BEFORE),
+                                       daily_report_growth.read_runs(daily_report_growth.AFTER), f.activity.growth.target_percent,
                                        lambda species: _kind_of(species, f.settings).replace("_", " "))
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
                     "| Where experience came from | Recorded since #1359, not in this report yet |",

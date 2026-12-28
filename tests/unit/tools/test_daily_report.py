@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from tools.test_architecture import daily_report_gather as gather
+from tools.test_architecture import daily_report_growth as growth_report
 from tools.test_architecture import daily_report_pick as pick
 from tools.test_architecture import daily_report_post as post
 from tools.test_architecture import daily_report_text as text
@@ -322,7 +323,9 @@ def test_each_earlier_day_gets_its_newest_scheduled_batch():
     assert days == [("2026-12-26", 6, True, 6), ("2026-12-27", None, None, None), ("2026-12-28", 9, True, 9)] and not problems
 
 
-def test_a_failed_lookup_of_a_daily_run_gives_one_line_and_the_report_is_still_written():
+def test_a_failed_lookup_of_a_daily_run_gives_one_line_and_the_report_is_still_written(monkeypatch, tmp_path):
+    monkeypatch.setattr(growth_report, "BEFORE", tmp_path / "no_before.json")
+    monkeypatch.setattr(growth_report, "AFTER", tmp_path / "no_after.json")
     github = _Batches(*(_grown_batch(run) for run in (7, 8, 9)))
     days, problems = _daily(github, _Runs(r9=("2026-12-28", "workflow_dispatch"), r8=("2026-12-27", "schedule")))
     assert days[1:] == [("2026-12-27", 8, True, 8), ("2026-12-28", 9, False, 9)] and days[0][1] is None
@@ -331,7 +334,7 @@ def test_a_failed_lookup_of_a_daily_run_gives_one_line_and_the_report_is_still_w
     assert [one[1] for one in days] == [None, None, 9] and days[-1][2] is None and len(problems) == 2
     grown = gather.daily_runs(github, _Runs(), _grown_batch(9), "2026-12-28")[0]
     page = gather.build(batch(cell(), run=9), None, problems, None, [], {}, "", "2026-12-28", "o/r", growth_days=grown)
-    assert "cannot be said yet: 0 of 3 daily runs have the numbers." in page and "Not read: the daily runs before today" in page
+    assert "in each of the three runs after the last change): not measured yet." in page and "Not read: the daily runs before today" in page
 
 
 def test_without_an_earlier_batch_the_report_does_not_say_nothing_needs_you():

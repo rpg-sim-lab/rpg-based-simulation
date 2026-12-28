@@ -1,7 +1,7 @@
 """The one "can I win?" judgement (M1 item 2): the observer's band for another body against its own, read from what the observer can know.
 
 A pure read of state: nothing is stored or changed. Every "can I win?" read of the simulation calls it (posture, the outmatched check, hunting, target order). The result carries its inputs, so the verdict can be recomputed from them.
-Both sides count company by the same data numbers: the other body's near the other, the observer's own near the observer.
+Both sides count company by the same data numbers and the same nearness (``_near_enough``): near the body whose company it is, or near the body it is judged against.
 This module imports neither ``appraisal``, ``tactical_threat`` nor ``hostility``: they call it.
 
 The band of the other body is its own true band only when the observer is clever enough (kind wits medium or large) and either has a recorded fight
@@ -108,6 +108,15 @@ def _basis(observer: "EntityState", other: "EntityState", seen: bool) -> PowerBa
     return PowerBasis.OBSERVED if seen else PowerBasis.KIND_BELIEF
 
 
+def _near_enough(body: "EntityState", friend: "EntityState", enemy: "EntityState", rules: PowerSettings) -> bool:
+    """Whether ``body`` is near enough to be company: of ``friend``, whose company it would be, or of ``enemy``, the body that side is judged against (Manhattan)."""
+    position = body.navigation.position
+    return (
+        manhattan_tile_distance(position, friend.navigation.position) <= rules.company_radius_tiles
+        or manhattan_tile_distance(position, enemy.navigation.position) <= rules.company_enemy_radius_tiles
+    )
+
+
 def _company(
     observer: "EntityState",
     other: "EntityState",
@@ -115,7 +124,8 @@ def _company(
     rules: PowerSettings,
     perceived: UncappedPerceived,
 ) -> int:
-    """Perceived living bodies near ``other`` that read to the observer as ``other`` does and share its faction or species, counted up to the data's minimum.
+    """Perceived living bodies near ``other`` or near the observer (``_near_enough``) that read to the observer as ``other`` does and share its faction or species,
+    counted up to the data's minimum.
 
     The perceived set has no saliency cap, so the count does not depend on the order of the bodies."""
     night, tick = is_night(state.world_time), state.tick
@@ -123,7 +133,7 @@ def _company(
     near = [
         body for body in perceived
         if body.id not in (observer.id, other.id) and body.combat.alive
-        and manhattan_tile_distance(body.navigation.position, other.navigation.position) <= rules.company_radius_tiles  # before the gate: cheaper
+        and _near_enough(body, other, observer, rules)  # before the gate: cheaper
         and _gated(observer, body, night, tick, perceived)
     ]
     count = 0
@@ -143,12 +153,13 @@ def _own_company(
 ) -> int:
     """The observer's own companions against ``other``, counted up to the data's minimum (the uncapped set, so body order does not matter).
 
-    A companion is a living body, not the observer or ``other``, within the company radius of the observer and perceived by it, that ``_sides_with``."""
+    A companion is a living body, not the observer or ``other``, near the observer or near ``other`` (``_near_enough``) and perceived by the observer, that
+    ``_sides_with``."""
     night, tick = is_night(state.world_time), state.tick
     near = (
         body for body in perceived
         if body.id not in (observer.id, other.id) and body.combat.alive
-        and manhattan_tile_distance(body.navigation.position, observer.navigation.position) <= rules.company_radius_tiles  # before the gate: cheaper
+        and _near_enough(body, observer, other, rules)  # before the gate: cheaper
         and _gated(observer, body, night, tick, perceived)
     )
     count = 0
