@@ -16,6 +16,14 @@ from src.observability.extraction.context import ExtractContext
 _GOLD_SINK_KINDS = frozenset(("REPAIR_FEE", "SERVICE_FEE", "TAX"))
 
 
+def shop_payload(kind: str, e_upd: Any) -> dict[str, Any]:
+    """What a ``shop_transaction`` says. For a buy, also what came into the bag and the coin the purse lost that tick: the body's inventory change, since the applied intent is gone."""
+    inventory = getattr(e_upd, "inventory", None)
+    if kind != "SHOP_BUY" or inventory is None:
+        return {"kind": kind}
+    return {"kind": kind, "item_ids": [stack.item_id for stack in inventory.items_add], "coin_paid": -inventory.gold_delta}
+
+
 def gold_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> list[SimulationEvent]:
     """gold_transaction on a non-zero gold change."""
     tick = ctx.tick
@@ -94,7 +102,7 @@ def intent_result_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: 
                 event_type="shop_transaction", event_category="economy",
                 tick=tick, entity_id=eid, severity="INFO",
                 source_system="event_extractor", message="",
-                payload={"kind": src_kind},
+                payload=shop_payload(src_kind, e_upd_ext),
             ))
             events.append(SimulationEvent(
                 event_type="trade_executed", event_category="economy",

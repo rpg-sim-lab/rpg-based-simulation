@@ -43,7 +43,7 @@ from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
 from src.engine.domain.core_actions import interact_target_unavailable
-from src.engine.gear_ways import way_of
+from src.engine.gear_ways import GearWay, way_of
 from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge, uses_a_bed
@@ -103,6 +103,17 @@ def _cannot_gather(state: "AuthoritativeState", entity: "EntityState", node_id: 
     return interact_target_unavailable(state, entity, node_id) is ReasonCode.CANNOT_GATHER
 
 
+def _errand_door_step(way: "GearWay", state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState") -> EntityUpdate:
+    """The act of an errand's way at its place. With nothing to do there the body idles, and the strategic pass ends the errand."""
+    payload = way.door_task(state, entity, project, obj)
+    return EntityUpdate(entity_id=entity.id) if payload is None else EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
+
+
+def _node_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", node_id: int) -> EntityUpdate:
+    """At a resource node: gather it, or end the project when it cannot be gathered."""
+    return _way_closed(entity, project, state.tick) if _cannot_gather(state, entity, node_id) else _hold_gathering(entity, node_id)
+
+
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
     target_pos, node_id, building_id = resolve(state, obj)
     if is_rest_here(obj):
@@ -117,13 +128,9 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         return _walk_to(entity, target_pos, purpose)
     way = way_of(project.kind, obj.errand_act)
     if way is not None:
-        payload = way.door_task(state, entity, project, obj)
-        # Nothing to do there: idle, and the strategic pass ends the errand.
-        return EntityUpdate(entity_id=entity.id) if payload is None else EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
+        return _errand_door_step(way, state, entity, project, obj)
     if node_id is not None:
-        if _cannot_gather(state, entity, node_id):
-            return _way_closed(entity, project, state.tick)
-        return _hold_gathering(entity, node_id)
+        return _node_step(state, entity, project, node_id)
     if building_id is not None:
         return building_arrival_update(state, entity, project, building_id)
     seeking_work = obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger"

@@ -2073,3 +2073,5 @@ The goal `GEAR` ("better_gear") is an errand (section 16) to a known place where
 - **At the shop.** The body reads the stock: the largest gain it can carry and pay for at the price asked now (ties: price, then item id). It issues one `BUY`, which becomes one conserving `SHOP_BUY` transfer. With no pick the errand is `REFUSED`.
 - **Done.** `ARRIVED` once the errand's own transaction id is among the processed ones; a task's outcome is not proof. One item per errand. Every ended errand's shop rests for `rest_ticks`.
 - **Limits.** The reserve is the quests' one (`engine.coin_reserve`): a body with no more coin than that bids nothing. An item no shop stocks can draw a walk that ends refused. No memory of stock: a sold-out shop is visited again after its rest. Shops restock only by what bodies sell them.
+
+**Events.** `gear_errand_started` when the errand becomes live and `gear_errand_ended` when it stops, with `bought` (`ARRIVED`) or `given_up` and the typed end; on changes only. A buy's `shop_transaction` names the item and the coin paid; `item_equipped` names what it replaced.

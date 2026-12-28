@@ -7,6 +7,7 @@ from src.core.state import AuthoritativeState
 from src.core.updates import StateUpdate
 from src.observability.config import ObservabilityMode
 from src.observability.events import SimulationEvent
+from src.observability.extraction.economy import shop_payload
 
 _GOLD_SINK_KINDS = frozenset(("REPAIR_FEE", "SERVICE_FEE", "TAX"))
 
@@ -71,7 +72,7 @@ class EconomyShaper:
                         event_type="shop_transaction", event_category="economy",
                         tick=tick, entity_id=eid, severity="INFO",
                         source_system="event_shapers", message="",
-                        payload={"kind": src_kind},
+                        payload=shop_payload(src_kind, e_upd),
                     ))
                     events.append(SimulationEvent(
                         event_type="trade_executed", event_category="economy",
