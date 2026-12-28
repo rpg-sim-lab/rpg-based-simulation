@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P3
 
 ## Request Summary
 Slices 2 and 3 of TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING; slice 1 (events and counts) is done. Filed at that ticket's close.
@@ -63,6 +63,7 @@ Slices 2 and 3 of TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING; slice 1 (ev
 No new engine state expected.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** A new SimQ gate; no larger SimQ build (8052302838).
 
 ## Test Summary
 

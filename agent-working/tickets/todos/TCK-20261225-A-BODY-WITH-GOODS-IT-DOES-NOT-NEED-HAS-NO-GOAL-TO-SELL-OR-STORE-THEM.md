@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Route
 R2
@@ -85,6 +85,8 @@ A goal scored by the worth of the goods and the purpose of the coin.
 Revert the PR.
 
 ## Implementation Notes
+**2026-12-28: takes in TCK-20261123-A-BODY-KEEPS-ITS-FOOD-AND-SELLS-ONLY-FOR-A-PURPOSE-IT-HAS-FOR-THE-COIN** (closed). Selling is parked. Still true: src/engine/shop_sale.py keeps a fixed 60 hunger of food. Both tickets need "what is the coin wanted for". Carry over: Food is never sold to buy the meal it could have been, with a control; the 60 moves to data.
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Parked. Selling is parked by the owner. Keep in mind: Takes in 18.
 ## Test Summary
 ## Files Changed
 ## Completion Summary

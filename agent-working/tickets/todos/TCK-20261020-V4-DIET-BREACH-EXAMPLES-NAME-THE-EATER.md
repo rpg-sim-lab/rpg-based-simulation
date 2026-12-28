@@ -61,6 +61,7 @@ V4 (`rpg_gate_metrics._check_diet_gates`) emits only aggregate examples: `{"cons
 - tests/integration/observability/test_v4_counts_a_forbidden_meal_through_the_real_kernel.py
 
 ## Assumptions / Open Questions
+- 2026-12-28 (rpg-planner, read on main b09a482a9, nothing run): still missing. It was built once and never merged: commit 6cfae9f306 on branch rpg-v4-diet-examples (about 6 source lines; run_ledger.py conflicts, one edited test file is gone). Redo from that commit, not from the branch.
 - The harness hash may move because of the new field. Tell testing-planner before it lands.
 
 ## Implementation Notes

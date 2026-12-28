@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P2
+P1
 
 ## Route
 R2
@@ -89,6 +89,7 @@ Measure, then fix the decision on data; no new reflex.
 Revert the one commit.
 
 ## Implementation Notes
+**2026-12-28: takes in TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED** (closed). Same moment (hunger wakes a tired body, what does it choose), and that ticket already carries the test "hunger wakes a sleeper with no reachable food". The rule once planned (`HUNGER_WAKE`, `held_for`) was never built, and the score numbers predate the scored brain. Carry over: The mirror case: sleep beats a takeable earn step at hunger 95+ with no bed. Make it a test row. Check that settles it: a staged scene on current main.
 
 ## Test Summary
 

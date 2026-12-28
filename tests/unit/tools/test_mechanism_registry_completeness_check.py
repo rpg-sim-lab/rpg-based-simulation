@@ -349,8 +349,10 @@ def test_wider_scope_numbers_pinned():
     # 300 -> 299 (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN): src/engine/search_cells.py is now bound under `errand_step`; the new ground_walk.py is bound there too.
     # 299 -> 300 (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES): +src/content/recover_settings.py, not yet cited by a mechanism (rpg-planner binds).
     # 300 -> 301 (same ticket): +src/content_semantics/land_hazard.py, moved out of world/environment.py, not yet cited by a mechanism (rpg-planner binds).
-    # 301 -> 300 (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR): src/engine/coin_reserve.py is now bound by the gear rows; this change's new files are all bound.
-    assert wider["unbound_files"] == 300
+    # 301 -> 298 on 2026-12-27 (rpg-planner): the three agreed-task files are cited under `cooperation`.
+    # 298 -> 296 on 2026-12-28 (rpg-planner): recover_settings.py is cited under `attributes_biology`, land_hazard.py under `regional_hazard_drain`.
+    # 296 -> 295 (301 -> 300 on main, TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR): src/engine/coin_reserve.py is now bound by the gear rows; this change's new files are all bound.
+    assert wider["unbound_files"] == 295
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.
@@ -359,7 +361,8 @@ def test_wider_scope_numbers_pinned():
     # 67 -> 66 on 2026-12-24: CombatRewardClassificationService, the class of the deleted src/engine/combat_rewards.py.
     # 66 -> 67 on 2026-12-26 (TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE): TownUpkeepSystem, unbound; rpg-planner binds it.
     # 67 -> 68 (TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED): AgreedTaskPhase, unbound; rpg-planner binds it.
-    assert wider["candidates"] == 68  # 68 -> 67 on 2026-10-28 (TCK-20261027-LEGACY-RECIPE-REGISTRY-AND-BLACKSMITH-ACTION-UNREACHED): src/town/blacksmith.py::BlacksmithService is deleted (its name ends in "Service"; RecipeRegistry never counted, "Registry" is not a wider suffix); 69 -> 68 on 2026-10-28: the deleted SkillScalingService twin; unbound mechanism-shaped classes, wired or not (71 -> 70: PerceptionGate; 70 -> 69: RegionalSovereigntyService)
+    # 68 -> 67 on 2026-12-27 (rpg-planner): AgreedTaskPhase is cited under `cooperation`.
+    assert wider["candidates"] == 67  # 68 -> 67 on 2026-10-28 (TCK-20261027-LEGACY-RECIPE-REGISTRY-AND-BLACKSMITH-ACTION-UNREACHED): src/town/blacksmith.py::BlacksmithService is deleted (its name ends in "Service"; RecipeRegistry never counted, "Registry" is not a wider suffix); 69 -> 68 on 2026-10-28: the deleted SkillScalingService twin; unbound mechanism-shaped classes, wired or not (71 -> 70: PerceptionGate; 70 -> 69: RegionalSovereigntyService)
     assert len(wider["wired"]) == 19  # ... of which referenced from another top-level package (21 -> 20, same; 20 -> 19 on 2026-10-28, same twin)
     assert len(WIDER_EXCLUSIONS) == 18 and len(WIDER_PENDING) == 1  # PerceptionGate bound 2026-10-26; 2 -> 1 on 2026-10-28: the deleted SkillScalingService twin (src/progression/skills.py), only the CapacityService twin stays pending
 

@@ -1,0 +1,99 @@
+---
+status: active
+layer: combat
+authority: P1
+audience: agent
+ticket_id: TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE
+phase: open
+date: 2026-12-28
+tags: []
+---
+
+# TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE
+
+## Title
+A blow may only graze, and agility gets a use
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R3
+
+## Estimate
+files 14; src 100-250; layers 2
+
+## Request Summary
+Part 4d of the milestone page "Creatures grow and fight in their own way", approved by the owner on 2026-12-28 (#1093 8142743587). Design v6, M4. It changes a combat law: a blow gets a little seeded luck. The owner approved this with the design.
+
+## Scope
+1. 1 blow in 20 only grazes an average body and does a quarter of the damage; more often with agility, never above 40%.
+2. Never on a sleeping, held or out-of-breath body; the list stands in the row.
+3. It gives the stored, never read dodge number its reader. The unused critical-hit fields go.
+4. Agility opens to level-up points. Quickness = 1 + p / (p + 49), p = agility above 5; at most double from everything together.
+5. The leftover of the last blow counts towards the next, always less than one tick's worth; nobody saves up a second blow.
+6. The rule that keeps two fighters engaged lasts at least the slowest interval in data.
+7. The blow says "grazed" in the record.
+
+## Out of Scope
+Critical hits, other luck, perception and the other closed attributes.
+
+## Acceptance Criteria
+- For results by kind in the daily report, "grazed" stands on the fight mark of the review record; an event name alone gives only one total (testing-planner, 2026-12-28).
+- Over many blows an average body is grazed near 1 in 20 and a quick one of the same level more often.
+- The same seed gives the same grazes; a different seed does not.
+- No sleeping, held or out-of-breath body is ever grazed.
+- Real kernel, default flags, two kinds or more, a final result and a control.
+- Its first values stand in data, conditions included; a row picks conditions the code knows by name and holds no formula (#1093 8142474941).
+- Its content covers every kind in the daily worlds, or one line says why a kind has none.
+- The PR body has the Watch / Wrong if line and the SimQ coverage line; the daily batch after it is read.
+
+## Related Tickets
+- TCK-20261228-RUNNING-COSTS-BREATH (goes first: out of breath)
+- TCK-20261128-SPECIES-AGILITY-BANDS-ARE-NEVER-APPLIED-TO-COMPILED-BODIES
+- TCK-20261001-SPAWN-AND-DERIVATION-HOLD-INCOMPATIBLE-DERIVED-STAT-MODELS
+
+## Related Docs
+docs/plans/systemic_world/character_building_design.md; docs/mechanics/02_combat_laws.md; docs/guidelines/intentional_divergences.md
+
+## Related Stored Artifacts
+None yet.
+
+## Related Code Areas
+src/domains/combat_engagement; the damage formula; the readiness refill
+
+## Assumptions / Open Questions
+All bodies start with agility 5, so in three days nobody is quick yet; the scene shows it.
+
+## Durable state, lifecycle and clocks
+The kept leftover uses the present readiness value, no new field. Seeded by its own sub-id.
+
+## Problem
+A fight has no luck at all, and agility does nothing.
+
+## Approach
+One step after the damage, before rounding; the Bible's chapter 02 changes in the same PR.
+
+## Revert Path
+Revert the PR; its rows and its code go together.
+
+## Implementation Notes
+Not started.
+
+## Test Summary
+Not started.
+
+## Files Changed
+None yet.
+
+## Completion Summary
+Not started.

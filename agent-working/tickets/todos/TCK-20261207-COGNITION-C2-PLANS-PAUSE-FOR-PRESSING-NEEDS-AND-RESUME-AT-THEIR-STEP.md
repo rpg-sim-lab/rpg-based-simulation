@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 **Order in force since 2026-12-25** (owner #1093 8062534127, section A of `docs/plans/systemic_world/cognition_milestone_design.md`; it wins over the text below): slice 5. Changed against the design: a plan ends by failure, not by a score under 20. A step fails when it is blocked or refused, when the body had to flee from the step's own target, when it is overdue (3 times the expected time, pauses not counted) or when the thing is seen gone. The project that was interrupted is the one resumed, and a paused step does not expire after 200 ticks. One errand per step, as a typed count on the step with its limit in data. The bid "follow my plan" (25 + 25 x strength; the higher of the two bids counts) with the aim taken from one data row per kind (strength 0.5) until slice 6, replaces "a step enters as an ordinary candidate".
@@ -43,6 +43,9 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 - Ambitions (C3), body beliefs (C4), can-beat (C5).
 
 ## Acceptance Criteria
+- [ ] Named test with a control (review finding 1): another goal of the same kind, with a nearer target, does not end the step's project.
+- [ ] Named test with a control (review finding 2): a body whose places fall to one from hunger keeps its step's project, and resumes it.
+- [ ] A second species with its own land keeps the same plan by its data row only, as its own test row.
 - Before code: one design review reads the ambition, plan and weariness records together; the reply goes to the lead. Brief: `records_review_page.md` in this ticket's stored artifacts.
 - Real kernel, two kinds: an errand interrupted by hunger and by a danger is resumed at its step and finished; a control without the plan is not. A second kind of plan is added by data only.
 - One test per failure reason, each with a control where the step does not fail.
@@ -89,6 +92,8 @@ Plans pause and resume.
 Revert the PR.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** First part merged in #1460. The rest serves ambitions, which come after T2. Keep in mind: Pausing and resuming a plan at its step.
+- 2026-12-27 (rpg-planner): design review of the ambition, plan and weariness records done, verdict FITS WITH NOTES (design_fit_review.md in this ticket's artifacts). It settles where brief, design and tickets disagree: a step's project does not expire while its plan is paused; weariness is its own record, not the boredom field; a minimal ambition from a data row comes with this slice, not slice 6; a paused plan has a limit. Order of the slice: (1) TCK-20261227-A-GOAL-NAMES-THE-RECORD-IT-PURSUES; (2) a wolf keeps a plan to hold its land; (3) one errand per step, and gather and sell; (4) a step can fail for four reasons. Tickets for 2 to 4 are filed when the one before is merged.
 
 ## Test Summary
 

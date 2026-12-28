@@ -55,6 +55,8 @@ Most are still alive at the end: 3,100 ticks at maximum hunger does not kill the
 
 2026-12-25 (rpg-planner, daily batch run 51674504298 at d1641d699; food rows are taken when hunger reaches 95, 247 to 4,392 ticks before the death; no food place was in reach in any of them; read from the records, nothing run): human 33 (generated_frontier_3_42 s43, dies t3838, never ate): it knew no way to eat, while the world offered INN_MEAL, BUY and WORK_SHIFT; human 3 (sandbox_world s43, t2803, never ate): it knew an inn 55 tiles away, out of reach. Spiders 71 and 37 (frontier_marches s42, s43) and wolf 5 (highland_traverse s43) never ate and had no way to eat at all; spiders 51 and 37 (generated_frontier_3_42 s43) never ate and could only hunt.
 
+2026-12-28 (rpg-planner, daily batch run 52174106328 at e674c1aae): one cause of the first shape is found: a body with the price of a meal that knows a workplace and no inn works on and never searches. Owned by TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL-WORKS-ON-INSTEAD-OF-LOOKING-FOR-FOOD.
+
 ## Scope
 1. Trace first, no src change. On the head that holds the day/night PR and the recover fix (TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE), list every V9 body, not only five per cell.
 2. For each listed human and one body of each other kind, report the project and step held while starving, which ways to eat were open, why each was not taken, and why starvation damage did not end the wait.
@@ -106,6 +108,9 @@ Trace by body first, group by cause, then fix per cause.
 The trace stage changes no source.
 
 ## Implementation Notes
+**2026-12-28: takes over the leftovers of TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-... (closed):** V9 is still optional and becomes required once it drops to 0; `meal_eaten` and `body_died` are INFO events that are lost under pressure while the hunger penalties stay.
+**2026-12-28: takes in TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS** (closed). The two rows it was filed for were read and are not starvation deaths. What is left are rows that come and go. Disclosure row G4 names this ticket as owner, so change that line too. Carry over: Orc 37, small plant eater 52, goblin 28, wolf 46, spider 35; the doubt whether a hunt attempt is counted at all.
+**2026-12-28: takes in TCK-20261121-A-SMALL-PLANT-EATER-STARVES-IN-FRONTIER-LIVING-WORLD-WITHOUT-TRYING-TO-FORAGE** (closed). The row vanished later and its cause was never read. It is the same question: why a starving body does not use a way that exists. Carry over: The example: small plant eater 55, foraging never tried.
 - 2026-12-22 (rpg-planner), read from issue #1097 (scheduled run 50809376361, head d7e2567c0, before #1203): V9 fails in 12 of 15 cells, 56 bodies (89 in 14 cells on 2026-12-13). urban_political/43 is a cell outside the known entry (human 27, open since t3101, 1 searched cell remembered), so it is unowned and red. The known entry (tools/test_architecture/rpg_gate_known.yaml) is extended from 2026-12-27 to 2027-01-17 for the same 14 cells; urban_political/43 stays red and the trace waits for M1 to close (owner, #1093 7947128948).
 - 2026-12-22 (rpg-planner), read from the scheduled run 51061886588 (head 5558e3d30, after #1203): V9 fails in 14 of 15 cells, 60 bodies. urban_political/45 (human 16, open since t3101) and urban_political/46 (humans 23 and 5, open since t1901 and later) are new against the run before; both are inside the known entry. urban_political/43 stays the one unowned cell. The trace waits for M1 to close, as above.
 

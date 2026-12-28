@@ -33,6 +33,8 @@ R3
 files 8; src medium; layers 2
 
 ## Request Summary
+REPLACED (2026-12-27, #1093 8122652005): TCK-20261227-SKILLS-BY-NATURE-AND-NEED takes over scope 1 and 3; scope 2 is settled by the design (the observer may stay blind at first). Close this ticket with that one.
+
 Split from TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE once skill blows became fair.
 
 ## Scope

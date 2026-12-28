@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Route
 R2
@@ -85,6 +85,7 @@ One town rule over known places: the home settlement's remembered building, else
 Revert the PR; no saved field is added.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Parked. Town targets are parked by the owner. Keep in mind: Takes in 9.
 
 ## Test Summary
 

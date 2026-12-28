@@ -566,6 +566,7 @@ mechanisms:
       - src/core/health_rule.py::settle_health
       - src/worldbuilding/diet_declaration.py::require_declared_diet
       - src/engine/natural_healing.py::hp_gain
+      - src/content/recover_settings.py::is_recovered
       - src/ai/goals/kind_group.py::kind_group
     verified:
       instrument: code_trace
@@ -3086,7 +3087,7 @@ mechanisms:
         `navigation.lodged_in` names it (`town_services`).
   - id: town_services
     layer: world
-    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there. A body chooses only among the inns it knows (S2a); one that knows none has no inn to go to. A body that leaves its bed before it is rested still wants to go back; one put out because the building is gone does not."
+    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there. A shop sells food and gear and buys only what its shelves hold; a body with spare coin buys one better piece at a shop it knows. A body chooses only among the inns it knows (S2a); one that knows none has no inn to go to. A body that leaves its bed before it is rested still wants to go back; one put out because the building is gone does not."
     systems: [economy]
     depends_on: [buildings]
     state: done
@@ -3348,7 +3349,13 @@ mechanisms:
     systems: [social]
     depends_on: []
     state: done
-    implemented_by: [src/domains/cooperation/phase.py::CooperationPhase]
+    implemented_by:
+      - src/domains/cooperation/phase.py::CooperationPhase
+      - src/engine/agreed_task_phase.py::AgreedTaskPhase
+      - src/ai/goals/agreed_task.py::AgreedTaskScorer
+      - src/core/agreed_task.py
+    # 2026-12-27 (rpg-planner, after TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED): the
+    # agreed-task record, the phase that ends or retells it, and the goal that walks to the told place.
     # src/domains/cooperation/phase.py: CooperationPhase, engine pipeline "Phase 7" -- called from
     # engine/pipeline.py:216-217, run_phase("cooperation", ..., "ENABLE_SOCIAL_COOPERATION"),
     # flag default ON (feature_flags.py). Real cohesion/regroup-distance check already cited as a
@@ -3591,10 +3598,10 @@ mechanisms:
     implemented_by:
       - src/systems/social_systems/group_service.py::GroupService
       - src/systems/social_systems/party.py::PartyCoordinationSystem
-    # 2026-10-07 (rpg-feature-planning, row 7 (b)): orphan -> partial. PartyCoordinationSystem is the
-    # live half: apply_leadership_influence() runs in the strategic scoring path
-    # (strategic_systems/intelligence.py:1584) and validate_shared_target() in GroupSystem
-    # (world_systems/groups.py:204-205). GroupService's cohesion half below is still dead.
+    # 2026-10-07: orphan -> partial. 2026-12-27 (rpg-planner): the live half is only
+    # PartyCoordinationSystem.validate_shared_target(), called by GroupSystem; the leadership influence in the
+    # strategic scoring path is deleted (TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED).
+    # GroupService's cohesion half below is still dead.
     # src/systems/social_systems/group_service.py: GroupService.calculate_cohesion() -- checked
     # directly, zero real callers anywhere in src/. Distinct from world_systems/groups.py's
     # GroupSystem (a different class, mapped to cooperation) -- a same-concept-different-file trap.
@@ -3759,7 +3766,7 @@ mechanisms:
     systems: [world]
     depends_on: []
     state: done
-    implemented_by: [src/world/environment.py::EnvironmentService]
+    implemented_by: [src/world/environment.py::EnvironmentService, src/content_semantics/land_hazard.py::hazard_rate]
     verified:
       instrument: corpus_run
       verdict: observed
@@ -3972,7 +3979,7 @@ mechanisms:
   # errand_step has no atlas card.
   - id: errand_step
     layer: entity
-    summary: "A body with a curiosity drive sets out for a place it knows, over unseen cells for one it does not, or to a body in sight to be told of one, and leaves it be for a while."
+    summary: "A body with a curiosity drive sets out for a place it knows, over unseen cells for one it does not, or to a body in sight to be told of one, and leaves it be for a while. A body with spare coin sets out the same way for a known shop to buy better gear."
     systems: [cognition, world]
     depends_on: [goal_hierarchy, known_places]
     state: partial

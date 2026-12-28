@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Route
 R3
@@ -118,6 +118,7 @@ Copy the V9 watch pattern: settings in config, counters beside the run ledger, a
 Revert the commit. The watch, its settings file and the gate row go; no simulation behaviour changes.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Not built: no `restart_watch` in src, tools or tests. Report only, but it would show the collapse loop and the "stuck" cases.
 
 ## Test Summary
 

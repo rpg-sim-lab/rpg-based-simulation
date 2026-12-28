@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Lane C found these while reading conservation.py for the P0 coin fix (TCK-20261118-A-SERVICE-PAYMENT-WITH-NO-PAYEE-DESTROYS-COIN). rpg-designer ruled them a SIBLING P1, so the P0 stays narrow.
@@ -68,6 +68,7 @@ No new durable state is expected. A payee is an existing holder: a purse, a buil
 - Lands after the P0, since it uses the P0's price helper and balance test.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Still true: RECRUIT, CHEST and CRAFTING are known unbalanced in tests/unit/resource/test_resolver_every_accepted_result_balances.py. Little coin moves this way today, and crafting is parked. Keep in mind: The crafting half must land with the recipe ticket.
 - 2026-11-19 (rpg-designer): ADD the regional TAX path, regional_sovereignty.py:57, to this ticket's list (NOT to the KNOWN_UNBALANCED set: under the P0 fix it balances at debit 0). It's dead-but-live code for a levy retired by 2.112. Either REMOVE it, as retired law, or the OWNER revives the levy with a named treasury. Wiring a payee here would revive a retired law, which is an owner decision.
 
 ## Test Summary

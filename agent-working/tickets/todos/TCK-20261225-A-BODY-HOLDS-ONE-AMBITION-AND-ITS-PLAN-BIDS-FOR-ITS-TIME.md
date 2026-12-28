@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Route
 R2
@@ -84,6 +84,7 @@ The data model of the design's section 2, cut to one ambition.
 Revert the merge commit.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Ambitions come after T1 and T2 in the owner's order. Keep in mind: Its first aims must be grow strong and see the world (8118261397).
 
 ## Test Summary
 

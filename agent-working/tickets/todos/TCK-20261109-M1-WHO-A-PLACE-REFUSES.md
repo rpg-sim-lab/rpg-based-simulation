@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Roadmap §12.3 milestone 1, decision 68. BLOCKED on per-subject records (owner, 2026-10-23, #715 6356123802). It stays listed, but it is out of milestone 1's done list until those records exist (§12.5).
@@ -71,6 +71,7 @@ service admission
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Waits for a record per creature, which is memory step 2a; moved out of Milestone 1 (disclosure O1). Keep in mind: Look at it again after 2a.
 None yet.
 
 ## Test Summary

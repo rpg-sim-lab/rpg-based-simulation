@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Route
 R2
@@ -77,6 +77,7 @@ As in Scope; the plan decides the code.
 Revert the pull request; no migration.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Parked. Recipes and crafting are parked by the owner. No body knows a recipe today. Keep in mind: When it returns: three real ways per aim (8086210617), and pay somebody for the crafting cost (ticket RECRUIT-CHEST-AND-CRAFTING).
 
 ## Test Summary
 

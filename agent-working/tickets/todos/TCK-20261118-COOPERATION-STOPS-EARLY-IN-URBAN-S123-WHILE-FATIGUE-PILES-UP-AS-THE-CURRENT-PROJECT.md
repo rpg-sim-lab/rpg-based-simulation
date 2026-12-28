@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P1
+P3
 
 ## Request Summary
 Found by the churn fix's own-job (capread_n10.py 59b0813b over each cell's run dir; 2026-11-18). rpg-designer ruled it ONE separate, pre-existing liveness finding (the s123 stop and the fatigue pile-up together). It does not gate the churn merge, but it IS a HARD liveness item at the run-1 boundary read: resolved, or accepted by the owner, before that read (rpg-designer packet drafts/rpg-designer-churn-ownjob-ruling.md, sha 729bc878).
@@ -61,6 +61,7 @@ Found by the churn fix's own-job (capread_n10.py 59b0813b over each cell's run d
 - Whether fatigue's pile-up and the cooperation stop share a cause is unknown.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** The fatigue pile-up came from fatigue projects that never ended; TCK-20261117 (divergence 2.267) and #1463 repaired that. Why cooperation stopped in s123 was never read. Keep in mind: One check: length of recovery projects in the daily records.
 
 ## Test Summary
 
