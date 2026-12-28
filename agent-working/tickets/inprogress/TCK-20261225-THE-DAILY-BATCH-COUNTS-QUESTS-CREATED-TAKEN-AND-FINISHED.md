@@ -15,7 +15,7 @@ tags: [testing]
 The daily batch counts the quests that are created, taken and finished in every world
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
