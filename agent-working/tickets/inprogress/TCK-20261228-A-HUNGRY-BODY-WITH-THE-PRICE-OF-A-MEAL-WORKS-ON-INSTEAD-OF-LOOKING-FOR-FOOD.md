@@ -95,7 +95,7 @@ Revert the PR; no stored state.
 - One existing test changed its claim, as plan.md approves: `test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_even_if_a_farther_one_is_in_it` held 5 coin and expected a shift. It now has two rows: 0 coin gets the shift, 5 coin ends the visit.
 - A second existing test changed its claim, by rpg-planner's ruling: `test_a_town_hall_with_work_and_no_meal_gives_the_shift_on_either_law` expected a shift for a body with 0 coin under both payment laws. Under CLAMP the inn feeds it for nothing, so it has no reason to earn. It is now `test_a_broke_body_at_a_workplace_gets_the_shift_only_if_the_law_would_not_feed_it`: ATOMIC gives "WORK", CLAMP gives no act and ends the project.
 - Not in this change: asking another body for news of where food is sold.
-- New scene `test_an_exhausted_hungry_body_works_one_shift_and_then_eats.py` (for TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN): with no inn it works one shift in 900 ticks and lives. With a known inn it works a shift, eats, is left with 1 coin and starts a second shift (human at ticks 40 and 669, goblin at 10 and 469), so the "exactly one shift" assertion fails. Open question for rpg-planner.
+- New scene `test_an_exhausted_hungry_body_eats_between_its_shifts.py` (for TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN): with a known inn it eats there between any two shifts and ends less hungry; with no inn it works one shift in 900 ticks and lives. The first version expected one shift in 900 ticks with a known inn too and was corrected by rpg-planner, because two shifts with a meal between them are right.
 
 ## Test Summary
 - Queued check q999 on 8f9a25e5fd: mypy passed; tests "977 passed, 1 xfailed, 1 warning".
@@ -106,6 +106,6 @@ Revert the PR; no stored state.
 - `tests/mechanic_scenarios/test_a_hungry_body_with_coin_looks_for_an_inn.py` (new; human and goblin, window 280 ticks)
 - `tests/unit/engine/test_earn_shift.py`, `tests/unit/engine/test_hiring_and_shop_places_are_known_places.py`, `tests/unit/engine/test_hunger_arrival_at_a_shop.py`
 - `docs/mechanics/04_strategic_cognition.md`
-- `tests/mechanic_scenarios/test_an_exhausted_hungry_body_works_one_shift_and_then_eats.py` (new)
+- `tests/mechanic_scenarios/test_an_exhausted_hungry_body_eats_between_its_shifts.py` (new)
 
 ## Completion Summary

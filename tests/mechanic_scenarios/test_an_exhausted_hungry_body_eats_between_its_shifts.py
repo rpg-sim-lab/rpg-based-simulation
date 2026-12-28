@@ -1,5 +1,5 @@
 """TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN, through the real kernel: an exhausted, starving, penniless body asleep from a collapse beside a workplace
-works ONE shift. Once it is paid it holds the price of a meal, so it stops earning: it eats at an inn it knows, and with no inn anywhere it does not fall back into shift after shift."""
+works a shift. Once it is paid it holds the price of a meal, so it stops earning: it eats at an inn it knows before it works again, and with no inn anywhere it works one shift and does not fall back into shift after shift."""
 from dataclasses import replace
 
 import pytest
@@ -93,7 +93,7 @@ def _assert_ate_at_the_inn(trace):
 
 
 @pytest.mark.parametrize("species", ["human", "goblin"])  # two kinds that keep coin and use an inn
-def test_it_works_one_shift_then_eats_at_the_inn_it_knows(species):
+def test_it_eats_at_the_inn_it_knows_before_it_works_again(species):
     hall, inn = f"building:{HALL_ID}", f"building:{INN_ID}"
 
     def check_setup(state, arm):
@@ -103,10 +103,13 @@ def test_it_works_one_shift_then_eats_at_the_inn_it_knows(species):
                            stage_control=lambda _: _world(species, knows_hall=False, inn=True), check_setup=check_setup)
 
     trace = run.treatment.trace
-    assert len(_shifts(trace)) == 1, f"shifts started at {_shifts(trace)}: {trace[-1]}{_changes(trace)}"
-    assert _pays(trace) == [WAGE_GOLD], f"it was not paid once: {_pays(trace)} {trace[-1]}"
     _assert_ate_at_the_inn(trace)
-    assert trace[-1][8], f"it died: {trace[-1]}"
+    starts, meal_ticks = _shifts(trace), [row[0] for row in _meals(trace)]
+    for first, second in zip(starts, starts[1:]):
+        assert any(first < tick < second for tick in meal_ticks), f"no meal between the shifts at {first} and {second}, meals at {meal_ticks}{_changes(trace)}"
+    assert _pays(trace) and set(_pays(trace)) == {WAGE_GOLD}, f"each pay is the wage: {_pays(trace)} {trace[-1]}"
+    assert trace[-1][8] and trace[-1][5] > 0, f"it died: {trace[-1]}"
+    assert trace[-1][3] < HUNGRY, f"it ends no less hungry than it began: {trace[-1]}"
 
     control = run.control.trace
     assert not _shifts(control) and not _pays(control), f"without the workplace it earns nothing: {_shifts(control)} {control[-1]}"
