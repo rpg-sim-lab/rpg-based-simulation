@@ -62,6 +62,17 @@ Proposed rule (rpg-designer and rpg-planner, 2026-12-29; narrows divergence 2.11
 - To disclose: a starving person loses about 3% of full health during the roughly 180 ticks, and one already below that can die asleep; kinds that gain debt more slowly sleep longer.
 - Scene: a person and an animal, both collapsed at hunger 90 with food in reach, wake under 80 and eat before the next collapse; control with the collapse hold at 57; a third body hit while collapsed wakes at once.
 
+Count 5 for people, 2026-12-29 (rpg-planner; recording q1025 on throwaway 1c91150ed8, the same world, seed and length; 146 awake spells of 7 people between two collapses, shown below by the hunger at the waking).
+| hunger at the waking | spells | food was the main goal | ended without a meal |
+|---|---|---|---|
+| under 93 | 22 | 20 | 21 |
+| 93 to 96 | 11 | 11 | 11 |
+| over 96 | 113 | 113 | 111 |
+- The reading in the proposed rule is wrong for these people: with hunger under 93 they still choose food in 20 of 22 spells, not sleep.
+- What stops the meal is the last step. The inn is 1 or 2 tiles away (median), and the walk to it fails: a body stands on the tile in 102 of 146 spells, or the walker gives up its way round in 62 (a spell can have both). In no spell was the meal refused at the counter.
+- So the crowd at the inn's door is the cause here, and the short collapse only repeats it. Sleeping longer would not make the door free; the same crowd belongs to TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS and TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE.
+- Limits: one world, one seed, people only. Who stands on the tiles was not recorded.
+
 ## Scope
 Counts first:
 1. Fatigue vs forage goal scores at each tick with both needs pressing (the probe recorded actions, not scores).
