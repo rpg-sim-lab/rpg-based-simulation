@@ -88,3 +88,9 @@ Revert the README and template lines.
 
 ## Completion Summary
 Closed on 2026-12-28 without a further build (rpg-planner). Contradicts the rules in force: no reference scores per PR (8110827018), a moved score is no repair target (8052302838), evidence is CI + one scenario + one review (8024911069). No code was written and no test was run for this closing.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The owner's rules now say no reference scores per PR. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.

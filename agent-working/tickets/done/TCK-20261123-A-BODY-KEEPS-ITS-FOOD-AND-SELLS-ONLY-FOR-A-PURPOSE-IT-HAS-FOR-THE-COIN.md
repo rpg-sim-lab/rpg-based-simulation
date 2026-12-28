@@ -89,3 +89,9 @@ A coin purpose, if the designer makes it durable, needs a typed model, an owner,
 
 ## Completion Summary
 Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261225-A-BODY-WITH-GOODS-IT-DOES-NOT-NEED-HAS-NO-GOAL-TO-SELL-OR-STORE-THEM. Selling is parked. Still true: src/engine/shop_sale.py keeps a fixed 60 hunger of food. Both tickets need "what is the coin wanted for". No code was written and no test was run for this closing.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261225-A-BODY-WITH-GOODS-IT-DOES-NOT-NEED-HAS-NO-GOAL-TO-SELL-OR-STORE-THEM. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.

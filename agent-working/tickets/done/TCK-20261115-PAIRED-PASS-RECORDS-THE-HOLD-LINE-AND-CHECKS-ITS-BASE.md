@@ -162,4 +162,10 @@ Each of the three moves the child hash and cache keys; each says so in its PR.
 ## Completion Summary
 (not started)
 
-Closed on 2026-12-28 without a further build (rpg-planner). Hardens the paired full-world pass, which is no longer used before a merge (#1093 8024911069). Not built: no `--spy` in tools/rpg_measure/paired.py. That nobody needs it any more is. Left over: If the milestone comparison uses paired.py: the check that the base is the merge base. No code was written and no test was run for this closing.
+Closed on 2026-12-28 without a further build (rpg-planner). Hardens the paired full-world pass, which is no longer used before a merge (#1093 8024911069). Not built: tools/rpg_measure/paired.py has no `--spy`, and nothing needs it now. Left over: If the milestone comparison uses paired.py: the check that the base is the merge base. No code was written and no test was run for this closing.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The paired full-world pass is no longer used before a merge. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.

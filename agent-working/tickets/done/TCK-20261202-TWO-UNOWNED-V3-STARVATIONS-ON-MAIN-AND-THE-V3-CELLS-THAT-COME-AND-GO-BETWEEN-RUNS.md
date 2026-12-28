@@ -114,4 +114,10 @@ Nothing to revert: no code.
 ## Files Changed
 
 ## Completion Summary
-Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL. The two rows it was filed for were read and are not starvation deaths. What is left are rows that come and go. Disclosure row G4 names this ticket as owner, so change that line too. No code was written and no test was run for this closing.
+Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL. The two rows it was filed for were read and are not starvation deaths. What is left are rows that come and go. Disclosure row G4 now names that ticket as owner. No code was written and no test was run for this closing.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.

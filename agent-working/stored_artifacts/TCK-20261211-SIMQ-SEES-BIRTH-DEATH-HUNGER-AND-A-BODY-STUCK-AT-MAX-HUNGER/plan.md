@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER
-phase: open
+artifact_type: plan
+phase: done
 date: 2026-12-11
 tags: []
 ---

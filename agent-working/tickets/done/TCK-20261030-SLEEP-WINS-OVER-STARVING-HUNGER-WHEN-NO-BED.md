@@ -126,3 +126,9 @@ The nav-stall share (11%) goes to TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJ
 ## Files Changed
 ## Completion Summary
 Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN. Same moment (hunger wakes a tired body, what does it choose), and that ticket already carries the test "hunger wakes a sleeper with no reachable food". The rule once planned (`HUNGER_WAKE`, `held_for`) was never built, and the score numbers predate the scored brain. No code was written and no test was run for this closing.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.

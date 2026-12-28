@@ -86,3 +86,9 @@ No code yet.
 
 ## Completion Summary
 Closed on 2026-12-28 without a further build (rpg-planner). Counted: 3 rises in 671 bodies, cause named. Repaired by TCK-20261204-FIGHT-XP-CARRIES-LEVELLING; levels show through TCK-20261225-THE-RECORDS-SHOW-EACH-BODYS-LEVEL (both done). Left over: Nothing. Pace has its own ticket, TCK-20261204-RESUME-THE-LEVELLING-PACE-..., held until part 7. No code was written and no test was run for this closing.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Repaired by TCK-20261204-FIGHT-XP-CARRIES-LEVELLING; the pace has its own ticket. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.

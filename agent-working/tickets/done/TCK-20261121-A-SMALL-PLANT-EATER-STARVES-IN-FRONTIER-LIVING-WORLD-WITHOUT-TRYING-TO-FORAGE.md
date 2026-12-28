@@ -87,3 +87,9 @@ None expected until the cause is known.
 
 ## Completion Summary
 Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL. The row vanished later and its cause was never read. It is the same question: why a starving body does not use a way that exists. No code was written and no test was run for this closing.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.

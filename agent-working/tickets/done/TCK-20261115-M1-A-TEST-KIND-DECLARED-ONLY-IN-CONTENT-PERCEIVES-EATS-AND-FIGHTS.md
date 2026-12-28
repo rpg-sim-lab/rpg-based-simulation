@@ -76,4 +76,4 @@ tests/integration/, test content (read-only for src/)
 ## Files Changed
 
 ## Completion Summary
-Closed on 2026-12-28 (rpg-planner). All three criteria are met: 7 tests passed in CI run 51783980390; the check that no src file names the kind exists (`test_the_kind_is_named_nowhere_under_src`); sign-offs #1097 8061663029 and 8062689926. Left over: Tick criteria 2 and 3 when closing. No code was written and no test was run for this closing.
+Closed on 2026-12-28 (rpg-planner). All three criteria are met: 7 tests passed in CI run 51783980390; the check that no src file names the kind exists (`test_the_kind_is_named_nowhere_under_src`); sign-offs #1097 8061663029 and 8062689926. No code was written and no test was run for this closing.

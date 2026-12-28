@@ -78,3 +78,9 @@ No code yet.
 
 ## Completion Summary
 Closed on 2026-12-28 without a further build (rpg-planner). Later work shows the count of 0 did not mean "nobody sleeps": other tickets trace bodies holding SLEEP, #1463 made awake rest work and awake_rest_ledger / sleep_ledger record it. The count this ticket asks for was never run. Counted on 2026-12-28 from the daily run 52174106328 (main e674c1aae): every world's metrics hold sleeps started (79 to 335 per run), so sleep is held and recorded. Left over: Check if wanted: rests and sleeps above 0 in a daily batch after #1463. No code was written and no test was run for this closing.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+Bodies do hold sleep: 79 to 335 sleeps started per run of the daily batch. Details in the Completion Summary. Tickets and code read on main 2ce92d372; nothing was run.
