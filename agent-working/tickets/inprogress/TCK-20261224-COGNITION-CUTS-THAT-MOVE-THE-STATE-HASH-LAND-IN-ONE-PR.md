@@ -96,10 +96,27 @@ One commit per item group, so a wrong cut is easy to find; plan.md first, with t
 Revert the squash commit. The hash moves back.
 
 ## Implementation Notes
+Run 1 (plan steps 1 and 2).
+- Step 1: `REMOVED_FIELDS`, `REMOVED_CLASSES` and `load_payload` in `checkpoint_schema.py`; both loaders use it. `check_schema` iterates `sorted(saved.keys() - REMOVED_CLASSES)` (a `continue` put it over the complexity limit).
+- Step 2: the memory update phase, `domains/memory`, `domains/time`, the causal and temporal records, `visited_regions`, `known_resource_sites` and the route's `memory_adjustment` are gone and declared (the route field too); scheme v6.
+- C2 of the act-proposal scenarios now asserts that a remembered place survives the learning bundle. It is weaker than the old row: the place is in the tick-start state, not a write made this tick.
+- Two tests of `test_mechanism_state_caller_check.py` moved their fixture from the memory phase to the information phase.
+- `docs/engine/authoritative_pipeline.md` is left for step 9, so the phase inventory lists `memory_update` as a documented name with no phase. `docs/performance/phase_inventory.{json,md}` were updated without the redirect (md ordinals and lines are not renumbered).
+- Break-once (queued job q1035 on a temporary broken commit, then reverted): each failed as expected.
+  - removed field keeps values: `_change` not dropping declared names.
+  - removed class: `check_schema` not skipping `REMOVED_CLASSES`.
+  - undeclared removal refused: `_change` not dropping declared names, so the message named both.
+  - cached dict: `load_payload` not resetting `_canonical_cache`.
+  - rename plus removal: `_change` not dropping declared names.
+  - record not saved as a list: no list check and `strict=False`.
+  - every declaration really gone: a live field (`MemoryModel.spatial`) declared removed.
+  - v5 form: a wrong default (`capacity` 31) in `V6_REMOVED`.
 
 ## Test Summary
 
 ## Files Changed
+Step 1: `src/engine/{checkpoint_schema,scenario_checkpoint}.py`, `tools/rpg_measure/goal_baseline_common.py`, `tests/unit/engine/test_checkpoint_schema.py`.
+Step 2: deleted `src/domains/{memory,time}/` and their tests; `src/engine/{checkpoint,checkpoint_schema,pipeline,phase_graph,known_places}.py`, `engine/access_audit/`, `engine/pipeline_phases/{actions,movement}.py`, `core/{cognition,cognition_write}.py`, `domains/{adventure,combat_engagement,emotion,optimization,world_emergence}`, `perf/benchmark_record.py`; `tools/calibrate_simq.py`, `tools/mechanism_registry/` mappings, `registries/mechanisms.yaml`, `codebase/baselines/`, `tests/`, `docs/guides/feature_flags.md`, `docs/performance/phase_inventory.{json,md}`.
 
 ## Completion Summary
 
