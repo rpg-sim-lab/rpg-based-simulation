@@ -13,7 +13,7 @@ last_verified: "2026-12-28"
 
 **Approved by the owner on 2026-12-27 (#1093 8122652005)** as v4 plus one rule, now in rule 3: **at most one work, one way of fighting, one place among others and one change of body at the same time.** Accepted with it: a town may lack guards; the old role model record goes.
 
-**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809, 8138898721, 8138986648, 8139326136, 8139490817, 8139619736, 8141162664):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
+**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809, 8138898721, 8138986648, 8139326136, 8139490817, 8139619736, 8141162664, 8142389065, 8142474941, 8142743587):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
 
 | His comment | In v6 | Later |
 |---|---|---|
@@ -82,9 +82,9 @@ The other nine names in the attribute file: stealth, craftsmanship and survival 
 
 1. **Stepping away.** Leaving an enemy's reach gives him one free blow, as today. A *careful step* avoids it, takes twice as long and costs 8 stamina; anybody may choose it, only when someone could really hit. (Today only timid bodies have it, for nothing.) Circling is free. Enemies never swap places. A body that backs off keeps its course until its next decision; today it turns back to the enemy on the next tick, so both are repaired in one change.
 2. **One walking clock.** Kind, ground, load and wounds give one number, the ticks for one tile. Unused parts of a tick are kept, so 1.25 is really 1.25. A tile wanted by two goes to the one who started towards it first.
-3. **Walk or run.** Walking costs what a body wins back. Running takes a fifth less time and costs 6 stamina a tile. Below 10 stamina a body is *out of breath*: slow and without skills, until it is back at 30. This replaces today's 30% weaker blows; tiredness is punished once.
+3. **Walk or run.** Walking costs what a body wins back. Running takes a fifth less time and costs 6 stamina a tile. Below 10 stamina a body is *out of breath*: slow and without skills, until it is back at 30. This replaces today's 30% weaker blows; tiredness is punished once. Its scene shows both sides: the one who chases and the one who gets away (owner, #1093 8142743587).
 4. **Bows.** The reach comes from the bow in the hand, never from the kind; goblin archers, who shoot with empty hands today, get a real bow. Reach 5, somewhat weaker than a sword, half damage right beside the enemy. One stands still to shoot; each weapon row says how long.
-5. **A second weapon at the belt.** Drawing costs half the readiness, about 5 ticks. It counts as load; a bow needs both hands.
+5. **Two sets for the hands.** A set is what is in the hands: bow, or sword and shield, or two-handed axe. A body has two at most; armour belongs to neither. Changing sets costs one fixed time, half the readiness, about 5 ticks, whatever changes. What is put away still weighs and gives nothing: no attack, no reach, no shield defence.
 6. **Guard and charge.** Guard: +50% defence until the next blow or step; no stamina comes back meanwhile. Charge: three tiles straight at one enemy for 10 stamina, next blow +25%; lost when it turns, is blocked or loses him.
 7. **Close or at a distance.** At contact a body pictures about three blows ahead for each option it has: keep away and shoot; shoot, then draw; fight close. Score = share of his health I take, minus share of mine I lose, weighed by my caution. It thinks again only when something changes: he reaches me, someone is out of breath or badly hurt, no room is left, a friend comes or falls. The present choice keeps a small margin, so it does not flicker.
 8. **Heading off.** Simple minds run at the target; clever ones to where it will be in two or three steps.
@@ -104,7 +104,7 @@ The other nine names in the attribute file: stealth, craftsmanship and survival 
 |---|---|
 | Wolf | 1 / 1, no extra stamina |
 | Person in light clothes | 1.25 / 1 |
-| Armoured guard, orc | 1.5 / 1.2 |
+| Orc; a person in iron armour with sword and shield (by load) | 1.5 / 1.2 |
 | Troll | 1.75 / 1.4 |
 
 *Watch:* rule 2 makes every ordinary journey longer. Its change reads travel, hunger and finished work once, before and after; balance is not its aim. The paper numbers of the small-room and wall fights are directions, not odds.
@@ -119,7 +119,7 @@ The other nine names in the attribute file: stealth, craftsmanship and survival 
 | Time between blows | weapon rhythm / quickness; quickness = 1 + p / (p + 49), p = agility above 5 | +2% for the first point, +17% for ten; traits and gear add to the same quickness, **all together at most double**. Unused parts are kept, below |
 | Health | kind + 2 per vitality | as today |
 | Stamina | 100 + 5 per endurance above 5 | today 100 for all |
-| Load | (50 + 3 per strength above 5) x size (small 0.7, medium 1, large 1.6); free up to half, then slower, up to 1.4 times | today no effect, and no use of size |
+| Load | (50 + 3 per strength above 5) x size (small 0.7, medium 1, large 1.6); all that is worn, held, put away and in the bag; free up to a quarter, then evenly slower, 1.4 times when full | today no effect, and no use of size |
 
 **One order for every bonus.** Each bonus belongs to exactly one line, and the first change that adds a new sort brings the list as data, with a check that nothing sits in two lines: (1) kind + attributes + weapon or armour, added; the quality is already in the weapon's own number; (2) gear's properties, together at most +50% per stat; (3) talent; (4) situation, or guard and cover; (5) own state: hunger, sleep, wounds, which can only weaken; (6) skill; then the damage; then the graze. **Rounded once, at the very end,** at least 1.
 **Small quickness must count.** Today an interval is whole ticks and what is left over is thrown away, so 5% or 9% quicker changes nothing. With M4 the leftover of the last blow counts towards the next one, always less than one tick's worth, and a ready body gathers nothing more: nobody saves up a second blow by waiting. No new field: the refill simply stops at the first tick that reaches 100 and is no longer cut there. When two are ready in the same tick, the one with more left over strikes first: a small gift to the quick, and fairer than today's order by number. A bonus such as a paid bed never takes a leftover away; the page shows at most 100. The rule that keeps two fighters engaged between blows must last at least the slowest interval found in data, slow weapons and the slowest recovery included.
@@ -167,30 +167,34 @@ The body places them like all others. So the gift is small in a child and large 
 2. **Every landed blow wears gear, by one rule for all kinds of attack:** 1 for the weapon, 0.5 for each piece of armour and for the shield. The law book says so already, but today a plain blow never wears armour (ticket TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR) and a shield never wears at all.
 3. **Weapon types feel different:**
 
-| Type | Value | Blow every | Reach | Hands | Needs, times the quality's number |
-|---|---|---|---|---|---|
-| Sword | +10 attack | 11 ticks | 1 | 1 | strength x 1 |
-| Dagger | +6 | 8 | 1 | 1 | agility x 0.8 |
-| Axe | +16 | 16 | 1 | 2 | strength x 1.3 |
-| Spear | +11 | 13 | 2 | 1 | strength x 1 |
-| Bow | +8 | 13 | 5 | 2 | agility x 1, and arrows |
-| Staff | +5 | 13 | 3 | 2 | intelligence x 1 |
-| Shield | +8 defence | - | - | 1 | strength x 1 |
-| Leather armour | +5 defence | - | - | - | strength x 0.6 |
+| Type | Value | Blow every | Reach | Hands | Weight | Needs, times the quality's number |
+|---|---|---|---|---|---|---|
+| Sword | +10 attack | 11 ticks | 1 | 1 | 3 | strength x 1 |
+| Dagger | +6 | 8 | 1 | 1 | 1 | agility x 0.8 |
+| Axe | +16 | 16 | 1 | 2 | 6 | strength x 1.3 |
+| Spear | +11 | 13 | 2 | 1 | 4 | strength x 1 |
+| Bow | +8 | 13 | 5 | 2 | 2 | agility x 1, and arrows |
+| Staff | +5 | 13 | 3 | 2 | 3 | intelligence x 1 |
+| Shield | +8 defence | - | - | 1 | 5 | strength x 1 |
+| Leather armour | +5 defence | - | - | - | 8 | strength x 0.6 |
+
+   Every thing starts with 100 wear, as today; so a weapon lasts about 100 landed blows, armour and shield 200. Weight and wear are what "light" and "long wear" act on.
+   *What the weights do:* a person can carry 50 and is free up to 12.5. Sword, shield and leather weigh 16: about 4% slower, hardly felt. The guard who is half slower (1.5) is one in **iron armour, weight 25**, a later row; a worker with 40 in his sack is as slow. Before G2 only much carrying slows a body visibly.
+   *The staff makes magic skills stronger:* 1.2 times, in line 6 (skill). The field joins with the first magic path (9b); before that hardly a body that can hold a staff has a magic skill, so it would have nothing to act on.
 
 4. **Three separate things:**
    - **Quality** is how good the thing itself is: crude 0.3, plain 1, fine 1.4, master 1.8 times the value above. It belongs to the weapon's own number and does not multiply the body's strength. Today's rusted sword is a crude one, the iron sword a plain one.
    - **Rarity** is how many properties it has: common 0, uncommon 1, rare 2, epic 3, legendary 4. It also moves the range of their numbers, as a share of the property's highest uncommon number: uncommon its own range, rare 50 to 110%, epic 85 to 125%, legendary 110 to 140%. Of two things of the same type and quality, a lucky one may score a little above an unlucky one of the next rarity, **never above one two steps up** (owner, #1093 8139490817, 8139619736). Two checks at load, for each type: best uncommon below worst epic, best rare below worst legendary. *Paper (`rarity_rule.py`), exact, all eight types: it holds, with the short and the full list; closest are 13.0 against 13.6 and 25.3 against 26.4.*
-   - **Source** is how lucky the numbers are inside that range: rolled once, twice or three times, the best one stays. All rolled when the thing is made or first appears.
-5. **What it asks for:** a body that can hold or wear it, free hands, and enough of one attribute: crude 0, plain 5, fine 15, master 30, times the type's share. No level limit. For things that need strength, body size counts as it does for load. So a guard's body lifts a master sword from about level 6, a troll's from level 4, a goblin's from level 9.
+   - **Source** is how lucky the numbers are inside that range: rolled once, twice or three times, the best one stays. **The row of the origin says how often; a skilled maker never rolls twice** (owner, #1093 8142743587). His skill sets the quality; what nobody made gets its quality from the origin's row too. All rolled when the thing is made or first appears.
+5. **What it asks for:** a body that can hold or wear it, free hands (counted per set, see Moving 5), and enough of one attribute: crude 0, plain 5, fine 15, master 30, times the type's share. What a body can hold and wear are named abilities in its body data, never a test for "animal" or for a kind: *hold* and *wear on the body* now, *head* and *legs* with the first such thing. The list exists; today one word, "armor", covers shield, head and body, so G2 splits it. No level limit. For things that need strength, body size counts as it does for load. So a guard's body lifts a master sword from about level 6, a troll's from level 4, a goblin's from level 9.
    It is asked when putting it on, not again later. Below it the thing can be carried, kept or given away. **One kind of requirement row serves gear and skills.** All starting gear of today passes; a check at load keeps it so.
 6. **Gear score:** 100 = any plain thing without properties; quality gives crude 75, plain 100, fine 115, master 125; each property adds its full points times its roll. Fixed when made. It is not the price, not the wear, and not "good for me". Shown only; no creature reads it.
 7. **Properties, the first seven:** sharp, swift, sturdy, hearty (raises the most health one can have, not the health now), light, long wear, and teaching (one skill grows faster). Teaching is needed at once: without it a staff has only three rows and could never be legendary. A check at load asks for at least four rows per type. Others join when what they need exists. *Later, once skills bring small triggered effects:* a legendary thing has one **unique** property in place of its fourth, only one of each in a world, worth 10 points. It changes how its owner fights or lives and is not a bigger number; its row says whom it suits.
-8. **Arrows** are a counted pile, 20 weigh 2, one a shot. No arrows, no shot: rule 7 counts the shots left, then the second weapon comes. Archers start with 20, the dead leave theirs, shops sell them, and **whoever has a bow can make ten from one wood and one stone, anywhere**; running low is a wish like any other. *This part goes in only if archers of every kind that has bows still shoot on the third day of an ordinary world;* goblins cannot buy in town. Shot arrows are not collected.
-9. **Teeth, claws, breath** are rows in the same table with rhythm, reach and effect only; the kind's attack already contains them. Part of the body: never an item, never dropped, no properties. A body without a weapon uses its natural row. So the reach written into the kinds goes for good: the spirit guardian and the dragon champion get theirs from a natural row.
+8. **Arrows** are a counted pile, 20 weigh 2, one a shot. No arrows, no shot: rule 7 counts the shots left, then the second set comes. Archers start with 20, the dead leave theirs, shops sell them, and **whoever has a bow can make ten from one wood and one stone, anywhere** with no enemy near, in 50 ticks (data); running low is a wish like any other. *This part goes in only if archers of every kind that has bows still shoot on the third day of an ordinary world;* goblins cannot buy in town. Shot arrows are not collected.
+9. **Teeth, claws, breath** are rows in the same table with rhythm, reach and effect only; the kind's attack already contains them, so nothing is added twice. Part of the body: never an item, never dropped, no properties. A body without a weapon uses its natural row. So the reach written into the kinds goes for good: the spirit guardian and the dragon champion get theirs from a natural row.
 10. **Where gear comes from** (owner, #1093 8141162664). Each thing carries the *kind* of its origin: crafted, loot, starting gear, reward; a label, not a history. Each kind is a row: what it can give, how often, how lucky. **Loot may bring new things into the world,** slowly, at a rate in data, so old places need not run dry. What an animal leaves is hide and fangs, never a sword.
     By a subagent's reading almost no new gear enters a world today: nobody goes to a corpse for its gear on purpose, nobody starts to craft, shops begin without gear, and there are no chests. So first **L1**, a body in need of gear walks to a corpse it knows of and takes what it can use; then **L2**, old places give new things. Smiths follow when crafting starts.
-11. **Materials** are counted piles with one fixed rarity and one fixed value: no quality, no properties, no rolls, no wear. Their rarity follows from what they are needed for and how hard the work is. **The material does not limit or decide how good the made thing is;** that is the maker's skill and luck.
+11. **Materials** are counted piles with one fixed rarity and one fixed value: no quality, no properties, no rolls, no wear. Their rarity follows from what they are needed for and how hard the work is. **The material does not limit or decide how good the made thing is;** the maker's skill sets the quality only; rarity comes from chance, and the luck of the numbers from the row of its origin (owner, #1093 8142743587).
 12. **A creature judges gear by its own build,** with the same picture as rule 7, so one sword is worth much to one and little to another. What it *saves* follows from wits: simple ones nothing, medium ones food and one potion, large ones coin for a better blade and breath to flee.
 
 ## How a body finds its way
@@ -287,12 +291,13 @@ Later, each when what it needs exists: rebel, being chosen, refuse, vow.
 | mastery of a path, natural level, taste, reasons | calculated or data; reasons on the event only |
 
 ## Data or code
+- **Who, when and how much is data; what a word means is code** (owner, #1093 8142474941). A row picks a condition the code knows by name and sets its value; no formulas written in data.
 - **Data only:** a new way that mixes what exists, a new kind, a new trade, a new path or stage, a new skill made of existing effects, a new requirement value, a new teacher or scroll for a skill, a birth trait on a stat that is read, a gear property on a stat that is read, a weapon type.
 - **Code once:** a new kind of effect (poison, area, charge, guard), a new source, a new sort of big moment, a new stat.
 - The four skills and the class tables in the code move to data in the part that first touches them.
 
 ## Order: each part is one PR that shows something
-After the open work on hunger and collapsing. Letters: M = moving and fighting, T = talent, G = gear, P = potions.
+After the open work on hunger and collapsing. **Order decided by the owner (#1093 8142389065, 8142743587):** the first milestone is 0, 1a, 1b, the first memory steps, M1 to M4, T1 and T2, and is approved as 15 changes; then each kind's default enemies as data; then ambitions; then gear, bows, practice and paths. The table gives the order inside these blocks. Letters: M = moving and fighting, T = talent, G = gear, P = potions.
 
 | # | Part | What you see | The body decides |
 |---|---|---|---|
@@ -308,7 +313,7 @@ After the open work on hunger and collapsing. Letters: M = moving and fighting, 
 | M5 | Bows, and close or at a distance (rules 4 and 7) | a hunter shoots, backs off, then stands | the distance |
 | M6 | Beginners misjudge | a young hunter runs from a boar that is faster | - |
 | 2 | How well: practice | a veteran's blow differs from a beginner's | - |
-| M7 | The second weapon | the bow goes, the knife comes | when to draw |
+| M7 | Two sets for the hands | the bow goes, the knife comes | when to draw |
 | M8 | Guard and charge | a guard holds a door | when to use them |
 | 2b | Choosing a skill, practising a weaker one | combos; training on easy foes | which skill |
 | G1 | Each thing is its own; one rule for wear | "Mara's old sword"; armour and shields wear out | - |
@@ -339,7 +344,7 @@ After the open work on hunger and collapsing. Letters: M = moving and fighting, 
 
 **Archetype** (his "mix of class and character"): a table row that names a way of fighting together with the strongest trait of character, such as warrior + careful = shield bearer, warrior + bold = reckless blade, pack hunter + sociable = caller. It is calculated, shown on the page and used in the story. No bonus: the behaviour already follows from the path and the character. If you want it to *do* something later, it can lean the choice of skills, gear and stages.
 
-**Size: 1a to 8c are 38 PRs** (21 before; moving and fighting +7, talent +1, choosing skills +1, gear, arrows and loot +7, potions +1). No rush: one at a time. The order after M4 may change with what we see. Dependencies: 3c waits for the memory page and the life stages per kind, 3e for the told news, 8c for 8a, 9c for 2 and 9a, M7 for M5, G2 and G3 for G1, L2 for G3, A for M7 and G2, M9 for M5. **Tickets are filed one by one; now only 0, 1a and 1b.** Part 1b also deletes `verify_skill_legality`: nothing calls it, and it misreads the rest time.
+**Size: 1a to 8c are 38 PRs** (21 before; moving and fighting +7, talent +1, choosing skills +1, gear, arrows and loot +7, potions +1). No rush: one at a time. The order after M4 may change with what we see. Dependencies: 3c waits for the memory page and the life stages per kind, 3e for the told news, 8c for 8a, 9c for 2 and 9a, M7 for M5, G2 and G3 for G1, G3 also for 2 (teaching needs practice), L2 for G3, A for M7 and G2, M9 for M5. **Tickets are filed one by one; now only 0, 1a and 1b.** Part 1b also deletes `verify_skill_legality`: nothing calls it, and it misreads the rest time.
 
 **One scene per part.** For M1 to M9: one against one in the open, the same in a corner, two and two against four, and a hurt body being chased. Each notes who won and why.
 

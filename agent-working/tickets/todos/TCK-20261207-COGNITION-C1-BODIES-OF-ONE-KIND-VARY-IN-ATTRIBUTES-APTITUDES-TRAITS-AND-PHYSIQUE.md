@@ -33,6 +33,8 @@ Slice C1 (design §6, §15.1, §15.2, §15.9). Built jointly with W2 (TCK-202612
 
 Authority: owner placement and design answers on #1045: 7471392508 (cognition after M1, the designer drafts), 7471998475, 7472032053 and 7472081222. Design: docs/plans/systemic_world/cognition_milestone_design.md (v8; section A is new). Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202. Filed by rpg-planner on 2026-12-07. **Not dispatched until M1 ends**, except where rpg-planner pulls a C0 defect forward.
 
+**Narrowed on 2026-12-28** (#1093 8142743587): scope 1 and 2 are replaced by TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND and TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR. What stays here: curiosity, drive and loyalty (with the first ambition that reads them), physique_band, and a reader for `attribute_bias` or its removal. It closes when those two are merged and the rest has a home.
+
 ## Scope
 1. A mean and spread per attribute and aptitude, per kind in data, rolled at build.
 2. Genetics applied at birth, and `attribute_bias` given a reader or removed (from the closed genetics ticket).

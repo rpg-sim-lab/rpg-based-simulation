@@ -1,0 +1,95 @@
+---
+status: active
+layer: simulation
+authority: P1
+audience: agent
+ticket_id: TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR
+phase: open
+date: 2026-12-28
+tags: []
+---
+
+# TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR
+
+## Title
+A body is born with none to three traits
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R3
+
+## Estimate
+files 12; src 100-250; layers 3
+
+## Request Summary
+Part 5b of the milestone page "Creatures grow and fight in their own way", approved by the owner on 2026-12-28 (#1093 8142743587). Design v6, T2. The last part: its scene carries the milestone's finish line.
+
+## Scope
+1. A trait is a data row: what it changes, chance to appear (3 in 100), chance to be handed on (30 in 100), kinds it is for (empty = all). At most one trait per stat, at most three a body.
+2. The first four: strong arms +10% attack, thick hide +25% defence, thin skin -25% defence, big frame +15% health.
+3. Their own small list, apart from the catalogue that says what a kind is.
+4. The birth names the traits.
+5. The five pairs of brothers grown to level 10, and one pair fighting the same enemy.
+
+## Out of Scope
+More traits; a trait whose stat has no reader.
+
+## Acceptance Criteria
+- Of five pairs of brothers at level 10 at least three are 10% apart in full health or in the strength of their blow; the five pairs are reported apart from the daily population number.
+- The brothers' fight records how they BEHAVE differently (skills used, steps back, running, grazes, when they leave), not only stats (owner, 8142743587).
+- A body with the trait and its twin without it differ in exactly that stat.
+- Real kernel, default flags, two kinds or more, a final result and a control.
+- Its first values stand in data, conditions included; a row picks conditions the code knows by name and holds no formula (#1093 8142474941).
+- Its content covers every kind in the daily worlds, or one line says why a kind has none.
+- The PR body has the Watch / Wrong if line and the SimQ coverage line; the daily batch after it is read.
+
+## Related Tickets
+- TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND (goes first)
+- TCK-20261207-COGNITION-C1-BODIES-OF-ONE-KIND-VARY-IN-ATTRIBUTES-APTITUDES-TRAITS-AND-PHYSIQUE
+
+## Related Docs
+docs/plans/systemic_world/character_building_design.md
+
+## Related Stored Artifacts
+None yet.
+
+## Related Code Areas
+the birth gift record; the derived stats
+
+## Assumptions / Open Questions
+None now.
+
+## Durable state, lifecycle and clocks
+A short list in the birth gift record, written once at birth. An old checkpoint loads with none.
+
+## Problem
+Nothing makes one body special for life.
+
+## Approach
+One line for each bonus in the one order of bonuses; no second place multiplies the same stat.
+
+## Revert Path
+Revert the PR; its rows and its code go together.
+
+## Implementation Notes
+Not started.
+
+## Test Summary
+Not started.
+
+## Files Changed
+None yet.
+
+## Completion Summary
+Not started.
