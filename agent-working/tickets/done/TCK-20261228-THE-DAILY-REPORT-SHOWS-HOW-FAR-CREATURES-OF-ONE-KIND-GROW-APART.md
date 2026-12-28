@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-THE-DAILY-REPORT-SHOWS-HOW-FAR-CREATURES-OF-ONE-KIND-GROW-APART
-phase: open
+phase: done
 date: 2026-12-28
 tags: [testing, observability]
 ---
@@ -15,7 +15,7 @@ tags: [testing, observability]
 The daily report shows how far creatures of one kind grow apart
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -96,7 +96,8 @@ Plan steps 1 to 6 built. The run's sum is `activity.growth` in the summary; the 
 - The "before" file is not created (rpg-planner names the run).
 
 ## Test Summary
-See the queued check of the build commit; AC 5 and 6 are testing-planner's.
+Queue job q989 on 1af019c5ce: 229 tests passed (the report, batch summary, slow workflow shape and slow report files). mypy: no error in new code; one error in `slow_regression_report.py` line 215, a line that is the same on main.
+Real data: the pairs equal testing-planner's own count on both batches, 13 of 165 (52007441323) and 10 of 397 (52174106328). The rendered page is 13,278 bytes. All other activity numbers of 52174106328 are the same as in CI for 24 of 24 runs.
 
 ## Files Changed
 - `tools/test_architecture/nightly_batch_growth.py` (new), `daily_report_growth.py` (new)
@@ -106,4 +107,4 @@ See the queued check of the build commit; AC 5 and 6 are testing-planner's.
 - `tests/unit/tools/test_nightly_batch_growth.py` (new), `test_daily_report_growth.py` (new), `test_daily_report_score.py`
 
 ## Completion Summary
-Not started.
+The daily report shows, by kind and for all kinds, how many same-kind pairs are apart and how many creatures reached level 3. Built by worker run r20261228072731-989c6e. Three runs side by side and a "before" of three runs (owner #1093 8143554847) follow in TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS.

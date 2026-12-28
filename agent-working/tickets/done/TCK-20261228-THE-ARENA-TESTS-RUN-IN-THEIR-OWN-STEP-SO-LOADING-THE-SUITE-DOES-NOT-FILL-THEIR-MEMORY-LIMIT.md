@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-THE-ARENA-TESTS-RUN-IN-THEIR-OWN-STEP-SO-LOADING-THE-SUITE-DOES-NOT-FILL-THEIR-MEMORY-LIMIT
-phase: open
+phase: done
 date: 2026-12-28
 tags: [delivery]
 ---
@@ -15,7 +15,7 @@ tags: [delivery]
 The arena tests run in their own step, so loading the suite does not fill their memory limit
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -87,7 +87,8 @@ Evidence from run 52208901732 (main 60f4fb750):
 The legacy step would have crossed the limit next, so it leaves the folder out too.
 
 ## Test Summary
-See the queued check of the final commit.
+Queue job q989 on 1af019c5ce: 229 tests passed (the report, batch summary, slow workflow shape and slow report files). mypy: no error in new code; one error in `slow_regression_report.py` line 215, a line that is the same on main.
+The step itself has not run yet: the workflow runs on main only.
 
 ## Files Changed
 - `.github/workflows/slow-regression.yml`
@@ -95,4 +96,4 @@ See the queued check of the final commit.
 - `tests/static/test_ci_slow_workflow_shape.py`, `tests/unit/tools/test_slow_regression_report.py`
 
 ## Completion Summary
-Not closed yet.
+The arena tests load and run alone in the slow workflow; limit unchanged. Acceptance criterion 4 is open until the first scheduled slow run after the merge; testing-planner reads it.
