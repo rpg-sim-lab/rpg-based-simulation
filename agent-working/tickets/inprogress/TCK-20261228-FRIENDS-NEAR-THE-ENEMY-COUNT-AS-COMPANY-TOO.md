@@ -86,13 +86,17 @@ A companion is near when it stands near its own friend or near the enemy. One sm
 Revert the PR; nothing is stored.
 
 ## Implementation Notes
-- Not started.
+- `power_judgement._near_enough` is the one nearness test; `_company` and `_own_company` call it. New data field `company_enemy_radius_tiles: 6`.
+- Two existing rows held the old distance and were changed: `test_the_radius_is_measured_from_the_observer` (a companion 5 from the observer and 3 from the other now counts; replaced by `test_a_companion_is_near_the_observer_or_near_the_other`), and the `(2, 5, False)` row of `test_company_counts_two_bodies_within_the_radius` (its mates now stand on the far side of the other, so they are also past 6 from the observer).
+- The mechanism registry entry states no distance, so it is unchanged.
 
 ## Test Summary
-- Not started.
+- Queued check not yet run.
 
 ## Files Changed
-- None yet.
+- `data/content/strategy/power_settings.yaml`, `src/content/schema.py`, `src/content/power_settings.py`, `src/engine/power_judgement.py`
+- `tests/mechanic_scenarios/test_friends_on_the_far_side_of_an_enemy_count.py` (new), `tests/unit/engine/test_power_judgement.py`, `tests/unit/engine/test_power_judgement_own_company.py`, `tests/unit/content/test_power_settings.py`
+- `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md` (2.325)
 
 ## Completion Summary
 - Open.

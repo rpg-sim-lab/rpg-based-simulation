@@ -4513,3 +4513,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: nothing but buyers empties a shop.
 - **Verification**: `tests/unit/world/test_a_full_shop_buys_only_what_fits.py`, `tests/mechanic_scenarios/test_a_full_shop_buys_nothing.py`.
+
+### 2.325 Friends Standing Near The Enemy Count As Company (ch04 section 13.2; TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO)
+- **Legacy Behavior**: a companion counted only within 4 tiles of the body whose company it was, so guards who came at a wolf from several sides each judged it alone and none struck.
+- **New Behavior**: a body of the same side, seen by the observer, also counts within 6 tiles (`company_enemy_radius_tiles`) of the body that side is judged against. It holds for the observer's own company and for the other's. Who belongs to a side is unchanged; a third side beside the enemy counts for neither.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: an unseen friend does not count; a mixed-faction party is still not company.
+- **Verification**: `tests/mechanic_scenarios/test_friends_on_the_far_side_of_an_enemy_count.py`, `tests/unit/engine/test_power_judgement_own_company.py`, `tests/unit/engine/test_power_judgement.py`.

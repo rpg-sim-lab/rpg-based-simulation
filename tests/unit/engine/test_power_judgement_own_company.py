@@ -57,10 +57,40 @@ def test_two_companions_raise_the_own_band_by_one(world, templates, kind, count,
     assert (result.own_company_count, result.own_company_delta) == (min(count, 2), delta)
 
 
-@pytest.mark.parametrize("x, counted", [(6, 2), (14, 2), (5, 0), (15, 0)])
-def test_the_radius_is_measured_from_the_observer(world, templates, x, counted):
-    observer, other, species, faction = scene(templates)
+@pytest.mark.parametrize(
+    "other_x, x, counted",
+    [
+        (11, 17, 2),  # 7 from the observer, 6 from the other
+        (11, 18, 0),  # 7 from the other
+        (15, 6, 2),  # 4 from the observer, 9 from the other
+        (12, 5, 0),  # 5 from the observer, 7 from the other
+    ],
+)
+def test_a_companion_is_near_the_observer_or_near_the_other(world, templates, other_x, x, counted):
+    observer, _other, species, faction = scene(templates)
+    other = body(templates["human"], 2, other_x, faction="orc_clan")
     assert judge(world, observer, other, *mates(templates, species, faction, x, x)).own_company_count == counted
+
+
+def test_a_third_side_beside_the_other_counts_for_neither(world, templates):
+    observer, other, species, _faction = scene(templates)
+    result = judge(world, observer, other, *mates(templates, species, "swamp_tribe", 13, 13))
+    assert (result.own_company_count, result.company_count) == (0, 0)
+
+
+def test_an_unseen_companion_beside_the_other_is_not_counted(world, templates, monkeypatch):
+    observer, other, species, faction = scene(templates)
+    pair = mates(templates, species, faction, 17, 17)
+    real = power_judgement.perceives
+    monkeypatch.setattr(power_judgement, "perceives", lambda x, b, **kw: b.id == other.id and real(x, b, **kw))
+    assert judge(world, observer, other, *pair).own_company_count == 0
+
+
+def test_a_companion_that_just_stepped_away_from_the_other_beside_it_is_not_counted(world, templates):
+    observer, other, species, faction = scene(templates)
+    pair = mates(templates, species, faction, 17, 17)  # 5 from the other, having come from 4
+    left = [replace(m, navigation=replace(m.navigation, last_position=(16.0, 10.0), last_moved_tick=DAY)) for m in pair]
+    assert judge(world, observer, other, *left).own_company_count == 0
 
 
 def test_a_body_that_just_stepped_away_from_the_other_is_not_counted(world, templates):

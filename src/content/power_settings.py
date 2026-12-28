@@ -28,6 +28,7 @@ class PowerSettings:
     kind_belief_confidence: float
     condition_fraction: float
     company_radius_tiles: int
+    company_enemy_radius_tiles: int
     company_min_bodies: int
     outmatch_ratio: float
     avoid_ratio: float
@@ -49,7 +50,7 @@ def power_settings(catalog: Optional[Any] = None) -> PowerSettings:
             band_cuts=tuple(record.band_cuts), band_step=record.band_step,
             observed_confidence=record.basis_confidence["observed"], fought_confidence=record.basis_confidence["fought"],
             kind_belief_confidence=record.basis_confidence["kind_belief"], condition_fraction=record.condition_fraction,
-            company_radius_tiles=record.company_radius_tiles, company_min_bodies=record.company_min_bodies, outmatch_ratio=record.outmatch_ratio, avoid_ratio=record.avoid_ratio, decisive_hp_fraction=record.decisive_hp_fraction,
+            company_radius_tiles=record.company_radius_tiles, company_enemy_radius_tiles=record.company_enemy_radius_tiles, company_min_bodies=record.company_min_bodies, outmatch_ratio=record.outmatch_ratio, avoid_ratio=record.avoid_ratio, decisive_hp_fraction=record.decisive_hp_fraction,
         ))
     return _BOUND[1]
 
