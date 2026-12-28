@@ -42,11 +42,11 @@ The owner approved the milestone page on 2026-12-28 (#1093 8142743587): "I appro
 Gear, bows, practice, ambitions, life paths, the levelling pace, one SimQ rebalance. "No broader scope expansion is needed."
 
 ## Acceptance Criteria
-- In a normal world at least 10 in 100 same-kind pairs at one level (2 or more) are 10% or more apart in full health (3 in 100 before), all 24 runs of a day together.
+- In a normal world at least 10 in 100 same-kind pairs at one level (2 or more) are 10% or more apart in full health, all 24 runs of a day together, on three daily runs in a row (owner, #1093 8143554847). It was 8 in 100 one day and 3 the next, by chance.
 - Of five pairs of brothers grown to level 10 by the game's own rules, at least three pairs are 10% apart in full health or in the strength of their blow. This is reported apart from the population number, never mixed with it.
 - Results stand by kind.
 - The brothers' fight scene records how they BEHAVE differently (skills used, steps back, running, whom they choose, when they leave), not only their numbers.
-- The "before" is the last daily run after part 1 and before part 2a; the "after" is the first daily run with 5b, same worlds and seeds.
+- The "before" is three daily runs after part 1 and before part 2a, so 2a may wait for them; the "after" is the first three daily runs with 5b, same worlds and seeds. No other behaviour change merges between the three "before" runs; the next change is written meanwhile.
 
 ## Related Tickets
 - TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1
@@ -61,7 +61,7 @@ None yet.
 Scope only.
 
 ## Assumptions / Open Questions
-- The population number is noisy: 13 of 165 pairs (8 in 100) in batch 52007441323, 10 of 397 (3 in 100) in the next, 52174106328; humans are 347 of the 397. Asked through the lead on 2026-12-28: count the target as met only when it holds on three daily runs in a row. Until answered the approved wording above stands.
+- The population number is noisy: 13 of 165 pairs (8 in 100) in batch 52007441323, 10 of 397 (3 in 100) in the next, 52174106328; humans are 347 of the 397.
 - The daily block: TCK-20261228-THE-DAILY-REPORT-SHOWS-HOW-FAR-CREATURES-OF-ONE-KIND-GROW-APART (testing-planner). It shows no gap in blows: 60 to 70 in 100 pairs already differ there through gear, so strength of blow is read only in the brothers' scene.
 Lower tickets that overlap a part are read when that part starts and join it or close.
 

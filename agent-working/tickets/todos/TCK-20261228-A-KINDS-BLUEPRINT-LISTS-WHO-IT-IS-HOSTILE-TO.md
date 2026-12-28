@@ -47,7 +47,7 @@ Decision 47 (with a wild animal on either side, hunger and danger decide) stays 
 
 ## Acceptance Criteria
 - Changing one entry of a blueprint changes who fights whom, with no code change.
-- The PR body lists every pair whose answer changes; a new people-on-people pair stops the change.
+- The PR body lists every pair whose answer changes; a new people-on-people pair other than these two (orc and elf, orc and human mage) stops the change.
 - Real kernel, default flags, two kinds or more, a final result and a control.
 - Its first values stand in data, conditions included; a row picks conditions the code knows by name and holds no formula (#1093 8142474941).
 - Its content covers every kind in the daily worlds, or one line says why a kind has none.
@@ -68,7 +68,7 @@ the species relations data; src/engine/hostility.py
 
 ## Assumptions / Open Questions
 First lists for all 14 kinds (rpg-designer v1, sha256 6ca9b7d2). On sight: human: goblin, undead; goblin: human, elf, dwarf; undead: human, goblin, orc, elf, dwarf, lizardfolk, dragonkin. When close: human: orc, lizardfolk, dragonkin; orc: human, elf, dwarf; elf and dwarf: goblin, orc; lizardfolk and dragonkin: human. Empty: spirit, slime, wolf, spider, troll, small plant eater.
-- Paper count: 13 of 153 pairs change, none loses its permission. **OPEN, owner question before the code:** two new people-on-people pairs, orc and human mage, orc and elf, only when close. If no: elf and orc leave each other's lists, and a "neutral" row stands each way between orcs and mages.
+- Paper count: 13 of 153 pairs change, none loses its permission. Two new people-on-people pairs, orc and human mage, orc and elf, only within five tiles: **yes** by the owner (#1093 8143554847), as rows in the data.
 - The plan checks that nothing reads the other values of the 24 pair rows (fear, trust) before they go.
 - Scene: an orc and a travelling merchant pass within five tiles and again far apart; control without the orc's human entry.
 
