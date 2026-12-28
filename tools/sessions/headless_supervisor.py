@@ -56,7 +56,7 @@ def claim_and_prepare(state_root: Path, request: hr.RunRequest, settings_ref: st
     sb.check_sandbox()
     sb.require_host_paths(limits.sandbox, Path.home())
     record = hr.claim(state_root, request, me, role.max_sessions, limits.max_open_runs_per_host,
-                      limits.max_open_runs_per_planner)
+                      limits.open_runs_of(request.planner))
     try:
         hw.write_run_files(hr.run_dir(state_root, record.ticket_id, record.run_id), files, pack)
         target = resolve_target(record.seat, roster)

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261114-A-COLLAPSED-SLEEPER-WALKS-UNDER-A-LIVE-SLEEP-TASK
-phase: open
+phase: done
 date: 2026-11-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A collapsed sleeper with a live SLEEP task walks, under HOLD, to a MOVE_TO target
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -69,6 +69,11 @@ Designer (rpg-designer, 2026-11-14, session message): P2, breaks the collapse la
   - Disclosed: the 0.5-tile stored targets (40,82.5) and (87.5,50) are unexplained, and harmless once no step is taken.
   - Dispatch is its own owner ask.
 - 2026-12-25 (rpg-implementer, under TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD): a probe on main counted 73 moves while a body held SLEEP or REST, written by the objective walk (`_walk_to`), not the MOVE_TO adapter named above. That ticket's rule acts at the tactical step, on both walk returns, so it covers the objective walk and this ticket's 1.0-tile MOVE_TO source: a walk off the body's own tile ends the sleep after a wake and is not taken before it (1 move left on the wake tick on an earlier head, 0 on the later one). The frontier_marches collapse rows above were not re-measured. rpg-planner decides whether this ticket closes.
+- 2026-12-28 (rpg-planner): closes as covered. The rule of TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD (a step that walks keeps no sleep) acts on both walk returns, which include the one named here. The frontier_marches rows were not measured again; a sleeper seen walking in a daily batch reopens the question.
+
 ## Test Summary
+- `tests/unit/engine/test_a_walk_step_ends_a_held_sleep.py` (of the covering ticket).
 ## Files Changed
+None.
 ## Completion Summary
+No change of its own: another ticket already ended walking under a live sleep.

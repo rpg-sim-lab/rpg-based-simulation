@@ -95,7 +95,8 @@ the ledger. Lines live under the session state root, never in the repo.
 A planner can hand one bounded step to a disposable `claude -p` worker instead of messaging a long-lived implementer
 (C1; `tools/sessions/headless_cli.py`). Allowed for the planners with the grant `start_headless_worker` in
 `registries/session_authority.yaml`. Workers replace the regular game and testing implementer seats on both hosts
-(#1093 8096321376). Each planner has at most one open run (#1093 8084093300), and only for a role that accepts
+(#1093 8096321376). Each planner has at most one open run (#1093 8084093300; `rpg-planner` on u24 two, see
+"Two workers at once"), and only for a role that accepts
 dispatch from it.
 The project settings allow `start` without a prompt (#1093 7984123846); the grant check inside `start` is what
 refuses other seats. Tested 2026-12-23: auto mode honoured the line and `start` ran without a prompt; that start
@@ -137,7 +138,7 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
   cannot start, `start` is refused; there is no switch to run without it. It keeps a worker in its folder; it is not a
   defence against a hostile program (the user's service manager stays reachable).
 - Per host settings are under `hosts.<tag>` in `limits.yaml` (tag: `host_names` in
-  `registries/session_project.yaml`): `max_open_runs`, `worker_env`, `writable`, `read_only`. A host that is not listed
+  `registries/session_project.yaml`): `max_open_runs`, `planner_open_runs`, `worker_env`, `writable`, `read_only`. A host that is not listed
   starts no worker.
 - A `run.json` that cannot be read is skipped by every command, so it does not hold its slot, ticket or worktree.
 - The worktree must be one Claude Code already trusts: in an untrusted folder the project's allow rules are dropped, and
@@ -202,6 +203,14 @@ When the run ends with:
 - `ok`: read the refused calls that `wait` prints, review, run what the worker could not, push the exact sha and open the PR. The worker never pushes.
 
 Limits: one open run per planner; time and budget per phase in `limits.yaml`; one worker per step.
+
+**Two workers at once** (#1093 8154569084): only `rpg-planner`, only on u24, through `planner_open_runs` in
+`limits.yaml`. The planner checks before the second `start` that the two changes edit different files, from the plans'
+file lists, tests and docs included; nothing checks it for you. Changes that depend on each other keep their order. When
+`lead-planner-u24` says the weekly quota runs too fast, start one at a time again; that needs no PR. The host still takes
+at most three open runs from all planners together, so a third planner may have to wait. Checks run one at a time: a
+queued job waits its turn, and a worker whose light script says `REFUSED` because another check runs waits a minute and
+tries again (its rules say so).
 
 Stopping the workers (#1093 8084210641; no end date, #1093 8096321376): the owner, `lead-planner-u24` or the
 ubuntu lead may stop them at any time. Critical: lost or overwritten work, a write outside the worker's folder, a worker going around a refused
