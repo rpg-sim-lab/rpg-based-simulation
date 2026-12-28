@@ -1,5 +1,7 @@
 # Core RPG Temporal Axis and Automated Life Simulation Proposal
 
+Replaced: the order of work here is no longer used. The one simulation plan holds it now (owner, #1093 8152485659, 2026-12-28): `docs/plans/systemic_world/simulation_master_plan.md`; its coverage table says what happened to each idea. The day and age values here are older than the approved calendar.
+
 Date: 2026-08-28
 Status: brainstorming proposal for review
 Scope: the expected simulation after the proposed core-RPG roadmap and accepted Codex idea portfolio are available

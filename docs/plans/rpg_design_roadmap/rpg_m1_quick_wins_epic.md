@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P1
 audience: agent
@@ -7,6 +7,8 @@ tags: [architecture, content, feature-flags]
 ---
 
 # Epic Plan — RPG Design Roadmap, Milestone 1: Quick Wins & Housekeeping
+
+Replaced: the order of work here is no longer used. The one simulation plan holds it now (owner, #1093 8152485659, 2026-12-28): `docs/plans/systemic_world/simulation_master_plan.md`; its coverage table says what happened to each idea.
 
 **Status: DONE (2026-08-30).** 22/22 child tickets complete, folder archived to
 `agent-working/tickets/done/m1-quick-wins/` (`SEQUENCE.md` preserved). All work landed on branch `m1-quick-wins`,

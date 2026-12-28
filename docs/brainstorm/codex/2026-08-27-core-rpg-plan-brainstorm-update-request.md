@@ -1,5 +1,7 @@
 # Core RPG Review — Plan and Brainstorm Update Request
 
+Replaced: the order of work here is no longer used. The one simulation plan holds it now (owner, #1093 8152485659, 2026-12-28): `docs/plans/systemic_world/simulation_master_plan.md`; its coverage table says what happened to each idea.
+
 Date: 2026-08-27  
 Status: proposed documentation update  
 Scope: the core RPG brainstorm corpus and the M1-M9 RPG design roadmap  

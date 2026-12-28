@@ -1,5 +1,7 @@
 # Brainstorm-to-Plan Crosswalk Review
 
+Replaced: the order of work here is no longer used. The one simulation plan holds it now (owner, #1093 8152485659, 2026-12-28): `docs/plans/systemic_world/simulation_master_plan.md`; its coverage table says what happened to each idea.
+
 Date: 2026-08-27  
 Scope: read-only review of `docs/brainstorm/` and its downstream `docs/plans/` and ticket artifacts  
 Constraint: this review does not modify or supersede any existing brainstorm, plan, or ticket document

@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
@@ -7,6 +7,8 @@ tags: [content, architecture]
 ---
 
 # Epic Plan — RPG Design Roadmap, Milestone 8: World Corpus, Generation & Modules
+
+Replaced: the order of work here is no longer used. The one simulation plan holds it now (owner, #1093 8152485659, 2026-12-28): `docs/plans/systemic_world/simulation_master_plan.md`; its coverage table says what happened to each idea.
 
 **Status, re-verified 2026-09-06:** this epic has no buildable deliverable of its own (see its own
 Out of Scope below) — it's an "informs" analysis whose findings feed M2-M4's real tickets. Of its 9

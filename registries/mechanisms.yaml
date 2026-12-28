@@ -3979,7 +3979,7 @@ mechanisms:
   # errand_step has no atlas card.
   - id: errand_step
     layer: entity
-    summary: "A body with a curiosity drive sets out for a place it knows, over unseen cells for one it does not, or to a body in sight to be told of one, and leaves it be for a while. A body with spare coin sets out the same way for a known shop to buy better gear."
+    summary: "A body with a curiosity drive sets out for a place it knows, over unseen cells for one it does not, or to a body in sight to be told of one, and leaves it be for a while. A body with spare coin sets out the same way for a known shop to buy better gear, and one that wants to be stronger sets out to a stronger body to take a lesson."
     systems: [cognition, world]
     depends_on: [goal_hierarchy, known_places]
     state: partial

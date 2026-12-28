@@ -9,6 +9,8 @@ last_verified: "2026-10-19"
 
 # Systemic World Roadmap — PROPOSED / FOR REVIEW
 
+**The order of RPG work is no longer taken from this page (2026-12-28).** The approved plan is `simulation_master_plan.md` (owner, #1093 8152485659). This page stays as the record of the foundation work and of its decisions.
+
 **Status: `PROPOSED / FOR REVIEW`. Not owner-approved. Does not supersede any existing canonical
 roadmap.** Produced by the local repository-aware investigator per a five-stage investigation arc
 (Pass 1/2, Recognition/Standing synthesis, Parts A/B/C, the foundational synthesis, this document).
@@ -1040,6 +1042,8 @@ Implementation detail is deliberately left out.
 ---
 
 ## 12. Foundation path (confirmed by the owner, 2026-10-09)
+
+> The milestones after milestone 1 in this section are replaced by `simulation_master_plan.md` (owner, #1093 8152485659).
 
 The owner confirmed milestones 1 to 3 below as the path for hardening the foundation. Milestones
 for a closed economy and a living society were proposed and judged too abstract for the current
