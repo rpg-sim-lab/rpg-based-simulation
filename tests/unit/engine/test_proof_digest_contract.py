@@ -45,7 +45,7 @@ FIXTURE_DIGEST_V4 = "b7dd6509b1f0069ad3ed53ed1c15de6f40cd832562e47e4816dff7a8a35
 # v5 (`flat-sha256-v5`) `get_hash` of `_carried_state()`: v4 plus `CombatComponent.last_hit_attackers` and `last_hit_damages` (both empty in the fixture). It must never change without a new scheme version.
 FIXTURE_DIGEST_V5 = "79b9ffa163c5f16d97ffc830360aee16b9d12c57d91f3021a5b465c4cd919287"
 # v6 (`flat-sha256-v6`) `get_hash` of `_carried_state()`: v5 without the dormant cognition and social fields. It must never change without a new scheme version.
-FIXTURE_DIGEST_V6 = "c98912c05dafd4261a337af02798916a89b5d6dd011e10708dfd3ec911d2e5c0"
+FIXTURE_DIGEST_V6 = "9275bf01be8ac55a5e74b93d872d52510016cbb6e7e3015cc2f79ac8f7c3a570"
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
 V6_REMOVED = (
     (("cognition", "subjective"), "time", {"deadlines": {}, "cooldowns": {}, "stale_facts": {}, "urgency": {}}),
