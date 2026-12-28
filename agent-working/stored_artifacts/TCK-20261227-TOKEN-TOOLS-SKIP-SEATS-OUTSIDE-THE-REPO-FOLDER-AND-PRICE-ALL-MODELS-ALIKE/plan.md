@@ -27,6 +27,13 @@ tags: [process-improvement]
 ## Step 3: docs
 `docs/agent-monitoring/README.md`, "Token Report per Ticket, Seat and Stage": which sessions count, the price table, and one line that the baselines written before this change are too low for builders and too high for long sessions. Do not recompute them.
 
+## Step 4 (planner's review, 2026-12-29): one price table
+Step 2 made a second price table: `daily_report_rules.json` already holds one, with more models. Only that one stays.
+1. `token_report.py` reads `prices_usd_per_mtok` from `daily_report_rules.json`. A model finds its row the way the daily report does it; share that one function, do not copy it.
+2. Remove the model rows from `token_cost_weights.json`; the label, the note and the noise band stay there.
+3. The daily report's numbers do not change. An unknown model is still named and costs nothing.
+4. README: name the one table.
+
 ## Scope guards
 No change to the per-PR matching (next ticket), to the in-session context warning's limits, or to any hook setting. No figure from a real run in any file.
 
