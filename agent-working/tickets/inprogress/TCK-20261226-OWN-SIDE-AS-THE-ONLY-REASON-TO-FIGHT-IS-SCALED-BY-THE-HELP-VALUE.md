@@ -4,7 +4,7 @@ layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE
-phase: open
+phase: inprogress
 date: 2026-12-26
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 The help value scales the wish to fight when the only reason is that the body struck one's own side
 
 ## Status
-BLOCKED
+INPROGRESS
 
 ## Tier
 standard
@@ -30,7 +30,7 @@ P2
 R3
 
 ## Estimate
-files 5; src 50-200; layers 2
+files 12; src 50-200; layers 2
 
 ## Request Summary
 Split by rpg-planner's order from TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK (2026-12-26), which landed the values first. rpg-designer ruled on 2026-12-26 (AGENCY-07, read on d715f98ac, bids by hand, nothing run) that a help value also scales the wish to fight a seen body whose only offence is that it struck the holder's own side.
@@ -63,8 +63,8 @@ rpg-planner's design-fit reply (FIT, against main 19770e06f) sets the conditions
 
 ## Related Tickets
 - TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK (the values; done)
-- TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS (comes first)
-- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE (comes first)
+- TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS (needed only for flagged-off spawn paths)
+- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE (needed only for flagged-off spawn paths)
 - TCK-20261119-LAIR-SPAWNED-COPIES-LOSE-THE-PARENTS-CATALOG-FACTION (lair copies carry no archetype id)
 
 ## Related Docs
@@ -78,7 +78,8 @@ rpg-planner's design-fit reply (FIT, against main 19770e06f) sets the conditions
 - src/engine/hostility.py, src/engine/danger_reports.py, src/ai/goals/scorers.py, src/engine/decision/decide.py
 
 ## Assumptions / Open Questions
-- Waits for every body having an archetype_id. Without one the rule gives 0, and these bodies would stop defending their own kind: the entity generator's spawn_hero, spawn_monster (territory, boss, calamity), spawn_goblin and spawn_magical_demonic_entity; compiled populations whose compile context gives no archetype (pop_*, trading_pop_0); the classic compile with no context.
+- No longer blocked (rpg-planner, 2026-12-29). Placed bodies carry an archetype id since #1412 and newborns since #1396. What is left without one is behind flags that are off in every shipped profile: the world boss, the lair occupant, the territory copy, the calamity creature. Without an id the help value is 0; for the boss and the calamity creature that is also the planned value, and the other two stay with TCK-20261226-LIVE-SPAWN-PATHS-STAMP-AN-ARCHETYPE-ID, which must land before those flags are turned on.
+- A child or an elder: the scaled motive is the fight wish times the help value times the answer factor of its life stage, exactly what a report's score starts from. The engage motive's own life-stage factor is left out here, so a stage counts once.
 
 ## Durable state, lifecycle and clocks
 None new: it reads the archetype's defend_weight.
@@ -87,13 +88,13 @@ None new: it reads the archetype's defend_weight.
 A seen attacker of one's own side is fought at the full engage motive whatever the body's help value, so a worker stands against a wild attacker as readily as a fighter.
 
 ## Approach
-As in Scope; not started.
+One reason (`side_is_only_reason`), one strength (`answer_weight`), one motive against a body, read by the goal and by the strike bid. Steps in plan.md.
 
 ## Revert Path
 Revert the PR.
 
 ## Implementation Notes
-- Not started. Stopped on design-fit condition 6 in TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.
+- Before 2026-12-29: stopped on design-fit condition 6 in TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.
 
 ## Test Summary
 Result: none; no code.
