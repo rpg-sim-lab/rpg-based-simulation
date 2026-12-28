@@ -31,13 +31,14 @@ REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", 
 
 WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
-- After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat it in
-  another form and do not finish the same work with another tool.
-- Change files only with Edit and Write, never with an inline Python or heredoc script: a long one is refused and
-  ends your run.
+- A refused command stays refused: do not repeat it in another form and do not get the same thing with another tool.
+  If it only reads or checks, go on without it and say in the report what it was for; if the step cannot be finished
+  without it, stop and report `blocked`. If it could change, delete, push or send something, or you are not sure,
+  stop at once and report `blocked` with what it was for.
+- Change files only with Edit and Write, never with an inline Python or heredoc script: a long one is refused.
 <check_rules>
 - One plain command per call, searches too: no `&&`, `;`, pipe, loop or output to a file. One refused part refuses
-  the whole command and ends your run.
+  the whole command.
 - Do not quote refused commands (pytest, headless_cli end) word for word in the report, describe them, and do not
   write the launcher's file name (`launch.py`) there: the report call can be refused.
 - Run git in your own directory: `git -C` and `git -c` are refused.
@@ -143,7 +144,8 @@ def worker_argv(target: Target, record: hr.RunRecord, folder: Path, card_root: P
     # said here too: a worker's first call comes before it has read the rules in the pack
     prompt = (f"Open {folder / 'pack' / 'pack.md'} with the Read tool, not with a shell command, and do the step it "
               "names. From your first call on: one plain command per shell call, no `&&`, `;`, pipe, loop or output "
-              "to a file. After a refused command, stop and report.")
+              "to a file. A refused command stays refused: go on without it only if it just reads or checks, else stop "
+              "and report.")
     return [
         "timeout", "-k", str(KILL_AFTER_S), str(timeout_s), command[0], "-p", prompt, *command[1:],
         "--session-id", record.session_id, "--output-format", "stream-json", "--verbose",

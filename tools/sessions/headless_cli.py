@@ -40,6 +40,7 @@ from tools.sessions.roster import load_roster  # noqa: E402
 SUPERVISOR = Path(__file__).resolve().parent / "headless_supervisor.py"
 EXIT_OK, EXIT_ENDED_OTHERWISE, EXIT_NO_RUN, EXIT_QUIET = 0, 1, 2, 3
 STEP_CONTEXT_TOKENS = 200_000  # a run that peaks here or above was given too big a step
+REFUSED_SHOWN = 300  # characters of a refused command that `wait` prints
 
 
 def _git(worktree: Path, *args: str) -> str:
@@ -159,6 +160,8 @@ def _describe(record: hr.RunRecord) -> str:
         line += f"  peak {record.peak_context_tokens // 1000}k context{cost}"
         if record.peak_context_tokens >= STEP_CONTEXT_TOKENS:
             line += "  step too big for one run: cut the next one smaller"
+    if record.denials:
+        line += f"  {len(record.denials)} refused" + (", went on" if hr.went_on_after_refusal(record) else "")
     return line
 
 
@@ -172,6 +175,8 @@ def wait(a: argparse.Namespace) -> int:
             return EXIT_NO_RUN
         if record.ended_at or (record.status == "stalled" and not a.through_quiet):
             print(_describe(record))
+            for denial in record.denials:
+                print(f"  refused {denial['tool']}: {denial['command'][:REFUSED_SHOWN]}")
             if not record.ended_at:
                 return EXIT_QUIET
             return EXIT_OK if record.status == "ok" else EXIT_ENDED_OTHERWISE

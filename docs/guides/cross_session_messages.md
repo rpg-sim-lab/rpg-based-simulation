@@ -145,7 +145,11 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 - A quiet worker (20 minutes without output) is `stalled` but still open; `stop` ends every process that carries its
   `HEADLESS_RUN_ID`. A command that drops the environment escapes that marker.
 - `wait --through-quiet` does not return for a quiet run; it returns only when the run has ended (or does not exist).
-- After any refused command a worker stops and reports `blocked` (#1093 8066747749). Its check commands are
+- A refused command stays refused, for the worker and in any other form. If it only reads or checks, the worker goes on
+  without it and says so in its report; it stops with `blocked` when the step needs it, when the command could change,
+  delete, push or send something, or when the kind is unclear (a try, #1093 8135267411). The refused calls are in
+  `run.json` whatever the worker reports: `wait` prints them, and `runs --all` marks these runs `went on`, which is
+  the count for the try. Its check commands are
   `hosts.<tag>.check_rules` in `limits.yaml`.
 - The start pack takes `plan.md` and `test_plan.md` from `agent-working/stored_artifacts/<ticket>/`, else from
   `agent-working/staging_artifacts/<ticket>/`, each file on its own.
@@ -195,7 +199,7 @@ When the run ends with:
 - `blocked`: read the refused command. If the worker hit its own limit, fix the step or rulings and start a new run;
   otherwise the host lead has the owner's sentence. Do not let another worker do the refused work another way.
 - `question`: answer it in the next run's rulings. `waiting_host`: approve or wait for the job, then start a new run.
-- `ok`: review, run what it could not, push the exact sha and open the PR. The worker never pushes.
+- `ok`: read the refused calls that `wait` prints, review, run what the worker could not, push the exact sha and open the PR. The worker never pushes.
 
 Limits: one open run per planner; time and budget per phase in `limits.yaml`; one worker per step.
 
