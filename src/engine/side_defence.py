@@ -46,14 +46,14 @@ def struck_my_side(holder: "EntityState", other: "EntityState", bodies: Mapping[
     """True when ``holder`` holds a report that names ``other``, not of its own group, as the attacker of a body on its own side. Wild or not.
 
     A victim gone from ``bodies`` is on nobody's side."""
-    return not _same_group(holder, other) and _named_on_own_side(holder, other, bodies)
+    return _named_on_own_side(holder, other, bodies) and not _same_group(holder, other)  # the reports first: most bodies hold none
 
 
 def attacked_my_side(holder: "EntityState", other: "EntityState", bodies: Mapping[int, "EntityState"]) -> bool:
     """``struck_my_side`` when one of the two is a wild creature: the reason to fight that the report itself gives.
 
     Fights between people are the factions' matter and get no reason here."""
-    return (is_wild_creature(holder) or is_wild_creature(other)) and struck_my_side(holder, other, bodies)
+    return struck_my_side(holder, other, bodies) and (is_wild_creature(holder) or is_wild_creature(other))
 
 
 def perceives_attacker_of_my_side(holder: "EntityState", other: "EntityState", state: "JudgementContext", *, wild_only: bool) -> bool:

@@ -30,24 +30,26 @@ WALLS = {(18.0, 0.0), (19.0, 1.0), (19.0, -1.0)}
 PEOPLE = ("human", "town_council", "frontier_guard")
 PERSON = ("human", "town_council", "village_worker")
 WOLF = ("wolf", "wild_beast_pack", "hungry_wolf")
+# One band under the attacker alone and its equal with two companions: a tie is enough against the attacker of one's side, so only the company decides.
+HOLDER_ATK = 4
 # the holder's kind, the attacker's kind
 SCENES = {"guards against a wolf": (PEOPLE, WOLF), "wolves against a person": (WOLF, PERSON)}
 
 
-def _body(body_id: int, x: float, y: float, kind: tuple) -> EntityState:
+def _body(body_id: int, x: float, y: float, kind: tuple, atk: int = 18) -> EntityState:
     species, faction, archetype = kind
-    return make_entity(body_id, kind=species, pos=(x, y), hp=60, max_hp=60, atk=18, def_stat=0, readiness=100, attack_range=1,
+    return make_entity(body_id, kind=species, pos=(x, y), hp=60, max_hp=60, atk=atk, def_stat=0, readiness=100, attack_range=1,
                        properties={"faction_id": faction, "archetype_id": archetype})
 
 
 def _world(holder_kind: tuple, attacker_kind: tuple) -> AuthoritativeState:
-    holder = _body(HOLDER, 21.0, 0.0, holder_kind)
+    holder = _body(HOLDER, 21.0, 0.0, holder_kind, HOLDER_ATK)
     report = DangerReport(kind=DangerKind.ATTACK, affected_id=VICTIM, place=holder.navigation.position, first_tick=1, last_tick=1,
                           sense=DangerSense.SEEN, source_id=ATTACKER)
     holder = replace(holder, cognition=replace(holder.cognition, memory=replace(holder.cognition.memory, dangers=(report,))))
     dead = _body(VICTIM, 19.0, 9.0, holder_kind)
     dead = replace(dead, combat=replace(dead.combat, alive=False, hp=0))
-    company = [_body(i, x, 0.0, holder_kind) for i, x in ((FIRST_MATE, 22.0), (SECOND_MATE, 23.0))]
+    company = [_body(i, x, 0.0, holder_kind, HOLDER_ATK) for i, x in ((FIRST_MATE, 22.0), (SECOND_MATE, 23.0))]
     return make_state(entities=[_body(ATTACKER, 19.0, 0.0, attacker_kind), dead, holder, *company], tick=1, seed=42, world_time=DAY_WORLD_TIME,
                       blocked_tiles=set(WALLS))
 
@@ -69,7 +71,7 @@ def test_a_body_strikes_with_its_companions_counted_and_not_without(holder_kind,
         # Both arms are checked before the rule is switched off, so both read the rule as it is.
         judged = judge_power(state.entities[HOLDER], state.entities[ATTACKER], state)
         assert judged.own_company_count == 2
-        assert judged.can_overcome, judged
+        assert judged.own_band == judged.perceived_band and judged.own_company_delta == 1, f"the attacker's equal with company, one band weaker alone: {judged}"
         return _struck_by(state) is None
 
     result = run_with_control(lambda: _world(holder_kind, attacker_kind), ticks=TICKS, observe=_struck_by, trace=_struck_by,

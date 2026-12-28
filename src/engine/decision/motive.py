@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from src.content.decision_settings import decision_settings
 from src.core.decision_bids import motive_for_engaging
-from src.engine.danger_reports import answer_weight
+from src.engine.body_verdicts import answer_weight
 from src.engine.hostility import side_is_only_reason
 
 if TYPE_CHECKING:

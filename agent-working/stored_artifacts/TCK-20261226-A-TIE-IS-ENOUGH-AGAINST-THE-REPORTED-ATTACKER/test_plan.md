@@ -16,12 +16,12 @@ The old scenario's "cannot win" controls were ties by kind belief; their bodies 
 
 ## Proof Plan
 
-### AC1: Three guards, bear one band up: strike
-- level: not provable on this base
-- proof kind: none
+### AC1: Three guards, a wild attacker one band up: strike
+- level: mechanic scenario
+- proof kind: differential (control arm)
 - oracle source: rpg-designer ruling 2026-12-26; AGENCY-07 amendment "standing for another"; Bible ch04 section 14 (to be updated); parity ledger entry: oracle: unresolved (ledger is updated per milestone)
-- expected effect: needs PR #1405 own company; no test
-- selected commands: none
+- expected effect: with two companions the guard is the attacker's equal and strikes; without them it does not. The attacker is a wolf: the bear has no scene of its own
+- selected commands: `python -m pytest tests/mechanic_scenarios/test_a_tie_is_enough_to_stand_for_ones_side.py`
 
 ### AC2: One guard, weaker: no blow
 - level: mechanic scenario
@@ -51,11 +51,11 @@ The old scenario's "cannot win" controls were ties by kind belief; their bodies 
 - expected effect: defender opens; control with the tie rule off does not
 - selected commands: `python -m pytest tests/unit/engine/test_tie_for_ones_side.py tests/mechanic_scenarios/test_a_tie_is_enough_to_stand_for_ones_side.py tests/mechanic_scenarios/test_a_body_strikes_a_wild_creature_that_attacked_its_own_side.py`
 
-### AC6: Small animal, help value 0, tie: report only
+### AC6: Small animal, help value 0, tie: does not stand
 - level: unit
-- proof kind: measurement only
+- proof kind: assertion, with a body that has a help value beside it
 - oracle source: rpg-designer ruling 2026-12-26; AGENCY-07 amendment "standing for another"; Bible ch04 section 14 (to be updated); parity ledger entry: oracle: unresolved (ledger is updated per milestone)
-- expected effect: recorded as junit properties; nothing pinned
+- expected effect: neither the relation nor the first blow at a tie
 - selected commands: `python -m pytest tests/unit/engine/test_tie_for_ones_side.py tests/mechanic_scenarios/test_a_tie_is_enough_to_stand_for_ones_side.py tests/mechanic_scenarios/test_a_body_strikes_a_wild_creature_that_attacked_its_own_side.py`
 
 ## Anti-drift

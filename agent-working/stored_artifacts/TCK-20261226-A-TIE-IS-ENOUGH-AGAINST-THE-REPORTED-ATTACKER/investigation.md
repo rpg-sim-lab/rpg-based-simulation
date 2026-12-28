@@ -18,6 +18,6 @@ Read in the source at `19770e06f`; nothing was run.
 - `attacked_my_side` asks that one of the pair is a wild creature, so it cannot carry the `may_start_on` exception ("struck my side, not wild"). The wild-free part is split out as `struck_my_side`.
 - Permission (`attack_allowed`) is unchanged: between people it comes from the factions, so the exception widens nothing the law refuses.
 - Current content: every people faction holds `any_people`, so a person that can eat a person exists only in a faction with no culture taboo (`undead_remnants`, `neutral`, `spirit_court`).
-- No `defend_weight` (help value) is read by the relation, `may_start_on` or the comparison; only the report walk reads it.
+- The help value was read by the report walk only when this was written. Since the sister ticket (own side as the only reason) the engage motive reads it, and since this one a tie asks that it is above 0.
 - `danger_reports._can_win` still asks `can_overcome`: a report about an attacker the holder only ties is still weighted by `cannot_win_factor`. The ruling names two places, so it is unchanged.
-- Own company does not raise the own band on this base (that rule is PR #1405), and there is no held wait action.
+- Own company raises the own band (PR #1405, in the base since the merge of main); there is no held wait action.

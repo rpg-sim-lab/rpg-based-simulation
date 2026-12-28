@@ -403,7 +403,7 @@ def _rank_without_on_me(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def old(*args: Any) -> Any:
         with monkeypatch.context() as patch:
-            patch.setattr(decide_module, "_cornered_by", lambda entity, state, reading, candidate: False)
+            patch.setattr(decide_module, "_candidate_on_me", lambda entity, state, reading, candidate: False)
             return pick(*args)
 
     monkeypatch.setattr(decide_module, "_defence_candidate", old)

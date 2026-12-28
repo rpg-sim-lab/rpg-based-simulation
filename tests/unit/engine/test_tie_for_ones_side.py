@@ -6,9 +6,10 @@ import pytest
 
 import src.core.registries  # noqa: F401
 from src.core.cognition import DangerKind, DangerReport, DangerSense
+from src.core.state import LifeStage
 from src.engine.appraisal import Relation, can_overcome, strong_enough_to_stand
 from src.engine.decision import strike_candidates
-from src.engine.hostility import relation
+from src.engine.hostility import attack_allowed, relation
 from src.engine.power_judgement import judge_power
 from src.engine.side_defence import attacked_my_side, struck_my_side
 from tests.helpers.entities import make_entity, make_state
@@ -79,3 +80,23 @@ def test_a_small_animal_with_no_help_value_does_not_stand_at_a_tie_with_a_wolf_t
 
     assert relation(holder, wolf, state=state) is not Relation.SIDE_ATTACKER
     assert not strike_candidates.may_start_on(holder, wolf, state)
+
+
+@pytest.mark.parametrize("stage, archetype, stands", [(LifeStage.CHILD, HELPS, False), (LifeStage.ADULT, None, False), (LifeStage.ADULT, HELPS, True)],
+                         ids=["child", "no_archetype", "grown"])
+def test_a_child_and_a_body_with_no_archetype_do_not_stand_at_a_tie(stage, archetype, stands):
+    holder = _knowing(_body(HOLDER, TOWN, **({"archetype_id": archetype} if archetype else {})))
+    holder = dataclasses.replace(holder, identity=dataclasses.replace(holder.identity, life_stage=stage))
+    holder, other, state = _scene(holder, _body(OTHER, WOLF, 3.0), TOWN)
+    assert _gap(holder, other, state) == 0
+    assert strong_enough_to_stand(holder, other, state) is stands and (relation(holder, other, state=state) is Relation.SIDE_ATTACKER) is stands
+
+
+def test_a_report_between_people_gives_neither_the_relation_nor_the_permission():
+    """The same report about a wolf gives both: fights between people stay the factions' matter."""
+    knowing = _knowing(_body(HOLDER, TOWN, archetype_id=HELPS))
+    for other, given in ((_body(OTHER, BANDIT, 3.0), False), (_body(OTHER, WOLF, 3.0), True)):
+        holder, other, state = _scene(knowing, other, TOWN)
+        assert struck_my_side(holder, other, state.entities)
+        assert (relation(holder, other, state=state) is Relation.SIDE_ATTACKER) is given
+        assert attack_allowed(holder, other, False, state=state) is given

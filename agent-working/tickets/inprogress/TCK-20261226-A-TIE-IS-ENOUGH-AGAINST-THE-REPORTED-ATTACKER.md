@@ -86,6 +86,7 @@ Revert the commit; no saved data changes.
 - `answer_weight` moved to `body_verdicts` (import cycle).
 - `decide._cornered_by` renamed `_candidate_on_me`.
 - Existing scenario: the two "cannot win" bodies had attack 10, a tie by kind belief; now 8, one band weaker, and the premise asserts the gap. Their claim is unchanged.
+- After the fresh review (planner): the old name left in one scene, two older company scenes staged one band lower (they rested on "a tie never strikes"), `side_defence.py` added to the files the perception check scans with one listed function, unit rows for a child, a body with no archetype and a report between people, the two Bible sentences that still left the tie out.
 - Parity ledger at the milestone.
 
 ## Test Summary
@@ -104,6 +105,9 @@ Result: 0 run, 0 passed, 0 failed (no pytest run by instruction; syntax parsed o
 - `src/engine/decision/decide.py`
 - `tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py`
 - `tests/unit/entities/test_newborn_build.py`
+- `tests/mechanic_scenarios/test_a_body_counts_its_own_companions.py`
+- `tests/mechanic_scenarios/test_friends_on_the_far_side_of_an_enemy_count.py`
+- `src/engine/decision/motive.py`, `src/ai/goals/scorers.py` (an import and a docstring)
 - `tests/unit/engine/test_decisions_read_bodies_through_perception.py`
 - `docs/mechanics/04_strategic_cognition.md`
 - `docs/guidelines/intentional_divergences.md`
