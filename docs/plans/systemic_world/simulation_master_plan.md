@@ -71,7 +71,7 @@ Aims come before renewal, because creatures without a wish are what the owner mi
 Holds, in this order:
 1. **An errand is finished, paused or given up, never lost.** A held quest is not in the way of other goals; a pause has a sure end.
 2. **Who wants what.** Drives in data for each kind; curiosity and drive as inborn temper, partly from a parent.
-3. **One aim at a time,** each with three really different ways (#1093 8086210617):
+3. **One aim at a time** (several at once come later in this milestone, when one works: #1093 8062534127), each with three really different ways (#1093 8086210617):
    - *Grow strong:* look for a fight; buy and wear better gear (built); take a simple lesson from a stronger one (built).
    - *See the world:* visit a known place; search the unknown; follow news that one body tells another face to face, one place at a time.
    - *Live well on the land* (animals): hold it; leave poor land for new; hunt larger prey with the pack.
@@ -86,7 +86,7 @@ Holds, in this order:
 
 ## Later milestones, only what they hold
 
-3. **The living world renews itself.** Ages in days per kind, and the old grow weaker; young that grow (small and weak at first, if the owner agrees); parents stay near, feed and guard; herds graze, scatter and flee; wounds heal with rest and a great one leaves a scar (if the owner agrees); empty dens are taken; the one who got away comes back stronger; the restless dead rise where many died; own land is noticed. Signs come before a danger ("the old field is restless"), with each source of it. The page about returning dangers is still with the owner; no ticket before his yes.
+3. **The living world renews itself.** Ages in days per kind, and the old grow weaker; young that grow (small and weak at first, if the owner agrees); parents stay near, feed and guard; herds graze, scatter and flee, and some prey freezes or hides instead; wounds heal with rest and a great one leaves a scar (if the owner agrees); empty dens are taken; the one who got away comes back stronger; the restless dead rise where many died; own land is noticed. Signs come before a danger ("the old field is restless"), with each source of it. The page about returning dangers is still with the owner; no ticket before his yes.
 4. **Creatures remember and tell.** Opinions and places fade; telling needs nearness and names who said it; watchers of a deed change their mind about the doer; the guild gathers its members' reports; a reputation is known only where it was heard. To settle first: how far a stranger is believed.
 5. **Skills, weapons and gear of one's own.** Two hands, bows, guard and charge; skills grow by use, by deeds, by a teacher and by watching an admired one; beginners misjudge; a bite can poison; each item is its own thing; the dead are looted on purpose; a healing potion heals; a way of fighting and one real work are grown into.
 6. **Land, weather and hard luck.** Weather that happens, daylight at the start, seasons, cold and shelter; being beaten without dying; blight and fire that spread; food that spoils; a larger, varied land with reasons to cross it.

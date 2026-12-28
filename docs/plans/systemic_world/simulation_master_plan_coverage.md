@@ -396,6 +396,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | A world generated varied from a seed, with rules that check it (places must be reachable, hunts must have prey) | idea_world_grammar_semantic_constraints.md | NOT-BUILT | 6 |
 | Scarcity and stress spread to neighbouring regions | idea_pressure_propagation_economy.md | NOT-BUILT | 7 |
 | "Story must be found, not staged"; places remember; nothing sits still; legible from outside | core_rpg_design_direction §2 (8 principles) | PART | the vision |
+| Prey that freezes or hides instead of always running, by kind | the owner's research file | NOT-BUILT | 3 |
 
 ## Rules in the world rules that nothing in the game follows yet
 
@@ -417,6 +418,6 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 
 ## What was read how
 
-- **Read in full:** the 68 numbered ideas, the owner's two research files (one of them by its headings and first part only, see below), the mind and memory designs, the roadmap, the character design, every open ticket's title and scope lines.
-- **Only sampled or scanned by script:** the Mechanics Bible chapters 01, 02 and 05; the world rules except their summary of gaps; the review exports and scenario banks; the archive plans; the older codex pages; the M2 to M5 epics and closure plans; the "left open" lines of about 83 finished epics; the owner's long note on minds (first part) and its research file (headings); most working drafts of the seats (by name).
+- **Read in full:** the 68 numbered ideas, the owner's note on minds and its research file, the mind and memory designs, the roadmap, the character design, every open ticket's title and scope lines.
+- **Only sampled or scanned by script:** the Mechanics Bible chapters 01, 02 and 05; the world rules except their summary of gaps; the review exports and scenario banks; the archive plans; the older codex pages; the M2 to M5 epics and closure plans; the "left open" lines of about 83 finished epics; most working drafts of the seats (by name).
 - **Not checked:** whether a feature marked "built" happens in a normal run; most of the 106 documents that barely mention the game's future; unmerged branches outside the lead's list.
