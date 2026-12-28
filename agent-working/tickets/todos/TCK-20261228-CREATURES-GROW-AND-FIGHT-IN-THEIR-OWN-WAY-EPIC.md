@@ -61,6 +61,8 @@ None yet.
 Scope only.
 
 ## Assumptions / Open Questions
+- The population number is noisy: 13 of 165 pairs (8 in 100) in batch 52007441323, 10 of 397 (3 in 100) in the next, 52174106328; humans are 347 of the 397. Asked through the lead on 2026-12-28: count the target as met only when it holds on three daily runs in a row. Until answered the approved wording above stands.
+- The daily block: TCK-20261228-THE-DAILY-REPORT-SHOWS-HOW-FAR-CREATURES-OF-ONE-KIND-GROW-APART (testing-planner). It shows no gap in blows: 60 to 70 in 100 pairs already differ there through gear, so strength of blow is read only in the brothers' scene.
 Lower tickets that overlap a part are read when that part starts and join it or close.
 
 ## Durable state, lifecycle and clocks

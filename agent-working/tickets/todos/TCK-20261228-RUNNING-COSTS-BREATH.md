@@ -48,6 +48,7 @@ Part 4c of the milestone page "Creatures grow and fight in their own way", appro
 Charge, guard, bows.
 
 ## Acceptance Criteria
+- For results by kind in the daily report, "out of breath" stands on the body row or the fight mark of the review record; an event name alone gives only one total (testing-planner, 2026-12-28).
 - PURSUIT: a hunter runs after its quarry; one of them runs out of breath and the chase ends.
 - RETREAT: a hurt body runs from its enemy; one of them runs out of breath.
 - The numbers of both stand apart in the PR body: tiles, stamina, who ran out, how it ended; with a control that only walks.

@@ -46,6 +46,7 @@ Part 5a of the milestone page "Creatures grow and fight in their own way", appro
 Birth traits (5b); what elders see in a child.
 
 ## Acceptance Criteria
+- For results by kind in the daily report, the rank stands on the body row of the review record; an event name alone gives only one total (testing-planner, 2026-12-28).
 - Two parents and three children: the ranks follow the family rule; same seed, same ranks.
 - A higher rank of the same kind and level has placed more points; the kinds' own numbers hold.
 - No decision reads the rank or the potential score.

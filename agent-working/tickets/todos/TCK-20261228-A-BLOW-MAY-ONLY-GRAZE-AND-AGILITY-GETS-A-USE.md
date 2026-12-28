@@ -48,6 +48,7 @@ Part 4d of the milestone page "Creatures grow and fight in their own way", appro
 Critical hits, other luck, perception and the other closed attributes.
 
 ## Acceptance Criteria
+- For results by kind in the daily report, "grazed" stands on the fight mark of the review record; an event name alone gives only one total (testing-planner, 2026-12-28).
 - Over many blows an average body is grazed near 1 in 20 and a quick one of the same level more often.
 - The same seed gives the same grazes; a different seed does not.
 - No sleeping, held or out-of-breath body is ever grazed.

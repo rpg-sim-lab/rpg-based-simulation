@@ -51,6 +51,7 @@ Part 1b of the character building design (rpg-designer), approved by the owner o
 Choosing by cost, by finishing blow or in combinations (part 2b); new effects; practice and how well a skill is known (part 2); what a skill costs in stamina (part 4); how an observer judges a skill user: it may stay blind at first, at one skill in six blows it adds about 8 to 17%.
 
 ## Acceptance Criteria
+- For results by kind in the daily report, the skill used stands on the fight mark of the review record; an event name alone gives only one total (testing-planner, 2026-12-28).
 - Real kernel, default flags, two kinds: a wolf uses its natural bite and an orc its heavy blow in a fight; the control body without the needed body part never does.
 - A clever body that is no hero learns Power Strike at its level; a dull one does not.
 - A body that knows two ready skills uses the one that hurts this enemy more, and the plain blow when no skill is better; a unit row covers attack below and above the crossing point.
