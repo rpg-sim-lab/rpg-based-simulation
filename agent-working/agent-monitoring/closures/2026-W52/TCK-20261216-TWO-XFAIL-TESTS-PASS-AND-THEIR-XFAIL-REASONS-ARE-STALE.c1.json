@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ba74d3e42e4feb6ac6691f18c5d98e5533b8cae4",
+  "close_ts": "2026-12-25T16:16:34Z",
+  "closure_id": "TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE",
+    "claude-TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE-1798215392483"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "57015d8c-8517-4633-8675-b4b1602ef50a": "testing-implementer-2"
+  },
+  "session_ids": [
+    "57015d8c-8517-4633-8675-b4b1602ef50a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE",
+  "tier": "hotfix",
+  "writer": "hand"
+}
