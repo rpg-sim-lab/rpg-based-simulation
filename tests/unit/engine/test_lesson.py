@@ -19,7 +19,7 @@ from src.core.enums import ReasonCode
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
     ErrandAct,
-    ErrandSearch,
+    ErrandBrief,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
@@ -74,7 +74,7 @@ def _state(*bodies, tick=TICK, processed=()):
 
 def _project(created=TICK, until=TICK + 200):
     objective = ObjectiveState(id=f"strength_{TAUGHT}", kind=ObjectiveKind.REACH_LOCATION, target=TAUGHT, target_position=(11.0, 10.0), status=ObjectiveStatus.ACTIVE,
-                               errand_act=ErrandAct.LESSON.value, errand_search=ErrandSearch((), (), until))
+                               errand_act=ErrandAct.LESSON.value, errand_search=ErrandBrief((), (), until))
     return ProjectState(id="proj_strength_1", kind=GoalKind.STRENGTH, objectives=[objective], active_objective_id=objective.id, created_tick=created)
 
 

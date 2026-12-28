@@ -11,7 +11,7 @@ from src.content.curiosity_settings import curiosity_settings
 from src.content.perception_settings import perception_settings
 from src.core.cognition import KnownPlace, Told, known_place, known_places_of
 from src.core.lodging_rules import is_lodged
-from src.core.strategic import ErrandAct, ErrandSearch, body_target_id
+from src.core.strategic import ErrandAct, ErrandBrief, body_target_id
 from src.engine.perceived_neighbours import (
     DEFAULT_RADIUS,
     perceived_hostiles,
@@ -87,14 +87,14 @@ def can_ask(state: Any, asker: Any, teller_id: int) -> bool:
     return willing_teller(state, asker, teller_id) is not None
 
 
-def _answer(state: Any, teller: Any, asker: Any, brief: ErrandSearch) -> Optional[KnownPlace]:
+def _answer(state: Any, teller: Any, asker: Any, brief: ErrandBrief) -> Optional[KnownPlace]:
     """What ``teller``, spoken to, tells ``asker`` for ``brief``, or None: nothing when it holds the asker as enemy, else its ``tell_candidate``."""
     if asker.id in _hostiles(state, teller):
         return None
     return tell_candidate(teller, asker, brief.classes, brief.known_before)
 
 
-def nothing_to_tell(state: Any, asker: Any, teller_id: int, brief: ErrandSearch) -> bool:
+def nothing_to_tell(state: Any, asker: Any, teller_id: int, brief: ErrandBrief) -> bool:
     """True when the asker stands by that body, can ask it, and it tells nothing for the asker's ``brief``."""
     teller = _teller_in_talk_reach(state, asker, teller_id)
     return teller is not None and _answer(state, teller, asker, brief) is None

@@ -12,7 +12,7 @@ from src.core.cognition import KnownPlace
 from src.core.fight import FightRecord
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
-    ErrandSearch,
+    ErrandBrief,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
@@ -39,7 +39,7 @@ def _person(i, x, *places):
 
 def _ask(until=TICK + 200):
     objective = ObjectiveState(id=f"curiosity_{ASKED}", kind=ObjectiveKind.REACH_LOCATION, target=ASKED, target_position=(11.0, 10.0), status=ObjectiveStatus.ACTIVE,
-                               errand_act="ask", errand_search=ErrandSearch(("building",), (), until))
+                               errand_act="ask", errand_search=ErrandBrief(("building",), (), until))
     return ProjectState(id="proj_curiosity_1", kind=GoalKind.CURIOSITY, objectives=[objective], active_objective_id=objective.id)
 
 

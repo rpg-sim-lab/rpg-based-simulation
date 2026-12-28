@@ -494,7 +494,7 @@ class DirectiveState:
 
 
 @dataclass(frozen=True, slots=True)
-class ErrandSearch:
+class ErrandBrief:
     """What a walk over unseen cells, or an ask, was set out to learn, fixed when its objective is made and never rewritten."""
     classes: Tuple[str, ...]        # the known-place classes it looks for
     known_before: Tuple[str, ...]   # sorted ids of the places of those classes known when it set out
@@ -521,7 +521,7 @@ class ObjectiveState:
     # canonical dict.
     errand_act: Optional[str] = None
     # The brief of a ground errand or an ask. None for every other objective, and then omitted from the canonical dict. Appended LAST.
-    errand_search: Optional[ErrandSearch] = None
+    errand_search: Optional[ErrandBrief] = None
 
 
 def is_rest_here(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:

@@ -18,7 +18,7 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     UNEXPLORED_TARGET_ID,
     ErrandAct,
-    ErrandSearch,
+    ErrandBrief,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
@@ -120,10 +120,10 @@ def _search_bid(entity: EntityState, state: AuthoritativeState, option: Curiosit
     return replace(_bid(utility, option, (UNEXPLORED_TARGET_ID, leg)), errand_search=_brief(entity, option, tick))
 
 
-def _brief(entity: EntityState, option: CuriosityOptionRow, tick: int) -> ErrandSearch:
+def _brief(entity: EntityState, option: CuriosityOptionRow, tick: int) -> ErrandBrief:
     """What the body sets out to learn: a place of the option's classes it does not know now."""
     known = tuple(sorted(p.place_id for p in _places(entity, option)))
-    return ErrandSearch(tuple(option.places), known, tick + option.give_up_ticks)
+    return ErrandBrief(tuple(option.places), known, tick + option.give_up_ticks)
 
 
 def _ask_bid(entity: EntityState, state: AuthoritativeState, option: CuriosityOptionRow, utility: float) -> Optional[GoalScore]:

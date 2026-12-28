@@ -65,7 +65,7 @@ Values are first values in data; no tuning run. No seeded levels, so day 1 has n
 
 PR Watch: a lesson counts as a way once the daily batch shows lessons (accepted LESSON transfers per world per day); 0 everywhere means not yet a way.
 
-The `ErrandSearch` -> `ErrandBrief` rename waits for search B and news on main (rpg-planner).
+The `ErrandSearch` -> `ErrandBrief` rename is its own commit, made once search B and news were on main (rpg-planner); the field `errand_search` keeps its name.
 
 ## Durable state, lifecycle and clocks
 No new record and no new field. The day of the last lesson is the transfer's `transaction_id` `lesson:{student}:{tick // TICKS_PER_DAY}` in `processed_transaction_ids` (not pruned; any future pruning must keep the current day's ids). The errand's time limit is the existing brief's `until_tick` (`ErrandSearch`, old name kept). The rest after an end is read from the ended project records.

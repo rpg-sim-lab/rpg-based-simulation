@@ -15,7 +15,7 @@ from src.core.arrival import has_arrived
 from src.core.state import PersonalityComponent
 from src.core.strategic import (
     UNEXPLORED_TARGET_ID,
-    ErrandSearch,
+    ErrandBrief,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
@@ -133,7 +133,7 @@ def _on_a_walk(body_id: int, leg):
     def apply(state):
         body = state.entities[body_id]
         objective = ObjectiveState(id="curiosity_unexplored", kind=ObjectiveKind.REACH_LOCATION, target=UNEXPLORED_TARGET_ID, target_position=leg,
-                                   status=ObjectiveStatus.ACTIVE, errand_act="explore", errand_search=ErrandSearch(("building",), (), 10_000))
+                                   status=ObjectiveStatus.ACTIVE, errand_act="explore", errand_search=ErrandBrief(("building",), (), 10_000))
         project = ProjectState(id=VISIT, kind=GoalKind.CURIOSITY, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id, score=35.0)
         strategic = replace(body.strategic, projects={project.id: project}, current_project_id=project.id, current_objective_id=objective.id)
         return replace(state, entities={**state.entities, body_id: replace(body, strategic=strategic)})

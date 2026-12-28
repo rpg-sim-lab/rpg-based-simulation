@@ -9,7 +9,7 @@ from src.content.settings_schema import StrengthOptionRow
 from src.content.strength_settings import strength_settings
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
-    ErrandSearch,
+    ErrandBrief,
     GoalKind,
     ObjectiveKind,
     body_target,
@@ -26,7 +26,7 @@ def _pull(entity: EntityState) -> float:
     return max(drive_of(entity, "duty"), drive_of(entity, "aggression"))
 
 
-def _bid(option: StrengthOptionRow, pull: float, gain: float, place: tuple[str, tuple[float, float]], brief: Optional[ErrandSearch]) -> GoalScore:
+def _bid(option: StrengthOptionRow, pull: float, gain: float, place: tuple[str, tuple[float, float]], brief: Optional[ErrandBrief]) -> GoalScore:
     utility = min(option.bid_cap, pull * (option.bid_base + option.bid_per_gain * gain))
     return GoalScore(kind=GoalKind.STRENGTH, utility=utility, target_id=place[0], target_pos=place[1], errand_act=option.act.value, errand_search=brief,
                      metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
@@ -45,7 +45,7 @@ def _new_bid(entity: EntityState, state: AuthoritativeState, option: StrengthOpt
     if found is None:
         return None
     gain, teacher = found
-    return _bid(option, pull, gain, (body_target(teacher.id), teacher.navigation.position), ErrandSearch((), (), state.tick + option.give_up_ticks))
+    return _bid(option, pull, gain, (body_target(teacher.id), teacher.navigation.position), ErrandBrief((), (), state.tick + option.give_up_ticks))
 
 
 def _held_bid(entity: EntityState, state: AuthoritativeState) -> Optional[GoalScore]:

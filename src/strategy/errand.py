@@ -30,7 +30,7 @@ from src.strategy.destination_suppression import propose_target
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
-    from src.core.strategic import ErrandSearch
+    from src.core.strategic import ErrandBrief
 
 #: Whether any ground is left to walk now for this body, walk purpose, held leg and searched classes: the engine's cell walk, handed in because this layer is below the engine.
 GroundRemains = Callable[["AuthoritativeState", "EntityState", TargetPurpose, Tuple[float, float], Tuple[str, ...]], bool]
@@ -39,7 +39,7 @@ Offer = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveSt
 #: ``(state, asker, teller_id)``: whether the asker perceives that body now and can ask it.
 CanAsk = Callable[["AuthoritativeState", "EntityState", int], bool]
 #: ``(state, asker, teller_id, brief)``: whether the asker stands by that body, can ask it, and it has no place for the brief to tell.
-NothingToTell = Callable[["AuthoritativeState", "EntityState", int, "ErrandSearch"], bool]
+NothingToTell = Callable[["AuthoritativeState", "EntityState", int, "ErrandBrief"], bool]
 
 
 @dataclass(frozen=True)
@@ -107,7 +107,7 @@ def _explore(state: "AuthoritativeState", body: "EntityState", project: ProjectS
     return ProjectEnd.TIME_SPENT if state.tick >= brief.until_tick else None
 
 
-def learned_since(body: "EntityState", brief: "ErrandSearch") -> bool:
+def learned_since(body: "EntityState", brief: "ErrandBrief") -> bool:
     """True once the body knows a place of the brief's classes that it did not know when it set out."""
     return any(p.place_id not in brief.known_before for place_class in brief.classes for p in known_places_of(body, place_class))
 
