@@ -125,12 +125,27 @@ jobs:
       # verdict belongs to the report step. It exits 1 on an UNOWNED or EXPIRED red, a missing step, or a
       # GitHub error, and 0 when every red is mapped and in date. `steps.<id>.outcome` still says "failure" for a
       # red step, so the outcome summary stays truthful. The report step itself is NOT continue-on-error.
+      # TCK-20261228-THE-ARENA-TESTS-RUN-IN-THEIR-OWN-STEP-SO-LOADING-THE-SUITE-DOES-NOT-FILL-THEIR-MEMORY-LIMIT:
+      # the arena tests check the memory of the whole pytest process against 512 MB, and loading all of tests/ takes about 485 MB
+      # before the first test. This step loads tests/arena only; the two steps below leave that folder out. No `-m`: all its tests run here.
+      - name: Arena tests (loaded alone, their memory limit counts the whole process)
+        id: arena
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          pytest tests/arena --resource-budget large --tb=short -q --durations=10 --junitxml=reports/slow/arena.xml
+      - name: Annotate arena test failures
+        if: always()
+        run: |
+          if [ -f reports/slow/arena.xml ]; then
+            python3 tools/ci_junit_summary.py reports/slow/arena.xml "slow · arena" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Slow tests (includes 5k behavioral regression)
         id: slow_tests
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
-          pytest tests/ -m "slow or extra_slow" --resource-budget large --tb=short -q --durations=30 --ignore=tests/unit/worldassembly/test_corpus_diversity.py --junitxml=reports/slow/slow_tests.xml
+          pytest tests/ -m "slow or extra_slow" --resource-budget large --tb=short -q --durations=30 --ignore=tests/unit/worldassembly/test_corpus_diversity.py --ignore=tests/arena --junitxml=reports/slow/slow_tests.xml
       - name: Annotate slow test failures
         if: always()
         run: |
@@ -142,7 +157,7 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         env:
-          PYTEST_ADDOPTS: --junitxml=reports/slow/legacy_regression.xml
+          PYTEST_ADDOPTS: --ignore=tests/arena --junitxml=reports/slow/legacy_regression.xml
         run: make lane-legacy-regression
       - name: Annotate legacy regression failures
         if: always()
@@ -156,6 +171,7 @@ jobs:
           {
             echo "### Slow regression step outcomes"
             echo "- corpus diversity: ${{ steps.corpus_diversity.outcome }}"
+            echo "- arena: ${{ steps.arena.outcome }}"
             echo "- slow tests: ${{ steps.slow_tests.outcome }}"
             echo "- legacy regression: ${{ steps.legacy_regression.outcome }}"
           } >> "$GITHUB_STEP_SUMMARY"

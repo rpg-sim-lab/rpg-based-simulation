@@ -136,7 +136,7 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
 |---|---|
 | 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
 | 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world with its Danger column, and how the score works |
-| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do, rest, levels, money and inns |
+| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do, rest, levels, money and inns, how far creatures of one kind grow apart |
 | 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
 | 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
 
@@ -212,6 +212,23 @@ Four rows, each last → now over the runs both days have.
 - The last two come from the `town` part of the `activity` block, so only a whole record gives them.
 - "–" shows for a side with a run that lacks the numbers (an earlier batch from before them, or a record that is not whole), and, for the two
   shares, for runs of different length or a day that is not a multiple of the span. It is never 0.
+
+### Creatures of one kind grow apart
+
+Two tables, by kind and for all kinds together, for the creature milestone. The limits are in `growth` of
+`nightly_batch/daily_report_activity.yaml`, and each run's sum travels in the `growth` key of its `activity` block.
+
+- **Pairs apart.** Two bodies of the same kind, work and level (`pair_level_from`, 2 or more) are a pair; bodies without a work pair with each other.
+  A pair is apart when their full health differs by `apart_percent` (10%) of the smaller one, or more. The number of pairs is printed beside the
+  share, because a share of a few pairs moves a lot by chance.
+- **Grown creatures.** The share of creatures at `grown_level` (3) or more, and the highest level reached.
+- A creature counts with its last level and full health, also when it died. Runs are added together before dividing.
+- **Before** is one chosen batch, held in `nightly_batch/creature_milestone_before.json`; without the file there is no column. It is written once:
+  `python3 -m tools.test_architecture.daily_report_growth --summary <summary.json> --run <id> --date <YYYY-MM-DD> --out <file>`. The command
+  refuses a batch with a run that lacks the numbers.
+- "–" shows for a side with a run that lacks the numbers, for runs or a "before" made with other limits than today's, and for a kind without pairs
+  or creatures there. It is never 0.
+- The five pairs of brothers come from a scene, not from the daily worlds, and are not in these numbers.
 
 ### The items
 

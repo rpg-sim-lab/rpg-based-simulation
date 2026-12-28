@@ -40,3 +40,10 @@ danger:
   low_below: 2                       # "low": the rate over the whole run is below this
   too_much_from: 7                   # "too much": the rate over the whole run is this or more
   runs_out_below_share: 0.3333333333 # "runs out": the last day's rate is below this share of the first day's
+
+# "Creatures of one kind grow apart" in section 3 (nightly_batch_growth.py, daily_report_growth.py;
+# TCK-20261228-THE-DAILY-REPORT-SHOWS-HOW-FAR-CREATURES-OF-ONE-KIND-GROW-APART).
+growth:
+  pair_level_from: 2   # two bodies of one kind, work and level are a pair from this level on
+  apart_percent: 10    # a pair is apart when their full health differs by this percent of the smaller one, or more
+  grown_level: 3       # a creature at this level or more is counted as grown
