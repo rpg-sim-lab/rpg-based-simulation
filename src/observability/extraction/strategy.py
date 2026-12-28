@@ -138,6 +138,7 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = No
         ))
     events.extend(_search_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     events.extend(_gear_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
+    events.extend(_strength_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     events.extend(_fact_events(eid, prior_ent, getattr(e_upd, "cognition_bundle_set", None), tick))
     return events
 
@@ -187,21 +188,28 @@ def _errand_act(project: Any) -> Optional[str]:
     return next((o.errand_act for o in getattr(project, "objectives", ()) if o.errand_act), None)
 
 
-def _on_gear_errand(project: Any) -> bool:
-    return project is not None and is_live_project(project) and getattr(project.kind, "value", project.kind) == GoalKind.GEAR.value
-
-
-def _gear_errand_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
-    """gear_errand_started and gear_errand_ended, only when an errand for better gear becomes live or stops being live. Compared from the records; nothing is stored.
-    What was bought, and for how much, is on the tick's ``shop_transaction``; what it replaced is on ``item_equipped`` when the body puts it on."""
+def _errand_turns(prior_ent: Any, strategic_upd: Any, goal: GoalKind) -> list[tuple[str, Any, bool, Any]]:
+    """(project id, record after or None, now live, record before) for each errand of ``goal`` that becomes live or stops being live. Compared from the records; nothing is stored."""
     prior_projects = getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}
     after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
     after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
+
+    def live(project: Any) -> bool:
+        return project is not None and is_live_project(project) and getattr(project.kind, "value", project.kind) == goal.value
+
+    return [(pid, project, live(project), prior_projects.get(pid)) for pid, project in after.items() if live(prior_projects.get(pid)) != live(project)]
+
+
+def _end_payload(project: Any, prior: Any) -> dict[str, Any]:
+    end = getattr(project, "ended_by", None)
+    return {"reason": _ERRAND_ENDS.get(end, "given_up"), "act": _errand_act(project or prior), "ended_by": getattr(end, "value", None)}
+
+
+def _gear_errand_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+    """gear_errand_started and gear_errand_ended, only when an errand for better gear becomes live or stops being live.
+    What was bought, and for how much, is on the tick's ``shop_transaction``; what it replaced is on ``item_equipped`` when the body puts it on."""
     events: list[SimulationEvent] = []
-    for pid, project in after.items():
-        was, now = _on_gear_errand(prior_projects.get(pid)), _on_gear_errand(project)
-        if was == now:
-            continue
+    for pid, project, now, prior in _errand_turns(prior_ent, strategic_upd, GoalKind.GEAR):
         payload = {"entity_id": eid, "project_id": pid, "tick": tick}
         if now:  # two literal calls: the emitted-event scan reads the names
             events.append(SimulationEvent(
@@ -210,12 +218,33 @@ def _gear_errand_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int)
                 source_system="event_shapers", message="", payload=payload,
             ))
             continue
-        end = getattr(project, "ended_by", None)
         events.append(SimulationEvent(
             event_type="gear_errand_ended", event_category="strategy",
             tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="",
-            payload={**payload, "reason": _ERRAND_ENDS.get(end, "given_up"), "act": _errand_act(project or prior_projects.get(pid)), "ended_by": getattr(end, "value", None)},
+            payload={**payload, **_end_payload(project, prior)},
+        ))
+    return events
+
+
+def _strength_errand_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+    """strength_errand_started and strength_errand_ended, only when an errand for getting stronger (now: a lesson) becomes live or stops being live.
+    An ``arrived`` end is a lesson taken."""
+    events: list[SimulationEvent] = []
+    for pid, project, now, prior in _errand_turns(prior_ent, strategic_upd, GoalKind.STRENGTH):
+        payload = {"entity_id": eid, "project_id": pid, "tick": tick}
+        if now:  # two literal calls: the emitted-event scan reads the names
+            events.append(SimulationEvent(
+                event_type="strength_errand_started", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload=payload,
+            ))
+            continue
+        events.append(SimulationEvent(
+            event_type="strength_errand_ended", event_category="strategy",
+            tick=tick, entity_id=eid, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={**payload, **_end_payload(project, prior)},
         ))
     return events
 

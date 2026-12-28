@@ -14,7 +14,7 @@ from src.content.gear_settings import (
 )
 from src.content.repository import CatalogRepository
 from src.core.strategic import ErrandAct, GoalKind
-from src.engine.gear_ways import way_of
+from src.engine.errand_ways import way_of
 
 pytestmark = [pytest.mark.domain("content"), pytest.mark.level("unit")]
 

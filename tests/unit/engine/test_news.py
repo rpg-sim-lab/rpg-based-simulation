@@ -12,7 +12,7 @@ from src.core.cognition import CLASS_BUILDING, KnownPlace, RefusalPurpose, Told
 from src.core.fight import FightRecord
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
-    ErrandSearch,
+    ErrandBrief,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
@@ -101,7 +101,7 @@ def _asker(*places, known_before=(), until=TICK + 200, at=0.0):
     if places:
         body = with_known_places(body, places, 8)
     objective = ObjectiveState(id="curiosity_body:2", kind=ObjectiveKind.REACH_LOCATION, target="body:2", target_position=(2.0, 0.0), status=ObjectiveStatus.ACTIVE,
-                               errand_act="ask", errand_search=ErrandSearch((CLASS_BUILDING,), known_before, until))
+                               errand_act="ask", errand_search=ErrandBrief((CLASS_BUILDING,), known_before, until))
     return _with_project(body, ProjectState(id="proj_curiosity_1", kind=GoalKind.CURIOSITY, objectives=[objective], active_objective_id=objective.id), current=True)
 
 

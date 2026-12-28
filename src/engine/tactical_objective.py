@@ -43,7 +43,7 @@ from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
 from src.engine.domain.core_actions import interact_target_unavailable
-from src.engine.gear_ways import GearWay, way_of
+from src.engine.errand_ways import way_of
 from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge, uses_a_bed
@@ -103,9 +103,8 @@ def _cannot_gather(state: "AuthoritativeState", entity: "EntityState", node_id: 
     return interact_target_unavailable(state, entity, node_id) is ReasonCode.CANNOT_GATHER
 
 
-def _errand_door_step(way: "GearWay", state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState") -> EntityUpdate:
+def _errand_door_step(entity: "EntityState", payload: Optional[dict]) -> EntityUpdate:
     """The act of an errand's way at its place. With nothing to do there the body idles, and the strategic pass ends the errand."""
-    payload = way.door_task(state, entity, project, obj)
     return EntityUpdate(entity_id=entity.id) if payload is None else EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
 
 
@@ -120,15 +119,9 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         target_pos = entity.navigation.position  # arrived where it stands: the recorded tile is never walked back to
     if not target_pos:
         return None
-    short_of_spot = obj.target == REST_SPOT_TARGET_ID and tuple(entity.navigation.position) != tuple(target_pos)  # the tile to rest on is stood on, one tile beside it may be a door
-    if short_of_spot or not has_arrived(entity.navigation.position, target_pos):
-        purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
-        if propose_target(entity, target_pos, state.tick, purpose) is None:
-            return ObjectiveDestinationSuppressed(entity_id=entity.id)
-        return _walk_to(entity, target_pos, purpose)
-    way = way_of(project.kind, obj.errand_act)
-    if way is not None:
-        return _errand_door_step(way, state, entity, project, obj)
+    step = _walk_or_use(state, entity, project, obj, target_pos)
+    if step is not None:
+        return step
     if node_id is not None:
         return _node_step(state, entity, project, node_id)
     if building_id is not None:
@@ -150,6 +143,21 @@ def _closed_node_end(state: "AuthoritativeState", entity: "EntityState", project
     if node_id is None or not target_pos or not has_arrived(entity.navigation.position, target_pos) or not _cannot_gather(state, entity, node_id):
         return None
     return _way_closed(entity, project, state.tick)
+
+
+def _walk_or_use(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", target_pos: tuple[float, float]) -> Optional[EntityUpdate]:
+    """The walk to the target, or a way's act there; None for a body arrived with no way. A ``from_reach`` way acts without walking once its task is there."""
+    way = way_of(project.kind, obj.errand_act)
+    reached = None if way is None or not way.from_reach else way.door_task(state, entity, project, obj)
+    short_of_spot = obj.target == REST_SPOT_TARGET_ID and tuple(entity.navigation.position) != tuple(target_pos)  # the tile to rest on is stood on, one tile beside it may be a door
+    if reached is None and (short_of_spot or not has_arrived(entity.navigation.position, target_pos)):
+        purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
+        if propose_target(entity, target_pos, state.tick, purpose) is None:
+            return ObjectiveDestinationSuppressed(entity_id=entity.id)
+        return _walk_to(entity, target_pos, purpose)
+    if way is None:
+        return None
+    return _errand_door_step(entity, reached if way.from_reach else way.door_task(state, entity, project, obj))
 
 
 def _hold_gathering(entity: "EntityState", node_id: int) -> EntityUpdate:

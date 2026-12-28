@@ -13,6 +13,11 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate
 
+def xp_multiplier(entity: EntityState, tick: int) -> float:
+    """What this body's experience gained at ``tick`` is multiplied by."""
+    return 1.5 if entity.biological.well_rested_until >= tick else 1.0
+
+
 class EvolutionSystem:
     """
     Law: Entities grow upon reaching growth milestones (LEG-RPG-143): levels and stats rise,
@@ -43,11 +48,7 @@ class EvolutionSystem:
                 continue
                 
             # 2. Apply Multipliers (Pillar 2: Biological impacts)
-            xp_mult = 1.0
-            if entity.biological.well_rested_until >= state.tick:
-                xp_mult = 1.5
-            
-            total_proposed_delta = int(raw_delta * xp_mult)
+            total_proposed_delta = int(raw_delta * xp_multiplier(entity, state.tick))
             total_points = entity.identity.evolution_points + total_proposed_delta
             
             # 3. Evaluate Level Ups (PROG-001: Dynamic Thresholds)

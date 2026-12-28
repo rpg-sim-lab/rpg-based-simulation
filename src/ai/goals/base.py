@@ -4,7 +4,7 @@ from enum import Enum
 from typing import List, Protocol, Dict, Any, Optional
 from src.core.state import EntityState, AuthoritativeState
 
-from src.core.strategic import ErrandSearch, GoalKind
+from src.core.strategic import ErrandBrief, GoalKind
 
 class NeedAccess(str, Enum):
     """Whether a need goal has a way to be met within reach (SURV-06). A typed state, so the funnel counts it and no meaning sits in a reason string.
@@ -45,7 +45,7 @@ class GoalScore:
     # Set only by a scorer whose goal is an errand (`ErrandAct` value); copied into ObjectiveState.errand_act at objective creation.
     errand_act: Optional[str] = None
     # Set only with a ground errand's or an ask's act; copied into ObjectiveState.errand_search.
-    errand_search: Optional[ErrandSearch] = None
+    errand_search: Optional[ErrandBrief] = None
     # Set by need goals (hunger): whether a way to meet the need is within reach for this subject.
     need_access: Optional[NeedAccess] = None
     # Decision 27, set only when need_access says no way is open: the opening step this goal's target belongs to, or

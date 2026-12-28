@@ -1,5 +1,5 @@
 """Scorer for the gear goal ("better_gear"): an errand to a known place where one of its ways can get the body a better piece. The ways are data
-(``gear_settings.options``) and each reads its own offer (``engine.gear_ways``); no way, kind or role is named here."""
+(``gear_settings.options``) and each reads its own offer (``engine.errand_ways``); no way, kind or role is named here."""
 from __future__ import annotations
 
 from typing import Callable, Optional
@@ -11,7 +11,7 @@ from src.core.cognition import KnownPlace
 from src.core.navigation_purpose import objective_walk_purpose
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import GoalKind, ObjectiveKind, same_kind_record
-from src.engine.gear_ways import way_of
+from src.engine.errand_ways import way_of
 from src.strategy.destination_suppression import propose_target
 from src.strategy.errand import errand_objective, resting
 

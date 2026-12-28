@@ -1,5 +1,5 @@
-"""The ways of the gear goal: one row per (project kind, act), holding what the scorer reads before setting out and the task issued at the place
-(TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR). A new way is a new row here and in the gear settings; neither the scorer nor the step names one.
+"""The ways of the errand goals that act through a way (better gear, strength): one row per (project kind, act), holding what the scorer reads before setting out and the task issued at the place
+(TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR). A new way is a new row here and in its goal's settings; neither the scorers nor the step name one.
 Reads only."""
 from __future__ import annotations
 
@@ -11,18 +11,21 @@ from src.core.strategic import ErrandAct, GoalKind
 from src.engine.building_services import service_building
 from src.engine.coin_reserve import coin_reserve
 from src.engine.gear_offer import ShopQuery, gear_prospect, stock_pick
+from src.engine.lesson import lesson_prospect, lesson_task
 from src.strategy.errand import buy_transaction_id
 
-#: ``(state, body, place_kinds, serves_action, accept)``: the best gain this way offers and the known place it would go to, or None.
-Prospect = Callable[[Any, Any, Sequence[str], Optional[str], Callable[[KnownPlace], bool]], Optional[Tuple[float, KnownPlace]]]
+#: The best gain this way offers and where it would be sought, or None. Its arguments are its own goal's: gear takes ``(state, body, place_kinds, serves_action, accept)`` and answers a known place,
+#: a lesson takes ``(state, body, accept)`` and answers a body.
+Prospect = Callable[..., Optional[Tuple[float, Any]]]
 #: ``(state, body, project, objective)``: the task payload that does the way's act at its place now, or None when there is nothing to do there.
 DoorTask = Callable[[Any, Any, Any, Any], Optional[Dict[str, Any]]]
 
 
-class GearWay(NamedTuple):
-    """One way to better gear."""
+class Way(NamedTuple):
+    """One way of an errand goal. ``from_reach``: the task may be issued before arriving, and ``door_task`` itself says when the body is near enough (a body is not stood upon)."""
     prospect: Prospect
     door_task: DoorTask
+    from_reach: bool = False
 
 
 def _buy_prospect(state: Any, body: Any, kinds: Sequence[str], serves_action: Optional[str], accept: Callable[[KnownPlace], bool]) -> Optional[Tuple[float, KnownPlace]]:
@@ -43,14 +46,15 @@ def _buy_task(state: Any, body: Any, project: Any, objective: Any) -> Optional[D
     return {"action": "BUY", "target_id": shop.id, "item_id": item_id, "transaction_id": buy_transaction_id(body.id, project.id)}
 
 
-GEAR_WAYS: Mapping[Tuple[str, str], GearWay] = MappingProxyType({
-    (GoalKind.GEAR.value, ErrandAct.BUY.value): GearWay(prospect=_buy_prospect, door_task=_buy_task),
+WAYS: Mapping[Tuple[str, str], Way] = MappingProxyType({
+    (GoalKind.GEAR.value, ErrandAct.BUY.value): Way(prospect=_buy_prospect, door_task=_buy_task),
+    (GoalKind.STRENGTH.value, ErrandAct.LESSON.value): Way(prospect=lesson_prospect, door_task=lesson_task, from_reach=True),
 })
 
 
-def way_of(project_kind: Any, act: Optional[str]) -> Optional[GearWay]:
+def way_of(project_kind: Any, act: Optional[str]) -> Optional[Way]:
     """The row of this project kind and act, or None (every other errand)."""
-    return GEAR_WAYS.get((str(getattr(project_kind, "value", project_kind)), str(act)))
+    return WAYS.get((str(getattr(project_kind, "value", project_kind)), str(act)))
 
 
 def way_has_offer(state: Any, body: Any, project: Any, objective: Any) -> bool:

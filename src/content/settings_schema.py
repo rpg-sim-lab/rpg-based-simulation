@@ -142,3 +142,48 @@ class GearOptionRow(BaseModel):
 class GearSettingsDefinition(CatalogBaseDefinition):
     """Schema for the gear goal's ways: a one-record family, so the values are part of the catalog fingerprint."""
     options: List[GearOptionRow] = Field(..., min_length=1)
+
+
+class StrengthOptionRow(BaseModel):
+    """One way the strength goal may make a body stronger."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(..., min_length=1)
+    act: ErrandAct = Field(..., description="what is done")
+    drives: List[str] = Field(..., min_length=1, description="the drives that pull a body this way; the largest counts")
+    bid_base: float = Field(..., ge=0.0, description="the bid before the gain")
+    bid_per_gain: float = Field(..., ge=0.0, description="added per level of gain beyond the first")
+    bid_cap: float = Field(..., ge=0.0, description="the most this way bids")
+    give_up_ticks: int = Field(..., ge=1, strict=True, description="ticks the errand may take before it is spent")
+
+
+#: Mirrors of ``engine.evolution.xp_multiplier`` for a rested body (a code constant) and of the first level's step (``progression_settings.xp_curve_base``). A schema validator sees only its
+#: own record and may not import the engine, so they are repeated here; ``tests/unit/content/test_strength_settings.py`` holds them to the real ones.
+RESTED_XP_MULTIPLIER = 1.5
+FIRST_LEVEL_STEP = 100
+
+
+class LessonValues(BaseModel):
+    """What one lesson costs and gives."""
+    model_config = ConfigDict(extra="forbid")
+    price: int = Field(..., ge=0, strict=True, description="coin the student pays the teacher")
+    xp: int = Field(..., ge=1, strict=True, description="the most experience one lesson gives, before the rested multiplier")
+    talk_tiles: int = Field(..., ge=1, strict=True, description="how near the student must be to the teacher")
+
+    @model_validator(mode="after")
+    def validate_xp(self) -> "LessonValues":
+        """A rested lesson must stay under the first level's step, so one lesson is never a whole level."""
+        if self.xp * RESTED_XP_MULTIPLIER >= FIRST_LEVEL_STEP:
+            raise ValueError(f"lesson xp x {RESTED_XP_MULTIPLIER} must be under {FIRST_LEVEL_STEP}")
+        return self
+
+
+class StrengthActValues(BaseModel):
+    """The numbers of each act of the strength goal."""
+    model_config = ConfigDict(extra="forbid")
+    lesson: LessonValues
+
+
+class StrengthSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the strength goal's ways and acts: a one-record family, so the values are part of the catalog fingerprint."""
+    options: List[StrengthOptionRow] = Field(..., min_length=1)
+    acts: StrengthActValues

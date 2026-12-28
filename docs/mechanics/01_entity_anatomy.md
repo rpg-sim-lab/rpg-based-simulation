@@ -173,6 +173,9 @@ Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-K
 *   **Values (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL; owner #1045 7407486804 "Land fix, pause pace"):** fight_xp_base 40, kill_xp_bonus 8 (kept at round half up(0.2 × fight_xp_base)), fight_xp_max_factor_sum 1.5, fight_quiet_ticks 40 (were 25, 50, no cap, 40: levelling step 3's interim), measured on the gate's 15 cells, round I1 (tabulation sha256 06d5cf76de4a54f246681b86d58e3236a97f74c434d60400e4bf3aa70ad00363). One kill is no longer a level: no body reaches level 2 within its first fight (was 42). Known pace limits, paused until the fight-supply work (TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK): the level 3-4 target is met in 5 of the 10 crowded and frontier cells (need 7), because 4 of the 5 short leaders, with 6-10 fights survived, die between t2168 and t2636 still at level 2; urban s42's leader dies at t301 at level 1; fighting survivors at level 2+ are 0.783 / 0.738 / 0.302 (crowded / frontier / urban), a bar rpg-designer found mis-specified (read 09613b52). Revert: `fight_xp_max_factor_sum: null` with 25 / 50.
 *   **Path:** both are `ResourceTransferIntent`s (`FIGHT_XP`, `KILL_REWARD`) carrying their terms (`XpGrant`), resolved by `resource_transactions` into `evolution_points`, then levelled by `evolution` in the same tick. Raw workers cannot emit either kind. Neither creates coin (`02_combat_laws.md`, "Kill Rewards").
 
+### Lesson Experience
+A lesson (chapter 04 section 19) gives at most the data amount (`data/content/strategy/strength_settings.yaml`), in a `LESSON` transfer beside its price, under the same rested multiplier as any XP; never enough to reach the teacher's level.
+
 ### Experience (XP) Curve
 The XP required to reach the **next** level scales exponentially.
 ```python

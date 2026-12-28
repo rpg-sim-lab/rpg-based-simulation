@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Literal, Protocol, Tuple, TYPE_CHECKING, TypeGuard
 from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
+from src.core.calendar import TICKS_PER_DAY
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -82,6 +83,7 @@ class ErrandAct(str, Enum):
     EXPLORE = "explore"
     ASK = "ask"
     BUY = "buy"
+    LESSON = "lesson"
 
 
 #: An ``ask`` errand's ``target``: the body asked. Not ``target_entity_id``, which runs the combat and contract lifecycles.
@@ -96,6 +98,12 @@ def body_target(entity_id: int) -> str:
 def body_target_id(target: str) -> int:
     """The body an errand target names."""
     return int(target.removeprefix(BODY_TARGET_PREFIX))
+
+
+def lesson_transaction_id(student_id: int, tick: int) -> str:
+    """The id of this student's one lesson of this day. An accepted transfer leaves it in ``processed_transaction_ids``, so it is the durable record of the day of the last lesson; any future pruning
+    of that list must keep the current day's ids."""
+    return f"lesson:{int(student_id)}:{int(tick) // TICKS_PER_DAY}"
 
 
 class ObjectiveStatus(str, Enum):
@@ -216,6 +224,7 @@ class GoalKind(str, Enum):
     CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
     QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
     GEAR = "better_gear"  # an errand that gets a better piece of gear; the ways are data (gear settings)
+    STRENGTH = "strength"  # an errand that makes the body stronger; the ways are data (strength settings)
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"
@@ -485,7 +494,7 @@ class DirectiveState:
 
 
 @dataclass(frozen=True, slots=True)
-class ErrandSearch:
+class ErrandBrief:
     """What a walk over unseen cells, or an ask, was set out to learn, fixed when its objective is made and never rewritten."""
     classes: Tuple[str, ...]        # the known-place classes it looks for
     known_before: Tuple[str, ...]   # sorted ids of the places of those classes known when it set out
@@ -512,7 +521,7 @@ class ObjectiveState:
     # canonical dict.
     errand_act: Optional[str] = None
     # The brief of a ground errand or an ask. None for every other objective, and then omitted from the canonical dict. Appended LAST.
-    errand_search: Optional[ErrandSearch] = None
+    errand_search: Optional[ErrandBrief] = None
 
 
 def is_rest_here(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:

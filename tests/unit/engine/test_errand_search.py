@@ -21,7 +21,7 @@ from src.core.strategic import (
     SEARCH_TARGET_ID,
     SUSPENSION_TTL_TICKS,
     UNEXPLORED_TARGET_ID,
-    ErrandSearch,
+    ErrandBrief,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
@@ -71,7 +71,7 @@ def _consumers():
 
 def _walk(leg=LEG, *, known_before=(), until=TICK + 1200):
     objective = ObjectiveState(id="curiosity_unexplored", kind=ObjectiveKind.REACH_LOCATION, target=UNEXPLORED_TARGET_ID, target_position=leg,
-                               status=ObjectiveStatus.ACTIVE, errand_act="explore", errand_search=ErrandSearch(("building",), tuple(known_before), until))
+                               status=ObjectiveStatus.ACTIVE, errand_act="explore", errand_search=ErrandBrief(("building",), tuple(known_before), until))
     return ProjectState(id="proj_curiosity_1", kind=GoalKind.CURIOSITY, objectives=[objective], active_objective_id=objective.id)
 
 
@@ -230,7 +230,7 @@ def test_a_hungry_body_skips_a_cell_a_curious_walk_marked_and_not_one_walked_at_
 def test_a_body_that_knows_nothing_bids_to_walk_and_a_braver_one_bids_more():
     timid, brave = _score(_body(bravery=0.0)), _score(_body(bravery=1.0))
     assert (timid.target_id, timid.errand_act) == (UNEXPLORED_TARGET_ID, "explore")
-    assert timid.errand_search == ErrandSearch(("building",), (), TICK + 1200)
+    assert timid.errand_search == ErrandBrief(("building",), (), TICK + 1200)
     assert brave.utility - timid.utility == pytest.approx(10.0)
     assert _score(_body(profile=INCURIOUS)).utility == 0.0
 
