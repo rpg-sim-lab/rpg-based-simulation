@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Optional
 
 from src.core.cognition import PLACE_ID_PREFIX, known_place, known_places_of
 from src.core.strategic import ErrandAct, GoalKind, ProjectEnd, is_live_project
@@ -178,6 +178,15 @@ def _search_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> l
     return events
 
 
+#: How an errand's typed end reads; any other end, and none, is "given_up".
+_ERRAND_ENDS: dict[object, str] = {ProjectEnd.ARRIVED: "arrived", ProjectEnd.DEATH: "died"}
+
+
+def _errand_act(project: Any) -> Optional[str]:
+    """What the errand set out to do at its place."""
+    return next((o.errand_act for o in getattr(project, "objectives", ()) if o.errand_act), None)
+
+
 def _on_gear_errand(project: Any) -> bool:
     return project is not None and is_live_project(project) and getattr(project.kind, "value", project.kind) == GoalKind.GEAR.value
 
@@ -206,7 +215,7 @@ def _gear_errand_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int)
             event_type="gear_errand_ended", event_category="strategy",
             tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="",
-            payload={**payload, "reason": "bought" if end == ProjectEnd.ARRIVED else "given_up", "ended_by": getattr(end, "value", None)},
+            payload={**payload, "reason": _ERRAND_ENDS.get(end, "given_up"), "act": _errand_act(project or prior_projects.get(pid)), "ended_by": getattr(end, "value", None)},
         ))
     return events
 

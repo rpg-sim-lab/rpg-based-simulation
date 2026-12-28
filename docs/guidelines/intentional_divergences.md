@@ -4447,8 +4447,8 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: shops stocked no gear and no goal bought anything but food.
 - **New Behavior**: shops start with a few weapons and pieces of armour. A body with coin to spare that knows a shop may walk there and buy the best piece it can carry and pay for, and it then wears it. A shop's sign now shows `BUY`.
 - **Rationale**: **Intentional Gameplay Change** (owner #1093 8086210617).
-- **Limits**: the kept-back coin is the quests' reserve (`engine.coin_reserve`), so a body with no more than that buys nothing. One item per visit; no stock memory; purses are not refilled. Shop stock moves world hashes and the catalog fingerprint.
-- **Verification**: `tests/unit/engine/test_gear_buy_errand.py`, `tests/unit/engine/test_gear_offer.py`, `tests/unit/content/test_gear_settings.py`, `tests/mechanic_scenarios/test_a_body_buys_better_gear.py`.
+- **Limits**: the kept-back coin is the quests' reserve (`engine.coin_reserve`), so a body with no more than that buys nothing. One item per visit; no stock memory; purses are not refilled. Shop stock moves world hashes and the catalog fingerprint. The errand's start and end and what a buy paid are events (`gear_errand_started`, `gear_errand_ended`, `shop_transaction`); they are not scored.
+- **Verification**: `tests/unit/observability/test_gear_buy_events.py`, `tests/unit/engine/test_gear_buy_errand.py`, `tests/unit/engine/test_gear_offer.py`, `tests/unit/content/test_gear_settings.py`, `tests/mechanic_scenarios/test_a_body_buys_better_gear.py`.
 
 ### 2.312 Children And Elders Start Fewer Fights, And Children Are More Curious (ch04, "One comparison"; TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST)
 - **Legacy Behavior**: the life-stage goal table named `exploration` and `combat`, which match no goal, so a child's exploration was not raised and neither children nor elders were held back from fights.

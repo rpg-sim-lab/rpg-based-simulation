@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.intent_result import IntentResult
 from src.core.models.inventory import ItemStack
+from src.core.state import BuildingState, InventoryComponent
 from src.core.strategic import (
     ErrandAct,
     GoalKind,
@@ -19,6 +19,8 @@ from src.core.strategic import (
     end_record,
 )
 from src.core.updates import EntityUpdate, InventoryUpdate, StateUpdate, StrategicUpdate
+from src.engine.economy import ResourceTransactionSystem
+from src.engine.shop_purchase import plan_purchase
 from src.observability.shapers.economy import EconomyShaper
 from src.observability.shapers.strategy import StrategyShaper
 from tests.helpers.entities import make_entity, make_state
@@ -46,17 +48,25 @@ def test_a_new_errand_is_started_once_and_a_kept_one_says_nothing() -> None:
 
 
 @pytest.mark.parametrize("end, status, reason", [
-    (ProjectEnd.ARRIVED, ProjectStatus.COMPLETED, "bought"),
+    (ProjectEnd.ARRIVED, ProjectStatus.COMPLETED, "arrived"),
+    (ProjectEnd.DEATH, ProjectStatus.ABANDONED, "died"),
     (ProjectEnd.REFUSED, ProjectStatus.ABANDONED, "given_up"),
 ])
 def test_an_ended_errand_says_why(end: ProjectEnd, status: ProjectStatus, reason: str) -> None:
     assert _events(_errand(), projects_add_or_update=[end_record(_errand(), status, end, 2)]) == [("gear_errand_ended", reason)]
 
 
-def test_a_buy_names_the_item_and_the_coin_paid() -> None:
-    bought = IntentResult(transaction_id="t", accepted=True, reason=None, source_kind="SHOP_BUY", source_id=7)
-    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, intent_results=[bought],
-                                                         inventory=InventoryUpdate(items_add=[ItemStack("iron_sword", 1)], gold_delta=-30))})
-    events = EconomyShaper().shape(make_state(entities=[make_entity(1)], tick=1), update, 2)
+def test_a_buy_names_its_own_item_and_coin_when_the_bag_and_purse_change_otherwise_that_tick() -> None:
+    body = make_entity(1)
+    body = replace(body, inventory=replace(body.inventory, gold=500, items=[]))
+    shop = BuildingState(id=7, kind="shop", position=body.navigation.position, inventory=InventoryComponent(gold=250, items=[ItemStack("iron_sword", 1)]))
+    state = replace(make_state(entities=[body], tick=1), buildings={shop.id: shop})
+    intent = plan_purchase(state, body, shop, "iron_sword", 1)
+    other = EntityUpdate(entity_id=1, inventory=InventoryUpdate(items_add=[ItemStack("wood", 3)], gold_delta=40), resource_transfers=[intent])
+
+    update = ResourceTransactionSystem.resolve_all(state, StateUpdate(entity_updates={1: other}))
+    events = EconomyShaper().shape(state, update, 2)
+
     (trade,) = [e for e in events if e.event_type == "shop_transaction"]
-    assert trade.payload == {"kind": "SHOP_BUY", "item_ids": ["iron_sword"], "coin_paid": 30}
+    assert trade.payload == {"kind": "SHOP_BUY", "item_ids": ["iron_sword"], "coin_paid": intent.gold_cost}
+    assert update.merge(StateUpdate(transaction_trace=["x"])).purchase_notes == update.purchase_notes

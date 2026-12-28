@@ -78,7 +78,7 @@ Revert the commit.
 
 ## Implementation Notes
 Callers: `ActionIntentAdapter` BUY_ITEM (no building in its payload) and `ShopAction.buy`/`sell`. `sell_item` has no other caller in `src/`.
-Every compiled world under `data/worlds/` has at most one shop, so no default world changes.
+Four compiled worlds have two shops (frontier_extended, frontier_living_world, swamp_border_world, urban_political): a body at the second shop there was refused and now trades at it. The rule takes the shop the body stands at, so it does not rely on a count.
 
 ## Test Summary
 Result: not run (no pytest in this step); 3 tests added.

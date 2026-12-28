@@ -7,7 +7,7 @@ from src.core.state import AuthoritativeState
 from src.core.updates import StateUpdate
 from src.observability.config import ObservabilityMode
 from src.observability.events import SimulationEvent
-from src.observability.extraction.economy import shop_payload
+from src.observability.extraction.economy import shop_buys, shop_payload
 
 _GOLD_SINK_KINDS = frozenset(("REPAIR_FEE", "SERVICE_FEE", "TAX"))
 
@@ -45,7 +45,7 @@ class EconomyShaper:
         entity_updates = getattr(update, "entity_updates", None) or {}
 
         for eid, e_upd in entity_updates.items():
-            prior_ent = prior_state.entities.get(eid)
+            prior_ent, buys = prior_state.entities.get(eid), shop_buys(update, eid)
 
             for ir in (getattr(e_upd, "intent_results", None) or []):
                 if not getattr(ir, "accepted", False):
@@ -72,7 +72,7 @@ class EconomyShaper:
                         event_type="shop_transaction", event_category="economy",
                         tick=tick, entity_id=eid, severity="INFO",
                         source_system="event_shapers", message="",
-                        payload=shop_payload(src_kind, e_upd),
+                        payload=shop_payload(src_kind, buys),
                     ))
                     events.append(SimulationEvent(
                         event_type="trade_executed", event_category="economy",

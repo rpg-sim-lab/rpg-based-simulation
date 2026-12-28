@@ -78,16 +78,11 @@ A `GEAR` errand goal whose ways are data rows (`buy` first); each (kind, act) ro
 Revert the pull request; no migration.
 
 ## Implementation Notes
-Plan v2 with its design-fit notes; `ErrandWorld.offer` in place of `ErrandReads` (rpg-planner). Merged dcd7a8d1c9 (errand, search, ask).
-`engine/coin_reserve.coin_reserve()` returns None: the value is the quests' `guild_settings.quest_reserve_meals` x `EAT_PRICE_GOLD`, not on this branch, so the goal bids nothing and nothing is bought until it is filled. It sits in `engine` (not `src/economy`) because `EAT_PRICE_GOLD` is there.
-`goal_classes.json`: `goal:better_gear` is classed `work`, beside preparation and crafting (rpg-planner).
-The 20 resolved `compile_context.json` files were edited textually in this work (the same five stock lines), which is not allowed (rpg-planner); no further hand edits. The kit's first step regenerates all 20 in the scratch tree, diffs against the committed files, and commits the generated output if it differs:
-
-    for w in camp_maturity_calibration_pilot crowded_frontier frontier_extended frontier_living_world frontier_marches generated_frontier_3_42 hero_guild_routing highland_traverse lifecycle_full_coverage_world resource_dense_basin sandbox_world simq_routing_test simq_scale_stress_seed42 swamp_border_world unit_faction_tension unit_information_density unit_information_routing_pilot unit_information_source unit_selfmodel_pilot urban_political; do python3 -B -m src.worldbuilding.cli resolve "$w" || exit 1; done; git diff --stat -- data/worlds
-
-Pins re-set on rpg-planner's ruling: `test_first_coin_is_declared_content.py` (a shop now starts with gear) and `test_known_places_writer.py` (a shop's sign now serves `BUY` and `SELL`), both intended by this ticket.
-
-For the PR draft: nothing ships before quests PR 2 gives the reserve (one number, read by `engine.coin_reserve` and `quest_offer`). Until then the kernel scene cannot show a purchase on default flags (it passes only with a set reserve), so no kit is run.
+Built to plan v2 and its design-fit notes; later rules are under "Deviations" in the stored plan.md. `ErrandWorld.offer` carries the offer to the errand (rpg-planner).
+The kept-back coin is main's `engine.coin_reserve` (four inn meals), so a body buys on default data.
+Events: `gear_errand_started`, `gear_errand_ended` (bought or given up); a buy's `shop_transaction` names the item and the coin paid; what it replaced is on `item_equipped`.
+The resolved files of the 20 worlds with a shop are resolver output (the earlier textual edits of `compile_context.json` were not allowed; the resolver run replaced that footing).
+Pins re-set on rpg-planner's ruling: a shop now starts with gear, and its sign serves `BUY` and `SELL`.
 
 ## Test Summary
 Result: not run (no pytest in this step), 0 failures known from a run; tests written.

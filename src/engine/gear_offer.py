@@ -68,14 +68,14 @@ def gear_prospect(state: Any, entity: Any, reserve: int, query: ShopQuery = Shop
     shop = known_gear_shop(state, entity, query)
     if shop is None:
         return None
-    affordable = (find for find in better_gear(entity) if find.price <= spendable)
+    affordable = (find for find in better_gear(entity) if find.price <= spendable and InventoryService.can_add_item(entity.inventory, find.item_id, 1))
     best = min(affordable, key=lambda f: (-f.gain, f.price, f.item_id), default=None)
     return None if best is None else (best, shop)
 
 
 def gear_offer(state: Any, entity: Any, reserve: int) -> Optional[GearFind]:
     """The largest gain ``entity`` can pay for above ``reserve`` (ties: lower price, then item id), or None. In order: it wears things, it keeps
-    coin, it has coin to spend, it knows a shop that serves it and has not refused it, something is in its price, something beats what it holds."""
+    coin, it has coin to spend, it knows a shop that serves it and has not refused it, something is in its price and fits its bag, something beats what it holds."""
     prospect = gear_prospect(state, entity, reserve)
     return None if prospect is None else prospect[0]
 

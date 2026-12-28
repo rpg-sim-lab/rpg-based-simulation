@@ -219,7 +219,7 @@ unscored_events:
   fact_told: a body tells another of a place; no pillar scores it until the one SimQ update (TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS)
   fact_taken: a hearer newly remembers a told place; no pillar scores it until the one SimQ update (TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS)
   gear_errand_started: a body sets out to buy better gear; no pillar scores it until the one SimQ update (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR)
-  gear_errand_ended: the errand ends, bought or given up; no pillar scores it until the one SimQ update (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR)
+  gear_errand_ended: the errand ends (arrived, died or given up); no pillar scores it until the one SimQ update (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR)
   search_started: a body begins walking unseen ground; no pillar scores it until the one SimQ update (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN)
   search_ended: a search ends, found, exhausted or given up; no pillar scores it until the one SimQ update (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN)
   body_collapsed: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)

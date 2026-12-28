@@ -92,3 +92,10 @@ def test_a_shorter_reach_is_counted_against_a_weapon_for_an_archer() -> None:
     archer = replace(archer, combat=replace(archer.combat, base_range=3))
 
     assert next((find.gain for find in better_gear(archer) if find.item_id == "iron_sword"), 0.0) < sword
+
+
+def test_a_body_whose_bag_has_no_room_does_not_set_out() -> None:
+    body = _body()
+    full = replace(body, inventory=replace(body.inventory, max_slots=0))
+
+    assert _offer(body) is not None and _offer(full) is None
