@@ -349,7 +349,8 @@ def test_wider_scope_numbers_pinned():
     # 300 -> 299 (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN): src/engine/search_cells.py is now bound under `errand_step`; the new ground_walk.py is bound there too.
     # 299 -> 300 (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES): +src/content/recover_settings.py, not yet cited by a mechanism (rpg-planner binds).
     # 300 -> 301 (same ticket): +src/content_semantics/land_hazard.py, moved out of world/environment.py, not yet cited by a mechanism (rpg-planner binds).
-    assert wider["unbound_files"] == 301
+    # 301 -> 300 (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR): src/engine/coin_reserve.py is now bound by the gear rows; this change's new files are all bound.
+    assert wider["unbound_files"] == 300
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

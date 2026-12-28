@@ -70,7 +70,7 @@ def _scene(body_id: int, *shops: BuildingState, coin: int = COIN, knows: bool = 
     def apply(state):
         body = state.entities[body_id]
         settings = perception_settings()
-        places = [KnownPlace(f"building:{s.id}", s.kind, s.position, 0, known_places.building_sign(s, settings)) for s in shops] if knows else []
+        places = [KnownPlace(f"building:{s.id}", s.kind, s.position, 0, known_places.building_sign(state, s, settings)) for s in shops] if knows else []
         memory = body.cognition.memory
         memory = replace(memory, spatial=replace(memory.spatial, known_places={}))
         body = replace(body, navigation=replace(body.navigation, target=None), cognition=replace(body.cognition, memory=memory),
