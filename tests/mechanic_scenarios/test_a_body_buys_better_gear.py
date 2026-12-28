@@ -131,7 +131,9 @@ def test_a_body_with_the_coin_buys_one_piece_and_wears_it_and_one_that_knows_no_
     assert _units(body.inventory.items) == 1 and _units(after.inventory.items) == 1
     assert body.inventory.items[0].item_id in body.equipment.slots.values()
     assert body.inventory.gold + after.inventory.gold == COIN + SHOP_COIN and body.inventory.gold >= RESERVE
-    assert _ends(result.control.observed[0]) == []
+    unaware = result.control.observed[0]
+    assert _ends(unaware) == []  # no gear errand at all: one still walking would list None
+    assert unaware.inventory.gold == COIN
 
 
 @pytest.mark.parametrize("kind", ARCHETYPES)
