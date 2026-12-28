@@ -2,6 +2,8 @@
 (TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE). No worker is started here."""
 from __future__ import annotations
 
+import argparse
+import dataclasses
 import fnmatch
 import json
 import multiprocessing
@@ -357,6 +359,22 @@ def test_a_hit_on_our_own_limit_keeps_the_workers_status_and_tells_only_the_plan
     assert not sl.read("lead-planner-u24", peek=True, root=tmp_path).lines
 
 
+def test_a_run_that_went_on_after_a_refusal_is_marked_and_wait_shows_the_command(tmp_path, monkeypatch, capsys):
+    done = _closed_with_denial(tmp_path, "grep -n x /elsewhere/console.log")
+    assert hr.went_on_after_refusal(done) and hc._describe(done).endswith("  1 refused, went on")
+    monkeypatch.setattr(hc.st, "state_root", lambda *_: tmp_path)
+    assert hc.wait(argparse.Namespace(run_id=done.run_id, through_quiet=False, poll=0)) == hc.EXIT_OK
+    assert "  refused Bash: grep -n x /elsewhere/console.log" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("changed", [
+    {"reported_status": "blocked"}, {"reported_status": None}, {"denials": []}, {"ended_at": None}])
+def test_a_run_that_stopped_or_had_no_refusal_or_is_open_does_not_count_as_went_on(tmp_path, changed):
+    done = _closed_with_denial(tmp_path, "grep -n x y")
+    other = dataclasses.replace(done, **changed)
+    assert not hr.went_on_after_refusal(other) and "went on" not in hc._describe(other)
+
+
 def test_another_refusal_blocks_the_run_and_the_lead_gets_the_owners_sentence(tmp_path):
     command = "rm agent-working/agent-monitoring/data/x\n" + "y" * 400
     done = _closed_with_denial(tmp_path, command)
@@ -487,14 +505,17 @@ def test_the_pack_takes_plan_and_test_plan_from_either_folder_and_the_stored_one
     assert pack.count("plan.md from") == 2
 
 
-def test_the_pack_says_a_worker_stops_after_any_refused_command_and_carries_the_host_checks(tmp_path):
+def test_the_pack_says_when_a_refused_command_stops_a_worker_and_carries_the_host_checks(tmp_path):
     pack = hw.build_pack(tmp_path / "s", _tree(tmp_path), "TCK-1", "build", "x", cap_tokens=20000,
                          check_rules="- run `<worktree>/check.sh`\n")
     flat = " ".join(pack.split())
     assert "Change files only with Edit and Write" in flat
     assert "One plain command per call, searches too" in flat
-    assert ("After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat "
-            "it in another form and do not finish the same work with another tool.") in flat
+    assert ("A refused command stays refused: do not repeat it in another form and do not get the same thing with "
+            "another tool. If it only reads or checks, go on without it") in flat
+    assert "If it could change, delete, push or send something, or you are not sure, stop at once" in flat
+    assert "ends your run" not in flat
+    assert "do not write the launcher's file name (`launch.py`) there: the report call can be refused." in flat
     assert "may be repeated" not in flat and "<check_rules>" not in pack
     assert f"- run `{tmp_path / 'tree'}/check.sh`" in pack
 
@@ -542,6 +563,33 @@ def test_a_run_without_a_report_still_gives_the_next_pack_its_state_commit_and_f
     pack = _pack(tmp_path)
     assert f"- status: {done.status}" in pack and "- head_sha: abc123" in pack and "tools/x.py" in pack
     assert "ended without one" in pack and "- evidence:" not in pack
+
+
+@pytest.mark.parametrize("count,head", [(20, "- changed_files: ["), (21, "- changed_files: 21, the first 20: [")])
+def test_a_long_changed_files_list_is_cut_in_the_pack_and_kept_in_the_record(
+        tmp_path: Path, count: int, head: str) -> None:
+    """20 paths are shown whole, 21 as the total and the first 20."""
+    done = _ended(tmp_path / "s", 1)
+    files = [f"tools/f{n:02d}.py" for n in range(count)]
+    hr.update(tmp_path / "s", done.run_id, changed_files=files)
+    pack = _pack(tmp_path)
+    assert f"{head}{str(files[:20])[1:]}\n" in pack and ("tools/f20.py" not in pack)
+    assert hr.find_run(tmp_path / "s", done.run_id).changed_files == files
+
+
+def test_a_rulings_file_that_cannot_be_read_is_refused_and_not_left_out(tmp_path: Path) -> None:
+    """The pack builder refuses too, for a file that went away after `start`."""
+    with pytest.raises(hr.RunRefused, match="gone.md"):
+        hw.build_pack(tmp_path / "s", _tree(tmp_path), "TCK-1", "build", "x", cap_tokens=20000,
+                      rulings=tmp_path / "gone.md")
+
+
+def test_the_ubuntu_check_rules_say_to_let_the_test_run_end_before_the_type_check(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """The two share a lock there, and the type check refuses when it is held."""
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: "ubuntu")
+    rules = hw.load_limits(_REPO_ROOT, "HEAD").check_rules
+    assert "let your own test run end before you start it" in " ".join(rules.split())
 
 
 def test_a_third_run_gets_the_decisions_and_failed_tries_of_the_first_but_not_its_text(tmp_path):

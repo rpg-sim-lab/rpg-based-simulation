@@ -398,6 +398,11 @@ def request_stop(root: Path, run_id: str, grace_s: float | None = None) -> RunRe
     return find_run(root, run_id) or record
 
 
+def went_on_after_refusal(record: RunRecord) -> bool:
+    """Ended with a refused call and a report other than `blocked` (counted for the try of #1093 8135267411)."""
+    return bool(record.ended_at and record.denials) and record.reported_status not in (None, "blocked")
+
+
 # ---- status lines ---------------------------------------------------------------------------------
 
 def _one_line(text: str) -> str:

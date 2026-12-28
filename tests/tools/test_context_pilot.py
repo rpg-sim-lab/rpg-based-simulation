@@ -109,6 +109,50 @@ def test_other_seats_are_unchanged(repo: Path, monkeypatch: pytest.MonkeyPatch, 
     assert [_kind(_say(repo, c)) for c in (225_000, 250_000, 276_000)] == [None, "reset", None]
 
 
+@pytest.mark.parametrize("seat", ["rpg-planner", "lead-planner-u24"])
+@pytest.mark.parametrize(("reads", "expected"), [
+    ([139_999, 140_000, 150_000, 180_000, 204_999, 205_000, 210_000], [None, "note", None, "carry", None, "reset", None]),
+    ([206_000, 207_000, 190_000, 205_000], ["reset", None, None, "reset"]),
+    ([140_000, 180_000, 100_000, 140_000, 180_000], ["note", "carry", None, "note", "carry"]),
+])
+def test_trial_seat_lines(repo: Path, monkeypatch: pytest.MonkeyPatch, seat: str, reads: list[int],
+                          expected: list[str | None]) -> None:
+    """A trial seat with the smaller window: the three lines at 140k, 180k and 205k, once per crossing."""
+    _seated(monkeypatch, seat)
+    monkeypatch.setenv(cs.PILOT_WINDOW_ENV, "213000")
+    assert [_kind(_say(repo, context)) for context in reads] == expected
+
+
+def test_a_trial_seats_note_line_and_row_carry_the_smaller_limit(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The texts and the `context_over` row name the chosen thresholds."""
+    _seated(monkeypatch, "rpg-planner")
+    monkeypatch.setenv(cs.PILOT_WINDOW_ENV, "213000")
+    line = _say(repo, 141_000)
+    assert line is not None and ">= 140k" in line
+    assert line.endswith("; compaction follows by itself near 180k; do not ask for /clear")
+    _say(repo, 181_000)
+    (path,) = (repo / AGENT_MONITORING / "data").glob("*/*.context_over.jsonl")
+    assert [json.loads(row)["limit"] for row in path.read_text().splitlines()] == [180_000]
+
+
+@pytest.mark.parametrize(("seat", "window", "expected"), [
+    ("rpg-planner", "283000", [None, None, "note", "carry", "reset"]),
+    ("lead-planner-u24", None, [None, None, "note", "reset", None]),
+    ("rpg-planner", "not a number", [None, None, "note", "carry", "reset"]),
+    (PILOT, "213000", [None, None, "note", "carry", "reset"]),
+    ("rpg-implementer-4", "213000", [None, None, None, "reset", None]),
+    (None, "213000", [None, None, None, "reset", None]),
+])
+def test_only_a_trial_seat_with_the_smaller_window_gets_the_smaller_lines(
+        repo: Path, monkeypatch: pytest.MonkeyPatch, seat: str | None, window: str | None,
+        expected: list[str | None]) -> None:
+    """Neither the inherited value alone nor a trial seat alone changes the lines."""
+    _seated(monkeypatch, seat)
+    if window is not None:
+        monkeypatch.setenv(cs.PILOT_WINDOW_ENV, window)
+    assert [_kind(_say(repo, c)) for c in (140_000, 205_000, 225_000, 250_000, 276_000)] == expected
+
+
 def test_the_transcript_is_read_once_per_call(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _seated(monkeypatch, PILOT)
     calls, real = [], cs.last_context
