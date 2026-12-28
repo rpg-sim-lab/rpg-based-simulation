@@ -213,12 +213,18 @@ def test_an_inn_that_also_hires_gives_the_meal_or_the_shift_by_what_the_law_admi
         assert update.task.payload_set[SHIFT_START] == 500 and update.task.payload_set["target_id"] == inn.id
 
 
-def test_a_town_hall_with_work_and_no_meal_gives_the_shift_on_either_law(monkeypatch):
-    for law in PaymentLaw:
-        monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", law)
-        hall = _hall((10.0, 11.0))
-        ent = _worker(hunger=50.0)
-        assert _action(_arrive(ent, hall, _state(ent, hall))) == "WORK"
+@pytest.mark.parametrize("law,expected", [
+    (PaymentLaw.ATOMIC, "WORK"),  # it cannot pay, so it works
+    (PaymentLaw.CLAMP, None),     # the inn feeds it for nothing, so it has no reason to earn
+])
+def test_a_broke_body_at_a_workplace_gets_the_shift_only_if_the_law_would_not_feed_it(monkeypatch, law, expected):
+    monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", law)
+    hall = _hall((10.0, 11.0))
+    ent = _worker(hunger=50.0)
+    update = _arrive(ent, hall, _state(ent, hall))
+    assert _action(update) == expected
+    if expected is None:
+        assert update.strategic is not None and update.strategic.current_project_id_set == ""
 
 
 def test_a_building_with_no_meal_and_no_takeable_shift_ends_the_project_by_the_existing_path(monkeypatch):
