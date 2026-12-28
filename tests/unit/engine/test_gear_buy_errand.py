@@ -1,6 +1,6 @@
 """TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR: the bid, the pick at the door, the purchase task and the errand's ends.
 
-The kept-back coin is not set on this branch (``engine.coin_reserve``), so these set one."""
+The kept-back coin is pinned here (``engine.coin_reserve``), so the sums do not move with the settings."""
 from __future__ import annotations
 
 from dataclasses import replace

@@ -2,7 +2,7 @@
 nothing for it refuses it. (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR)
 
 Two kinds of person (a merchant and a village worker), each the compiled body with no curiosity, fed and rested on calm land nobody holds, with one
-shop put at a chosen tile. The kept-back coin is not set on this branch (``engine.coin_reserve``), so the scene sets one."""
+shop put at a chosen tile. The kept-back coin is the real one (``engine.coin_reserve``, the quests' reserve)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -16,7 +16,8 @@ from src.core.cognition import KnownPlace
 from src.core.models.inventory import ItemStack
 from src.core.state import BuildingState, InventoryComponent
 from src.core.strategic import GoalKind, ProjectEnd
-from src.engine import gear_ways, known_places
+from src.engine import known_places
+from src.engine.coin_reserve import coin_reserve
 from src.engine.legality import LegalityServiceV2
 from src.engine.spatial_query import SpatialQueryService
 from tests.helpers.clock import DAWN_WORLD_TIME
@@ -31,13 +32,8 @@ INCURIOUS = "disciplined_protector"
 STEP = 8
 BEYOND = 4              # how far past the first shop the second stands
 WALK = 600              # under the 2400 ticks a shop rests
-RESERVE, COIN = 20, 500
+RESERVE, COIN = coin_reserve(), 500
 SHOP_ID, SHOP_COIN = 900_001, 250
-
-
-@pytest.fixture(autouse=True)
-def _reserve(monkeypatch):
-    monkeypatch.setattr(gear_ways, "coin_reserve", lambda: RESERVE)
 
 
 @lru_cache(maxsize=1)
