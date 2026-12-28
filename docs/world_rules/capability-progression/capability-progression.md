@@ -61,6 +61,7 @@ of the Rule's own permissive claim, not the claim itself.
 - **Amendment, who chooses its growth (item 8; accepted by the owner 2026-12-02, #1045 7332882672, Q6 A; not implemented: the code stages of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP).**
   > Every subject that rises a level grows. A subject whose wits band is medium or more receives points and spends them by its own choice; any other grows by its body's aptitude, as now. Wits is a declared property of the kind; no class of person decides it.
   - **Repository evidence: CONFLICTING** (inspected at 150f27a67): `EvolutionSystem.evaluate()` (`src/engine/evolution.py:99`) still gives points by `role == EntityRole.HERO`. `LevelingService._execute_level_up()` (`src/progression/leveling.py:63`) gives points with no role read, so the two level-up paths disagree; that is TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE.
+  - **Amended 2026-12-28 (owner #1093 8119554379):** every body places its level-up points itself; its wits decide only how much its own life sways the choice. Built: divergence 2.326. The evidence line above is of 2026-12 and no longer holds.
 
 **Scenarios:** [CP-S01](../scenarios/capability-progression-batch-07.md#cp-s01) (practice
 creates capability), [CP-S07](../scenarios/capability-progression-batch-07.md#cp-s07)

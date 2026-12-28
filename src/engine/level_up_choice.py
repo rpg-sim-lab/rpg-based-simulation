@@ -99,7 +99,7 @@ def _height_part(attribute: str, own: Mapping[str, int], height_ratio: float) ->
     others = [value for name, value in own.items() if name != attribute]
     if not others:
         return 1.0
-    return min(1.0, height_ratio * (sum(others) / len(others)) / max(1, own[attribute]))
+    return min(1.0, height_ratio * max(1, sum(others) / len(others)) / max(1, own[attribute]))
 
 
 def _place_points(weights: Mapping[str, float], count: int) -> Dict[str, int]:

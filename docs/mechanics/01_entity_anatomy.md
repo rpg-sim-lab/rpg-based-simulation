@@ -162,7 +162,7 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
-**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, and the bravery weight) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, and the numbers of the choice) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
 
 ### Combat Experience (fight XP and the kill bonus)
 Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071, Q1 A), combat XP has two sources, and both read properties of the two bodies, never a role, an occupation, a faction or a kind name:

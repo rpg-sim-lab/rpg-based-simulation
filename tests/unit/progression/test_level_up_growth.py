@@ -191,8 +191,9 @@ def test_an_attribute_over_three_times_the_other_gets_fewer_points():
     assert _split(tall, on)[0] < 8
 
 
-def test_an_attribute_of_zero_raises_nothing():
-    assert sum(_split(_body(strength=0, vitality=0))) == 10
+def test_attributes_of_zero_split_like_attributes_of_one():
+    zero, one = _split(_body(strength=0, vitality=0)), _split(_body(strength=1, vitality=1))
+    assert zero == one and min(zero) > 0
 
 
 @pytest.mark.parametrize("levels", [1, 3, 5])
@@ -238,12 +239,15 @@ def test_a_third_open_attribute_works_through_the_evolution_step(monkeypatch):
 
 def test_at_most_two_reasons_and_each_agrees_with_where_most_points_went():
     lives = [(), ("WON_EASY",) * 3, ("NEAR_DEATH",) * 3]
+    named_counts = set()
     for entity_id in range(1, 31):
         growth = _grow(_body(bravery=(entity_id % 5) / 4, entity_id=entity_id, outcomes=lives[entity_id % 3], wounds=entity_id % 4), levels=2)
         points = dict(growth.points)
         most = max(points["strength"], points["vitality"])
         assert len(growth.reasons) <= 2
         assert all(points[named.attribute] == most and named.reason is not LevelUpReason.CHANCE for named in growth.reasons)
+        named_counts.add(len(growth.reasons))
+    assert 2 in named_counts
 
 
 def test_the_kind_is_named_when_no_reason_is_strong():
