@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-DAILY-REPORT-ABOUT-THE-AGENTS-WORK-IS-POSTED-EACH-MORNING
-phase: open
+phase: done
 date: 2026-12-28
 tags: [ai, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [ai, agent-monitoring]
 A daily report about the agents' work is posted each morning
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -95,6 +95,7 @@ Step 1 (the numbers), step 2a (the planner's corrections and the printed report)
 - A ticket in progress counts as stuck from the limit on ("10 days or more", as the approved form says); the other limits warn only past them.
 - "Serious" (red) is only a ticket closed with a failed last check; the disk stays orange, as in the approved form.
 - A closing check without a note counts as older when its ticket was already done `named_closed_days` (rules, 30) before the end of the day.
+- The quota line says that the day's use was not fully recorded when the recording began after the start of the day (planner's check).
 - "Built by background workers" counts closed tickets that have a run record on this host; the runs of a ticket are all of them up to the end of the day.
 - The rules file has one key more than the plan: `ticket_ref` ("origin/main"), so that a test can use its own branch. The script does not fetch: step 2 or the timer has to keep that ref current.
 - A seat name is kept only when it has the shape of a seat id (small letters, digits, `-`): a session title is free text. Other sessions are counted as "unnamed".
@@ -103,7 +104,13 @@ Step 1 (the numbers), step 2a (the planner's corrections and the printed report)
 - The disk is read only for the asked day; day files made for the usual have no disk and no PR check numbers.
 
 ## Test Summary
-`tests/tools/test_daily_report_numbers.py` (made-up transcripts, run records, repository, gate rows and GitHub answers), `tests/tools/test_daily_agent_report.py` (made-up day files, Claude runs and GitHub answers, timer templates), `tests/tools/test_daily_report_quota.py` (made-up histories), with `test_project_sync_systemd_templates.py` and `test_agent_working_paths_guard.py`: 97 tests; ruff on the new files. No real `claude`, `gh` or transcript was used.
+`tests/tools/test_daily_report_numbers.py` (made-up transcripts, run records, repository, gate rows and GitHub answers), `tests/tools/test_daily_agent_report.py` (made-up day files, Claude runs and GitHub answers, timer templates), `tests/tools/test_daily_report_quota.py` (made-up histories), with `test_project_sync_systemd_templates.py` and `test_agent_working_paths_guard.py`: 98 tests; ruff on the new files. No real `claude`, `gh` or transcript was used.
+
+Checked by the planner on the real data of 2026-12-27 (AC 7), printed twice with the Claude text and never posted. Merged PRs, failed PR checks, waiting times, new, closed and waiting tickets, stuck tickets, worker runs and the reasons they stopped agree with the approved sample; the cost agrees within rounding. Different on purpose:
+- Messages per PR are higher: the sample missed messages that arrive while a seat is working.
+- Closing checks that failed first are fewer: only blocking findings count, so the three "closed with a failed check" tickets of the sample are no longer named.
+- Compactions are slightly fewer: helper agents are left out.
+- Tickets built by workers are more: any closed ticket with a worker run counts, not only runs of that day.
 
 ## Files Changed
 - `tools/agent-monitoring/daily_report_rules.json`
@@ -121,3 +128,4 @@ Step 1 (the numbers), step 2a (the planner's corrections and the printed report)
 - `tests/tools/test_daily_report_quota.py`
 
 ## Completion Summary
+The report of one day can be printed and posted, with the warnings, ticket moves, numbers, quota line and short written texts of the approved form. Nothing has been posted yet: the first real post and the timer wait for the owner's yes. Known gaps: numbers of the ubuntu host are missing while it is off; game tickets filed under the layer `ai` are counted under "Agent working"; the quota forecast needs a few days of recording.

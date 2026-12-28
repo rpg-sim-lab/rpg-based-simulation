@@ -86,6 +86,13 @@ def test_the_history_file_is_read_leniently(tmp_path: Path) -> None:
     assert _found([]) is None and _found([{"ts": AT, "h5": 3}]) is None
 
 
+def test_a_day_from_before_the_recording_has_no_use_of_its_own() -> None:
+    """Not 0: nobody was counting when the day began."""
+    found = _found(ROWS[1:])
+    assert found["day_points"] is None and found["week_used"] == 24
+    assert _report(found).endswith("; the day's use was not fully recorded.")
+
+
 def _report(quota: dict | None) -> str:
     rules = numbers.load_rules()
     record = {"day": "2026-03-10", "hosts": {"u24desktop": {"quota": quota}},

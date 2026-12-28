@@ -78,14 +78,15 @@ def quota(rows: list[dict], day: tuple[dt.datetime, dt.datetime], now: dt.dateti
 
     `new_week` when the newest weekly reset time is past; else the week's share now, the days to its reset, the
     expected share there (None: no forecast) and `recorded_at` when the newest row is older than `stale_hours`.
-    `day_points` are the 5-hour points used in `day`."""
+    `day_points` are the 5-hour points used in `day`; None when recording began after its start."""
     weekly = [r for r in rows if "week" in r]
     if not weekly:
         return None
     at = now.timestamp()
     newest = rows[-1]["ts"]
     reset = next((r["week_reset"] for r in reversed(rows) if "week_reset" in r), None)
-    found = {"day_points": round(_used(rows, "h5", day[0].timestamp(), day[1].timestamp()), 1),
+    start, end = day[0].timestamp(), day[1].timestamp()
+    found = {"day_points": round(_used(rows, "h5", start, end), 1) if rows[0]["ts"] <= start else None,
              "recorded_at": newest if at - newest > stale_hours * 3600 else None,
              "new_week": reset is not None and reset <= at}
     if not found["new_week"]:

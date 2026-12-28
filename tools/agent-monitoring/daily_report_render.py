@@ -353,7 +353,9 @@ def _quota_line(record: dict, rules: Rules) -> str:
         else:
             colour = ORANGE if quota["expected"] > rules["limits"]["quota_expected_share"] else GREEN
             parts.append(f"about {quota['expected']}% expected at the reset")
-    line = f"{label} {colour} {', '.join(parts)}; {_num(quota['day_points'])} points of the 5-hour limit used that day."
+    used = "the day's use was not fully recorded" if quota["day_points"] is None else (
+        f"{_num(quota['day_points'])} points of the 5-hour limit used that day")
+    line = f"{label} {colour} {', '.join(parts)}; {used}."
     if quota["recorded_at"] is not None:
         at = dt.datetime.fromtimestamp(quota["recorded_at"], zone)
         line += f" Last recorded {at.day} {at:%b %H:%M}."
