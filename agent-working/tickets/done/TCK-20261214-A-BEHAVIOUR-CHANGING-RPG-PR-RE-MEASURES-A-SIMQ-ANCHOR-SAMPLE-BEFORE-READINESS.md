@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS
-phase: open
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A behaviour-changing RPG PR re-measures a SimQ anchor sample before readiness
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -87,3 +87,4 @@ Revert the README and template lines.
 ## Files Changed
 
 ## Completion Summary
+Closed on 2026-12-28 without a further build (rpg-planner). Contradicts the rules in force: no reference scores per PR (8110827018), a moved score is no repair target (8052302838), evidence is CI + one scenario + one review (8024911069). No code was written and no test was run for this closing.

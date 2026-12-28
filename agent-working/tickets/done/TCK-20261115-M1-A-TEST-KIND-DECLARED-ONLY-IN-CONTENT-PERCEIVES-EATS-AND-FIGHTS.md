@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261115-M1-A-TEST-KIND-DECLARED-ONLY-IN-CONTENT-PERCEIVES-EATS-AND-FIGHTS
-phase: inprogress
+phase: done
 date: 2026-11-15
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Milestone 1's content-alone probe: a test kind declared only in test content, with no code change, perceives, eats and fights by its declarations through the real kernel
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -44,8 +44,8 @@ HELD (rpg-planner, 2026-11-15). This probe is the milestone's done-proof. It mus
 
 ## Acceptance Criteria
 - [x] AC1: The content-alone probe passes on the milestone 1 record commit. (e5ba1823ee29baf9bee12a31e16d0d753d82d4c0: CI run 51783980390, job Integration 160090110736, 7 collected from the probe file, 7 passed, 0 skipped.)
-- [ ] AC2: The test kind and its declarations live only in test content. A check in the test asserts that the kind's id appears nowhere under src/.
-- [ ] AC3: rpg-planner's sign-off on the declarations is recorded in the PR (comment id).
+- [x] AC2: (2026-12-28: `test_the_kind_is_named_nowhere_under_src`.) The test kind and its declarations live only in test content. A check in the test asserts that the kind's id appears nowhere under src/.
+- [x] AC3: (2026-12-28: #1097 comments 8061663029 and 8062689926.) rpg-planner's sign-off on the declarations is recorded in the PR (comment id).
 
 ## Related Tickets
 - TCK-20261225-M1-PROBE-TEST-AND-FIRST-DISCLOSURE-DRAFT
@@ -76,3 +76,4 @@ tests/integration/, test content (read-only for src/)
 ## Files Changed
 
 ## Completion Summary
+Closed on 2026-12-28 (rpg-planner). All three criteria are met: 7 tests passed in CI run 51783980390; the check that no src file names the kind exists (`test_the_kind_is_named_nowhere_under_src`); sign-offs #1097 8061663029 and 8062689926. Left over: Tick criteria 2 and 3 when closing. No code was written and no test was run for this closing.

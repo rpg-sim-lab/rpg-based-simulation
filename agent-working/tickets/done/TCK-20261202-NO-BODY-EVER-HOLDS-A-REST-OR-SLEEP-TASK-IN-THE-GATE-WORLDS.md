@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS
-phase: open
+phase: done
 date: 2026-12-02
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 No body ever holds a REST or SLEEP task in the gate worlds
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -77,3 +77,4 @@ No code yet.
 ## Files Changed
 
 ## Completion Summary
+Closed on 2026-12-28 without a further build (rpg-planner). Later work shows the count of 0 did not mean "nobody sleeps": other tickets trace bodies holding SLEEP, #1463 made awake rest work and awake_rest_ledger / sleep_ledger record it. The count this ticket asks for was never run. Counted on 2026-12-28 from the daily run 52174106328 (main e674c1aae): every world's metrics hold sleeps started (79 to 335 per run), so sleep is held and recorded. Left over: Check if wanted: rests and sleeps above 0 in a daily batch after #1463. No code was written and no test was run for this closing.

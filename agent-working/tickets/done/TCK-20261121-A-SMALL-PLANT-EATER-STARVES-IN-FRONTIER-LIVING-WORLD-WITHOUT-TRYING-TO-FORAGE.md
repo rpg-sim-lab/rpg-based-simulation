@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261121-A-SMALL-PLANT-EATER-STARVES-IN-FRONTIER-LIVING-WORLD-WITHOUT-TRYING-TO-FORAGE
-phase: open
+phase: done
 date: 2026-11-21
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A small_plant_eater (entity 55) in frontier_living_world seed 42 starves at t4745 without ever trying FORAGE (gate V3, SURV-06/07, H6)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -86,3 +86,4 @@ None expected until the cause is known.
 ## Files Changed
 
 ## Completion Summary
+Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL. The row vanished later and its cause was never read. It is the same question: why a starving body does not use a way that exists. No code was written and no test was run for this closing.

@@ -24,7 +24,7 @@ standard
 repair
 
 ## Priority
-P1
+P3
 
 ## Request Summary
 Found by the S2a final sweep. The two V3 integration tests in test_gate_validity_checks_fire_through_the_real_kernel.py record 0 violations on head 0a411e039 (lane A, s2a_owner_test_items_v2.md block C, sha 3ae27702).
@@ -82,6 +82,7 @@ Classify each way as known, perceivable-unknown or beyond, with real-kernel posi
 Revert the commit.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** Splits a gate report row; no body changes, and a gate change is an owner ask. Keep in mind: The split "known but not taken / never learned" helps the 89-bodies trace.
 
 ## Test Summary
 

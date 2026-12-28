@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Roadmap §12.3 milestone 1: "Retire behaviour that branches on role, kind or faction names, in stages, measured each time. This includes the fixed camp tether, replaced by a home range (decision 57)."
@@ -76,6 +76,7 @@ src/strategy/, src/systems/, decision code
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Done together with TCK-20261225-SEVENTY-NINE-NAME-READS-STILL-DECIDE-BEHAVIOUR-AFTER-MILESTONE-ONE; both stay open because rows elsewhere name this ticket as owner. Stages R1, R2, R3b and R3c are done; that epic was written to take over the remaining reads. Keep in mind: Not in the epic's list: rows D3 (R3-16, R3-25, U-05 to U-08, U-11, EntityRole.HERO) and L3 (home range). Point the disclosure rows at the epic.
 - 2026-12-17, INVENTORY AND RULINGS (rpg-planner record).
   - **Inventory:** lane B commit 6a8df6a39 (branch rpg-m1-item6-name-branch-inventory), investigation.md. 59 rows: R1 3, R2 15, R3 25, uncovered 16; categories 12/37/10.
   - **Rulings:** rpg-designer's mapping in main-checkout .claude/handover/drafts/rpg-designer-item6-inventory-mapping.md (sha256 7610da24de73f8c8...). R1/R2/R3 accepted as grouped.

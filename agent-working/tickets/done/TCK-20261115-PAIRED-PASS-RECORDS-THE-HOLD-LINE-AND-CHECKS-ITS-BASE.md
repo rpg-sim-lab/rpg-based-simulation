@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE
-phase: open
+phase: done
 date: 2026-11-15
 tags: [determinism, benchmarking]
 ---
@@ -15,7 +15,7 @@ tags: [determinism, benchmarking]
 The paired measurement records a spy's data in the same pass, proves the spy changes nothing with plain-twin controls, and refuses a fix arm that is not built on the announced base
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -161,3 +161,5 @@ Each of the three moves the child hash and cache keys; each says so in its PR.
 
 ## Completion Summary
 (not started)
+
+Closed on 2026-12-28 without a further build (rpg-planner). Hardens the paired full-world pass, which is no longer used before a merge (#1093 8024911069). Not built: no `--spy` in tools/rpg_measure/paired.py. That nobody needs it any more is. Left over: If the milestone comparison uses paired.py: the check that the base is the merge base. No code was written and no test was run for this closing.

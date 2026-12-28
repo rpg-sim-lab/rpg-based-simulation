@@ -24,7 +24,7 @@ standard
 refactor
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Decision 80 (B). The kernel builds SimQ itself: src/engine/kernel.py:230-272 imports src.simulation_quality (the feed, QualityHub, ScoringWeights, QualityPersistence, build_all_scorers), wires `quality_fn=_hub.on_envelope` into EventRecorder, and stops it and reads the report at about 1148-1167. This is step 1 after baseline v1, under memo row 82.
@@ -69,6 +69,7 @@ Decision 80 (B). The kernel builds SimQ itself: src/engine/kernel.py:230-272 imp
 - Order and guards per memo row 82 (rpg-designer, user-confirmed 2026-10-19). B, C and D73 may share batch 1 under the PR size rule, each as its own measured step.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Still true: src/engine/kernel.py:258 imports src.simulation_quality.wiring. Clean-up only, no harm to play.
 
 ## Test Summary
 

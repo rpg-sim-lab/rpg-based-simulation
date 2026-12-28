@@ -26,7 +26,7 @@ standard
 bug
 
 ## Priority
-P1
+P3
 
 ## Request Summary
 Found 2026-09-30 while closing `TCK-20260920-DEMOGRAPHIC-COHORT-CYCLE-POPULATION-COHORTS-NEVER-
@@ -154,6 +154,7 @@ None yet — standard tier, staging artifacts created when picked up.
   possibly an `intentional_divergences.md` entry.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** Defect still there: src/domains/demographics/cohort.py:342 `int(births - deaths)`, nothing happens at 0. It moves cohort numbers, not bodies, and touches no milestone part.
 
 ### 2026-09-30 — CONFIRMED BY RUNTIME EVIDENCE, with one claim narrowed
 

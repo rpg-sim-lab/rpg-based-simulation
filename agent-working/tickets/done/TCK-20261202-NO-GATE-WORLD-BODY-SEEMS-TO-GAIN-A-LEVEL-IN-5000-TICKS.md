@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261202-NO-GATE-WORLD-BODY-SEEMS-TO-GAIN-A-LEVEL-IN-5000-TICKS
-phase: open
+phase: done
 date: 2026-12-02
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 No gate-world body seems to gain a level in 5000 ticks, though XP flows
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -85,3 +85,4 @@ No code yet.
 ## Files Changed
 
 ## Completion Summary
+Closed on 2026-12-28 without a further build (rpg-planner). Counted: 3 rises in 671 bodies, cause named. Repaired by TCK-20261204-FIGHT-XP-CARRIES-LEVELLING; levels show through TCK-20261225-THE-RECORDS-SHOW-EACH-BODYS-LEVEL (both done). Left over: Nothing. Pace has its own ticket, TCK-20261204-RESUME-THE-LEVELLING-PACE-..., held until part 7. No code was written and no test was run for this closing.

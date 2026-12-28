@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P1
+P2
 
 ## Route
 R2
@@ -84,6 +84,7 @@ Wake the brain when a flight leg ends; keep a started flight while the same pred
 Revert the PR; no stored field changes.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Only two cases, small plant eater 43 and 45, are still xfail. Best looked at together with M1. Keep in mind: Drop scope 6, the re-trace.
 
 On the scored-brain branch (TCK-20261209, step 20, head eaf6918cb), A3 goblin-43 and goblin-49 XPASS. Their strict xfail markers stay: the row counts
 only a flight that stops and later resumes, so it does not show that the flight lasted as long as the threat. All four marked rows remain listed

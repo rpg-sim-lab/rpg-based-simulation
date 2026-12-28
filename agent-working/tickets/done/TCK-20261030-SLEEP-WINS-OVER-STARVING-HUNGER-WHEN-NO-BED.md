@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED
-phase: open
+phase: done
 date: 2026-10-30
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A starving subject (hunger >= 95) holds SLEEP for hundreds of ticks beside a takeable earn step, because the hunger wake's "a way is open" does not count a takeable opening step
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -125,3 +125,4 @@ The nav-stall share (11%) goes to TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJ
 ## Test Summary
 ## Files Changed
 ## Completion Summary
+Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN. Same moment (hunger wakes a tired body, what does it choose), and that ticket already carries the test "hunger wakes a sleeper with no reachable food". The rule once planned (`HUNGER_WAKE`, `held_for`) was never built, and the score numbers predate the scored brain. No code was written and no test was run for this closing.

@@ -24,7 +24,7 @@ standard
 refactor
 
 ## Priority
-P1
+P3
 
 ## Request Summary
 Owner direction on #715, 7074277591: "No 'person' class at all". All kinds and races are treated equally in the code and differ only by their properties, so a measure must not split people from non-people. The owner then answered the two gate readings (#715 7074345722, owner account, 2026-11-22T04:44:05Z):
@@ -102,6 +102,7 @@ Read-only list from testing-planner, spot-checked by the ubuntu lead at 613a8365
 None. This is a read-only measure over the existing ledger keys, with no new durable field.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** BLOCKED, its scope superseded pending a motive redesign. The rows are still in src/observability/rpg_gate_metrics.py, but the gate report does not steer work now. Keep in mind: The ruling that "person" is not a class (#715 7074277591).
 - 2026-11-22 PAUSED by owner direction #715 7074514233: "eating is just a small purpose of why combat (attack) happen, since there might be hostile, fighting for something else (loots, experience, or just instinct like guard or agressive)". The owner chose "Group by motive (Recommended)".
   - rpg-designer redesigns the combat rows by the attacker's motive at attack time, and O6 stops treating uneaten kills as bad.
   - The diet grouping (A1/A2 here) and O6's "not eaten = bad" framing are superseded pending that redesign.

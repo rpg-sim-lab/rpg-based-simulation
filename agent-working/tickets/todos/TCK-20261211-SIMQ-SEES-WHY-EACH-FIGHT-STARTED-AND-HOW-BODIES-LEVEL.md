@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 From the SimQ audit (lane B 743c0a2a1, inspected): combat motives are PARTIAL (no motive field anywhere); progression is PARTIAL (one grade anchor, no xp source). Owner decisions #1093 7608097334 and 7608108357 (SimQ covers all critical M1 RPG logic, including event-data evidence beyond grades). Filed by rpg-planner.
@@ -72,6 +72,7 @@ Events plus event-data checks, then pillar wiring.
 Revert the slice PR.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Only events are wanted, no scoring or re-anchoring (#1093 8110827018). Keep in mind: Keep: why each fight started. Drop the anchor scope.
 
 ## Test Summary
 

@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P3
 
 ## Route
 R2
@@ -82,6 +82,7 @@ Move the counts into the ledger, then the gate row, then any scoring row.
 Revert the slice PR.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** As above. Each new part records its own event.
 
 ## Test Summary
 

@@ -24,7 +24,7 @@ standard
 refactor
 
 ## Priority
-P2
+P1
 
 ## Route
 R2

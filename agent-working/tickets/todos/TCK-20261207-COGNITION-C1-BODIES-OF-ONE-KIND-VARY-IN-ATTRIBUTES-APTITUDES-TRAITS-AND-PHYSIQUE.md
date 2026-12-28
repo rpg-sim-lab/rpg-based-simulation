@@ -84,6 +84,7 @@ Data spreads.
 Revert the PR.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner:** talent (part 5a) and birth traits (5b) of character_building_design.md replace the attribute, aptitude and inheritance scope here. This ticket closes when those two tickets are filed. Not covered by the design: the curiosity, drive and loyalty traits, `physique_band`, `attribute_bias` (no reader).
 
 ## Test Summary
 

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER
-phase: open
+phase: done
 date: 2026-12-11
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 SimQ sees births, deaths by cause, meals, and a living body stuck at max hunger
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -95,3 +95,5 @@ MUST SETTLE before the SURVIVAL anchor change (fresh-eyes review of 8dd18b379, r
 ### #1102 review triage (rpg-planner, on 3a19dc6d), applied
 - FIX: demographic_mortality never fired (no producer fills entities_remove; bodies die in place). Ruled A: a new unscored `body_died` on the alive-to-dead transition (once per death, cause = the ledger's), from a pass over every body (extraction/bodies.py); demographic_mortality stays the scored event of an entities_remove removal and skips a body already dead (no grade moves). Hunger events now read every body (no EntityUpdate needed); one cause function (death_cause_name, the ledger's spelling and precedence; UNKNOWN never outranks a real cause); milestone at ceil(K/4), stuck_ticks >= 4; a body appearing at or above a line enters it; a stand-in without `combat` emits nothing.
 - FOLLOW-UP (not in #1102): (5) re-entry around the starving line after small meals emits a new "entered" each time (bounded by meals, low priority); (7a) the watch settings are a module-level holder set at run start: pass them explicitly to the extractor later.
+
+Closed on 2026-12-28 without a further build (rpg-planner). Built: the V9 check, the events, and TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS (done). Left over: Into the 89-bodies ticket: making V9 required; low-level events lost under pressure. No code was written and no test was run for this closing.

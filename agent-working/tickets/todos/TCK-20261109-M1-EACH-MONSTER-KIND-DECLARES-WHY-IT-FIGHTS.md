@@ -15,7 +15,7 @@ tags: []
 Each monster kind declares why it fights, replacing faction hostility for monsters (decision 62)
 
 ## Status
-INPROGRESS
+OPEN
 
 ## Tier
 standard
@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Roadmap §12.3 milestone 1, decision 62: "the undead hate the living, a spirit guards a place, a troll hunts by diet."
@@ -89,6 +89,7 @@ Owner answers, #715 6985558474 (lead-planner, 2026-11-19), the recommended optio
 - Clock: none. The reach is a content number declared per species, not a code constant. Reasons themselves (the declared `fight_reasons`) are content, not state.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Parked. The owner moved it to the lead-in of milestone P5 (#1093 7836541049, disclosure D1). Not built: no `fight_reasons` in src or data. Keep in mind: Move it out of inprogress. Investigation branch 19afca12.
 - 2026-12-16 (rpg-planner), INVESTIGATION PHASE 2 by lane B (rpg-implementer-2, commit 19afca12fc on local branch rpg-monster-kind-why-it-fights-investigation; executed read kit species_entry_effect_read_v1.py sha 673fa739, out effect_v1.out sha 0d3e6ce9, a model of the two species paths, not the engine verdict). Order ruled by rpg-planner: the code step waits for item 2's power seam (epic line 110); judge_power does not exist in src yet. For the code step:
   - Faction-only hostility sites (tactical_threat.perceived_threats, legality flanking, and the others in investigation.md A.2) have no wild-creature veto, so they can call a wolf hostile while faction_hostile says no. All of them plus is_wild_creature and hostility.py:106 go through one predicate, or "no monster hostility reads a faction label" fails.
   - Of the 10 entries Q8 removes, only undead_to_human, human_to_undead and human_to_dragonkin change a verdict; wolf, spider and troll entries change labels only (attack_allowed discards them).

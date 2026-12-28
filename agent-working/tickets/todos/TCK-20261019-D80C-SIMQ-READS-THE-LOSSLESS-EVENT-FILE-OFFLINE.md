@@ -24,7 +24,7 @@ standard
 refactor
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Decision 80 (C). The live stream (redis or in-process) is sampled under queue pressure, so scores depend on host speed (v1_disclosure Q3). The lossless file is EventRecorder's simulation_events.jsonl (src/observability/event_recorder.py:103; TCK-20261016-EVENT-FILE-KEEPS-EVERY-EVENT-THAT-PASSED-THE-MODE-FILTER, #645). This is step 2 after v1, following D80B.
@@ -71,6 +71,7 @@ Decision 80 (C). The live stream (redis or in-process) is sampled under queue pr
 - Order and guards per memo row 82 (rpg-designer, user-confirmed 2026-10-19). B, C and D73 may share batch 1 under the PR size rule, each as its own measured step.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** The ticket's 12-28 note says it never reached main. SimQ plumbing, not a milestone part. Keep in mind: Reference commit fca5d77a67.
 
 ## Test Summary
 

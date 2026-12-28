@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Route
 R3
@@ -83,6 +83,7 @@ Pick the hall from known places with one rule for all kinds (`sign_serves`); lea
 Revert the PR. A checkpoint written with the new field is refused by the older code.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Paused by the planner with known places B and C. Its blockers are all done. Keep in mind: The guild-need lookup from M1-PLACES-ARE-FOUND.
 
 ## Test Summary
 

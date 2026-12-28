@@ -24,7 +24,7 @@ epic
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 The milestone between M1 and M2 (roadmap §12.3). The owner reviewed three lives and found creatures poor in goals: no higher goal, only roaming and survival (#1045 7471390157). The owner answered every design question.
@@ -101,6 +101,7 @@ Seven slices, with no off switches.
 Per child: revert its PR.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** A tracker. Its order is older than the present one. Keep in mind: Rewrite the order table, or point it at the milestone page.
 - 2026-12-12 (lane B, read): SimQ INFORMATION rewards `decision_diverged_by_belief` at weight 30, about 96% of that pillar's positive volume on the 55f37f799 runs. The event means one body holds a vague or exhausted lead while on a project that is not about information. Decide in this milestone whether that deserves a reward, and what good use of information should score instead.
 
 ## Test Summary

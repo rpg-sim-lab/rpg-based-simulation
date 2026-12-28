@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261123-A-BODY-KEEPS-ITS-FOOD-AND-SELLS-ONLY-FOR-A-PURPOSE-IT-HAS-FOR-THE-COIN
-phase: open
+phase: done
 date: 2026-11-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body keeps its food for eating and sells food only when it has a purpose for the coin
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -88,3 +88,4 @@ A coin purpose, if the designer makes it durable, needs a typed model, an owner,
 ## Files Changed
 
 ## Completion Summary
+Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261225-A-BODY-WITH-GOODS-IT-DOES-NOT-NEED-HAS-NO-GOAL-TO-SELL-OR-STORE-THEM. Selling is parked. Still true: src/engine/shop_sale.py keeps a fixed 60 hunger of food. Both tickets need "what is the coin wanted for". No code was written and no test was run for this closing.

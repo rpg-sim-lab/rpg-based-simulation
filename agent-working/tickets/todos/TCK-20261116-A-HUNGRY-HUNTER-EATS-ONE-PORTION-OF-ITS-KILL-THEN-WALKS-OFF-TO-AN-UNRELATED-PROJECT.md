@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Filed by rpg-planner on 2026-11-16. The owner chose "(a) Land, mark test, P1 ticket (Recommended)" on the #931 hunting row, #715 6908596468 (row `.claude/handover/drafts/rpg-designer-hold-pr931-hunting-owner-row.md`, sha256 4a28365d14fc). rpg-designer named the ticket.
@@ -81,6 +81,7 @@ Generalisation: on #931's head, CI's quick set failed only 3 tests, and the 26 s
 - Dispatch needs an owner yes. The design starts after #931 lands.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Its main cause, the region stabilization goal, is gone (TCK-20261225-THE-REGION-STABILIZATION-GOAL-...; no hit in src). A loose xfail still stands in tests/mechanic_scenarios/test_hunting_kill_to_meat.py. Keep in mind: One check, then close: remove the mark and run that test.
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: not a HARD class (individual starvation is allowed under the owner's hunger rule). It STAYS P1 by owner ruling (#715 7157730160: 'Move out, stays P1'), and the owner may pull it back.
 - 2026-12-14 (TCK-20261214-TOWN-AND-BEAST-PACK): Restaged the strict xfail `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` (prey starts adjacent; marker and assertion unchanged): restaged; XPASS on e19c266a4 was chance, q14 trace_red3 first diff t=1 goblin path. The defect is untouched and open.
 - 2026-12-14, later: owner decision #1093 7696934760 (correction 7696977426: main had the mark strict=True): the scenario keeps main's staging and assertion with `xfail(strict=False)` (timing-dependent). This defect is NOT fixed; this ticket removes the mark when it lands.

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS
-phase: open
+phase: done
 date: 2026-12-02
 tags: [regression, root-cause]
 ---
@@ -15,7 +15,7 @@ tags: [regression, root-cause]
 Two unowned V3 starvations on main, and the V3 cells that come and go between gate runs
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -114,3 +114,4 @@ Nothing to revert: no code.
 ## Files Changed
 
 ## Completion Summary
+Superseded: closed on 2026-12-28 without a build of its own (rpg-planner); the open part moved into TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL. The two rows it was filed for were read and are not starvation deaths. What is left are rows that come and go. Disclosure row G4 names this ticket as owner, so change that line too. No code was written and no test was run for this closing.
