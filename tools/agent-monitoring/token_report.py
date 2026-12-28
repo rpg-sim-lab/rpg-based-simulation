@@ -25,7 +25,9 @@ several lines that repeat its usage). Stage and PR attribution are heuristics:
   (test) or `S10` (close), labelled `(mention only)`: seats mention these far more often than they
   run them.
 - PR: the message's git branch is a PR's head branch and it is no later than the merge; else the turn
-  names the PR number, its head branch or one of its done tickets. Several PRs: tokens split evenly.
+  names the PR number, its head branch or one of its done tickets. Several PRs: tokens split evenly, and a
+  share of a PR that had already merged goes to its "after merge" column, not to its total.
+- Turns are matched against every merged PR in the list up to `--until`; `--prs` only picks the rows printed.
 """
 from __future__ import annotations
 
@@ -57,6 +59,7 @@ from token_report_metrics import (  # noqa: E402
     Lookups,
     changed_lines,
     cut_sections,
+    merged_pr_files,
     money,
     pr_line_sections,
     run_sections,
@@ -186,6 +189,7 @@ class Scan:
     runs: Dict[Tuple[str, str], HeadlessRun] = field(default_factory=dict)  # by seat key, headless sessions seen
     folders_read: Dict[str, int] = field(default_factory=dict)  # transcripts per start folder name
     folders_left_out: Dict[str, int] = field(default_factory=dict)
+    known_prs: Sequence[PullRequest] = ()  # the fixed set the turns were matched against
 
     def seat(self, turn: Turn) -> str:
         """The turn's session name, else the start of its session id."""
@@ -193,9 +197,10 @@ class Scan:
 
 
 class Matcher:
-    """Finds which of the selected PRs a piece of text names. Holds no text."""
+    """Finds which PRs of the fixed set a piece of text names. Holds no text."""
 
     def __init__(self, prs: Sequence[PullRequest]) -> None:
+        self.prs = tuple(prs)
         self.numbers = {pr.number for pr in prs}
         self.by_ticket: Dict[str, Set[int]] = defaultdict(set)
         self.by_branch: Dict[str, Set[int]] = defaultdict(set)
@@ -212,7 +217,7 @@ class Matcher:
         )
 
     def find(self, text: str) -> Set[int]:
-        """Numbers of the selected PRs that the text names."""
+        """Numbers of the set's PRs that the text names."""
         found = {int(n) for n in _PR_NUMBER_RE.findall(text) if int(n) in self.numbers}
         for ticket in _TICKET_RE.findall(text):
             found |= self.by_ticket.get(ticket, set())
@@ -414,7 +419,7 @@ def scan_file(path: Path, root: Path, matcher: Matcher, until: float, scan: Scan
 def scan_transcripts(root: Path, matcher: Matcher, until: float,
                      runs: Optional[Dict[str, HeadlessRun]] = None) -> Scan:
     """Reads every transcript file of this repository under `root`, in path order."""
-    scan = Scan(known_runs=runs or {})
+    scan = Scan(known_runs=runs or {}, known_prs=matcher.prs)
     selection = select_transcripts(root, sessions=RepoSessions(run_ids=scan.known_runs))
     scan.folders_read, scan.folders_left_out = selection.read, selection.left_out
     for path in sorted(selection.files):
@@ -492,13 +497,27 @@ def add_files(rows: Sequence[Dict[str, Any]], numbers: Set[int], run: Runner = s
     return failed
 
 
-def pr_shares(message: Message, by_branch: Dict[str, List[PullRequest]]) -> Dict[int, float]:
-    """Which PRs this message counts for, and what share of it each gets."""
+def pr_shares(message: Message, by_branch: Dict[str, List[PullRequest]],
+              merged_at: Dict[int, float]) -> Tuple[Dict[int, float], Dict[int, float]]:
+    """(counted, after merge): which PRs this message counts for and what share of it each gets. A named PR
+    that had merged before the message gets its share in the second dict."""
     candidates = [pr for pr in by_branch.get(message.branch or "", []) if message.timestamp <= pr.merged]
     if candidates:
-        return {min(candidates, key=lambda pr: pr.merged).number: 1.0}
+        return {min(candidates, key=lambda pr: pr.merged).number: 1.0}, {}
     named = sorted(message.turn.prs)
-    return {number: 1.0 / len(named) for number in named}
+    counted: Dict[int, float] = {}
+    after: Dict[int, float] = {}
+    for number in named:
+        (counted if message.timestamp <= merged_at[number] else after)[number] = 1.0 / len(named)
+    return counted, after
+
+
+def _by_branch(prs: Sequence[PullRequest]) -> Dict[str, List[PullRequest]]:
+    found: Dict[str, List[PullRequest]] = defaultdict(list)
+    for pr in prs:
+        if pr.branch and pr.branch not in MAIN_BRANCHES:
+            found[pr.branch].append(pr)
+    return found
 
 
 def _add(into: List[float], usage: Usage, weight: float = 1.0) -> None:
@@ -869,12 +888,10 @@ def cut_report(data: Dict[str, Any], scan: Scan, selected: Optional[Sequence[Pul
 
     out = cut_sections(data, _table) + run_sections(messages, scan.runs, _window(since, until, True), cost, _table)
     if selected:
-        by_branch: Dict[str, List[PullRequest]] = defaultdict(list)
-        for pr in selected:
-            if pr.branch and pr.branch not in MAIN_BRANCHES:
-                by_branch[pr.branch].append(pr)
+        by_branch = _by_branch(scan.known_prs)
+        merged_at = {pr.number: pr.merged for pr in scan.known_prs}
         out += pr_line_sections([m for m in messages if m.timestamp <= until], selected,
-                                lambda m: pr_shares(m, by_branch), cost, _table)
+                                lambda m: pr_shares(m, by_branch, merged_at)[0], cost, _table)
     return out
 
 
@@ -993,28 +1010,30 @@ class Attribution:
 
     totals: Dict[int, List[float]] = field(default_factory=lambda: defaultdict(_bucket))
     relay: Dict[int, float] = field(default_factory=lambda: defaultdict(float))
+    after: Dict[int, float] = field(default_factory=lambda: defaultdict(float))  # named, but after the merge
     seats: Dict[int, Dict[str, float]] = field(default_factory=lambda: defaultdict(lambda: defaultdict(float)))
     everything: float = 0.0
     attributed: float = 0.0
 
 
 def attribute(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, float]) -> Attribution:
-    """Splits each message's tokens over the PRs it counts for.
+    """Splits each message's tokens over the PRs it counts for, out of the scan's fixed set.
 
     PR totals take every message up to the window's end; `everything` and `attributed` take the window
-    only, so the unattributed share is not inflated by history belonging to PRs that are not listed.
+    only, and `attributed` only what went into a total of the listed `prs`.
     """
     since, until = window
-    by_branch: Dict[str, List[PullRequest]] = defaultdict(list)
-    for pr in prs:
-        if pr.branch and pr.branch not in MAIN_BRANCHES:
-            by_branch[pr.branch].append(pr)
+    by_branch = _by_branch(scan.known_prs)
+    merged_at = {pr.number: pr.merged for pr in scan.known_prs}
+    listed = {pr.number for pr in prs}
     result = Attribution()
     for message in scan.messages.values():
         if message.timestamp > until:
             continue
         tokens = sum(message.usage)
-        shares = pr_shares(message, by_branch)
+        shares, late = pr_shares(message, by_branch, merged_at)
+        for number, share in late.items():
+            result.after[number] += tokens * share
         for number, share in shares.items():
             _add(result.totals[number], message.usage, share)
             result.seats[number][scan.seat(message.turn)] += tokens * share
@@ -1022,8 +1041,23 @@ def attribute(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, float
                 result.relay[number] += tokens * share
         if message.timestamp >= since:
             result.everything += tokens
-            result.attributed += tokens if shares else 0
+            result.attributed += tokens * sum(share for number, share in shares.items() if number in listed)
     return result
+
+
+def _set_lines(prs: Sequence[PullRequest], known: Sequence[PullRequest], until: float) -> List[str]:
+    """Which set the turns were matched against, and the printed PRs that are older than it."""
+    if not known:
+        return ["", f"No merged PR up to {_day(until)} to match turns against."]
+    oldest = min(pr.merged for pr in known)
+    lines = ["", f"Turns are matched against one set, whatever `--prs` lists: {len(known)} merged PRs up to "
+             f"{_day(until)}, the oldest merged {_day(oldest)}."]
+    older = [f"#{pr.number}" for pr in sorted(prs, key=lambda pr: pr.number)
+             if pr.created is not None and pr.created < oldest]
+    if older:
+        lines.append(f"Warning: opened before that oldest merge: {', '.join(older)}. PRs merged earlier are not "
+                     "in the set, so these rows are not split with them.")
+    return lines
 
 
 def _pr_sections(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, float]) -> List[str]:
@@ -1046,17 +1080,19 @@ def _pr_sections(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, fl
         )
         rows.append([
             f"#{pr.number}", *map(_number, totals[pr.number]), _number(total), _number(pr.lines),
-            _number(ratio), f"{relay_share:.0%}", notes,
+            _number(ratio), f"{relay_share:.0%}", _number(found.after[pr.number]), notes,
         ])
     lines = [
         "",
         f"PR rows count every message attributed to the PR in any transcript present up to {_day(until)}. "
         "They are not a subset of the window total. `partial`: the PR was opened before the oldest "
-        "transcript timestamp.",
+        "transcript timestamp. `after merge`: tokens of turns that named the PR after it merged; they are in no "
+        "other column.",
     ]
+    lines += _set_lines(prs, scan.known_prs, until)
     lines += _table(
         "Per merged PR (heuristic)",
-        ["PR", *USAGE_HEADERS, "total", "lines", "tokens per line", "relay share", "notes"],
+        ["PR", *USAGE_HEADERS, "total", "lines", "tokens per line", "relay share", "after merge", "notes"],
         rows,
     )
     lines += ["", "Lines are GitHub's additions plus deletions, monitoring shard rows included."]
@@ -1110,6 +1146,24 @@ def _load_rows(pr_data: Optional[str]) -> Tuple[Optional[List[Dict[str, Any]]], 
         return None, f"--pr-data not readable ({type(error).__name__})"
 
 
+def _fixed_set(rows: List[Dict[str, Any]], args: argparse.Namespace, until: float,
+               repo: Path) -> Tuple[List[PullRequest], List[str]]:
+    """Every merged PR of the list up to `until`, whatever `--prs` says, and notes on missing ticket ids. A row
+    without files takes them from origin/main; call it before `add_files` puts files on the listed rows only."""
+    listed = [pr for pr in pull_requests_from_json(rows) if pr.merged <= until]
+    if args.pr_data or not listed:
+        return listed, []
+    found = merged_pr_files(min(pr.merged for pr in listed) - 86400, repo)
+    if found is None:
+        return listed, ["git log of origin/main failed, so turns are matched by PR number and branch only."]
+    filled = [{**row, "files": row.get("files") or [{"path": p} for p in found.get(row.get("number", 0), [])]}
+              for row in rows]
+    absent = sum(1 for pr in listed if pr.number not in found)
+    notes = [f"{absent} PRs of the set are not on the local origin/main, so their ticket ids are not matched "
+             "(fetch first)."] if absent else []
+    return [pr for pr in pull_requests_from_json(filled) if pr.merged <= until], notes
+
+
 def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
             window: Tuple[float, float]) -> Tuple[List[PullRequest], List[str]]:
     """The PRs to list, and what the reader should know about the list."""
@@ -1124,6 +1178,10 @@ def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
         missing = sorted(set(args.prs) - {pr.number for pr in selected})
         if missing:
             notes.append("Not found among merged PRs: " + ", ".join(f"#{n}" for n in missing) + ".")
+        late = sorted(pr.number for pr in selected if pr.merged > until)
+        if late:
+            notes.append("Merged after --until, so not listed: " + ", ".join(f"#{n}" for n in late) + ".")
+            selected = [pr for pr in selected if pr.merged <= until]
     else:
         selected = [pr for pr in listed if since <= pr.merged <= until]
     if not args.pr_data:
@@ -1186,10 +1244,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     rows, problem = _load_rows(args.pr_data)
     selected: Optional[List[PullRequest]] = None
     notes: List[str] = []
+    known: List[PullRequest] = []
+    repo = Path(__file__).resolve().parents[2]
     if rows is not None:
+        known, set_notes = _fixed_set(rows, args, until, repo)
         selected, notes = _select(rows, args, (since, until))
+        notes += set_notes
 
-    scan = scan_transcripts(root, Matcher(selected or []), until, _runs(args))
+    scan = scan_transcripts(root, Matcher(known), until, _runs(args))
     roster = roster_seat_names()
     for run in scan.runs.values():  # a slot the roster does not list yet is still the worker's own seat
         roster[0].setdefault(run.seat, run.seat)
@@ -1198,7 +1260,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     if rows is not None:
         merged, more = _merged_in(rows, costs["since"], args, until)
         notes += more
-    repo = Path(__file__).resolve().parents[2]
     add_cut_metrics(costs, scan, merged, roster[0], lambda lo, hi: changed_lines(lo, hi, repo))
     if args.json:
         Path(args.json).write_text(json.dumps(costs, sort_keys=True) + "\n", encoding="utf-8")

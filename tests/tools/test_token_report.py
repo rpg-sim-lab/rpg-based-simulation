@@ -19,6 +19,7 @@ if str(_MONITORING_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_MONITORING_TOOLS_DIR))
 
 import token_report as tr  # noqa: E402
+from token_report_metrics import merged_pr_files  # noqa: E402
 
 from tools.agent_working_paths import TICKETS, posix  # noqa: E402
 
@@ -190,7 +191,8 @@ def test_pr_shares_by_branch_then_by_mention(root: Path) -> None:
     scan = _scan(root)
     prs = tr.pull_requests_from_json(PR_DATA)
     by_branch = {pr.branch: [pr] for pr in prs}
-    shares = {key: tr.pr_shares(m, by_branch) for key, m in scan.messages.items()}
+    merged_at = {pr.number: pr.merged for pr in prs}
+    shares = {key: tr.pr_shares(m, by_branch, merged_at)[0] for key, m in scan.messages.items()}
     assert shares == {
         "m1": {1: 1.0},          # branch, before the merge
         "m2": {1: 1.0},          # ticket id from the PR's done file
@@ -213,9 +215,9 @@ def test_report_pr_rows_equal_hand_sums(root: Path, tmp_path: Path, capsys: pyte
     """AC1: per-PR rows equal hand sums."""
     out = _run(root, tmp_path, capsys)
     # PR 1: m1 1111 + m2 2222 + half of m4 2222 = 5555 over 40 lines; relay 2222 of 5555.
-    assert "| #1 | 5,000 | 500 | 50 | 5 | 5,555 | 40 | 139 | 40% |  |" in out
+    assert "| #1 | 5,000 | 500 | 50 | 5 | 5,555 | 40 | 139 | 40% | 0 |  |" in out
     # PR 2: half of m4 2222 + m5 5555 = 7777 over 5 lines.
-    assert "| #2 | 7,000 | 700 | 70 | 7 | 7,777 | 5 | 1,555 | 0% |  |" in out
+    assert "| #2 | 7,000 | 700 | 70 | 7 | 7,777 | 5 | 1,555 | 0% | 0 |  |" in out
     assert "| #1 | x-implementer 3,333; y-planner 2,222 |" in out
     assert "Attributed to no listed PR: 20% of the window's tokens." in out
 
@@ -272,9 +274,74 @@ def test_gh_list_has_an_explicit_limit_and_says_when_it_is_hit(root: Path, capsy
     monkeypatch.setattr(tr, "PR_LIMIT", 2)
     monkeypatch.setattr(tr, "fetch_pull_requests", lambda: _FETCH(full))
     monkeypatch.setattr(tr, "add_files", lambda rows, numbers: _ADD(rows, numbers, full))
+    monkeypatch.setattr(tr, "merged_pr_files", lambda since, repo: {})
     assert tr.main(["--root", str(root), "--until", _ts(9)]) == 0
     assert seen["command"][seen["command"].index("--limit") + 1] == "2"
     assert "The PR list hit its limit of 2" in capsys.readouterr().out
+
+
+# --- TCK-20261225-TOKEN-REPORT-PR-ROWS-CHANGE-WITH-THE-LISTED-PRS-AND-COUNT-AFTER-THE-MERGE ---
+
+def _row(out: str, number: int) -> str:
+    """The PR's line in the per-PR token table (the per-line table above it starts its rows the same way)."""
+    table = out.split("## Per merged PR (heuristic)")[1]
+    return next(line for line in table.splitlines() if line.startswith(f"| #{number} |"))
+
+
+def test_a_pr_row_is_the_same_alone_and_with_others(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC1: m4's turn names both PRs, and PR 1 gets half of it either way."""
+    alone = _run(root, tmp_path, capsys, "--prs", "1")
+    both = _run(root, tmp_path, capsys, "--prs", "1", "2")
+    assert _row(alone, 1) == _row(both, 1)
+    assert "| 5,555 | 40 |" in _row(alone, 1)
+    assert "2 merged PRs up to 2026-01-09T00:00Z, the oldest merged 2026-01-06T00:00Z." in alone
+
+
+def test_a_message_after_the_merge_is_only_in_the_new_column(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC2: named after the merge (day 6), the tokens are not in the total."""
+    _write(tmp_path, "ddd.jsonl", [
+        _user(4, "human", "about #1"), _assistant(4, "a", 1),
+        _user(7, "human", "about #1"), _assistant(7, "b", 2),
+    ])
+    out = _run(tmp_path, tmp_path, capsys, "--prs", "1")
+    assert "| #1 | 1,000 | 100 | 10 | 1 | 1,111 | 40 | 28 | 0% | 2,222 | partial |" in out
+    assert "Attributed to no listed PR: 67% of the window's tokens." in out
+
+
+def test_a_printed_pr_older_than_the_set_is_named(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Opened before the oldest merge of the set: earlier PRs are missing from the split."""
+    assert "opened before that oldest merge: #1, #2." in _run(root, tmp_path, capsys)
+    late = [PR_DATA[0], {**PR_DATA[1], "createdAt": _ts(7)}]
+    data = tmp_path / "late.json"
+    data.write_text(json.dumps(late))
+    assert tr.main(["--root", str(root), "--pr-data", str(data), "--until", _ts(9), "--prs", "2"]) == 0
+    assert "opened before that oldest merge" not in capsys.readouterr().out
+
+
+def test_with_gh_the_set_takes_ticket_ids_from_origin_main(root: Path, capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unlisted PR is matched by its ticket too, so PR 2's row does not depend on PR 1 being listed."""
+    listed = [{k: v for k, v in row.items() if k != "files"} for row in PR_DATA]
+    monkeypatch.setattr(tr, "fetch_pull_requests", lambda: ([dict(row) for row in listed], ""))
+    monkeypatch.setattr(tr, "add_files", lambda rows, numbers: [])
+    monkeypatch.setattr(tr, "merged_pr_files", lambda since, repo: {1: [f"{DONE_DIR}/{TICKET}.md"]})
+    _write(root, "eee.jsonl", [_user(4, "human", f"{TICKET} and #2"), _assistant(4, "e", 2)])
+    assert tr.main(["--root", str(root), "--until", _ts(9), "--prs", "2"]) == 0
+    out = capsys.readouterr().out
+    # half of m4 2222 + m5 5555 + half of e 2222
+    assert "| 8,888 | 5 |" in _row(out, 2)
+    assert "1 PRs of the set are not on the local origin/main" in out
+
+
+def test_merged_pr_files_reads_the_squash_subjects() -> None:
+    """One `git log`; a commit without `(#N)` is skipped, and a failing git gives None."""
+    log = "\x01a: one (#7)\n\nx/a.md\nx/b.md\n\x01direct push\n\nc.py\n"
+
+    def run(code: int) -> Callable[..., Any]:
+        return lambda command, **kwargs: subprocess.CompletedProcess(command, code, stdout=log, stderr="")
+
+    assert merged_pr_files(0.0, _REPO_ROOT, run(0)) == {7: ["x/a.md", "x/b.md"]}
+    assert merged_pr_files(0.0, _REPO_ROOT, run(128)) is None
 
 
 def test_ticket_ids_come_from_done_files_only() -> None:

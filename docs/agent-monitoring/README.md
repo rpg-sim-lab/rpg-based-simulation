@@ -243,6 +243,13 @@ except the file `--json` names.
 - Stage and PR attribution are heuristics; the module docstring states the rules.
 - `--days` bounds the header and the seat, trigger and stage tables. A PR row counts every message attributed
   to that PR in any transcript present, so PR rows are not a subset of the window total.
+- Turns are matched against one set: every merged PR `gh pr list` returned (at most 500) that merged up to
+  `--until`. `--prs` only picks the rows printed, so a PR's row is the same alone or with others; a PR merged
+  after `--until` is not listed. The report states the set's size and oldest merge day, and warns when a printed
+  PR was opened before that day. Ticket ids of the set come from the squash commits on the local `origin/main`
+  (fetch first), or from `--pr-data`.
+- A PR that a turn names counts only up to its merge. Its share of later messages is the column `after merge`,
+  in no other figure. Rows of reports made before this rule are higher for older PRs and are not comparable.
 - Only this host's transcripts are counted. A PR row marked `partial` was opened before the oldest one.
 - PR metadata comes from `gh pr list`; `--pr-data FILE` supplies the same JSON offline.
 - `real_token_usage.py` (day, model, session, branch, tool) is the other view of the same files.

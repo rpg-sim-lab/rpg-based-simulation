@@ -80,8 +80,19 @@ Revert the PR; nothing is stored.
 
 ## Implementation Notes
 
+- Turns are matched against every merged PR in the list up to `--until` (`_fixed_set`); `--prs` only picks the rows.
+- The set's ticket ids come from the squash commits `(#N)` on the local `origin/main`, one `git log`, because `gh` gives a PR's files one call at a time. A PR not on the local `origin/main` is matched by number and branch only, and the report says how many.
+- A named PR that had merged gets its share in the `after merge` column. The split between the named PRs is unchanged.
+- The warning names a printed PR opened before the set's oldest merge. A `--prs` PR merged after `--until` is not listed.
+
 ## Test Summary
 
+Light run of the token report, cut metrics, repo sessions, real token usage, context size and daily report tests: 145 passed; ruff clean. AC1, AC2 and AC4 have tests. AC3 (real transcripts) is not run: the planner does it on the host.
+
 ## Files Changed
+
+- `tools/agent-monitoring/`: `token_report.py`, `token_report_metrics.py`
+- `tests/tools/test_token_report.py`
+- `docs/agent-monitoring/README.md`
 
 ## Completion Summary
