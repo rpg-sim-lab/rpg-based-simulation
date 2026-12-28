@@ -72,7 +72,7 @@ def test_the_plain_case_is_the_only_reason_at_any_strength(stats):
 
 def test_no_report_is_no_reason_and_asks_nothing_further(monkeypatch):
     holder = _holder()
-    monkeypatch.setattr(hostility, "_answers_attacker", lambda *a: pytest.fail("a body with no report asks nothing further"))
+    monkeypatch.setattr(hostility, "relation", lambda *a, **k: pytest.fail("a body with no report asks nothing further"))
     assert not _only_reason(replace(holder, cognition=replace(holder.cognition, memory=replace(holder.cognition.memory, dangers=()))), _wolf())
 
 
@@ -219,7 +219,9 @@ def _with_project(holder: EntityState, kind: GoalKind) -> EntityState:
 
 
 def _strike_terms(holder: EntityState) -> dict:
+    """The terms of the strike against a wolf whose last step closed in: only such a target gives the bid a share of the danger and a grudge."""
     wolf = _wolf(23.0)
+    wolf = replace(wolf, navigation=replace(wolf.navigation, last_position=(22.0, 0.0), last_moved_tick=1))
     state = _state(holder, wolf)
     decision = decide(holder, state, read_danger(holder, state))
     (strike,) = [s for s in decision.choice.scored if s.proposal.action is HeldAction.STRIKE]
@@ -229,12 +231,12 @@ def _strike_terms(holder: EntityState) -> dict:
 
 
 def test_the_bid_scales_the_motive_and_neither_the_danger_share_nor_the_grudge():
-    holder = _with_project(_holder(), GoalKind.COMBAT_ENGAGE)
+    holder = _with_project(_holder(hp=240), GoalKind.COMBAT_ENGAGE)  # hurt: an unhurt body finds no danger in a weaker wolf
     holder = replace(holder, social=replace(holder.social, grudge_history={ATTACKER: 0.5}))
     scaled = _strike_terms(holder)
     full = _strike_terms(replace(holder, identity=replace(holder.identity, properties={"faction_id": TOWN, "archetype_id": "frontier_guard"})))
     assert scaled["motive"] == pytest.approx(full["motive"] * _weight("village_worker") / _weight("frontier_guard"))
-    assert scaled["grudge"] == full["grudge"]
+    assert scaled["grudge"] == full["grudge"] and scaled["grudge"] > 0
     assert scaled["danger_share"] == pytest.approx(full["danger_share"]) and scaled["danger_share"] > 0
 
 

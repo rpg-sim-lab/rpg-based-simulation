@@ -9,7 +9,7 @@ far off) and once back (at ``RETURN``, its old tile). The control is the same sc
 
 Its pairs have no predation in either direction, from the kind data, so that nothing but the report can permit the blows after the return. The attacker is a slime:
 ``species.yaml`` gives it the body model ``amorphous_body``, which ``body_models.yaml`` declares with ``diet: []`` (it can eat no body) and ``edible_as: []`` (no body can
-eat it). Both defenders are wild creatures, so no faction verdict permits anything either.
+eat it). It is a wild creature, so no faction verdict permits anything either. Both defenders are of kinds that help their own.
 
 The long unbroken fight is a row of its own with no control: with renewal off that fight goes on too, because the pair's recent hits keep the permission and the step to
 defeat the attacker does not end with the report."""
@@ -69,10 +69,10 @@ DEFENCES = {
                                 _wolf(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _wolf(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
 }
 _SLIME = _body(ATTACKER, BESIDE, "slime", WOLF_PACK, None, hp=ATTACKER_HP, atk=12, def_stat=2)
-# Two kinds of defender against an attacker it cannot eat and that cannot eat it: a wolf for a packmate, and a spider for another spider.
+# Two kinds of defender against an attacker it cannot eat and that cannot eat it: a wolf for a packmate, and a guard for a townsman.
 RETURNS = {
     "a wolf against a slime": (_SLIME, _wolf(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _wolf(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
-    "a spider against a slime": (_SLIME, _spider(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _spider(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
+    "a guard against a slime": (_SLIME, WORKER, _guard(hp=HOLDER_HP, atk=HOLDER_ATK)),
 }
 
 

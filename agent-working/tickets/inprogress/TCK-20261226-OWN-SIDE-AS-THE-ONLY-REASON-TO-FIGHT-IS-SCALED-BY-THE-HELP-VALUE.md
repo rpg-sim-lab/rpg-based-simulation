@@ -96,10 +96,11 @@ Revert the PR.
 ## Implementation Notes
 - Before 2026-12-29: stopped on design-fit condition 6 in TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.
 - One reason (`hostility.side_is_only_reason`), one strength (`danger_reports.answer_weight`), one motive (`motive.engage_motive_against`), read by the goal (`most_wanted_worth_engaging`, formerly `nearest_worth_engaging`) and the strike bid. No import cycle.
-- After review: the motive is the smaller of the two, so no body is keener on a side fight than on any other; no reports means no work; `FightRecord.hurt_by` replaces the test written three times; `_engage_base` removed. Deviations are listed in plan.md.
+- After review: the motive is the smaller of the two, so no body is keener on a side fight than on any other; `FightRecord.hurt_by` replaces the test written three times; `_engage_base` removed. Deviations are listed in plan.md.
 - The wolf and packmate scene asserts that the wolf still strikes: at 0.5 the scaled motive is at least 20, the floor.
 - No shipped pair is a faction enemy with a side reason (that needs one wild creature, and a wild pair has no faction verdict), so the unit row is a real faction enemy named by a report, fought at the full motive. The prey row is the compiled wolf and plant-eater.
 - Test stagings changed because a body has no archetype: none.
+- After check q1022 (planner): the reason asks `relation` instead of the faction verdict a second time and no longer reads the reports itself (two architecture tests were right to object). The bid row staged no danger, so it compared zeros; its wolf now closes in on a hurt holder. The scene of a defender whose attacker comes back had a spider standing for a spider, which this rule ends; the second defender there is now a guard.
 - Declined: handing the worked-out motive on with the picked body (small cost); the faction question inside the reason (asked for by the design check, cannot be true for a wild pair today); a body of weight 0 still wakes for a fight it will not choose (no wrong choice).
 
 ## Test Summary
