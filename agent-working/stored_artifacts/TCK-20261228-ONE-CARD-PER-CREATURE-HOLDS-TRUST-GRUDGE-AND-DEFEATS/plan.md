@@ -187,7 +187,7 @@ Revert the PR: rows, code and scheme go together. Checkpoints saved with cards d
 ## Decisions (rpg-planner, 2026-12-29)
 1. **Sworn enemy:** the mark stays unwritten here. Chapter 07 already states the rule, so writing it is no new design, but it changes targets and party choices: own ticket, own PR.
 2. **"How sure and from whom"** is left out until the telling step gives it a writer and a reader. The lead tells the owner, because the approved text lists it.
-3. **State hash v7:** the approved card (#1093 8138663775) cannot come without it. The lead confirms before step 9.
+3. **State hash v7:** the approved card (#1093 8138663775) cannot come without it. The lead confirmed on 2026-12-29: 8026826158 limits the cuts of 12-24 only. Own PR, no other behaviour in it, and the body says that the hash moves and why.
 4. **Refusals** go on the card; otherwise a record without a limit stays.
 5. **Tests first**, in three runs.
 6. **No row for the 50 ticks** until step 3 renews without a change.
