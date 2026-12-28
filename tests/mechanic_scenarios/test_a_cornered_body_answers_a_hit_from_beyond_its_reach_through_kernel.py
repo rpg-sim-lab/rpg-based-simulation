@@ -75,7 +75,7 @@ Ticks = list[tuple[tuple[float, float], float, int, tuple[float, float], int]]
 
 def _restore_the_reach_test(monkeypatch: pytest.MonkeyPatch, arm: str) -> None:
     if arm == "reach_test":
-        monkeypatch.setattr(decide_module, "_cornered_by", lambda entity, state, reading, candidate: (
+        monkeypatch.setattr(decide_module, "_candidate_on_me", lambda entity, state, reading, candidate: (
             candidate.standing is ThreatStanding.ENGAGED and in_swing_reach(state, entity, candidate.body)))
 
 

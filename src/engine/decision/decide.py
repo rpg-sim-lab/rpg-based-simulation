@@ -259,7 +259,7 @@ def _answers(  # noqa: PLR0913 -- the decision's inputs
     defence = _defence_candidate(entity, state, reading, candidates, body, chosen, tie_break)
     rules = decision_settings()
     bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, reading, defence), rules)
-    if defence is not None and bids.chance_to_get_away == 0.0 and not _cornered_by(entity, state, reading, defence):
+    if defence is not None and bids.chance_to_get_away == 0.0 and not _candidate_on_me(entity, state, reading, defence):
         # With no way to get away the body turns only on a threat that is on it (``_on_me``), at whatever distance: any other gets no share of the danger.
         bids = answer_bids(0.0, body, _strike_inputs(entity, reading, defence), rules)
     proposals: List[Proposal] = [_flight_proposal(fled, reading.total, bids)] if fled else []
@@ -363,13 +363,13 @@ def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
     def order(candidate: _Candidate) -> Tuple[Any, ...]:
         other = candidate.body
         weight = answer_bids(reading.total, body, _strike_inputs(entity, reading, candidate), rules).strike_weight
-        return (not in_swing_reach(state, entity, other), not _cornered_by(entity, state, reading, candidate), other.id != chosen, -weight,
+        return (not in_swing_reach(state, entity, other), not _candidate_on_me(entity, state, reading, candidate), other.id != chosen, -weight,
                 other.id not in struck_at, 0 if tie_break is None else tie_break(other), distance_to(entity, other.navigation.position), other.id)
 
     return min(pool, key=order, default=None)
 
 
-def _cornered_by(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, candidate: _Candidate) -> bool:
+def _candidate_on_me(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, candidate: _Candidate) -> bool:
     return any(t.body.id == candidate.body.id and _on_me(entity, state, t) for t in reading.threats)
 
 
