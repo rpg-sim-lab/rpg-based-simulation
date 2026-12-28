@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Collection, Optional, Tuple
+from typing import Collection, Dict, Iterable, List, Optional, Tuple
 
 from src.core.items import ItemDefinition, ItemRegistry
 from src.core.state import EntityState, EquipSlot, ItemKind
@@ -251,30 +251,61 @@ class EquipmentService:
         return score - reach_loss * max(0, own - item_defn.properties.get("range", own))
 
     @staticmethod
+    def wear_gains(entity: EntityState, item_ids: Iterable[str], worn_kinds: Collection[str], reach_loss: float, count_carried: bool) -> List[Tuple[float, str, EquipSlot]]:
+        """
+        ``(gain, item_id, slot)`` for each of ``item_ids`` the body could wear: its kind is named by ``worn_kinds`` and its slot is not broken.
+
+        The gain is over what is worn there (an empty slot scores 0); with ``count_carried`` it is over the better of that and the carried items
+        for the slot. All are scored by ``_wear_score``. The worn item itself is skipped.
+        """
+        held = EquipmentService._held_scores(entity, worn_kinds, reach_loss, count_carried)
+        gains = []
+        for item_id in item_ids:
+            candidate = EquipmentService._wearable(entity, item_id, worn_kinds)
+            if candidate and entity.equipment.slots.get(candidate[1]) != item_id:
+                item_defn, slot = candidate
+                gains.append((EquipmentService._wear_score(entity, item_defn, reach_loss) - held.get(slot, 0.0), item_id, slot))
+        return gains
+
+    @staticmethod
+    def _wearable(entity: EntityState, item_id: str, worn_kinds: Collection[str]) -> Optional[Tuple[ItemDefinition, EquipSlot]]:
+        """The item and the slot it would take, or None when the body does not wear its kind or the slot is broken."""
+        item_defn = ItemRegistry.get(item_id)
+        if item_defn is None or item_defn.kind.value.lower() not in worn_kinds:
+            return None
+        slot = EquipmentService._normalize_slot(item_defn.properties.get("slot"))
+        if slot is None or entity.equipment.durability.get(slot, 100.0) <= 0:
+            return None
+        return item_defn, slot
+
+    @staticmethod
+    def _held_scores(entity: EntityState, worn_kinds: Collection[str], reach_loss: float, count_carried: bool) -> Dict[EquipSlot, float]:
+        """Per slot, the ``_wear_score`` of what is worn there; with ``count_carried`` the better of that and the wearable carried items."""
+        held: Dict[EquipSlot, float] = {}
+        for slot, worn_id in entity.equipment.slots.items():
+            worn = ItemRegistry.get(worn_id) if worn_id else None
+            if worn:
+                held[slot] = EquipmentService._wear_score(entity, worn, reach_loss)
+        if not count_carried:
+            return held
+        for stack in entity.inventory.items:
+            carried = EquipmentService._wearable(entity, stack.item_id, worn_kinds) if stack.quantity > 0 else None
+            if carried:
+                item_defn, slot = carried
+                held[slot] = max(held.get(slot, 0.0), EquipmentService._wear_score(entity, item_defn, reach_loss))
+        return held
+
+    @staticmethod
     def best_wear(entity: EntityState, worn_kinds: Collection[str], min_gain: float, reach_loss: float) -> Optional[Tuple[EquipSlot, str]]:
         """
         The single change most worth making from the bag, or None.
 
         A carried weapon or armour counts when `worn_kinds` (a body model's equipment_slots) names its kind. It must score more than
         `min_gain` above what is worn there (an empty slot scores 0), so equal items never trade places. A broken slot takes nothing:
-        durability belongs to the slot, so the new item would give nothing there. Ties go to the lower item id. Carried and worn items are
-        both scored by `_wear_score`.
+        durability belongs to the slot, so the new item would give nothing there. Ties go to the lower item id (``wear_gains``).
         """
-        candidates = []
-        for stack in entity.inventory.items:
-            item_defn = ItemRegistry.get(stack.item_id)
-            if stack.quantity <= 0 or item_defn is None or item_defn.kind.value.lower() not in worn_kinds:
-                continue
-            slot = EquipmentService._normalize_slot(item_defn.properties.get("slot"))
-            if slot is None or entity.equipment.durability.get(slot, 100.0) <= 0:
-                continue
-            worn_id = entity.equipment.slots.get(slot)
-            if worn_id == stack.item_id:
-                continue
-            worn = ItemRegistry.get(worn_id) if worn_id else None
-            gain = EquipmentService._wear_score(entity, item_defn, reach_loss) - (EquipmentService._wear_score(entity, worn, reach_loss) if worn else 0.0)
-            if gain > min_gain:
-                candidates.append((-gain, stack.item_id, slot))
+        carried = (stack.item_id for stack in entity.inventory.items if stack.quantity > 0)
+        candidates = [(-gain, item_id, slot) for gain, item_id, slot in EquipmentService.wear_gains(entity, carried, worn_kinds, reach_loss, False) if gain > min_gain]
         if not candidates:
             return None
         _, item_id, slot = min(candidates)

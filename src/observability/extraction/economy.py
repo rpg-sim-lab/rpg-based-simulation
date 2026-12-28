@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterator
 
 from src.observability.config import ObservabilityMode
 from src.observability.events import GoldTransactionEvent, SimulationEvent
@@ -14,6 +14,17 @@ from src.observability.extraction.context import ExtractContext
 # is the rollback path when it isn't. Every branch inside is a migrated ECONOMY
 # event — no partial-condition case here, unlike the Kill-events branch above.
 _GOLD_SINK_KINDS = frozenset(("REPAIR_FEE", "SERVICE_FEE", "TAX"))
+
+
+def shop_buys(update: Any, eid: int) -> Iterator[Any]:
+    """This body's accepted buys of the tick, in the order of its accepted SHOP_BUY results (the resolver writes both together)."""
+    return iter([note for note in (getattr(update, "purchase_notes", None) or ()) if note.buyer_id == eid])
+
+
+def shop_payload(kind: str, buys: Iterator[Any]) -> dict[str, Any]:
+    """What a ``shop_transaction`` says. A buy also names what it bought and the coin it paid, from the accepted purchase itself."""
+    note = next(buys, None) if kind == "SHOP_BUY" else None
+    return {"kind": kind} if note is None else {"kind": kind, "item_ids": list(note.item_ids), "coin_paid": note.coin_paid}
 
 
 def gold_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> list[SimulationEvent]:
@@ -71,6 +82,7 @@ def intent_result_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: 
     tick = ctx.tick
     _push_shapers_active = ctx.push_shapers_active
     events: list[SimulationEvent] = []
+    buys = shop_buys(ctx.update, eid)
     for ir in ([] if _push_shapers_active else (getattr(e_upd_ext, "intent_results", None) or [])):
         if not getattr(ir, "accepted", False):
             continue
@@ -94,7 +106,7 @@ def intent_result_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: 
                 event_type="shop_transaction", event_category="economy",
                 tick=tick, entity_id=eid, severity="INFO",
                 source_system="event_extractor", message="",
-                payload={"kind": src_kind},
+                payload=shop_payload(src_kind, buys),
             ))
             events.append(SimulationEvent(
                 event_type="trade_executed", event_category="economy",

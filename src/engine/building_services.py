@@ -34,7 +34,7 @@ from src.engine.spatial_query import SpatialQueryService
 
 # The building kinds that serve an action. WORK is not here: the work a building offers is declared by its state (content ``hires_for_pay`` and
 # ``maintenance_shifts``, EXCH-02 ruling 66), see ``offers_work``; no building name is in code (D56).
-SERVICE_KINDS = {"REST": frozenset({"inn", "home"}), "EAT": frozenset({"inn"}), "SELL": frozenset({"shop"}), "REPAIR": frozenset({"blacksmith"})}
+SERVICE_KINDS = {"REST": frozenset({"inn", "home"}), "EAT": frozenset({"inn"}), "SELL": frozenset({"shop"}), "BUY": frozenset({"shop"}), "REPAIR": frozenset({"blacksmith"})}
 # The held actions that ask a building for another action's service: an awake rest takes the same bed, at the same price, as a sleeping one.
 _SERVICE_OF_ACTION = {REST_AWAKE: "REST"}
 
@@ -68,8 +68,8 @@ def service_building(context: Any, entity: Any, action: str) -> Optional[Any]:
         return None
     tile = service_tile(context, (int(entity.navigation.position[0]), int(entity.navigation.position[1])), kinds)
     building = SpatialQueryService.get_building_at(context, tile) if tile is not None else None
-    if building is None or not building.functional or not (serves(context, entity, building) if action == "SELL" else keeps_coin(entity)):
-        return None  # rest, meal, repair: the trait only (decision 43), never a kind name; the sale keeps its relationship rule as on main
+    if building is None or not building.functional or not (serves(context, entity, building) if action in ("SELL", "BUY") else keeps_coin(entity)):
+        return None  # rest, meal, repair: the trait only (decision 43), never a kind name; the sale and the purchase keep the relationship rule (`serves`)
     return building
 
 
@@ -90,6 +90,8 @@ def service_delta(context: Any, entity: Any, action: str, tick: int) -> Optional
         meal = ResourceTransferIntent(source_id=building.id, source_kind="TOWN_SERVICE", transfer_kind="EAT", is_group_required=True, **service_terms("EAT"),
                                       biological_upd=BiologicalUpdate(hunger_delta=-INN_MEAL_HUNGER))  # no last_meal_tick stamp: its own ticket, after #781
         return EntityUpdate(entity_id=entity.id, resource_transfers=[meal])
+    if action == "BUY":
+        return None  # a purchase names its item and transaction, so the router builds it (`action_router._purchase`), never this function
     sale = plan_sale(context, entity, building)
     return None if sale is None else EntityUpdate(entity_id=entity.id, resource_transfers=[sale])
 

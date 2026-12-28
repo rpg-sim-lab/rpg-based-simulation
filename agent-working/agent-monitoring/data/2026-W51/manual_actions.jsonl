@@ -96,3 +96,14 @@
 {"ts":"2026-12-18T15:12:37.478128Z","category":"handover_recovery","source":"sample","session_id":"b191819e-0a26-4b05-8553-57e0c7d0769b","session_role":"testing-planner","batch":null,"count":1}
 {"ts":"2026-12-20T03:38:37.788279Z","category":"handover_recovery","source":"sample","session_id":"71bc4b7b-f233-42dd-950d-c6c54471dd22","session_role":"testing-planner","batch":null,"count":1}
 {"ts":"2026-12-20T10:20:59.374525Z","category":"handover_recovery","source":"sample","session_id":"6499604d-339a-4e1f-b444-acd4493f2b14","session_role":"testing-planner","batch":null,"count":1}
+{"ts":"2026-12-17T11:25:20.261392Z","category":"handover_recovery","source":"sample","session_id":"7c809db6-b7d0-49f8-b8e1-a2c9bb5905c7","session_role":"testing-implementer","batch":null,"count":1}
+{"ts":"2026-12-18T12:46:36.931400Z","category":"handover_recovery","source":"sample","session_id":"994c8d64-abc7-43c8-8cfe-c054277770c7","session_role":"testing-implementer","batch":null,"count":1}
+{"ts":"2026-12-18T12:47:04.395093Z","category":"handover_recovery","source":"sample","session_id":"213b86b5-b5f9-4687-a6c0-3469c798b728","session_role":"agent-working-implementer-u24","batch":null,"count":1}
+{"ts":"2026-12-18T15:12:26.798656Z","category":"handover_recovery","source":"sample","session_id":"90a93bba-3e5c-4f6f-8c81-79a7e8a3ced4","session_role":"agent-working-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-19T08:26:11.575665Z","category":"handover_recovery","source":"sample","session_id":"c6a6b35e-fc97-42e4-b3bc-96a6de692492","session_role":"rpg-designer","batch":null,"count":1}
+{"ts":"2026-12-19T10:15:01.198099Z","category":"handover_recovery","source":"sample","session_id":"3b62b497-f095-48d6-befc-ec4e871263f2","session_role":"agent-working-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-19T12:27:45.348527Z","category":"handover_recovery","source":"sample","session_id":"67614448-81e2-4bb8-9b94-50cf73506cb8","session_role":"testing-implementer","batch":null,"count":1}
+{"ts":"2026-12-20T04:06:36.305647Z","category":"handover_recovery","source":"sample","session_id":"4aed37dd-5303-4f29-b716-8e28ed80a07e","session_role":"testing-implementer","batch":null,"count":1}
+{"ts":"2026-12-20T05:21:15.294400Z","category":"handover_recovery","source":"sample","session_id":"c76b6039-8e11-4645-b801-a3c975a5df74","session_role":"agent-working-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-20T12:43:55.468700Z","category":"handover_recovery","source":"sample","session_id":"3094e4d6-0771-4e47-b8b2-5c003b78e1cc","session_role":"testing-implementer","batch":null,"count":1}
+{"ts":"2026-12-20T17:25:02.962619Z","category":"handover_recovery","source":"sample","session_id":"b20d419c-674a-415e-9d7c-dd060cf551da","session_role":"testing-implementer","batch":null,"count":1}

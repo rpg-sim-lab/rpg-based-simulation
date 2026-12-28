@@ -15,6 +15,7 @@ from src.engine.domain.core_actions import CoreActions, eat_at_corpse_update
 from src.engine.domain.skill_actions import SkillActions
 from src.engine.legality import LegalityServiceV2
 from src.engine.service_admission import refusal_reason
+from src.engine.shop_purchase import plan_purchase
 from src.engine.work_shift import work_update
 
 if TYPE_CHECKING:
@@ -41,6 +42,22 @@ def _survival_action(entity: EntityState, action: str, payload: Optional[Dict[st
         # K2 fix B: the typed refusal is also COUNTED as a record naming the building (the payload that held its id is wiped when this reason ends the task), read by `infer_blockers`.
         return {entity.id: replace(own, navigation=replace(own.navigation, failure_reason=refused, service_refusal_add=ServiceRefusal("EAT", serving.id, int(current_tick), refused.value)))}
     return with_service(updates, entity, action, current_tick, context)
+
+
+def _purchase(entity: EntityState, payload: Dict[str, Any], context: Any) -> Dict[int, EntityUpdate]:
+    """One item bought at the shop the task names, which the body stands at and which serves it, or the typed reason why not."""
+    shop = service_building(context, entity, "BUY") if context is not None else None
+    if shop is None or shop.id != payload.get("target_id"):
+        return ActionRouter._reported_no_op(entity, ReasonCode.SOURCE_MISSING)
+    intent = plan_purchase(context, entity, shop, str(payload.get("item_id")), 1)
+    if isinstance(intent, ReasonCode):
+        return ActionRouter._reported_no_op(entity, intent)
+    return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0, resource_transfers=[replace(intent, transaction_id=payload.get("transaction_id"))])}
+
+
+def _ungated_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
+    """An action that needs no combat readiness: a purchase, else a survival action."""
+    return _purchase(entity, payload or {}, context) if action == "BUY" else _survival_action(entity, action, payload, current_tick, context)
 
 
 def _unready(entity: EntityState) -> Optional[Dict[int, EntityUpdate]]:
@@ -70,9 +87,9 @@ class ActionRouter:
         action = payload.get("action") if payload else None
 
         # Survival actions (biological necessities) bypass combat readiness.
-        if action in ("SLEEP", "EAT", "REST", REST_AWAKE, "SELL", "EQUIP"):
+        if action in ("SLEEP", "EAT", "REST", REST_AWAKE, "SELL", "EQUIP", "BUY"):
             # A building service (bed, meal, sale) lands with its action, whichever tick the decision was made on (building_services.py).
-            return _survival_action(entity, action, payload, current_tick, context)
+            return _ungated_action(entity, action, payload, current_tick, context)
 
         if action == "WORK":
             return work_update(entity, payload or {}, current_tick, context)

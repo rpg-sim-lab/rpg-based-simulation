@@ -1,0 +1,18 @@
+# data/content/strategy/gear_settings.yaml
+# The ways the gear goal ("better_gear") may go about it. A one-record catalog family, so the values are part of the catalog fingerprint; read through the warmed catalog by
+# src/content/gear_settings.py. All first values, none measured.
+#
+# options: one row per way; the highest bid wins, ties by row order. act: the errand act. places: the building kinds the way goes to. serves (optional): the action the place's sign must show.
+# A way bids min(bid_cap, bid_base + bid_per_gain x the best gain it offers). How each way reads its offer and what it does at the place is code (src/engine/gear_ways.py).
+- id: "gear_settings"
+  display_name: "Gear settings"
+  description: "The ways a body gets better gear and what each bids"
+  schema_version: "gearsettings.v1"
+  options:
+    - id: buy
+      act: buy
+      places: [shop]
+      serves: BUY
+      bid_base: 20.0
+      bid_per_gain: 1.0
+      bid_cap: 40.0

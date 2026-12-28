@@ -104,6 +104,7 @@ from src.content.settings_schema import (
     CoinSettingsDefinition,
     CuriositySettingsDefinition,
     ErrandSettingsDefinition,
+    GearSettingsDefinition,
     RecoverSettingsDefinition,
     UpkeepSettingsDefinition,
 )
@@ -201,6 +202,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.coin_settings", "strategy/coin_settings.yaml", CoinSettingsDefinition, "coin_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("strategy.errand_settings", "strategy/errand_settings.yaml", ErrandSettingsDefinition, "errand_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("strategy.curiosity_settings", "strategy/curiosity_settings.yaml", CuriositySettingsDefinition, "curiosity_settings", required=False),  # one record, in the catalog fingerprint
+    ContentFamilySpec("strategy.gear_settings", "strategy/gear_settings.yaml", GearSettingsDefinition, "gear_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
@@ -454,6 +456,7 @@ class CatalogRepository(ProfileLookups):
         self.coin_settings: Dict[str, CoinSettingsDefinition] = {}
         self.errand_settings: Dict[str, ErrandSettingsDefinition] = {}
         self.curiosity_settings: Dict[str, CuriositySettingsDefinition] = {}
+        self.gear_settings: Dict[str, GearSettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
@@ -801,6 +804,7 @@ class CatalogRepository(ProfileLookups):
             "coin_settings": self.coin_settings,
             "errand_settings": self.errand_settings,
             "curiosity_settings": self.curiosity_settings,
+            "gear_settings": self.gear_settings,
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,

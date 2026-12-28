@@ -29,7 +29,8 @@ def test_shop_buy_and_sell():
         kind="shop",
         position=(0,0),
         functional=True,
-        inventory=InventoryComponent(gold=1000, items=[ItemStack("iron_ore", 100)])
+        # A shop buys only what its shelves hold, so it gets the content shop's room.
+        inventory=InventoryComponent(gold=1000, items=[ItemStack("iron_ore", 100)], max_slots=40, max_weight=200.0)
     )
     state = AuthoritativeState(tick=1, seed=42, entities={1: entity}, buildings={10: shop})
 

@@ -28,7 +28,8 @@ def _stock(building):
 def test_shops_and_inns_start_with_a_till_and_stock_and_other_buildings_with_neither(world):
     for building in _state(world).buildings.values():
         if building.kind == "shop":
-            assert building.inventory.gold == 250 and _stock(building) == {"travel_ration": 10, "wood": 10, "iron_ore": 5}
+            assert building.inventory.gold == 250 and _stock(building) == {"travel_ration": 10, "wood": 10, "iron_ore": 5, "rusted_sword": 2, "iron_sword": 1,
+                                                                      "leather_armor": 2, "basic_bow": 1, "wooden_staff": 1}
         elif building.kind == "inn":
             assert building.inventory.gold == 100 and _stock(building) == {"travel_ration": 20, "bread": 10}  # an inn has food to sell
         else:

@@ -68,3 +68,12 @@
 {"ts":"2026-12-18T14:23:32Z","session_id":"eaa301ba-1d76-40fe-a135-b754fb5e201e","session_role":"testing-planner","context":250098,"limit":250000,"event":"UserPromptSubmit"}
 {"ts":"2026-12-20T03:36:10Z","session_id":"b191819e-0a26-4b05-8553-57e0c7d0769b","session_role":"testing-planner","context":251566,"limit":250000,"event":"PostToolUse"}
 {"ts":"2026-12-20T10:15:36Z","session_id":"71bc4b7b-f233-42dd-950d-c6c54471dd22","session_role":"testing-planner","context":252410,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-15T17:47:31Z","session_id":"5e8a9fe9-2ab8-4362-bb3f-7ec7074f7943","session_role":"rpg-planner","context":250123,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-18T11:57:12Z","session_id":"7c809db6-b7d0-49f8-b8e1-a2c9bb5905c7","session_role":"testing-implementer","context":252055,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-18T14:03:28Z","session_id":"0e531ad9-20b0-4e61-adea-a9e4401e43d0","session_role":"agent-working-planner-u24","context":250319,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-18T14:38:15Z","session_id":"994c8d64-abc7-43c8-8cfe-c054277770c7","session_role":"testing-implementer","context":250420,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-19T03:51:20Z","session_id":"90a93bba-3e5c-4f6f-8c81-79a7e8a3ced4","session_role":"agent-working-planner-u24","context":251319,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-19T10:13:20Z","session_id":"90a93bba-3e5c-4f6f-8c81-79a7e8a3ced4","session_role":"agent-working-planner-u24","context":254576,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-20T04:04:54Z","session_id":"67614448-81e2-4bb8-9b94-50cf73506cb8","session_role":"testing-implementer","context":250687,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-20T05:19:15Z","session_id":"3b62b497-f095-48d6-befc-ec4e871263f2","session_role":"agent-working-planner-u24","context":250243,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-20T10:22:14Z","session_id":"4aed37dd-5303-4f29-b716-8e28ed80a07e","session_role":"testing-implementer","context":252314,"limit":250000,"event":"PostToolUse"}
