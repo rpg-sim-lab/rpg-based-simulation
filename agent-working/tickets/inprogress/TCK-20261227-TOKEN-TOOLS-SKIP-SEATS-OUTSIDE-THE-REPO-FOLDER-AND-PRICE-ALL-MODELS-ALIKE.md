@@ -85,17 +85,19 @@ Revert the commit; the reports return to the old count.
 
 - One rule, `RepoSessions` in `real_token_usage.py`, used by `select_transcripts` / `iter_transcript_files` and by `seat_rows`. Worktree list, roster and run records are read only when a start folder's name does not decide; the in-session context warning does not use the rule.
 - `roster_seat_names` moved from `token_report.py` to `real_token_usage.py` (imported back), so both share it.
-- Price rows exist for `claude-opus-5-6` and `claude-sonnet-5-6`, the two models whose prices the ticket gives. `daily_report_rules.json` has its own price table (also 5.5 and Haiku); it is not changed, and the report names any such model as unpriced.
+- One price table (plan step 4): `prices_usd_per_mtok` in `daily_report_rules.json`, unchanged. Both reports find a model's row with `price_of` in `model_prices.py`. `token_cost_weights.json` keeps the label, the note and the noise band.
 - A model without a row adds 0 to every cost figure and ratio; the cost line names it with its token count.
 - The source link is the site and "model pages": the ticket gives no page address.
 
 ## Test Summary
 
+Light run of the token report, cut metrics, repo sessions, real token usage, context size, daily report and tools orphan tests: 194 passed; ruff clean.
+
 ## Files Changed
 
-- `tools/agent-monitoring/`: `real_token_usage.py`, `token_report.py`, `token_report_metrics.py`, `token_cost_weights.json`
+- `tools/agent-monitoring/`: `real_token_usage.py`, `token_report.py`, `token_report_metrics.py`, `token_cost_weights.json`, `model_prices.py` (new), `daily_report_numbers.py`
 - `tools/sessions/context_size.py`
-- `tests/tools/`: `test_repo_sessions.py` (new), `test_token_report.py`, `test_token_report_cut_metrics.py`
+- `tests/tools/`: `test_repo_sessions.py` (new), `test_token_report.py`, `test_token_report_cut_metrics.py`, `test_daily_report_numbers.py`
 - `docs/agent-monitoring/README.md`
 
 ## Completion Summary

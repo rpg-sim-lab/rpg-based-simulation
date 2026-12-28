@@ -29,6 +29,7 @@ for _entry in (str(_HERE.parents[1]), str(_HERE)):
 import daily_report_quota  # noqa: E402
 import gate_ledger  # noqa: E402
 import token_report_runs  # noqa: E402
+from model_prices import price_of  # noqa: E402
 
 from tools.agent_working_paths import AGENT_MONITORING, TICKETS, posix  # noqa: E402
 from tools.sessions import disk_headroom, headless_runs  # noqa: E402
@@ -95,14 +96,6 @@ def _folders(root: Path, rules: Rules) -> list[Path]:
         p for p in root.iterdir()
         if p.is_dir() and any(fnmatchcase(p.name, pat) for pat in wanted["include"])
         and not any(fnmatchcase(p.name, pat) for pat in wanted["exclude"]))
-
-
-def _price(model: str, rules: Rules) -> dict | None:
-    for price in rules["prices_usd_per_mtok"]:
-        match = price["match"]
-        if any(part in model for part in ([match] if isinstance(match, str) else match)):
-            return price
-    return None
 
 
 def _tokens(usage: dict) -> tuple[int, ...]:
@@ -194,7 +187,7 @@ class _Scan:
         """List price of one message; None, with the model noted, when the rules hold no price for it."""
         tokens = _tokens(message["usage"])
         model = str(message.get("model") or "")
-        price = _price(model, self.rules)
+        price = price_of(model, self.rules["prices_usd_per_mtok"])
         if price is None:
             if any(tokens):
                 self.unpriced[day].add(model if _MODEL_NAME.match(model) else "unnamed model")

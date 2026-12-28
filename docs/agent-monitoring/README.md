@@ -260,9 +260,9 @@ except the file `--json` names.
 - `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
   `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
 - Tokens by class and a cost line. The cost is **modelled** in USD: each message's tokens per class times the
-  price per million of its model, from `tools/agent-monitoring/token_cost_weights.json` (one row per model, with
-  the source and the date read). A model without a row gets no default: its tokens are counted, its cost is not,
-  and the report names it. A cache write without the 5m/1h split is in no cost figure. There is no billing source.
+  price per million of its model, from `prices_usd_per_mtok` in `tools/agent-monitoring/daily_report_rules.json`,
+  the one price table, also the daily report's (each row has the source and the date read). A model without a row
+  gets no default: its tokens are counted, its cost is not, and the report names it. A cache write without the 5m/1h split is in no cost figure. There is no billing source.
 - Which sessions count (also for `context_size.py`, `context_pilot_report.py`, `skill_list_report.py` and
   `startup_inventory.py`): the start folder has the repository's name, or the working folder is one of
   `git worktree list`, or the transcript names a roster seat, or the headless run records hold the session id.

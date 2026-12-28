@@ -47,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_working_paths import TICKETS, posix, resolve_legacy_citation  # noqa: E402
+from model_prices import price_of  # noqa: E402
 from real_token_usage import (  # noqa: E402
     DEFAULT_TRANSCRIPT_ROOT,
     RepoSessions,
@@ -683,31 +684,26 @@ def seat_costs(scan: Scan, since: float, until: float, seat_names: Dict[str, str
     }
 
 
-COST_WEIGHTS_FILE = Path(__file__).resolve().parent / "token_cost_weights.json"
+COST_WEIGHTS_FILE = Path(__file__).resolve().parent / "token_cost_weights.json"  # the label and the noise band
+PRICES_FILE = Path(__file__).resolve().parent / "daily_report_rules.json"  # the one price table
 SPLIT_CLASSES = ("fresh_input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
 MODELLED = "modelled"
 KINDS = ("implementer", "coordination", "RPG seats")
 
 
-Prices = Dict[str, Dict[str, float]]  # model id -> USD per million tokens per class
-_DATE_SUFFIX_RE = re.compile(r"-\d{8}$")
+Prices = List[Dict[str, Any]]  # rows: `match` model-id parts and USD per million tokens per class
 
 
 def load_prices(path: Optional[Path] = None) -> Prices:
-    """The price per model and token class, from the one data table; a missing class is an error, not a default."""
-    path = path or COST_WEIGHTS_FILE
-    prices: Prices = {}
-    for model, row in json.loads(path.read_text(encoding="utf-8"))["models"].items():
+    """The price rows of the one data table; a missing class is an error, not a default."""
+    path = path or PRICES_FILE
+    prices: Prices = []
+    for row in json.loads(path.read_text(encoding="utf-8"))["prices_usd_per_mtok"]:
         missing = [name for name in SPLIT_CLASSES if name not in row]
         if missing:
-            raise ValueError(f"{path.name} has no price of {model} for: {', '.join(missing)}")
-        prices[model] = {name: float(row[name]) for name in SPLIT_CLASSES}
+            raise ValueError(f"{path.name} has no price of {row['match']} for: {', '.join(missing)}")
+        prices.append({"match": row["match"], **{name: float(row[name]) for name in SPLIT_CLASSES}})
     return prices
-
-
-def _price_row(model: Optional[str], prices: Prices) -> Optional[Dict[str, float]]:
-    """The model's row, a dated id (`...-20261001`) counting as its model; None without one."""
-    return prices.get(_DATE_SUFFIX_RE.sub("", model or ""))
 
 
 def load_noise_band(path: Optional[Path] = None) -> float:
@@ -718,7 +714,7 @@ def load_noise_band(path: Optional[Path] = None) -> float:
 def _message_cost(message: Message, prices: Prices) -> float:
     """The modelled cost in USD. An unsplit cache write is left out, never given a split; a model without a price
     row costs nothing here and is named by `_unpriced`."""
-    row = _price_row(message.model, prices)
+    row = price_of(message.model or "", prices)
     if row is None:
         return 0.0
     cache_read, _, fresh, out = message.usage
@@ -731,7 +727,7 @@ def _unpriced(messages: Iterable[Message], prices: Prices) -> Dict[str, int]:
     """Tokens per model that has no price row."""
     found: Dict[str, int] = defaultdict(int)
     for message in messages:
-        if any(message.usage) and _price_row(message.model, prices) is None:
+        if any(message.usage) and price_of(message.model or "", prices) is None:
             found[message.model or "(no model recorded)"] += sum(message.usage)
     return dict(sorted(found.items()))
 
@@ -977,7 +973,7 @@ def cost_split_sections(data: Dict[str, Any]) -> List[str]:
                  *(" / ".join(_split_cell(w["all"], key, pct) for w in windows.values()) for _, key, pct in _SPLIT_COLUMNS)])
     lines = _table("Per seat: tokens by class and modelled cost", ["seat", *(c[0] for c in _SPLIT_COLUMNS)], rows)
     lines += ["", f"Cost (modelled) is in USD: each message's tokens per class times the price per million of its model, "
-              f"from {COST_WEIGHTS_FILE.name}. It is a {MODELLED} figure: there is no billing source."]
+              f"from {PRICES_FILE.name}. It is a {MODELLED} figure: there is no billing source."]
     lines += [f"No price row for {model}: {_number(tokens)} tokens up to {_day(data['until'])}, counted as tokens and "
               "in no cost figure." for model, tokens in data["unpriced"].items()]
     lines += ["Each assistant message counts once. A message without the 5m/1h cache-write split is counted under "

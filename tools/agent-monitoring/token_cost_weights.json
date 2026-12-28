@@ -1,25 +1,5 @@
 {
   "label": "modelled",
-  "note": "Published price in USD per million tokens, one row per model. There is no billing source: a cost built from these prices is a model, never a bill. A model without a row gets no default: its tokens are counted and named, its cost is not.",
-  "noise_band": 0.15,
-  "models": {
-    "claude-opus-5-6": {
-      "source": "https://platform.claude.com (model pages)",
-      "read_on": "2026-12-27",
-      "fresh_input": 4.0,
-      "cache_write_5m": 5.0,
-      "cache_write_1h": 8.0,
-      "cache_read": 0.2,
-      "output": 20.0
-    },
-    "claude-sonnet-5-6": {
-      "source": "https://platform.claude.com (model pages)",
-      "read_on": "2026-12-27",
-      "fresh_input": 2.0,
-      "cache_write_5m": 2.5,
-      "cache_write_1h": 4.0,
-      "cache_read": 0.1,
-      "output": 10.0
-    }
-  }
+  "note": "There is no billing source: a cost built from published prices is a model, never a bill. The prices per model are `prices_usd_per_mtok` in daily_report_rules.json. A model without a row gets no default: its tokens are counted and named, its cost is not.",
+  "noise_band": 0.15
 }

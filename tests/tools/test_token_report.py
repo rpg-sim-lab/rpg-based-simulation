@@ -549,16 +549,17 @@ def test_modelled_cost_uses_the_prices_and_skips_the_unsplit_write(split_root: P
 
 def test_prices_come_from_the_one_data_table(split_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """AC5: the prices are read from the data file; change one there and the cost follows, with no code edit."""
-    assert tr.load_prices()["claude-opus-5-6"] == {"fresh_input": 4.0, "cache_write_5m": 5.0, "cache_write_1h": 8.0,
-                                                   "cache_read": 0.2, "output": 20.0}
-    ones = {"fresh_input": 1, "cache_write_5m": 1, "cache_write_1h": 1, "cache_read": 1, "output": 1}
+    opus = tr.price_of("claude-opus-5-6-20261001", tr.load_prices())
+    assert opus is not None and [opus[name] for name in tr.SPLIT_CLASSES] == [4.0, 5.0, 8.0, 0.2, 20.0]
+    ones = {"match": ["sonnet-5-6"], "fresh_input": 1, "cache_write_5m": 1, "cache_write_1h": 1, "cache_read": 1,
+            "output": 1}
     table = tmp_path / "prices.json"
-    table.write_text(json.dumps({"models": {"claude-sonnet-5-6": ones}}))
-    monkeypatch.setattr(tr, "COST_WEIGHTS_FILE", table)
+    table.write_text(json.dumps({"prices_usd_per_mtok": [ones]}))
+    monkeypatch.setattr(tr, "PRICES_FILE", table)
     split = _split(split_root)["windows"]["window"]["split"]
     assert split["seats"]["rpg-planner"]["modelled_cost"] == pytest.approx(
         ((2 + 100 + 60 + 4) + (3 + 200 + 30 + 8)) / 1e6)
-    table.write_text(json.dumps({"models": {"claude-sonnet-5-6": {"fresh_input": 1}}}))
+    table.write_text(json.dumps({"prices_usd_per_mtok": [{"match": "sonnet-5-6", "fresh_input": 1}]}))
     with pytest.raises(ValueError):
         tr.load_prices()
 
@@ -608,7 +609,8 @@ def test_split_data_reaches_the_json_and_the_printed_report(
     out = tmp_path / "costs.jsonl"
     assert tr.main(["--root", str(split_root), "--until", _ts(9), "--days", "8", "--pr-data", str(pr_data), "--json", str(out)]) == 0
     data = json.loads(out.read_text())
-    assert data["prices"]["claude-sonnet-5-6"]["output"] == 10.0
+    sonnet = tr.price_of("claude-sonnet-5-6", data["prices"])
+    assert sonnet is not None and sonnet["output"] == 10.0
     assert data["windows"]["window"]["split"]["all"]["messages"] == 5
     printed = capsys.readouterr().out
     assert "\n".join(tr.cost_split_sections(data)) in printed
