@@ -106,7 +106,7 @@ class TestBetrayalOverridesReputation:
 
     def test_low_trust_recruiter_penalized(self):
         """Recruiter with low trust faces extra penalty."""
-        entity = _make_entity(trust_history={10: 0.2}, betrayal_count=0)
+        entity = _make_entity(trust_history={10: -0.6}, betrayal_count=0)
         from src.core.strategic import ContractState, ContractKind, ContractStatus
         from src.core.state import AuthoritativeState
         state = AuthoritativeState(tick=0, seed=42)

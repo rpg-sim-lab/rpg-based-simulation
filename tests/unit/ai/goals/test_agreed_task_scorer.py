@@ -75,7 +75,7 @@ def test_a_walk_the_body_has_given_up_on_is_not_bid() -> None:
 @pytest.mark.parametrize("bond, history, trust", [
     (SocialBond(target_id=ASKER, sentiment=1.0), {ASKER: 0.1}, 1.0),
     (SocialBond(target_id=ASKER, sentiment=-1.0), {ASKER: 0.9}, 0.0),
-    (None, {ASKER: 0.8}, 0.8),
+    (None, {ASKER: 0.6}, 0.8),
     (None, {}, 0.5),
 ])
 def test_the_bid_rises_with_the_helpers_own_trust_in_the_asker(bond: Optional[SocialBond],history: dict, trust: float) -> None:

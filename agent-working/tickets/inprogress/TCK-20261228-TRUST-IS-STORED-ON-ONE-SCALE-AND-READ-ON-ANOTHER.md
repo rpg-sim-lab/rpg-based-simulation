@@ -86,9 +86,18 @@ Decided at the plan.
 Revert the PR; the stored numbers keep their meaning if the writer's scale is the one kept. The plan must say so.
 
 ## Implementation Notes
+- Run 1 (plan steps 1 and 2): `src/core/trust.py` is the one home of the scale; both writers and every reader that decides from 0 to 1 ask it. No threshold, weight or data value changed.
+- `src/core/trust.py` is cited in `registries/mechanisms.yaml` under `affection_relationship_bonds`.
+- The importer now clamps the merged trust to -1..1 (plan decision 2); the evaluator converts a bond's sentiment to the share too (decision 1).
+- Left for run 2: plan steps 3 (stored-scale readers, observability, guard), 4 (scene) and 5 (docs).
 
 ## Test Summary
 
 ## Files Changed
+- New: `src/core/trust.py`, `tests/unit/core/test_trust.py`, `tests/unit/social/test_trust_scale_contract.py`.
+- Writers: `src/systems/social_systems/relationships.py`, `src/domains/campaigns/social_memory.py`.
+- Readers: `src/ai/goals/{agreed_task,social_contract_scorer}.py`, `src/systems/social_systems/appraisal.py`, `src/systems/world_systems/groups.py`, `src/engine/tactical.py`, `src/domains/cooperation/{evaluators,providers,services}.py`.
+- Restaged tests (`new = 2 x old - 1`): the rows of test_plan.md section 3; one new test in `tests/unit/social/test_social_memory.py`.
+- `registries/mechanisms.yaml`.
 
 ## Completion Summary
