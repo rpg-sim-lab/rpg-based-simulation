@@ -37,6 +37,7 @@ class Growth:
     pair_level_from: int
     apart_percent: float
     grown_level: int
+    target_percent: float  # read by the report only: not written into a run's ``growth`` block and not one of its limits
 
 
 @dataclass(frozen=True)

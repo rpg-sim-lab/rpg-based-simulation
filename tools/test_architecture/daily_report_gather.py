@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from tools.test_architecture import daily_report_growth as growth
 from tools.test_architecture import daily_report_pick as picker
 from tools.test_architecture import daily_report_post as poster
 from tools.test_architecture import daily_report_text as writer
@@ -57,6 +58,43 @@ def reference_for(github: Any, summary: Mapping[str, Any]) -> Tuple[Optional[Dic
     return None, problems
 
 
+def daily_runs(github: Any, client: Any, summary: Mapping[str, Any], day: str) -> Tuple[List[growth.DailyRun], List[str]]:
+    """(today and the two calendar days before it, oldest first; what could not be read). An earlier day gets the newest scheduled batch of that
+    day; a failed lookup leaves a day without one and never stops the report."""
+    problems: List[str] = []
+    scheduled: Optional[bool] = None
+    try:
+        scheduled = client.day_and_event(summary["run_id"])[1] == "schedule"
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError) as exc:
+        problems.append(f"whether today's run was scheduled ({type(exc).__name__})")
+    today = growth.DailyRun(day, summary["run_id"], scheduled, growth.batch_growth(summary))
+    wanted = growth.previous_days(day)
+    found: Dict[str, growth.DailyRun] = {}
+    try:
+        earlier = sorted((run_id for run_id in github.batch_run_ids() if run_id < summary["run_id"]), reverse=True)
+    except nightly_batch_runs.LookupFailed as exc:
+        earlier, problems = [], [*problems, f"the daily runs before today: {exc}"]
+    for run_id in earlier:
+        try:
+            its_day, event = client.day_and_event(run_id)
+        except (OSError, subprocess.CalledProcessError, ValueError, KeyError) as exc:
+            problems.append(f"the daily runs before today ({type(exc).__name__})")
+            break  # its day is unknown, so an older run could be taken for the day it belongs to
+        if event != "schedule":
+            continue
+        if its_day < wanted[0]:
+            break
+        if its_day not in wanted or its_day in found:
+            continue
+        try:
+            block = growth.batch_growth(github.summary(run_id))
+        except (nightly_batch_runs.LookupFailed, ValueError) as exc:
+            block = None
+            problems.append(f"the daily run of {its_day}: {exc}")
+        found[its_day] = growth.DailyRun(its_day, run_id, True, block)
+    return [*(found.get(one, growth.DailyRun(one, None, None, None)) for one in wanted), today], problems
+
+
 def history_of(comments: Sequence[Mapping[str, Any]], run_id: int) -> List[Dict[str, Any]]:
     """Earlier batches from the numbers the earlier reports carry, so they outlive the artifacts."""
     sides = {}
@@ -96,7 +134,8 @@ def records_of(repo: str, run_id: int) -> picker.Records:
 
 def build(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], problems: Sequence[str], merges: Optional[Sequence[Mapping[str, Any]]],
           comments: Sequence[Mapping[str, Any]], records: picker.Records, technical: str, day: str, repo: str, why: str = "",
-          ref_records: Optional[picker.Records] = None, ref_day: str = "", minutes: Optional[int] = None) -> str:
+          ref_records: Optional[picker.Records] = None, ref_day: str = "", minutes: Optional[int] = None,
+          growth_days: Optional[Sequence[growth.DailyRun]] = None) -> str:
     state = poster.answers(comments)
     history = history_of(comments, summary["run_id"])
     items, more, notes = picker.pick(summary, reference, history, records, [m["sha"] for m in merges or ()],
@@ -108,7 +147,7 @@ def build(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], pr
         trouble.append(f"No report on: {', '.join(missed[-14:])}.")
     return writer.render(summary, reference, items, more, merges, day, repo, notes, poster.answer_lines(state, items, comments, summary["run_id"]),
                          history, records=records, ref_records=ref_records, rows=history_rows(comments, summary["run_id"]), said=state,
-                         problems=trouble, ref_day=ref_day, minutes=minutes, **({"why": why} if why else {}))
+                         problems=trouble, ref_day=ref_day, minutes=minutes, growth_days=growth_days, **({"why": why} if why else {}))
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -146,8 +185,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         ref_day = client.day(reference["run_id"]) if reference else ""
     except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
         pass  # the duration is left out, and the earlier run is named by its id
+    growth_days, unread = daily_runs(nightly_batch_runs.Github(args.repo), client, summary, day)
+    problems = [*problems, *unread]
     args.out.write_text(poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(args.records), technical, day, args.repo, why,
-                                         ref_records, ref_day, minutes)), encoding="utf-8")
+                                         ref_records, ref_day, minutes, growth_days)), encoding="utf-8")
     return 0
 
 

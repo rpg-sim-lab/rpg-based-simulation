@@ -56,7 +56,7 @@ def test_the_last_level_and_full_health_count_also_of_a_body_that_died():
 
 
 def test_the_limits_come_from_the_settings_and_the_other_numbers_do_not_move():
-    other = replace(SETTINGS, growth=activity.Growth(pair_level_from=3, apart_percent=50, grown_level=2))
+    other = replace(SETTINGS, growth=activity.Growth(pair_level_from=3, apart_percent=50, grown_level=2, target_percent=10))
     plain, changed = activity.of_rows(_record(), SETTINGS), activity.of_rows(_record(), other)
     assert changed.pop("growth") == {"pair_level_from": 3, "apart_percent": 50, "grown_level": 2, "kinds": {"orc": [0, 0, 3, 3, 2]}}
     plain.pop("growth")

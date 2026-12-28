@@ -30,3 +30,9 @@ One rule decides everything: a column is one calendar day of the report, with th
 7. Ticket: Implementation Notes and Files Changed.
 
 Not to do: storing counts in the posted comment, an average over runs, any change of `growth_of`.
+
+## Changed while building
+
+- `DailyRun.scheduled` is `Optional[bool]`: `None` when today's event could not be looked up. The run then does not count for the target and is not marked as started by hand.
+- A failed `day_and_event` lookup ends the walk (one problem line): the day of that run is unknown, so an older run could be taken for the day it belongs to.
+- `tests/unit/tools/test_nightly_batch_growth.py`: one `Growth(...)` call gets `target_percent`, because the field has no default.

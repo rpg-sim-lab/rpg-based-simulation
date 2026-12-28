@@ -86,13 +86,19 @@ Read the summaries of the scheduled runs of the two days before, and hold three 
 Revert the commit; the block shows last and now again.
 
 ## Implementation Notes
-Not started.
+- A column is one calendar day of the report with that day's newest scheduled batch, or a dash. Each column covers all runs of its own batch, no longer only the runs two batches share.
+- The target is judged on exact counts for all kinds together; `target_percent` is in `daily_report_activity.yaml` and is not part of a run's `growth` block.
+- The "before" file is `{"runs": [...]}` with three entries. No file exists yet; rpg-planner sends the run ids later.
+- `DailyRun.scheduled` is `None` when today's event cannot be looked up. A failed day lookup ends the walk with one problem line.
 
 ## Test Summary
-Not started.
+Queued check not yet run.
 
 ## Files Changed
-None yet.
+- `tools/test_architecture/daily_report_growth.py`, `daily_report_gather.py`, `daily_report_post.py`, `daily_report_sections.py`, `daily_report_text.py`, `nightly_batch_activity.py`
+- `tools/test_architecture/nightly_batch/daily_report_activity.yaml`
+- `tests/unit/tools/test_daily_report_growth.py`, `test_daily_report.py`, `test_nightly_batch_growth.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
 Not started.

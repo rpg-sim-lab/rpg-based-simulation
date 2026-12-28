@@ -13,6 +13,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from tools.test_architecture import daily_report_growth
 from tools.test_architecture import daily_report_pick as picker
 from tools.test_architecture import daily_report_sections as sections
 
@@ -264,7 +265,7 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
            why: str = "no earlier batch with runs in common that was compared and raised no alarm",
            records: Optional[picker.Records] = None, ref_records: Optional[picker.Records] = None, rows: Sequence[Mapping[str, Any]] = (),
            said: Optional[Mapping[str, Mapping[str, Any]]] = None, problems: Sequence[str] = (), ref_day: str = "",
-           minutes: Optional[int] = None) -> str:
+           minutes: Optional[int] = None, growth_days: Optional[Sequence[daily_report_growth.DailyRun]] = None) -> str:
     """The five sections. ``history`` holds the earlier batches' counts, ``rows`` their history rows, ``said`` the owner's replies."""
     before = None if reference is None else sections.Batch(reference, ref_records or {})
     facts = sections.facts(sections.Batch(summary, records or {}), before, date)
@@ -283,7 +284,7 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
     lines += fold(items, summary, merges)
     previous = next((row for row in rows if reference is not None and row["run"] == reference["run_id"]), None)
     lines += sections.score_section(facts, previous) + [""]
-    lines += sections.glance_section(facts, ref_day or str((previous or {}).get("day", ""))) + [""]
+    lines += sections.glance_section(facts, ref_day or str((previous or {}).get("day", "")), growth_days) + [""]
     lines += sections.history_section(sections.history_rows(rows, facts.history)) + [""]
     batches = len({s.get("run_id") for s in history} | ({reference["run_id"]} if reference else set())) + 1
     lines += sections.trust_section(facts, hard, sections.Trust(repo, merges, harmless(why, 200), minutes, batches, problems))
