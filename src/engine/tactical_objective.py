@@ -43,7 +43,7 @@ from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
 from src.engine.domain.core_actions import interact_target_unavailable
-from src.engine.gear_ways import way_of
+from src.engine.errand_ways import way_of
 from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge, uses_a_bed

@@ -42,7 +42,7 @@ from src.core.strategic import (
 )
 from src.core.updates import StrategicUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
-from src.engine.gear_ways import way_has_offer
+from src.engine.errand_ways import way_has_offer
 from src.engine.ground_walk import ground_remains
 from src.engine.news import can_ask, nothing_to_tell
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held

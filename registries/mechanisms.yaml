@@ -3990,7 +3990,7 @@ mechanisms:
       - src/content/curiosity_settings.py::curiosity_settings
       - src/engine/body_drives.py::drive_of
       - src/ai/goals/gear_scorer.py::GearScorer
-      - src/engine/gear_ways.py::way_of
+      - src/engine/errand_ways.py::way_of
       - src/content/gear_settings.py::gear_settings
       - src/engine/coin_reserve.py::coin_reserve
       - src/ai/goals/strength_scorer.py::StrengthScorer

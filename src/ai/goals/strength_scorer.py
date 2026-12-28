@@ -1,5 +1,5 @@
 """Scorer for the strength goal ("strength"): an errand to where one of its ways can make the body stronger. The ways are data (``strength_settings.options``) and each reads its own offer
-(``engine.gear_ways``); no way, kind or role is named here. The pull is the larger of the body's duty and aggression drives."""
+(``engine.errand_ways``); no way, kind or role is named here. The pull is the larger of the body's duty and aggression drives."""
 from __future__ import annotations
 
 from typing import Any, Optional
@@ -17,7 +17,7 @@ from src.core.strategic import (
     same_kind_record,
 )
 from src.engine.body_drives import drive_of
-from src.engine.gear_ways import way_of
+from src.engine.errand_ways import way_of
 from src.engine.news import willing_teller
 from src.strategy.errand import errand_objective, resting
 

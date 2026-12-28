@@ -26,14 +26,14 @@ from src.core.strategic import (
     ProjectEnd,
     ProjectState,
 )
-from src.engine import gear_ways
+from src.engine import errand_ways
 from src.engine.behavior_consumers import (
     configure_behavior_consumers,
     reset_behavior_consumers,
 )
 from src.engine.domain.action_router import ActionRouter
 from src.engine.gear_offer import stock_pick
-from src.engine.gear_ways import way_has_offer, way_of
+from src.engine.errand_ways import way_has_offer, way_of
 from src.engine.known_places import with_known_places
 from src.engine.pipeline_phases.actions import _is_unrecoverable_action_failure
 from src.strategy.errand import ErrandWorld, buy_transaction_id, errand_closed
@@ -58,7 +58,7 @@ def _consumers():
 
 @pytest.fixture(autouse=True)
 def _reserve(monkeypatch):
-    monkeypatch.setattr(gear_ways, "coin_reserve", lambda: RESERVE)
+    monkeypatch.setattr(errand_ways, "coin_reserve", lambda: RESERVE)
 
 
 def _shop(*stock: str) -> BuildingState:
@@ -113,7 +113,7 @@ def test_a_body_that_cannot_spare_the_coin_bids_nothing():
 
 
 def test_with_no_kept_back_coin_set_nothing_is_bid_or_bought(monkeypatch):
-    monkeypatch.setattr(gear_ways, "coin_reserve", lambda: None)
+    monkeypatch.setattr(errand_ways, "coin_reserve", lambda: None)
     body = _body()
 
     assert GearScorer().score(body, _state(body, _shop("iron_sword"))).utility == 0.0

@@ -3,7 +3,7 @@
 # src/content/gear_settings.py. All first values, none measured.
 #
 # options: one row per way; the highest bid wins, ties by row order. act: the errand act. places: the building kinds the way goes to. serves (optional): the action the place's sign must show.
-# A way bids min(bid_cap, bid_base + bid_per_gain x the best gain it offers). How each way reads its offer and what it does at the place is code (src/engine/gear_ways.py).
+# A way bids min(bid_cap, bid_base + bid_per_gain x the best gain it offers). How each way reads its offer and what it does at the place is code (src/engine/errand_ways.py).
 - id: "gear_settings"
   display_name: "Gear settings"
   description: "The ways a body gets better gear and what each bids"
