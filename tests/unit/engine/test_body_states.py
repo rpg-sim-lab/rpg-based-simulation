@@ -124,15 +124,21 @@ def test_a_max_health_change_enters():
     assert _kinds(after.entities[BODY]) == ["injured"]
 
 
-def test_a_level_up_refill_leaves():
-    before = make_state(entities=(_body(30, effects=(INJURED,)),))
+@pytest.mark.parametrize("percent, leaves", [(79, True), (30, False)], ids=["rise_carries_over", "rise_falls_short"])
+def test_a_level_up_adds_only_its_rise_and_the_state_follows_the_new_share(percent, leaves):
+    derived = ApplyPath._apply_entity_update(_body(100), EntityUpdate(entity_id=BODY, attributes=AttributeUpdate())).combat.max_hp
+    before = make_state(entities=(_body(derived * percent // 100, derived, effects=(INJURED,)),))
     level = before.entities[BODY].identity.evolution_level + 1
-    update = StateUpdate(entity_updates={BODY: EntityUpdate(entity_id=BODY, identity=IdentityUpdate(evolution_level_set=level))})
+    update = StateUpdate(entity_updates={BODY: EntityUpdate(entity_id=BODY, identity=IdentityUpdate(evolution_level_set=level),
+                                                            attributes=AttributeUpdate(vitality_delta=20))})
 
     after = ApplyPath.apply_generation(before, update)
 
-    assert after.entities[BODY].combat.hp == after.entities[BODY].combat.max_hp and _kinds(after.entities[BODY]) == []
-    assert _events(before, after, update) == [("body_state_left", BODY, "injured")]
+    rise = after.entities[BODY].combat.max_hp - derived
+    control = ApplyPath.apply_generation(before, StateUpdate(entity_updates={BODY: EntityUpdate(entity_id=BODY, attributes=AttributeUpdate(vitality_delta=20))}))
+    assert rise > 0 and after.entities[BODY].combat.hp == control.entities[BODY].combat.hp + rise
+    assert _kinds(after.entities[BODY]) == ([] if leaves else ["injured"])
+    assert _events(before, after, update) == ([("body_state_left", BODY, "injured")] if leaves else [])
 
 
 def test_step_cost_names_no_state_and_takes_the_slowest_pace(monkeypatch):

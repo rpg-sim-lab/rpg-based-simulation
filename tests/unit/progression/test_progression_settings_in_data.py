@@ -62,7 +62,7 @@ def changed(catalog, monkeypatch):
         # levelling step 2 (owner #1045 7373111350 B): the retired kill keys give way to the combat XP keys
         fight_xp_base=6, fight_quiet_ticks=31, fight_xp_max_opponents=2, kill_xp_bonus=13, level_factor_min=0.5, level_factor_max=4.0,
         band_weight={"small": 1.0, "medium": 2.0, "large": 4.0}, band_factor_min=0.2, band_factor_max=4.0, level_up_bravery_weight=0.2,
-        attribute_gain_per_level={"vitality": 6, "strength": 4, "endurance": 9}, hp_per_level=17,
+        attribute_gain_per_level={"vitality": 6, "strength": 4, "endurance": 9},
         skill_unlocks={2: ["changed_skill"]},
     )
     record = ProgressionSettingsDefinition(**values)
@@ -81,7 +81,6 @@ def test_the_data_values_equal_todays_literals(catalog):
     assert dict(s.band_weight) == {"small": 1.0, "medium": 1.5, "large": 2.25}
     assert s.level_up_bravery_weight == 0.6
     assert dict(s.attribute_gain_per_level) == {"vitality": 5, "strength": 5, "endurance": 2}
-    assert s.hp_per_level == 20
     assert dict(s.skill_unlocks) == {2: ("power_strike",), 5: ("swift_reflexes",), 10: ("fireball",)}
 
 
@@ -99,7 +98,7 @@ def test_a_mock_catalog_raises_instead_of_reading_a_mock_value():
 
 
 @pytest.mark.parametrize("bad", [
-    {"xp_curve_base": None}, {"xp_curve_base": 0}, {"xp_curve_exponent": 0.0}, {"level_up_bravery_weight": -0.1}, {"level_up_bravery_weight": 1.1}, {"hp_per_level": 2.5},
+    {"xp_curve_base": None}, {"xp_curve_base": 0}, {"xp_curve_exponent": 0.0}, {"level_up_bravery_weight": -0.1}, {"level_up_bravery_weight": 1.1},
     {"band_weight": {"small": 1.0, "medium": 1.5}},
     {"band_weight": {"small": 1.0, "medium": -1.5, "large": 2.25}},
     {"level_factor_min": 3.5, "level_factor_max": 3.0},
@@ -173,11 +172,11 @@ def test_evolution_follows_the_record(changed):
     # the body is a goblin (medium wits) of bravery 0: strength = round half up(4 x (1 - 0.2)) = 3, vitality = 6 + 4 - 3 = 7
     assert (hero.attributes.vitality_delta, hero.attributes.strength_delta, hero.attributes.endurance_delta) == (2 * 7, 2 * 3, 2 * 9)
     assert list(hero.identity.learned_skills) == ["changed_skill"]
-    assert hero.combat.hp_delta == 2 * 17
+    assert hero.combat.hp_delta == 0   # a level writes no health of its own (divergence 2.323)
     monster = _evaluate(_body(2, role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE), xp)
     attrs = monster.attributes
     assert (attrs.vitality_delta, attrs.strength_delta, attrs.endurance_delta) == (2 * 7, 2 * 3, 2 * 9)
-    assert monster.combat.hp_delta == 2 * 17
+    assert monster.combat.hp_delta == 0
 
 
 def test_the_kill_bonus_follows_the_record(changed):

@@ -34,10 +34,10 @@ def test_crossing_a_threshold_leaves_the_kind_alone(kind, role, threshold):
     assert upd.identity.evolution_level_set == threshold
 
 
-def test_levels_stats_and_hp_still_rise_on_a_crossing():
+def test_levels_and_stats_rise_on_a_crossing_and_no_health_is_written():
     upd = _evaluate(_entity("goblin", EntityRole.MONSTER, 9), 1)
     assert upd.identity.evolution_level_set == 10
-    assert upd.combat.hp_delta == 20
+    assert upd.combat is None or upd.combat.hp_delta == 0
     assert upd.attributes.strength_delta > 0 or upd.attributes.vitality_delta > 0
 
 

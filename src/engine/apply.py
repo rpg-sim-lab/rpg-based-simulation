@@ -131,9 +131,13 @@ def _without_a_late_heal(new_hp: int, hp: int, losses: int) -> int:
     return new_hp
 
 
-def _health_after_refill(comb: Any, hp_before: int) -> Any:
-    """The combat component with its health settled after a level-up's refill: never above ``max_hp``, and no refill for a body the tick's losses ended."""
-    hp = min(comb.hp, comb.max_hp) if comb.alive else min(comb.hp, comb.max_hp, hp_before)
+def _health_after_recompute(comb: Any, level_max_rise: int) -> Any:
+    """The combat component with its health settled after the derived-stats recompute: never above ``max_hp``; a level-up adds the rise of the maximum to current health and nothing more.
+
+    ``level_max_rise`` is the new maximum less the one the body began the tick with when its level rose, else 0 (ch01 Level Up Rewards, divergence 2.323). A change of gear in the same tick
+    as a level is part of that one difference, and so is an attribute change (an act's own ``hp_delta`` is applied beside it). A fall gives 0, and so does a body the tick's losses ended."""
+    gain = max(0, level_max_rise) if comb.alive else 0
+    hp = min(comb.hp + gain, comb.max_hp)
     return comb if hp == comb.hp else replace(comb, hp=hp)
 
 
@@ -709,13 +713,13 @@ class ApplyPath:
                 tactical_role=derived.get("tactical_role", new_com.tactical_role)
             )
             
-            hp_before_refill = new_com.hp
-            # Refill only when the level REALLY rises (the same test `stats_dirty` uses above): XP alone, or any identity update that merely restates the level, restores nothing.
+            level_max_rise = 0
+            # Only when the level REALLY rises (the same test `stats_dirty` uses above): XP alone, or any identity update that merely restates the level, gives nothing.
             if update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level:
-                new_com = replace(new_com, hp=derived["max_hp"])
+                level_max_rise = new_com.max_hp - entity.combat.max_hp
                 new_stam = changes.get("stamina", entity.stamina)
                 changes["stamina"] = replace(new_stam, current=new_stam.max_stamina)
-            changes["combat"] = _health_after_refill(new_com, hp_before_refill)
+            changes["combat"] = _health_after_recompute(new_com, level_max_rise)
 
         return changes
 

@@ -4031,7 +4031,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: the first clause refills only when `evolution_level_set` is above the body's current level (the test `stats_dirty` already uses). A real level-up still refills to the new maximum; the reward clause is unchanged; hp still clamps to max_hp. A max_hp that rises with no hp_delta leaves hp where it is.
 - **Rationale**: **Bug Fix** (XP alone restores nothing; a level-up restores health and stamina).
 - **Verification**: `tests/unit/engine/test_xp_without_a_level_does_not_refill.py`, `tests/mechanic_scenarios/test_xp_without_a_level_does_not_refill_through_the_real_tick.py` (both routes; red on b602b8305: red_first_rerun.out 43063c10).
-
+- **Later**: 2.323 removes the level-up health refill; stamina still refills.
 
 ### 2.260 A Body Gains XP For Surviving A Fight, And Kill XP Reads Level And Power Band, Not Role (ch01 §5 Combat Experience; ch02 §4 Kill Rewards; owner #1045 7367991071 Q1 A; TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES)
 - **Legacy Behavior**: only a kill paid combat XP. Single-target, skill and multi-attack kills paid `victim level × kill_xp_per_victim_level[category]`, with the category from the victim's role or faction relation (monster 10, hero 20, hostile creature 10, none 0); AOE kills paid `victim level × 10` with no classification. A body that fought and survived without the kill gained nothing; a multi-attack's co-attackers gained nothing.
@@ -4485,3 +4485,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: the kill rule advances only a live record (active or suspended), as the explore rule does.
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/unit/quest/test_an_ended_quest_is_not_advanced.py`, `tests/mechanic_scenarios/test_a_hunt_that_ended_is_not_paid.py`.
+
+### 2.323 A Level-Up Keeps The Wounds (ch01 Level Up Rewards; owner #1093 8083793468; TCK-20261225-A-LEVEL-UP-IN-AN-OPEN-FIGHT-RESTORES-A-KILLER-TO-FULL-HEALTH; amends 2.259)
+- **Legacy Behavior**: a level-up added 20 health per level (`hp_per_level`) and then set current health to the new maximum.
+- **New Behavior**: both are removed. Current health rises only by the rise of maximum health, so missing health stays missing; the setting `hp_per_level` is gone (`progressionsettings.v4`). Stamina still refills.
+- **Rationale**: **Intentional Gameplay Change** (a body that kills one victim at a time no longer recovers from the killing itself).
+- **Limits**: people lose the refill too, and a hurt person stays weak longer after a fight. A gear or attribute change in the same tick as a level is part of the same rise.
+- **Verification**: `tests/mechanic_scenarios/test_a_level_up_keeps_the_wounds.py`, `tests/unit/engine/test_xp_without_a_level_does_not_refill.py`.
