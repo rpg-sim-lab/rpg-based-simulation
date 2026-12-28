@@ -37,3 +37,14 @@
 {"ts":"2026-10-30T17:42:04.937349Z","category":"handover_recovery","source":"sample","session_id":"aa4bbf7e-fc50-49aa-8e29-7ae4b7c52f08","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-11-01T10:28:26.075967Z","category":"handover_recovery","source":"sample","session_id":"41aac19e-e5a0-4f34-830a-faf91043d517","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-11-01T02:03:03.327942Z","category":"handover_recovery","source":"sample","session_id":"1658a70b-ac38-49b7-b592-18a926e87978","session_role":"agent-working-planner","batch":null,"count":1}
+{"ts":"2026-10-26T07:40:07.392307Z","category":"handover_recovery","source":"sample","session_id":"bf597b4d-d517-4467-8c5f-30f3375f41ec","session_role":"agent-working-designer-u24","batch":null,"count":1}
+{"ts":"2026-10-27T16:55:49.820561Z","category":"handover_recovery","source":"sample","session_id":"b79967b6-ccff-4a77-a92b-652eb1742855","session_role":"rpg-planner-ubuntu","batch":null,"count":1}
+{"ts":"2026-10-28T08:09:34.579696Z","category":"handover_recovery","source":"sample","session_id":"32ba524a-bae1-414e-a3e7-8dab5ad37546","session_role":"testing-implementer","batch":null,"count":1}
+{"ts":"2026-10-30T03:05:21.874738Z","category":"handover_recovery","source":"sample","session_id":"23dcb18d-de31-4b57-aaab-5d4e94271e7c","session_role":"rpg-implementer-2","batch":null,"count":1}
+{"ts":"2026-10-30T10:53:12.502230Z","category":"handover_recovery","source":"sample","session_id":"626a66fa-1cff-44b3-ae71-204edecf1f13","session_role":"rpg-implementer-2","batch":null,"count":1}
+{"ts":"2026-10-30T15:56:41.070978Z","category":"handover_recovery","source":"sample","session_id":"dd3458c5-5f4e-4d3a-ab6a-45f1f94faf7e","session_role":"rpg-implementer-2","batch":null,"count":1}
+{"ts":"2026-10-30T15:56:44.156408Z","category":"handover_recovery","source":"sample","session_id":"f84b489e-9772-4570-838b-c68bad939af0","session_role":"rpg-implementer","batch":null,"count":1}
+{"ts":"2026-10-31T09:39:38.590334Z","category":"handover_recovery","source":"sample","session_id":"04760e58-e3d2-4203-87ac-9eff49a2f449","session_role":"rpg-planner-ubuntu","batch":null,"count":1}
+{"ts":"2026-11-01T01:59:28.572923Z","category":"handover_recovery","source":"sample","session_id":"7bb29272-cb10-4646-9b67-6eb46654c8e8","session_role":"rpg-planner-ubuntu","batch":null,"count":1}
+{"ts":"2026-11-01T02:45:01.108830Z","category":"handover_recovery","source":"sample","session_id":"32774bce-aab9-4904-8001-ff4a28716d7e","session_role":"agent-working-implementer-u24","batch":null,"count":1}
+{"ts":"2026-11-01T12:35:33.918518Z","category":"handover_recovery","source":"sample","session_id":"af608ac6-ec2d-4668-ba8d-c3c464c25176","session_role":"rpg-implementer-2","batch":null,"count":1}
