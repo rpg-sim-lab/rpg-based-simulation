@@ -119,10 +119,12 @@ class CuriositySettingsDefinition(CatalogBaseDefinition):
 
 
 class CoinSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the coin a body keeps back and how much it wants coin: a one-record family."""
+    """Schema for the coin a body keeps back, how much it wants coin and the shops' price spread: a one-record family."""
     coin_reserve_meals: int = Field(..., ge=0, strict=True, description="coin a body wants to hold, in inn meals")
     coin_want_base: float = Field(..., ge=0.0, description="share of the shortfall wanted with no wealth drive")
     coin_want_per_drive: float = Field(..., ge=0.0, description="added per unit of wealth drive")
+    shop_buy_price_factor: float = Field(..., gt=0.0, description="what a shop asks for a unit, as a share of its value")
+    shop_sell_price_factor: float = Field(..., gt=0.0, description="what a shop pays for a unit, as a share of its value")
 
 
 class GearOptionRow(BaseModel):
