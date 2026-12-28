@@ -26,6 +26,7 @@ for _entry in (str(_HERE.parents[1]), str(_HERE)):
     if _entry not in sys.path:
         sys.path.append(_entry)
 
+import daily_report_quota  # noqa: E402
 import gate_ledger  # noqa: E402
 import token_report_runs  # noqa: E402
 
@@ -458,12 +459,13 @@ class Sources:
     transcript_root: Path
     gh: RunGh
     host: str
+    quota_history: Path | None = None
 
 
 def collect_day(day: dt.date, rules: Rules, sources: Sources, *, checks: bool = True,
                 counted: dict | None = None) -> dict:
     """One day file. `counted` is this day's entry of a `count_transcripts` pass already made; `checks` False leaves
-    out the PR check calls and the disk, which is only known for the present."""
+    out the PR check calls, and the disk and account quota, which are only known for the present."""
     repo, state_root = sources.repo, sources.state_root
     missing: list[dict] = []
 
@@ -486,7 +488,12 @@ def collect_day(day: dt.date, rules: Rules, sources: Sources, *, checks: bool = 
 
     here = {"transcripts": _part(missing, "transcripts", count),
             "worker_runs": _part(missing, "worker runs", lambda: worker_runs(state_root, day, rules)),
-            "disk": _part(missing, "disk", lambda: disk([Path("/"), repo, Path.home()])) if checks else None}
+            "disk": _part(missing, "disk", lambda: disk([Path("/"), repo, Path.home()])) if checks else None,
+            "quota": None}
+    if checks and sources.quota_history is not None:
+        here["quota"] = _part(missing, "account quota", lambda: daily_report_quota.quota(
+            daily_report_quota.read_rows(sources.quota_history), day_bounds(day, rules),
+            dt.datetime.now(dt.timezone.utc), rules["limits"]["quota_stale_hours"]))
     tickets = _part(missing, "tickets", lambda: ticket_moves(repo, day, rules))
     if tickets is None:
         missing.append({"part": "closing checks", "reason": "needs the tickets"})

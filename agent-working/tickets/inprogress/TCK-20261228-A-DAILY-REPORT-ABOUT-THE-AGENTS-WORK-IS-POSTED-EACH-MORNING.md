@@ -85,7 +85,12 @@ A script counts, one small Claude run explains, one comment a day in a private r
 Stop the timer (`systemctl --user disable --now daily-agent-report.timer`), then revert the commit.
 
 ## Implementation Notes
-Step 1 (the numbers) and step 2a (the planner's corrections and the printed report) are done; the written text, posting, timer and README are step 2b.
+Step 1 (the numbers), step 2a (the planner's corrections and the printed report) and step 2b (written text, posting, timer, README, quota) are done.
+- Step 2b corrections: reading `gh` calls are tried twice, the posting call once; a stored day file with a missing part is collected again; layers are grouped by `domains` in the rules; no "the day before" note without its numbers; "N waited over 5 hours".
+- Text: `--print` and `--post` both make the Claude run; `--no-text` leaves it out. A field that fails the check drops the whole text.
+- The service has an `ExecStartPre` that fetches `origin/main` (a failed fetch does not stop the run), because the script reads that ref and does not fetch.
+- Posting: a refusal and comments that cannot be listed give rc 2, a failed posting call rc 1; both are in `last-run.json`. The target and the day's marker are checked before anything is counted or written by Claude.
+- Quota: read for the asked day only, "now" is the time of collection. A history of under 7 days is averaged from its first row, over 24 hours at least. A share equal to `quota_expected_share` is green. Without a file or usable row the line says "not available" and no warning is raised.
 - Step 2a corrections: both kinds of peer message are counted; only the seat's own compactions; prices per model version; one disk entry per file system; a number per PR in the usual is the sum of the days by the sum of their PRs; a day that has not ended is refused (rc 2). Stored day files of the older form are made again.
 - A ticket in progress counts as stuck from the limit on ("10 days or more", as the approved form says); the other limits warn only past them.
 - "Serious" (red) is only a ticket closed with a failed last check; the disk stays orange, as in the approved form.
@@ -98,14 +103,21 @@ Step 1 (the numbers) and step 2a (the planner's corrections and the printed repo
 - The disk is read only for the asked day; day files made for the usual have no disk and no PR check numbers.
 
 ## Test Summary
-`tests/tools/test_daily_report_numbers.py` (made-up transcripts, run records, repository, gate rows and GitHub answers), `tests/tools/test_daily_agent_report.py` (made-up day files) and `tests/tools/test_agent_working_paths_guard.py`: 46 passed; ruff on the new files.
+`tests/tools/test_daily_report_numbers.py` (made-up transcripts, run records, repository, gate rows and GitHub answers), `tests/tools/test_daily_agent_report.py` (made-up day files, Claude runs and GitHub answers, timer templates), `tests/tools/test_daily_report_quota.py` (made-up histories), with `test_project_sync_systemd_templates.py` and `test_agent_working_paths_guard.py`: 97 tests; ruff on the new files. No real `claude`, `gh` or transcript was used.
 
 ## Files Changed
 - `tools/agent-monitoring/daily_report_rules.json`
 - `tools/agent-monitoring/daily_report_numbers.py`
 - `tools/agent-monitoring/daily_agent_report.py`
 - `tools/agent-monitoring/daily_report_render.py`
+- `tools/agent-monitoring/daily_report_text.py`
+- `tools/agent-monitoring/daily_report_post.py`
+- `tools/agent-monitoring/daily_report_quota.py`
+- `tools/sessions/systemd/daily-agent-report.service`
+- `tools/sessions/systemd/daily-agent-report.timer`
+- `docs/agent-monitoring/README.md`
 - `tests/tools/test_daily_report_numbers.py`
 - `tests/tools/test_daily_agent_report.py`
+- `tests/tools/test_daily_report_quota.py`
 
 ## Completion Summary

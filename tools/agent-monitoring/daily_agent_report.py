@@ -32,9 +32,10 @@ _COMMENT_LIMIT = 60_000
 
 
 def _sources(rules: numbers.Rules, state_root: Path) -> numbers.Sources:
+    history = posting.settings(state_root).get("quota_history")
     return numbers.Sources(
         repo=_REPO_ROOT, state_root=state_root, transcript_root=DEFAULT_TRANSCRIPT_ROOT, gh=numbers.run_gh,
-        host=numbers.host_name(rules))
+        host=numbers.host_name(rules), quota_history=Path(history).expanduser() if isinstance(history, str) else None)
 
 
 def _report(record: dict, rules: numbers.Rules, with_text: bool) -> str:

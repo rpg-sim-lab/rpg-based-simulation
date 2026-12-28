@@ -332,7 +332,32 @@ def _number_lines(record: dict, usual: dict, rules: Rules, text: dict, short_day
         else:
             colour = _colour(value, then, rules) if lower else GREY
         lines.append(f"| {label} | {shown} | {before} | {colour} | {notes.get(name, '')} |")
-    return lines + [""]
+    return lines + ["", _quota_line(record, rules), ""]
+
+
+def _quota_line(record: dict, rules: Rules) -> str:
+    label = "**Account quota, all projects and both computers:**"
+    quota = _host(record)[1].get("quota")
+    if not quota:
+        return f"{label} {NONE}"
+    zone = dt.timezone(dt.timedelta(hours=rules["utc_offset_hours"]))
+    colour, parts = GREY, []
+    if quota["new_week"]:
+        parts.append("a new week has begun and nothing is recorded yet")
+    else:
+        parts.append(f"{_num(quota['week_used'])}% of the week used")
+        if quota["days_left"] is not None:
+            parts.append(f"{_num(quota['days_left'])} days to the reset")
+        if quota["expected"] is None:
+            parts.append("no forecast yet")
+        else:
+            colour = ORANGE if quota["expected"] > rules["limits"]["quota_expected_share"] else GREEN
+            parts.append(f"about {quota['expected']}% expected at the reset")
+    line = f"{label} {colour} {', '.join(parts)}; {_num(quota['day_points'])} points of the 5-hour limit used that day."
+    if quota["recorded_at"] is not None:
+        at = dt.datetime.fromtimestamp(quota["recorded_at"], zone)
+        line += f" Last recorded {at.day} {at:%b %H:%M}."
+    return line
 
 
 # ---- the rest ----------------------------------------------------------------------------------

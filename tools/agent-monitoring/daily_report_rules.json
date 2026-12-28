@@ -60,7 +60,9 @@
     "merge_wait_hours": 5,
     "planning_share_above_usual": 0.05,
     "change_band": 0.25,
-    "named_closed_days": 30
+    "named_closed_days": 30,
+    "quota_expected_share": 100,
+    "quota_stale_hours": 24
   },
   "hosts": ["u24desktop", "ubuntu"],
   "text": {

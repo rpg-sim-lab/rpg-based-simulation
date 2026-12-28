@@ -35,6 +35,8 @@ As built: the rules also hold `ticket_ref`; the sources of a day are one record 
 
 As built (step 2a): the planner's corrections changed step 1 (peer messages from `origin.kind` and queued commands, prices per model version, `disk` as a list). `daily_report_render.py` and `--print` (the default) are built; the day file also holds `day_before`, so that `render(day, usual, rules, text)` needs no other file. A usual made of fewer days says so beside the number. Text, posting, timer and README are step 2b.
 
+As built (step 2b): posting is in its own module `daily_report_post.py`; the built lines are per domain (`domains` in the rules), not per layer; the service also fetches `origin/main` before the run; the units test is in `test_daily_agent_report.py`. The account quota line was added (`daily_report_quota.py`, `quota_history` in `target.json`, rules `quota_expected_share` and `quota_stale_hours`).
+
 ## Step 2: report, text, posting, timer
 `daily_report_render.py`
 - `warnings(day, usual, rules)` -> rows (level, what, why, who acts), from the rules only, for: workers that stopped early (with reasons), a ticket with many runs, compactions per seat over the limit, in-progress tickets untouched for the limit, failed closing checks without a note, tickets closed with a failed last check, disk, `missing` parts and hosts without numbers.

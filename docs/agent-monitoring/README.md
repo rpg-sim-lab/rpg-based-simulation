@@ -279,6 +279,9 @@ and the tickets: warnings, how tickets moved, the numbers beside the average of 
 - **Host files,** in `<git common dir>/session-roles/daily-agent-report/`: one day file per day (a cache that can be
   made again), `last-run.json` (outcome of the last `--post`) and `target.json`, written by hand:
   `{"repo": "<owner>/<private repository>", "issue": <number>}`, optionally with `quota_history`.
+- **Account quota:** one line under the numbers, from the JSONL file that `quota_history` names (rows `ts`, `h5`,
+  `h5_reset`, `week`, `week_reset`: percent used and reset times). It shows the week's share, the share expected at
+  the reset from the last 7 days' use, and the day's points of the 5-hour limit. Without the file: "not available".
 
 ```
 python3 tools/agent-monitoring/daily_agent_report.py --day 2026-12-01              # print one day
