@@ -15,7 +15,7 @@ tags: []
 The milestone block shows the last three daily runs and a "before" of three runs
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ None yet.
 
 ## Assumptions / Open Questions
 - "Daily runs in a row" means consecutive scheduled batches of the report. A hand-started batch does not count.
-- Each posted report already carries its own numbers for later reports; the per-run pair counts can travel the same way.
+- The two earlier runs are read from their batch summaries on GitHub (kept 30 days), so nothing is added to the posted report.
 - rpg-planner sends the three "before" run ids after the hunger and collapse changes and before the level-up points.
 
 ## Durable state, lifecycle and clocks
@@ -80,7 +80,7 @@ None. Reporting only; the "before" file leaves with the milestone.
 One day's share moves too much by chance to say that the target is reached.
 
 ## Approach
-Keep each run's counts in its posted report, read back the two before it, and hold three runs in the "before" file.
+Read the summaries of the scheduled runs of the two days before, and hold three runs in the "before" file.
 
 ## Revert Path
 Revert the commit; the block shows last and now again.
