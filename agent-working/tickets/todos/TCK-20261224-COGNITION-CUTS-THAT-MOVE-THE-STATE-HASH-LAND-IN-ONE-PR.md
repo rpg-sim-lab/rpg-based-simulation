@@ -41,6 +41,7 @@ The owner approved the verdicts on 2026-12-24 (#1093 8026826158, answers 5 to 8)
 3. **P27, the perception model:** the model, its update phase, its filter service and its record types.
 4. P28, P29 or P30, if removing the field moves a hash; otherwise it belongs to TCK-20261224-COGNITION-CUTS-THAT-LEAVE-THE-STATE-HASH-ALONE.
 5. **The role model record** (owner #1093 8122652005, changes the earlier verdict on F15 and P26: the character building design replaces it with "the admired one"): `RoleModelBundle`, `RoleModelSelectionPhase`, `RoleModelImitationService` and the flag `ENABLE_ROLE_MODEL_IMITATION` (off).
+6. **The empty memory shells** (owner #1093 8138663775, step 1 of docs/plans/systemic_world/memory_foundation_design.md): the per-person debt, fear and importance; the betrayal lists; the fondness for places; the stored guesses (hypotheses) and their candidate search zones. Not cut: "how well I know it" and "sworn enemy" (they have readers and become part of the card in step 2a).
 Each cut also removes its tests, its checkpoint fields, its row in the feature flag guide and any profile or world setting that names it.
 
 ## Out of Scope
@@ -68,6 +69,7 @@ Each cut also removes its tests, its checkpoint fields, its row in the feature f
 - docs/guides/feature_flags.md
 - docs/mechanics/04_strategic_cognition.md
 - docs/plans/systemic_world/cognition_milestone_design.md section 7
+- docs/plans/systemic_world/memory_foundation_design.md
 
 ## Related Stored Artifacts
 - agent-working/stored_artifacts/TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS/inventory.md and verdicts.md
