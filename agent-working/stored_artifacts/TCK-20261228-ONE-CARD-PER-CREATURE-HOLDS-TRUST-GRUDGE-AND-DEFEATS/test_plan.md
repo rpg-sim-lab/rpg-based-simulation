@@ -69,8 +69,6 @@ If `cards` is used by an unrelated class, match on `.social.cards` and on names 
 
 ## 6. Runs on the host (queue slot needed)
 1. **Equality, after step 9 and after step 10:** old and new code, same seeds, daily worlds with several kinds. Reuse the pattern of the clean-up's `equality_arm.py`: project both states to one form, without `renewed_tick` and `family`, and compare per tick. Any difference while every body knows at most 16 stops the work.
-2. **Before arm, for the numbers not known today:** the largest number of creatures one body knows, and how often a grudge reaches 3.0. If no body passes 16, say so in the PR: the limit is then shown by the scene only.
+2. **Before arm, for the numbers not known today:** on two worlds of the daily batch, 7,200 ticks: how many bodies know more than 16 others, by kind, the largest number one body knows, and how often a grudge reaches 3.0. The saved daily files do not hold it. The PR body gives the count (asked by the lead, 2026-12-29): those bodies may decide differently. If no body passes 16, say so in the PR: the limit is then shown by the scene only.
 3. **Speed:** tick time at 500 creatures, before and after.
 4. **Behaviour kit** with the slow tests of the touched domains; collected equals ran.
-
-5. **Who knows more than 16** (asked by the lead, 2026-12-29), before step 10 and on the code without the limit: a throwaway script runs two worlds of the daily batch for 7,200 ticks and counts the bodies whose old records name more than 16 others, by kind, with the largest number seen. The saved daily files do not hold it. The PR body gives the number: those are the bodies whose decisions may change.
