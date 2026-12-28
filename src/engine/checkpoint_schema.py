@@ -23,7 +23,7 @@ from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
 # Pure removals only: a removed field whose value must live on in another field (the per-person card) needs a converter in ``set_state``, added with that change.
 REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.cognition.SubjectiveModel": ("time",),
-    "src.core.cognition.MemoryModel": ("causal", "spatial"),
+    "src.core.cognition.MemoryModel": ("causal",),
     "src.core.cognition.SpatialMemory": ("visited_regions", "known_resource_sites"),
     "src.domains.adventure.schema.AdventureRouteOption": ("memory_adjustment",),
 }
@@ -86,7 +86,9 @@ class _Discarded:
 def _reader_of(cls: type, saved: List[str], removed: Tuple[str, ...]) -> type:
     """A subclass that fills ``cls`` by the SAVED field order without the removed names, then becomes a plain ``cls``."""
     def set_state(self: Any, values: Any) -> None:
-        for name, value in zip(saved, values):
+        if not isinstance(values, list):  # only a frozen, slotted dataclass saves its fields as a plain list
+            raise CheckpointSchemaError(f"checkpoint refused: {cls.__qualname__} lost fields, but its saved values are not a field list")
+        for name, value in zip(saved, values, strict=True):
             if name not in removed:
                 object.__setattr__(self, name, value)
         object.__setattr__(self, "__class__", cls)
@@ -121,6 +123,7 @@ def load_payload(payload: bytes, schema: Dict[str, List[str]]) -> Any:
     The reset covers bodies only: components, groups and guilds have a ``_canonical_cache`` too, and a removal inside such a record must reset its cache as well."""
     state = _Unpickler(io.BytesIO(payload), schema).load()
     for entity in state.entities.values():
+        object.__setattr__(entity, "_canonical_cache", None)
         object.__setattr__(entity, "_readonly_cache", None)
     return state
 
@@ -187,7 +190,7 @@ def _change(cls: type, old: List[str], rows: List[FieldRule]) -> Optional[str]:
     now = [f.name for f in dataclasses.fields(cls)]
     old = _renamed(cls, old, rows)
     removed = REMOVED_FIELDS.get(class_key(cls), ())
-    old = [n for n in old if removed is None or n]
+    old = [n for n in old if n not in removed]
     if now == old:
         return None
     if now[: len(old)] == old:
@@ -209,7 +212,7 @@ def check_schema(saved: Optional[Dict[str, List[str]]], rules: Optional[List[Fie
         )
     rows = FIELD_RULES if rules is None else rules
     problems: List[Dict[str, Any]] = []
-    for key in sorted(saved.keys()):
+    for key in sorted(saved.keys() - REMOVED_CLASSES):
         old = saved[key]
         cls = _resolve(key)
         change = "class removed or renamed" if cls is None else _change(cls, old, rows)

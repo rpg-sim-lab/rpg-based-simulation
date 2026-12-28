@@ -49,7 +49,7 @@ FIXTURE_DIGEST_V6 = "not-yet-recorded"
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
 V6_REMOVED = (
     (("cognition", "subjective"), "time", {"deadlines": {}, "cooldowns": {}, "stale_facts": {}, "urgency": {}}),
-    (("cognition", "memory"), "causal", {"entries_count": 0, "capacity": 31}),
+    (("cognition", "memory"), "causal", {"entries_count": 0, "capacity": 30}),
     (("cognition", "memory", "spatial"), "visited_regions_count", 0),
 )
 V3_ADDED_KEYS = ("item_instances", "recent_world_events", "quest_registry", "factions", "clans", "information_providers")
