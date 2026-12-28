@@ -2,7 +2,7 @@
 
 A small built world at midday, the real kernel and default flags, built like the scene of the own companions. The holder stands two tiles from the attacker on its open side; its
 two companions stand on the attacker's other side, 4 and 5 tiles from the attacker and more than 4 from the holder, walled so that they stay there. Holder and
-attacker are of the same power band, so alone the holder judges a tie. The control is the same scene with the second distance set so low that it brings nobody in.
+attacker are of the same power band, so alone the holder judges a tie. The control is the same scene with the second distance left out of the nearness test.
 Run for a people (guards against a wolf) and for a pack animal (wolves against a person). The strike is read from the attacker's typed hit record, tick by tick.
 """
 from __future__ import annotations
@@ -57,9 +57,12 @@ def _world(holder_kind: tuple, attacker_kind: tuple) -> AuthoritativeState:
 
 @contextmanager
 def _second_distance_off():
-    rules = replace(power_settings(), company_enemy_radius_tiles=1)  # no companion stands that near the attacker
+    # The nearness test itself, not the setting: the decision layer hands its own settings to the judgement.
+    def near_the_friend_only(body, friend, _enemy, rules):
+        return manhattan_tile_distance(body.navigation.position, friend.navigation.position) <= rules.company_radius_tiles
+
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(power_judgement, "power_settings", lambda: rules)
+        patch.setattr(power_judgement, "_near_enough", near_the_friend_only)
         yield
 
 
