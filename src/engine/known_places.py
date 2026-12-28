@@ -647,12 +647,13 @@ def known_place_of(state: Any, subject: Any, place_class: str, accept: Optional[
 
 def _refused_at_the_door(state: Any, subject: Any, building: Any) -> bool:
     """True when ARRIVING at ``building`` shows it cannot hire or buy from ``subject``'s KIND now (M1 item 4 S2b-i; spec 6, "the purse and pay are read only on arrival"): it does not serve the subject (owner decision 43), or it neither buys (a
-    functional shop whose purse holds a coin) nor pays a wage (``shift_payable``). The verdict judges the BUILDING and the subject's kind, never the goods the subject holds at that moment: a body that has just sold everything must not
+    functional shop whose purse holds a coin and whose shelves do not turn away everything the subject can spare) nor pays a wage (``shift_payable``). The verdict judges the BUILDING and the subject's kind, never the goods the subject holds at that moment: a body that has just sold everything must not
     mark the shop refused for the whole window (the gatherer's sale loop). A building that is neither (an inn for a meal, a bed) is never refused here: its own admission rules run at its own arrival action."""
+    from src.engine.shop_sale import shelves_take_nothing  # noqa: PLC0415
     from src.engine.work_shift import shift_payable  # noqa: PLC0415
     if not serves(state, subject, building):
         return True
-    can_buy = building.kind == "shop" and building.functional and int(building.inventory.gold) > 0
+    can_buy = building.kind == "shop" and building.functional and int(building.inventory.gold) > 0 and not shelves_take_nothing(subject, building)
     can_work = offers_work(building) and shift_payable(state, building)
     return not (can_buy or can_work)   # a hiring shop is judged on BOTH ways: it refuses only when it would neither buy nor pay a wage
 

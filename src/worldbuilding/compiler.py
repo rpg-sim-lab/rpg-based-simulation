@@ -186,7 +186,8 @@ def _building_till(context: Any, building_id: str) -> InventoryComponent:
     if profile is None:
         return InventoryComponent()
     items = [ItemStack(item_id=item_id, quantity=quantity) for item_id, quantity in sorted(profile.starting_stock.items())]
-    return InventoryComponent(gold=int(profile.starting_gold), items=items)
+    room = {"max_slots": profile.shelf_slots, "max_weight": profile.shelf_weight}
+    return InventoryComponent(gold=int(profile.starting_gold), items=items, **{name: value for name, value in room.items() if value is not None})
 
 
 def _seed_guild_hall(guilds: Dict[str, GuildState], hall_kind: str, building_id: int) -> None:

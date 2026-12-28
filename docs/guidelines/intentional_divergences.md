@@ -4499,3 +4499,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (a body that kills one victim at a time no longer recovers from the killing itself).
 - **Limits**: people lose the refill too, and a hurt person stays weak longer after a fight. A gear or attribute change in the same tick as a level is part of the same rise.
 - **Verification**: `tests/mechanic_scenarios/test_a_level_up_keeps_the_wounds.py`, `tests/unit/engine/test_xp_without_a_level_does_not_refill.py`.
+
+### 2.324 A Shop Buys Only What Its Shelves Can Hold (ch03, "Selling to Shops"; TCK-20261228-A-FULL-SHOP-PAYS-FOR-GOODS-THAT-THEN-VANISH)
+- **Legacy Behavior**: a shop paid for every unit sold to it, and the units that did not fit its backpack-sized inventory were lost.
+- **New Behavior**: a sale is cut to what fits and priced on that; with no room nothing moves and the errand ends. A general store holds 40 slots and 200 weight.
+- **Rationale**: **Bug Fix**.
+- **Limits**: nothing but buyers empties a shop.
+- **Verification**: `tests/unit/world/test_a_full_shop_buys_only_what_fits.py`, `tests/mechanic_scenarios/test_a_full_shop_buys_nothing.py`.

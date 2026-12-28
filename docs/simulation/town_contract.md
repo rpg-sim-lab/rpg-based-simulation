@@ -83,6 +83,8 @@ The town layer participates in 9 of 17 authoritative pipeline phases:
 **Preconditions:**
 1. The entity stands at a functional building of `kind == "shop"`: Manhattan distance `|ex-sx| + |ey-sy| ≤ 2.0`
 2. With several in reach, the nearest serves, then the lowest building id (`shop_at`, used by `buy_item` and `sell_item`)
+
+A shop buys only what its shelves hold (`docs/mechanics/03_economic_laws.md`, "Selling to Shops"); a body it can take nothing from is refused at the door.
 3. Entity gold ≥ item cost × quantity (per `ItemRegistry.get(item_id).cost`)
 4. Item exists in `ItemRegistry`
 
