@@ -19,6 +19,7 @@ from src.core.strategic import GoalKind, ProjectEnd
 from src.engine import known_places
 from src.engine.coin_reserve import coin_reserve
 from src.engine.legality import LegalityServiceV2
+from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.spatial_query import SpatialQueryService
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.scenario import compile_world, empty_inventories, run_with_control
@@ -59,6 +60,19 @@ def _sites() -> Tuple[Tuple[float, float], ...]:
         if all(usable(p) for p in sites):
             return sites
     raise LookupError("no open row of tiles in the world")
+
+
+@lru_cache(maxsize=1)
+def _out_of_sight() -> Tuple[float, float]:
+    """An open tile far past anything a body at the start tile can see."""
+    state = _compiled()
+    x, y = _sites()[0]
+    for body in state.entities.values():
+        point = tuple(float(int(v)) for v in body.navigation.position)
+        if (max(abs(point[0] - x), abs(point[1] - y)) > 3 * DEFAULT_RADIUS
+                and SpatialQueryService.get_region_at(state, point) is not None and LegalityServiceV2.is_statically_open(point, state)):
+            return point
+    raise LookupError("no open tile out of sight in the world")
 
 
 def _shop(*stock: str, site: int = 1) -> BuildingState:
@@ -110,7 +124,7 @@ def _run(kind: str, treatment, control):
 def test_a_body_with_the_coin_buys_one_piece_and_wears_it_and_one_that_knows_no_shop_stays(kind):
     body_id, shop = _subject(kind), _shop("iron_sword", "leather_armor")
 
-    result = _run(kind, _scene(body_id, shop), _scene(body_id, shop, knows=False))
+    result = _run(kind, _scene(body_id, shop), _scene(body_id, replace(shop, position=_out_of_sight()), knows=False))
 
     body, after = result.treatment.observed
     assert _ends(body) == [ProjectEnd.ARRIVED]
