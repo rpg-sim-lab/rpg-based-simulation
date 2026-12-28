@@ -55,13 +55,20 @@ Added 2026-12-29 (rpg-planner; recording q1015 on throwaway 1c6f54471e, urban_po
 - Cause of the waking: the hold of a sleep is 57 for a chosen sleep, a rest and a collapse alike, and hunger's strength is its own value, checked every 10 ticks (divergence 2.115). A collapsed body whose hunger is above 57 therefore wakes long before its debt lets it do anything.
 - Not known: why the awake 20 to 30 ticks end without a meal. That is the root question; a longer collapse alone would only make the starving quieter.
 
+Proposed rule (rpg-designer and rpg-planner, 2026-12-29; narrows divergence 2.115, so it needs the owner's yes; count first, then build). Hunger cannot end a collapse until the sleep debt is under 80, the weakened line. A blow still wakes the body at once; a chosen sleep and a rest stay as they are.
+- Data: the holds get a row for a collapse above anything hunger reaches (101), the hit's strength goes above that (200), and one number, 80, below which a collapse is held like any other sleep. The collapse mark on the task already exists: nothing new is stored.
+- Why it may cure and not only quiet the loop (read and computed, not run): at debt 97 the sleep goal scores about 153 to 156 and hunger its value plus 60, so a woken body with hunger under about 93 to 96 chooses sleep again. At debt 80 hunger wins for roughly 300 ticks.
+- Hazards: the function that rebuilds the previous tick for a woken body must rebuild the debt too; the unit test that pins waking just under 98 changes with the rule; the scenes that start from a collapse are checked; 2.115, chapters 01 and 04 change in the same PR.
+- To disclose: a starving person loses about 3% of full health during the roughly 180 ticks, and one already below that can die asleep; kinds that gain debt more slowly sleep longer.
+- Scene: a person and an animal, both collapsed at hunger 90 with food in reach, wake under 80 and eat before the next collapse; control with the collapse hold at 57; a third body hit while collapsed wakes at once.
+
 ## Scope
 Counts first:
 1. Fatigue vs forage goal scores at each tick with both needs pressing (the probe recorded actions, not scores).
 2. What "insufficient readiness" refuses, and why it repeats.
 3. How often each creature completes a sleep or a meal between collapses; whether collapse resets anything that restarts the loop.
 4. Seeds beyond s43 and s45; base vs ENG head.
-5. For people in a town: during the awake part of the cycle, what the body tries, what food is for sale within its reach, whether it can pay, and what refuses the meal.
+5. For people in a town: during the awake part of the cycle, what the body tries, what food is for sale within its reach, whether it can pay, and what refuses the meal. Per awake stretch: the goal chosen, hunger under or over 96, day or night, the act tried and its refusal. If the stretches with less hunger mostly chose food, the reading in the proposed rule is wrong.
 6. The rule, after 5: what a collapse holds against (rpg-designer).
 
 ## Out of Scope
