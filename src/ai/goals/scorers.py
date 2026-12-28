@@ -48,7 +48,7 @@ from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
-from src.engine.decision.motive import engage_motive, engage_motive_against, fight_wish
+from src.engine.decision.motive import engage_motive_against, fight_wish
 from src.engine.hostility import Relation, is_engaged, relation
 from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
 from src.engine.need_pull import (
@@ -280,18 +280,13 @@ def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbo
     ]
 
 
-def _engage_base(entity: EntityState, target: Optional[EntityState] = None, state: Optional[AuthoritativeState] = None) -> float:
-    """The engage score of a hostile the subject sees: the motive a chosen fight bids, so one data row moves both. With no body named, the unscaled one."""
-    return engage_motive(entity) if target is None else engage_motive_against(entity, target, state)
-
-
 def _seen_engage(entity: EntityState, state: AuthoritativeState, target: Optional[EntityState]) -> GoalScore:
-    """The candidate on the body the subject sees and picked, or a zero score."""
+    """The candidate on the body the subject sees and picked, or a zero score. Its score is the motive a chosen fight bids, so one data row moves both."""
     if target is None:
         return GoalScore(kind=GoalKind.COMBAT_ENGAGE, utility=0.0)
     return GoalScore(
         kind=GoalKind.COMBAT_ENGAGE,
-        utility=_engage_base(entity, target, state),
+        utility=engage_motive_against(entity, target, state),
         target_id=str(target.id),
         target_pos=target.navigation.position,
         target_entity_id=target.id,

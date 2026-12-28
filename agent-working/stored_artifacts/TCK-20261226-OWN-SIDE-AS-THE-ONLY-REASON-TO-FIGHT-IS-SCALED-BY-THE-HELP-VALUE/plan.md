@@ -36,6 +36,13 @@ One reason, one strength, one motive, each with one home. A later reason to stan
 
 `src/engine/danger_reports.py` (or `side_defence.py`), `src/engine/hostility.py`, `src/engine/decision/motive.py`, `src/engine/decision/decide.py`, `src/ai/goals/scorers.py`, `src/ai/goals/present_threat.py`, chapter 04, tests. Not: anything under `src/content`, `data/`, `src/engine/access_audit`, progression, or the divergences file (another worker's change is there).
 
+## Deviations (after the two reviews, rpg-planner's rulings)
+
+- Step 3: for a side-only attacker the motive is the smaller of `engage_motive(entity)` and `fight_wish(entity) * answer_weight(entity)`, so the rule only turns the wish down.
+- Step 2: returns False first for a body with no danger report. "Has taken health from me" is `FightRecord.hurt_by`, read by all three places.
+- Step 5: `_engage_base` is removed; its one test reads the goal's score against `engage_motive`.
+- Files: also `src/core/fight.py`, `src/engine/decision/strike_candidates.py`, `registries/mechanisms.yaml`, and comments and descriptions only (no value) in `src/content/schema.py`, `src/content/danger_settings.py` and two settings files under `data/content/`.
+
 ## Revert
 
 Revert the PR. No saved data changes.

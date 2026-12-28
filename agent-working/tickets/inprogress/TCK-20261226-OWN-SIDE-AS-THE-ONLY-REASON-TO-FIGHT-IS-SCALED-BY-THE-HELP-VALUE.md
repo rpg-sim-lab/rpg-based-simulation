@@ -45,7 +45,7 @@ The designer's rule:
 rpg-planner's design-fit reply (FIT, against main 19770e06f) sets the conditions, held in agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/design_fit_reply.md:
 1. One function in hostility.py (side_is_only_reason); faction verdict and predation are asked through the same calls relation() makes. It reads the reason only.
 2. No double scaling: weight x life-stage factor sits behind one function in danger_reports, read by the report factor and both new places.
-3. A wild pair is never a faction enemy. The bid keeps the danger share and the grudge. The PR says so, and that the change concerns wild attackers only.
+3. A wild pair is never a faction enemy. The bid keeps the danger share and the grudge. The PR says so, and that the change concerns every pair this reason exists for, those where either of the two is a wild creature (a wolf standing for its packmate against a person is scaled too).
 4. The goal picks the seen body with the highest motive, ties by nearest; a motive of 0 is not offered. Row: scaled side attacker near, faction enemy farther, so the enemy is chosen; at help value 1.0 the nearest is.
 5. Weight x stage factor (a child does not get the full weight).
 6. 0 for a body with no archetype_id, no fallback. First show by reading that compiler, births and arrivals all give one; a path that does not goes to the planner. Test stubs get an archetype (no default in src); list them as changed stagings.
@@ -56,7 +56,7 @@ rpg-planner's design-fit reply (FIT, against main 19770e06f) sets the conditions
 - Changing any defend_weight value. Spawn paths (see Related Tickets).
 
 ## Acceptance Criteria
-- [ ] A help value of 0 does not stand for its side at a tie or when stronger; the same body struck itself weighs as before.
+- [ ] A help value of 0 does not stand for its side when stronger; the same body struck itself weighs as before. (A tie of strength belongs to the next ticket.)
 - [ ] An attacker that is also an enemy, prey, or has hit the holder is not scaled.
 - [ ] The design-fit conditions above hold.
 - [ ] The Bible sentence that archetypes at 0 fight a nearby attacker of their own side is corrected.
@@ -79,7 +79,7 @@ rpg-planner's design-fit reply (FIT, against main 19770e06f) sets the conditions
 
 ## Assumptions / Open Questions
 - No longer blocked (rpg-planner, 2026-12-29). Placed bodies carry an archetype id since #1412 and newborns since #1396. What is left without one is behind flags that are off in every shipped profile: the world boss, the lair occupant, the territory copy, the calamity creature. Without an id the help value is 0; for the boss and the calamity creature that is also the planned value, and the other two stay with TCK-20261226-LIVE-SPAWN-PATHS-STAMP-AN-ARCHETYPE-ID, which must land before those flags are turned on.
-- A child or an elder: the scaled motive is the fight wish times the help value times the answer factor of its life stage, exactly what a report's score starts from. The engage motive's own life-stage factor is left out here, so a stage counts once.
+- A child or an elder: the motive against a side-only attacker is the smaller of the engage motive and the fight wish times the help value times the answer factor of its life stage, so the rule only turns the wish down (a child has none).
 
 ## Durable state, lifecycle and clocks
 None new: it reads the archetype's defend_weight.
@@ -95,12 +95,29 @@ Revert the PR.
 
 ## Implementation Notes
 - Before 2026-12-29: stopped on design-fit condition 6 in TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.
+- One reason (`hostility.side_is_only_reason`), one strength (`danger_reports.answer_weight`), one motive (`motive.engage_motive_against`), read by the goal (`most_wanted_worth_engaging`, formerly `nearest_worth_engaging`) and the strike bid. No import cycle.
+- After review: the motive is the smaller of the two, so no body is keener on a side fight than on any other; no reports means no work; `FightRecord.hurt_by` replaces the test written three times; `_engage_base` removed. Deviations are listed in plan.md.
+- The wolf and packmate scene asserts that the wolf still strikes: at 0.5 the scaled motive is at least 20, the floor.
+- No shipped pair is a faction enemy with a side reason (that needs one wild creature, and a wild pair has no faction verdict), so the unit row is a real faction enemy named by a report, fought at the full motive. The prey row is the compiled wolf and plant-eater.
+- Test stagings changed because a body has no archetype: none.
+- Declined: handing the worked-out motive on with the picked body (small cost); the faction question inside the reason (asked for by the design check, cannot be true for a wild pair today); a body of weight 0 still wakes for a fight it will not choose (no wrong choice).
+
+### Divergence 2.327 text (for the planner to add to intentional_divergences.md)
+
+### 2.327 A Body Stands For Its Side As Strongly As Its Kind Helps (ch04, "Defending one's own side"; AGENCY-07; TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE)
+
+- **Behavior**: Old: a seen attacker of one's own side was fought at the full engage motive whatever the body's `defend_weight`. New: when that is the only reason (it has not hit the body, and is neither a faction enemy nor prey), the motive is the smaller of the engage motive and the fight wish times `defend_weight` times the life-stage answer factor, in the goal and in the strike bid; the goal takes the highest motive, the nearest among equals, and offers none at 0. It concerns every pair where either of the two is a wild creature.
+- **Rationale**: Intentional Gameplay Change.
+- **Verification**: `tests/unit/engine/test_side_is_only_reason.py`, `tests/mechanic_scenarios/test_a_body_stands_for_its_side_as_strongly_as_its_kind_helps.py`.
 
 ## Test Summary
 Result: none; no code.
 
 ## Files Changed
-- None.
+- `src/engine/hostility.py`, `src/engine/danger_reports.py`, `src/engine/decision/motive.py`, `src/engine/decision/decide.py`, `src/engine/decision/strike_candidates.py`, `src/core/fight.py`, `src/ai/goals/scorers.py`, `src/ai/goals/present_threat.py`
+- `src/content/schema.py`, `src/content/danger_settings.py`, `data/content/perception/danger_settings.yaml`, `data/content/strategy/decision_settings.yaml` (descriptions and comments only)
+- `registries/mechanisms.yaml`, `docs/mechanics/04_strategic_cognition.md`
+- `tests/unit/engine/test_side_is_only_reason.py`, `tests/unit/engine/decision/test_strike_candidates.py`, `tests/unit/engine/decision/test_goal_layer.py`, `tests/mechanic_scenarios/test_a_body_stands_for_its_side_as_strongly_as_its_kind_helps.py`
 
 ## Completion Summary
 - Open.

@@ -1,5 +1,5 @@
-"""A body stands for its side as strongly as its kind helps: against a wild attacker whose only offence is that it attacked the body's side, the wish to
-fight is scaled by the archetype's ``defend_weight`` (chapter 04, "Defending one's own side").
+"""A body stands for its side as strongly as its kind helps: against a body whose only offence is that it attacked the body's side (one of the two a
+wild creature), the wish to fight is turned down by the archetype's ``defend_weight`` (chapter 04, "Defending one's own side").
 
 Real kernel, default flags, midday. The holder is out of reach and in sight, not hungry, stronger than the attacker, and holds one report naming it. The control
 switches the rule off where the motive reads it.
@@ -56,12 +56,12 @@ ROWS = {
     "a wolf for its packmate": (_townsman(ATTACKER, 19.0, "village_worker", 60, 100, 14, 2), _wolf(VICTIM, 20.0, hp=15), _wolf(HOLDER, 25.0, 300, 300, 60, 15), False),
     "a cave spider struck itself": (_wolf(ATTACKER, 19.0), _spider(VICTIM, 20.0, hp=15), _spider(HOLDER, 25.0, 300, 300, 60, 15), True),
 }
-# Whether the holder strikes with the rule on; None: written down as it comes out, not tuned.
+# Whether the holder strikes with the rule on. The wolf's 0.5 leaves a motive of at least half the lowest fight wish (20), the floor, so it still strikes.
 STRIKES_WITH_THE_RULE = {
     "a cave spider for a spider": False,
     "a village worker for a neighbour": False,
     "a frontier guard for a neighbour": True,
-    "a wolf for its packmate": None,
+    "a wolf for its packmate": True,
     "a cave spider struck itself": True,
 }
 
@@ -122,6 +122,4 @@ def test_a_body_stands_for_its_side_as_strongly_as_its_kind_helps(row):
         return any(s.attacker_hit_by == HOLDER for s in run.trace)
 
     assert struck(result.control), f"the holder never struck with the rule off: {result.control.trace[-1]}"
-    expected = STRIKES_WITH_THE_RULE[row]
-    if expected is not None:
-        assert struck(result.treatment) is expected, f"strikes={struck(result.treatment)}: {result.treatment.trace[-1]}"
+    assert struck(result.treatment) is STRIKES_WITH_THE_RULE[row], f"strikes={struck(result.treatment)}: {result.treatment.trace[-1]}"

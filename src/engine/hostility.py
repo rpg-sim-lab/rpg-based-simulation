@@ -55,8 +55,8 @@ def relation(
 
     "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, SIDE_ATTACKER, THREATENING, WARY or NONE.
 
-    Two limits until fighting and leaving are weighed against each other (AGENCY-07): a body that can win fights before it leaves, and one that cannot win gets no target from
-    an attack on its side. ``perceived`` is ``entity``'s
+    Two limits until fighting and leaving are weighed against each other (AGENCY-07): a body that can win fights before it leaves (unless its help value leaves the motive too
+    low, ``engage_motive_against``), and one that cannot win gets no target from an attack on its side. ``perceived`` is ``entity``'s
     uncapped perceived set, for a caller that already holds it."""
     night, tick = is_night(state.world_time), state.tick
     if faction_hostile(entity, other, source, night=night, tick=tick):
@@ -77,10 +77,10 @@ def _appraised(entity: "EntityState", other: "EntityState", state: "JudgementCon
 def side_is_only_reason(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
     """True when the one reason ``entity`` has against ``other`` is that it attacked its own side: it is known and perceived to have, it has not hit
     ``entity`` itself (the open fight's record, or a hit within the engagement hold), and it is neither a faction enemy nor prey. No strength is asked."""
-    if not _answers_attacker(entity, other, state):
+    if not entity.cognition.memory.dangers or not _answers_attacker(entity, other, state):  # the reason is read off the reports: none, no work
         return False
     record = entity.combat.fight_record
-    if record is not None and any(o.opponent_id == other.id and o.taken > 0 for o in record.opponents):
+    if record is not None and record.hurt_by(other.id):
         return False
     if attacked_me_recently(other, entity, state.tick, engagement_hold_ticks()):
         return False

@@ -10,6 +10,7 @@ from src.content.danger_settings import danger_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.fight import FightOpponent, FightRecord
 from src.core.held_intent import HeldAction
+from src.core.species import species_of
 from src.core.state import EntityState, LifeStage
 from src.core.strategic import (
     GoalKind,
@@ -25,9 +26,11 @@ from src.engine.danger_reports import answer_weight, reported_dangers
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import decide
 from src.engine.decision.motive import engage_motive, engage_motive_against, fight_wish
-from src.engine.hostility import side_is_only_reason
+from src.engine.engagement_hold import engagement_hold_ticks
+from src.engine.hostility import Relation, relation, side_is_only_reason
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.scenario import compile_world
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -67,8 +70,9 @@ def test_the_plain_case_is_the_only_reason_at_any_strength(stats):
     assert _only_reason(_holder(**stats), _wolf())
 
 
-def test_no_report_is_no_reason():
+def test_no_report_is_no_reason_and_asks_nothing_further(monkeypatch):
     holder = _holder()
+    monkeypatch.setattr(hostility, "_answers_attacker", lambda *a: pytest.fail("a body with no report asks nothing further"))
     assert not _only_reason(replace(holder, cognition=replace(holder.cognition, memory=replace(holder.cognition.memory, dangers=()))), _wolf())
 
 
@@ -88,15 +92,33 @@ def test_one_that_hit_the_holder_within_the_hold_is_more_than_a_side_attacker():
     assert not _only_reason(replace(holder, combat=hit), _wolf())
 
 
-def test_prey_is_more_than_a_side_attacker(monkeypatch):
-    monkeypatch.setattr(hostility, "_appraised", lambda *a, **k: hostility.Relation.PREDATION)
-    assert not _only_reason(_holder(), _wolf())
+def test_prey_is_more_than_a_side_attacker():
+    """The compiled wolf and plant-eater: hungry, the wolf appraises the attacker of its pack as prey; sated, the side reason is the only one."""
+    compiled = compile_world("frontier_living_world", 42)
+    wolf = next(e for e in compiled.entities.values() if species_of(e) == "wolf")
+    eater = next(e for e in compiled.entities.values() if species_of(e) == "small_plant_eater")
+    x, y = wolf.navigation.position
+    eater = replace(eater, navigation=replace(eater.navigation, position=(x + 2.0, y)))
+    packmate = replace(wolf, id=max(compiled.entities) + 1)
+    report = DangerReport(kind=DangerKind.ATTACK, affected_id=packmate.id, place=(x, y), first_tick=1, last_tick=1, sense=DangerSense.SEEN, source_id=eater.id)
+    wolf = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, dangers=(report,))))
+
+    for hunger, only_reason in ((99.0, False), (0.0, True)):
+        hunter = replace(wolf, biological=replace(wolf.biological, hunger=hunger))
+        state = make_state(entities=(hunter, packmate, eater), tick=1, seed=42, world_time=DAY_WORLD_TIME)
+        assert (relation(hunter, eater, state=state) is Relation.PREDATION) is not only_reason
+        assert side_is_only_reason(hunter, eater, state) is only_reason
 
 
-def test_a_faction_enemy_is_more_than_a_side_attacker(monkeypatch):
-    """Both bodies of a faction verdict are people, and only a wild pair has the reason, so the verdict is staged."""
-    monkeypatch.setattr(hostility, "faction_hostile", lambda *a, **k: True)
-    assert not _only_reason(_holder(), _wolf())
+def test_a_faction_enemy_is_fought_at_the_full_motive():
+    holder = _holder()
+    goblin = _enemy(22.0)
+    goblin_report = replace(holder.cognition.memory.dangers[0], source_id=ENEMY)
+    holder = replace(holder, cognition=replace(holder.cognition, memory=replace(holder.cognition.memory, dangers=(goblin_report,))))
+    state = _state(holder, goblin)
+    assert relation(holder, goblin, state=state) is Relation.FACTION_HOSTILE
+    assert not side_is_only_reason(holder, goblin, state)
+    assert engage_motive_against(holder, goblin, state) == engage_motive(holder)
 
 
 def _weight(archetype: str) -> float:
@@ -116,16 +138,38 @@ def test_the_answer_weight_is_the_help_value_times_the_stage_factor_and_zero_wit
 def test_the_report_factor_reads_the_one_strength():
     holder = _holder("frontier_guard")
     state = _state(holder, _wolf())
+    settings = danger_settings()
+    closeness = 1.0 - (1.0 - settings.defend_far_factor) * (5 / settings.alarm_hear_radius_tiles)  # the place is 5 tiles off
     (answer,) = reported_dangers(holder, state)
-    assert 0 < answer.factor <= answer_weight(holder)
+    assert answer.factor == answer_weight(holder) * closeness * settings.same_faction_factor
 
 
-@pytest.mark.parametrize("stage", list(LifeStage), ids=lambda s: s.name)
-def test_the_motive_against_a_side_attacker_is_scaled_and_counts_the_stage_once(stage):
-    holder = _holder()
-    holder = replace(holder, identity=replace(holder.identity, life_stage=stage))
+def _aged(holder: EntityState, stage: LifeStage) -> EntityState:
+    return replace(holder, identity=replace(holder.identity, life_stage=stage))
+
+
+@pytest.mark.parametrize("archetype, stage, share", [
+    ("village_worker", LifeStage.ADULT, 0.1),
+    ("village_worker", LifeStage.ELDER, 0.1),
+    ("forest_ranger", LifeStage.ADULT, 0.8),
+    ("forest_ranger", LifeStage.ELDER, 0.5),  # the halved engage motive, not raised to the 0.8 help value
+    ("forest_ranger", LifeStage.CHILD, 0.0),
+], ids=["adult_0.1", "elder_0.1", "adult_0.8", "elder_0.8", "child"])
+def test_the_motive_against_a_side_attacker_is_only_turned_down(archetype, stage, share):
+    holder = _aged(_holder(archetype), stage)
     wolf = _wolf()
-    assert engage_motive_against(holder, wolf, _state(holder, wolf)) == pytest.approx(fight_wish(holder) * answer_weight(holder))
+    assert engage_motive_against(holder, wolf, _state(holder, wolf)) == pytest.approx(share * fight_wish(holder))
+
+
+def test_a_running_engagement_falls_to_the_scaled_motive_when_the_hit_record_and_the_hold_end():
+    holder, wolf = _with_project(_holder(), GoalKind.COMBAT_ENGAGE), _wolf()
+    record = FightRecord((FightOpponent(ATTACKER, 1, None, taken=3),), started_tick=0, last_blow_tick=1, own_level=1, own_band=None)
+    struck = replace(holder, combat=replace(holder.combat, fight_record=record, last_hit_attackers=(ATTACKER,), last_hit_damages=(1,), last_hit_tick=1))
+    assert engage_motive_against(struck, wolf, _state(struck, wolf)) == engage_motive(struck)
+
+    over = replace(struck, combat=replace(struck.combat, fight_record=None))
+    later = make_state(entities=(VICTIM_BODY, over, wolf), tick=2 + engagement_hold_ticks(), seed=42, world_time=DAY_WORLD_TIME)
+    assert engage_motive_against(over, wolf, later) == pytest.approx(fight_wish(over) * answer_weight(over))
 
 
 def test_the_motive_against_any_other_body_is_not_scaled():
@@ -179,16 +223,19 @@ def _strike_terms(holder: EntityState) -> dict:
     state = _state(holder, wolf)
     decision = decide(holder, state, read_danger(holder, state))
     (strike,) = [s for s in decision.choice.scored if s.proposal.action is HeldAction.STRIKE]
-    return dict(strike.proposal.terms)
+    terms = dict(strike.proposal.terms)
+    terms["danger_share"] = strike.proposal.bid - terms["motive"] - terms["grudge"]
+    return terms
 
 
-def test_the_bid_scales_the_motive_and_not_the_grudge():
+def test_the_bid_scales_the_motive_and_neither_the_danger_share_nor_the_grudge():
     holder = _with_project(_holder(), GoalKind.COMBAT_ENGAGE)
     holder = replace(holder, social=replace(holder.social, grudge_history={ATTACKER: 0.5}))
     scaled = _strike_terms(holder)
     full = _strike_terms(replace(holder, identity=replace(holder.identity, properties={"faction_id": TOWN, "archetype_id": "frontier_guard"})))
     assert scaled["motive"] == pytest.approx(full["motive"] * _weight("village_worker") / _weight("frontier_guard"))
     assert scaled["grudge"] == full["grudge"]
+    assert scaled["danger_share"] == pytest.approx(full["danger_share"]) and scaled["danger_share"] > 0
 
 
 def test_a_hunts_bid_is_not_scaled():

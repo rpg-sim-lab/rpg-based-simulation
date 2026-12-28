@@ -156,7 +156,7 @@ def sights_a_fight(entity: "EntityState", state: "AuthoritativeState", policy: O
 
 def _landed_a_blow(entity: "EntityState", other_id: int) -> bool:
     record = entity.combat.fight_record
-    return record is not None and any(o.opponent_id == other_id and o.taken > 0 for o in record.opponents)
+    return record is not None and record.hurt_by(other_id)
 
 
 def acting_threat_to(entity: "EntityState", state: "AuthoritativeState") -> bool:

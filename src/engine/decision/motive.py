@@ -28,8 +28,9 @@ def engage_motive(entity: "EntityState") -> float:
 
 
 def engage_motive_against(entity: "EntityState", other: "EntityState", state: "AuthoritativeState") -> float:
-    """The motive of engaging ``other``. When its only offence is that it attacked the body's own side, the wish is scaled by how strongly the body
-    stands for its side (``answer_weight``, which holds the life stage, so a stage counts once); any other body keeps ``engage_motive``."""
+    """The motive of engaging ``other``. When its only offence is that it attacked the body's own side, it is the smaller of ``engage_motive`` and the
+    wish scaled by how strongly the body stands for its side (``answer_weight``): the rule only turns the wish down, so no body is keener on such a
+    fight than on any other. Any other body keeps ``engage_motive``."""
     if side_is_only_reason(entity, other, state):
-        return fight_wish(entity) * answer_weight(entity)
+        return min(engage_motive(entity), fight_wish(entity) * answer_weight(entity))
     return engage_motive(entity)
