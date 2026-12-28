@@ -1,6 +1,6 @@
 """The quests a run's bodies hold: created, taken and finished (the nightly batch; counted, never an alarm).
 
-A quest record is a project record that carries ``quest_status``. A plain project of kind QUEST (an adventure route to go and accept one) is not one.
+A quest record is a project record that carries ``quest_status``. A plain project of kind quest (an adventure route to go and accept one) is not one.
 Each quest counts once per body and project id. A quest a body holds before tick 1 is not new in the replay, so it shows in a count only when the run
 writes its record or its status again.
 """

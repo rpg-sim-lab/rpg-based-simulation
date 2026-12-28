@@ -93,9 +93,10 @@ Count quest records from the replay with the reader that already exists, and sho
 Revert the commit. The batch's other numbers do not change.
 
 ## Implementation Notes
-- From the code: the replay writes every enum by name, so a quest update's `status_set` and a quest record's `quest_status` read as `ACTIVE`, `COMPLETED`, `REWARD_PENDING` or `REWARDED`, and a project's kind as `QUEST`.
-- Only quest records count. A plain project of kind `QUEST` (an adventure route to go and accept one) is left out; see plan.md, "Changed during the build". The real-kernel test still compares with `cognition_metrics`' `QUEST` entry, which holds when its run has no such route project.
+- From the code: the replay writes a plain enum by name, so a quest update's `status_set` and a quest record's `quest_status` read as `ACTIVE`, `COMPLETED`, `REWARD_PENDING` or `REWARDED`. An enum that is also a string is written by value, so a project's kind reads `quest`.
+- Only quest records count. A plain project of kind `QUEST` (an adventure route to go and accept one) is left out; see plan.md, "Changed during the build".
 - Bodies added during a run with quests already held: by reading the code, no spawn path builds one (`QuestState` is built by the compiler, the quest generator and a certification scenario). Not measured in a run.
+- Changed by testing-planner after host job q1020 (cd003d0115: 86 passed, 1 failed): the real-kernel test looked up kind `QUEST` in `cognition_metrics` and got 0, while the counter gave 9 created and 6 taken. The test was wrong. It now compares with the quests read from the live state at every tick, which also leaves out route projects. This replaces the comparison named in acceptance criterion 3.
 
 ## Test Summary
 

@@ -12,7 +12,7 @@ from tools.test_architecture import nightly_batch_quests as quests
 
 
 def _quest(pid="q1", status="ACTIVE"):
-    return {"id": pid, "kind": "QUEST", "status": "ACTIVE", "quest_status": status}
+    return {"id": pid, "kind": "quest", "status": "ACTIVE", "quest_status": status}
 
 
 def _change(*projects, current=None, quest=None, alive=None):
@@ -74,7 +74,7 @@ def test_a_quest_finished_and_removed_before_the_end_is_still_counted(tmp_path):
 
 
 def test_one_project_id_on_two_bodies_counts_twice_and_another_project_never_counts(tmp_path):
-    route = {"id": "route", "kind": "QUEST", "status": "COMPLETED"}  # a route to go and accept a quest: kind QUEST, no quest status
+    route = {"id": "route", "kind": "quest", "status": "COMPLETED"}  # a route to go and accept a quest: kind quest, no quest status
     hunt = {"id": "hunt", "kind": "COMBAT", "status": "ACTIVE"}
     ticks = [{"1": _change(_quest(), hunt, current="hunt"), "2": _change(_quest(), route, current="route")}]
     assert _count(tmp_path, ticks) == _counts(2, 0, 0)
