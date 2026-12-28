@@ -4,23 +4,38 @@ layer: strategy
 authority: P2
 audience: agent
 tags: []
-last_verified: "2026-12-27"
+last_verified: "2026-12-28"
 ---
 
-# Character building: the short design (rpg-designer, v5, 2026-12-27)
+# Character building: the short design (rpg-designer, v6, 2026-12-28)
 
-**In plain words.** Every creature, wolf or human, becomes someone through its kind, its birth, its life and its own choices. It gets stronger by levels, learns skills from many places, and grows into a work, a way of fighting, a place among others, perhaps a new body: at most one of each. It learns what it could become from the ones it lives among and from what it sees, does, suffers and is told, and then makes up its own mind; chance is the small part, and the game keeps the reason so you can read it. We build this in small steps, about 22 changes for the main part, and nearly every one shows you something new. The first after the level-up points is natural skills: wolves bite hard and orcs strike heavily.
+**In plain words.** Every creature, wolf or human, becomes someone through its kind, its birth, its life and its own choices. It gets stronger by levels, learns skills from many places, and grows into a work, a way of fighting, a place among others, perhaps a new body: at most one of each. It learns what it could become from the ones it lives among and from what it sees, does, suffers and is told, and then makes up its own mind; chance is the small part, and the game keeps the reason so you can read it. A child can be born with a great gift, a bowman keeps his distance, a beginner misjudges a boar, and two iron swords are no longer the same. We build this in small steps, about 35 changes, and nearly every one shows you something new. The first after the level-up points is natural skills: wolves bite hard and orcs strike heavily.
 
 **Approved by the owner on 2026-12-27 (#1093 8122652005)** as v4 plus one rule, now in rule 3: **at most one work, one way of fighting, one place among others and one change of body at the same time.** Accepted with it: a town may lack guards; the old role model record goes.
 
-*Basis:* For #1093 8122652005, 8121313814, 8121152678, 8120809778, 8120572763, 8119554379, 8118347860. Each part gets its own design-fit review where it is due. It gives the rules and the order; numbers are common-sense first values in data, and balance comes later. INSPECTED: the original plans, the live-state paper and the named code and data on main. Nothing was run in the game; one small paper script was.
+**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
+
+| His comment | In v6 | Later |
+|---|---|---|
+| Birth, the gifted, the potential | yes, "Birth talent" | - |
+| Attributes, stats and formulas | a first set, "What a blow and a step cost" | exact balance |
+| Fighting styles, kiting, many against many | yes, "How a body moves and fights" | formations, surprise |
+| Gear with random properties, saving resources | the simple version | named items, sets, chosen properties |
+| Choosing skills in a fight, practising a weaker one | yes, one rule | longer combos |
+| Archetype | a small version: a name for path plus character | effects of its own |
+| **Memory: short, long, fuzzy** | only one guard: v6 adds no new memory of its own | **its own page, my next one, before known paths (3c)** |
+| Levels and growth as a full system | no change: points now, natural level in part 7 | its own page, after the parts below run |
+| Teachers and ties; scars | moved to the end of the order | when the rest stands |
+| A goal of mastery | no, as he says | - |
+
+*Basis:* For #1093 8122652005, 8121313814, 8121152678, 8120809778, 8120572763, 8119554379, 8118347860. Each part gets its own design-fit review where it is due. It gives the rules and the order; numbers are common-sense first values in data, and balance comes later. INSPECTED: the original plans, the live-state paper and the named code and data on main. Nothing was run in the game; small paper scripts were (craft town; luck and attributes; the lead's movement fights, which use simple paths, no line of sight and an invented boar).
 
 ## The idea
 **Kind + birth + life + own choices = build.** The kind gives the start and the leaning. The body builds the rest. All kinds use the same rules with different rows.
 
 | From the kind (rows) | From birth (seeded) | Built by the body |
 |---|---|---|
-| base health, attack, defence, reach, size; leaning per attribute; natural traits; natural skills; ages; natural level; which kinds of path are open | small attribute differences, two gifts, one weakness, taste, perhaps one skill of a parent | level, attribute points, learned skills and how well, class and its stage, gear, marks |
+| base health, attack, defence, reach, size; leaning per attribute; natural traits; natural skills; ages; natural level; which kinds of path are open | talent rank, perhaps one exceptional trait, taste, perhaps one skill of a parent | level, attribute points, learned skills and how well, class and its stage, gear, marks |
 
 ## The rules
 **1. Attributes and stats.** An attribute is what the body *is*. A stat is always calculated: attributes + kind base + gear + wounds. Nothing raises a stat directly. Surviving near death does so today; instead the body carries a counted mark, "hardened", and health is calculated from it. The nine in the code stay. **An attribute opens to points only in the change that gives it a real use.**
@@ -30,16 +45,18 @@ last_verified: "2026-12-27"
 | Strength | attack, carrying weight | Spirit | magic power, resisting fear and magic |
 | Vitality | health, defence | Wisdom | what an experience teaches |
 | Endurance | stamina and its recovery | Perception | how far and how early it notices |
-| Agility | striking, walking, dodging | Charisma | who follows, prices |
+| Agility | striking, dodging, a little walking | Charisma | who follows, prices |
 | Intelligence | magic attack, how much it can plan | | |
 
-The other nine names in the attribute file: stealth, craftsmanship and survival become **skills** (as the lead says). I differ on the rest: **memory and willpower are stats** (from intelligence and spirit), **instinct and discipline are temperament** (wits and drives already say it), **magic affinity is a gift**, and **faith is not inborn**: it can be won and lost, so it belongs to a later path.
+The other nine names in the attribute file: stealth, craftsmanship and survival become **skills** (as the lead says). I differ on the rest: **memory and willpower are stats** (from intelligence and spirit), **instinct and discipline are temperament** (wits and drives already say it), **magic affinity is a birth trait**, and **faith is not inborn**: it can be won and lost, so it belongs to a later path.
 
 **2. Skills.** One row per skill: effect, cost, range, rest time, **sources** and **requirements**. A body learns it when one source is present and all requirements hold.
 - Sources: *natural* (kind, from an age), *inherited* (one skill of a parent, drawn at birth), *practice and deeds*, *another creature*, *scroll or artifact*.
 - Requirements: a body part or natural trait, a least attribute, an earlier skill, wits. Never a kind or role name.
 - **How well:** 0 to 100, with the original bands (25 less tiring, 50 stronger, 75 faster, 100 master, +35% at most). It rises only by use against a worthy opponent or task, slower near the top. A lesson stops at 75; the rest is practice.
-- **A skill must be an accent:** rest time about six blows. Today it is 3 ticks, shorter than one blow, so a skill can land on every blow. Until part 4 gives stamina its meaning, a skill costs the stamina it costs today.
+- **A skill must be an accent:** rest time about six blows. Today it is 3 ticks, shorter than one blow, so a skill can land on every blow. Until M3 gives stamina its meaning, a skill costs the stamina it costs today.
+- **Choosing in a fight.** For each ready skill: how much more than a plain blow does it do *to this enemy*, by the damage formula and not by the power number in its row (**this first question comes with 1b**: today a strong hero picks the fireball though his power strike hurts more); the rest comes with 2b: what does it cost, dearer when little breath is left; does it finish him or set up my next move. Simple wits ask only the first, medium two, large all three and look one move ahead. That gives combos without a rule for any combo.
+- **Practising a weaker one.** The value of a skill is what it does now, plus a part of what it could do when mastered: half of the gap in an easy fight, a quarter in an equal one, nothing in a dangerous one. The mastered value is in the skill's row, and a body knows it because it learned the skill from someone or something. No goal of mastery is needed.
 
 **3. Paths are grown into, one of each family.** A path row names the life it stands for: its family, its skills, its leading attribute, what the body must have. It gives a leaning for points, a taste in gear, and access to further skills. Bodies placed at world start may begin with paths (a town guard); everyone born later grows into them.
 
@@ -59,6 +76,83 @@ The other nine names in the attribute file: stealth, craftsmanship and survival 
 **5. Levels.** No limit as a rule. (The code stops at 100, far beyond any life; it stays as a safety stop.) Each kind has a natural level; above it, each level costs clearly more. This replaces the original fixed limit per kind.
 
 **6. What the body decides.** The wish grows slowly from daily life and from what it is told (next section). **A turning point is only when it acts on that wish:** coming of age, a level, a teacher or scroll at hand, a big moment. It then takes what is possible **and known to it**, weighs it, draws only among those near the best, and keeps two reasons. A big moment mostly confirms; it turns a life only when another path then beats the present one by a clear margin. "Stay as I am" is always an option, and years on a path weigh for it. The steps are shared; each domain weighs its own options. Going to a teacher, an elder or a scroll is a normal goal in the brain. **Not chosen:** birth, natural skills, ageing.
+
+## How a body moves and fights
+**The same rules for every kind; all numbers are first values in data.** The aim: in an equal fight in the open the one who fights close usually wins; a bow is worth most with time, room, or friends in front; a hunter normally beats ordinary game. Nobody is a "melee unit" or an "archer" by birth.
+
+1. **Stepping away.** Leaving an enemy's reach gives him one free blow, as today. A *careful step* avoids it, takes twice as long and costs 8 stamina; anybody may choose it, only when someone could really hit. (Today only timid bodies have it, for nothing.) Circling is free. Enemies never swap places. A body that backs off keeps its course until its next decision; today it turns back to the enemy on the next tick, so both are repaired in one change.
+2. **One walking clock.** Kind, ground, load and wounds give one number, the ticks for one tile. Unused parts of a tick are kept, so 1.25 is really 1.25. A tile wanted by two goes to the one who started towards it first.
+3. **Walk or run.** Walking costs what a body wins back. Running takes a fifth less time and costs 6 stamina a tile. Below 10 stamina a body is *out of breath*: slow and without skills, until it is back at 30. This replaces today's 30% weaker blows; tiredness is punished once.
+4. **Bows.** Reach 5, somewhat weaker than a sword, half damage right beside the enemy. One stands still to shoot; each weapon row says how long.
+5. **A second weapon at the belt.** Drawing costs half the readiness, about 5 ticks. It counts as load; a bow needs both hands.
+6. **Guard and charge.** Guard: +50% defence until the next blow or step; no stamina comes back meanwhile. Charge: three tiles straight at one enemy for 10 stamina, next blow +25%; lost when it turns, is blocked or loses him.
+7. **Close or at a distance.** At contact a body pictures about three blows ahead for each option it has: keep away and shoot; shoot, then draw; fight close. Score = share of his health I take, minus share of mine I lose, weighed by my caution. It thinks again only when something changes: he reaches me, someone is out of breath or badly hurt, no room is left, a friend comes or falls. The present choice keeps a small margin, so it does not flicker.
+8. **Heading off.** Simple minds run at the target; clever ones to where it will be in two or three steps.
+
+**One brain, not two.** Whether to fight, help, eat or flee stays with the scored brain and the one power judgement ("can I win?"). Rule 7 answers only *how*. When all its options are bad it says so, and the brain's flight takes over; it never flees by itself. It **replaces** the fixed fighting roles and the timid/normal/bold style number, each when its last use goes: M1 takes the free retreat of the timid, M5 the fixed kiting distances and the kiting role, and with them the style number; M9 takes what groups use the roles for (who helps, who holds the front), and with it the role itself.
+
+**In a group** each body decides for itself and takes one small job for now: hold the front, take a free side, shoot from behind, shield a weak friend, head someone off. Its own life comes first. The group shares one thing: the target its leader names. No formations, and no bonus for being mixed.
+
+**Beginners misjudge.** For an enemy's pace and strength a body uses the ordinary values of that kind as it believes them, not his true numbers.
+- The error is up to 50% either way for a first meeting and shrinks as 1 / (1 + meetings): 25% after one, about 12% after three.
+- The error is **calculated** from the body, the kind and what is guessed, so it stays the same until it learns: "he always thought boars slow". Nothing is drawn anew and no guess is stored.
+- The fight corrects it: his first blow that hurts me shows both how strong he is and that he can reach me. From then on the body uses what it sees.
+- **Kept where?** One small count beside the record of what a body learned about kinds in its own fights: **how many fights with this kind it has had**, added when a fight ends. The learned danger keeps its one meaning. The count is general knowledge, not a note for this one use: prey choice, the elder's advice and the hunter's skill can read it too. When the memory page comes, it moves with the others; only one function reads it.
+- The strength error goes into the one power judgement, only where that relies on belief about the kind, and moves it by at most one step. So a beginner can also start a fight he should not.
+
+| Walking / running, ticks per tile | |
+|---|---|
+| Wolf | 1 / 1, no extra stamina |
+| Person in light clothes | 1.25 / 1 |
+| Armoured guard, orc | 1.5 / 1.2 |
+| Troll | 1.75 / 1.4 |
+
+*Watch:* rule 2 makes every ordinary journey longer. Its change reads travel, hunger and finished work once, before and after; balance is not its aim. The paper numbers of the small-room and wall fights are directions, not odds.
+
+## What a blow and a step cost: the first set of formulas
+| | Formula, first values | |
+|---|---|---|
+| Attack | (kind + half of strength + weapon) x gear x talent x situation x own state x skill | parts of one sort are added, different sorts multiply |
+| Defence | (kind + 0.3 per vitality + armour) x gear x talent x guard or cover | |
+| Damage | attack² / (attack + 2 x defence + 1), at least 1 | as today |
+| **Luck: the graze** | 1 blow in 20 only grazes an average body and does a quarter of the damage; more often with agility, never above 40%; never on a sleeping, held or out-of-breath body | new; seeded, so a world replays the same. It gives the stored, never read dodge number its first reader; no critical hits, their unused fields go |
+| Time between blows | weapon rhythm / quickness; quickness = 1 + p / (p + 49), p = agility above 5 | +2% for the first point, +17% for ten, never double |
+| Health | kind + 2 per vitality | as today |
+| Stamina | 100 + 5 per endurance above 5 | today 100 for all |
+| Load | 50 + 3 per strength above 5; free up to half, then slower, up to 1.4 times | today no effect |
+
+**Why the graze, and not a spread of 15% on every blow.** One rule then gives both luck and dodging, agility has a real use, and you can read it in the story ("the blow only grazed her"). On paper both upset only nearly equal fights: against a foe with 10% more health the weaker one wins 17 in 100 with grazes, 4 with the spread; against +4 attack, none with either. The page showed no graze for average bodies; then two ordinary guards would have no luck at all, so they get 1 in 20.
+*Paper (`character-building-v6-paper/`):* ten points in strength, vitality or agility are worth roughly the same and a spread build holds its own; thirty in agility alone loses to everything. Not balanced, only not broken.
+A formula enters the game with the part that gives its attribute a use. Perception, wisdom, spirit and charisma stay closed until then.
+
+## Birth talent
+**1. The rank.** One hidden roll at birth, the same odds for every kind; nobody is born below common.
+
+| Rank | Of 1,000 births | Extra points a level (normal: 12) |
+|---|---|---|
+| Common | 600 | 0 |
+| Promising | 250 | 1 |
+| Gifted | 110 | 2 |
+| Excellent | 35 | 3 |
+| Legendary | 5 | 5 |
+
+The body places them like all others. So the gift is small in a child and large in its prime.
+
+**2. The family.** A child has at least the rank of its better parent; luck can give more. **Legendary is only ever rolled,** never inherited: a legendary parent has at least an excellent child (owner, #1093 8138451809).
+
+**3. Exceptional traits: how it is special.** Gifted and above get one, legendary two. A trait is a row: which stat, how much. **It is added only when its stat has a reader:** first strong arms (+10% attack), thick hide (+25% defence), big frame (+15% health); with rule 2 light feet; with agility quick hands; later fast healer, born learner, keen senses, iron will, old soul, magic affinity.
+
+**4. The potential score** is for you only: the fighting power this body would have at level 10, by one formula for all kinds. It is calculated for the page and the daily report. No creature reads it; an elder or teacher only *sees* that a child is quick or strong, and may be wrong.
+
+**Where it is kept:** in the birth gift record every body has and hands on today. Its six multipliers were never read by anything; rank and traits take their place.
+*Watch, accepted for now:* families only climb, so after about ten generations nearly everybody is excellent. *Later, if it shows in play:* a gift nobody used fades by one rank, or only a parent who lived up to its gift hands it on.
+
+## Gear worth finding, the simple version
+1. **Each weapon and piece of armour is its own thing** with its own wear and maker. Food and materials stay counted piles. The unused item record in the code is the start; so far nothing needed it.
+2. **Weapon types feel different:** rhythm and reach in the row (dagger 8 ticks, sword 11, spear 13 with reach 2, bow 13 with reach 5, axe 16).
+3. **One to three random properties** by rarity, rolled once, when the thing is made or first appears. The first ones are those that can work at once: sharp, swift, sturdy, hearty, long wear, light. Others join when what they need exists (more damage to slowed enemies needs a skill that slows).
+4. **A creature judges gear by its own build,** with the same picture as rule 7, so one sword is worth much to one and little to another. What it *saves* follows from wits: simple ones nothing, medium ones food and one potion, large ones coin for a better blade and breath to flee.
+Animals keep fixed teeth and hide for now.
 
 ## How a body finds its way
 *Many ways lead to a path: a talent asks an elder, another copies the hero, a third loses an arm and starts again. A town of smiths raises smiths.*
@@ -146,44 +240,68 @@ Later, each when what it needs exists: rebel, being chosen, refuse, vow.
 | paths of each family | work, way of fighting, group leader: stored today; change of body: **new slot**, with the first change |
 | "hardened" mark | today a health bonus of +5 each; it becomes a count |
 | known paths | **new:** one record; the telling itself reuses the told-news ticket |
-| gifts and weakness | the field exists (all 1.0); must be filled at birth |
+| talent rank and traits | the birth gift record exists, unread; rank and traits replace its content |
+| how well it knows a kind | danger learned: stored today; **new:** a count of fights per kind |
+| wrong guesses, fighting distance, potential, archetype | calculated, never stored |
+| own things | an item record exists, unused; **new:** properties on it |
 | practice room of a level | **new**, last part |
 | mastery of a path, natural level, taste, reasons | calculated or data; reasons on the event only |
 
 ## Data or code
-- **Data only:** a new way that mixes what exists, a new kind, a new trade, a new path or stage, a new skill made of existing effects, a new requirement value, a new teacher or scroll for a skill.
+- **Data only:** a new way that mixes what exists, a new kind, a new trade, a new path or stage, a new skill made of existing effects, a new requirement value, a new teacher or scroll for a skill, a birth trait on a stat that is read, a gear property on a stat that is read, a weapon type.
 - **Code once:** a new kind of effect (poison, area, charge, guard), a new source, a new sort of big moment, a new stat.
 - The four skills and the class tables in the code move to data in the part that first touches them.
 
-## Order: each part is one PR that shows something (1a is the only one without a visible change)
+## Order: each part is one PR that shows something
+After the open work on hunger and collapsing. Letters: M = moving and fighting, T = talent, G = gear, P = potions.
+
 | # | Part | What you see | The body decides |
 |---|---|---|---|
 | 0 | Level-up points (filed) | brothers grow apart | its points |
-| 1a | The four skills move from code to data | nothing changes in play | - |
-| 1b | **Skills by nature and need:** the *natural* source and today's level skills, requirements, the longer rest; simple strikes only | wolves bite hard, orcs strike heavily, any clever body can learn Power Strike | nothing yet: the strongest ready skill is used, a fixed rule. A real choice comes when a body has two skills that differ (new effects) |
+| 1a | The four skills move from code to data (filed) | nothing changes in play | - |
+| 1b | **Skills by nature and need** (filed) | wolves bite hard, orcs strike heavily, any clever body can learn Power Strike | nothing yet: a fixed rule, the skill that hurts this enemy most |
+| M1 | Stepping away | a hurt body really gets away from beside its enemy | careful or quick |
+| M2 | The walking clock | wolves are fast, trolls slow, armour weighs | - |
+| M3 | Walk or run; **endurance opens to points** | chases end when someone is out of breath | when to run |
+| M4 | The graze and quickness; **agility opens to points** | quick bodies that are hard to hit | its points |
+| T1 | Talent rank, family rule, potential on the page | a gifted child among brothers | - |
+| T2 | Exceptional traits, the first three | the strong one, the thick-skinned one | - |
+| M5 | Bows, and close or at a distance (rules 4 and 7) | a hunter shoots, backs off, then stands | the distance |
+| M6 | Beginners misjudge | a young hunter runs from a boar that is faster | - |
 | 2 | How well: practice | a veteran's blow differs from a beginner's | - |
-| 3 | Learning from another (extends the filed lesson) | styles spread through a camp | to seek a teacher, which skill |
-| 3b | The role rows are sorted by family; ways of fighting move to their own slot | a mage shows as a mage by way of fighting, not by work | - |
-| 3b-2 | Real trades: a young body can take any work its row opens; a smith is no longer "a worker" | smith, miner and healer among the young | - (today's choice) |
-| 3c | **Known paths** from daily life and parents; the young one's choice of trade reads them, without the shortage pull | a craft town keeps its craft | its trade |
-| 3c-2 | The goal for grown bodies without a trade reads known paths and loses its bid close to the maximum | a grown body takes up a trade it knows, in its own time | whether and when to take a trade |
-| 3d | **The admired one** | three of the young become guards after seeing the strongest guard | - |
-| 3e | **Asking an elder, or a passing stranger** (on the told-news ticket) | "Told by old Mara of the great smith; went to learn" | to ask, and whether to follow |
-| 4 | Endurance gives stamina, opens to points | tireless and short-winded bodies | its points |
-| 5 | Agility softened, dodging works, opens to points | quick, hard-to-hit bodies | its points |
-| 6 | Born different (ticket COGNITION-C1) | a gifted child among brothers | - |
+| M7 | The second weapon | the bow goes, the knife comes | when to draw |
+| M8 | Guard and charge | a guard holds a door | when to use them |
+| 2b | Choosing a skill, practising a weaker one | combos; training on easy foes | which skill |
+| G1 | Each thing is its own | "Mara's old sword" | - |
+| G2 | Weapon types: rhythm and reach | spear and dagger differ | - |
+| G3 | Random properties | two iron swords differ | - |
+| P | A healing potion heals (filed); drunk when badly hurt and no enemy can hit, or when nothing better is left | a hurt body drinks | when to drink |
+| G4 | Gear judged by its own build; saving | a shield bought because of the spear | what to wear and keep |
+| M9 | Small jobs in a group; heading off | fighters take free sides, bows stay behind | its job |
 | 7 | Weak prey teaches nothing; natural level | killers of the weak stop growing | - |
 | 8a | Big moments are written | the life story names them | - |
 | 8b | Skills from deeds; the "hardened" mark and its limit | "survived twice, learned Last Stand" | - |
-| 8c | **Wound or loss** loosens the path it hits and brings another forward | "Badly wounded as a guard; now he is a smith" | whether to change |
-| 9a | The way of fighting is grown into, from known paths, with two rows: warrior, and pack hunter for a pack animal | a farmhand becomes a warrior and stays a farmhand; a wolf becomes a pack hunter | to take a way of fighting, or not |
-| 9b | Ranger, mage and rogue, as rows | different fighters in one town | the same |
-| 9c | **Found by doing** | a spider that lived by ambush becomes an ambusher, with nobody to show it | - |
+| 3b | The role rows are sorted by family; ways of fighting move to their own slot | a mage shows as a mage by way of fighting, not by work | - |
+| 3b-2 | Real trades | smith, miner and healer among the young | - |
+| 3c | **Known paths** from daily life and parents (**after the memory page**) | a craft town keeps its craft | its trade |
+| 3c-2 | The goal for grown bodies without a trade reads known paths | a grown body takes up a trade it knows | whether and when |
+| 3d | **The admired one** | three of the young become guards after seeing the strongest guard | - |
+| 9a | The way of fighting is grown into: warrior, and pack hunter for a pack animal | a farmhand becomes a warrior and stays a farmhand | to take a way of fighting, or not |
+| 9b | Ranger, mage and rogue, as rows; **the archetype name** | different fighters in one town | the same |
+| 9c | **Found by doing** | a spider that lived by ambush becomes an ambusher | - |
 | 10 | Breakthrough, first for ways of fighting | Champion or Guardian | which stage |
-| later | XP from work, together with trade and work in the owner's order | a smith who levels | - |
-| later | One each: stages of work (master smith); taking and losing a place (with the leave/join design); the first change of body, with its slot; scrolls; inherited skill; new effects (venom, war cry); fighting role from the way of fighting; practice points; veteran ranks (a name others know: it moves reputation, who follows and who challenges); more kinds' paths | | |
+| 3 | Learning from another | styles spread through a camp | to seek a teacher |
+| 3e | **Asking an elder, or a passing stranger** | "Told by old Mara of the great smith; went to learn" | to ask, and whether to follow |
+| 8c | **Wound or loss** loosens the path it hits | "Badly wounded as a guard; now he is a smith" | whether to change |
+| later | XP from work; stages of work; taking and losing a place; the first change of body; scrolls; inherited skill; new effects; practice points; veteran ranks; more traits and properties; natural weapons with one inborn property; named items | | |
 
-**Size: parts 1a to 10 are 21 PRs, about 22 with XP from work.** Part 3c waits for the life stages per kind, 3e for the told news (3d does not), 8c for 8a, 9c for practice (2) and ways of fighting (9a). Ways of fighting (9a) are the second user of known paths and add no record. **Tickets are filed one by one; now only 1a and 1b.** Part 1b also deletes `verify_skill_legality`: nothing calls it, and it misreads the rest time.
+**Archetype** (his "mix of class and character"): a table row that names a way of fighting together with the strongest trait of character, such as warrior + careful = shield bearer, warrior + bold = reckless blade, pack hunter + sociable = caller. It is calculated, shown on the page and used in the story. No bonus: the behaviour already follows from the path and the character. If you want it to *do* something later, it can lean the choice of skills, gear and stages.
+
+**Size: 1a to 8c are 35 PRs** (21 before; moving and fighting +7, talent +1, choosing skills +1, gear +4, potions +1). No rush: one at a time. The order after M4 may change with what we see. Dependencies: 3c waits for the memory page and the life stages per kind, 3e for the told news, 8c for 8a, 9c for 2 and 9a, M7 for M5, G3 for G1, M9 for M5. **Tickets are filed one by one; now only 0, 1a and 1b.** Part 1b also deletes `verify_skill_legality`: nothing calls it, and it misreads the rest time.
+
+**One scene per part.** For M1 to M9: one against one in the open, the same in a corner, two and two against four, and a hurt body being chased. Each notes who won and why.
+
+**The law book changes with M4.** Chapter 2 says attacks have no random part, and that wounds are permanent by decision. The graze changes the first, in the same change. The second stays: whether wounds heal is a question for the scars, later.
 
 **Why skills before "make the body count"** (the page had it the other way): it is small, visible at once, and classes, teachers and mastery all need it. Attributes then open one by one.
 
@@ -196,12 +314,16 @@ Later, each when what it needs exists: rebel, being chosen, refuse, vow.
 
 | Source | Today | Brake |
 |---|---|---|
-| Agility | +10% striking speed per point, no end | +2% for the first point, less for each further one, never above double |
+| Agility | +10% striking speed per point, no end | +2% for the first point, less for each further one, never above double; grazes at most 40% |
+| Gear properties together | - | +50% per stat |
+| Situation together | +20%, +40%, +10% | +60% |
+| Talent traits together | - | +30% per stat; rank at most 5 points a level |
+| Talent through a family | - | legendary never inherited; the climb of the other ranks is accepted and watched |
 | Surviving near death | **+5 health for ever, each time, no end** | a counted mark; at most a quarter of the body's health *without* this bonus |
 | Killing the weak | never less than a quarter for the level gap, however weak the foe | nothing for a foe at half its level or below |
 | Practice, stages | - | 100, and two stages after the first |
 | Lessons | - | short of the teacher's level and skill |
-| Inheritance | - | gifts between 0.8 and 1.3; trained values are never inherited |
+| Inheritance | - | rank and traits only; trained values are never inherited |
 | One trade in a town | the shortage pull, which knows what no body can | work as the body sees it, both ways (paper check above) |
 | Fame, veteran name | give no strength | stays so; it fades, and brings challengers as well as friends |
 | Fame -> challengers -> experience -> fame (later) | - | **watch item**, when veteran ranks and challengers are built: a much weaker challenger teaches nothing, and beating one adds no fame |
@@ -214,5 +336,6 @@ Later, each when what it needs exists: rebel, being chosen, refuse, vow.
 - Skills for gold at a class hall: a price to the *teacher*; halls can come back as places where teachers live.
 - Veteran ranks, up to +15% on everything: no strength, but they move reputation (owner). The strength is already in level and practice; paying it twice feeds the killers.
 - Grades E to SSS were shown but never counted: replaced by the path's leaning.
+- One inborn weakness each: left out for now, nobody is born worse (owner).
 - Third stage and its trial quest: later, as rows.
-- Kept: the class and skill names, race skills, mastery bands, talents and a weakness, deed skills, kinds that change (dire wolf, war chief).
+- Kept: the class and skill names, race skills, mastery bands, talents, deed skills, kinds that change (dire wolf, war chief).
