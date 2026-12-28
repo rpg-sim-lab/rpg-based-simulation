@@ -113,7 +113,7 @@ def lines(side: Cells, old: Optional[Cells], before: Optional[Block], label_of: 
 def read_before(path: Path) -> Optional[Block]:
     """The content of the "before" file, or ``None`` when it is missing or cannot be read."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data: Block = json.loads(path.read_text(encoding="utf-8"))
         growth = data["growth"]
         _limits(growth)
         if not all(len(counts) == 5 for counts in growth["kinds"].values()):
