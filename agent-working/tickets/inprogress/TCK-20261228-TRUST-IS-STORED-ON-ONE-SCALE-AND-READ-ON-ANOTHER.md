@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER
-phase: open
+phase: inprogress
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Trust in another body is stored from -1 to 1 starting at 0, but most rules read a missing value as 0.5 on a scale of 0 to 1
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
