@@ -449,6 +449,14 @@ class LevelUpChoiceValues(BaseModel):
         return self
 
 
+#: The one record of the progression settings family.
+PROGRESSION_SETTINGS_ID = "progression_settings"
+
+
+class ProgressionSettingsError(ValueError):
+    """The catalog has no valid progression settings record, or a species row does not fit it; the message names the file."""
+
+
 class ProgressionSettingsDefinition(CatalogBaseDefinition):
     """Schema for the levelling values (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA; owner #1045 7367991071): the XP curve, the combat XP grants (step 2: fight XP and the kill bonus) and the level-up gains.
     A one-record family like `perception_settings`, so the values are part of the catalog fingerprint (the run's identity). Read through the warmed catalog by `src.content.progression_settings`."""

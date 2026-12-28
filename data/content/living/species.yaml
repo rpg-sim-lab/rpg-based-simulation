@@ -1,6 +1,9 @@
 # KNOW-04 common_knowledge: what everyone commonly believes about a kind. These are FOLK BELIEF, declared by hand: they may be
 # wrong and are not derived from the species' stats. Only the species that occur as hostiles in the corpus declare one; every other
 # species is left uninformed. Human is one shared prior (no outwardly visible role is declared), so it cannot tell a raider from a guard.
+# points_a_level: how many attribute points a level is worth to the kind. No line means the general number (the sum of
+# attribute_gain_per_level in progression_settings.yaml), which human, dwarf, spider, undead, lizardfolk, slime, spirit and the small
+# plant-eater have: they are the measure of the others.
 # STATE: REDESIGNED-CORE
 - id: "human"
   display_name: "Human"
@@ -62,6 +65,7 @@
   compatible_roles: ["predator_hunter", "alpha"]
   power: "medium"
   wits: "small"
+  points_a_level: 11
   walk_ticks: 1.0
   # The wolf's trot is no faster than its walk: it never runs and pays only the walk.
   run_factor: 1.0
@@ -97,6 +101,7 @@
     charisma: "low"
   compatible_roles: ["scout", "raider", "shaman", "leader"]
   camp_spawn_kind: "goblin_warrior"
+  points_a_level: 11
   power: "small"
   wits: "medium"
   walk_ticks: 1.25
@@ -167,6 +172,7 @@
     charisma: "low_medium"
   compatible_roles: ["raider", "guard", "leader", "shaman"]
   camp_spawn_kind: "orc_warrior"
+  points_a_level: 13
   power: "large"
   wits: "medium"
   walk_ticks: 1.5
@@ -202,6 +208,7 @@
     charisma: "medium"
     magic_affinity: "high"
   compatible_roles: ["ranger", "mage", "healer", "guard", "leader"]
+  points_a_level: 13
   power: "medium"
   wits: "medium"
   walk_ticks: 1.25
@@ -296,6 +303,7 @@
     perception: "low_medium"
     instinct: "high"
   compatible_roles: ["brute", "leader"]
+  points_a_level: 15
   power: "large"
   wits: "small"
   walk_ticks: 1.75
@@ -358,6 +366,7 @@
     willpower: "high"
     magic_affinity: "high"
   compatible_roles: ["dragon_champion", "mage", "leader"]
+  points_a_level: 20
   power: "large"
   wits: "large"
   danger: "extreme"
