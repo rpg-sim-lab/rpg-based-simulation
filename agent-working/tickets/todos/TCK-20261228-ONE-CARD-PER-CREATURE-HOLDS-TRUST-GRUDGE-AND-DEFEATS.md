@@ -53,6 +53,7 @@ Fading (step 3), the strength estimate (3c), telling others about creatures, any
 - The PR body has the Watch / Wrong if line and the SimQ coverage line; the daily batch after it is read.
 
 ## Related Tickets
+- TCK-20261229-A-LONG-FEUD-MAKES-A-SWORN-ENEMY (its own PR right after this one)
 - TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER (goes first)
 - TCK-20261207-COGNITION-C4-BODIES-HOLD-TYPED-BELIEFS-ABOUT-OTHER-BODIES-AND-TELL-THEM (its record of beliefs becomes this card)
 
@@ -60,13 +61,13 @@ Fading (step 3), the strength estimate (3c), telling others about creatures, any
 docs/plans/systemic_world/memory_foundation_design.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS/
 
 ## Related Code Areas
 src/core/cognition.py; the social and strategic records and their readers (list at the plan)
 
 ## Assumptions / Open Questions
-How the weakest is ranked before fading exists: at the plan.
+The decisions are at the end of the plan: how the weakest is ranked, and that "how sure and from whom" waits for the telling step.
 The later "told beliefs" acceptance value 0.3 must say which scale it is on: a stranger passes on the share (0.5) and fails on the stored scale (0).
 
 ## Durable state, lifecycle and clocks
