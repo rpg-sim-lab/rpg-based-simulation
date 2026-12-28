@@ -18,6 +18,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO_ROOT / "tools" / "agent-monitoring"))
 
 import daily_report_numbers as numbers  # noqa: E402
+import daily_report_render  # noqa: E402
 
 from tools.agent_working_paths import AGENT_MONITORING, TICKETS  # noqa: E402
 
@@ -45,7 +46,7 @@ def _write(path: Path, rows: list[dict]) -> None:
     path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
 
 
-def _message(message_id: str, stamp: str, model: str = "claude-opus-x") -> dict:
+def _message(message_id: str, stamp: str, model: str = "claude-opus-5-6") -> dict:
     return {"type": "assistant", "timestamp": stamp, "uuid": f"row-{message_id}-{stamp}",
             "message": {"id": message_id, "model": model, "usage": {"input_tokens": 1_000_000},
                         "content": [{"type": "text", "text": MARKER},
@@ -58,16 +59,23 @@ def _title(name: str) -> dict:
 
 def _transcripts(root: Path) -> None:
     project = root / "-x-rpg-based-simulation"
-    peer = {"type": "user", "timestamp": NOON, "uuid": "peer-1",
-            "message": {"content": f'<cross-session-message from="a">{MARKER}</cross-session-message>'}}
+    peer = {"type": "user", "timestamp": NOON, "uuid": "peer-1", "origin": {"kind": "peer"},
+            "message": {"content": f"Another Claude session sent a message:\n{MARKER}"}}
+    queued = {"type": "attachment", "timestamp": NOON, "uuid": "peer-2",
+              "attachment": {"type": "queued_command",
+                             "prompt": f'<cross-session-message from="a">{MARKER}</cross-session-message>'}}
+    typed = {"type": "user", "timestamp": NOON, "uuid": "typed-1",
+             "message": {"content": f'<cross-session-message from="a">{MARKER}'}}
     summary = {"type": "user", "timestamp": NOON, "uuid": "sum-1", "isCompactSummary": True,
                "message": {"content": MARKER}}
     tool = {"type": "user", "timestamp": NOON, "uuid": "tool-1",
             "message": {"content": [{"type": "tool_result", "content": MARKER}]}}
     _write(project / "plan.jsonl", [
         _title("a-planner-x"), _message("m1", BEFORE_EDGE), _message("m1", BEFORE_EDGE), _message("m2", AT_EDGE),
-        peer, peer, summary, tool, _message("m3", NOON, model="other-model"), {"type": "summary", "summary": MARKER}])
-    _write(project / "plan" / "subagents" / "agent-1.jsonl", [_message("m4", NOON)])
+        peer, peer, queued, typed, summary, tool, _message("m3", NOON, model="claude-opus-4-1"),
+        {"type": "summary", "summary": MARKER}])
+    _write(project / "plan" / "subagents" / "agent-1.jsonl",
+           [_message("m4", NOON), {**summary, "uuid": "sum-helper"}, {**peer, "uuid": "peer-helper"}])
     _write(project / "build.jsonl", [_title("a-implementer-x"), _message("m5", NOON)])
     _write(project / "odd.jsonl", [_title(MARKER), _message("m6", NOON)])
     _write(root / "-x-rpg-wt-a" / "work.jsonl", [_message("m7", NOON)])
@@ -191,9 +199,9 @@ def test_transcripts_are_counted_per_day_group_and_seat(tmp_path: Path, rules: d
     assert day["cost_usd"]["total"] == 20.0
     assert day["cost_usd"]["seats"] == {"a-implementer-slot": 4.0, "a-implementer-x": 4.0, "a-planner-x": 8.0,
                                         "unnamed": 4.0}
-    assert day["peer_messages"] == 1
-    assert day["compactions"] == {"a-planner-x": 1}
-    assert day["models_without_price"] == ["other-model"]
+    assert day["peer_messages"] == 2  # one user row and one queued one; the helper's and the typed one are none
+    assert day["compactions"] == {"a-planner-x": 1}  # the helper's is not the seat's
+    assert day["models_without_price"] == ["claude-opus-4-1"]
     assert day["folders_read"] == 2
     assert counted[NEXT_DAY.isoformat()]["cost_usd"]["total"] == 4.0
 
@@ -214,6 +222,44 @@ def test_worker_runs_of_the_day(tmp_path: Path, rules: dict) -> None:
     _run(tmp_path, "r3", started_at=AT_EDGE)
     found = numbers.worker_runs(tmp_path, DAY, rules)
     assert [(r["status"], r["denials"], r["stopped_early"]) for r in found] == [("ok", 0, False), ("question", 2, True)]
+    assert [(r["planner"], r["ticket_runs"]) for r in found] == [("p", 2), ("p", 2)]  # the next day's run is not yet one
+
+
+def test_prices_are_per_model_version(rules: dict) -> None:
+    """A model version that is not listed has no price."""
+    assert numbers._price("claude-haiku-5-5-20260101", rules)["output"] == 0.5
+    assert numbers._price("claude-sonnet-5-5", rules)["output"] == 10.0
+    assert numbers._price("claude-sonnet-4-5", rules) is None
+
+
+def test_one_disk_entry_per_file_system(tmp_path: Path) -> None:
+    """Two folders on one file system are one entry, under the first."""
+    (tmp_path / "sub").mkdir()
+    found = numbers.disk([tmp_path, tmp_path / "sub"])
+    assert [entry["path"] for entry in found] == [str(tmp_path)]
+    assert found[0]["free_gb"] >= 0
+
+
+def test_a_day_has_ended_at_its_last_midnight(rules: dict) -> None:
+    """The end of the day at the offset."""
+    end = dt.datetime(2026, 3, 10, 17, tzinfo=dt.timezone.utc)
+    assert numbers.has_ended(DAY, rules, end)
+    assert not numbers.has_ended(DAY, rules, end - dt.timedelta(seconds=1))
+
+
+def test_a_number_per_pr_is_averaged_over_all_prs() -> None:
+    """Sum of the days by the sum of their PRs, not the average of the daily ratios."""
+    def one(cost: float, peers: int, merged: int) -> dict:
+        transcripts = {"cost_usd": {"total": cost, "groups": {"planning": 0, "building": 0, "helpers": 0,
+                                                               "workers": 0, "other": 0}},
+                       "peer_messages": peers, "compactions": {}}
+        return {"hosts": {"h": {"transcripts": transcripts, "worker_runs": []}},
+                "project": {"tickets": None, "pull_requests": {"merged": merged}}}
+
+    found = numbers.usual([one(10.0, 2, 1), one(20.0, 6, 9), one(5.0, 1, 0)], "h")
+    assert found["values"]["cost_per_pr"] == 3.5
+    assert found["values"]["messages_per_pr"] == 0.9
+    assert (found["counts"]["cost_per_pr"], found["counts"]["failed_check_prs"]) == (3, 0)
 
 
 def test_ticket_moves_between_the_start_and_the_end_of_the_day(tmp_path: Path, rules: dict) -> None:
@@ -226,6 +272,8 @@ def test_ticket_moves_between_the_start_and_the_end_of_the_day(tmp_path: Path, r
     assert moves["waiting"] == 2
     assert [(t["id"], t["days_untouched"]) for t in moves["in_progress"]] == [("TCK-STUCK", 18)]
     assert "TCK-LATE" not in moves["ids_on_main"]
+    assert moves["done_long_ago"] == []
+    assert moves["in_progress"][0]["touched"] == "2026-02-20"
 
 
 def test_only_blocking_rows_of_tickets_on_main_are_failures(rules: dict) -> None:
@@ -271,11 +319,14 @@ def test_the_day_holds_every_part_and_no_transcript_text(tmp_path: Path, rules: 
     here = record["hosts"]["u24desktop"]
     assert here["transcripts"]["cost_usd"]["groups"]["workers"] == 4.0
     assert [r["ticket"] for r in here["worker_runs"]] == ["TCK-MOVES", "TCK-X"]
-    assert here["disk"]["free_gb"] >= 0
+    assert here["disk"][0]["free_gb"] >= 0
+    assert here["worker_built"] == ["TCK-MOVES"]
     assert record["project"]["closing_checks"]["closed_failed"] == ["TCK-MOVES"]
-    assert "ids_on_main" not in record["project"]["tickets"]
+    assert record["project"]["closing_checks"]["unresolved"] == [{"id": "open-1", "ticket": "TCK-MOVES", "old": False}]
+    assert not {"ids_on_main", "done_long_ago"} & set(record["project"]["tickets"])
     assert record["project"]["pull_requests"]["merged"] == 1
     assert MARKER not in json.dumps(record)
+    assert MARKER not in daily_report_render.render(record, numbers.usual([record], "u24desktop"), rules)
 
 
 def test_a_part_that_cannot_be_read_is_named_and_the_others_stay(tmp_path: Path, rules: dict) -> None:
@@ -306,6 +357,7 @@ def test_the_days_before_are_made_once_and_averaged(tmp_path: Path, rules: dict)
     sources = _sources(tmp_path, _gh([_pr(1, NOON)], [], calls))
     record = numbers.build_day(DAY, rules, sources)
     assert record["usual"]["days"] == 2
+    assert record["day_before"] == {"merged_prs": 0, "failed_check_prs": None, "waiting": 2}
     assert record["usual"]["values"]["cost_usd"] == 0.0
     assert record["usual"]["values"]["failed_check_prs"] is None
     assert len([c for c in calls if c[0] == "api"]) == 1  # the asked day only

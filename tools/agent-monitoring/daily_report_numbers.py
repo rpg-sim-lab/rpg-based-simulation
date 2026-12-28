@@ -36,6 +36,8 @@ from tools.sessions import state as session_state  # noqa: E402
 RULES_FILE = _HERE / "daily_report_rules.json"
 DAY_DIR = "daily-agent-report"
 PEER_PREFIX = "<cross-session-message from"
+# Raised when a stored day file would count differently now, so it is made again.
+DAY_FILE_VERSION = 2
 # A session title can be any text; only one shaped like a seat id is kept.
 _SEAT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{2,59}$")
 _MODEL_NAME = re.compile(r"^[a-z0-9<][a-z0-9.<>-]{0,59}$")
@@ -65,6 +67,11 @@ def yesterday(rules: Rules, now: dt.datetime | None = None) -> dt.date:
     return (now or dt.datetime.now(dt.timezone.utc)).astimezone(zone).date() - dt.timedelta(days=1)
 
 
+def has_ended(day: dt.date, rules: Rules, now: dt.datetime | None = None) -> bool:
+    """Whether the whole day is over at the offset in the rules."""
+    return day_bounds(day, rules)[1] <= (now or dt.datetime.now(dt.timezone.utc))
+
+
 def _moment(value: object) -> dt.datetime | None:
     try:
         found = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
@@ -90,7 +97,11 @@ def _folders(root: Path, rules: Rules) -> list[Path]:
 
 
 def _price(model: str, rules: Rules) -> dict | None:
-    return next((p for p in rules["prices_usd_per_mtok"] if p["match"] in model), None)
+    for price in rules["prices_usd_per_mtok"]:
+        match = price["match"]
+        if any(part in model for part in ([match] if isinstance(match, str) else match)):
+            return price
+    return None
 
 
 def _tokens(usage: dict) -> tuple[int, ...]:
@@ -104,12 +115,14 @@ def _tokens(usage: dict) -> tuple[int, ...]:
             int(usage.get("output_tokens") or 0))
 
 
-def _first_text(message: dict) -> str:
-    content = message.get("content")
-    if isinstance(content, str):
-        return content
-    blocks = content if isinstance(content, list) else []
-    return next((str(b.get("text", "")) for b in blocks if isinstance(b, dict) and b.get("type") == "text"), "")
+def _is_peer_message(row: dict) -> bool:
+    """A message from another session, delivered as a user row or queued while the session was busy."""
+    if row.get("type") == "user":
+        origin = row.get("origin")
+        return isinstance(origin, dict) and origin.get("kind") == "peer"
+    attached = row.get("attachment")
+    return (row.get("type") == "attachment" and isinstance(attached, dict) and attached.get("type") == "queued_command"
+            and str(attached.get("prompt", "")).lstrip().startswith(PEER_PREFIX))
 
 
 def _rows(path: Path) -> Iterable[dict]:
@@ -165,9 +178,9 @@ class _Scan:
         message = message if isinstance(message, dict) else {}
         kind = row.get("type")
         if row.get("isCompactSummary"):
-            if self._first_time(f"compaction:{row.get('uuid')}"):
+            if not helper and self._first_time(f"compaction:{row.get('uuid')}"):
                 self.compactions[(day, session)] += 1
-        elif kind == "user" and not helper and _first_text(message).lstrip().startswith(PEER_PREFIX):
+        elif not helper and _is_peer_message(row):
             if self._first_time(f"peer:{row.get('uuid')}"):
                 self.peers[day] += 1
         elif kind == "assistant" and isinstance(message.get("usage"), dict):
@@ -238,12 +251,16 @@ def count_transcripts(root: Path, days: list[dt.date], rules: Rules, runs: dict)
 
 
 def worker_runs(state_root: Path, day: dt.date, rules: Rules) -> list[dict]:
-    """The runs started that day. A run stopped early when it ended with a status other than ok."""
+    """The runs started that day. A run stopped early when it ended with a status other than ok.
+    `ticket_runs` is how many runs its ticket had needed up to the end of the day."""
     bounds = day_bounds(day, rules)
+    every = headless_runs.all_runs(state_root)
+    so_far = Counter(r.ticket_id for r in every if (_moment(r.started_at) or bounds[1]) < bounds[1])
     return [
-        {"ticket": r.ticket_id, "status": r.status, "phase": r.phase, "seat": r.seat, "cost_usd": r.cost_usd,
-         "denials": len(r.denials), "stopped_early": bool(r.ended_at) and r.status != "ok"}
-        for r in headless_runs.all_runs(state_root) if _within(r.started_at, bounds)]
+        {"ticket": r.ticket_id, "status": r.status, "phase": r.phase, "seat": r.seat, "planner": r.planner,
+         "cost_usd": r.cost_usd, "denials": len(r.denials), "stopped_early": bool(r.ended_at) and r.status != "ok",
+         "ticket_runs": so_far[r.ticket_id]}
+        for r in every if _within(r.started_at, bounds)]
 
 
 # ---- tickets -----------------------------------------------------------------------------------
@@ -297,8 +314,10 @@ def _ticket(repo: Path, rev: str, ticket: str, path: str, day: dt.date) -> dict:
 
 def ticket_moves(repo: Path, day: dt.date, rules: Rules) -> dict:
     """New, closed, waiting and in-progress tickets of the ref in the rules, from its state before and after the day.
-    `ids_on_main` is every ticket id at the end of the day."""
+    `ids_on_main` is every ticket id at the end of the day, `done_long_ago` those already done the
+    `named_closed_days` of the rules before it."""
     start, end = day_bounds(day, rules)
+    zone = dt.timezone(dt.timedelta(hours=rules["utc_offset_hours"]))
     end_rev = _rev_at(repo, rules["ticket_ref"], end)
     if end_rev is None:
         raise LookupError("no commit before the end of the day")
@@ -310,8 +329,11 @@ def ticket_moves(repo: Path, day: dt.date, rules: Rules) -> dict:
             touched = _moment(_git(repo, "log", "-1", "--format=%cI", end_rev, "--", path).strip())
             entry = _ticket(repo, end_rev, ticket, path, day)
             entry["days_untouched"] = (end - touched).days if touched else None
+            entry["touched"] = touched.astimezone(zone).date().isoformat() if touched else None
             in_progress.append(entry)
+    past = _rev_at(repo, rules["ticket_ref"], end - dt.timedelta(days=rules["limits"]["named_closed_days"]))
     return {
+        "done_long_ago": sorted(t for t, (state, _) in _ticket_tree(repo, past).items() if state == "done"),
         "new": [_ticket(repo, end_rev, t, path, day) for t, (_, path) in sorted(after.items()) if t not in before],
         "closed": [_ticket(repo, end_rev, t, path, day) for t, (state, path) in sorted(after.items())
                    if state == "done" and before.get(t, ("", ""))[0] != "done"],
@@ -388,11 +410,17 @@ def pull_requests(gh: RunGh, day: dt.date, rules: Rules, checks: bool = True) ->
             "waited_over_limit": sum(1 for w in waits if w > limit)}
 
 
-def disk(path: Path) -> dict:
-    """The disk that holds `path`, as it is now."""
-    total = shutil.disk_usage(str(path)).total
-    free = disk_headroom.free_bytes(path)
-    return {"free_gb": round(free / disk_headroom.GB, 1), "used_share": round(1 - free / total, 3)}
+def disk(paths: list[Path]) -> list[dict]:
+    """The disks that hold `paths`, as they are now: one entry per file system, under the first path on it."""
+    found: dict[int, dict] = {}
+    for path in paths:
+        device = path.stat().st_dev
+        if device not in found:
+            total = shutil.disk_usage(str(path)).total
+            free = disk_headroom.free_bytes(path)
+            found[device] = {"path": str(path), "free_gb": round(free / disk_headroom.GB, 1),
+                             "used_share": round(1 - free / total, 3)}
+    return list(found.values())
 
 
 # ---- the day -----------------------------------------------------------------------------------
@@ -441,22 +469,30 @@ def collect_day(day: dt.date, rules: Rules, sources: Sources, *, checks: bool = 
         data_root = repo / AGENT_MONITORING / "data"
         if not data_root.is_dir():
             raise FileNotFoundError("no monitoring data")
-        return closing_checks(gate_ledger.load_rows(data_root), day, set(tickets["ids_on_main"]),
-                              {t["id"] for t in tickets["closed"]}, rules)
+        found = closing_checks(gate_ledger.load_rows(data_root), day, set(tickets["ids_on_main"]),
+                               {t["id"] for t in tickets["closed"]}, rules)
+        long_ago = set(tickets["done_long_ago"])
+        for check in found["unresolved"]:
+            check["old"] = check["ticket"] in long_ago
+        return found
 
     here = {"transcripts": _part(missing, "transcripts", count),
             "worker_runs": _part(missing, "worker runs", lambda: worker_runs(state_root, day, rules)),
-            "disk": _part(missing, "disk", lambda: disk(repo)) if checks else None}
+            "disk": _part(missing, "disk", lambda: disk([Path("/"), repo, Path.home()])) if checks else None}
     tickets = _part(missing, "tickets", lambda: ticket_moves(repo, day, rules))
     if tickets is None:
         missing.append({"part": "closing checks", "reason": "needs the tickets"})
         verdicts = None
     else:
         verdicts = _part(missing, "closing checks", lambda: check_rows(tickets))
-        del tickets["ids_on_main"]
+        closed = {t["id"] for t in tickets["closed"]}
+        if here["worker_runs"] is not None:
+            here["worker_built"] = _part(missing, "worker runs", lambda: sorted(
+                closed & {r.ticket_id for r in headless_runs.all_runs(state_root)}))
+        del tickets["ids_on_main"], tickets["done_long_ago"]
     prs = _part(missing, "pull requests", lambda: pull_requests(sources.gh, day, rules, checks))
     made = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return {"v": 1, "day": day.isoformat(), "made_at": made, "hosts": {sources.host: here},
+    return {"v": DAY_FILE_VERSION, "day": day.isoformat(), "made_at": made, "hosts": {sources.host: here},
             "project": {"tickets": tickets, "closing_checks": verdicts, "pull_requests": prs}, "missing": missing}
 
 
@@ -474,27 +510,37 @@ def metrics(record: dict, host: str) -> dict[str, float | None]:
         "tickets_closed": len(tickets["closed"]) if tickets else None,
         "stopped_runs": sum(r["stopped_early"] for r in runs) if runs is not None else None,
         "cost_usd": None, "cost_per_pr": None, "planning_usd": None, "helpers_usd": None, "building_usd": None,
-        "workers_usd": None, "messages_per_pr": None, "compactions": None,
+        "workers_usd": None, "messages_per_pr": None, "compactions": None, "peer_messages": None,
     }
     if counted:
         cost = counted["cost_usd"]
         groups = cost["groups"]
         out.update(cost_usd=cost["total"], planning_usd=groups["planning"], helpers_usd=groups["helpers"],
                    building_usd=groups["building"] + groups["workers"], workers_usd=groups["workers"],
-                   compactions=sum(counted["compactions"].values()))
+                   compactions=sum(counted["compactions"].values()), peer_messages=counted["peer_messages"])
         if merged:
             out.update(cost_per_pr=cost["total"] / merged, messages_per_pr=counted["peer_messages"] / merged)
     return out
 
 
 def usual(records: list[dict], host: str) -> dict:
-    """The average of each number over the day files that hold it; `days` is how many day files there were."""
+    """The average of each number over the day files that hold it; a number per PR is the sum of the days divided by
+    the sum of their merged PRs. `days` is how many day files there were, `counts` how many held each number."""
     rows = [metrics(r, host) for r in records]
-    values = {}
+    values: dict[str, float | None] = {}
+    counts: dict[str, int] = {}
     for name in rows[0] if rows else ():
         found = [value for row in rows if (value := row[name]) is not None]
         values[name] = round(sum(found) / len(found), 4) if found else None
-    return {"days": len(records), "values": values}
+        counts[name] = len(found)
+    for name, part in (("cost_per_pr", "cost_usd"), ("messages_per_pr", "peer_messages")):
+        pairs = [(row[part], row["merged_prs"]) for row in rows
+                 if row[part] is not None and row["merged_prs"] is not None]
+        merged = sum(n for _, n in pairs)
+        if rows:
+            values[name] = round(sum(x for x, _ in pairs) / merged, 4) if merged else None
+            counts[name] = len(pairs)
+    return {"days": len(records), "values": values, "counts": counts}
 
 
 def day_file(state_root: Path, day: dt.date) -> Path:
@@ -507,12 +553,12 @@ def _stored(path: Path) -> dict | None:
         found = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return found if isinstance(found, dict) and found.get("v") == 1 else None
+    return found if isinstance(found, dict) and found.get("v") == DAY_FILE_VERSION else None
 
 
 def build_day(day: dt.date, rules: Rules, sources: Sources) -> dict:
-    """Collects `day`, adds the usual of the days before (making the missing day files first, without PR checks),
-    writes the day file and returns it."""
+    """Collects `day`, adds the usual of the days before (making the missing day files first, without PR checks) and
+    what the report says about the day before, writes the day file and returns it."""
     before = [day - dt.timedelta(days=n) for n in range(rules["usual_days"], 0, -1)]
     state_root = sources.state_root
     stored = {d: _stored(day_file(state_root, d)) for d in before}
@@ -527,5 +573,10 @@ def build_day(day: dt.date, rules: Rules, sources: Sources) -> dict:
         session_state._atomic_write(day_file(state_root, d), stored[d])
     record = collect_day(day, rules, sources, counted=counted.get(day.isoformat()))
     record["usual"] = usual([found for found in stored.values() if found], sources.host)
+    last = stored.get(day - dt.timedelta(days=1))
+    if last:
+        numbers = metrics(last, sources.host)
+        record["day_before"] = {"merged_prs": numbers["merged_prs"], "failed_check_prs": numbers["failed_check_prs"],
+                                "waiting": (last["project"].get("tickets") or {}).get("waiting")}
     session_state._atomic_write(day_file(state_root, day), record)
     return record

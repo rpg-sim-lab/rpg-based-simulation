@@ -10,8 +10,8 @@
   },
   "prices_usd_per_mtok": [
     {
-      "match": "opus",
-      "read_on": "2026-12-27",
+      "match": ["opus-5-6", "opus-5-5"],
+      "read_on": "2026-12-28",
       "source": "platform.claude.com model pages",
       "fresh_input": 4.0,
       "cache_write_5m": 5.0,
@@ -20,14 +20,25 @@
       "output": 20.0
     },
     {
-      "match": "sonnet",
-      "read_on": "2026-12-27",
+      "match": ["sonnet-5-6", "sonnet-5-5"],
+      "read_on": "2026-12-28",
       "source": "platform.claude.com model pages",
       "fresh_input": 2.0,
       "cache_write_5m": 2.5,
       "cache_write_1h": 4.0,
       "cache_read": 0.1,
       "output": 10.0
+    },
+    {
+      "match": ["haiku-5-5"],
+      "note": "The price for prompts up to 100,000 tokens.",
+      "read_on": "2026-12-28",
+      "source": "platform.claude.com model pages",
+      "fresh_input": 0.1,
+      "cache_write_5m": 0.125,
+      "cache_write_1h": 0.2,
+      "cache_read": 0.01,
+      "output": 0.5
     }
   ],
   "seat_groups": {
@@ -36,14 +47,15 @@
     "building": ["*implementer*"]
   },
   "limits": {
-    "note": "A warning is raised above a limit; disk_free_gb is raised below it.",
+    "note": "A warning is raised above a limit; disk_free_gb below it, stale_in_progress_days from it on.",
     "stale_in_progress_days": 10,
     "worker_runs_per_ticket": 5,
     "compactions_per_seat_day": 8,
     "disk_free_gb": 5,
     "merge_wait_hours": 5,
     "planning_share_above_usual": 0.05,
-    "change_band": 0.25
+    "change_band": 0.25,
+    "named_closed_days": 30
   },
   "hosts": ["u24desktop", "ubuntu"],
   "text": {

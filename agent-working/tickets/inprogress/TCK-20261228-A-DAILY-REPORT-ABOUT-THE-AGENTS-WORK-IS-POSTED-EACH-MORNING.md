@@ -85,7 +85,12 @@ A script counts, one small Claude run explains, one comment a day in a private r
 Stop the timer (`systemctl --user disable --now daily-agent-report.timer`), then revert the commit.
 
 ## Implementation Notes
-Step 1 (the numbers) is done; report, text, posting and timer are step 2.
+Step 1 (the numbers) and step 2a (the planner's corrections and the printed report) are done; the written text, posting, timer and README are step 2b.
+- Step 2a corrections: both kinds of peer message are counted; only the seat's own compactions; prices per model version; one disk entry per file system; a number per PR in the usual is the sum of the days by the sum of their PRs; a day that has not ended is refused (rc 2). Stored day files of the older form are made again.
+- A ticket in progress counts as stuck from the limit on ("10 days or more", as the approved form says); the other limits warn only past them.
+- "Serious" (red) is only a ticket closed with a failed last check; the disk stays orange, as in the approved form.
+- A closing check without a note counts as older when its ticket was already done `named_closed_days` (rules, 30) before the end of the day.
+- "Built by background workers" counts closed tickets that have a run record on this host; the runs of a ticket are all of them up to the end of the day.
 - The rules file has one key more than the plan: `ticket_ref` ("origin/main"), so that a test can use its own branch. The script does not fetch: step 2 or the timer has to keep that ref current.
 - A seat name is kept only when it has the shape of a seat id (small letters, digits, `-`): a session title is free text. Other sessions are counted as "unnamed".
 - A check is one (ticket, gate): `failed_first` counts those whose first verdict of the day blocked; `verdicts` holds the row count.
@@ -93,12 +98,14 @@ Step 1 (the numbers) is done; report, text, posting and timer are step 2.
 - The disk is read only for the asked day; day files made for the usual have no disk and no PR check numbers.
 
 ## Test Summary
-`tests/tools/test_daily_report_numbers.py` (made-up transcripts, run records, repository, gate rows and GitHub answers) and `tests/tools/test_agent_working_paths_guard.py`; ruff on the new files.
+`tests/tools/test_daily_report_numbers.py` (made-up transcripts, run records, repository, gate rows and GitHub answers), `tests/tools/test_daily_agent_report.py` (made-up day files) and `tests/tools/test_agent_working_paths_guard.py`: 46 passed; ruff on the new files.
 
 ## Files Changed
 - `tools/agent-monitoring/daily_report_rules.json`
 - `tools/agent-monitoring/daily_report_numbers.py`
 - `tools/agent-monitoring/daily_agent_report.py`
+- `tools/agent-monitoring/daily_report_render.py`
 - `tests/tools/test_daily_report_numbers.py`
+- `tests/tools/test_daily_agent_report.py`
 
 ## Completion Summary
