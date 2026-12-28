@@ -176,10 +176,11 @@ def test_taste_and_chance_alone_move_points(reason, field):
     assert all(_split(body, zero) == (5, 5) for body in bodies)
 
 
-def test_small_wits_read_no_bravery_fight_or_wound():
-    plain = _grow(_body("wolf"), levels=5)
-    lived = _grow(_body("wolf", 1.0, outcomes=("WON_EASY",) * 3, wounds=3), levels=5)
-    assert lived.points == plain.points
+@pytest.mark.parametrize("life", [{"bravery": 1.0}, {"outcomes": ("WON_EASY",) * 3}, {"wounds": 3}], ids=["bravery", "wins", "wounds"])
+def test_small_wits_read_no_bravery_fight_or_wound(life):
+    for entity_id in range(1, 11):
+        plain = _grow(_body("wolf", entity_id=entity_id), levels=5)
+        assert _grow(_body("wolf", entity_id=entity_id, **life), levels=5).points == plain.points
 
 
 def test_an_attribute_over_three_times_the_other_gets_fewer_points():
@@ -241,12 +242,33 @@ def test_at_most_two_reasons_and_each_agrees_with_where_most_points_went():
         growth = _grow(_body(bravery=(entity_id % 5) / 4, entity_id=entity_id, outcomes=lives[entity_id % 3], wounds=entity_id % 4), levels=2)
         points = dict(growth.points)
         most = max(points["strength"], points["vitality"])
-        assert 1 <= len(growth.reasons) <= 2
+        assert len(growth.reasons) <= 2
         assert all(points[named.attribute] == most and named.reason is not LevelUpReason.CHANCE for named in growth.reasons)
 
 
 def test_the_kind_is_named_when_no_reason_is_strong():
     assert _grow(_body(), settings_with_only()).reasons == (GrowthReason(LevelUpReason.KIND, "strength"),)
+
+
+def test_the_kind_is_not_named_for_points_it_pushes_away_from():
+    """A kind that pushes strength down, too weakly to be named elsewhere, and chance alone puts the points on strength."""
+    on = _with_kind_push(settings_with_only(LevelUpReason.KIND, LevelUpReason.CHANCE), medium=-0.05)  # a wolf's strength word is "medium"
+    against = [g for g in (_grow(_body("wolf", entity_id=i), on) for i in range(1, 51)) if dict(g.points)["strength"] > 5]
+    assert against and all(growth.reasons == () for growth in against)
+
+
+def test_the_evolution_step_hands_on_the_worlds_seed():
+    got = []
+    for seed in (1, 2):
+        body = _body(entity_id=3)
+        state = AuthoritativeState(tick=1, seed=seed, entities={3: body})
+        xp = LevelingService.get_xp_required(1)
+        update = StateUpdate(entity_updates={3: EntityUpdate(entity_id=3, identity=IdentityUpdate(evolution_points_delta=xp))})
+        grown = EvolutionSystem.evaluate(state, update).entity_updates[3]
+        assert grown.identity.level_growth == _grow(body, seed=seed)
+        got.append(grown.identity.level_growth.points)
+    unseeded = _grow(_body(entity_id=3), seed=0).points
+    assert got[0] != got[1] and any(points != unseeded for points in got), (got, unseeded)
 
 
 def test_the_role_changes_the_skills_and_not_the_points(bravery_alone):
@@ -262,7 +284,7 @@ def test_three_levels_at_once_give_three_times_the_split(bravery_alone):
 
 
 def test_the_growth_survives_a_merge():
-    growth = LevelGrowth(points=(("strength", 7), ("vitality", 3), ("endurance", 2)), bravery=0.9)
+    growth = LevelGrowth(points=(("strength", 7), ("vitality", 3), ("endurance", 2)), bravery=0.9, levels_gained=1)
     assert IdentityUpdate(level_growth=growth).merge(IdentityUpdate(evolution_points_delta=1)).level_growth == growth
     assert IdentityUpdate(evolution_points_delta=1).merge(IdentityUpdate(level_growth=growth, evolution_level_set=2)).level_growth == growth
 
@@ -272,7 +294,7 @@ def test_the_level_up_event_carries_the_points_the_bravery_and_the_reasons(brave
     update = StateUpdate(entity_updates={1: _level_up(body)})
     events = ProgressionShaper().shape(AuthoritativeState(tick=1, seed=SEED, entities={1: body}), update, 1)
     payload = next(e.payload for e in events if e.event_type == "level_up")
-    assert payload == {"new_level": 2, "strength": 7, "vitality": 3, "endurance": 2, "bravery": 0.9,
+    assert payload == {"new_level": 2, "strength": 7, "vitality": 3, "endurance": 2, "levels_gained": 1, "bravery": 0.9,
                        "reasons": [{"reason": "temperament", "attribute": "strength"}]}
 
 

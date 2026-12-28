@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import fields
-from typing import Annotated, Dict, List, Literal, Optional, Tuple
+from types import MappingProxyType
+from typing import Annotated, Dict, List, Literal, Mapping, Optional, Tuple
 
 from pydantic import (
     BaseModel,
@@ -194,6 +195,12 @@ class StrengthSettingsDefinition(CatalogBaseDefinition):
 
 #: The names of the attribute component, in its order. It grows at its end only: a name's place in it numbers its level-up draws.
 ATTRIBUTE_NAMES = tuple(f.name for f in fields(AttributeComponent) if f.init)
+
+#: The aptitude field (``AptitudeComponent``) that multiplies the points of each attribute.
+APTITUDE_OF: Mapping[str, str] = MappingProxyType({
+    "strength": "str_apt", "agility": "agi_apt", "vitality": "vit_apt", "endurance": "end_apt", "intelligence": "int_apt",
+    "spirit": "spi_apt", "wisdom": "wis_apt", "perception": "per_apt", "charisma": "cha_apt",
+})
 
 #: The reasons that push by one signal of the body times a data row; kind, taste and chance push each attribute by itself.
 SIGNAL_REASONS = (LevelUpReason.TEMPERAMENT, LevelUpReason.FIGHTS, LevelUpReason.WOUNDS)

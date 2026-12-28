@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Tuple
 import pytest
 
 import src.observability.event_shapers as shapers
+from src.content.progression_settings import progression_settings
 from src.core.state import AuthoritativeState, PersonalityComponent, TaskComponent
 from src.domains.combat_engagement.schema import OpponentModel
 from src.observability.config import ObservabilityMode
@@ -24,12 +25,14 @@ REMEMBERED = "entity.99"
 WON, NEARLY_DIED = ("WON_EASY",) * 3, ("NEAR_DEATH",) * 3
 SIDES = {"human": (("town_council", "frontier_guard"), ("bandit_company", "bandit_cutpurse")),
          "wolf": (("wild_beast_pack", "hungry_wolf"), ("town_council", "village_worker"))}
+#: The wolf strikes for a reason of its own: it is hungry and the body beside it is food (decisions 44, 47).
+HUNGER = {"human": 0.0, "wolf": 85.0}
 
 
 def _scene(kind: str, outcomes: Tuple[str, ...], actor: int = 1) -> AuthoritativeState:
     (faction, archetype), (other_faction, other_archetype) = SIDES[kind]
     body = make_entity(actor, kind=kind, pos=(0.0, 0.0), hp=100, max_hp=100, atk=50, def_stat=0, readiness=100, attack_range=1,
-                       hunger=0.0, sleep_debt=0.0, properties={"faction_id": faction, "archetype_id": archetype})
+                       hunger=HUNGER[kind], sleep_debt=0.0, properties={"faction_id": faction, "archetype_id": archetype})
     memory = body.cognition.memory
     stats = {REMEMBERED: OpponentModel(subject_key=REMEMBERED, estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=outcomes)} if outcomes else {}
     body = dataclasses.replace(
@@ -89,10 +92,21 @@ def test_a_wolf_grows_the_same_whatever_its_fights():
     assert all(named["reason"] in ("kind", "taste") for payload in payloads for named in payload["reasons"]), payloads
 
 
-def test_two_wolves_differ_by_taste():
+def _wolves_by_id() -> Dict[int, Tuple[int, int]]:
     gained = {}
     for actor in (1, 3):
         run = run_scenario(_scene("wolf", (), actor), ticks=1, observe=lambda s: None, seed=42)
         gained[actor] = _gained(run, actor)
-    print(f"wolves by id: {gained}")
+    return gained
+
+
+def test_two_wolves_differ_by_taste(monkeypatch):
+    gained = _wolves_by_id()
+    # The control: the same two wolves in settings where no taste draw moves a point.
+    settings = progression_settings()
+    plain = dataclasses.replace(settings, level_up_choice=dataclasses.replace(settings.level_up_choice, taste=0.0))
+    monkeypatch.setattr("src.engine.evolution.progression_settings", lambda: plain)
+    control = _wolves_by_id()
+    print(f"wolves by id: {gained}; with taste 0: {control}")
     assert gained[1] != gained[3], gained
+    assert control[1] == control[3], control

@@ -236,4 +236,4 @@ class Domain(IntEnum):
     COMBAT = 9     # Reserved: Combat is deterministic-by-formula (no RNG), but domain exists for future use
     LOOT = 10      # Loot table rolls (future)
     INIT = 11      # World initialization / entity placement
-    PROGRESSION = 12  # A level-up's taste and chance draws (src/engine/level_up_choice.py)
+    PROGRESSION = 12  # A level-up's taste and chance draws, at sub ids from 256 up; 0 to 255 are free (src/engine/level_up_choice.py)

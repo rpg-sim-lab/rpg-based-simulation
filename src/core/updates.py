@@ -183,9 +183,10 @@ class GrowthReason:
 
 @dataclass(frozen=True, slots=True)
 class LevelGrowth:
-    """A level-up's attribute points as granted, totals of all levels gained, before aptitude and the attribute cap, with the bravery read and at most two reasons."""
+    """A level-up's attribute points as granted, totals of all ``levels_gained``, before aptitude and the attribute cap, with the bravery read and at most two reasons."""
     points: Tuple[Tuple[str, int], ...]
     bravery: float
+    levels_gained: int
     reasons: Tuple[GrowthReason, ...] = ()
 
 

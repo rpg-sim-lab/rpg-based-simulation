@@ -88,16 +88,23 @@ Revert the PR that lands it; stored attributes stay as grown.
 
 ## Implementation Notes
 - Built as plan.md steps 0 to 7. `ProgressionSettingsDefinition` moved to `settings_schema.py` in its own commit; the control against the old function was committed and run green (q1009) before the function changed.
-- Choices within the plan: the attribute-to-aptitude table is `APTITUDE_OF` in `level_up_choice.py`; `ATTRIBUTE_NAMES` is in `settings_schema.py`; the reason vocabulary is `LevelUpReason` in `core/enums.py`. With equal top points a reason names the tied attribute it pushes most.
+- Choices within the plan: the attribute-to-aptitude table `APTITUDE_OF` and `ATTRIBUTE_NAMES` are in `settings_schema.py` (moved there after the review; beside `AptitudeComponent` in `state.py` it broke the module-length ceiling); the reason vocabulary is `LevelUpReason` in `core/enums.py`. With equal top points a reason names the tied attribute it pushes most.
 - Older tests that state the exact bravery split now run with the other reasons' wits at 0 (`tests/helpers/level_up.py`).
 - For the PR body: more bodies become one-sided, and the front fighter or protector role settles earlier; fights may end differently, not measured.
+- After the review: the `level_up` event carries `levels_gained`; with no strong reason "kind" is named only if the kind does not push away from that attribute, else no reason.
+- Declined: an unknown tendency word stays an error (content is checked by a test).
+- Declined: two world seeds exactly 512 apart may swap tastes; no such pair is used as repeats of one world.
+- Declined: the one-point difference at other aptitudes is stated in the divergence text.
+- Declined: `bravery` stays by name in the event.
+- Departure from plan.md: the `Domain` values are pinned by a test instead of drawing the other streams.
 
 ## Test Summary
 
 ## Files Changed
 - `src/engine/level_up_choice.py`, `src/engine/evolution.py`, `src/engine/access_audit/declarations.py`
 - `src/content/settings_schema.py`, `src/content/schema.py`, `src/content/progression_settings.py`, `src/content/repository.py`
-- `src/core/updates.py`, `src/core/enums.py`, `src/observability/shapers/progression.py`
+- `src/core/updates.py`, `src/core/enums.py`, `src/observability/shapers/progression.py`, `src/content/matrix_settings.py`
+- `tests/architecture/tuning_literal_allowlist.yaml` (one `not_tuning` row, ruled by rpg-planner)
 - `data/content/progression/progression_settings.yaml`, `data/content/foundation/attributes.yaml`
 - `tests/unit/progression/` (growth, settings, two import changes), `tests/mechanic_scenarios/` (one new scene, the bravery scene), `tests/helpers/level_up.py`
 - `docs/mechanics/01_entity_anatomy.md`, `docs/mechanics/attribute_progression_contract.md`, `docs/guidelines/intentional_divergences.md` (2.326), `registries/mechanisms.yaml`

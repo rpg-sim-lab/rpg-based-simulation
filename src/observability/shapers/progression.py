@@ -22,12 +22,12 @@ def _only_fight_bookkeeping(e_upd: Any) -> bool:
 
 
 def _level_growth_payload(id_upd: Any) -> Dict[str, Any]:
-    """The points a level-up granted by attribute (totals, before aptitude), the bravery read and the reasons, for the level_up event; empty when the update carries none."""
+    """The points a level-up granted by attribute (totals of ``levels_gained`` levels, before aptitude), the bravery read and the reasons, for the level_up event; empty when the update carries none."""
     growth = getattr(id_upd, "level_growth", None)
     if growth is None:
         return {}
     reasons = [{"reason": named.reason.value, "attribute": named.attribute} for named in growth.reasons]
-    return {**dict(growth.points), "bravery": growth.bravery, "reasons": reasons}
+    return {**dict(growth.points), "levels_gained": growth.levels_gained, "bravery": growth.bravery, "reasons": reasons}
 
 
 class ProgressionShaper:

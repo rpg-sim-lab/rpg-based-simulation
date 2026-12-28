@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Dict, Mapping, Sequence, Tuple
 
-from src.content.settings_schema import ATTRIBUTE_NAMES, SIGNAL_REASONS
+from src.content.settings_schema import APTITUDE_OF, ATTRIBUTE_NAMES, SIGNAL_REASONS
 from src.core.enums import Domain, LevelUpReason
 from src.core.species import species_of
 from src.core.updates import GrowthReason, LevelGrowth
@@ -19,17 +19,12 @@ if TYPE_CHECKING:
     from src.content.progression_settings import LevelUpChoice, ProgressionSettings
     from src.core.state import EntityState
 
-__all__ = ["APTITUDE_OF", "choose_level_up_growth"]
-
-#: The aptitude field that multiplies the points of each attribute.
-APTITUDE_OF: Mapping[str, str] = {
-    "strength": "str_apt", "agility": "agi_apt", "vitality": "vit_apt", "endurance": "end_apt", "intelligence": "int_apt",
-    "spirit": "spi_apt", "wisdom": "wis_apt", "perception": "per_apt", "charisma": "cha_apt",
-}
+__all__ = ["choose_level_up_growth"]
 
 #: The kind's wits band when its species declares none.
 _UNDECLARED_WITS = "small"
 #: The draw numbers of one attribute are this far apart. Seed and sub id mix by XOR, so small sub ids would let near world seeds swap two attributes' tastes.
+#: Taste and chance so use sub ids from 256 up; 0 to 255 of the progression stream are free.
 _DRAW_STRIDE = 256
 _GOOD_OUTCOME = "WON_EASY"
 _BAD_OUTCOMES = ("NEAR_DEATH", "FLED", "LOST")
@@ -38,7 +33,10 @@ _Pushes = Mapping[LevelUpReason, Mapping[str, float]]
 
 
 def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings", world_seed: int, levels_gained: int) -> LevelGrowth:
-    """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons."""
+    """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons.
+
+    With no reason strong enough the one reason is "kind", unless the kind's push points away from where most points went: then none.
+    """
     rules = settings.level_up_choice
     gain = settings.attribute_gain_per_level
     opened = rules.open_attributes
@@ -62,7 +60,7 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
             placed[attribute] += points
 
     totals = tuple((a, placed[a]) for a in opened) + tuple((a, g * levels_gained) for a, g in gain.items() if a not in placed)
-    return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, reasons=_reasons(pushes, placed, rules.least_reason))
+    return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained, reasons=_reasons(pushes, placed, rules.least_reason))
 
 
 def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping[LevelUpReason, float], tendencies: Mapping[str, str], rng: DeterministicRNG) -> _Pushes:
@@ -120,7 +118,7 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
 
 
 def _reasons(pushes: _Pushes, placed: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
-    """The two reasons that push hardest toward where most points went; "kind" when none is strong. Chance is never named."""
+    """The two reasons that push hardest toward where most points went. When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named."""
     opened = list(placed)
     most = max(placed.values())
     top = [a for a in opened if placed[a] == most]
@@ -130,4 +128,7 @@ def _reasons(pushes: _Pushes, placed: Mapping[str, int], least_reason: float) ->
         if margin > 0 and margin >= least_reason:
             named.append((margin, GrowthReason(reason=reason, attribute=attribute)))
     named.sort(key=lambda pair: -pair[0])
-    return tuple(reason for _, reason in named[:2]) or (GrowthReason(reason=LevelUpReason.KIND, attribute=top[0]),)
+    if named:
+        return tuple(reason for _, reason in named[:2])
+    margin, attribute = _margin(pushes[LevelUpReason.KIND], top, opened)
+    return (GrowthReason(reason=LevelUpReason.KIND, attribute=attribute),) if margin >= 0 else ()

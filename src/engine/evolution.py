@@ -4,7 +4,8 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
-from src.engine.level_up_choice import APTITUDE_OF, choose_level_up_growth
+from src.content.settings_schema import APTITUDE_OF
+from src.engine.level_up_choice import choose_level_up_growth
 from src.core.state import EntityState
 from src.core.updates import EntityUpdate, IdentityUpdate, CombatUpdate, RewardUpdate
 from src.content.progression_settings import ProgressionSettings, progression_settings
