@@ -67,6 +67,7 @@ Decision 80 (C). The live stream (redis or in-process) is sampled under queue pr
 - tools/ (calibrate_simq, simq compare)
 
 ## Assumptions / Open Questions
+- 2026-12-28 (rpg-planner, read on main b09a482a9, nothing run): still missing. It was built once and never merged: commit fca5d77a67 on branch rpg-d80c. It conflicts and this ticket gained criteria since; use it as a reference, not as a patch.
 - Order and guards per memo row 82 (rpg-designer, user-confirmed 2026-10-19). B, C and D73 may share batch 1 under the PR size rule, each as its own measured step.
 
 ## Implementation Notes

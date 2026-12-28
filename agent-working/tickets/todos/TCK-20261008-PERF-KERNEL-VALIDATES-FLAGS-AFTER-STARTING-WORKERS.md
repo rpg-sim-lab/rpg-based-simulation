@@ -79,6 +79,7 @@ that names `kernel.py` again, or routing to the RPG side. It's a small, self-con
 - `src/engine/kernel.py` (`__init__`, `validate`), `src/observability/event_recorder.py`
 
 ## Assumptions / Open Questions
+- 2026-12-28 (rpg-planner, read on main b09a482a9, nothing run): still broken. It was built once and never merged: branch rpg-kernel-validates-flags-first (one line moved and a test, a small conflict in kernel.py). Redo it from there.
 - Whether the RPG side or perf fixes it depends on who holds `kernel.py` when it's scheduled. Ask in the
   handoff doc.
 

@@ -79,6 +79,7 @@ Counts first:
 - src/engine/checkpoint_fields.py FIELD_RULES
 
 ## Assumptions / Open Questions
+- 2026-12-28 (rpg-planner, read on main b09a482a9, nothing run): still broken. It was built once and never merged: commit 4aee8a2d0b on branch rpg-hit-wake (2 source lines and a test, applies cleanly). Take that commit alone, not the branch; it moves the state hash. Then restore SOC-227 and the party contract line.
 - Is 0 ever an intended value, for example for a group formed at t0? The counts settle it.
 - Filed by rpg-planner on rpg-designer's ruling of 2026-11-07. Dispatch is in rpg-planner's order, with the hit-wake fix.
 

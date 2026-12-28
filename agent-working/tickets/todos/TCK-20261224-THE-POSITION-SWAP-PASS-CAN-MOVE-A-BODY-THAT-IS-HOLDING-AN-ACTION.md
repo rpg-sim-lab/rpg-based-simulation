@@ -64,6 +64,7 @@ none
 src/engine/pipeline_phases/movement.py
 
 ## Assumptions / Open Questions
+- 2026-12-28 (rpg-planner, read on main b09a482a9, nothing run): added to the scope: two bodies that are enemies never swap tiles. The pair test in `src/engine/pipeline_phases/movement.py:352` has no hostility check, and both recorded cases here are enemies. TCK-20261004-POSITION-SWAP-CONTRACT-NEVER-CONSTRUCTED calls the pass unreachable; that is wrong.
 The pass also does not read `holds_action_task` for the other body; check both sides. Whether a yield may still move a resting body is a design question for the taker.
 
 ## Durable state, lifecycle and clocks
