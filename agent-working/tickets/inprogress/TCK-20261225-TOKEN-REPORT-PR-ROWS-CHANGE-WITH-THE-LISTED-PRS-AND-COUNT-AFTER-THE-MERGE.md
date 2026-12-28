@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 token_report's per-PR rows change with the PRs listed and count work after the merge
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ tools/agent-monitoring/token_report.py, tools/agent-monitoring/token_report_metr
 N/A: read-only report.
 
 ## Problem
-A message on no PR branch counts for every listed PR its turn names, split evenly. So the row of one PR depends on which others are listed: the planner's share of #1375 read 18.6M tokens with two PRs listed and 11.5M with nine. Turns after the merge count too: for #1238 that was 12.9M on top of 27.4M in the recount. Older PRs collect more of it, so a before-and-after comparison is biased towards "cheaper now".
+A message on no PR branch counts for every listed PR its turn names, split evenly. So the row of one PR depends on which others are listed; the same PR showed clearly different totals with two and with nine PRs listed. Turns after the merge count too. Older PRs collect more of it, so a before-and-after comparison is biased towards "cheaper now".
 
 ## Approach
 Build the matcher from the fixed set and pass `--prs` only to the printing step.

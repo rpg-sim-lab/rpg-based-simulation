@@ -206,9 +206,9 @@ Limits: one open run per planner; time and budget per phase in `limits.yaml`; on
 
 **Two workers at once** (#1093 8154569084): only `rpg-planner`, only on u24, through `planner_open_runs` in
 `limits.yaml`. The planner checks before the second `start` that the two changes edit different files, from the plans'
-file lists, tests and docs included; nothing checks it for you. Changes that depend on each other keep their order. When
-`lead-planner-u24` says the weekly quota runs too fast, start one at a time again; that needs no PR. The host still takes
-at most three open runs from all planners together, so a third planner may have to wait. Checks run one at a time: a
+file lists, tests and docs included; nothing checks it for you. Changes that depend on each other keep their order. The
+weekly quota is only recorded and holds back no work (#1093 8158236943). The host still takes at most three open runs
+from all planners together, so a third planner may have to wait. Checks run one at a time: a
 queued job waits its turn, and a worker whose light script says `REFUSED` because another check runs waits a minute and
 tries again (its rules say so).
 
