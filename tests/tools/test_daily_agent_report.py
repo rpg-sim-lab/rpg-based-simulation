@@ -282,7 +282,8 @@ def test_the_timer_templates_post_each_morning_with_caps() -> None:
     assert service["Environment"] == "PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
     assert service["ExecStartPre"].startswith("-/usr/bin/git fetch")
     start = service["ExecStart"].split()
-    assert start == ["@REPO@/.venv/bin/python", "tools/agent-monitoring/daily_agent_report.py", "--post"]
+    assert start[0] == "@REPO@/.venv/bin/python"
+    assert start[1:] == ["tools/agent-monitoring/daily_agent_report.py", "--post"]
     assert (_REPO_ROOT / start[1]).is_file()
     timer = _unit("daily-agent-report.timer")
     assert timer["Timer"]["OnCalendar"] == "*-*-* 07:00:00" and timer["Timer"]["Persistent"] == "true"
