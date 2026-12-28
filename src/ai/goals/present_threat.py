@@ -28,6 +28,7 @@ from src.core.strategic import GoalKind, live_projects, same_kind
 from src.engine.cadence import should_run
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import beats_keeping_away
+from src.engine.decision.motive import engage_motive_against
 from src.engine.decision.strike_candidates import (
     chosen_target,
     may_start_on,
@@ -100,14 +101,16 @@ def still_worth_engaging(
     return beats_keeping_away(entity, target, state, read_danger(entity, state) if reading is None else reading)
 
 
-def nearest_worth_engaging(
+def most_wanted_worth_engaging(
     entity: "EntityState", hostiles: Iterable["EntityState"], state: "AuthoritativeState", reading: Optional[DangerReading] = None
 ) -> Optional["EntityState"]:
-    """The nearest of ``hostiles`` that passes ``still_worth_engaging``, or None. Danger is read once for all of them, and only if one needs it."""
+    """Of ``hostiles`` that pass ``still_worth_engaging``, the one with the highest motive (``engage_motive_against``), the nearest among equals; None
+    when there is none. A body the motive is 0 against is not offered. Danger is read once for all of them, and only if one needs it."""
     x, y = entity.navigation.position
     chosen = chosen_target(entity)
-    for other in sorted(hostiles, key=lambda n: abs(n.navigation.position[0] - x) + abs(n.navigation.position[1] - y)):
-        if other.id != chosen and _landed_a_blow(entity, other.id):
+    wanted = [(engage_motive_against(entity, n, state), n) for n in hostiles]
+    for motive, other in sorted(wanted, key=lambda w: (-w[0], abs(w[1].navigation.position[0] - x) + abs(w[1].navigation.position[1] - y))):
+        if motive <= 0 or (other.id != chosen and _landed_a_blow(entity, other.id)):
             continue
         if reading is None:
             reading = read_danger(entity, state)

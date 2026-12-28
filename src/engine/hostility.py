@@ -61,12 +61,32 @@ def relation(
     night, tick = is_night(state.world_time), state.tick
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
-    regard = Relation.NONE
-    if can_eat(entity, other) or can_eat(other, entity):  # else neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
-        regard = appraise(entity, other, state=state, perceived=perceived)
+    regard = _appraised(entity, other, state, perceived)
     if regard is not Relation.PREDATION and _answers_attacker(entity, other, state) and can_overcome(entity, other, state, perceived=perceived):
         return Relation.SIDE_ATTACKER
     return regard
+
+
+def _appraised(entity: "EntityState", other: "EntityState", state: "JudgementContext", perceived: Optional["UncappedPerceived"] = None) -> Relation:
+    """What the appraisal from properties makes of ``other``, before the factions and the side reason: PREDATION, THREATENING, WARY or NONE."""
+    if can_eat(entity, other) or can_eat(other, entity):  # else neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
+        return appraise(entity, other, state=state, perceived=perceived)
+    return Relation.NONE
+
+
+def side_is_only_reason(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
+    """True when the one reason ``entity`` has against ``other`` is that it attacked its own side: it is known and perceived to have, it has not hit
+    ``entity`` itself (the open fight's record, or a hit within the engagement hold), and it is neither a faction enemy nor prey. No strength is asked."""
+    if not _answers_attacker(entity, other, state):
+        return False
+    record = entity.combat.fight_record
+    if record is not None and any(o.opponent_id == other.id and o.taken > 0 for o in record.opponents):
+        return False
+    if attacked_me_recently(other, entity, state.tick, engagement_hold_ticks()):
+        return False
+    if faction_hostile(entity, other, night=is_night(state.world_time), tick=state.tick):
+        return False
+    return _appraised(entity, other, state) is not Relation.PREDATION
 
 
 def _answers_attacker(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
