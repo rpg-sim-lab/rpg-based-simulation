@@ -647,8 +647,8 @@ def known_place_of(state: Any, subject: Any, place_class: str, accept: Optional[
 
 def _refused_at_the_door(state: Any, subject: Any, building: Any) -> bool:
     """True when ARRIVING at ``building`` shows it cannot hire or buy from ``subject``'s KIND now (M1 item 4 S2b-i; spec 6, "the purse and pay are read only on arrival"): it does not serve the subject (owner decision 43), or it neither buys (a
-    functional shop whose purse holds a coin and whose shelves do not turn away everything the subject can spare) nor pays a wage (``shift_payable``). The verdict judges the BUILDING and the subject's kind, never the goods the subject holds at that moment: a body that has just sold everything must not
-    mark the shop refused for the whole window (the gatherer's sale loop). A building that is neither (an inn for a meal, a bed) is never refused here: its own admission rules run at its own arrival action."""
+    functional shop whose purse holds a coin and whose shelves do not turn away everything the subject can spare) nor pays a wage (``shift_payable``). The verdict judges the BUILDING, the subject's kind and whether the shelves can take any of what it can spare; a body with nothing to spare is never refused
+    for it: one that has just sold everything must not mark the shop refused for the whole window (the gatherer's sale loop). A building that is neither (an inn for a meal, a bed) is never refused here: its own admission rules run at its own arrival action."""
     from src.engine.shop_sale import shelves_take_nothing  # noqa: PLC0415
     from src.engine.work_shift import shift_payable  # noqa: PLC0415
     if not serves(state, subject, building):
@@ -729,18 +729,18 @@ def refused_for(place: KnownPlace, purpose: RefusalPurpose, tick: int, settings:
     return refused is not None and 0 <= tick - refused < settings.place_recheck_ticks
 
 
-def _nearest_known_building(state: Any, subject: Any, purpose: RefusalPurpose, sign_test: Callable[[PlaceSign], bool], reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
-    """The nearest known building whose sign passes ``sign_test``, open, not refused for ``purpose`` within the window and (when given) ``reachable``, for a subject that keeps coin (Manhattan from its position, ties by ``place_id``). By properties of
+def _nearest_known_building(state: Any, subject: Any, purpose: Optional[RefusalPurpose], sign_test: Callable[[PlaceSign], bool], reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest known building whose sign passes ``sign_test``, open, not refused for ``purpose`` within the window (None: no refusal applies) and (when given) ``reachable``, for a subject that keeps coin (Manhattan from its position, ties by ``place_id``). By properties of
     the sign only: the purse, the pay, a free bed and whether the faction serves it are read at the door (``arrival_refusals``). ``reachable`` (the caller's leash and shift tests) filters the candidates BEFORE the nearest is chosen, so the
     nearest reachable place wins and a nearer unreachable one never hides it (monotone in the leash)."""
     if not keeps_coin(subject):
         return None
     settings, tick = perception_settings(), int(state.tick)
-    return known_place_of(state, subject, CLASS_BUILDING, accept=lambda p: p.seen_state.open and sign_test(p.seen_state) and not refused_for(p, purpose, tick, settings) and (reachable is None or reachable(p)), food_only=False)
+    return known_place_of(state, subject, CLASS_BUILDING, accept=lambda p: p.seen_state.open and sign_test(p.seen_state) and (purpose is None or not refused_for(p, purpose, tick, settings)) and (reachable is None or reachable(p)), food_only=False)
 
 
-def known_building_of_kind(state: Any, subject: Any, kind: str, purpose: RefusalPurpose, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
-    """The nearest building of content ``kind`` the subject knows, open as last seen and not refused for ``purpose``; None when it knows none that passes ``reachable``."""
+def known_building_of_kind(state: Any, subject: Any, kind: str, purpose: Optional[RefusalPurpose], reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest building of content ``kind`` the subject knows, open as last seen and not refused for ``purpose`` (None: no refusal applies); None when it knows none that passes ``reachable``."""
     return _nearest_known_building(state, subject, purpose, lambda sign: True, lambda p: p.place_kind == kind and (reachable is None or reachable(p)))
 
 

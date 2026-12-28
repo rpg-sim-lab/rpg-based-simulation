@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Iterator, NamedTuple, Optional, Sequence, Tuple
 
-from src.core.cognition import KnownPlace, RefusalPurpose
+from src.core.cognition import KnownPlace
 from src.core.equipment import EquipmentService
 from src.core.inventory import InventoryService
 from src.core.items import ItemRegistry
@@ -47,13 +47,14 @@ class ShopQuery(NamedTuple):
 
 
 def known_gear_shop(state: Any, entity: Any, query: ShopQuery) -> Optional[KnownPlace]:
-    """The nearest known shop passing ``query`` that serves ``entity`` and has not refused it."""
+    """The nearest known shop passing ``query`` that serves ``entity``."""
     kinds, serves_action, accept = query
 
     def usable(place: KnownPlace) -> bool:
         return serves(state, entity, place) and (serves_action is None or serves_action in place.seen_state.serves) and accept(place)
 
-    found = [p for p in (known_building_of_kind(state, entity, kind, RefusalPurpose.TRADE_OR_WORK, reachable=usable) for kind in kinds) if p is not None]
+    # No refusal applies: TRADE_OR_WORK says the place would not buy or hire, which says nothing about buying there; an errand refused there rests the place itself.
+    found = [p for p in (known_building_of_kind(state, entity, kind, None, reachable=usable) for kind in kinds) if p is not None]
     return min(found, key=lambda p: (manhattan_tile_distance(entity.navigation.position, p.position), len(p.place_id), p.place_id), default=None)
 
 
@@ -75,7 +76,7 @@ def gear_prospect(state: Any, entity: Any, reserve: int, query: ShopQuery = Shop
 
 def gear_offer(state: Any, entity: Any, reserve: int) -> Optional[GearFind]:
     """The largest gain ``entity`` can pay for above ``reserve`` (ties: lower price, then item id), or None. In order: it wears things, it keeps
-    coin, it has coin to spend, it knows a shop that serves it and has not refused it, something is in its price and fits its bag, something beats what it holds."""
+    coin, it has coin to spend, it knows a shop that serves it, something is in its price and fits its bag, something beats what it holds."""
     prospect = gear_prospect(state, entity, reserve)
     return None if prospect is None else prospect[0]
 

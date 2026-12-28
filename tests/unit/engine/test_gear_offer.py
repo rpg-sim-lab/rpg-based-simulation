@@ -15,6 +15,7 @@ from src.engine.behavior_consumers import (
     configure_behavior_consumers,
     reset_behavior_consumers,
 )
+from src.engine import gear_offer as gear_offer_module
 from src.engine.gear_offer import better_gear, gear_offer
 from src.engine.known_places import with_known_places
 from src.engine.shop import list_price
@@ -68,9 +69,17 @@ def test_the_price_must_fit_above_the_reserve() -> None:
     assert _offer(_body(gold=RESERVE)) is None
 
 
-def test_a_body_that_knows_no_shop_or_was_refused_there_gets_no_offer() -> None:
+def test_a_body_that_knows_no_shop_gets_no_offer() -> None:
     assert _offer(_body(knows=())) is None
-    assert _offer(_body(knows=(_shop(refused=100),))) is None
+
+
+def test_a_shop_that_refused_to_buy_is_still_a_place_to_buy_and_one_that_does_not_serve_the_body_is_not(monkeypatch) -> None:
+    body = _body(knows=(_shop(refused=100),))
+
+    assert _offer(body) is not None
+
+    monkeypatch.setattr(gear_offer_module, "serves", lambda state, entity, place: False)
+    assert _offer(body) is None
 
 
 def test_a_body_that_keeps_no_coin_gets_no_offer() -> None:
