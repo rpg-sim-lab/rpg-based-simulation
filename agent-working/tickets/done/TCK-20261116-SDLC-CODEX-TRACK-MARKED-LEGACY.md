@@ -21,7 +21,7 @@ DONE
 WONT-DO
 
 ## Disposition Rationale
-It only added a "legacy" label to the Codex documents. The decision itself stands (OD-6, #715 6910853925): the track is kept as legacy support, and the evolution plan says so. It changes nothing that speeds work up and nobody waits for it, so it falls under the process freeze (#1093 7836193209).
+It would only have added a "legacy" label to the Codex documents. The decision itself stands (OD-6, #715 6910853925): the track is kept as legacy support, and the evolution plan says so. It changes nothing that speeds work up and nobody waits for it, so it falls under the process freeze (#1093 7836193209).
 
 The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
 ```
@@ -92,4 +92,4 @@ No tests: records and document wording only.
 This ticket; docs/plans/agent_infrastructure/AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md.
 
 ## Completion Summary
-Closed without a build. It only added a "legacy" label to the Codex documents.
+Closed without a build. It would only have added a "legacy" label to the Codex documents.

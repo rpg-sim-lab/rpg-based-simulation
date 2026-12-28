@@ -1,0 +1,11 @@
+{"ts":"2026-12-24T12:09:14Z","session_id":"7909cfb6-afa8-4e54-a843-352dfff357da","session_role":"agent-working-planner-u24","context":250065,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-24T12:17:50Z","session_id":"526b3f30-9091-47f9-90d0-cecd2e07a4d4","session_role":"lead-planner-u24","context":251656,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-24T15:01:27Z","session_id":"f0d35ace-08c2-409a-9c50-4e25b5fec483","session_role":"agent-working-implementer-u24-2","context":251895,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-24T15:35:34Z","session_id":"f9421e67-3178-481b-83ad-e729c6abbeb1","session_role":"lead-planner-u24","context":250413,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-24T16:55:44Z","session_id":"b8b3ed31-6f6d-486a-ab07-ca10dd90e94d","session_role":"lead-planner-u24","context":250836,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-24T17:33:11Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","session_role":"rpg-implementer","context":250049,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-25T00:54:17Z","session_id":"1ca782dd-7897-4d42-90d4-907ab33ee853","session_role":"lead-planner-u24","context":250182,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-25T01:36:51Z","session_id":"ce10c06b-25f2-4d5f-8691-eb9a1fed2155","session_role":"agent-working-implementer-u24-2","context":252112,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-25T02:30:21Z","session_id":"4cdab990-0011-4c87-a9b7-3ee4d2791372","session_role":"lead-planner-u24","context":252174,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-25T03:18:36Z","session_id":"1ce2ec5b-7ebc-4668-babe-d99ae930eee8","session_role":"agent-working-planner-u24","context":254761,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-26T14:06:02Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","session_role":"rpg-implementer","context":250046,"limit":250000,"event":"UserPromptSubmit"}
