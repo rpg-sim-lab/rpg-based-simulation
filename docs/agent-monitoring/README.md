@@ -264,6 +264,44 @@ except the file `--json` names.
   runs from the cut to `--until`, so the two windows can differ in length; compare the per-day, per-PR and
   per-line rows, not the totals.
 
+## Daily agent report
+
+`tools/agent-monitoring/daily_agent_report.py` makes one report a day (00:00 to 24:00, UTC+7) about the agent process
+and the tickets: warnings, how tickets moved, the numbers beside the average of the 7 days before, and what was built.
+
+- **Counted, without tokens:** merged PRs and their checks (`gh`), tickets on `origin/main`, closing checks (gate
+  ledger), this host's transcripts (cost at list prices, peer messages, compactions), worker runs and disks. Only
+  numbers, seat names and model names leave a transcript. A part that cannot be read says "not available".
+- **Written:** one `claude` run without tools gets the numbers, warnings and closed ticket titles and writes the
+  summary and short lines. If it fails, or its text has a link or a number it was not given, the report goes out
+  without that text.
+- **Rules:** limits, prices, seat groups and domains are in `tools/agent-monitoring/daily_report_rules.json`.
+- **Host files,** in `<git common dir>/session-roles/daily-agent-report/`: one day file per day (a cache that can be
+  made again), `last-run.json` (outcome of the last `--post`) and `target.json`, written by hand:
+  `{"repo": "<owner>/<private repository>", "issue": <number>}`, optionally with `quota_history`.
+
+```
+python3 tools/agent-monitoring/daily_agent_report.py --day 2026-12-01              # print one day
+python3 tools/agent-monitoring/daily_agent_report.py --day 2026-12-01 --no-text    # print without the Claude run
+python3 tools/agent-monitoring/daily_agent_report.py --day 2026-12-01 --numbers    # its day file
+python3 tools/agent-monitoring/daily_agent_report.py --day 2026-12-01 --post       # post it, once per day
+```
+
+`--post` sends nothing (exit 2) unless the target repository is private and is not this one, and nothing for a day
+whose marker is already in a comment of the issue.
+
+**Timer.** The owner installs it on the host's main checkout; no seat does. It runs at 07:00 local time and makes up a
+missed run.
+
+```
+REPO=/path/to/the/main/checkout
+mkdir -p ~/.config/systemd/user
+for u in service timer; do sed "s|@REPO@|$REPO|g" "$REPO/tools/sessions/systemd/daily-agent-report.$u" > ~/.config/systemd/user/daily-agent-report.$u; done
+systemctl --user daemon-reload
+systemctl --user enable --now daily-agent-report.timer
+# stop: systemctl --user disable --now daily-agent-report.timer
+```
+
 ## Seat context size
 
 `python3 tools/sessions/context_size.py` lists each seat written in the last 24 hours with its current context (input +

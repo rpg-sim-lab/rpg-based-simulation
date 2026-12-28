@@ -19,6 +19,7 @@ sys.path.insert(0, str(_REPO_ROOT / "tools" / "agent-monitoring"))
 
 import daily_report_numbers as numbers  # noqa: E402
 import daily_report_render  # noqa: E402
+import daily_report_text  # noqa: E402
 
 from tools.agent_working_paths import AGENT_MONITORING, TICKETS  # noqa: E402
 
@@ -326,7 +327,10 @@ def test_the_day_holds_every_part_and_no_transcript_text(tmp_path: Path, rules: 
     assert not {"ids_on_main", "done_long_ago"} & set(record["project"]["tickets"])
     assert record["project"]["pull_requests"]["merged"] == 1
     assert MARKER not in json.dumps(record)
-    assert MARKER not in daily_report_render.render(record, numbers.usual([record], "u24desktop"), rules)
+    usual = numbers.usual([record], "u24desktop")
+    assert MARKER not in daily_report_render.render(record, usual, rules)
+    given = daily_report_text.given_data(record, usual, rules)
+    assert MARKER not in daily_report_text.prompt(given, rules)
 
 
 def test_a_part_that_cannot_be_read_is_named_and_the_others_stay(tmp_path: Path, rules: dict) -> None:

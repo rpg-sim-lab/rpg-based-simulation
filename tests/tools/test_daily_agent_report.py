@@ -4,8 +4,11 @@ Every day file here is made up; no transcript, repository or GitHub call is used
 """
 from __future__ import annotations
 
+import configparser
 import copy
 import datetime as dt
+import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Callable
@@ -18,6 +21,7 @@ sys.path.insert(0, str(_REPO_ROOT / "tools" / "agent-monitoring"))
 import daily_agent_report  # noqa: E402
 import daily_report_numbers as numbers  # noqa: E402
 import daily_report_render as render  # noqa: E402
+import daily_report_text as text_part  # noqa: E402
 
 HOST = "u24desktop"
 HEADINGS = ["## Agent work, 10 March 2026", "### Errors and warnings", "### How tickets moved", "### Numbers",
@@ -251,5 +255,214 @@ def test_the_command_prints_the_report(capsys: pytest.CaptureFixture, monkeypatc
     record = {**_record(), "usual": _usual(rules)}
     monkeypatch.setattr(numbers, "build_day", lambda *a: record)
     monkeypatch.setattr(numbers.session_state, "state_root", lambda repo: repo)
+    monkeypatch.setattr(text_part, "run_claude", lambda *a: _envelope({"summary": "A calm day.", "notes": {},
+                                                                       "built": {}}))
     assert daily_agent_report.main(["--day", "2026-03-10"]) == 0
-    assert capsys.readouterr().out.startswith(HEADINGS[0])
+    out = capsys.readouterr().out
+    assert out.startswith(HEADINGS[0]) and "**A calm day.**" in out
+    monkeypatch.setattr(text_part, "run_claude", lambda *a: pytest.fail("--no-text started a run"))
+    assert daily_agent_report.main(["--day", "2026-03-10", "--no-text"]) == 0
+    assert "missing today" in capsys.readouterr().out
+
+
+def _unit(name: str) -> configparser.ConfigParser:
+    parsed = configparser.ConfigParser(interpolation=None, strict=True)
+    parsed.optionxform = str  # systemd keys are case-sensitive
+    parsed.read_string((_REPO_ROOT / "tools" / "sessions" / "systemd" / name).read_text(encoding="utf-8"))
+    return parsed
+
+
+def test_the_timer_templates_post_each_morning_with_caps() -> None:
+    """No CPU quota, the caps of the plan, and a command whose script and flag exist."""
+    service = _unit("daily-agent-report.service")["Service"]
+    assert service["Type"] == "oneshot" and service["WorkingDirectory"] == "@REPO@"
+    assert (service["Nice"], service["IOSchedulingClass"], service["CPUWeight"]) == ("19", "idle", "1")
+    assert (service["MemoryMax"], service["TimeoutStartSec"]) == ("1G", "20min")
+    assert not {"CPUQuota", "CPUQuotaPeriodSec"} & set(service)
+    assert service["Environment"] == "PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+    assert service["ExecStartPre"].startswith("-/usr/bin/git fetch")
+    start = service["ExecStart"].split()
+    assert start == ["@REPO@/.venv/bin/python", "tools/agent-monitoring/daily_agent_report.py", "--post"]
+    assert (_REPO_ROOT / start[1]).is_file()
+    timer = _unit("daily-agent-report.timer")
+    assert timer["Timer"]["OnCalendar"] == "*-*-* 07:00:00" and timer["Timer"]["Persistent"] == "true"
+    assert timer["Install"]["WantedBy"] == "timers.target"
+
+
+# ---- the written text --------------------------------------------------------------------------
+
+
+def _envelope(answer: object, **over: object) -> str:
+    return json.dumps({"is_error": False, "total_cost_usd": 0.01, "structured_output": answer, **over})
+
+
+ANSWER = {"summary": "A calm day. 10 PRs were merged.", "notes": {"merged_prs": "the usual 10", "unknown": "x"},
+          "built": {"Agent working": "one report", "No such": "x"}}
+
+
+def test_the_text_of_a_good_run_is_used(rules: dict) -> None:
+    """One run without tools, in an empty folder, with the prompt on its input; unknown names are dropped."""
+    seen: list = []
+
+    def run(args: list[str], stdin: str, cwd: str, timeout: int) -> str:
+        seen.append((args, stdin, list(Path(cwd).iterdir()), timeout))
+        return _envelope(ANSWER)
+
+    found = text_part.write_text(run, _record(), _usual(rules), rules)
+    assert found == {"summary": ANSWER["summary"], "notes": {"merged_prs": "the usual 10"},
+                     "built": {"Agent working": "one report"}}
+    args, stdin, held, timeout = seen[0]
+    assert args[:4] == ["claude", "-p", "--tools", ""] and held == [] and timeout == rules["text"]["timeout_s"]
+    for flag in ("--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--json-schema"):
+        assert flag in args
+    assert args[args.index("--setting-sources") + 1] == ""
+    assert args[args.index("--max-budget-usd") + 1] == str(rules["text"]["max_budget_usd"])
+    assert "Title of TCK-A" in stdin
+
+
+def _raises(error: Exception) -> Callable[..., str]:
+    def run(*_: object) -> str:
+        raise error
+    return run
+
+
+@pytest.mark.parametrize("run", [
+    _raises(subprocess.CalledProcessError(1, "claude")),
+    _raises(subprocess.TimeoutExpired("claude", 180)),
+    lambda *_: "not json",
+    lambda *_: _envelope(ANSWER, is_error=True),
+    lambda *_: _envelope(ANSWER, total_cost_usd=0.31),
+    lambda *_: _envelope({**ANSWER, "summary": "x" * 401}),
+    lambda *_: _envelope({**ANSWER, "summary": "See https://example.org"}),
+    lambda *_: _envelope({**ANSWER, "notes": {"merged_prs": "thanks @someone"}}),
+    lambda *_: _envelope({**ANSWER, "built": {"Agent working": "a <b>"}}),
+    lambda *_: _envelope({**ANSWER, "built": {"Agent working": "a | b"}}),
+    lambda *_: _envelope({**ANSWER, "summary": "Up by 4711 percent."}),
+    lambda *_: _envelope({**ANSWER, "summary": ""}),
+], ids=["rc", "timeout", "bad-json", "error", "cost", "long", "link", "mention", "html", "bar", "number", "empty"])
+def test_a_bad_run_or_text_gives_no_text(rules: dict, run: Callable[..., str]) -> None:
+    """The report is then rendered without the written parts and says so."""
+    found = text_part.write_text(run, _record(), _usual(rules), rules)
+    assert found is None
+    assert "The written text is missing today" in render.render(_record(), _usual(rules), rules, found)
+
+
+def test_a_too_long_report_loses_what_was_built_first(rules: dict) -> None:
+    """The head and the footnote stay."""
+    record = _record()
+    report = render.render(record, _usual(rules), rules, {"built": {"Agent working": "word " * 200}})
+    short = render.fit(report, len(report) - 1)
+    assert len(short) < len(report) and "Left out: the report was too long." in short
+    assert "word word" not in short and "¹ Estimate from list prices" in short and "### Numbers" in short
+    assert render.fit(report, len(report)) == report
+    assert len(render.fit(report, 100)) == 100
+
+
+# ---- posting -----------------------------------------------------------------------------------
+
+TARGET = "example/private"
+MARKER_LINE = "<!-- daily-agent-report 2026-03-10 -->"
+
+
+class _Gh:
+    """A made-up GitHub: the visibility, comment pages and what was sent."""
+
+    def __init__(self, visibility: str = "PRIVATE", pages: tuple = ((),)) -> None:
+        self.visibility, self.pages, self.sent = visibility, pages, []
+
+    def read(self, args: list[str]) -> str:
+        if args[0] == "repo":
+            return json.dumps({"visibility": self.visibility})
+        page = int(args[1].rsplit("=", 1)[1])
+        return json.dumps([{"body": body} for body in self.pages[page - 1]])
+
+    def send(self, args: list[str], stdin: str) -> str:
+        self.sent.append((args, json.loads(stdin)["body"]))
+        return "{}"
+
+
+@pytest.fixture(name="post")
+def _post(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rules: dict) -> Callable[..., tuple[int, dict]]:
+    """Runs `--post` against a made-up GitHub; returns the exit code and `last-run.json`."""
+    record = {**_record(), "usual": _usual(rules)}
+    monkeypatch.setattr(numbers, "build_day", lambda *a: record)
+    monkeypatch.setattr(numbers.session_state, "state_root", lambda repo: tmp_path)
+    monkeypatch.setattr(text_part, "run_claude", _raises(OSError("no claude")))
+
+    def run(gh: _Gh, target: dict | None = None) -> tuple[int, dict]:
+        folder = tmp_path / numbers.DAY_DIR
+        folder.mkdir(exist_ok=True)
+        if target is not None:
+            (folder / "target.json").write_text(json.dumps(target), encoding="utf-8")
+        monkeypatch.setattr(numbers, "run_gh", gh.read)
+        monkeypatch.setattr(numbers, "gh_once", gh.send)
+        rc = daily_agent_report.main(["--post", "--day", "2026-03-10"])
+        return rc, json.loads((folder / "last-run.json").read_text(encoding="utf-8"))
+
+    return run
+
+
+def test_the_report_is_posted_once_to_the_private_issue(post: Callable) -> None:
+    """Also without its text; the comment holds the marker."""
+    gh = _Gh()
+    rc, last = post(gh, {"repo": TARGET, "issue": 7})
+    assert rc == 0 and last["rc"] == 0 and last["error"] is None and last["day"] == "2026-03-10"
+    [(args, body)] = gh.sent
+    assert args == ["api", f"repos/{TARGET}/issues/7/comments", "--input", "-"]
+    assert MARKER_LINE in body and "The written text is missing today" in body
+
+
+@pytest.mark.parametrize("target, visibility", [
+    (None, "PRIVATE"),
+    ({"repo": TARGET}, "PRIVATE"),
+    ({"repo": "--flag", "issue": 1}, "PRIVATE"),
+    ({"repo": TARGET, "issue": 1}, "PUBLIC"),
+    ({"repo": TARGET, "issue": 1}, "INTERNAL"),
+    ({"repo": "RPG-sim-lab/rpg-based-simulation", "issue": 1}, "PRIVATE"),
+], ids=["no-file", "no-issue", "bad-name", "public", "internal", "source-repo"])
+def test_nothing_is_sent_to_a_target_that_may_not_have_it(post: Callable, target: dict | None,
+                                                          visibility: str) -> None:
+    """Exit 2 and one line in `last-run.json`."""
+    gh = _Gh(visibility)
+    rc, last = post(gh, target)
+    assert rc == 2 and last["error"].startswith("refused: ") and gh.sent == []
+
+
+@pytest.mark.parametrize("failing", ["repo", "api"])
+def test_nothing_is_sent_when_github_cannot_be_asked(post: Callable, failing: str) -> None:
+    """Neither the visibility nor the comments may be guessed."""
+    gh = _Gh()
+    read = gh.read
+
+    def broken(args: list[str]) -> str:
+        if args[0] == failing:
+            raise OSError("no network")
+        return read(args)
+
+    gh.read = broken
+    rc, _ = post(gh, {"repo": TARGET, "issue": 1})
+    assert rc == 2 and gh.sent == []
+
+
+def test_a_day_already_posted_is_not_posted_again(post: Callable) -> None:
+    """The marker is found on the second page too; only the exact line counts."""
+    other = ("about <!-- daily-agent-report 2026-03-10 --> in a sentence",) + ("x",) * 99
+    gh = _Gh(pages=(other, (f"## Title\r\n{MARKER_LINE}\r\n",)))
+    rc, _ = post(gh, {"repo": TARGET, "issue": 1})
+    assert rc == 0 and gh.sent == []
+    gh = _Gh(pages=(other, ()))
+    assert post(gh)[0] == 0 and len(gh.sent) == 1
+
+
+def test_a_failed_post_is_noted_and_not_repeated(post: Callable) -> None:
+    """Exit 1; the reason carries no message text."""
+    gh = _Gh()
+    calls: list = []
+
+    def send(*args: object) -> str:
+        calls.append(args)
+        raise OSError("SECRET")
+
+    gh.send = send
+    rc, last = post(gh, {"repo": TARGET, "issue": 1})
+    assert rc == 1 and last["error"] == "failed (OSError)" and len(calls) == 1

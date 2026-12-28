@@ -1,0 +1,10 @@
+# TCK-20261228-A-DAILY-REPORT-ABOUT-THE-AGENTS-WORK-IS-POSTED-EACH-MORNING. 07:00 local time; a missed run is made up.
+[Unit]
+Description=Daily report about the agents' work, each morning
+
+[Timer]
+OnCalendar=*-*-* 07:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

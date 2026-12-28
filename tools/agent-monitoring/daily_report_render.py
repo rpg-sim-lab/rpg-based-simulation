@@ -261,7 +261,7 @@ def _moves(record: dict, rules: Rules) -> list[tuple[str, str, str]]:
 # ---- numbers -----------------------------------------------------------------------------------
 
 # (label, number, lower is better)
-_NUMBERS = (
+NUMBERS = (
     ("Merged PRs", "merged_prs", False),
     ("Tickets closed", "tickets_closed", False),
     ("Cost, USD ¹", "cost_usd", False),
@@ -317,7 +317,7 @@ def _number_lines(record: dict, usual: dict, rules: Rules, text: dict, short_day
     if usual.get("days", 0) < full:
         head += f" Only {usual.get('days', 0)} of them are there."
     lines = ["### Numbers", "", head, "", f"| | {short_day} | Usual | | In short |", "|---|---:|---:|---|---|"]
-    for label, name, lower in _NUMBERS:
+    for label, name, lower in NUMBERS:
         unit = " min" if name == "wait_minutes_middle" else ""
         value, then = now[name], values.get(name)
         shown = _num(value) + (unit if value is not None else "")
@@ -374,6 +374,16 @@ def _footnotes(record: dict) -> list[str]:
     if unpriced:
         lines += ["", f"The cost leaves out models without a price: {', '.join(_clean(m) for m in unpriced)}."]
     return lines
+
+
+def fit(report: str, limit: int) -> str:
+    """A report that fits a comment: a too long one loses its "what was built" part, then is cut."""
+    if len(report) <= limit:
+        return report
+    head, _, tail = report.partition("### Extra: what the agents built")
+    footnotes = tail[tail.find("¹ "):] if "¹ " in tail else ""
+    short = f"{head}### Extra: what the agents built\n\nLeft out: the report was too long.\n\n{footnotes}"
+    return short if len(short) <= limit else short[:limit]
 
 
 def render(record: dict, usual: dict, rules: Rules, text: dict | None = None) -> str:
