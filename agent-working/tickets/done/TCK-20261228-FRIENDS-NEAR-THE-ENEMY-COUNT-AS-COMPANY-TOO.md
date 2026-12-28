@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO
-phase: open
+phase: done
 date: 2026-12-28
 tags: [cognition, combat]
 ---
@@ -15,7 +15,7 @@ tags: [cognition, combat]
 Friends standing near the enemy count as company, not only friends standing near oneself
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -49,11 +49,11 @@ Today a body counts only companions within 4 tiles of itself. Three guards who c
 - The number of companions (2) and the size of the step (one band).
 
 ## Acceptance Criteria
-- [ ] A guard with two companions on the far side of a wolf strikes it; without the second distance (control) nobody strikes. The same for wolves against a person. Real kernel, default flags.
-- [ ] Three sides: two bodies of a third faction beside the enemy count for neither the observer nor the enemy.
-- [ ] The other's company counts by the same distances: two of its own beside the observer raise it one band.
-- [ ] An unseen friend does not count. A friend at 7 tiles from the enemy and 5 from the observer does not count.
-- [ ] Bible chapter 04 section 13.2 and one divergence entry say the rule.
+- [x] A guard with two companions on the far side of a wolf strikes it; without the second distance (control) nobody strikes. The same for wolves against a person. Real kernel, default flags.
+- [x] Three sides: two bodies of a third faction beside the enemy count for neither the observer nor the enemy.
+- [x] The other's company counts by the same distances: two of its own beside the observer raise it one band.
+- [x] An unseen friend does not count. A friend at 7 tiles from the enemy and 5 from the observer does not count.
+- [x] Bible chapter 04 section 13.2 and one divergence entry say the rule.
 
 ## Related Tickets
 - TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT (the count this widens)
@@ -100,4 +100,4 @@ Revert the PR; nothing is stored.
 - `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md` (2.325)
 
 ## Completion Summary
-- Open.
+- A body of the same side now counts as company when it stands within 4 tiles of its own friend or within 6 tiles of the enemy, for the observer's side and for the enemy's, by one shared test. Who belongs to a side is unchanged. Friends who come at an enemy from several sides now judge the fight together.
