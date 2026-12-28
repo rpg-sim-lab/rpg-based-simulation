@@ -2,7 +2,7 @@
 (TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE)
 
 Two species (a human and an elf), each a compiled body with the drives of a protector, fed and rested on calm land nobody holds. The teacher is a copy of the student a few tiles off, levels up
-and with no drive of its own. The kept-back coin comes from the coin settings (``engine.coin_reserve``); the scene sets its own, so the sums do not move with that value."""
+and with no drive of its own. The kept-back coin is the real one from the coin settings (``engine.coin_reserve``)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -13,7 +13,7 @@ import pytest
 
 from src.content.strength_settings import strength_settings
 from src.core.strategic import GoalKind, ProjectEnd
-from src.engine import lesson
+from src.engine.coin_reserve import coin_reserve
 from src.engine.legality import LegalityServiceV2
 from src.engine.spatial_query import SpatialQueryService
 from tests.helpers.clock import DAWN_WORLD_TIME
@@ -27,13 +27,8 @@ SPECIES = ("human", "elf")
 DRIVEN, IDLE = "disciplined_protector", "cautious_forager"
 APART = 5
 WALK = 600              # under a day and under the rest of an ended errand
-RESERVE, COIN = 20, 100
+COIN = 100
 TEACHER, SECOND = 950_002, 950_003
-
-
-@pytest.fixture(autouse=True)
-def _reserve(monkeypatch):
-    monkeypatch.setattr(lesson, "coin_reserve", lambda: RESERVE)
 
 
 @lru_cache(maxsize=1)
@@ -103,7 +98,7 @@ def _run(body_id: int, treatment, control, check=lambda state, arm: True):
 def test_a_body_with_the_coin_takes_one_lesson_and_one_without_it_never_walks(species, teacher_level):
     body_id = pick_body(_compiled(), species=species)
 
-    result = _run(body_id, _scene(body_id, teacher_level=teacher_level), _scene(body_id, teacher_level=teacher_level, coin=RESERVE + _values().price - 1))
+    result = _run(body_id, _scene(body_id, teacher_level=teacher_level), _scene(body_id, teacher_level=teacher_level, coin=coin_reserve() + _values().price - 1))
 
     bodies, lessons = result.treatment.observed
     student, teacher = bodies[body_id], bodies[TEACHER]
@@ -111,7 +106,7 @@ def test_a_body_with_the_coin_takes_one_lesson_and_one_without_it_never_walks(sp
     assert (student.identity.evolution_level, student.identity.evolution_points) == (1, _values().xp)
     assert (student.inventory.gold, teacher.inventory.gold) == (COIN - _values().price, _values().price)
     without, none = result.control.observed
-    assert _ends(without[body_id]) == [] and none == [] and without[body_id].inventory.gold == RESERVE + _values().price - 1
+    assert _ends(without[body_id]) == [] and none == [] and without[body_id].inventory.gold == coin_reserve() + _values().price - 1
 
 
 @pytest.mark.parametrize("species", SPECIES)

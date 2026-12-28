@@ -82,4 +82,7 @@ Limits: no lesson until fights raise someone a level; teachers only in sight; a 
 - rpg-planner ruling: `bid_base` 20 to 40, `bid_cap` 40 to 45 (the planned values left a one-level teacher at 18, under the winner floor 20). A unit row pins the floor; the scene keeps one and two levels up.
 - The `better_gear` day-rhythm row and the `gear_settings` matrix row now come from the gear branch (merged in).
 - `compile_context.json` files are not regenerated here (the kit does it; the catalog fingerprint moves).
-
+- Main brought in after gear buying: the kept-back coin is set there, so the lesson acts in real worlds and competes with better gear for the same coin (rpg-planner: wanted).
+- `strength_errand_started` / `strength_errand_ended` added, on changes only, unscored.
+- `engine/gear_ways` renamed `engine/errand_ways` (rpg-planner). The scene reads the real reserve (rpg-planner).
+- The door step takes the finished task, to stay within the argument limit; no rule changes.

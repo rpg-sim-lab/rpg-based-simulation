@@ -81,9 +81,10 @@ Revert the pull request; no migration.
 
 ## Implementation Notes
 - `engine/lesson.py` (grant, `find_teacher`, `plan_lesson`, task); `LESSON` in the router, resolver (`_paid_work_result`, `_lesson_result`) and ended-held reasons.
-- `strategy/errand.py`: act `lesson` (`_taught`; `_buy` renamed `_offered`). `engine/gear_ways.py`: `Way`/`WAYS` with `from_reach`; `tactical_objective._walk_or_use`.
+- `strategy/errand.py`: act `lesson` (`_taught`; `_buy` renamed `_offered`). `engine/errand_ways.py`: `Way`/`WAYS` with `from_reach`; `tactical_objective._walk_or_use`.
 - `ai/goals/strength_scorer.py`, `GoalKind.STRENGTH`; `strength_settings` content family; `evolution.xp_multiplier`.
-- Inert while `engine.coin_reserve` returns None. Deviations: plan.md.
+- A lesson is paid only out of coin above the kept-back reserve (`engine.coin_reserve`), so it competes with better gear for the same spare coin. Deviations: plan.md.
+- `engine/gear_ways` is renamed `engine/errand_ways`; `strength_errand_started` / `strength_errand_ended` record the errand on changes only.
 - Kit step: regenerate the `compile_context.json` files (catalog fingerprint moves).
 
 
@@ -115,7 +116,7 @@ Static: mypy gate 0 new errors; import contracts 17 kept; code health no new or 
 - src/core/strategic.py
 - src/engine/domain/action_router.py
 - src/engine/evolution.py
-- src/engine/gear_ways.py
+- src/engine/errand_ways.py
 - src/engine/lesson.py
 - src/engine/pipeline_phases/actions.py
 - src/engine/tactical_objective.py
@@ -128,4 +129,4 @@ Static: mypy gate 0 new errors; import contracts 17 kept; code health no new or 
 
 
 ## Completion Summary
-The lesson errand is implemented on branch `rpg-lesson`, stacked on the gear-buying branch, with unit and kernel scene tests written. Nothing is run or pushed; it waits for the kept-back coin and a host slot, with bid values ruled by rpg-planner (40 base, 45 cap), unmeasured.
+A body with a duty or aggression drive walks to a stronger body it sees, pays it from its spare coin and gains experience, once a day and never to the teacher's level. The errand's start and end are events. The bid values (40 base, 45 cap) are first values, unmeasured.
