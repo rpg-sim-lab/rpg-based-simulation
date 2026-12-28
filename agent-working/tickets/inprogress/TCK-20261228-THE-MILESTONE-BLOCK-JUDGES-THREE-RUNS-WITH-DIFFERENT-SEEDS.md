@@ -83,13 +83,21 @@ Keep the block and its command, add commit and seeds to the file, and write a se
 Revert the commit; the target is judged on daily runs again.
 
 ## Implementation Notes
-Not started.
+- The command is `--run` three times, with `--same-seeds-as` for "after". `read_runs` returns a `RunSet` and reads both files. The date of a run is dropped.
+- The lines naming commit and runs stand under the section head, above the first table (a table has no place for a line under its column heads).
+- The page test in `test_daily_report.py` points `BEFORE` and `AFTER` at absent files, so it does not change once the files are committed.
+- Neither file is written yet.
 
 ## Test Summary
-Not started.
+Queued check not yet run.
 
 ## Files Changed
-None yet.
+- `tools/test_architecture/daily_report_growth.py`
+- `tools/test_architecture/daily_report_sections.py`
+- `tools/test_architecture/nightly_batch/daily_report_activity.yaml` (comment only)
+- `tests/unit/tools/test_daily_report_growth.py`
+- `tests/unit/tools/test_daily_report.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
 Not started.

@@ -33,4 +33,6 @@ One rule decides everything: "before" and "after" are one file each, written by 
 5. `docs/testing/nightly_batch_runbook.md`, section on this block: what "before" and "after" are (one commit each, the same three pairs of seeds, started by hand with `batch` off, one after the other), the command for both, the target line, and that the days are a trend only. Say that the summary is in the artifact `nightly-batch-other` (or in the batch's own artifact for a scheduled run) and is kept 30 days.
 6. Ticket: Implementation Notes and Files Changed.
 
+Built (step 3): the lines naming commit and runs stand under the section head, above the first table, because a table has no place for a line under its column heads.
+
 Not to do: a change to `growth_of`, `batch_growth`, `daily_runs` or the workflow; an average; brother pairs; starting a run.

@@ -47,4 +47,4 @@ growth:
   pair_level_from: 2   # two bodies of one kind, work and level are a pair from this level on
   apart_percent: 10    # a pair is apart when their full health differs by this percent of the smaller one, or more
   grown_level: 3       # a creature at this level or more is counted as grown
-  target_percent: 10   # the milestone's target: this share of pairs apart, for all kinds together, on three daily runs in a row
+  target_percent: 10   # the milestone's target: this share of pairs apart, for all kinds together, in each of the three "after" runs
