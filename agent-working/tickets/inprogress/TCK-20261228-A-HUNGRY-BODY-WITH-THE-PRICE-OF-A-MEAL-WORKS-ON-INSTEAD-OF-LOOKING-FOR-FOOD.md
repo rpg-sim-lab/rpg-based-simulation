@@ -93,11 +93,11 @@ Revert the PR; no stored state.
 - The search's extra building class is now passed for every body that keeps coin, in both purposes.
 - Fatigue: no fatigue or recover path calls the changed functions, so no body earns for a bed in a new way or loses one.
 - One existing test changed its claim, as plan.md approves: `test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_even_if_a_farther_one_is_in_it` held 5 coin and expected a shift. It now has two rows: 0 coin gets the shift, 5 coin ends the visit.
+- A second existing test changed its claim, by rpg-planner's ruling: `test_a_town_hall_with_work_and_no_meal_gives_the_shift_on_either_law` expected a shift for a body with 0 coin under both payment laws. Under CLAMP the inn feeds it for nothing, so it has no reason to earn. It is now `test_a_broke_body_at_a_workplace_gets_the_shift_only_if_the_law_would_not_feed_it`: ATOMIC gives "WORK", CLAMP gives no act and ends the project.
 - Not in this change: asking another body for news of where food is sold.
 
 ## Test Summary
-- Queued check q998 on a4aed4fe0f: mypy passed; tests "1 failed, 975 passed, 1 xfailed, 1 warning". The new scene passed.
-- Open, for rpg-planner: `tests/unit/engine/test_earn_shift.py::test_a_town_hall_with_work_and_no_meal_gives_the_shift_on_either_law` fails on its CLAMP turn. It holds a body with 0 coin. Under CLAMP the inn serves every coin-keeping body, so `admits(EAT)` is true and no shift is given. The running law is ATOMIC. plan.md does not approve this change, so the test is left as it was.
+- Queued check q999 on 8f9a25e5fd: mypy passed; tests "977 passed, 1 xfailed, 1 warning".
 
 ## Files Changed
 - `src/engine/work_shift.py`, `src/engine/building_arrival.py`, `src/ai/goals/opening_steps.py`
