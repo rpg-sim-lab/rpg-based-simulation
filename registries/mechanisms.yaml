@@ -1300,30 +1300,6 @@ mechanisms:
         flag at its real default (OFF), `self_model` stays fully at its compiled default. Backing:
         (a) static, same shape as `temporal_pressure`'s own entry -- §5 item 5's reach-proof
         requirement does not apply to this reachability-claim negative arm.
-  - id: declared_cognition_schema
-    layer: entity
-    summary: "A declared description of how a creature thinks. The structure is written, but nothing in the world uses it yet."
-    systems: [cognition]
-    depends_on: []
-    state: orphan
-    implemented_by: [src/core/cognition.py::RiskModel]
-    # RiskModel is one representative symbol of core/cognition.py's own second, larger,
-    # never-wired subjective-model hierarchy (RiskModel, RecoveryState, RelationshipModel,
-    # MotivationModel, TemporalModel) -- confirmed via TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-
-    # VERIFICATION: zero real constructor calls anywhere for any of the five, outside the file
-    # itself. Bound to a specific orphaned symbol rather than the whole file deliberately --
-    # core/cognition.py also defines PerceptionModel, which IS written (domains/perception/
-    # phase.py, the separately-registered `perception` mechanism); a file-level binding here would
-    # aggregate a live symbol into this mechanism's own claim, the exact
-    # demographic_cohort_cycle-shaped mistake this pass exists to avoid repeating.
-    verified:
-      instrument: code_trace
-      verdict: observed
-      date: "2026-09-20"
-      note: >-
-        TCK-20260920-MECHANISM-BOUND-UNVERIFIED-INSTRUMENT-RUN (batch 3). Formalizes this entry's
-        own already-documented zero-constructor check above. No contradiction from `mechanism_
-        state_caller_check.py`'s own full-registry run.
   - id: perception
     layer: entity
     summary: "A general sensing stage for what a creature sees around it. That stage is not wired into the world, so it plays no part today; what creatures notice comes from the sense check instead."

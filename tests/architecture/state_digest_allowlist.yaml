@@ -149,32 +149,6 @@ rows:
   group: F
   reason: the name is read outside observability, model definitions, harness and compile-time code (grep; unverified as a cross-tick decision read)
   reader: grep (unverified) src/domains/combat_engagement/risk_evaluator.py:72
-- path: state.entities[].cognition.memory.experience.records
-  status: GAP
-  group: F
-  reason: the name is read outside observability, model definitions, harness and compile-time code (grep; unverified as a cross-tick decision read)
-  reader: grep (unverified) src/engine/checkpoint_fields.py:107
-- path: state.entities[].cognition.memory.social.coop_outcomes
-  status: EXCLUDE
-  group: F
-  basis: iii
-  tag: no_reader
-  reason: 'no reader outside the writer and observability: grep -rnwE ''coop_outcomes'' src (excluding observability, api, perf, lab, views, rendering, cli, replay, access_audit, and the field''s own definition) finds no use'
-- path: state.entities[].cognition.memory.spatial.dangerous_routes
-  status: GAP
-  group: F
-  reason: 'default GAP: no reader located by grep over src (excluding model definitions, observability, harness and compile-time code); to be named by rpg-planner'
-  reader: unlocated
-- path: state.entities[].cognition.memory.spatial.failed_search_locations
-  status: GAP
-  group: F
-  reason: 'default GAP: no reader located by grep over src (excluding model definitions, observability, harness and compile-time code); to be named by rpg-planner'
-  reader: unlocated
-- path: state.entities[].cognition.memory.spatial.safe_routes
-  status: GAP
-  group: F
-  reason: 'default GAP: no reader located by grep over src (excluding model definitions, observability, harness and compile-time code); to be named by rpg-planner'
-  reader: unlocated
 - path: state.entities[].cognition.motivation.role_fit.party_role_tags
   status: GAP
   group: F
@@ -190,27 +164,6 @@ rows:
   group: F
   reason: the name is read outside observability, model definitions, harness and compile-time code (grep; unverified as a cross-tick decision read)
   reader: grep (unverified) src/domains/motivation/evaluator.py:32
-- path: state.entities[].cognition.relationships.known_partners
-  status: EXCLUDE
-  group: F
-  basis: iii
-  tag: no_reader
-  reason: 'no reader outside the writer and observability: grep -rnwE ''known_partners'' src (excluding observability, api, perf, lab, views, rendering, cli, replay, access_audit, and the field''s own definition) finds no use'
-- path: state.entities[].cognition.relationships.private_trust[].bond_strength
-  status: GAP
-  group: F
-  reason: 'default GAP: no reader located by grep over src (excluding model definitions, observability, harness and compile-time code); to be named by rpg-planner'
-  reader: unlocated
-- path: state.entities[].cognition.relationships.private_trust[].entity_id
-  status: GAP
-  group: F
-  reason: 'default GAP: no reader located by grep over src (excluding model definitions, observability, harness and compile-time code); to be named by rpg-planner'
-  reader: unlocated
-- path: state.entities[].cognition.relationships.private_trust[].value
-  status: GAP
-  group: F
-  reason: 'default GAP: no reader located by grep over src (excluding model definitions, observability, harness and compile-time code); to be named by rpg-planner'
-  reader: unlocated
 - path: state.entities[].cognition.subjective.knowledge.facts[].subject
   status: GAP
   group: F

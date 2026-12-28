@@ -130,7 +130,7 @@ def test_mapping_covers_exactly_73_of_the_atlas_carded_mechanisms():
         "errand_step",
         # 2026-12-25 (rpg-planner): `scored_decision` left this set when the scored brain's switch-over gave it an atlas card (73 mapped).
     }, f"expected exactly these 44 to be unmapped (no atlas card), got {unmapped}"
-    assert len(mapped) == 71  # 72 until `scored_decision` got its card; 73 until `xp_leveling` merged into `evolution` (two cards, one id) and until `temporal_pressure` and `causal_spatial_memory` were cut
+    assert len(mapped) == 70  # 72 until `scored_decision` got its card; 73 until `xp_leveling` merged into `evolution` (two cards, one id) and until `temporal_pressure`, `causal_spatial_memory` and `declared_cognition_schema` were cut
 
 
 # --- compute_diffs on a synthetic fixture ------------------------------------------------------

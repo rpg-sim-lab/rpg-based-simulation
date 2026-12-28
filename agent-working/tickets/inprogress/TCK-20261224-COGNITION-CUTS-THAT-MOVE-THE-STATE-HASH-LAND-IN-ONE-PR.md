@@ -115,13 +115,18 @@ Run 1 (plan steps 1 and 2).
 Run 2 (plan steps 3 and 4).
 - Step 3: the role model phase, imitation service, flag, `RoleModelBundle` and `CognitionModel.role_model` are gone and declared. `test_lifecycle.py`'s dying-wish test used the role model as its earlier cognition write; it now uses a `swept_cells` mark (not listed in test_plan section 2). The capacity signature test stays in `test_imitation_service.py` until step 6 moves it.
 - Break-once: covered by run 1's rows.
+- Step 4: the nine records and twelve fields nothing reads are gone and declared, with the `declared_cognition_schema` registry row and its two card mappings. The known-places writer test used `home_base` as its earlier write; it now uses a `swept_cells` mark. Registry text that still names removed fields waits for step 9. `FIXTURE_DIGEST_V6` is not re-pinned yet: the new value comes from the queued check.
 
 ## Test Summary
 Run 1: `test_checkpoint_schema.py` and `test_proof_digest_contract.py` ran queued (q1038: `1 failed, 21 passed` for the proof digest file alone, the one failure being the unrecorded v6 pin that the last commit sets). The shared-runner test ran light and passed (5). The full check line on the last code commit was withdrawn by rpg-planner and replaced by the planner's own job, so it has no result here. `test_live_signal_golden.py` is expected red until the golden is re-recorded (the worker rules allow no form that sets `GOLDEN_RECORD`). Code health and import contracts pass.
 
+Run 2: code health, import contracts and the phase inventory check pass; the shared-runner test ran light and passed (5). The v6 pin test is expected red until re-pinned, and `test_live_signal_golden.py` until re-recorded. The queued check's result is not recorded here.
+
 ## Files Changed
 Step 1: `src/engine/{checkpoint_schema,scenario_checkpoint}.py`, `tools/rpg_measure/goal_baseline_common.py`, `tests/unit/engine/test_checkpoint_schema.py`.
 Step 2: deleted `src/domains/{memory,time}/` and their tests; `src/engine/{checkpoint,checkpoint_schema,pipeline,phase_graph,known_places}.py`, `engine/access_audit/`, `engine/pipeline_phases/{actions,movement}.py`, `core/{cognition,cognition_write}.py`, `domains/{adventure,combat_engagement,emotion,optimization,world_emergence}`, `perf/benchmark_record.py`; `tools/calibrate_simq.py`, `tools/mechanism_registry/` mappings, `registries/mechanisms.yaml`, `codebase/baselines/`, `tests/`, `docs/guides/feature_flags.md`, `docs/performance/phase_inventory.{json,md}`.
+Step 3: deleted `src/strategy/role_model_{phase,imitation}.py` and two test files; `src/engine/{checkpoint_schema,pipeline}.py`, `engine/access_audit/`, `core/{cognition,cognition_write}.py`, `domains/optimization/feature_flags.py`, comments in `lifecycle.py` and `combat_engagement/phase.py`; `codebase/{baselines,structure}/`, `registries/mechanisms.yaml`, `tests/`, the flag guide and phase inventory.
+Step 4: `src/core/cognition.py`, `src/engine/checkpoint_schema.py`, the two card mappings, `registries/mechanisms.yaml`, `tests/`.
 
 ## Completion Summary
 

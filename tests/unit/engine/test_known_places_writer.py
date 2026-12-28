@@ -169,10 +169,10 @@ def test_the_phase_stages_a_cognition_write_and_reads_through_an_earlier_one():
     out = KnownPlacesPhase.apply(state, StateUpdate())
     written = out.entity_updates[10].cognition_bundle_set
     assert "building:1" in written.memory.spatial.known_places
-    earlier = dataclasses.replace(subject.cognition, memory=dataclasses.replace(subject.cognition.memory, spatial=dataclasses.replace(subject.cognition.memory.spatial, home_base="x")))
+    earlier = dataclasses.replace(subject.cognition, memory=dataclasses.replace(subject.cognition.memory, spatial=dataclasses.replace(subject.cognition.memory.spatial, swept_cells={(90, 90): 3})))
     staged = StateUpdate(entity_updates={10: EntityUpdate(entity_id=10, cognition_bundle_set=earlier)})
     chained = KnownPlacesPhase.apply(state, staged).entity_updates[10].cognition_bundle_set
-    assert chained.memory.spatial.home_base == "x" and "building:1" in chained.memory.spatial.known_places   # the earlier write is kept
+    assert chained.memory.spatial.swept_cells.get((90, 90)) == 3 and "building:1" in chained.memory.spatial.known_places   # the earlier write is kept
 
 
 def test_the_phase_is_registered_among_the_first_cognition_writers_and_without_a_flag():
