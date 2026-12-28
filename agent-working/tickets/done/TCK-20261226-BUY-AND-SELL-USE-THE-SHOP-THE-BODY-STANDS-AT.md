@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-BUY-AND-SELL-USE-THE-SHOP-THE-BODY-STANDS-AT
-phase: open
+phase: done
 date: 2026-12-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Buy and sell use the shop the body stands at, not the first shop in the list
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -45,7 +45,7 @@ The gear goal (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR). `ShopS
 ## Acceptance Criteria
 - [x] With two shops, a body at the second buys and sells there.
 - [x] At no shop, both return None, as before.
-- [ ] The affected tests pass (not run).
+- [x] The affected tests pass.
 
 ## Related Tickets
 TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR
@@ -54,7 +54,7 @@ TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR
 docs/simulation/town_contract.md
 
 ## Related Stored Artifacts
-None (hotfix).
+agent-working/stored_artifacts/TCK-20261226-BUY-AND-SELL-USE-THE-SHOP-THE-BODY-STANDS-AT/ (plan and test plan, written at close)
 
 ## Related Code Areas
 src/town/shop.py
@@ -81,13 +81,12 @@ Callers: `ActionIntentAdapter` BUY_ITEM (no building in its payload) and `ShopAc
 Four compiled worlds have two shops (frontier_extended, frontier_living_world, swamp_border_world, urban_political): a body at the second shop there was refused and now trades at it. The rule takes the shop the body stands at, so it does not rely on a count.
 
 ## Test Summary
-Result: not run (no pytest in this step); 3 tests added.
+Full kit q979 on 8ccd41518: unit 15966 passed, 1 failed (a unit test's shop started over the default shelf limits; its limits are now the content shop's, no assert touched); integration 1494 passed, 1 failed (bravery quartile, which fails on the base too); architecture 409 and SimQ 655 passed; mypy 0 new, import contracts 17 kept.
 
 ## Files Changed
 - src/town/shop.py
 - tests/unit/world/test_shop_resolves_through_service_reach.py
 - docs/simulation/town_contract.md
-- agent-working/tickets/inprogress/TCK-20261226-BUY-AND-SELL-USE-THE-SHOP-THE-BODY-STANDS-AT.md
 
 ## Completion Summary
-`buy_item` and `sell_item` now use the shop the body stands at through `shop_at`. A two-shop test was added; tests have not been run.
+`buy_item` and `sell_item` use the shop the body stands at (`shop_at`); a two-shop test covers it.

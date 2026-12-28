@@ -91,3 +91,6 @@ Every rule approved after the design-fit review (read at f2c2ffa19: FITS WITH NO
 5. Two pins re-set: a shop now starts with gear, and its sign serves `BUY` and `SELL` (rpg-planner).
 6. Events (rpg-planner, #1093 8111058491): `gear_errand_started` and `gear_errand_ended`; `shop_transaction` of a buy names the item and the coin paid, taken from the body's inventory change of the tick. No field is added to a saved record.
 7. The reach step's node and errand-door branches are helpers, to stay within the complexity limit; no rule changes.
+8. The gear search ignores a shop's refusal of the body's trade: a shop that would not buy from a body is still offered for buying (rpg-planner).
+9. The shop price factors are data in the coin settings, no longer constants in `src` (rpg-planner).
+10. A shop buys only what its shelves hold: split into its own ticket, `TCK-20261228-A-FULL-SHOP-PAYS-FOR-GOODS-THAT-THEN-VANISH` (rpg-planner).

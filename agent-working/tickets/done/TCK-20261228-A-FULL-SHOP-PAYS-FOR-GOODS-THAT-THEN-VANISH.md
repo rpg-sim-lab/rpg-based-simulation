@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-FULL-SHOP-PAYS-FOR-GOODS-THAT-THEN-VANISH
-phase: open
+phase: done
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A shop buys only what its shelves can hold, and its shelves hold more than a backpack
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -61,7 +61,7 @@ When a body sells to a shop with too little room, the shop pays for every unit a
 - docs/simulation/town_contract.md
 
 ## Related Stored Artifacts
-None
+agent-working/stored_artifacts/TCK-20261228-A-FULL-SHOP-PAYS-FOR-GOODS-THAT-THEN-VANISH/ (plan and test plan, written at close)
 
 ## Related Code Areas
 - src/core/conservation.py, src/engine/shop_sale.py, src/core/inventory.py, src/worldbuilding/compiler.py, src/worldassembly/building_profile.py, src/content/schema.py
@@ -86,7 +86,27 @@ Revert the commit of this ticket.
 `conservation._shelves_now` gives the resolver the shop's inventory as the tick stands; `plan_sale` cuts with the same placement the apply step uses; the door verdict (`known_places`) also refuses a body whose spare goods the shelves can hold none of, so the errand is not taken up again at once. A sale refused only by a same-tick race files the seller's capacity blocker, as the home storage deposit does.
 
 ## Test Summary
+Full kit q979 on 8ccd41518: unit 15966 passed, 1 failed (a unit test's shop started over the default shelf limits; its limits are now the content shop's, no assert touched); integration 1494 passed, 1 failed (bravery quartile, which fails on the base too); architecture 409 and SimQ 655 passed; mypy 0 new, import contracts 17 kept.
 
 ## Files Changed
+- src/core/conservation.py
+- src/engine/shop_sale.py
+- src/engine/known_places.py
+- src/engine/gear_offer.py
+- src/content/schema.py
+- src/worldassembly/models.py
+- src/worldassembly/building_profile.py
+- src/worldassembly/context.py
+- src/worldbuilding/compiler.py
+- data/content/world/buildings.yaml
+- data/worlds/*/resolved/ (regenerated)
+- docs/mechanics/03_economic_laws.md
+- docs/simulation/town_contract.md
+- docs/guidelines/intentional_divergences.md
+- tests/unit/world/test_a_full_shop_buys_only_what_fits.py
+- tests/mechanic_scenarios/test_a_full_shop_buys_nothing.py
+- tests/unit/engine/test_gear_offer.py
+- tests/unit/world/test_economy_contract.py
 
 ## Completion Summary
+A sale is cut to what fits the shelves and priced on that; a sale that no longer fits is refused; a body whose spare goods none fit is refused at the door. Shelf room is data per building kind.
