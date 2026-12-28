@@ -1,11 +1,14 @@
-"""The "Creatures of one kind grow apart" tables of the daily report, from the ``growth`` sum of each run (``nightly_batch_growth``): the last three
-daily runs, beside the fixed "before" of the creature milestone. No ``src`` import and no yaml.
+"""The "Creatures of one kind grow apart" tables of the daily report, from the ``growth`` sum of each run (``nightly_batch_growth``): the "before" and
+"after" runs of the creature milestone, beside the daily runs as a trend. No ``src`` import and no yaml.
 
-One column is one calendar day of the report, with the scheduled batch of that day or "–". Runs of a batch are added together before dividing. A day
-without a batch, a batch with a run that has no ``growth``, and a day or a "before" made with other limits than today's, print "–", never 0.
+"Before" and "after" are each three batches of one commit with three different pairs of seeds, one column each, never an average. The target is judged
+on the three "after" runs only. A day column is one calendar day of the report, with the scheduled batch of that day or "–". Runs of a batch are added
+together before dividing. A day without a batch, a batch with a run that has no ``growth``, and any column made with other limits than today's,
+print "–", never 0.
 
-The "before" file is written once from the summaries of three batches:
-``python3 -m tools.test_architecture.daily_report_growth --before <id> <YYYY-MM-DD> <summary.json>`` (three times) ``--out <file>``.
+Each of the two files is written once from the summaries of three batches:
+``python3 -m tools.test_architecture.daily_report_growth --run <summary.json> --run <summary.json> --run <summary.json> --out <file>``,
+for "after" with ``--same-seeds-as <before file>``.
 """
 from __future__ import annotations
 
@@ -20,12 +23,13 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from tools.test_architecture.daily_report_town import NONE, percent
 
 BEFORE = Path(__file__).with_name("nightly_batch") / "creature_milestone_before.json"
+AFTER = BEFORE.with_name("creature_milestone_after.json")
 ALL = "All kinds"
 LIMITS = ("pair_level_from", "apart_percent", "grown_level")
-RUNS = 3  # daily runs in a row that have to reach the target, and runs the "before" is taken over
+RUNS = 3  # runs "before" and "after" are each taken over, and days of the trend
 NOTE = "Only totals over all runs count, and a few points up or down are chance. Dead creatures count with their last level and full health."
 
-# ``Any`` below: blocks of summary.json and of the "before" file, a serialization boundary
+# ``Any`` below: blocks of summary.json and of the two files, a serialization boundary
 Block = Mapping[str, Any]
 Counts = Dict[str, List[int]]  # name -> [pairs apart, pairs, grown, bodies, highest level]
 
@@ -38,6 +42,15 @@ class DailyRun:
     run: Optional[int]
     scheduled: Optional[bool]  # False: started by hand; None: not known
     growth: Optional[Block]
+
+
+@dataclass(frozen=True)
+class RunSet:
+    """The "before" or the "after" file: three batches of one commit, ordered by their seeds."""
+
+    commit: str
+    worlds: List[str]
+    runs: List[Block]  # {"run", "seeds", "growth"}
 
 
 def previous_days(day: str) -> List[str]:
@@ -105,32 +118,39 @@ def _table(title: str, heads: Sequence[str], sides: Sequence[Optional[Counts]], 
     return lines + [""]
 
 
-def _target_line(days: Sequence[DailyRun], sides: Sequence[Optional[Counts]], target_percent: float) -> str:
-    """Whether every one of the daily runs reaches the target, for all kinds together and on the exact counts. A run started by hand does not count."""
-    daily = [side[ALL] for day, side in zip(days, sides) if side is not None and day.scheduled]
-    reached = sum(1 for counts in daily if counts[1] > 0 and 100 * counts[0] >= target_percent * counts[1])
-    head = f"Target ({target_percent:g} in 100 on three daily runs in a row):"
-    if len(daily) < RUNS:
-        return f"{head} cannot be said yet: {len(daily)} of {RUNS} daily runs {'has' if len(daily) == 1 else 'have'} the numbers."
+def _target_line(after: Optional[Sequence[Optional[Counts]]], target_percent: float) -> str:
+    """Whether every one of the "after" runs reaches the target, for all kinds together and on the exact counts."""
+    head = f"Target ({target_percent:g} in 100 in each of the three runs after the last change):"
+    if after is None:
+        return f"{head} not measured yet."
+    totals = [side[ALL] for side in after if side is not None]
+    if len(totals) < len(after):
+        return f"{head} cannot be said: the runs after the last change used other limits."
+    reached = sum(1 for counts in totals if counts[1] > 0 and 100 * counts[0] >= target_percent * counts[1])
     if reached == RUNS:
         return f"{head} reached."
     return f"{head} not reached: {reached} of {RUNS} runs {'is' if reached == 1 else 'are'} at {target_percent:g} or more."
 
 
-def lines(days: Sequence[DailyRun], before: Optional[Sequence[Block]], target_percent: float, label_of: Callable[[str], str]) -> List[str]:
-    """The sub-section. ``days`` are the last three days of the report, oldest first and today last; ``before`` is what ``read_before`` returns."""
-    fixed = [] if before is None else list(before)
+def lines(days: Sequence[DailyRun], before: Optional[RunSet], after: Optional[RunSet], target_percent: float,
+          label_of: Callable[[str], str]) -> List[str]:
+    """The sub-section. ``days`` are the last three days of the report, oldest first and today last; ``before`` and ``after`` are what ``read_runs``
+    returns. With an "after" only today is shown of the days."""
+    files = [(title, found) for title, found in (("Before", before), ("After", after)) if found is not None]
     head = ["### Creatures of one kind grow apart", ""]
-    newest_first = [*(day.growth for day in reversed(days)), *(run["growth"] for run in fixed)]
-    block = next((b for b in newest_first if b is not None), None)
+    from_days = [day.growth for day in reversed(days)]
+    from_files = [run["growth"] for found in (after, before) if found is not None for run in found.runs]
+    block = next((b for b in (*from_days, *from_files) if b is not None), None)
     if block is None:
         return head + ["Not measured: no run has these numbers.", ""]
     limits = _limits(block)
-    old = [_side(run["growth"], limits, label_of) for run in fixed]
-    daily = [_side(day.growth, limits, label_of) for day in days]
+    shown = days if after is None else days[-1:]
+    fixed = [(title, run) for title, found in files for run in found.runs]
+    old = [_side(run["growth"], limits, label_of) for _, run in fixed]
+    daily = [_side(day.growth, limits, label_of) for day in shown]
     sides = [*old, *daily]
-    heads = [*(f"Before {number} (run {run['run']})" for number, run in enumerate(fixed, 1)),
-             *(f"{day.day} (started by hand)" if day.scheduled is False else day.day for day in days)]
+    heads = [*(f"{title}, seeds {' '.join(map(str, run['seeds']))}" for title, run in fixed),
+             *(f"{day.day} (started by hand)" if day.scheduled is False else day.day for day in shown)]
     newest = [*reversed(daily), *reversed(old)]
 
     def creatures(name: str) -> Tuple[int, ...]:
@@ -138,53 +158,107 @@ def lines(days: Sequence[DailyRun], before: Optional[Sequence[Block]], target_pe
 
     names = sorted({name for one in sides if one is not None for name in one if name != ALL}, key=lambda name: (creatures(name), name))
     paired = [name for name in names if any(one is not None and one.get(name, [0, 0])[1] for one in sides)]
+    for title, found in files:
+        head.append(f"{title}: commit {found.commit[:9]}, runs {', '.join(str(run['run']) for run in found.runs)}.")
+        head.append("")
     out = head + _table(f"Pairs of the same kind, work and level that are {block['apart_percent']}% or more apart in full health",
                         heads, sides, [ALL, *paired], _apart)
-    out += [_target_line(days, daily, target_percent), ""]
+    judged = None if after is None else [_side(run["growth"], limits, label_of) for run in after.runs]
+    out += [_target_line(judged, target_percent), ""]
     out += _table(f"Creatures at level {block['grown_level']} or more (highest level)", heads, sides, [ALL, *names], _grown)
     return out + [NOTE, ""]
 
 
-def read_before(path: Path) -> Optional[List[Block]]:
-    """The three runs of the "before" file, or ``None`` when it is missing, cannot be read or does not hold three whole runs."""
+def read_runs(path: Path) -> Optional[RunSet]:
+    """The "before" or "after" file, or ``None`` when it is missing, cannot be read or does not hold three whole runs."""
     try:
-        runs: List[Block] = json.loads(path.read_text(encoding="utf-8"))["runs"]
-        for run in runs:
+        content = json.loads(path.read_text(encoding="utf-8"))
+        found = RunSet(content["commit"], content["worlds"], content["runs"])
+        for run in found.runs:
             _limits(run["growth"])
-            run["run"], run["date"], run["cells"]
-            if not all(len(counts) == 5 for counts in run["growth"]["kinds"].values()):
+            run["run"]
+            if not run["seeds"] or not all(len(counts) == 5 for counts in run["growth"]["kinds"].values()):
                 return None
-        return runs if len(runs) == RUNS else None
+        if not isinstance(found.commit, str) or not isinstance(found.worlds, list):
+            return None
+        return found if len(found.runs) == RUNS else None
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
+class _RefusedError(Exception):
+    """Why nothing is written."""
+
+
+def _run_of(path: str) -> Tuple[str, List[str], Dict[str, Any]]:
+    """The commit, the worlds and the entry of one batch summary."""
+    try:
+        summary = json.loads(Path(path).read_text(encoding="utf-8"))
+        run, commit, seeds = summary["run_id"], summary["sha"], sorted(summary["seeds"])
+        cells = [(cell["world"], cell["seed"]) for cell in summary["cells"]]
+        worlds = sorted({world for world, _ in cells})
+        growth = batch_growth(summary)
+        if not isinstance(commit, str) or not commit:
+            raise ValueError("no commit")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+        raise _RefusedError(f"{path} cannot be read as a batch summary ({type(error).__name__})") from error
+    wanted = {(world, seed) for world in worlds for seed in seeds}
+    if len(cells) != len(wanted) or set(cells) != wanted:
+        raise _RefusedError(f"run {run} does not have exactly one cell for each of its worlds and seeds")
+    if growth is None:
+        raise _RefusedError(f"run {run} does not have the growth numbers for all of its cells with one set of limits")
+    return commit, worlds, {"run": run, "seeds": seeds, "growth": growth}
+
+
+def _run_set(paths: Sequence[str]) -> RunSet:
+    if len(paths) != RUNS:
+        raise _RefusedError(f"--run is needed {RUNS} times, not {len(paths)}")
+    given = [_run_of(path) for path in paths]
+    runs = sorted((entry for _, _, entry in given), key=lambda entry: entry["seeds"])
+    seeds = [seed for entry in runs for seed in entry["seeds"]]
+    if len({entry["run"] for entry in runs}) != RUNS:
+        raise _RefusedError("a run is given twice")
+    if len({commit for commit, _, _ in given}) != 1:
+        raise _RefusedError("the runs are of different commits")
+    if len(set(seeds)) != len(seeds):
+        raise _RefusedError("a seed is in more than one run")
+    if len({tuple(worlds) for _, worlds, _ in given}) != 1:
+        raise _RefusedError("the runs have different worlds")
+    if len({_limits(entry["growth"]) for entry in runs}) != 1:
+        raise _RefusedError("the limits of the runs differ")
+    return RunSet(given[0][0], given[0][1], runs)
+
+
+def _check_against(after: RunSet, path: Path) -> None:
+    before = read_runs(path)
+    if before is None:
+        raise _RefusedError(f"{path} cannot be read as a \"before\" file")
+    if [run["seeds"] for run in after.runs] != [run["seeds"] for run in before.runs]:
+        raise _RefusedError("the seeds are not those of \"before\"")
+    if after.worlds != before.worlds:
+        raise _RefusedError("the worlds are not those of \"before\"")
+    if _limits(after.runs[0]["growth"]) != _limits(before.runs[0]["growth"]):
+        raise _RefusedError("the limits are not those of \"before\"")
+    if after.commit == before.commit:
+        raise _RefusedError("the commit is the same as that of \"before\"")
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Write the "before" file from the summaries of three batches."""
+    """Write the "before" or the "after" file from the summaries of three batches."""
     parser = argparse.ArgumentParser(description=main.__doc__)
-    parser.add_argument("--before", nargs=3, action="append", required=True, metavar=("RUN", "DATE", "SUMMARY"), help="given three times")
+    parser.add_argument("--run", action="append", required=True, metavar="SUMMARY", help="given three times")
+    parser.add_argument("--same-seeds-as", type=Path, metavar="BEFORE", help="the \"before\" file, when writing \"after\"")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-
-    def refuse(why: str) -> int:
+    try:
+        found = _run_set(args.run)
+        if args.same_seeds_as is not None:
+            _check_against(found, args.same_seeds_as)
+    except _RefusedError as why:
         print(f"Not written: {why}.", file=sys.stderr)
         return 2
-
-    if len(args.before) != RUNS:
-        return refuse(f"--before is needed {RUNS} times, not {len(args.before)}")
-    runs: List[Dict[str, Any]] = []
-    for run, day, summary in args.before:
-        content = json.loads(Path(summary).read_text(encoding="utf-8"))
-        growth = batch_growth(content)
-        if growth is None:
-            return refuse(f"run {run} has no runs with the growth numbers for all of them and one set of limits")
-        runs.append({"run": int(run), "date": date.fromisoformat(day).isoformat(), "cells": len(content["cells"]), "growth": growth})
-    if len({one["run"] for one in runs}) != RUNS:
-        return refuse("a run is given twice")
-    if len({_limits(one["growth"]) for one in runs}) != 1:
-        return refuse("the limits of the runs differ")
-    runs.sort(key=lambda one: (one["date"], one["run"]))
-    args.out.write_text(json.dumps({"runs": runs}, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    content = {"commit": found.commit, "worlds": found.worlds, "runs": found.runs}
+    args.out.write_text(json.dumps(content, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return 0
 
 
