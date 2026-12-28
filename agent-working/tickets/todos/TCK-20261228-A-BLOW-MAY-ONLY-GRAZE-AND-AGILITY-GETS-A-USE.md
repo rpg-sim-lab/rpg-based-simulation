@@ -72,6 +72,7 @@ None yet.
 src/domains/combat_engagement; the damage formula; the readiness refill
 
 ## Assumptions / Open Questions
+- When agility opens as a place for level-up points: today one number is both an open attribute's weight and its share of the total, so a third open attribute would raise the points a level. Separate the number of points from the weights first, or land after the points a level per kind.
 All bodies start with agility 5, so in three days nobody is quick yet; the scene shows it.
 
 ## Durable state, lifecycle and clocks
