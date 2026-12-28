@@ -102,14 +102,6 @@ Revert the PR.
 - Test stagings changed because a body has no archetype: none.
 - Declined: handing the worked-out motive on with the picked body (small cost); the faction question inside the reason (asked for by the design check, cannot be true for a wild pair today); a body of weight 0 still wakes for a fight it will not choose (no wrong choice).
 
-### Divergence 2.327 text (for the planner to add to intentional_divergences.md)
-
-### 2.327 A Body Stands For Its Side As Strongly As Its Kind Helps (ch04, "Defending one's own side"; AGENCY-07; TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE)
-
-- **Behavior**: Old: a seen attacker of one's own side was fought at the full engage motive whatever the body's `defend_weight`. New: when that is the only reason (it has not hit the body, and is neither a faction enemy nor prey), the motive is the smaller of the engage motive and the fight wish times `defend_weight` times the life-stage answer factor, in the goal and in the strike bid; the goal takes the highest motive, the nearest among equals, and offers none at 0. It concerns every pair where either of the two is a wild creature.
-- **Rationale**: Intentional Gameplay Change.
-- **Verification**: `tests/unit/engine/test_side_is_only_reason.py`, `tests/mechanic_scenarios/test_a_body_stands_for_its_side_as_strongly_as_its_kind_helps.py`.
-
 ## Test Summary
 Result: none; no code.
 
