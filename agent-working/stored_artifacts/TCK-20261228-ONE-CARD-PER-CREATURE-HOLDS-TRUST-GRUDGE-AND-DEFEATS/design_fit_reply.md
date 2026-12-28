@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS
-artifact_type: design_fit_reply
+artifact_type: report
 date: 2026-12-29
 tags: [social, cooperation]
 ---
