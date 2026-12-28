@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "64421f78ffd0d6a685fdc9fff166852e5e5c6021",
+  "close_ts": "2026-12-27T08:48:22Z",
+  "closure_id": "TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE",
+    "claude-TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE-1798361300311"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9359a0f3-d068-4719-aa92-44486669d907": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "9359a0f3-d068-4719-aa92-44486669d907"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE",
+  "tier": "standard",
+  "writer": "hand"
+}

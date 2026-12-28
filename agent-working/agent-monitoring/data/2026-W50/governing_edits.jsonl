@@ -48,3 +48,4 @@
 {"ts":"2026-12-13T17:15:47.868638Z","event":"governing_edit_attempt","seat":"rpg-implementer-2","path":".github/workflows/rpg-measure-stage.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-12T09:26:55.304908Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-12T12:15:33.667261Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-08T13:19:08.293822Z","event":"governing_edit_attempt","seat":"platform-planner-u24","path":".github/workflows/test.yml","basis":"mention","attempt":true}

@@ -7,44 +7,66 @@ carries the returned `StrategicUpdate` through the authoritative apply path.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Any, Callable, Mapping, Optional
+from types import MappingProxyType
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from src.ai.goals.base import OpeningStepKind
+from src.ai.goals.escalation import escalated_need_wins
+from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
+from src.core.agreed_task import is_agreed_task_objective
 from src.core.danger_report_objective import is_report_objective
 from src.core.state import EntityState
 from src.core.strategic import (
     NEED_PROJECT_KINDS,
-    REST_HERE_TARGET_ID,
+    OWN_LAND_TARGET_ID,
+    RESTING_TARGET_IDS,
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
     BlockerState,
+    GoalKind,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
+    ProjectKind,
     ProjectState,
     ProjectStatus,
     ended_blocker_stamps,
-    is_rest_here,
+    is_live_project,
+    is_resting_step,
     live_projects,
     project_target_matches,
+    same_kind,
     same_kind_record,
+    scores_project,
     supersede_record,
 )
 from src.core.updates import StrategicUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
+from src.engine.errand_ways import way_has_offer
+from src.engine.ground_walk import ground_remains
+from src.engine.lesson import stands_by_teacher
+from src.engine.news import can_ask, nothing_to_tell
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
+from src.strategy.errand import ERRAND_ACTS, ErrandWorld, errand_closed
+
+_ERRAND_WORLD = ErrandWorld(ground_remains=ground_remains, can_ask=can_ask, nothing_to_tell=nothing_to_tell, offer=way_has_offer, stands_by_teacher=stands_by_teacher)
 
 
 @dataclass(frozen=True, slots=True)
 class LiveRecordRoute:
     """The live record of the winning goal's kind, whether its target matches, and what to do with it.
 
-    `update` is set when the record is dealt with here (continue, resume, make current): the caller returns it with its own bookkeeping deltas. `orphan` is set for an ACTIVE
-    record at the matching target while ANOTHER live project is current: it goes through the switch check as the candidate."""
+    `update` is set when the record is dealt with here (continue, resume, make current): the caller returns it with its own bookkeeping deltas. `orphan` is set for a record at
+    the matching target while ANOTHER live project is current, an ACTIVE one or a paused one as it would be resumed: it goes through the switch check as the candidate."""
     existing: Optional[ProjectState]
     target_matches: bool
     update: Optional[StrategicUpdate] = None
     orphan: Optional[ProjectState] = None
+
+
+def errand_record_closed(state: Any, body: EntityState, project: ProjectState) -> Optional[ProjectState]:
+    """``strategy.errand.errand_closed`` with the engine reads, which the strategic pass may not import."""
+    return errand_closed(state, body, project, world=_ERRAND_WORLD)
 
 
 def _earn_objective(state: Any, objective: Any, candidate_target_id: Any) -> bool:
@@ -106,16 +128,16 @@ def repoint_search_to_known_way(entity: EntityState, existing: ProjectState, bes
     return repoint_to_consume(existing, kind_str, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
 
 
-def repoint_rest_here_to_bed(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
-    """A sleep or recover project resting where the body stands (`REST_HERE_TARGET_ID`) is re-pointed to a bed once its goal names one: the SAME project (`repoint_to_consume`), never a second
-    record of the kind. Otherwise None."""
+def repoint_resting_step(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
+    """A sleep or recover project with no bed (`is_resting_step`) is re-pointed when its goal names something else: a bed, or the other of resting here and walking to the tile to rest on. The SAME
+    project (`repoint_to_consume`), never a second record of the kind. Otherwise None."""
     kind = str(getattr(existing.kind, "value", existing.kind))
     if existing.id != entity.strategic.current_project_id or kind not in ("fatigue", "recover"):
         return None
     active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
-    if not is_rest_here(active):
+    if not is_resting_step(active):
         return None
-    if best_candidate.target_id is None or best_candidate.target_id == REST_HERE_TARGET_ID:
+    if best_candidate.target_id is None or best_candidate.target_id == active.target:
         return None
     return repoint_to_consume(existing, kind, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
 
@@ -136,19 +158,26 @@ def repoint_report_to_seen(entity: EntityState, existing: ProjectState, best_can
     return StrategicUpdate(projects_add_or_update=[repointed], current_objective_id_set=fresh.id)
 
 
+# Objectives whose ``target_id`` stays the same while their position moves, by project kind, so the record follows the position instead of counting as a new goal.
+_MOVING_TARGET_IDS: Mapping[str, frozenset[str]] = MappingProxyType({
+    # a need's search walks to the next unswept cell, seek-work to a known settlement place, a rest-here step follows the body and a rest-spot walk moves when its tile is no longer allowed
+    **{kind: frozenset({SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID}) | RESTING_TARGET_IDS for kind in NEED_PROJECT_KINDS},
+    "recover": RESTING_TARGET_IDS,  # a recover project rests with no bed too
+    "own_land": frozenset({OWN_LAND_TARGET_ID}),  # the rounds' point changes by the period, and a given-up point is skipped
+})
+
+
 def _target_position_moves(existing: ProjectState, active: Any) -> bool:
-    """True for a step whose ``target_id`` is constant while its position moves: a need project's search, seek-work or rest-here step, a recover project's rest-here step, or a reported answer's place."""
-    if is_report_objective(existing, active):
+    """True for a step whose ``target_id`` is constant while its position moves: a reported answer's place, an agreed task's told place, an errand whose act is ``moving``, or one of ``_MOVING_TARGET_IDS``."""
+    spec = ERRAND_ACTS.get(getattr(active, "errand_act", None) or "")
+    if is_report_objective(existing, active) or is_agreed_task_objective(active) or (spec is not None and spec.moving):
         return True
     kind = str(getattr(existing.kind, "value", existing.kind))
-    target = getattr(active, "target", None)
-    if kind in NEED_PROJECT_KINDS:
-        return target in (SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID, REST_HERE_TARGET_ID)
-    return kind == "recover" and target == REST_HERE_TARGET_ID
+    return getattr(active, "target", None) in _MOVING_TARGET_IDS.get(kind, frozenset())
 
 
 def retarget_search_objective(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
-    """The SEARCH, SEEK_WORK and rest-here steps keep one constant ``target_id`` while their target POSITION moves (the next unswept cell, a known settlement place), so a need project on that objective matched the candidate and
+    """The SEARCH, SEEK_WORK and resting steps keep one constant ``target_id`` while their target POSITION moves (the next unswept cell, a known settlement place), so a need project on that objective matched the candidate and
     kept the position it was made with: the body reached it and stood there (designer ruling on the forage trace, S2a Q1). When the existing record is the CURRENT need project and its active objective is on
     ``SEARCH_TARGET_ID`` or ``SEEK_WORK_TARGET_ID`` and the candidate names that same target at a different position, return an update that re-points the SAME objective (same project id, same objective id,
     status unchanged) to the candidate's current ``target_pos``: a typed ``projects_add_or_update`` record, nothing free-form. A recover project resting where the body stands
@@ -166,50 +195,147 @@ def retarget_search_objective(entity: EntityState, existing: ProjectState, best_
     return StrategicUpdate(projects_add_or_update=[replace(existing, objectives=objectives)])
 
 
-def _rest_here_at_candidate(project: ProjectState, best_candidate: Any) -> ProjectState:
-    """`project` with its rest-here objective moved to the candidate's tile (the body's own). A record that was not current kept the tile it was made on, and the strategic pass writes that tile as the
+def _resting_at_candidate(project: ProjectState, best_candidate: Any) -> ProjectState:
+    """`project` with its resting objective moved to the candidate's tile and resting id. A record that was not current kept the tile it was made on, and the strategic pass writes that tile as the
     navigation target the moment the record is current again: the body would walk back to where it first lay down. Any other record is returned as it is."""
     active = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    if not is_rest_here(active) or best_candidate.target_id != REST_HERE_TARGET_ID or best_candidate.target_pos is None:
+    if not is_resting_step(active) or best_candidate.target_id not in RESTING_TARGET_IDS or best_candidate.target_pos is None:
         return project
-    if active.target_position is not None and tuple(active.target_position) == tuple(best_candidate.target_pos):
+    if active.target == best_candidate.target_id and active.target_position is not None and tuple(active.target_position) == tuple(best_candidate.target_pos):
         return project
-    return replace(project, objectives=[replace(o, target_position=best_candidate.target_pos) if o.id == active.id else o for o in project.objectives])
+    moved = replace(active, target=best_candidate.target_id, target_position=best_candidate.target_pos)
+    return replace(project, objectives=[moved if o.id == active.id else o for o in project.objectives])
 
 
 def _resumed_at_candidate(update: Optional[StrategicUpdate], project_id: str, best_candidate: Any) -> StrategicUpdate:
-    """The resume's update with the resumed record's rest-here tile moved to the body."""
+    """The resume's update with the resumed record's resting step moved to where the candidate rests."""
     if update is None:
         return StrategicUpdate()
-    moved = [_rest_here_at_candidate(p, best_candidate) if p.id == project_id else p for p in update.projects_add_or_update]
+    moved = [_resting_at_candidate(p, best_candidate) if p.id == project_id else p for p in update.projects_add_or_update]
     return replace(update, projects_add_or_update=moved)
 
 
+def _resting_record_taken_up(entity: EntityState, existing: ProjectState, best_candidate: Any) -> bool:
+    """True when `existing` is a resting record that is NOT current and the candidate rests too, under either resting id: the same goal, so the record is taken up again, never superseded."""
+    if existing.id == entity.strategic.current_project_id or best_candidate.target_id not in RESTING_TARGET_IDS:
+        return False
+    return is_resting_step(next((o for o in existing.objectives if o.id == existing.active_objective_id), None))
+
+
+def needs_a_new_place(entity: EntityState, score: Any) -> bool:
+    """True when taking up `score` would add a live project: no live record of its kind (the lookup `route_live_record` continues or resumes from) and no escalated need, which is never refused
+    a place (`escalated_need_wins`). With no place free the competition leaves such a goal out before the pick (TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE)."""
+    return pursued_record(entity, score) is None and not escalated_need_wins(entity, score.kind)
+
+
+def pursued_record(entity: EntityState, score: Any) -> Optional[ProjectState]:
+    """The live record ``score`` pursues: the one it names, else the kind's (`same_kind_record`). A name with no live record is a scorer bug."""
+    strat = entity.strategic
+    if score.project_id is None:
+        return same_kind_record(strat.projects, score.kind, strat.current_project_id)
+    named = strat.projects.get(score.project_id)
+    if named is None or not is_live_project(named):
+        raise ValueError(f"body {entity.id}: the {getattr(score.kind, 'value', score.kind)} goal names project {score.project_id}, which is missing or ended")
+    return named
+
+
+# The goals whose project is stored under a ProjectKind (the dedicated candidate branches of the strategic pass), so no live record ever matches their own kind.
+_GOALS_STORED_AS_A_PROJECT_KIND = frozenset({GoalKind.ADVENTURE_ROUTE, GoalKind.SOCIAL_CONTRACT, GoalKind.OCCUPATION_CHANGE})
+
+
+def current_project_serves(entity: EntityState, score: Any) -> bool:
+    """True when the live current project already serves `score`, so it needs no new place: one of the goals above, and a ProjectKind current project. The stored project does not say which of
+    those goals made it, so a contract goal can keep an adventure project going (accepted; goes with TCK-20261028-MAPPED-GOAL-KINDS-NEVER-MATCH-THEIR-OWN-PROJECT-RECORDS)."""
+    strat = entity.strategic
+    current = strat.projects.get(strat.current_project_id or "")
+    return (score.kind in _GOALS_STORED_AS_A_PROJECT_KIND and current is not None and current.status == ProjectStatus.ACTIVE
+            and isinstance(current.kind, ProjectKind))
+
+
+def walk_at(record: ProjectState, target_pos: Optional[tuple[float, float]]) -> ProjectState:
+    """``record`` with its active objective walking to ``target_pos``, for a record a goal names: its place can move while it
+    stays the same effort. One already walking there is returned as it is."""
+    if target_pos is None:
+        return record
+    objectives = [replace(o, target_position=target_pos) if o.id == record.active_objective_id and o.target_position != target_pos else o for o in record.objectives]
+    return record if all(a is b for a, b in zip(objectives, record.objectives)) else replace(record, objectives=objectives)
+
+
+def _walking(route: LiveRecordRoute, target_pos: Optional[tuple[float, float]]) -> LiveRecordRoute:
+    """``route`` with the record it continues, resumes, makes current or contests walking to the candidate's place."""
+    record = route.existing
+    if record is None:
+        return route
+    if route.orphan is not None:
+        return replace(route, orphan=walk_at(route.orphan, target_pos))
+    if route.update is None:
+        return route
+    written = [walk_at(p, target_pos) if p.id == record.id else p for p in route.update.projects_add_or_update]
+    if record.id not in [p.id for p in written] and walk_at(record, target_pos) is not record:
+        written.append(walk_at(record, target_pos))
+    return replace(route, update=replace(route.update, projects_add_or_update=written))
+
+
 def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any) -> LiveRecordRoute:
+    """`_route`, with a record the candidate names walking to the candidate's place (`walk_at`)."""
+    route = _route(entity, best_candidate, resume, state)
+    return route if best_candidate.project_id is None else _walking(route, best_candidate.target_pos)
+
+
+def _resumed_route(entity: EntityState, existing: ProjectState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]]) -> LiveRecordRoute:
+    """The route for a SUSPENDED record at the matching target: beside a live current project the resumed record is put through the switch check, else it is resumed. A resume
+    that gives no record changes nothing: the update is empty, so no second record of the goal is made."""
+    strat = entity.strategic
+    resumed = _resumed_at_candidate(resume(entity, existing.id), existing.id, best_candidate)
+    record = next((p for p in resumed.projects_add_or_update if p.id == existing.id), None)
+    if record is not None and strat.current_project_id in live_projects(strat.projects):
+        return LiveRecordRoute(existing, True, None, record)
+    return LiveRecordRoute(existing, True, resumed)
+
+
+def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any) -> LiveRecordRoute:
     """The live record a goal of `best_candidate.kind` continues, resumes, makes current or contests the current project with (see the module docstring).
 
-    The record is the current project when it is of the kind, else the newest live one (`same_kind_record`); a COMPLETED or ABANDONED record and storage order take no part. A
-    matching target never creates a same-target duplicate: the current project continues; a SUSPENDED record is resumed (`resume`, existing behaviour); an ACTIVE one that lost
-    `current_project_id` (several writers clear it without ending the project) is made current again, or, beside another live current project, contests it through the switch check.
+    The record is the one the candidate names, else the current project when it is of the kind, else the newest live one (`pursued_record`); a COMPLETED or ABANDONED record and storage order take no part. A named record matches at any target. A
+    matching target never creates a same-target duplicate: the current project continues; a SUSPENDED record (as `resume` gives it) and an ACTIVE one that lost
+    `current_project_id` (several writers clear it without ending the project) are taken up again, or, beside another live current project, contest it through the switch check.
     A different target returns the record with `update` None: the caller's candidate may supersede it, except that a current NEED project on an earn objective is re-pointed to the
     open consume way (`repoint_earn_to_consume`; `state` is required: a default would silently disable the re-point)."""
     strat = entity.strategic
-    existing = same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
-    matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id)
+    existing = pursued_record(entity, best_candidate)
+    matches = existing is not None and (best_candidate.project_id is not None
+                                        or project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id, best_candidate.errand_act)
+                                        or _resting_record_taken_up(entity, existing, best_candidate))
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)
-                  or repoint_rest_here_to_bed(entity, existing, best_candidate) or repoint_report_to_seen(entity, existing, best_candidate))
+                  or repoint_resting_step(entity, existing, best_candidate) or repoint_report_to_seen(entity, existing, best_candidate))
         return LiveRecordRoute(existing, matches, update)
     if existing is None or not matches:
         return LiveRecordRoute(existing, matches)
     if existing.id == strat.current_project_id:
         return LiveRecordRoute(existing, matches, retarget_search_objective(entity, existing, best_candidate) or StrategicUpdate())
     if existing.status == ProjectStatus.SUSPENDED:
-        return LiveRecordRoute(existing, matches, _resumed_at_candidate(resume(entity, existing.id), existing.id, best_candidate))
+        return _resumed_route(entity, existing, best_candidate, resume)
     if strat.current_project_id and strat.current_project_id in live_projects(strat.projects):
-        return LiveRecordRoute(existing, matches, None, _rest_here_at_candidate(existing, best_candidate))
-    moved = _rest_here_at_candidate(existing, best_candidate)
+        return LiveRecordRoute(existing, matches, None, _resting_at_candidate(existing, best_candidate))
+    moved = _resting_at_candidate(existing, best_candidate)
     return LiveRecordRoute(existing, matches, StrategicUpdate(projects_add_or_update=[] if moved is existing else [moved], current_project_id_set=existing.id, current_objective_id_set=existing.active_objective_id))
+
+
+def current_goal_goes_on(entity: EntityState, scores: Sequence[Any], left_out: Sequence[Any], resume: Callable[[EntityState, str], Optional[StrategicUpdate]],
+                         state: Any) -> StrategicUpdate:
+    """What the pass writes for the running project after another goal lost the switch check: the next step its own goal gives in this pass (the next search cell, the meal after the
+    earning, the next round), if that goal's bid is one the pick would take (over the winner floor, with a target, not left out). Only an update that continues the CURRENT record is
+    taken, never another record, a resume or a new project; else the update is empty and the record stays as it is."""
+    current = entity.strategic.projects.get(entity.strategic.current_project_id or "")
+    if current is None:
+        return StrategicUpdate()
+    own = next((s for s in scores if same_kind(current, s.kind) and scores_project(s, current) and s not in left_out
+                and s.floor_utility >= TIER5_WINNER_UTILITY_FLOOR and (s.target_id is not None or s.target_pos is not None)), None)
+    update = None if own is None else route_live_record(entity, own, resume, state).update
+    if update is None or update.current_project_id_set not in (None, current.id) or any(p.id != current.id for p in update.projects_add_or_update):
+        return StrategicUpdate()
+    return update
 
 
 def orphan_switch_candidate(route: LiveRecordRoute, candidate: ProjectState, utility: float, current_tick: int) -> ProjectState:

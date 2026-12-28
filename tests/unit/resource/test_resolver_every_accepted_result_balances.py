@@ -236,7 +236,7 @@ def test_a_service_whose_gold_delta_exceeds_its_cost_pays_the_payer_nothing(sour
 SIBLING_TICKET = "TCK-20261119-RECRUIT-CHEST-AND-CRAFTING-COSTS-DEBIT-THE-PAYER-WITH-NO-PAYEE"
 # Kinds that still debit the payer with no payee (the sibling ticket fixes them). The test ASSERTS each is still unbalanced: when the sibling fixes one, this assertion fails and forces the set edit.
 KNOWN_UNBALANCED = {"RECRUIT": {"gold_cost": 5}, "CHEST": {"gold_cost": 5}, "CRAFTING": {"gold_cost": 5}}
-BALANCED_KINDS = set(SERVICE_KINDS) | {"INHERIT", "CORPSE", "GROUND_ITEM", "SHOP_BUY", "SHOP_SELL", "WAGE"}
+BALANCED_KINDS = set(SERVICE_KINDS) | {"INHERIT", "CORPSE", "GROUND_ITEM", "SHOP_BUY", "SHOP_SELL", "WAGE", "LESSON"}
 NO_COIN_KINDS = {"NODE", "CARRIED_FOOD", "CORPSE_FOOD", "HOME_STORAGE"}   # no gold branch in the resolver
 REWARD_KINDS = {"COMBAT", "QUEST"}   # a reward's coin is funded by a treasury or minted by decision (divergence 2.98): not asserted here
 
@@ -245,6 +245,14 @@ def test_a_shop_sale_balances():
     payer = _payer(0)
     state = _state(payer, building_gold=100)
     result = _resolve(state, payer, ResourceTransferIntent(source_id=BUILDING_ID, source_kind="SHOP_SELL", gold_delta=20))
+    assert result.accepted and gold_net(result, state) == 0.0
+
+
+def test_a_lesson_price_balances():
+    payer = _payer(20)
+    teacher = V2EntityBuilder(DEAD_ID).kind("hero").location(1.0, 1.0).combat(alive=True).inventory(gold=0, items=[]).build()
+    state = _state(payer, entities_extra={DEAD_ID: teacher})
+    result = _resolve(state, payer, ResourceTransferIntent(source_id=DEAD_ID, source_kind="LESSON", gold_cost=10, transfer_kind="LESSON", transaction_id="lesson:9:0"))
     assert result.accepted and gold_net(result, state) == 0.0
 
 

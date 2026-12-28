@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Exposed by PR #992 (TCK-20261122-A-PREY-MAY-NOT-STRIKE-ITS-PREDATOR-BETWEEN-THE-PREDATORS-BLOWS). #992's gate re-run (dffe0a6e1 vs main 67c65321) shows two NEW unowned V3 rows: wolves starving with HUNT_EAT_RAW and SCAVENGE untried.
@@ -91,6 +91,7 @@ rpg-designer ruled them EXPOSED and pre-existing, not a #992 regression (#715 70
 None.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** The rows that raised it are gone and the owner held it. M1 to M4 change who can catch whom, so numbers set now would not last. Keep in mind: Owner direction #715 7094165498: a time limit on a hunt, prey slightly easier to catch, values shown to the owner first.
 - The read kit's next version stores the first NON-null DeathRecord, and classifies hunt ends by reason (OUT_OF_RANGE as out of range). Both are disclosed defects of kit ecd6f8d8 (rpg-designer).
 - 2026-11-30 note: its rows (frontier_living_world s42 e47, s45 e49) are absent on main a6500f95e in gate runs 46349547413 and 46351293965 (designer's read 5cd36047; cause unread, no attribution). This ticket stays open (HELD by the owner); it is not closed. Its known entry was removed in the same PR as the close of the three row tickets; a returning row reads UNOWNED and turns the gate red.
 

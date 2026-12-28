@@ -8,10 +8,11 @@ from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolve
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
 from src.core.state import CorpseState, IntentResult, ItemStack
-from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate, XpCredit
+from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate, XpCredit, PurchaseNote
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.engine.carcass import RAW_MEAT_ITEM
+from src.engine.own_land import after_meal
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 
 if TYPE_CHECKING:
@@ -76,6 +77,7 @@ class ResourceTransactionSystem:
         new_corpses_remove, new_corpses_update = list(update.corpses_remove), list(update.corpses_add_or_update)
         new_trace = list(update.transaction_trace)
         new_rejection_events = list(update.rejection_events)
+        new_purchase_notes = list(update.purchase_notes)
         processed_ids = dict.fromkeys(update.processed_transaction_ids)  # ordered: a set of strings would follow PYTHONHASHSEED
         new_resource_updates = dict(update.resource_updates)
         new_owed = list(update.owed_add_or_update)  # debts a short treasury took on instead of paying a reward
@@ -151,7 +153,7 @@ class ResourceTransactionSystem:
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent)
+                            ent_upd = ResourceTransactionSystem._note_meal(state, entity, _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent), intent, world_events)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -163,15 +165,13 @@ class ResourceTransactionSystem:
 
                             ResourceTransactionSystem._note_depletion(state, result, new_node_updates, depleted_nodes, world_events)
 
-                            # Global metrics tracking (PH10 Parity)
-                            for item in result.inventory_update.items_add if result.inventory_update else []:
-                                m_key = f"metric_total_{item.item_id.lower()}"
-                                new_resource_updates[m_key] = new_resource_updates.get(m_key, 0.0) + item.quantity
+                            ResourceTransactionSystem._count_gathered(result, new_resource_updates)
 
                             if intent.transaction_id:
                                 in_tick_processed_ids[intent.transaction_id] = None
                                 
                             ResourceTransactionSystem._note_accepted(intent, result, e_id, new_trace, final_intent_results)
+                            ResourceTransactionSystem._note_purchase(intent, result, e_id, new_purchase_notes)
                         else:
                             reason_str = result.reason.name if hasattr(result.reason, 'name') else str(result.reason)
                             new_trace.append(f"TRANSACTION FAIL: {intent.source_kind} {intent.source_id} for Entity {e_id} - Reason: {reason_str}")
@@ -210,7 +210,7 @@ class ResourceTransactionSystem:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent)
+                            ent_upd = ResourceTransactionSystem._note_meal(state, entity, _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent), intent, world_events)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
@@ -220,10 +220,7 @@ class ResourceTransactionSystem:
 
                             ResourceTransactionSystem._note_depletion(state, res, new_node_updates, depleted_nodes, world_events)
 
-                            # Global metrics tracking (PH10 Parity)
-                            for item in res.inventory_update.items_add if res.inventory_update else []:
-                                m_key = f"metric_total_{item.item_id.lower()}"
-                                new_resource_updates[m_key] = new_resource_updates.get(m_key, 0.0) + item.quantity
+                            ResourceTransactionSystem._count_gathered(res, new_resource_updates)
                             
                             if intent.transaction_id:
                                 in_tick_processed_ids[intent.transaction_id] = None
@@ -232,6 +229,7 @@ class ResourceTransactionSystem:
                                 transaction_id=intent.transaction_id, accepted=True, reason=res.reason,
                                 source_kind=intent.source_kind, source_id=intent.source_id
                             ))
+                            ResourceTransactionSystem._note_purchase(intent, res, e_id, new_purchase_notes)
                     else:
                         # Rollback all (Reject all with GROUP_ROLLBACK or original reason)
                         for intent in group_intents:
@@ -290,9 +288,23 @@ class ResourceTransactionSystem:
             corpses_add_or_update=new_corpses_update,
             transaction_trace=new_trace,
             rejection_events=new_rejection_events,
+            purchase_notes=new_purchase_notes,
             processed_transaction_ids=list(processed_ids | in_tick_processed_ids),
             world_events_add=existing_world_events
         )
+
+    @staticmethod
+    def _note_meal(state: AuthoritativeState, entity: EntityState, ent_upd: EntityUpdate, intent: ResourceTransferIntent, events: list) -> EntityUpdate:
+        """What an accepted meal writes beyond the food itself: own land's rule (src/engine/own_land.py), judged where the body stood when the meal was checked. Once a tick: a second meal adds nothing."""
+        if intent.transfer_kind != "EAT" or (ent_upd.navigation and ent_upd.navigation.home_fed_tick_set is not None):
+            return ent_upd
+        written = after_meal(state, entity, entity.navigation.position)
+        if written is None:
+            return ent_upd
+        navigation, event = written
+        if event is not None:
+            events.append(event)
+        return replace(ent_upd, navigation=ent_upd.navigation.merge(navigation) if ent_upd.navigation else navigation)
 
     @staticmethod
     def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], shrunk: List[CorpseState]) -> list:
@@ -363,6 +375,20 @@ class ResourceTransactionSystem:
             return
         trace.append(f"TRANSACTION ACCEPT: {intent.source_kind} {intent.source_id} for entity {entity_id}")
         results.append(IntentResult(transaction_id=intent.transaction_id, accepted=True, reason=result.reason, source_kind=intent.source_kind, source_id=intent.source_id))
+
+    @staticmethod
+    def _count_gathered(res: Any, resource_updates: Dict[str, float]) -> None:
+        """Global metrics tracking (PH10 Parity): how much of each item accepted transfers have moved."""
+        for item in res.inventory_update.items_add if res.inventory_update else []:
+            m_key = f"metric_total_{item.item_id.lower()}"
+            resource_updates[m_key] = resource_updates.get(m_key, 0.0) + item.quantity
+
+    @staticmethod
+    def _note_purchase(intent: ResourceTransferIntent, result: Any, entity_id: int, notes: List[PurchaseNote]) -> None:
+        """What an accepted shop purchase itself moved (its own inventory update, not the body's whole change of the tick)."""
+        moved = result.inventory_update
+        if intent.source_kind == "SHOP_BUY" and moved is not None:
+            notes.append(PurchaseNote(buyer_id=entity_id, item_ids=tuple(stack.item_id for stack in moved.items_add), coin_paid=-moved.gold_delta))
 
     @staticmethod
     def _note_effects(res: Any, resource_updates: Dict[str, float], source_debits: Dict[int, InventoryUpdate], owed: list, intent: Optional[ResourceTransferIntent] = None) -> None:

@@ -13,7 +13,8 @@ from src.core.updates import StateUpdate
 from src.domains.cooperation.phase import CooperationPhase
 from src.domains.cooperation.postures import CooperationPosture
 from src.domains.combat_engagement.phase import build_combat_risk_belief
-from src.systems.social_systems.contracts import ContractService, COOPERATION_OFFER_COOLDOWN_TICKS
+from src.systems.social_systems.contracts import ContractService
+from src.engine.agreed_task_phase import asking_view
 
 
 def test_phase_skips_entity_without_help_need():
@@ -22,7 +23,7 @@ def test_phase_skips_entity_without_help_need():
     state = AuthoritativeState(entities={1: req}, tick=1, seed=123)
     
     update = StateUpdate()
-    refined = CooperationPhase.execute(state, update)
+    refined = CooperationPhase.execute(state, update, asking_view(state))
     
     # cooperation_evaluations metric remains 0
     assert refined.metric_counters.get("cooperation_evaluations", 0) == 0
@@ -36,7 +37,7 @@ def test_phase_runs_when_help_need_exists():
     state = AuthoritativeState(entities={1: req}, tick=1, seed=123)
     
     update = StateUpdate()
-    refined = CooperationPhase.execute(state, update)
+    refined = CooperationPhase.execute(state, update, asking_view(state))
     
     assert refined.metric_counters.get("cooperation_evaluations", 0) == 1
     assert 1 in refined.entity_updates
@@ -90,20 +91,16 @@ def test_cooperation_phase_no_immediate_reoffer_after_expiry_tick():
     reap_update = ContractService.reap_expired_offers(state_t, StateUpdate())
     a_reap_up = reap_update.entity_updates[1]
     assert expired_offer.id in a_reap_up.strategic.contracts_remove
-    ready_tick = a_reap_up.identity.cooldown_updates["cooperation_offer_retry"]
-    assert ready_tick == current_tick + COOPERATION_OFFER_COOLDOWN_TICKS
-
     # Tick T+1: apply the authoritative effects of the reap (contract removed,
-    # cooldown set) to build entity A's post-tick state, then re-run the
+    # ask remembered) to build entity A's post-tick state, then re-run the
     # cooperation phase with the same eligible partner still available.
     a_next = replace(
         a,
-        strategic=replace(a.strategic, contracts={}),
-        identity=replace(a.identity, cooldowns={"cooperation_offer_retry": ready_tick}),
+        strategic=replace(a.strategic, contracts={}, ask_again_at={"RECRUITMENT:2": current_tick + 2390}),
     )
 
     state_t1 = AuthoritativeState(entities={1: a_next, 2: b}, tick=current_tick + 1, seed=123)
-    refined = CooperationPhase.execute(state_t1, StateUpdate())
+    refined = CooperationPhase.execute(state_t1, StateUpdate(), asking_view(state_t1))
 
     assert 1 in refined.entity_updates
     a_up_t1 = refined.entity_updates[1]
@@ -166,7 +163,7 @@ def test_party_cohesion_leader_lost_writes_trust_and_grudge_via_real_learning_se
         seed=123,
     )
 
-    refined = CooperationPhase.execute(state, StateUpdate())
+    refined = CooperationPhase.execute(state, StateUpdate(), asking_view(state))
 
     assert 2 in refined.entity_updates
     member_up = refined.entity_updates[2]
@@ -224,7 +221,7 @@ def test_join_party_promotes_offerers_contract_to_active_with_extended_expiry():
     offerer = replace(offerer, strategic=replace(offerer.strategic, contracts={contract.id: contract}))
     state = AuthoritativeState(entities={1: offerer, 2: target}, tick=10, seed=123)
 
-    refined = CooperationPhase.execute(state, StateUpdate())
+    refined = CooperationPhase.execute(state, StateUpdate(), asking_view(state))
 
     assert 1 in refined.entity_updates, "expected a promotion EntityUpdate for the offering entity"
     offerer_up = refined.entity_updates[1]

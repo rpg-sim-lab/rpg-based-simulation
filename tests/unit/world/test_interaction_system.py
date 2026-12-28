@@ -7,10 +7,13 @@ Interaction system and harvesting tests.
 - RPG-0032: interaction_range_enforcement
 - RPG-1678: interaction_determinism_contract
 """
+from dataclasses import replace
+
 import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, EntityState, InteractionComponent, InventoryComponent, ResourceNodeState, ItemStack
 from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, InventoryUpdate, NavigationUpdate
+from src.core.state import TaskComponent
 from src.engine.interaction import InteractionSystem
 from src.engine.pipeline import AuthoritativeApplyPipeline
 
@@ -24,6 +27,7 @@ def test_interaction_channeling_success():
         .interaction(target_node_id=1, progress=2)
         .build()
     )
+    entity = replace(entity, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": 1}))  # progress counts only for held work
     state = AuthoritativeState(tick=10, seed=42, 
                                entities={10: entity}, 
                                resource_nodes={1: node})

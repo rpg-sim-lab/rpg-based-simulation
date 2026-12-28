@@ -36,6 +36,18 @@ def closed_the_distance(other: EntityState, subject: EntityState, tick: Optional
     return 0 <= tick - moved <= closing_recent_ticks()
 
 
+def drew_away(body: EntityState, other: EntityState, tick: Optional[int]) -> bool:
+    """True when ``body``'s last step took it farther from ``other`` and that step is recent: the mirror of ``closed_the_distance``, with the same
+    ``closing_recent_ticks`` bound and no range bound. It reads no task, target or mode of ``body``; a body that never stepped, or no ``tick``, reads False."""
+    moved = body.navigation.last_moved_tick
+    previous = body.navigation.last_position
+    if tick is None or moved is None or previous is None:
+        return False
+    if not distance_to(other, body.navigation.position) > distance_to(other, previous):
+        return False
+    return 0 <= tick - moved <= closing_recent_ticks()
+
+
 # D-13 (docs/plans/deferred_tuning_decisions_register.md): how recent a hit makes its attacker "attacking me" in target selection. 10 ticks today because that equals the row 88 act-test
 # window (NEED_WAKE_CADENCE); a separate constant on purpose, since the two mean different things and may be retuned apart. No test pins them equal.
 ATTACKED_RECENTLY_WINDOW_TICKS = 10

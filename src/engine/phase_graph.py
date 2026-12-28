@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Dict, Optional, Set
 
 from src.engine.lodging import lodging_triggers_phase
+from src.engine.pipeline_phases.interactions import gathering_triggers_phase
 from src.engine.corpse_goods import decay_triggers_phase
 from src.engine.rise_trigger import rise_triggers_phase
 from src.engine.pipeline_phases.fight_record import fight_xp_triggers_phase
@@ -52,6 +53,7 @@ class PhaseDependencyGraph:
         "interaction_enforcement": PhaseMetadata("interaction_enforcement", {"inventory", "movement", "strategic"}, {"inventory", "resource_updates", "social"}),
         "building_sabotage": PhaseMetadata("building_sabotage", {"combat", "town", "buildings"}, {"building_updates", "social"}, cadence_property="building_sabotage", must_run_when_cadence_fires=True),
         "town_resolution": PhaseMetadata("town_resolution", {"town", "movement"}, {"world_updates", "social", "inventory"}, cadence_property="town_resolution", must_run_when_cadence_fires=True),
+        "town_upkeep": PhaseMetadata("town_upkeep", {"town"}, {"world_updates", "inventory"}, must_run_every_tick=True),
         "world_dynamics": PhaseMetadata("world_dynamics", {"all"}, {"all"}, must_run_every_tick=True),
         "quest_rewards": PhaseMetadata("quest_rewards", {"strategic", "inventory"}, {"reward", "identity", "inventory"}),
         "shop": PhaseMetadata("shop", {"inventory", "town"}, {"inventory", "resource_updates", "social"}),
@@ -127,7 +129,7 @@ class PhaseDependencyGraph:
         # resource_transactions would otherwise see a stale clean dirty_set).
         if (phase_name in ("quest_rewards", "resource_transactions") and getattr(
             update, "quest_opportunity_reward_intents", None
-        )) or lodging_triggers_phase(phase_name, state, update) or rise_triggers_phase(phase_name, state, cadence) or decay_triggers_phase(phase_name, state) or fight_xp_triggers_phase(phase_name, update):  # (3d, F3: a lodger's leave marks no movement; a bed claim must be granted before its service)
+        )) or lodging_triggers_phase(phase_name, state, update) or rise_triggers_phase(phase_name, state, cadence) or decay_triggers_phase(phase_name, state) or fight_xp_triggers_phase(phase_name, update) or gathering_triggers_phase(phase_name, state, update):  # (3d, F3: a lodger's leave marks no movement; a bed claim must be granted before its service)
             return True
 
         # 4. Dirty set short-circuiting

@@ -33,7 +33,7 @@ def may_start_on(me: "EntityState", other: "EntityState", state: "JudgementConte
     if not can_eat(other, me):
         return True
     record = me.combat.fight_record
-    if record is not None and any(o.opponent_id == other.id and o.taken > 0 for o in record.opponents):
+    if record is not None and record.hurt_by(other.id):
         return True
     if struck_my_side(me, other, state.entities) and perceives(me, other, night=is_night(state.world_time), tick=state.tick):
         return at_least_equal(me, other, state, band_gap=band_gap)

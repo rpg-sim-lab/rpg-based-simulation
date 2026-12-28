@@ -115,6 +115,49 @@ def test_lodging_and_a_refused_rest_are_each_one_event_and_one_count():
     assert counts[f"rest_refused_at_start|{_species()}|{ReasonCode.NO_BED_FREE.value}"] == 1
 
 
+def test_an_awake_rest_starts_once_and_is_counted_by_place_and_never_as_sleep():
+    events = _step(_body(), _body(action="REST_AWAKE", lodged_in=4), tick=10)
+    assert [e.event_type for e in events] == ["lodged", "awake_rest_started"]
+    assert events[1].payload == {"place": "bed", "health_share": 1.0, "stamina_share": 1.0}
+    assert _step(_body(action="REST_AWAKE", lodged_in=4), _body(action="REST_AWAKE", lodged_in=4), tick=11) == []
+    tally = SleepLedger.tally_event().payload
+    assert tally["counts"][f"awake_rest_ticks|{_species()}|bed"] == 2 and tally["sleep_ticks"] == {}
+
+
+@pytest.mark.parametrize("prior, after, ended_by", [
+    (dict(hit_tick=9), dict(), "hit"),
+    (dict(hunger=99.0), dict(), "recovered"),
+    (dict(hunger=99.0), dict(hp=50), "hunger"),
+    (dict(), dict(hp=50), "other"),
+    (dict(hit_tick=9), dict(alive=False), "died"),
+])
+def test_what_ended_an_awake_rest_is_the_first_cause_that_holds(prior, after, ended_by):
+    hp = after.pop("hp", None)
+    later = _body(**after)
+    later = later if hp is None else replace(later, combat=replace(later.combat, hp=hp))
+    events = _step(_body(action="REST_AWAKE", **prior), later, tick=10)
+    assert [e.event_type for e in events] == ["awake_rest_ended"]
+    assert events[0].payload["ended_by"] == ended_by and events[0].payload["ticks"] is None and events[0].payload["place"] == "ground"
+    assert _counts()[f"awake_rest_ends|{_species()}|{ended_by}"] == 1
+
+
+def test_a_rest_has_its_length_and_a_change_to_sleep_and_back_ends_one_and_starts_the_other():
+    _step(_body(), _body(action="REST_AWAKE"), tick=10)
+    to_sleep = _step(_body(action="REST_AWAKE"), _body(action="SLEEP"), tick=15)
+    assert [e.event_type for e in to_sleep] == ["awake_rest_ended", "sleep_started"] and to_sleep[0].payload["ticks"] == 5
+    back = _step(_body(action="SLEEP"), _body(action="REST_AWAKE"), tick=20)
+    assert [e.event_type for e in back] == ["awake_rest_started", "sleep_ended"]
+
+
+def test_a_refused_rest_names_the_action():
+    update = SimpleNamespace(
+        entity_updates={WHO: SimpleNamespace(navigation=SimpleNamespace(failure_reason=ReasonCode.NO_BED_FREE.value))},
+        rejection_events=[SimpleNamespace(actor_id=WHO, action_kind="REST_AWAKE", reason=ReasonCode.NO_BED_FREE)],
+    )
+    events = _step(_body(), _body(), update=update)
+    assert [(e.event_type, e.payload["action"]) for e in events] == [("rest_refused", "REST_AWAKE")]
+
+
 def test_the_main_sleep_of_a_day_is_its_longest_and_the_tally_reports_the_hour_it_started():
     awake, asleep = _body(debt=10.0), _body(action="SLEEP")
     day = TICKS_PER_DAY

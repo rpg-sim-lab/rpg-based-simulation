@@ -33,8 +33,12 @@ def test_record_has_required_fields(path):
     assert record["kind"] == "mutation_baseline"
     assert len(record["target"]["sha256"]) == 64
     assert (REPO_ROOT / record["target"]["path"]).is_file()
+    removed = {entry["path"]: entry["ticket"] for entry in record["tests"].get("files_removed_since", [])}
+    assert set(removed) <= set(record["tests"]["files"])
     for test_file in record["tests"]["files"]:
-        assert (REPO_ROOT / test_file).is_file(), test_file
+        assert (REPO_ROOT / test_file).is_file() != (test_file in removed), test_file
+    for ticket in removed.values():
+        assert ticket.startswith("TCK-"), ticket
 
 
 @pytest.mark.parametrize("path", BASELINES, ids=lambda p: p.name)

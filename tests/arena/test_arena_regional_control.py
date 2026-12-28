@@ -67,36 +67,10 @@ def test_arena_regional_control():
 @pytest.mark.extra_slow
 def test_arena_conquest_and_debuff():
     """
-    Verify that monster-owned conquered regions apply hero combat debuffs
-    and taxation.
-
-    Logic under test:
-        When a region is conquered by MONSTER_HORDE and suppression is active,
-        heroes inside that region receive the regional conquest debuff:
-
-            atk      = int(base_atk * 0.8)
-            def_stat = int(base_def * 0.8)
-            speed    = int(base_speed * 0.9)
-
-    Important:
-        This test must use the scenario's actual combat values, not
-        LevelingService-derived attribute bonuses.
-
-        The COMBAT_ARENA_REGIONAL hero starts with:
-            atk=100
-            def_stat=20
-            speed=10
-
-        Therefore expected debuffed values are:
-            atk=int(100 * 0.8) = 80
-            def=int(20 * 0.8)  = 16
-            speed=int(10 * 0.9) = 9
+    A monster-owned, suppressed region changes no stored combat stat of a hero standing in it, and moves no coin.
 
     Fraud this catches:
-        - conquered-region debuff is not applied
-        - debuff uses wrong multiplier
-        - test falsely adds attribute-derived bonuses that are not part of
-          arena scenario combat initialization
+        - the regional stat penalty comes back (TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT)
         - a per-head levy or a minted kill reward comes back (EXCH-02: coin moves, it is not created)
     """
     profile = RuntimeProfile(
@@ -146,9 +120,7 @@ def test_arena_conquest_and_debuff():
     final_state = result.final_state
     hero = final_state.entities[13]
 
-    assert hero.combat.atk == 80
-    assert hero.combat.def_stat == 16
-    assert hero.combat.speed == 9
+    assert (hero.combat.atk, hero.combat.def_stat, hero.combat.speed) == (100, 20, 10)
 
     # No per-head levy any more (it was 2.0 to the holder's treasury) and no minted kill reward (it was 5.0 to the hero): the hero keeps
     # exactly the coin it had, the monster's purse lies on its corpse, and the holding faction's treasury is untouched.

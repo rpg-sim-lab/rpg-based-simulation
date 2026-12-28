@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "933d37155f712cf46545a7cc21d9ed3937cb8d37",
+  "close_ts": "2026-12-28T14:41:03Z",
+  "closure_id": "TCK-20261114-A-COLLAPSED-SLEEPER-WALKS-UNDER-A-LIVE-SLEEP-TASK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261114-A-COLLAPSED-SLEEPER-WALKS-UNDER-A-LIVE-SLEEP-TASK",
+    "claude-TCK-20261114-A-COLLAPSED-SLEEPER-WALKS-UNDER-A-LIVE-SLEEP-TASK-1798468859811"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261114-A-COLLAPSED-SLEEPER-WALKS-UNDER-A-LIVE-SLEEP-TASK",
+  "tier": "standard",
+  "writer": "hand"
+}

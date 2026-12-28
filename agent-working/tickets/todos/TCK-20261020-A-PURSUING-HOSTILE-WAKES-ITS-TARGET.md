@@ -27,6 +27,8 @@ feature
 P2
 
 ## Request Summary
+DEFERRED by the owner on 2026-12-26 (answered to rpg-planner): both ways are good; if the faster reaction needs significant effort or computation, defer it, because a slightly late reaction is still fine and realistic. The cost of asking on every tick is not measured, so it waits. Take it up only if deaths on walks turn out to be common, or if the wake can be had almost for free.
+
 OWNER-CONFIRM ITEM: this extends owner decision D32. The designer ruled on 2026-10-20 that it comes after v1, as its own measured step, and will put it to the owner.
 
 Lane A's real-kernel probe on rpg-v3-starvation-threat 70402779d (/mnt/data/scratch-rpg-implementer/v3_close2.py) set this up:
@@ -34,6 +36,9 @@ Lane A's real-kernel probe on rpg-v3-starvation-threat 70402779d (/mnt/data/scra
 - a hostile scout closing from 7 tiles, INTERCEPT from t7 at 1 tile a tick, contact at t12, ATTACK from t15.
 
 The merchant never reacted before contact. The brain runs only at the strategic cadence (10 ticks, staggered by id, cadence.py), and the adjacency wake (scheduler.py:53-55, D32) fires only for a hostile beside the subject. A hunter crosses 6 tiles inside one cadence window. A tactical pass called on those ticks would have pre-empted from distance 6 (PURSUE, then engage). This is disclosed in v1 as row C5 (designer f8913b038).
+
+Seen again on 2026-12-26 (rpg-planner; probe q832 of TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF): a merchant walked past a much stronger goblin that came for it. The foe was coming from row 10 on a visit and from row 9 on a hunger walk; the merchant's thinking turns were rows 8 and 18, so it fled at row 18 both times, and was struck on that tick on the hunger walk. The danger comparison answered correctly on the turn it got. It weighs more once bodies walk further (visit, search, news).
+The wake should read what the body can see, the observed closing step (`closed_the_distance`, `coming_for` in `src/engine/observed_acts.py`), not the foe's task; once per approach; the same for every kind.
 
 ## Scope
 - In the scheduler wake rule: a perceived hostile whose current task is INTERCEPT or PURSUE targeting the subject wakes the subject's brain on that tick.

@@ -153,14 +153,17 @@ at :30. **No seat installs, enables or starts either unit; the owner does, on ea
 
 - **Standing approval.** Installing the timer on a host is the owner's standing approval for unattended `--apply` writes to Project 1 from
   that host (owner decision #715 6881411615, item 1). Removing it withdraws the approval.
-- **Caps.** `Nice=19`, `IOSchedulingClass=idle`, `CPUQuota=25%`, `MemoryMax=256M`, `TimeoutStartSec=15min` (a hung run is stopped).
+- **Caps.** `Nice=19`, `IOSchedulingClass=idle`, `CPUWeight=1`, `MemoryMax=256M`, `TimeoutStartSec=15min` (a hung run is stopped).
   `ExecCondition` skips a run when `MemAvailable` is below 1 GB: `awk` exits 1, which systemd treats as a **skip** (exit codes 1 to 254 of an
   `ExecCondition` skip the unit without failing it; 255 or a signal is a failure). A skipped run leaves `last-run.json` as it was.
-  `CPUQuota` and `MemoryMax` need the `cpu` and `memory` controllers delegated to the user manager (u24 has both; check on ubuntu with
+  No `CPUQuota`: on ubuntu, 2026-12-27, a run sat throttled at its quota for over two hours, did not end after its timeout, and
+  the user manager started nothing else, so no worker could run. It ended within 10 s of the quota being lifted. A weight only gives way when
+  others need the CPU.
+  `CPUWeight` and `MemoryMax` need the `cpu` and `memory` controllers delegated to the user manager (u24 has both; check on ubuntu with
   `cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers`); without them the two caps are ignored and
   `Nice`, the idle I/O class and the timeout still hold.
-- **HOST FREE exemption.** The timer does not wait for a host's HOST FREE slot. One run measured 43 s, 38 MB and about 0.5 CPU on 2026-11-15
-  (P3b load, u24), far under the caps above.
+- **HOST FREE exemption.** The timer does not wait for a host's HOST FREE slot. A dry run on 2026-12-27 (u24, about 80
+  worktrees) used 42 s of CPU and 137 MB, most of it `git status` in the worktrees.
 - **Preconditions.** (1) Install only on code at or after the current `origin/main`, never older code once the heartbeat exists: pre-P3b code
   archives the `_sync heartbeat` item, and pre-v4 code rewrites every hash (amendment B). (2) The main checkout must sit on `main`; the sync reads
   git refs, not the working tree, but `--fetch` runs `git fetch origin main` in `WorkingDirectory`, so that must be a checkout with a working

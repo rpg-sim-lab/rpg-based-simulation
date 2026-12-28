@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "aaf70e86e6115d8fc3455a8db8f16a5087423523",
+  "close_ts": "2026-12-27T11:38:01Z",
+  "closure_id": "TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT",
+    "claude-TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT-1798371479194"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9359a0f3-d068-4719-aa92-44486669d907": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "9359a0f3-d068-4719-aa92-44486669d907"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-SUPPRESSED-REGION-NO-LONGER-WEARS-DOWN-THE-BODIES-IN-IT",
+  "tier": "standard",
+  "writer": "hand"
+}

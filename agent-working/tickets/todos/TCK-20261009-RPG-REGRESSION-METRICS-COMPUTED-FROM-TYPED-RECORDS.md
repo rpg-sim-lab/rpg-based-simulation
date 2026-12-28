@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P3
 
 ## Request Summary
 The owner asked for durable regression control on rpg behaviour (2026-10-09). Today each batch's measurement is an ad hoc probe that nothing re-runs. The metric set v1 is agreed with rpg-designer (outcome neutrality plus D33: VALIDITY checks can fail; OUTCOME figures are drift-watched, never graded alone) and with testing-planner (the split: rpg owns definitions, oracles, thresholds, baseline content and computation; testing owns the harness, workflow, baseline format, states and ownership registry). This ticket is the rpg half: the computation.
@@ -70,6 +70,7 @@ src/simulation_quality/ or tools/ (a new metrics module), src/observability/even
 - Lane: Lane B, together with the H6 record (which feeds V3). It lands before the M0 gate run; the gate report is this module run by testing's harness.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** The module exists and has tests; only a byte comparison of two fresh processes is left, with no work approved.
 TBD
 
 ## Test Summary

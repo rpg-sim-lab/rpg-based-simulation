@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e674c1aae47f27871b8a10db21794ed91b58239b",
+  "close_ts": "2026-12-27T17:58:10Z",
+  "closure_id": "TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-7c2e445da5e3468f",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES",
+    "claude-TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES-1798394288662"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES",
+  "tier": "standard",
+  "writer": "hand"
+}

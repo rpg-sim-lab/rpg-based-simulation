@@ -41,27 +41,25 @@ OUTPUT_DIR = Path("docs/simulation_quality/long_run_observations")
 
 
 def age_bracket_transition_warning(ticks: int) -> str | None:
-    """TCK-20260906-AGE-TIER-TIMING-BUG-AND-CORPUS-TEST: real age-bracket boundaries are fantasy-year
-    scaled (TCK-20260904-TEMPORAL-FANTASY-YEAR-AGING-MIGRATION) -- 3,456,000 ticks (young->adult) and
-    17,280,000 ticks (adult->elder), src/domains/demographics/cohort.py. A --ticks value below either
-    boundary means this run structurally cannot observe that age-bracket transition for any entity
-    that starts at age_ticks=0, no matter how the world is composed -- return a warning naming the
-    real gap instead of silently no-op'ing, as every call to this tool has done historically at its
-    own 5000-tick default. Returns None when ticks reaches both real boundaries.
+    """A --ticks value below a declared life-stage boundary (data/content/living/species.yaml) cannot show that transition for any entity that starts at
+    age_ticks=0: return a warning naming the gap (the earliest adult age and the latest old age of any species). Returns None when ticks reaches both.
     """
-    from src.domains.demographics.cohort import ADULT_ELDER_BOUNDARY_TICKS, YOUNG_ADULT_BOUNDARY_TICKS  # noqa: E402
+    from src.content.life_stages import declared_life_stages  # noqa: E402
 
-    if ticks >= ADULT_ELDER_BOUNDARY_TICKS:
+    stages = declared_life_stages().values()
+    adult_ticks = min(s.adult_ticks for s in stages)
+    old_ticks = max(s.old_ticks for s in stages)
+    if ticks >= old_ticks:
         return None
-    if ticks >= YOUNG_ADULT_BOUNDARY_TICKS:
+    if ticks >= adult_ticks:
         return (
-            f"--ticks={ticks} reaches the young->adult boundary ({YOUNG_ADULT_BOUNDARY_TICKS:,}) "
-            f"but not the adult->elder boundary ({ADULT_ELDER_BOUNDARY_TICKS:,}); no entity starting "
+            f"--ticks={ticks} reaches the young->adult boundary ({adult_ticks:,}) "
+            f"but not the adult->elder boundary ({old_ticks:,}); no entity starting "
             "at age_ticks=0 can be observed transitioning to elder in this run."
         )
     return (
         f"--ticks={ticks} cannot reach either real age-bracket boundary (young->adult="
-        f"{YOUNG_ADULT_BOUNDARY_TICKS:,}, adult->elder={ADULT_ELDER_BOUNDARY_TICKS:,}); no entity "
+        f"{adult_ticks:,}, adult->elder={old_ticks:,}); no entity "
         "starting at age_ticks=0 will visibly age out of its starting bracket in this run."
     )
 

@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 rpg-implementer-ubuntu found this during U3, in TCK-20260930-SAME-NAME-DIVERGENT-CLASS-PAIRS.
@@ -97,6 +97,7 @@ call once Part 1's numbers are in.
 - Part 1 needs a heavy slot. Part 2 must not start before its two prerequisites land.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Still true: derive_cognition_profile (intelligence.py:1430) has no caller. Its place is after the collapse and "stuck" work, behind TCK-20261227-A-KINDS-MIND-COMES-FROM-ITS-SPECIES-DATA, and it needs the capacity count and an owner ask first. Keep in mind: Bible ch. 01 claims the limits work; correct that sentence sooner.
 
 ## Test Summary
 

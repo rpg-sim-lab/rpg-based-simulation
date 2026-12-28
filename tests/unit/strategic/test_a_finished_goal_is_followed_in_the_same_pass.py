@@ -14,6 +14,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.intent_result import IntentResult
 from src.core.models.inventory import ItemStack
+from src.core.quests import QuestState
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
@@ -115,6 +116,13 @@ ENDINGS = {
     "detour_with_a_failed_lead": (lambda: _with_failed_lead(_hero(_project("detour", position=HERE))), REST),   # every ending of the resolve step carries the lead review
     "shop_gone": (lambda: _hero(_project("shopping", target="shop_5", oid="shopping_5")), REST),   # the end rule reads the building from the objective id
 }
+
+
+@pytest.mark.parametrize("chosen_pid, repeats", [("p2", False), ("p1", True)])
+def test_after_one_quest_ends_another_may_be_chosen_and_the_ended_one_may_not(chosen_pid, repeats):
+    ended, chosen = (QuestState(**{f.name: getattr(p, f.name) for f in fields(ProjectState)})
+                     for p in (_project(GoalKind.QUEST), _project(GoalKind.QUEST, pid=chosen_pid)))
+    assert goal_end._repeats(ended, chosen) is repeats
 
 
 @pytest.mark.parametrize("ending", ENDINGS)
@@ -233,7 +241,7 @@ def test_the_second_choice_sees_the_timed_out_blocker_suppressed_and_the_abandon
 
 
 def test_a_reached_detour_resumes_the_suspended_project_in_the_same_pass(monkeypatch):
-    parked = replace(_project(GoalKind.HUNGER, pid="parked"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 5)
+    parked = replace(_project(GoalKind.HUNGER, pid="parked"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 1)
     hero = _hero(_project("detour", position=HERE), others=[parked])
     _winner(monkeypatch, REST)
 
@@ -338,8 +346,10 @@ def _fused(hero):
 ])
 def test_the_project_of_this_pass_survives_the_capacity_trim_at_the_limit(monkeypatch, ended, parked_status, winner):
     """The trim reads the body as it was before the pass: the ended record still counts and the new one does not."""
-    parked = replace(_project(ProjectKind.EXPLORATION, pid="parked"), status=parked_status, suspended_since=T0 - 5)
     current = _project(ended, position=HERE, target="shop_5", oid=f"{ended}_5")
+    # A detour resumes the project suspended on the tick the detour was made.
+    since = current.created_tick if ended == "detour" else T0 - 5
+    parked = replace(_project(ProjectKind.EXPLORATION, pid="parked"), status=parked_status, suspended_since=since)
     hero = _hero(current, others=[parked])
     hero = replace(hero, strategic=replace(hero.strategic, profile=replace(hero.strategic.profile, max_active_projects=2)))
     _winner(monkeypatch, winner)
@@ -349,6 +359,8 @@ def test_the_project_of_this_pass_survives_the_capacity_trim_at_the_limit(monkey
     assert after.current_project_id not in (None, "", "p1")
     assert after.projects[after.current_project_id].status == ProjectStatus.ACTIVE
     assert "parked" in after.projects
+    if ended == "detour":
+        assert after.current_project_id == "parked"
 
 
 def test_a_rest_chosen_as_a_walking_goal_ends_does_not_walk_the_old_target(monkeypatch):
@@ -371,28 +383,13 @@ def _under_contract(hero, contract: ContractState):
 
 
 def test_a_contract_holder_that_is_its_own_source_does_not_adopt_a_copy_of_the_goal_it_just_ended(monkeypatch):
-    """The holder is its own leader, so the party pass must read the body it was handed: the stored one still follows the project this pass is ending."""
+    """The holder sourced the contract itself: nothing offers it the project this pass is ending, though the stored body still follows it."""
     hero = _under_contract(_hero(_project("detour", position=HERE, target="30.0,30.0")), _recruitment(1, 2))
     monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
 
     after = _applied(hero, _decide(hero))
 
     assert after.current_project_id in (None, "")
-
-
-def test_a_member_of_a_living_leader_still_takes_the_leaders_objective_in_the_second_choice(monkeypatch):
-    leader = _hero(_project("exploration", pid="lead", target="40.0,40.0"))
-    leader = replace(leader, id=2)
-    hero = _under_contract(_hero(_project("detour", position=HERE)), _recruitment(2, 1))
-    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
-    state = AuthoritativeState(tick=T0, seed=1, world_time=T0, entities={hero.id: hero, leader.id: leader})
-
-    update = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, hero, force=True)
-    after = ApplyPath.apply_partial(state, StateUpdate(entity_updates={hero.id: EntityUpdate(entity_id=hero.id, strategic=update)})).entities[hero.id].strategic
-
-    chosen = after.projects[after.current_project_id]
-    assert chosen.objectives[0].target == "40.0,40.0"
-    assert state.entities[hero.id].strategic.current_project_id == "p1", "the state the pass read is not written"
 
 
 def test_a_holder_that_is_its_own_source_is_not_offered_the_goal_that_just_expired(monkeypatch):

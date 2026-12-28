@@ -41,7 +41,7 @@ Entities grow through experience. XP is earned by surviving fights, by killing (
 
 ## Core Rules
 
-The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (5/5/2 x aptitude), the bravery weight (0.6) and HP per level (20). The cap in rule 3 is code.
+The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (5/5/2 x aptitude) and the bravery weight (0.6). The cap in rule 3 is code.
 
 1. **XP accumulates in `identity.evolution_points`.** It is granted via the authoritative conservation path (`source_kind="COMBAT"` or `"QUEST"`) as an `IdentityUpdate(evolution_points_delta=xp_reward)`.
 
@@ -101,10 +101,11 @@ Each combat XP transfer carries its terms (`ResourceTransferIntent.xp_grant`: pe
 1. while level < 100 and points >= XP_required(level): points -= XP_required(level); level += 1
 2. growth = choose_level_up_growth(body)          # one level's strength, vitality, endurance (rule 5)
 3. attribute deltas = int(growth x aptitude x levels gained)
-4. hp_delta = hp_per_level x levels gained
-5. hero-role bodies learn the skill unlocks of every level passed (rule 6)
-6. the identity update carries level_growth, which the level_up event reports
+4. hero-role bodies learn the skill unlocks of every level passed (rule 6)
+5. the identity update carries level_growth, which the level_up event reports
 ```
+
+No health is written here. The apply step raises current health by the rise of maximum health and refills stamina (`01_entity_anatomy.md` "Level Up Rewards").
 
 ### Attribute Point Allocation Gates
 

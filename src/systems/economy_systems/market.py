@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Dict, Optional
 
+from src.content.coin_settings import coin_settings
 from src.core.items import ItemRegistry
 
 if TYPE_CHECKING:
@@ -24,6 +25,11 @@ class MarketSystem:
         return float(definition.value) if definition is not None else UNKNOWN_ITEM_BASE_VALUE
 
     @staticmethod
+    def list_buy_price(item_id: str) -> int:
+        """The buying price with no region or building modifier: what anyone can know of a price without having seen a shop."""
+        return max(1, int(MarketSystem.get_item_base_value(item_id) * coin_settings().shop_buy_price_factor))
+
+    @staticmethod
     def calculate_price(
         state: AuthoritativeState, 
         building: BuildingState, 
@@ -33,7 +39,7 @@ class MarketSystem:
         """
         Calculates the final gold price for an item at a specific shop.
         
-        Law: Price = Base * RegionMod * BuildingMod * (0.8 if Sell else 1.2 if Buy)
+        Law: Price = Base * RegionMod * BuildingMod * the shop's buy or sell factor (``coin_settings``)
         """
         base_val = MarketSystem.get_item_base_value(item_id)
         
@@ -56,7 +62,8 @@ class MarketSystem:
         
         # 3. Transaction Type Bias
         # Buying from shop is more expensive than selling to shop (Spread)
-        type_bias = 1.2 if is_buy else 0.8
+        settings = coin_settings()
+        type_bias = settings.shop_buy_price_factor if is_buy else settings.shop_sell_price_factor
         
         final_price = base_val * region_mod * building_mod * type_bias
         

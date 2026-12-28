@@ -18,8 +18,12 @@ from src.content.activity_settings import sleep_numbers
 from src.content.decision_settings import decision_settings
 from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.items import food_hunger_recovery
+from src.core.lodging_rules import REST_AWAKE, is_resting_awake
 from src.core.strategic import (
+    REST_SPOT_TARGET_ID,
     GoalKind,
+    ObjectiveState,
+    ProjectState,
     ProjectStatus,
     gives_direction,
     is_rest_here,
@@ -30,8 +34,10 @@ from src.engine.biological_needs import need_rates
 from src.engine.decision.threat_reading import read_threats
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
+from src.engine.rest_tile import may_rest_at
 from src.engine.service_reach import service_tile
-from src.engine.sleep_debt import is_rested_enough
+from src.engine.sleep_debt import is_asleep, is_rested_enough
+from src.engine.wear import wear_choice
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -72,7 +78,8 @@ def in_danger(entity: EntityState, hostiles: Sequence[EntityState], state: Autho
 def rest_in_place_update(
     state: AuthoritativeState, entity: EntityState, hostiles: Sequence[EntityState]
 ) -> Optional[EntityUpdate]:
-    """A rest-where-you-stand update for a fatigue project that cannot reach a bed in time, or None to decide as usual."""
+    """A rest-where-you-stand update for a fatigue project that cannot reach a bed (or the tile it walks to, to rest on) in time, or None to decide as usual. A rest is started only where
+    `may_rest_at` allows one (never refused, never a door tile; divergence 2.319); a sleep already held goes on where it is."""
     if entity.navigation.lodged_in is not None:  # it already lies in a bed: a fresh in-place rest would replace the rest that bed was granted for
         return None
     has_project, target = _fatigue_target(state, entity)
@@ -87,11 +94,33 @@ def rest_in_place_update(
         travel = abs(px - target[0]) + abs(py - target[1])
         if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < sleep_numbers().pull_full:
             return None  # the bed is reachable in time: keep walking to it
-    return EntityUpdate(
-        entity_id=entity.id,
-        navigation=NavigationUpdate(target_clear=True),
-        task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "REST", "reason": "REST_IN_PLACE"}),
-    )
+    if not _tile_allows_rest(state, entity):
+        return None  # no rest may start on this tile: go on, and the next decision names another
+    return _act_here_update(entity, {"action": "REST", "reason": "REST_IN_PLACE"})
+
+
+def recover_rest_update(
+    state: AuthoritativeState, entity: EntityState, project: ProjectState, obj: ObjectiveState, hostiles: Sequence[EntityState]
+) -> Optional[EntityUpdate]:
+    """The awake rest (``REST_AWAKE``) of a recover project with no bed, once the body is on the tile it rests on, or None to decide as usual (a body already holding it keeps its task)."""
+    if project.kind != GoalKind.RECOVER or project.status != ProjectStatus.ACTIVE or not _on_its_resting_tile(entity, obj):
+        return None
+    if entity.navigation.lodged_in is not None or is_resting_awake(entity.task):
+        return None
+    if in_danger(entity, hostiles, state) or not _tile_allows_rest(state, entity):
+        return None
+    return _act_here_update(entity, {"action": REST_AWAKE, "reason": "RECOVER_IN_PLACE"})
+
+
+def _on_its_resting_tile(entity: EntityState, obj: ObjectiveState) -> bool:
+    if is_rest_here(obj):
+        return True
+    return obj.target == REST_SPOT_TARGET_ID and obj.target_position is not None and tuple(entity.navigation.position) == tuple(obj.target_position)
+
+
+def _tile_allows_rest(state: AuthoritativeState, entity: EntityState) -> bool:
+    """A sleep already held goes on where it is; otherwise the tile must allow a rest to start (`may_rest_at`)."""
+    return is_asleep(entity) or may_rest_at(state, entity, (int(entity.navigation.position[0]), int(entity.navigation.position[1])))
 
 
 Meal = Tuple[IntentSubject, EntityUpdate]
@@ -106,13 +135,20 @@ def food_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Mea
     carried = tuple(sorted({stack.item_id for stack in entity.inventory.items
                             if stack.quantity > 0 and food_hunger_recovery(stack.item_id) > 0.0 and can_eat_item(entity, stack.item_id)}))
     if carried:
-        return IntentSubject(SubjectKind.ITEM, carried), _meal_update(entity, {"action": "EAT", "reason": "EAT_CARRIED"})
+        return IntentSubject(SubjectKind.ITEM, carried), _act_here_update(entity, {"action": "EAT", "reason": "EAT_CARRIED"})
     if (corpse_id := _carcass_beside(state, entity)) is None:
         return None
-    return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _meal_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
+    return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _act_here_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
 
 
-def _meal_update(entity: EntityState, payload: Dict[str, Any]) -> EntityUpdate:
+def gear_at_hand(entity: EntityState) -> Optional[EntityUpdate]:
+    """The EQUIP task of a body that carries something better than what it wears, or None. No goal bids on it: it costs one turn where the body stands."""
+    if wear_choice(entity) is None:
+        return None
+    return _act_here_update(entity, {"action": "EQUIP", "reason": "EQUIP_CARRIED"})
+
+
+def _act_here_update(entity: EntityState, payload: Dict[str, Any]) -> EntityUpdate:
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True),
                         task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
 

@@ -9,8 +9,9 @@ update. The action runs wherever the subject is processed (the main thread or a 
 """
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
+from src.core.lodging_rules import REST_AWAKE
 from src.core.service_refusals import ServiceRefusal
 from src.core.updates import (
     BiologicalUpdate,
@@ -33,12 +34,16 @@ from src.engine.spatial_query import SpatialQueryService
 
 # The building kinds that serve an action. WORK is not here: the work a building offers is declared by its state (content ``hires_for_pay`` and
 # ``maintenance_shifts``, EXCH-02 ruling 66), see ``offers_work``; no building name is in code (D56).
-SERVICE_KINDS = {"REST": frozenset({"inn", "home"}), "EAT": frozenset({"inn"}), "SELL": frozenset({"shop"}), "REPAIR": frozenset({"blacksmith"})}
+SERVICE_KINDS = {"REST": frozenset({"inn", "home"}), "EAT": frozenset({"inn"}), "SELL": frozenset({"shop"}), "BUY": frozenset({"shop"}), "REPAIR": frozenset({"blacksmith"})}
+# The held actions that ask a building for another action's service: an awake rest takes the same bed, at the same price, as a sleeping one.
+_SERVICE_OF_ACTION = {REST_AWAKE: "REST"}
 
 
-def no_bed_in_reach(state: Any, entity: Any) -> Optional[Any]:
-    """The building in whose reach the subject stands (the REST service reach) that declares beds and has none for it (none free, or the bed not payable: `service_admission.no_bed_for`), or None (F3, divergence 2.155)."""
-    tile = service_tile(state, (int(entity.navigation.position[0]), int(entity.navigation.position[1])), SERVICE_KINDS["REST"])
+def no_bed_in_reach(state: Any, entity: Any, at: Optional[Tuple[int, int]] = None) -> Optional[Any]:
+    """The building in whose reach the subject stands (the REST service reach) that declares beds and has none for it (none free, or the bed not payable: `service_admission.no_bed_for`), or None (F3, divergence 2.155).
+    ``at`` asks the same of another tile (default: the subject's own)."""
+    at = (int(entity.navigation.position[0]), int(entity.navigation.position[1])) if at is None else at
+    tile = service_tile(state, at, SERVICE_KINDS["REST"])
     building = SpatialQueryService.get_building_at(state, tile) if tile is not None else None
     return building if no_bed_for(state, entity, building) else None
 
@@ -63,8 +68,8 @@ def service_building(context: Any, entity: Any, action: str) -> Optional[Any]:
         return None
     tile = service_tile(context, (int(entity.navigation.position[0]), int(entity.navigation.position[1])), kinds)
     building = SpatialQueryService.get_building_at(context, tile) if tile is not None else None
-    if building is None or not building.functional or not (serves(context, entity, building) if action == "SELL" else keeps_coin(entity)):
-        return None  # rest, meal, repair: the trait only (decision 43), never a kind name; the sale keeps its relationship rule as on main
+    if building is None or not building.functional or not (serves(context, entity, building) if action in ("SELL", "BUY") else keeps_coin(entity)):
+        return None  # rest, meal, repair: the trait only (decision 43), never a kind name; the sale and the purchase keep the relationship rule (`serves`)
     return building
 
 
@@ -85,6 +90,8 @@ def service_delta(context: Any, entity: Any, action: str, tick: int) -> Optional
         meal = ResourceTransferIntent(source_id=building.id, source_kind="TOWN_SERVICE", transfer_kind="EAT", is_group_required=True, **service_terms("EAT"),
                                       biological_upd=BiologicalUpdate(hunger_delta=-INN_MEAL_HUNGER))  # no last_meal_tick stamp: its own ticket, after #781
         return EntityUpdate(entity_id=entity.id, resource_transfers=[meal])
+    if action == "BUY":
+        return None  # a purchase names its item and transaction, so the router builds it (`action_router._purchase`), never this function
     sale = plan_sale(context, entity, building)
     return None if sale is None else EntityUpdate(entity_id=entity.id, resource_transfers=[sale])
 
@@ -110,14 +117,15 @@ def _refusal_clear(context: Any, entity: Any, action: str) -> EntityUpdate:
 
 def with_service(updates: dict, entity: Any, action: str, tick: int, context: Any) -> dict:
     """The action's updates with the building service for `action` merged into the subject's own update."""
-    if context is None or entity.id not in updates or (action == "REST" and "outcome" in entity.task.payload):
-        return updates  # (a held sleep repeats its action every tick; the bed is paid for, and heals, once)
-    if action == "REST":
+    service = _SERVICE_OF_ACTION.get(action, action)
+    if context is None or entity.id not in updates or (service == "REST" and "outcome" in entity.task.payload):
+        return updates  # (a held rest repeats its action every tick; the bed is paid for, and heals, once)
+    if service == "REST":
         if no_bed_in_reach(context, entity) is not None:
             return {**updates, entity.id: refuse_rest(entity, tick)}  # F3: a REST whose first execution is in reach of a full beds building does not run on that tile (the one 'no bed' predicate)
-    delta = service_delta(context, entity, action, tick)
+    delta = service_delta(context, entity, service, tick)
     if delta is None:
-        refusal = _rest_refusal(context, entity, tick) if action == "REST" else None   # K2 fix B: a REST refused for PAYMENT is a typed, counted finding about the way (EAT stamps where `_survival_action` types its own refusal)
+        refusal = _rest_refusal(context, entity, tick) if service == "REST" else None   # K2 fix B: a REST refused for PAYMENT is a typed, counted finding about the way (EAT stamps where `_survival_action` types its own refusal)
         return updates if refusal is None else {**updates, entity.id: updates[entity.id].merge(refusal)}
-    served = delta.merge(_refusal_clear(context, entity, action))
+    served = delta.merge(_refusal_clear(context, entity, service))
     return {**updates, entity.id: updates[entity.id].merge(served)}

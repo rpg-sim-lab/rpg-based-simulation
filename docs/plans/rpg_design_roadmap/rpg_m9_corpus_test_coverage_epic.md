@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
@@ -7,6 +7,8 @@ tags: [testing, simulation-quality, corpus]
 ---
 
 # Epic Plan — RPG Design Roadmap, Milestone 9: World Corpus Test Coverage for New Features
+
+Replaced: the order of work here is no longer used. The one simulation plan holds it now (owner, #1093 8152485659, 2026-12-28): `docs/plans/systemic_world/simulation_master_plan.md`; its coverage table says what happened to each idea.
 
 **Status, scoped 2026-09-06:** M1-M8 are all now confirmed DONE, so this epic's own gate is clear.
 Full re-verification against real code found: item 2 (idea 66) fully resolved, matching this epic's

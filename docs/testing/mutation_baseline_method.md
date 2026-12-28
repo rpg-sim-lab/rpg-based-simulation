@@ -80,6 +80,7 @@ being trusted; there is no single `provenance` key.
 | `run` | start and finish, runtime, `source_sha` (full), how the copy was made, the target's last-changed commit |
 | `tool` | name, version, install and reproduction commands |
 | `selection`, `tests` | rule, resolved list, its sha256, green-before-mutation line, known exclusions, `not_proof` |
+| `tests.files_removed_since` | tests of the run that a later ticket deleted: path and ticket. The run's own list is never shortened |
 | `determinism_g3` | kernel detection, as-found values, forced values, reference |
 | `positive_control` | fresh or `reused_from`, the mutant, expected and observed, scope |
 | `counts`, `survivors` | the totals and the survivor list |

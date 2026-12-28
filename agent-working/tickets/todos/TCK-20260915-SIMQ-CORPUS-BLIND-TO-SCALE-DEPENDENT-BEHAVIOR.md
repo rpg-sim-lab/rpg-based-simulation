@@ -27,7 +27,7 @@ standard
 repair
 
 ## Priority
-P1
+P3
 
 ## Request Summary
 While verifying `TCK-20260915-COMBAT-ENGAGEMENT-POSTURE-NEVER-WIRED-TO-EXECUTION`'s gate — a real,
@@ -114,6 +114,7 @@ that's a gap in the safety net itself, not a one-off null result.
   itself, rather than a CLI override). Check before assuming either.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P3.** Only a statement of what the corpus can and cannot show is still owed. The owner wants no larger SimQ build (#1093 8052302838). Keep in mind: The can/cannot statement, one paragraph.
 Triage 2026-10-31 (testing-planner, owner go #715 6543261623). The ticket stays OPEN: the investigation was never delivered, and its recommendation is a design decision. Read from code and docs only, nothing run:
 - **Root cause of the second acceptance criterion:** in tools/calibrate_simq.py, `entity_count` is used only in the generic fallback (the `if state is None` branch at about line 227). When `--name` resolves to a compiled world, `_load_world_state` returns that world's own population and the flag is ignored. So this applies to every compiled world, not one profile. It is silent: the run banner still prints `entities=<flag>`.
 - **Correction to the Request Summary:** "~10 entities" is the flag's default, not the size of compiled worlds. frontier_living_world is 46 entities, and docs/simulation_quality/corpus_tier_taxonomy.md lists 11-56 for the others. The blindness claim may still hold at that scale, but no longer on the stated evidence.

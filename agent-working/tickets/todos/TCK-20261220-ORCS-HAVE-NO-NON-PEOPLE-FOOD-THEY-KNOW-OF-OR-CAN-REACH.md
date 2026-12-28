@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P1
+P2
 
 ## Route
 R2
@@ -84,6 +84,7 @@ Read the crowded_frontier world data for the orc home region. Add or move a non-
 Revert the data change.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** On 12-25 two goblins and two orcs died knowing no way to eat while foraging and work existed. So the cause may be knowledge, not food; search, known places and news landed since (#1424, #1457, #1462). Keep in mind: The four rows go to the 89-bodies trace. Check: goblin and orc hunger deaths in the next daily batch.
 ## Test Summary
 ## Files Changed
 ## Completion Summary

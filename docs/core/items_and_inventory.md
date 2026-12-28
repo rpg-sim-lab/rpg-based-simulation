@@ -87,7 +87,7 @@ All items are defined as `ItemTemplate` dataclass instances registered in the gl
 | `mdef_bonus` | int | MDEF bonus when equipped |
 | `crit_rate_bonus` | float | Crit rate bonus when equipped |
 | `evasion_bonus` | float | Evasion bonus when equipped |
-| `heal_amount` | int | HP restored on use (consumables) |
+| `heal_amount` | int | HP restored on use (consumables). Limit: no body can drink a potion yet and no rule reads this value (TCK-20261228-A-HEALING-POTION-HEALS-NOBODY) |
 | `sell_value` | int | Gold received when selling |
 | `damage_type` | DamageType | PHYSICAL or MAGICAL (weapons) |
 | `element` | Element | Elemental tag (weapons/skills) |
@@ -269,7 +269,16 @@ power = atk + def + spd + max_hp + matk + mdef + crit_rate*50 + evasion*50 + luc
 
 Used during: loot pickup, shop purchases.
 
+### Putting On Carried Gear
+
+The live path is `src/engine/wear.py` with `EquipmentService.best_wear` (score: `get_gear_score`, by class weights). The rule is in
+`docs/mechanics/01_entity_anatomy.md`, section 2. `auto_equip` and `should_replace` have no caller in the engine.
+
 ---
+
+### Gear of the Role
+
+Placed heroes start with `adventurer_kit` (iron sword, leather armour) from their recipe; goblin raiders and orc brutes start with `raider_kit` (rusted sword, goblin token, 5 gold) from their archetype. Staffs tagged magic have range 3.
 
 ## 5. Loot Tables
 

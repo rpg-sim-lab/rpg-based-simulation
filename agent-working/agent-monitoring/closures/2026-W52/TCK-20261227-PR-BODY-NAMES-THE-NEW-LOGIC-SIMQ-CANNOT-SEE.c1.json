@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c9100ff924195088d6f002bbcba023f016dec69a",
+  "close_ts": "2026-12-27T03:39:28Z",
+  "closure_id": "TCK-20261227-PR-BODY-NAMES-THE-NEW-LOGIC-SIMQ-CANNOT-SEE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-PR-BODY-NAMES-THE-NEW-LOGIC-SIMQ-CANNOT-SEE",
+    "claude-TCK-20261227-PR-BODY-NAMES-THE-NEW-LOGIC-SIMQ-CANNOT-SEE-1798342766946"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-PR-BODY-NAMES-THE-NEW-LOGIC-SIMQ-CANNOT-SEE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

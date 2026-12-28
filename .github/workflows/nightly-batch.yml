@@ -96,10 +96,26 @@ jobs:
           WORLD: ${{ matrix.world }}
           SEEDS: ${{ matrix.seeds }}
           SHA: ${{ needs.plan.outputs.sha }}
+          OBS_REVIEW_RECORD: "1"  # where every body is each tick (docs/observability/review_record.md)
         run: |
           python -m tools.test_architecture.nightly_batch_runs shard-config --world "$WORLD" --seeds "$SEEDS" --out shard.yaml
           OBS_CAUSE_RECORD_DIR="$PWD/cause-records" python -m tools.test_architecture.rpg_gate_harness --config shard.yaml \
-            --metrics-module tools.test_architecture.nightly_batch_metrics --out docs-out --workers 2 --timeout 3000 --sha "$SHA"
+            --metrics-module tools.test_architecture.nightly_batch_metrics --out docs-out --workers 2 --timeout 3000 --sha "$SHA" --keep-runs
+      - name: Pack the review records  # --keep-runs above keeps the run folders for this step; it never fails a cell
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          WORLD: ${{ matrix.world }}
+          SEEDS: ${{ matrix.seeds }}
+        run: |
+          python -m tools.test_architecture.nightly_batch_runs keep-records --world "$WORLD" --seeds "$SEEDS" --out review-records --docs docs-out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: nightly-batch-review-records-${{ matrix.world }}
+          path: review-records/
+          retention-days: 14
+          overwrite: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
@@ -133,6 +149,7 @@ jobs:
       - name: Run the pair cell under the other hash seed
         env:
           SHA: ${{ needs.plan.outputs.sha }}
+          OBS_REVIEW_RECORD: "1"  # the same setting as the shard cell it is compared with
         run: |
           OBS_CAUSE_RECORD_DIR="$PWD/cause-records" python -m tools.test_architecture.nightly_batch_runs hash-cell --sha "$SHA" --out hash-out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Owner direction, 2026-11-23 (#715 comment 7083407878, relayed by the lead): earning money must not
@@ -215,6 +215,7 @@ and status. Payment is a typed update through the authoritative pipeline. The qu
 stays in data files.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** The quest half is done: TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID, TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD. A quest is still no way to food: WayKind has no such member. Keep in mind: The rest: a hungry broke body weighs a quest among its ways to earn.
 OWNER DIRECTION, 2026-11-23 (#715 7097367374, routed by lead-planner-u24): quests and kills. No dispatch yet.
 - The owner's words: "one kill can feed the body -> a kill spawn loot, the loot contain the quest item (if the killer holding a quest related to that) and the other parts (which can be considered as food) and other resources".
 - A kill yields LOOT, which holds:

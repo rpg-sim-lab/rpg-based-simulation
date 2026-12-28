@@ -117,6 +117,14 @@ def test_a_review_ref_leaves_architecture_verify_skipped():
     assert (added["Architecture-Verify"]["status"], added["Architecture-Verify"]["skip_reason"]) == ("skipped", "no_hand_tool")
 
 
+def test_a_named_design_check_is_recorded_as_run_and_gets_no_skipped_row() -> None:
+    """The second design check (delivery_process.md, "Design-fit review")."""
+    check = {"phase": "Architecture-Verify", "agent": "architecture-reviewer", "status": "ok", "summary": "FOLLOWS"}
+    events = rec.insert_in_plan_order(NARRATED, [check])
+    events = rec.insert_in_plan_order(events, rec.folded_phase_events("standard", events, "claude", set()))
+    assert [e for e in events if e["phase"] == "Architecture-Verify"] == [check]
+
+
 def test_without_a_ref_the_events_are_exactly_todays():
     plain = rec.insert_in_plan_order(NARRATED, rec.folded_phase_events("standard", NARRATED, "claude", set()))
     assert _assembled(None) == plain

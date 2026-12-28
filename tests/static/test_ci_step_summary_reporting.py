@@ -419,8 +419,7 @@ def test_no_cross_job_aggregate_step_or_job_added() -> None:
     # 'simq-grade-drift' (TCK-20260903-WORLD-COMPILE-REPORT-BASELINE-STALENESS) was removed by
     # TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE: the nightly is its own workflow (simq-nightly.yml).
     # 'scenario-lane' (TCK-20260930-TEST-DECISIONS-RECORD-AND-SCENARIO-LANE, owner decision D-R2) is a
-    # deliberate new non-required job: it runs tests/mechanic_scenarios when perf-cert-arena does not, so
-    # a scenario-test-only or src/progression-only PR runs the scenarios in CI.
+    # deliberate new non-required job: it is the only job that runs tests/mechanic_scenarios, in two halves.
     # It writes a JUnit file and job summary but has no base-branch collect-only diff (perf-cert-arena keeps that).
     expected_job_names = set(_FASTLANE_JOBS) | {
         "scenario-lane",

@@ -327,7 +327,7 @@ def test_k6_every_gate_world_body_has_a_declared_species_at_t0():
 # ---- copies keep it ------------------------------------------------------------------------------------------------------------------------
 
 def test_the_entity_copies_in_the_archetype_factory_keep_occupation():
-    entity = ArchetypeEntityFactory().build_entity(1, _contract(role_id="guard", kind="guard"), EntitySpawnContext())
+    entity = ArchetypeEntityFactory().build_entity(1, _contract(role_id="guard", kind="human"), EntitySpawnContext())
     from src.core.state import InventoryComponent
 
     assert _replace_inventory(entity, InventoryComponent(items=(), gold=3)).identity.occupation == "guard"

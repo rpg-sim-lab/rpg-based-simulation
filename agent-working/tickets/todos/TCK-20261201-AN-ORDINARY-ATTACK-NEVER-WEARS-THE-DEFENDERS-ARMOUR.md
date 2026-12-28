@@ -34,6 +34,8 @@ Filed by rpg-planner on 2026-12-01, post-M1, on rpg-designer's ruling (drafts/rp
 ## Scope
 1. A repro on main, then the designer's ruling and a test; docs (ch02) and parity with it.
 
+2. rpg-planner decision 2026-12-28: done inside part G1 of the character building design (each thing is its own; #1093 8139326136), not before it, because G1 moves wear from the place on the body to the thing itself. G1's one rule for every kind of landed attack: 1 for the weapon, 0.5 for each piece of armour and for the shield. It also covers the area attack below; whether an opportunity attack wears gear today is to be checked there.
+
 ## Out of Scope
 - The proposal strip (the parent ticket).
 
@@ -45,6 +47,7 @@ Filed by rpg-planner on 2026-12-01, post-M1, on rpg-designer's ruling (drafts/rp
 
 ## Related Docs
 - docs/mechanics/02_combat_laws.md
+- docs/plans/systemic_world/character_building_design.md (gear part)
 
 ## Related Stored Artifacts
 - /mnt/data2/rpg-measure/wear_quest/out_wear_quest_skill.json (row D)

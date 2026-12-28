@@ -20,7 +20,7 @@ from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine.apply import ApplyPath
 from src.engine.cadence import SystemCadence
 from src.engine.place_tax import tax_on
-from src.engine.town_resolution import TownResolutionSystem
+from src.engine.town_upkeep import TownUpkeepSystem
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.worldassembly.resolver import CompileProfileResolver
 from src.worldbuilding.compiler import WorldCompiler
@@ -154,6 +154,6 @@ def test_a_built_town_s_tax_and_upkeep_move_the_council_s_purse_only(repo):
     inn = BuildingState(id=1, kind="inn", position=(5, 5), functional=True, inventory=InventoryComponent(gold=0), maintenance_shifts_needed=1)
     state = replace(built, tick=40, buildings={1: inn}, regions={"hometown": replace(built.regions["hometown"], tax_share=0.1)})
     assert tax_on(state, inn, 100) == (Faction.TOWN_COUNCIL, 10)
-    moved = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence()).resource_updates
+    moved = TownUpkeepSystem.resolve(state, StateUpdate()).resource_updates
     assert moved[COUNCIL_KEY] < 0
     assert GUILD_KEY not in moved

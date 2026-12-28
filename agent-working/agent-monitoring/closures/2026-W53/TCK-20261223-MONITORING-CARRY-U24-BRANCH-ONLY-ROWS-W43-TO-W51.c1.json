@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "60f4fb7505cfb5f5b575eb1720f9dd762a061176",
+  "close_ts": "2026-12-28T02:02:41Z",
+  "closure_id": "TCK-20261223-MONITORING-CARRY-U24-BRANCH-ONLY-ROWS-W43-TO-W51#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-MONITORING-CARRY-U24-BRANCH-ONLY-ROWS-W43-TO-W51",
+    "claude-TCK-20261223-MONITORING-CARRY-U24-BRANCH-ONLY-ROWS-W43-TO-W51-1798423359429"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-MONITORING-CARRY-U24-BRANCH-ONLY-ROWS-W43-TO-W51",
+  "tier": "hotfix",
+  "writer": "hand"
+}

@@ -25,7 +25,7 @@ from src.engine.decision.strike_candidates import chosen_target
 from src.engine.tactical_destinations import wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
 from src.engine.tactical_threat import attacked_me_recently
-from src.engine.tactical_rest import Meal, food_at_hand, rest_in_place_update
+from src.engine.tactical_rest import Meal, food_at_hand, gear_at_hand, rest_in_place_update
 from src.engine.sleep_debt import COLLAPSE_LINE, SLEEP_DEBT, collapse_update, must_collapse
 from src.engine.tactical_approach import await_quarry_update, remember_approach
 from src.engine.tactical_hold import held_swing_update, leash_return_update, stalemate_break_update
@@ -152,6 +152,16 @@ def _eat(state: "AuthoritativeState", entity: "EntityState", meal: Meal) -> Enti
     return _leave(entity, noted, state.tick, HeldAction.EAT_HERE, subject)
 
 
+def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optional[Meal]) -> Optional[EntityUpdate]:
+    """What a body with nothing to compare does with what it has on it: eat first, else put on carried gear."""
+    if meal is not None:
+        return _eat(state, entity, meal)
+    wear = gear_at_hand(entity)
+    if wear is None:
+        return None
+    return _leave(entity, note_reflex(state, entity, ReflexId.EQUIP_CARRIED, (), wear), state.tick)
+
+
 def _holds_act_task(entity: "EntityState", state: "AuthoritativeState") -> bool:
     """A shift still running, or a gathering: carry on leaves it as it is."""
     return entity.task.work_kind == "ENTITY_ACT" and (entity.task.payload.get("action") == "INTERACT" or shift_held(entity, state))
@@ -241,17 +251,8 @@ class TacticalDecisionSystem:
             return _leave(entity, note_reflex(state, entity, ReflexId.LEASH_RETURN, (), leash), state.tick)
         due = comparison_due(entity, reading)
         at_hand = food_at_hand(state, entity)
-        if not due and at_hand is not None:
-            return _eat(state, entity, at_hand)
-
-        from src.engine.behavior_consumers import get_pressure_resolver
-        from src.world.motivation.pressure_resolver import MotivationPressureSet
-
-        # Territory and duty pressure, for the tie between two bodies of equal strike weight
-        try:
-            entity_pressures = get_pressure_resolver().resolve_pressures(entity)
-        except Exception:
-            entity_pressures = MotivationPressureSet.empty()
+        if not due and (done := _act_at_hand(state, entity, at_hand)) is not None:
+            return done
 
         _src_identity_source = source_identity(entity)[1]
         group = state.groups.get(entity.identity.group_id) if entity.identity.group_id is not None else None
@@ -275,22 +276,12 @@ class TacticalDecisionSystem:
                     if entity.combat.tactical_role == "VANGUARD":
                         group_bias *= 0.5
                 
-            # Pressure-based priority: territory and duty pressure reduce effective distance
-            # (lower score = higher priority), making territorial/duty-bound entities more
-            # aggressive toward threats.
-            pressure_dist_mod = max(
-                0.0,
-                1.0
-                - entity_pressures.territory_pressure * 0.4
-                - entity_pressures.duty_pressure * 0.3,
-            )
-
             # CONFLICT-04: a fighter stands its ground, so an adjacent hostile outranks a farther one.
             not_adjacent = 0 if LegalityServiceV2.is_adjacent(entity.navigation.position, h.navigation.position) else 1
             # TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET: a hostile that hit this entity within the window outranks the group's shared target (D-13)
             not_attacking_me = 0 if attacked_me_recently(h, entity, state.tick) else 1
             # after self-defence: the known attacker of an ally the entity holds a danger report on
-            return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, h.combat.hp / max(1, h.combat.max_hp), dist * pressure_dist_mod, h.id)
+            return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, h.combat.hp / max(1, h.combat.max_hp), dist, h.id)
 
         # 2. The comparison: flight or keeping away, the strike, eating here and carrying on, chosen once.
         target = None

@@ -112,14 +112,14 @@
   mutation_source: "EntityUpdate.task (TaskUpdate)"
   status: partial
   evidence: "grep -n \"\\.task\\.\\|work_kind\" src/observability/event_extractor.py -- 0 matches. grep -rn \"work_kind_set=\" src/ -- 24 hits, overwhelmingly src/engine/tactical.py, src/engine/executor.py, src/engine/worker_logic.py (every acting entity, nearly every tick, set to ENTITY_MOVE/ENTITY_ACT)"
-  event_types: ["sleep_started", "sleep_ended", "body_collapsed"]
-  notes: "CONFIRMED, not just plausible: investigated by TCK-20260808-ENTITY-IDENTITY-ROLE-FACTION-OBSERVABILITY-GAP and verdicted deliberately_uncovered (docs/simulation_quality/event_type_coverage.md Summary table, new category distinct from unscored_intentional). work_kind_set is per-tick action-scheduling plumbing (which verb runs next), not persistent narrative state — an event would be movement-class volume with zero narrative content. This is now a documented deliberate skip, not an unaddressed gap. TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING: src/observability/sleep_ledger.py reads sleep and collapse from the held task (a transition event each, and per-kind counts in sleep_ledger_tally). sleep_ended.ended_by reads hit and hunger from the body before the tick (the hit one tick earlier, the hunger the wake was decided on); a hit that took health wakes a sleeper since divergence 2.267. A sleep broken by a meal counts as two; a body first seen asleep has no start event. Other task changes still have no event."
+  event_types: ["sleep_started", "sleep_ended", "body_collapsed", "awake_rest_started", "awake_rest_ended"]
+  notes: "CONFIRMED, not just plausible: investigated by TCK-20260808-ENTITY-IDENTITY-ROLE-FACTION-OBSERVABILITY-GAP and verdicted deliberately_uncovered (docs/simulation_quality/event_type_coverage.md Summary table, new category distinct from unscored_intentional). work_kind_set is per-tick action-scheduling plumbing (which verb runs next), not persistent narrative state — an event would be movement-class volume with zero narrative content. This is now a documented deliberate skip, not an unaddressed gap. TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING: src/observability/sleep_ledger.py reads sleep and collapse from the held task (a transition event each, and per-kind counts in sleep_ledger_tally). sleep_ended.ended_by reads hit and hunger from the body before the tick (the hit one tick earlier, the hunger the wake was decided on); a hit that took health wakes a sleeper since divergence 2.267. A sleep broken by a meal counts as two; a body first seen asleep has no start event. TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES: src/observability/awake_rest_ledger.py reads a rest awake to heal the same way (awake_rest_started, awake_rest_ended); it is never counted as sleep. Other task changes still have no event."
 
 - id: ENTITY-016
   mutation_source: "EntityUpdate.strategic (StrategicUpdate)"
   status: observed
   evidence: "docs/simulation_quality/event_type_coverage.md §1.2/§1.3 (Strategic* translated events, belief_*, lead_*)"
-  event_types: ["strategic_goal_changed", "project_started", "project_completed", "project_abandoned", "knowledge_default_fallback", "belief_assimilated", "belief_updated", "lead_certainty_updated"]
+  event_types: ["strategic_goal_changed", "project_started", "project_completed", "project_abandoned", "knowledge_default_fallback", "belief_assimilated", "belief_updated", "lead_certainty_updated", "search_started", "search_ended"]
   notes: "Extensively covered. Blockers and overload sub-fields not individually re-verified — the strategic pipeline's own event surface is already the largest in the corpus."
 
 - id: ENTITY-017
@@ -152,10 +152,10 @@
 
 - id: ENTITY-021
   mutation_source: "EntityUpdate.cognition_bundle_set"
-  status: silent
+  status: partial
   evidence: "grep -n \"cognition_bundle_set\\|\\.cognition\\b\\|CognitionModel\" src/observability/event_extractor.py -- 0 matches. 3 real production write sites: src/domains/memory/phase.py:51 (entity-spawn cognition inheritance), src/engine/quests.py:249 (QuestKind.ESCORT completion, reputation wiring, TCK-20260828-REPUTATION-WITNESSED-EVENT-WIRING), src/engine/pipeline_phases/hardening.py:106 (near-death hardening cognition update, TCK-20260824-WIRE-ORPHANED-MECHANISMS)."
-  event_types: []
-  notes: "TCK-20260830-ENTITY-EVENT-LEDGER-COGNITION-BUNDLE-SET-MISSING: no observability event exists for cognition_bundle_set mutations from any of its 3 real write sites — a real, disclosed observability gap, not a documentation-only oversight. The downstream, already-observed effects that trigger these writes (reputation changes, near-death hardening) may surface through their own separate event paths (e.g. reputation_updated); this entry covers cognition_bundle_set's own mutation specifically, which itself has no dedicated event. Wiring a new event, if warranted, is out of this ticket's scope — disclosed here as a stated finding, not fixed."
+  event_types: ["fact_told", "fact_taken"]
+  notes: "TCK-20260830-ENTITY-EVENT-LEDGER-COGNITION-BUNDLE-SET-MISSING: no observability event exists for cognition_bundle_set mutations from any of its 3 real write sites — a real, disclosed observability gap, not a documentation-only oversight. The downstream, already-observed effects that trigger these writes (reputation changes, near-death hardening) may surface through their own separate event paths (e.g. reputation_updated); this entry covers cognition_bundle_set's own mutation specifically, which itself has no dedicated event. Wiring a new event, if warranted, is out of this ticket's scope — disclosed here as a stated finding, not fixed. TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS: a fourth write (src/engine/known_places.py, a place a body was told of) has fact_told and fact_taken, read by src/observability/extraction/strategy.py; every other change in the bundle still has no event."
 
 - id: ENTITY-022
   mutation_source: "EntityUpdate.status_effect_update"

@@ -8,10 +8,12 @@ from dataclasses import replace
 import logging
 
 if TYPE_CHECKING:
+    from src.core.dirty import DirtySetBuilder
     from src.core.state import AuthoritativeState
     from src.core.updates import StateUpdate, EntityUpdate
     from src.engine.cadence import SystemCadence
 
+from src.engine.walk_ownership import clear_orphaned_walks
 from src.engine.cadence import SystemCadence as DefaultCadence, should_run
 from src.engine.blacksmith import BlacksmithSystem
 from src.engine.engagement_candidates import select_engagement_candidate
@@ -20,12 +22,14 @@ from src.engine.interaction import InteractionSystem
 from src.engine.interruption import woken_ids
 from src.engine.known_places import KnownPlacesPhase
 from src.engine.danger_reports import DangerReportPhase
+from src.engine.agreed_task_phase import AgreedTaskPhase, asking_view
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
+from src.engine.town_upkeep import TownUpkeepSystem
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.engine.shop import ShopSystem
-from src.engine.lodging import grant_beds, place_leavers
+from src.engine.lodging import grant_beds, let_go_of_dropped_rests, place_leavers
 from src.engine.service_admission import service_terms
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.evolution import EvolutionSystem
@@ -231,7 +235,7 @@ class AuthoritativeApplyPipeline:
         # --- Enhanced RPG Phase 7: Social Cooperation ---
         t_start = time.perf_counter_ns()
         from src.domains.cooperation.phase import CooperationPhase
-        update = run_phase("cooperation", update, lambda u: CooperationPhase.execute(state, u), "ENABLE_SOCIAL_COOPERATION")
+        update = run_phase("cooperation", update, lambda u: CooperationPhase.execute(state, u, asking_view(state)), "ENABLE_SOCIAL_COOPERATION")
         costs["cooperation"] = (time.perf_counter_ns() - t_start) / 1e6
 
         # --- Phase 2: Contracts & Production ---
@@ -302,7 +306,6 @@ class AuthoritativeApplyPipeline:
         # --- Enhanced RPG Phase 8e: Military Conflict Phase (E53Ca) ---
         t_start = time.perf_counter_ns()
         from src.engine.military_conflict import MilitaryConflictPhase
-        from src.core.updates import StateUpdate as _SU_mc
         update = run_phase(
             "military_conflict", update,
             lambda u: u.merge(MilitaryConflictPhase.execute(state)),
@@ -312,6 +315,7 @@ class AuthoritativeApplyPipeline:
         # --- Phase 3: Action & Movement Routing ---
         t_start = time.perf_counter_ns()
         update = run_phase("action_routing", update, lambda u: AuthoritativeApplyPipeline._route_action_intent(state, u))
+        update = run_phase("walk_ownership", update, lambda u: clear_orphaned_walks(state, u))  # a walk ends with the goal it belongs to; before swaps and routing
         update = run_phase("position_swaps", update, lambda u: AuthoritativeApplyPipeline._resolve_position_swaps(state, u))
         update = run_phase("movement_routing", update, lambda u: AuthoritativeApplyPipeline._route_movement_intent(state, u))
         costs["locomotion"] = (time.perf_counter_ns() - t_start) / 1e6
@@ -336,15 +340,12 @@ class AuthoritativeApplyPipeline:
         update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate, judge=judge_power)), "ENABLE_COMBAT_ENGAGEMENT")
         costs["combat_engagement"] = (time.perf_counter_ns() - t_start) / 1e6
         update = run_phase("danger_reports", update, lambda u: DangerReportPhase.apply(state, u))  # always on; after this tick's combat
+        update = run_phase("agreed_tasks", update, lambda u: AgreedTaskPhase.apply(state, u))  # always on; after this tick's combat
 
         # --- Phase 4: Interaction & World Effects ---
         t_start = time.perf_counter_ns()
         # InteractionSystem and TownResolution need an accurate dirty set
-        dirty_builder.mark_from_update(state, update)
-        built_dirty = dirty_builder.build()
-        update = update.replace(dirty_set=built_dirty)
-        if getattr(state, "movement_cache", None) is not None:
-            state.movement_cache.invalidate_for_dirty(built_dirty)
+        update = _publish_dirty_set(state, update, dirty_builder)
         
         update = run_phase("interaction_routing", update, lambda u: AuthoritativeApplyPipeline._route_interaction_intent(state, u))
         update = run_phase("interaction_enforcement", update, lambda u: InteractionSystem.enforce(state, u))
@@ -354,6 +355,7 @@ class AuthoritativeApplyPipeline:
         # --- Phase 5: Governance & Ecology ---
         t_start = time.perf_counter_ns()
         update = run_phase("town_resolution", update, lambda u: TownResolutionSystem.resolve(state, u, cadence=cadence))
+        update = run_phase("town_upkeep", update, lambda u: TownUpkeepSystem.resolve(state, u))  # its own clock (data), not a profile cadence
 
         generator = EntityGenerator.for_state(state, update)
         update = run_phase("world_dynamics", update, lambda u: WorldDynamicsSystem.resolve_dynamics(state, u, generator, cadence=cadence, faction_directives=faction_directives))
@@ -410,7 +412,7 @@ class AuthoritativeApplyPipeline:
         update = update.replace(dirty_set=dirty_builder.build())
         t1 = time.perf_counter_ns()
         
-        update = run_phase("strategic_intelligence", update, lambda u: StrategicIntelligenceSystem.fused_strategic_pass(state, u, cadence=cadence, woken=woken_ids(state)))
+        update = run_phase("strategic_intelligence", update, lambda u: let_go_of_dropped_rests(state, StrategicIntelligenceSystem.fused_strategic_pass(state, u, cadence=cadence, woken=woken_ids(state))))
         t2 = time.perf_counter_ns()
         # TCK-20260908-BELIEF-CYCLE-DEAD-DECAY-METHOD-CLEANUP: LEG-RPG-150 lead-staleness decay.
         # Must run here, between strategic_intelligence (where leads get created) and
@@ -526,7 +528,7 @@ class AuthoritativeApplyPipeline:
     @staticmethod
     def _route_interaction_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
         from src.engine.pipeline_phases.interactions import InteractionPhase
-        return InteractionPhase.route_interaction_intent(state, update)
+        return InteractionPhase.advance_held_gathering(state, InteractionPhase.route_interaction_intent(state, update))
 
     @staticmethod
     def _route_action_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
@@ -585,6 +587,15 @@ class AuthoritativeApplyPipeline:
     ) -> StateUpdate:
         from src.engine.pipeline_phases.occupancy import OccupancyPhase
         return OccupancyPhase.resolve(state, place_leavers(state, update))  # F3: lodgers whose rest is over step out first, through the same position update a move uses, vetted by resolve
+
+
+def _publish_dirty_set(state: AuthoritativeState, update: StateUpdate, dirty_builder: DirtySetBuilder) -> StateUpdate:
+    """``update`` carrying the dirty set as of now; the movement cache drops what became dirty."""
+    dirty_builder.mark_from_update(state, update)
+    built_dirty = dirty_builder.build()
+    if getattr(state, "movement_cache", None) is not None:
+        state.movement_cache.invalidate_for_dirty(built_dirty)
+    return update.replace(dirty_set=built_dirty)
 
 
 def _resolve_death_transfers(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:

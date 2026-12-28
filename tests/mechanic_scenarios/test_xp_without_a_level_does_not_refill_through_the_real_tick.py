@@ -3,7 +3,7 @@
 Every row is ONE real tick (`Kernel.tick_once`) on a compiled frontier human at half its DERIVED max_hp and stamina 50.0, on BOTH routes (local executor, worker route), the shape of the executed
 compiled_refill_repro (#715 7300418150). The numbers EXECUTED on main (b7ae07560): A' hp 50 -> 100 (max), stamina 50 -> 100; B' and C' hp 50, stamina 42 (PRE-STRIP; 47.0 on b602b8305, red_first.out 12680996); D' level 2, hp 111 (new max), stamina 100.
 A row with no executed number carries a PREDICTION in its docstring; a result that differs is a STOP to the designer.
-A'  armed kill, XP 10, no level.    B' unarmed kill (control).    C' armed non-lethal hit (control).    D' armed kill that really raises the level (the documented refill, kept).
+A'  armed kill, XP 10, no level.    B' unarmed kill (control).    C' armed non-lethal hit (control).    D' armed kill that really raises the level (stamina refills; health rises with the maximum).
 S   a landed ARMED skill: hp and stamina as the act left them (cooldown identity update + wear).    AP  ALLOCATE_AP at a body below max hp: never to max by itself.
 Not staged by an act, so in the direct file only: quest XP with an equipment change, XP with a wound, role, recipe, territory, dirty-test identity fields. REPORTED, no test: a killer that dies in the tick.
 """
@@ -54,11 +54,13 @@ def test_C_prime_an_armed_non_lethal_hit_is_the_control_and_is_green_on_main(rou
     assert (after.combat.hp, after.stamina.current) == (before.combat.hp, 47.0)
 
 
-def test_D_prime_a_real_level_up_in_an_armed_kill_still_refills_to_the_new_max(route):
-    """EXECUTED on main: level 2, hp = the new max (111 for the repro body), stamina 100. Green on main AND after (red if the condition is wrong or inverted)."""
-    _, after, _ = _run(route, armed=True, goblin_hp=1, points=X.xp_for_a_level_minus(5))
+def test_D_prime_a_real_level_up_in_an_armed_kill_adds_the_rise_of_the_maximum_and_refills_stamina(route):
+    """Level 2: hp = hp before + the rise of the maximum (the wound stays, divergence 2.323), stamina = max."""
+    before, after, _ = _run(route, armed=True, goblin_hp=1, points=X.xp_for_a_level_minus(5))
     assert after.identity.evolution_level == 2
-    assert (after.combat.hp, after.stamina.current) == (after.combat.max_hp, after.stamina.max_stamina)
+    rise = after.combat.max_hp - before.combat.max_hp
+    assert rise > 0
+    assert (after.combat.hp, after.stamina.current) == (before.combat.hp + rise, after.stamina.max_stamina)
 
 
 def test_S_a_landed_armed_skill_leaves_hp_and_stamina_as_the_act_left_them(route):

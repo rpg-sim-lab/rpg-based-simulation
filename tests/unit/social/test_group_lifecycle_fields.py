@@ -12,6 +12,7 @@ import pytest
 from src.core.state import AuthoritativeState, GroupRecord
 from src.core.updates import StateUpdate
 from src.engine.apply import ApplyPath
+from src.engine.agreed_task_phase import asking_view
 
 # Anti-drift guard: the complete expected key set for GroupRecord.to_canonical_dict().
 # Update this set whenever a new field is added to GroupRecord.
@@ -189,6 +190,6 @@ def test_cooperation_phase_skips_already_dissolved_group_cohesion_evaluation():
     already_dissolved = _minimal_group(id=100, leader_id=10, member_ids={10, 11}, dissolution_tick=3)
     state = AuthoritativeState(tick=50, seed=1, entities={11: former_member}, groups={100: already_dissolved})
 
-    result = CooperationPhase.execute(state, StateUpdate())
+    result = CooperationPhase.execute(state, StateUpdate(), asking_view(state))
 
     assert 11 not in result.entity_updates

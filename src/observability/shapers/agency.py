@@ -5,7 +5,7 @@ from typing import Any, List
 
 from src.core.health_rule import settle_health
 from src.core.state import AuthoritativeState
-from src.core.strategic import ProjectStatus
+from src.core.strategic import ProjectState, ProjectStatus
 from src.core.updates import StateUpdate
 from src.domains.commitment.abandonment import AbandonmentCategory, AbandonmentEvaluator
 from src.observability.config import ObservabilityMode
@@ -19,6 +19,24 @@ def _health_after_tick(prior_ent: Any, combat_upd: Any) -> tuple[int, int]:
     prior_hp = getattr(getattr(prior_ent, "combat", None), "hp", 100)
     max_hp = getattr(getattr(prior_ent, "combat", None), "max_hp", 100) + getattr(combat_upd, "max_hp_delta", 0)
     return (prior_hp if combat_upd is None else settle_health(prior_hp, combat_upd, max_hp)), max_hp
+
+
+def _commitment_abandoned(eid: int, project: ProjectState, category: str, penalty: float, tick: int) -> SimulationEvent:
+    """The event of a project that turned ABANDONED: its kind, what ended it, and the behavioural class of the end."""
+    return SimulationEvent(
+        event_type="commitment_abandoned", event_category="strategy",
+        tick=tick, entity_id=eid, severity="INFO",
+        source_system="event_shapers", message="",
+        payload={
+            "entity_id": eid,
+            "project_id": project.id,
+            "category": category,
+            "penalty": penalty,
+            "project_kind": getattr(project.kind, "value", project.kind),
+            "ended_by": project.ended_by.value if project.ended_by is not None else None,
+            "tick": tick,
+        },
+    )
 
 
 class AgencyShaper:
@@ -92,18 +110,7 @@ class AgencyShaper:
                     is_greed_driven=False,       # Q1: default; see plan decisions
                 )
                 if classification.category != AbandonmentCategory.SURVIVAL:
-                    events.append(SimulationEvent(
-                        event_type="commitment_abandoned", event_category="strategy",
-                        tick=tick, entity_id=eid, severity="INFO",
-                        source_system="event_shapers", message="",
-                        payload={
-                            "entity_id": eid,
-                            "project_id": qid,
-                            "category": classification.category.value,
-                            "penalty": classification.penalty,
-                            "tick": tick,
-                        },
-                    ))
+                    events.append(_commitment_abandoned(eid, qstate, classification.category.value, classification.penalty, tick))
 
         # rejection_cascade_tick — population aggregate, update-only, no prior_state needed
         total_rejections = 0

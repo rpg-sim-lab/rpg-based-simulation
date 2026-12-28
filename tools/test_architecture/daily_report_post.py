@@ -14,7 +14,7 @@ import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from tools.test_architecture.daily_report_pick import MIN_CHANGE, MIN_SHARE
 from tools.test_architecture.daily_report_text import COMMENT_LIMIT, MARKER, harmless
@@ -88,8 +88,9 @@ def answers(comments: Sequence[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
                 latest = {i["n"]: i for i in numbers.get("items", [])}
             continue
         lines = [line.strip() for line in comment["body"].split("\n") if line.strip()] if comment["login"] == OWNER else []
-        said = [_ANSWER.match(line) for line in lines]
-        if not all(said):
+        matched = [_ANSWER.match(line) for line in lines]
+        said = [match for match in matched if match]
+        if len(said) != len(matched):  # a comment with any other line is no answer
             continue
         for match in said:
             item = latest.get(int(match.group(1)))
@@ -107,7 +108,7 @@ def hidden(item: Mapping[str, Any], state: Mapping[str, Mapping[str, Any]]) -> b
     if value is None or then is None:
         return True
     worse_by = value - then if str(item.get("name", "")).startswith("deaths:") else then - value  # more deaths, or fewer townspeople left
-    return worse_by < max(MIN_CHANGE, MIN_SHARE * then)
+    return bool(worse_by < max(MIN_CHANGE, MIN_SHARE * then))
 
 
 def answer_lines(state: Mapping[str, Mapping[str, Any]], items: Sequence[Mapping[str, Any]], comments: Sequence[Mapping[str, Any]],
@@ -237,9 +238,13 @@ class Gh:
                           ".[] | {id: .id, login: .user.login, body: .body, url: .html_url}"])
         return comment_rows(out)
 
-    def day(self, run_id: int) -> str:
+    def day_and_event(self, run_id: int) -> Tuple[str, str]:
+        """(the day the run belongs to, the event that started it)."""
         run = json.loads(self._call([f"repos/{self.repo}/actions/runs/{int(run_id)}"]))
-        return report_day(run["created_at"], run["event"])
+        return report_day(run["created_at"], run["event"]), run["event"]
+
+    def day(self, run_id: int) -> str:
+        return self.day_and_event(run_id)[0]
 
     def minutes(self, run_id: int) -> int:
         """Whole minutes since this attempt of the run started."""

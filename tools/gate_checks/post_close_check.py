@@ -533,18 +533,12 @@ def lane_state(ctx: Context, job: Job, jobs: dict[str, Job]) -> "tuple[str, str,
 
 
 def _skip_reason(ctx: Context, job: Job, jobs: dict[str, Job]) -> "tuple[str, str, bool]":
-    """Why a lane was skipped, in order: no affected path, covered by perf, unchanged re-sync (only for a lane that
+    """Why a lane was skipped, in order: no affected path, unchanged re-sync (only for a lane that
     would otherwise have run), event-limited. A path skip is the reason whatever the re-sync gate said."""
     needs = ctx.needs or {}
     flags = re.findall(r"needs\.changed-files\.outputs\.(\w+)", job.if_expr)
     if flags and not any(_output(needs, "changed-files", f) == "true" for f in flags):
         return "skipped (no affected path)", "", True
-    if job.name == "scenario-lane" and _output(needs, "changed-files", "run_perf_cert_arena") == "true":
-        perf = jobs.get("perf-cert-arena")
-        if perf is None:
-            return "unknown (perf-cert-arena not in test.yml)", "", False
-        state, detail, ok = lane_state(ctx, perf, jobs)
-        return f"skipped (covered by perf-cert-arena: {state})", detail, ok
     if "resync-gate" in job.if_expr and _output(needs, "resync-gate", "pr_content_unchanged") == "true":
         return _resync_walk(ctx, job)
     if "needs." not in job.if_expr and ("github.event_name" in job.if_expr or "github.ref" in job.if_expr):
@@ -570,10 +564,11 @@ def _resync_walk(ctx: Context, job: Job) -> "tuple[str, str, bool]":
         match = [j for j in jobs.get("jobs") or [] if job.matches_api_name(j.get("name"))]
         if not match:
             continue
-        sha, conclusion = str(run.get("head_sha", ""))[:9], match[0].get("conclusion")
-        if conclusion == "success":
+        # A matrix job is one API job per leg: any failed leg fails the lane, and it passed only if every leg did.
+        sha, conclusions = str(run.get("head_sha", ""))[:9], {j.get("conclusion") for j in match}
+        if conclusions == {"success"}:
             return f"skipped (unchanged re-sync; passed on {sha})", "", True
-        if conclusion == "failure":
+        if "failure" in conclusions:
             return FLAG, f"unchanged re-sync; last run that ran it, on {sha}, failed", False
         # skipped (an earlier re-sync), cancelled or still running: not evidence either way; keep walking
     return f"unknown (unchanged re-sync; no earlier run in the last {RESYNC_WALK} passed or failed this lane)", "", False

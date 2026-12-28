@@ -12,6 +12,7 @@ logging.disable(logging.CRITICAL)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import simq_long_run_observation as slro  # noqa: E402
+from src.content.life_stages import declared_life_stages  # noqa: E402
 
 
 def test_default_world_subset_matches_calibration_precedent():
@@ -81,23 +82,31 @@ def test_engine_driven_only_once_per_world(monkeypatch):
 # --- TCK-20260906-AGE-TIER-TIMING-BUG-AND-CORPUS-TEST: age-bracket transition guard -------------
 
 
+def _boundaries() -> tuple[int, int]:
+    """The earliest declared adult age and the latest declared old age, in ticks."""
+    stages = declared_life_stages().values()
+    return min(s.adult_ticks for s in stages), max(s.old_ticks for s in stages)
+
+
 def test_age_bracket_warning_for_default_ticks_names_both_real_boundaries():
-    """The tool's own 5000-tick default cannot reach either real fantasy-year-scaled boundary --
-    the warning must name both, not just one."""
+    """The tool's own 5000-tick default cannot reach either declared boundary -- the warning must name both, not just one."""
+    adult, old = _boundaries()
     warning = slro.age_bracket_transition_warning(5000)
     assert warning is not None
-    assert "3,456,000" in warning
-    assert "17,280,000" in warning
+    assert f"{adult:,}" in warning
+    assert f"{old:,}" in warning
 
 
 def test_age_bracket_warning_for_ticks_between_boundaries_names_only_the_elder_gap():
-    warning = slro.age_bracket_transition_warning(4_000_000)
+    adult, old = _boundaries()
+    warning = slro.age_bracket_transition_warning(adult)
     assert warning is not None
     assert "reaches the young->adult boundary" in warning
     assert "but not the adult->elder boundary" in warning
-    assert "17,280,000" in warning
+    assert f"{old:,}" in warning
 
 
 def test_age_bracket_warning_none_once_ticks_reaches_real_elder_boundary():
-    assert slro.age_bracket_transition_warning(17_280_000) is None
-    assert slro.age_bracket_transition_warning(20_000_000) is None
+    _, old = _boundaries()
+    assert slro.age_bracket_transition_warning(old) is None
+    assert slro.age_bracket_transition_warning(old + 1) is None

@@ -91,7 +91,7 @@ def _stage(state: AuthoritativeState, *, wild_food: bool) -> Tuple[Authoritative
     spatial = worker.cognition.memory.spatial
     stale = [pid for pid in spatial.known_places if pid.startswith("building:") and int(pid.split(":", 1)[1]) not in buildings]
     spatial = forget(spatial, stale)
-    fresh = [_building_place(buildings[int(pid.split(":", 1)[1])], spatial.known_places[pid].last_seen_tick, perception_settings()) for pid in spatial.known_places if pid.startswith("building:")]
+    fresh = [_building_place(staged, buildings[int(pid.split(":", 1)[1])], spatial.known_places[pid].last_seen_tick, perception_settings()) for pid in spatial.known_places if pid.startswith("building:")]
     spatial = remember_all(spatial, fresh, perception_settings().known_places_per_kind)
     worker = replace(worker, cognition=replace(worker.cognition, memory=replace(worker.cognition.memory, spatial=spatial)))
     staged = replace(staged, entities={worker.id: worker})
@@ -154,8 +154,8 @@ def test_main_arm_the_worker_eats_from_what_it_carries_and_pays_nothing(main_arm
     for before, after in eaten:
         assert before[3] - after[3] == 1  # one carried item per meal
         assert after[1] < before[1] - 5  # hunger falls
-        assert after[2] == before[2] == 0  # gold unchanged, so no inn meal was bought
-    assert all(row[2] == 0 for row in main_arm.ticks)
+        assert after[2] == before[2]  # gold unchanged, so no inn meal was bought
+    assert all(b[2] >= a[2] for a, b in zip(main_arm.ticks, main_arm.ticks[1:]))  # it never pays; it may earn by selling what else it gathered
     assert _gathered(main_arm) - _eaten(main_arm) == main_arm.ticks[-1][3]  # held = gathered - eaten, nothing created or lost
 
 

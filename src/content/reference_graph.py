@@ -297,14 +297,11 @@ class ContentReferenceGraph:
                 # Add references from module to target roles/factions/profiles
                 self.add_edge(module_node, f"role:{pop.role}")
                 self.add_edge(module_node, f"faction:{pop.faction}")
-                if pop.spawn_region:
-                    self.add_edge(module_node, f"region:{pop.spawn_region}")
-                if pop.stats_profile:
-                    self.add_edge(module_node, f"stat_profile:{pop.stats_profile}")
-                if pop.inventory_profile:
-                    self.add_edge(module_node, f"inventory_profile:{pop.inventory_profile}")
-                if pop.cognition_profile:
-                    self.add_edge(module_node, f"cognition_profile:{pop.cognition_profile}")
+                optional_refs = {"region": pop.spawn_region, "stat_profile": pop.stats_profile, "inventory_profile": pop.inventory_profile,
+                                 "cognition_profile": pop.cognition_profile, "archetype": pop.archetype_id}
+                for concept, optional_id in optional_refs.items():
+                    if optional_id:
+                        self.add_edge(module_node, f"{concept}:{optional_id}")
 
             for res in module.resource_recipes:
                 self.add_edge(module_node, f"resource:{res.resource_type}")

@@ -3,7 +3,7 @@
   "_party_follow_objective_kinds": ["reach_location", "acquire_item", "defeat_enemy", "investigate", "reach_service", "ask_information", "buy_item", "request_craft", "reach_resource", "harvest_resource", "accept_quest", "rest", "return_town", "change_occupation"],
   "survival": ["goal:hunger", "goal:fatigue", "goal:recover", "goal:combat_retreat", "project:recovery"],
   "conflict": ["goal:combat_engage", "project:combat"],
-  "work": ["goal:harvesting", "project:harvesting", "project:crafting", "project:preparation"],
+  "work": ["goal:harvesting", "goal:better_gear", "goal:strength", "project:harvesting", "project:crafting", "project:preparation"],
   "ambition": ["project:quest", "project:training", "goal:guild", "project:career_change", "goal:occupation_change"],
   "social": ["goal:social", "goal:social_contract", "project:social"],
   "roaming": ["project:travel", "project:exploration", "project:information", "project:information_seeking", "goal:z_adventure_route"],

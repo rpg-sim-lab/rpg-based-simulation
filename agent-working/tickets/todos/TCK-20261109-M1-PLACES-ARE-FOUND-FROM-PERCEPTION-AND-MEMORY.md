@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P1
+P2
 
 ## Request Summary
 Roadmap §12.3 milestone 1, decision 56.
@@ -69,6 +69,7 @@ src/strategy/, knowledge and memory
 - COST BAR (rpg-planner, 2026-11-18, from perf-planner's engine profile on main 99a83adc9, docs/performance/tick_cost_growth.md §10 at perf-planner-next 09e2faa38). Today's true-map read `nearest_town_tile` (intelligence.py:397/:674, redirection.py:138; a min() with a lambda over every town tile, per entity) is 39-62% of fused_strategic_pass, which is 21-28% of the tick. This item retires that read, so it is NOT optimised separately. The replacement read (perception and memory) must not cost more than that share; measure it in this item's own-job. It touches intelligence.py, so it lands after or inside TCK-20261117-SPLIT-INTELLIGENCE-PY-BELOW-ITS-LINE-CEILINGS.
 
 ## Implementation Notes
+**2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Done together with TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES; both stay open because rows elsewhere name this ticket as owner. Most is done; Milestone 1 closed with the rest as row D4 of m1_disclosure.md. The allow-list still names 4 open lookups: adventure, retreat and town goal (town), guild need (hall). Keep in mind: The guild-need lookup goes to GUILD-VISITS-GO-ONLY-TO-A-HALL. Also: a vague lead stays vague; the test on exact coordinates in a guild visit; the cost limit.
 - 2026-12-06, SLICE PLAN (rpg-planner; owner R3 #1045 7451903965 puts this first in the rpg queue after #1068-#1071). rpg-designer's slicing and newborn ruling are in .claude/handover/drafts/rpg-designer-item4-slicing-and-newborn-home-ruling.md, sha256 5c5f5476 (inspected). Lane A takes it; each slice is its own branch with its own S9. Nothing here is a dispatch yes.
   - S1, writer only:
     - Perceivable places, with visibility declared as place-kind properties in data/.

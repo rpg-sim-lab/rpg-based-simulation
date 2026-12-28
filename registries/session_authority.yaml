@@ -43,3 +43,24 @@ authority:
         date: 2026-12-23
         quote: "Yes, as described"
         source: "#1093 7978657505"
+  testing-planner:
+    grants:
+      - action: [start_headless_worker, end_headless_worktree]
+        scope: "testing-implementer workers on u24 only; start: one at a time, 90 minutes and 15 USD per run, never raised, no end date; end: its own worker's worktree, run closed, PR merged at its head, status clean, never forced, the branch stays; every other worktree or data delete still asks the user"
+        date: 2026-12-27
+        quote: "start: why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf; end: yes"
+        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300 (start); #1093 8098623062 (end)"
+  rpg-planner:
+    grants:
+      - action: [start_headless_worker, end_headless_worktree]
+        scope: "rpg-implementer workers on u24 only; start: at most two at once, two only for changes that edit different files, back to one when the lead says the weekly quota runs too fast; 90 minutes and 15 USD per run, never raised, no end date; end: its own worker's worktree, run closed, PR merged at its head, status clean, never forced, the branch stays; every other worktree or data delete still asks the user"
+        date: 2026-12-28
+        quote: "start: why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf; two at once: yes; end: yes"
+        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300 (start); #1093 8154569084 (two at once); #1093 8098623062 (end)"
+  rpg-planner-ubuntu:
+    grants:
+      - action: [start_headless_worker, end_headless_worktree]
+        scope: "rpg-implementer-ubuntu workers on ubuntu only; start: one at a time, 90 minutes and 15 USD per run, never raised, no end date; end: its own worker's worktree, run closed, PR merged at its head, status clean, never forced, the branch stays; every other worktree or data delete still asks the user"
+        date: 2026-12-27
+        quote: "start: why ? we can change that when the current task completed [on the end time]; I think full new implementers is easier to measure with the previous one, rather than mixedf; end: yes"
+        source: "#1093 8096321376, #1093 8084210641, #1093 8084093300 (start); #1093 8098623062 (end)"

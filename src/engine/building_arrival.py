@@ -9,9 +9,11 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional, cast
 
+from src.core.lodging_rules import REST_AWAKE
 from src.core.strategic import ObjectiveStatus, ProjectEnd, ProjectStatus, end_record
 from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
+from src.engine.lodging import lodges
 from src.engine.service_admission import admits, no_bed_for
 from src.engine.shop_sale import plan_sale
 from src.engine.work_shift import (
@@ -56,12 +58,15 @@ def _meal_in_reach(state: Any, entity: Any) -> bool:
 def _work_building_arrival(state: Any, entity: Any, project: Any, building: Any, building_id: int) -> Optional[EntityUpdate]:
     """The hunger project's action at a building that offers a shift, or None (nothing to do here: the project ends).
 
-    No NEW shift while a meal is affordable and admitted in reach (the earn step has done its work: the coin is in hand): the same predicate the strategic re-point reads
-    (`work_shift.meal_in_reach`), so the guarantee does not depend on when the next strategic pass runs. The SAME project is re-pointed to the meal (the one helper,
-    `work_shift.repoint_to_consume`, also called by the route): not ended, which would write COMPLETED while the subject is still hungry and leave a gap up to the strategic cadence."""
+    No NEW shift while the inn would serve the subject a meal (the coin is in hand, or was from the start). With an inn in reach (`work_shift.meal_in_reach`, the same predicate the strategic re-point reads,
+    so the guarantee does not depend on when the next strategic pass runs) the SAME project is re-pointed to the meal (the one helper,
+    `work_shift.repoint_to_consume`, also called by the route): not ended, which would write COMPLETED while the subject is still hungry and leave a gap up to the strategic cadence.
+    With none in reach there is nothing to do here, threat or not: the project ends and the next decision looks for an inn."""
     if _meal_in_reach(state, entity):
         inn = cast("BuildingState", inn_in_reach(state, entity))  # not None: `_meal_in_reach` above is `admits(EAT) and inn_in_reach(...) is not None` (annotation only)
         return EntityUpdate(entity_id=entity.id, strategic=repoint_to_consume(project, "hunger", str(inn.id), (inn.position[0], inn.position[1])))
+    if admits(entity, "EAT"):
+        return None
     if shift_startable(state, entity, building):
         return _act(entity, "WORK", building_id, **{SHIFT_START: state.tick})
     if held_work_is_threatened(entity, state):
@@ -75,7 +80,8 @@ def _hunger_arrival(state: Any, entity: Any, project: Any, building_id: int) -> 
     """The hunger project's action at the building it reached: a sale at a shop while one remains, else a meal, a shift or the end.
 
     At a shop with nothing left to sell the visit is not ended by kind alone (divergence 2.223): a subject that can now pay for a meal in reach ends the visit and goes to eat (the pull
-    goes to the step that can meet the need, SURV-06/07); one that cannot falls through to the normal order below, so a broke subject at a shop that offers a shift is given the shift."""
+    goes to the step that can meet the need, SURV-06/07); one that cannot falls through to the normal order below, so a broke subject at a shop that offers a shift is given the shift. One that can pay but knows no inn in range
+    is given no shift there: its project ends."""
     building = state.buildings.get(building_id)
     at_shop = getattr(building, "kind", None) == "shop"
     if at_shop:
@@ -98,18 +104,26 @@ def _hunger_arrival(state: Any, entity: Any, project: Any, building_id: int) -> 
     return _end_project(entity, project)  # nothing this building can do for the subject now: the project ends
 
 
+def _bed_arrival(state: Any, entity: Any, project: Any, building_id: int) -> EntityUpdate:
+    """The arrival of a fatigue or recover project at its bed's building. With no bed for the subject either project ends way-closed; with one, a fatigue project sleeps (``REST``) and a recover
+    project rests awake (``REST_AWAKE``)."""
+    building = state.buildings.get(building_id)
+    held = entity.task.payload
+    action = "REST" if project.kind == "fatigue" else REST_AWAKE
+    served = held.get("action") == action and held.get("target_id") == building_id and held.get("outcome") == "SUCCESS"
+    if served and (entity.navigation.lodged_in == building_id or (building is not None and not lodges(building))):
+        return EntityUpdate(entity_id=entity.id)  # the served rest stands (in its bed, or where no beds are declared): a new act would be served, and charged, again
+    if no_bed_for(state, entity, building):
+        # F3: the bed is taken, or the subject can no longer pay it (the one shared bed-refusal predicate): no REST on the reach tile, the project ends with the typed way-closed end and the subject re-decides.
+        return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)], current_project_id_set="", current_objective_id_set=""))
+    return _act(entity, action, building_id)
+
+
 def building_arrival_update(state: Any, entity: Any, project: Any, building_id: int) -> EntityUpdate:
-    """The survival action by project kind at the building the subject reached: a meal, a shift or a sale (hunger), a bed (fatigue); anything else is idle."""
+    """The survival action by project kind at the building the subject reached: a meal, a shift or a sale (hunger), a bed (fatigue and recover); anything else is idle."""
     kind = getattr(project, "kind", "")
     if kind == "hunger":
         return _hunger_arrival(state, entity, project, building_id)
-    if kind == "fatigue":
-        building = state.buildings.get(building_id)
-        held = entity.task.payload
-        if entity.navigation.lodged_in == building_id and held.get("action") == "REST" and held.get("target_id") == building_id and held.get("outcome") == "SUCCESS":
-            return EntityUpdate(entity_id=entity.id)  # the served rest stands: a new REST act would claim the bed, and charge for it, again
-        if no_bed_for(state, entity, building):
-            # F3: the bed is taken, or the subject can no longer pay it (the one shared bed-refusal predicate): no REST on the reach tile, the project ends with the typed way-closed end and the subject re-decides.
-            return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)], current_project_id_set="", current_objective_id_set=""))
-        return _act(entity, "REST", building_id)
+    if kind in ("fatigue", "recover"):
+        return _bed_arrival(state, entity, project, building_id)
     return EntityUpdate(entity_id=entity.id)

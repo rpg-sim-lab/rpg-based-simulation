@@ -8,6 +8,7 @@
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
   newborn_archetype: "village_worker"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
   rhythm_strength: 1.0
@@ -41,6 +42,7 @@
   need_profile: "carnivore_survival"
   reproduction_profile: "carnivore_births"
   newborn_archetype: "hungry_wolf"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "predator_smell_senses"
   active_peak_hour: 3
   rhythm_strength: 1.0
@@ -74,6 +76,7 @@
   need_profile: "goblin_survival"
   reproduction_profile: "goblin_births"
   newborn_archetype: "goblin_raider"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "goblin_alert_senses"
   active_peak_hour: 3
   rhythm_strength: 1.0
@@ -108,6 +111,7 @@
   need_profile: "carnivore_survival"
   reproduction_profile: "carnivore_births"
   newborn_archetype: "cave_spider"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "spider_vibration_senses"
   active_peak_hour: 3
   rhythm_strength: 1.0
@@ -142,6 +146,7 @@
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
   newborn_archetype: "orc_brute"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
   rhythm_strength: 1.0
@@ -176,6 +181,7 @@
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
   newborn_archetype: "forest_ranger"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "arcane_senses"
   active_peak_hour: 15
   rhythm_strength: 1.0
@@ -208,6 +214,7 @@
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
   newborn_archetype: "dwarven_hunter"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
   rhythm_strength: 1.0
@@ -238,6 +245,7 @@
   yields: ["bone"]
   need_profile: "undead_purpose"
   risen_profile: "undead_rising"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "undead_dread_senses"
   active_peak_hour: 3
   rhythm_strength: 1.0
@@ -270,6 +278,7 @@
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
   newborn_archetype: "swamp_troll"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "troll_senses"
   active_peak_hour: 3
   rhythm_strength: 1.0
@@ -300,6 +309,7 @@
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
   newborn_archetype: "lizardfolk_scout"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
   rhythm_strength: 1.0
@@ -329,6 +339,7 @@
   display_name: "Dragonkin"
   body_model: "winged_reptilian"
   need_profile: "elemental_stability"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "arcane_senses"
   active_peak_hour: 15
   rhythm_strength: 1.0
@@ -358,6 +369,7 @@
   display_name: "Slime"
   body_model: "amorphous_body"
   need_profile: "elemental_stability"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
   rhythm_strength: 0.0
@@ -385,6 +397,7 @@
   display_name: "Spirit"
   body_model: "spirit_body"
   need_profile: "spirit_anchor"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "arcane_senses"
   active_peak_hour: 15
   rhythm_strength: 0.0
@@ -414,6 +427,7 @@
   need_profile: "plant_eater_survival"
   reproduction_profile: "plant_eater_births"
   newborn_archetype: "wild_small_plant_eater"
+  life_stages: {adult: 1440, old: 7200, death: 8400}
   sense_profile: "keen_hearing_senses"
   active_peak_hour: 15
   rhythm_strength: 1.0

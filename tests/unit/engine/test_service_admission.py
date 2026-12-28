@@ -160,6 +160,7 @@ def test_a_broke_tired_subject_is_offered_the_inn_bed_iff_rest_would_deliver_it(
     """f400 (TCK-20261028-BROKE-SUBJECT-WALKS-TO-THE-INN-BED-IT-CANNOT-PAY-FOR): live on main (CLAMP: it walks to the bed); under the atomic law (D73) it rests in place."""
     _law(monkeypatch, law)
     state, ent = _world(gold=0, at=(2.0, 5.0), sleep_debt=60.0)
+    ent = _sighted_inn(ent, state)
     score = SleepScorer().score(ent, state)
     on_the_inn_tile = replace(ent, navigation=replace(ent.navigation, position=(5.0, 5.0)))
     assert (score.target_id == "10") is walks is (service_delta(state, on_the_inn_tile, "REST", 1) is not None)

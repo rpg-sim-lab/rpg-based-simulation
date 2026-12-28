@@ -321,14 +321,48 @@ def test_wider_scope_numbers_pinned():
     # 284 -> 285 on 2026-12-25 (TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK): +src/engine/mover_checks.py, an unbound helper (a pure function, no mechanism of its own).
     # 284 -> 283 on 2026-12-25: the deleted src/ai/goals/region_stabilization_scorer.py was cited by no mechanism (from the check's own output).
     # 284 on the same merge, from the check's own output.
-    assert wider["unbound_files"] == 284
+    # 284 -> 283 on 2026-12-26 (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND): src/core/arrival.py is now cited by `own_land` (own_land_walk_ended), from the check's own output.
+    # 284 -> 287 on 2026-12-26 (TCK-20261127): +src/content/life_stages.py, src/core/life_span.py and src/worldbuilding/founder_content.py, unbound
+    # helpers (a reader of declared values, pure functions and a compile helper; no mechanism of their own).
+        # 287 -> 286 on the merge of the two (both of the above), from the check's own output.
+    # 284 -> 286 on 2026-12-26 (TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE): +src/engine/town_upkeep.py (the upkeep block moved out of the
+    # unbound town_resolution.py) and +src/engine/upkeep_settings.py (a data reader); rpg-planner binds them.
+    # 288 on the merge of 2026-12-26, from the check's own output.
+    # 288 -> 290 (same batch): +src/content/matrix_entry.py and src/content/settings_schema.py, split out so matrix.py and schema.py stay within
+    # the module length limit (rpg-planner-ubuntu names; no behaviour).
+    # 290 -> 291 (rpg-planner 2026-12-26): +src/content/matrix_settings.py, a table of file rows split from matrix.py; no mechanism, unbound like matrix.py.
+    # 291 -> 291 on 2026-12-26 (TCK-20261226-QUESTS-CAN-BE-DONE-AND-ARE-PAID): +src/content/guild_schema.py, an unbound schema helper; -src/engine/domain/movement_actions.py, deleted. quest_offer.py is bound under `guilds`.
+    # 291 -> 293 on 2026-12-26 (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD): +src/economy/coin_want.py, a shared helper; +src/engine/body_drives.py, bound with its mechanism by #1424. quest_value.py and quest_scorer.py are bound under `guilds`.
+    # 293 -> 292 (main 5f60d6ae5 merged): body_drives.py is bound under `errand_step` by #1424.
+    # 292 -> 294 (design-fit of the same ticket): +src/engine/coin_reserve.py and +src/content/coin_settings.py, shared helpers.
+    # 291 -> 293 on the merge with TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH: +src/core/ask_memory.py and
+    # +src/content/ask_settings.py, not yet cited by a mechanism (rpg-planner binds).
+    # 293 as counted from the registry with both changes.
+    # 293 -> 296 on the merge of the two branches: +src/economy/coin_want.py, +src/engine/coin_reserve.py and +src/content/coin_settings.py (this branch's shared helpers).
+    # 293 -> 294 (TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST): +src/content/life_stage_factors.py, a settings row
+    # shape; rpg-planner binds it with the life stage files.
+    # 294 -> 295 (TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED): +src/core/agreed_task.py, not yet cited by a mechanism (rpg-planner binds).
+    # 295 -> 296 (same ticket): +src/engine/agreed_task_phase.py, not yet cited by a mechanism (rpg-planner binds).
+    # 296 -> 297 (same ticket): +src/ai/goals/agreed_task.py, not yet cited by a mechanism (rpg-planner binds).
+    # 297 on the merge with main 99015241e: its one new unbound file beside this branch's three.
+    # 300 on the merge with main c9100ff92: its 297 and this branch's three.
+    # 300 -> 299 (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN): src/engine/search_cells.py is now bound under `errand_step`; the new ground_walk.py is bound there too.
+    # 299 -> 300 (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES): +src/content/recover_settings.py, not yet cited by a mechanism (rpg-planner binds).
+    # 300 -> 301 (same ticket): +src/content_semantics/land_hazard.py, moved out of world/environment.py, not yet cited by a mechanism (rpg-planner binds).
+    # 301 -> 298 on 2026-12-27 (rpg-planner): the three agreed-task files are cited under `cooperation`.
+    # 298 -> 296 on 2026-12-28 (rpg-planner): recover_settings.py is cited under `attributes_biology`, land_hazard.py under `regional_hazard_drain`.
+    # 296 -> 295 (301 -> 300 on main, TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR): src/engine/coin_reserve.py is now bound by the gear rows; this change's new files are all bound.
+    assert wider["unbound_files"] == 295
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.
     # 71 -> 70 on 2026-10-11 (treasury batch): GoldSinkSystem is gone.
     # 70 -> 71 on 2026-10-14 (D70, 2.125): RaidService is no longer cited (`faction_raid` is a gap), so it is an unbound candidate again.
     # 67 -> 66 on 2026-12-24: CombatRewardClassificationService, the class of the deleted src/engine/combat_rewards.py.
-    assert wider["candidates"] == 66  # 68 -> 67 on 2026-10-28 (TCK-20261027-LEGACY-RECIPE-REGISTRY-AND-BLACKSMITH-ACTION-UNREACHED): src/town/blacksmith.py::BlacksmithService is deleted (its name ends in "Service"; RecipeRegistry never counted, "Registry" is not a wider suffix); 69 -> 68 on 2026-10-28: the deleted SkillScalingService twin; unbound mechanism-shaped classes, wired or not (71 -> 70: PerceptionGate; 70 -> 69: RegionalSovereigntyService)
+    # 66 -> 67 on 2026-12-26 (TCK-20261225-A-TOWN-CHARGES-UPKEEP-AT-A-SPEED-SET-BY-THE-RUN-PROFILE): TownUpkeepSystem, unbound; rpg-planner binds it.
+    # 67 -> 68 (TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED): AgreedTaskPhase, unbound; rpg-planner binds it.
+    # 68 -> 67 on 2026-12-27 (rpg-planner): AgreedTaskPhase is cited under `cooperation`.
+    assert wider["candidates"] == 67  # 68 -> 67 on 2026-10-28 (TCK-20261027-LEGACY-RECIPE-REGISTRY-AND-BLACKSMITH-ACTION-UNREACHED): src/town/blacksmith.py::BlacksmithService is deleted (its name ends in "Service"; RecipeRegistry never counted, "Registry" is not a wider suffix); 69 -> 68 on 2026-10-28: the deleted SkillScalingService twin; unbound mechanism-shaped classes, wired or not (71 -> 70: PerceptionGate; 70 -> 69: RegionalSovereigntyService)
     assert len(wider["wired"]) == 19  # ... of which referenced from another top-level package (21 -> 20, same; 20 -> 19 on 2026-10-28, same twin)
     assert len(WIDER_EXCLUSIONS) == 18 and len(WIDER_PENDING) == 1  # PerceptionGate bound 2026-10-26; 2 -> 1 on 2026-10-28: the deleted SkillScalingService twin (src/progression/skills.py), only the CapacityService twin stays pending
 

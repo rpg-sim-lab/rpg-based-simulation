@@ -10,11 +10,25 @@ leaver steps out (`leave_tile`). It writes no state.
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from functools import lru_cache
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from src.core.enums import ReasonCode
-from src.core.lodging_rules import is_lodged, is_lodged_stayer, keeps_lodging  # noqa: F401  (the stay-or-leave predicates live in core so the decision layers can read them)
-from src.core.strategic import ObjectiveStatus, ProjectEnd, ProjectStatus, end_record
+from src.core.lodging_rules import (  # noqa: F401  (the stay-or-leave predicates live in core so the decision layers can read them)
+    active_recover_project,
+    is_lodged,
+    is_lodged_stayer,
+    is_resting_awake,
+    keeps_lodging,
+    projects_after,
+)
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectStatus,
+    end_record,
+)
 from src.core.updates import (
     CombatUpdate,
     EntityUpdate,
@@ -22,6 +36,7 @@ from src.core.updates import (
     RejectionEvent,
     ResourceTransferIntent,
     StrategicUpdate,
+    TaskUpdate,
 )
 from src.engine.legality import static_obstruction
 from src.engine.serves import keeps_coin
@@ -86,6 +101,11 @@ def bed_free(beds: int, held: int, holds_one: bool) -> bool:
     return holds_one or held < beds
 
 
+def already_lodges_here(entity: Any, building: Any) -> bool:
+    """True when ``entity`` lodges in ``building`` now: one stay has one price, so it holds the bed it paid for and is neither charged nor served a second bed."""
+    return entity is not None and building is not None and entity.navigation.lodged_in == building.id
+
+
 def has_free_bed(state: Any, building: Any, entity: Any = None) -> bool:
     """True when ``building`` can take one more lodger: it has no beds declared (main's behaviour, nothing to count), or a bed is free, or ``entity`` already holds one."""
     if not lodges(building):
@@ -108,11 +128,16 @@ def finds_no_bed(state: Any, entity: Any, building: Any) -> bool:
     return building is not None and building.functional and lodges(building) and keeps_coin(entity) and not has_free_bed(state, building, entity)
 
 
+def uses_a_bed(project: Any) -> bool:
+    """True for a project a bed serves: fatigue (it sleeps there) or recover (it rests awake there)."""
+    return str(getattr(project.kind, "value", project.kind)).lower() in ("fatigue", "recover")
+
+
 def way_closed_end(entity: Any, update: Any = None, tick: Any = None) -> Any:
-    """The typed end of a fatigue project that found no bed: ``ProjectEnd.WAY_CLOSED`` through `end_record`, the current project and objective cleared. None when the subject has no
-    fatigue project, or when ``update`` already carries that project's end (the claim path and the first-execution path may both refuse the same REST)."""
+    """The typed end of a fatigue or recover project that found no bed: ``ProjectEnd.WAY_CLOSED`` through `end_record`, the current project and objective cleared. None when the subject has no
+    such project, or when ``update`` already carries that project's end (the claim path and the first-execution path may both refuse the same REST)."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
-    if project is None or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue" or project.ended_by is not None:
+    if project is None or not uses_a_bed(project) or project.ended_by is not None:
         return None
     if update is not None and update.strategic is not None and any(p.id == project.id and p.ended_by is not None for p in update.strategic.projects_add_or_update):
         return None
@@ -122,17 +147,17 @@ def way_closed_end(entity: Any, update: Any = None, tick: Any = None) -> Any:
 
 def refuse_rest(entity: Any, tick: Any = None) -> Any:
     """The update of a REST that found no bed at its first execution: no rest, no charge, no claim, no move. The typed failure reason ``NO_BED_FREE`` is what the actions phase counts and
-    annotates (and what ends the held REST task, see ``_ENDS_HELD_REASONS_BY_ACTION``); a fatigue project ends WAY_CLOSED through `way_closed_end`. The subject re-decides."""
+    annotates (and what ends the held REST task, see ``_ENDS_HELD_REASONS_BY_ACTION``); a fatigue or recover project ends WAY_CLOSED through `way_closed_end`. The subject re-decides."""
     refusal = EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.NO_BED_FREE.value))
     ended = way_closed_end(entity, tick=tick)
     return refusal.merge(ended) if ended is not None else refusal
 
 
 def resolve_arrival(entity: Any) -> Any:
-    """Lodging IS arrival (F3, Q-B): when a subject is granted a bed, its fatigue project's active reach objective RESOLVES in the same apply, so no fallback has a walk to re-issue. The
-    project stays ACTIVE (it completes through its own debt test when the need is met). None when the subject has no fatigue project with an active objective."""
+    """Lodging IS arrival (F3, Q-B): when a subject is granted a bed, its fatigue or recover project's active reach objective RESOLVES in the same apply, so no fallback has a walk to re-issue. The
+    project stays ACTIVE (it completes through its own test when the need is met). None when the subject has no such project with an active objective."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
-    if project is None or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue" or project.ended_by is not None:
+    if project is None or not uses_a_bed(project) or project.ended_by is not None:
         return None
     if not any(o.id == project.active_objective_id and o.status == ObjectiveStatus.ACTIVE for o in project.objectives):
         return None
@@ -213,8 +238,9 @@ def _take_markers(upd: Any) -> Tuple[Any, int]:
 
 
 def _granted(entity: Any, upd: Any, building: Any, markers: int, drops: _DropLog) -> Any:
-    """The update of a GRANTED claim: the bed delivered once per marker, the arrival objective resolved, the subject standing on the building's tile with no walk target."""
-    for _ in range(max(1, markers)):
+    """The update of a GRANTED claim: the bed delivered once per marker (none to a subject that already lodges here, `already_lodges_here`), the arrival objective resolved, the subject standing
+    on the building's tile with no walk target."""
+    for _ in range(0 if already_lodges_here(entity, building) else max(1, markers)):
         upd = upd.merge(_bed(entity, building))
     arrived = resolve_arrival(entity)
     upd = upd.merge(arrived) if arrived is not None else upd
@@ -239,7 +265,7 @@ def _with_terms(upd: EntityUpdate, terms: Dict[str, Any]) -> EntityUpdate:
 
 
 def _refused(entity: Any, upd: Any, tick: Any = None) -> Any:
-    """The update of a REFUSED claim: no lodging, no move, its REST task ended (an idle act), its fatigue project ended WAY_CLOSED."""
+    """The update of a REFUSED claim: no lodging, no move, its REST task ended (an idle act), its fatigue or recover project ended WAY_CLOSED."""
     ended = way_closed_end(entity, upd, tick)
     task = replace(upd.task, payload_set={}) if upd.task is not None else upd.task
     out = replace(upd, navigation=replace(upd.navigation, lodged_in_set=None), new_position=None, moved_this_tick=False, task=task)
@@ -269,7 +295,7 @@ def grant_beds(state: Any, update: Any, *, terms: Dict[str, Any]) -> Any:  # ter
 
     Per building the claimants are taken in ascending entity id (TOWN-006 order): a subject that already lodges there keeps its bed, others take a free bed while one is left, and a
     building that is gone or not functional refuses everyone. A GRANTED claim gets the bed service (`building_services.bed_delta`: readiness, health, the charge) merged into its
-    update. A REFUSED claim loses the claim (no lodging, no move), its REST task ends (an idle act, the brain re-decides) and its fatigue project ends with
+    update. A REFUSED claim loses the claim (no lodging, no move), its REST task ends (an idle act, the brain re-decides) and its fatigue or recover project ends with
     `ProjectEnd.WAY_CLOSED`; it never has a charge, readiness or heal applied because none was ever put on its update. A tick with no claim returns ``update`` unchanged."""
     claims = _claims_by_building(update)
     if not claims:
@@ -297,6 +323,22 @@ def suppress_stayer_movement(entity: Any, update: Any) -> Any:
     return replace(update, navigation=replace(nav, target_set=None, movement_mode_set=None, path_set=None))
 
 
+@lru_cache(maxsize=None)
+def _ring_offsets(first: int, last: int) -> Tuple[Tile, ...]:
+    """The (dx, dy) offsets ``first``..``last`` tiles away (Manhattan), by distance, then row, then column."""
+    ring = sorted((abs(dx) + abs(dy), dy, dx) for dx in range(-last, last + 1) for dy in range(-last, last + 1) if first <= abs(dx) + abs(dy) <= last)
+    return tuple((dx, dy) for _, dy, dx in ring)
+
+
+def nearest_tile(origin: Tile, accept: Callable[[Tile], bool], first: int, last: int) -> Optional[Tile]:
+    """The nearest tile ``first``..``last`` tiles from ``origin`` that ``accept`` takes (distance, then row, then column), or None."""
+    for dx, dy in _ring_offsets(first, last):
+        tile = (origin[0] + dx, origin[1] + dy)
+        if accept(tile):
+            return tile
+    return None
+
+
 def leave_tile(state: Any, origin: Tile, taken: Iterable[Tile]) -> Optional[Tile]:
     """Where a leaver steps out: the first free orthogonal tile beside ``origin`` in the fixed reach order (without the building tile itself), else the nearest free walkable tile
     within ``LEAVE_RING_RADIUS`` (Manhattan distance, then row, then column), else None. Free = not statically obstructed (world extent, terrain, building) and not in ``taken``."""
@@ -309,13 +351,7 @@ def leave_tile(state: Any, origin: Tile, taken: Iterable[Tile]) -> Optional[Tile
         tile = (origin[0] + dx, origin[1] + dy)
         if free(tile):
             return tile
-    ring = sorted(((abs(dx) + abs(dy), dy, dx) for dx in range(-LEAVE_RING_RADIUS, LEAVE_RING_RADIUS + 1) for dy in range(-LEAVE_RING_RADIUS, LEAVE_RING_RADIUS + 1)
-                   if 2 <= abs(dx) + abs(dy) <= LEAVE_RING_RADIUS))
-    for _, dy, dx in ring:
-        tile = (origin[0] + dx, origin[1] + dy)
-        if free(tile):
-            return tile
-    return None
+    return nearest_tile(origin, free, 2, LEAVE_RING_RADIUS)
 
 
 def _drop_for_leaver(e_id: int, entity: Any, upd: Any, drops: _DropLog) -> Optional[Any]:
@@ -393,15 +429,48 @@ def _step_out(state: Any, update: Any, leavers: List[Tuple[int, Any]]) -> Any:
     return replace(update, entity_updates=refined, rejections_delta=rejections)
 
 
+def _keeps_awake_rest(entity: Any, staged: Any) -> bool:
+    """True when the rest is still wanted after the update ``staged``: an ACTIVE recover project is current, or the body lodges and its current project is now sleep."""
+    projects, current = projects_after(entity.strategic, staged)
+    if active_recover_project(projects, current) is not None:
+        return True
+    now = projects.get(current or "")
+    return is_lodged(entity) and now is not None and now.kind == GoalKind.FATIGUE and now.status == ProjectStatus.ACTIVE
+
+
+def _drops_awake_rest(entity: Any, upd: Any) -> bool:
+    """True for a body whose awake rest lost its goal before this tick, has none after ``upd`` either, and which starts no act."""
+    if not (is_resting_awake(entity.task) and entity.combat.alive and entity.lifecycle.active):
+        return False
+    if active_recover_project(entity.strategic.projects, entity.strategic.current_project_id) is not None:
+        return False
+    starts_an_act = upd is not None and upd.task is not None and upd.task.work_kind_set is not None
+    return not starts_an_act and not _keeps_awake_rest(entity, upd.strategic if upd is not None else None)
+
+
+def let_go_of_dropped_rests(state: Any, update: Any) -> Any:
+    """``update`` with an explicit idle task for a body that holds an awake rest, was woken because no ACTIVE recover project was current, has none after this tick's strategic
+    update either, and started no act (divergence 2.320). Without it nothing ends the held task. A lodger whose current project is now sleep keeps its bed."""
+    dropped = [e_id for e_id, e in state.entities.items() if _drops_awake_rest(e, update.entity_updates.get(e_id))]
+    if not dropped:
+        return update
+    refined = dict(update.entity_updates)
+    for e_id in dropped:
+        upd = refined.get(e_id) or EntityUpdate(entity_id=e_id)
+        idle = replace(upd.task or TaskUpdate(), work_kind_set="ENTITY_ACT", payload_set={})
+        refined[e_id] = replace(upd, task=idle, navigation=upd.navigation or NavigationUpdate(target_clear=True))
+    return replace(update, entity_updates=refined)
+
+
 def _is_resting_project(project: Any) -> bool:
-    """A live (ACTIVE or SUSPENDED) fatigue project whose active objective is RESOLVED: the pair `resolve_arrival` writes."""
-    if str(getattr(project.kind, "value", project.kind)).lower() != "fatigue" or project.status not in (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED) or project.ended_by is not None:
+    """A live (ACTIVE or SUSPENDED) fatigue or recover project whose active objective is RESOLVED: the pair `resolve_arrival` writes."""
+    if not uses_a_bed(project) or project.status not in (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED) or project.ended_by is not None:
         return False
     return any(o.id == project.active_objective_id and o.status == ObjectiveStatus.RESOLVED for o in project.objectives)
 
 
 def _leaving_rest_projects(state: Any, entity: Any, upd: Any) -> Any:
-    """``upd`` with the fatigue projects a leaver takes out of bed unrested, read as this tick has staged them. Leaving on its own: each objective goes back to ACTIVE, so the walk
+    """``upd`` with the fatigue and recover projects a leaver takes out of bed unrested, read as this tick has staged them. Leaving on its own: each objective goes back to ACTIVE, so the walk
     back exists. Ejected (the building gone or not functional): no walk back to it; each project ends WAY_CLOSED. A SUSPENDED project is handled with the current one, because it is
     later resumed unchanged. An occupancy refusal of the exit keeps the body lodged while this write survives (a named limit)."""
     staged = upd.strategic

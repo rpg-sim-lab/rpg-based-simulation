@@ -1,0 +1,391 @@
+{"ts":"2026-12-24T13:49:19Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T14:07:43Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T14:14:12Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"stale","reasons":["the note is older than your last commit or dispatch"]}
+{"ts":"2026-12-24T14:27:59Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"stale","reasons":["no `Reconciled against:` line"]}
+{"ts":"2026-12-24T14:32:27Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","trigger":"auto","state":"stale","reasons":["the note is older than your last commit or dispatch"]}
+{"ts":"2026-12-24T14:46:06Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T15:34:34Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T15:39:46Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T15:51:25Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T16:09:35Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T16:21:28Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>"]}
+{"ts":"2026-12-24T16:28:26Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T16:45:05Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T16:46:21Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T17:00:34Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T17:17:59Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T17:35:24Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T18:33:22Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T18:35:18Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T18:49:11Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T18:49:45Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>"]}
+{"ts":"2026-12-24T19:03:48Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T19:34:07Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T19:39:48Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T20:23:50Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T21:13:03Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T21:52:42Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T21:58:37Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T21:59:22Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T22:27:02Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T22:33:42Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T22:52:39Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-24T23:27:02Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T00:28:40Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T00:43:50Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T00:50:11Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T01:14:18Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T01:14:22Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T01:20:24Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T01:58:04Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T01:58:05Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T02:07:32Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T02:31:09Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T02:59:31Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T03:18:27Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T03:39:31Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:10:42Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:12:07Z","session_id":"c2ea3dc5-53df-4659-84b6-ece53a518b0f","seat":"agent-working-implementer-u24","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:13:35Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:25:51Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:29:03Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:32:42Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:39:22Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:46:41Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T04:51:19Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:54:38Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T04:57:43Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:00:20Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T05:05:16Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:12:36Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:19:47Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:21:53Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:24:10Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:24:56Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:28:17Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T05:37:30Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:37:58Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T05:56:26Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:04:04Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:06:43Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:16:15Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T06:25:46Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:27:08Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:32:51Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:39:55Z","session_id":"fd479327-7bb2-40f0-82d9-d0afa4dcc0ee","seat":"agent-working-implementer-u24-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:40:57Z","session_id":"fd479327-7bb2-40f0-82d9-d0afa4dcc0ee","seat":"agent-working-implementer-u24-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:45:56Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:51:54Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T06:52:04Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T06:55:17Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T07:03:03Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T07:26:57Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T07:29:35Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T07:34:01Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T07:35:43Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T07:42:33Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T07:43:54Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T07:47:08Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:05:17Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:07:45Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:10:03Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:11:20Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T08:11:42Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:15:12Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:16:27Z","session_id":"c12db366-a007-4851-a233-2b1bd2735d17","seat":"agent-working-implementer-u24","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:20:55Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:21:44Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:23:21Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:23:57Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:25:05Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:25:46Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:33:50Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:36:07Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:46:30Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T08:51:06Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:54:52Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T08:56:11Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:01:34Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:02:29Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:04:05Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:11:36Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:12:13Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:19:22Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:29:15Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:32:24Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:34:59Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:35:05Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T09:36:25Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:37:12Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:42:29Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:42:56Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:44:44Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:47:24Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T09:47:53Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T10:29:55Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T10:40:10Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T11:09:29Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T11:22:28Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T11:23:29Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T11:42:45Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T11:53:31Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T11:59:30Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:04:57Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:05:46Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:12:57Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:21:58Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:24:16Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:25:11Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:48:32Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:52:19Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T12:53:44Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T13:00:04Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T13:10:32Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T13:31:34Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T13:47:29Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T13:50:55Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T13:52:19Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T13:52:37Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T13:53:13Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T13:59:18Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T14:18:03Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T14:39:14Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T14:47:08Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T14:47:44Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T14:52:25Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T15:00:25Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T15:47:31Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:14:09Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:14:55Z","session_id":"ac34e366-95d1-4a0c-9701-146e7d831fc6","seat":"testing-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:15:10Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:15:38Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>"]}
+{"ts":"2026-12-25T16:17:45Z","session_id":"57015d8c-8517-4633-8675-b4b1602ef50a","seat":"testing-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:18:38Z","session_id":"ac34e366-95d1-4a0c-9701-146e7d831fc6","seat":"testing-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:19:06Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:20:07Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:39:38Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T16:45:45Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T17:05:23Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"stale","reasons":["the note is older than your last commit or dispatch"]}
+{"ts":"2026-12-25T17:18:13Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T17:28:34Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T17:31:20Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T17:41:16Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T18:00:25Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T18:14:22Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T18:16:39Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T18:19:20Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T18:53:01Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T19:15:00Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T19:29:27Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T19:35:45Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T19:36:30Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T20:22:20Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T20:23:49Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T20:26:54Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T21:14:52Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T21:30:08Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T21:36:51Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T21:37:52Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T21:38:40Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T21:38:57Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T22:19:31Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T22:30:46Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T23:11:34Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T23:19:27Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T23:23:36Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-25T23:31:58Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-25T23:37:56Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T23:51:38Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-25T23:59:43Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T00:44:44Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T00:45:27Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T02:06:41Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T02:08:03Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T02:09:15Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T02:25:31Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T02:35:04Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:18:22Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:21:32Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:28:29Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:33:05Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:34:06Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:35:32Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:44:49Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:47:28Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:48:38Z","session_id":"ac34e366-95d1-4a0c-9701-146e7d831fc6","seat":"testing-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:50:08Z","session_id":"ac34e366-95d1-4a0c-9701-146e7d831fc6","seat":"testing-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T03:58:44Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T04:16:54Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T04:27:29Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T04:56:20Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T05:01:47Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T05:28:33Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T05:44:16Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T05:46:32Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T05:48:40Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T05:49:32Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T05:50:52Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T05:52:33Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:02:58Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:05:52Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:07:39Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:08:04Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:09:24Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:11:41Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:21:51Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:37:07Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:43:03Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:51:53Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:52:20Z","session_id":"ac34e366-95d1-4a0c-9701-146e7d831fc6","seat":"testing-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T06:52:46Z","session_id":"ac34e366-95d1-4a0c-9701-146e7d831fc6","seat":"testing-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T07:14:21Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T07:15:36Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T07:19:01Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T07:19:20Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T07:26:45Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"stale","reasons":["the note is older than your last commit or dispatch"]}
+{"ts":"2026-12-26T07:34:48Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T07:44:51Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T07:45:50Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T08:06:51Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T08:23:37Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T08:34:18Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T08:57:31Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T08:58:52Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T09:41:53Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:01:37Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:04:16Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:15:57Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:16:59Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:31:54Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:33:42Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:46:12Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:46:55Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:48:09Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:49:58Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:51:36Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:55:25Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T10:58:16Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:12:20Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:18:40Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:21:23Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:28:31Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:36:48Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:52:56Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:54:28Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:55:52Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T11:58:07Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T12:04:49Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T12:15:06Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T12:19:57Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T12:20:34Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T12:44:02Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T12:44:19Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T12:46:04Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T12:56:24Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T13:01:36Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T13:33:58Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T13:36:36Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T13:37:48Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T13:38:24Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T13:44:03Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T13:44:59Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T13:47:15Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T13:58:55Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T14:06:02Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T14:39:51Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T14:44:58Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T14:53:31Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T14:57:05Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T15:16:59Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T15:21:22Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T15:30:09Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T15:51:16Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T16:00:03Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T16:09:55Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T16:45:25Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:04:57Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:09:55Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:16:17Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:19:28Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:19:33Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:21:48Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:25:41Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:42:52Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T17:45:09Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T18:09:37Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T18:10:16Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-26T18:44:22Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T18:49:41Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T18:49:55Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T18:51:45Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T19:26:26Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T19:28:27Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T19:30:22Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T20:38:32Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T20:39:07Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-26T22:16:56Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-26T22:18:00Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T00:14:21Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T00:18:46Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T00:33:26Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T00:41:11Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T01:54:01Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T03:10:58Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T03:12:07Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T03:18:42Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T03:21:23Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T03:22:21Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T03:24:00Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T03:25:11Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"before","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-27T03:27:34Z","session_id":"7e0f8167-4314-411f-ab6e-e9a5b61a76a9","seat":"rpg-implementer-2","check":"after","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-27T03:28:42Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>","no `## NOW` heading with an item"]}
+{"ts":"2026-12-27T03:54:45Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T04:12:49Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T04:16:45Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T04:36:39Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>","no `## NOW` heading with an item"]}
+{"ts":"2026-12-27T04:40:08Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T04:49:27Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T04:53:31Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T05:16:21Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T05:19:23Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T05:21:10Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T05:34:13Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T05:38:04Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T05:38:17Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T05:57:09Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T06:31:29Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T06:36:04Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>","no `## NOW` heading with an item"]}
+{"ts":"2026-12-27T06:36:43Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>","no `## NOW` heading with an item"]}
+{"ts":"2026-12-27T09:01:26Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T09:23:46Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T09:50:05Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T10:38:37Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T10:40:22Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T10:40:52Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T10:46:46Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T10:48:27Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T10:53:49Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T11:47:18Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T11:50:48Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T12:03:46Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T12:19:01Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"before","trigger":"auto","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-27T12:19:34Z","session_id":"79afb724-52d3-4b5a-8b61-9d62a7fba0b9","seat":"rpg-implementer","check":"after","state":"stale","reasons":["no `## NOW` heading with an item"]}
+{"ts":"2026-12-27T12:43:28Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T12:55:50Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T13:21:42Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T13:26:21Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T14:20:33Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T14:48:00Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T15:30:07Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T16:01:21Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T16:06:53Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T16:29:29Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"stale","reasons":["reconciled against rules_in_force 2026-12-24, older than its change of 2026-12-27 (1275eecea)"]}
+{"ts":"2026-12-27T16:35:37Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"stale","reasons":["reconciled against rules_in_force 2026-12-24, older than its change of 2026-12-27 (1275eecea)"]}
+{"ts":"2026-12-27T17:07:41Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"stale","reasons":["reconciled against rules_in_force 2026-12-24, older than its change of 2026-12-27 (1275eecea)"]}
+{"ts":"2026-12-27T17:08:24Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"stale","reasons":["reconciled against rules_in_force 2026-12-24, older than its change of 2026-12-27 (1275eecea)"]}
+{"ts":"2026-12-27T17:37:29Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T17:40:48Z","session_id":"395ce23b-6aa8-4037-bc0b-a963cc880617","seat":"agent-working-planner-u24","check":"after","state":"current","reasons":[]}
+{"ts":"2026-12-27T18:25:27Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"before","trigger":"auto","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>"]}
+{"ts":"2026-12-27T18:26:49Z","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","seat":"lead-planner-u24","check":"after","state":"stale","reasons":["the `Reconciled against:` line names no rules_in_force <sha|date>"]}
+{"ts":"2026-12-27T19:26:52Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"before","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-27T19:28:01Z","session_id":"126dc020-90ea-4165-925e-6f4c8c29097a","seat":"rpg-planner","check":"after","state":"current","reasons":[]}

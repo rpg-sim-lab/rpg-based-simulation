@@ -3,6 +3,8 @@
 This module is the one place that reads or writes ``MemoryModel.dangers``, apart from the record's own method the wake-up read calls. ``DangerReportPhase`` is the one writer (the sim tick is its clock). Every other function is a pure read used
 by the goal scorer, target order, the strategic pass, the work queue and the scheduler. Nothing here forces an action and nothing reads a kind, role or name.
 
+A landed hit either way between the holder and the source a report names renews that report's ``last_tick``.
+
 A report ends for one of four named causes, each counted in ``StateUpdate.metric_counters`` as ``danger_report_end_<cause>``: ``source_dead_seen``, ``place_reached_empty``,
 ``forgotten`` and ``evicted``."""
 from __future__ import annotations
@@ -128,6 +130,8 @@ def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tup
     settings = danger_settings()
     reports: List[DangerReport] = []
     for report in held:
+        if report.source_id is not None and _hit_between(holder.id, report.source_id, attacks):
+            report = replace(report, last_tick=state.tick)  # before the end check, so a hit on the tick it would be forgotten keeps it
         cause = _end_cause(state, holder, report, settings)
         if cause is None:
             reports.append(report)
@@ -138,6 +142,11 @@ def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tup
         if incoming is not None:
             _merge(reports, incoming, settings, ends, holder)
     return tuple(reports)
+
+
+def _hit_between(holder_id: int, source_id: int, attacks: Sequence[_Attack]) -> bool:
+    """True when this tick either of the two took a damaging hit from the other. A sleeping holder is not excluded: it felt the hit."""
+    return any((a.victim.id == source_id and holder_id in a.attacker_ids) or (a.victim.id == holder_id and source_id in a.attacker_ids) for a in attacks)
 
 
 def _current_step(holder: "EntityState") -> Optional[Tuple["ProjectState", "ObjectiveState"]]:
@@ -275,6 +284,12 @@ def _defend_weight(entity: "EntityState") -> float:
     return 0.0 if archetype is None else float(archetype.defend_weight)
 
 
+def answer_weight(entity: "EntityState") -> float:
+    """How strongly the body stands for its side: its archetype's ``defend_weight`` times its life stage's answer factor, 0 for a body with no archetype.
+    The one strength behind a report's factor and the motive against a body whose only offence is that it attacked the subject's side."""
+    return _defend_weight(entity) * danger_settings().life_stage_answer_factor[entity.identity.life_stage]
+
+
 def _relation(holder: "EntityState", other: Optional["EntityState"], at: Tuple[float, float], settings: DangerSettings) -> Tuple[float, bool, bool]:
     """(factor, is an ally, is hostile) for how ``holder`` stands to ``other``, a report's victim or its known attacker, standing ``at``, from the two factions and the relationship catalog.
 
@@ -330,11 +345,10 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
 
     A report whose known attacker the subject may not fight gets no answer (``_against_attacker``)."""
     reports = entity.cognition.memory.dangers
-    weight = _defend_weight(entity) if reports else 0.0
+    weight = answer_weight(entity) if reports else 0.0
     if weight <= 0.0:
         return ()
     settings = danger_settings()
-    weight *= settings.life_stage_answer_factor[entity.identity.life_stage]
     answers: List[ReportedDanger] = []
     for report in reports:
         if not _against_attacker(state, entity, report, settings):
@@ -346,6 +360,11 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
         if factor > 0.0:
             answers.append(ReportedDanger(report, factor))
     return tuple(answers)
+
+
+def feared_places(entity: "EntityState") -> Tuple[Tuple[float, float], ...]:
+    """The places of the reports the subject holds."""
+    return tuple(report.place for report in entity.cognition.memory.dangers)
 
 
 def reported_ally_attackers(entity: "EntityState", state: "AuthoritativeState") -> frozenset:

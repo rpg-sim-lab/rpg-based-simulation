@@ -90,6 +90,7 @@ plausible. Ask the owner; do not assume it.
   `src/observability/prometheus_collector.py`, `src/engine/observability.py`
 
 ## Assumptions / Open Questions
+- 2026-12-28 (rpg-planner, read on main b09a482a9, nothing run): still missing. It was built once and never merged: branch rpg-budget-overrun-telemetry merges except docs/REGISTRY.yaml, which is no longer tracked. Land it nearly as it is.
 - Whether the frontend should show it is a separate question. Not this ticket.
 
 ## Implementation Notes

@@ -43,7 +43,7 @@ class MetricsService:
                     faction_power[r.owner_faction_id] = faction_power.get(r.owner_faction_id, 0.0) + r.influence
 
         # 3. Project & Quest Distribution
-        project_counts = {}
+        project_counts: dict[str, int] = {}
         quest_status_counts = {}
         for e in alive:
             for p in e.strategic.projects.values():

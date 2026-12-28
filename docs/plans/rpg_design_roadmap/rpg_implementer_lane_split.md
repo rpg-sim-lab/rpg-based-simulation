@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: guidelines
 authority: P1
 audience: agent
@@ -7,6 +7,8 @@ tags: [planning, process-improvement, workflows, architecture]
 ---
 
 # RPG Core — Two-Implementer Lane Split
+
+Replaced: both lanes' seats are closed; one background worker at a time does the work (#1093 8096321376), in the order of `docs/plans/systemic_world/simulation_master_plan.md`.
 
 **Decided by the owner, 2026-10-04:** RPG core is blocking other sessions and the remaining queue is
 large (~60 loose tickets plus 16 epic folders), so the rpg domain runs **two implementer sessions

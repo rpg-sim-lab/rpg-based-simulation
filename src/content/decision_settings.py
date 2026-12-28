@@ -5,6 +5,7 @@ raises ``DecisionSettingsError`` naming the file: there is no silent default. Re
 from __future__ import annotations
 
 from dataclasses import fields
+from types import MappingProxyType
 from typing import Any, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
@@ -29,7 +30,9 @@ def decision_settings(catalog: Optional[Any] = None) -> BidRules:
         record = getattr(cat, "decision_settings", {}).get(DECISION_SETTINGS_ID)
         if record is None:
             raise DecisionSettingsError(f"{DECISION_SETTINGS_FILE}: no record with id {DECISION_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")
-        rules = BidRules(**{f.name: getattr(record, f.name) for f in fields(BidRules)})
+        values = {f.name: getattr(record, f.name) for f in fields(BidRules)}
+        values["engage_motive_life_stage_factor"] = MappingProxyType(dict(record.engage_motive_life_stage_factor))
+        rules = BidRules(**values)
         broken = broken_checks(rules)
         if broken:
             raise DecisionSettingsError(f"{DECISION_SETTINGS_FILE}: the numbers break {', '.join(broken)}")
