@@ -19,6 +19,7 @@ A kind says how many points a level is worth. Cut out of `TCK-20261228-BIRTH-TAL
 - **One function:** `level_points(species, settings)` in `src/engine/level_up_choice.py`, the points of one level for a body of that kind.
 - **Where it lands:** the points of the attributes that are not open to choice stay as written (endurance 2). The open ones get `level_points` less those. The body places them as before.
 - The event needs no new field: its points already say what was placed.
+- As built: there was no load check of the wits words against the kinds, so the refusal below is `check_points_a_level` in `check_species_declarations`; its error class and the record id moved to `settings_schema.py` to avoid an import cycle.
 
 | Kind | Points a level | Why |
 |---|---|---|

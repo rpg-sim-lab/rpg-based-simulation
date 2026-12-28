@@ -212,7 +212,18 @@ XP_Required = int(100 * (level ** 1.5))
 *   **Health**: a level-up raises maximum health by what the level gives and current health by the same amount, so missing health stays missing. Every kind, every way of gaining a level; several levels at once give the sum. A body that the tick's losses end gains nothing, and a level that adds no maximum health changes no health (divergence 2.323; owner #1093 8083793468).
 *   **Stamina**: a level-up refills stamina in full.
 *   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
-*   **Attribute growth**: each level gives every body the same number of points, times its aptitude: 12 that it places itself on strength, vitality, endurance, agility, perception and spirit (divergences 2.326, 2.348, 2.350, 2.351 and 2.352; owner #1093 8119554379, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`); the number placed is the sum of the open attributes' gains (3, 3, 2, 2, 1, 1).
+*   **Attribute growth**: each level gives a body its kind's *points a level*, times its aptitude, and the body places them itself on strength, vitality, endurance, agility, perception and spirit (divergences 2.326, 2.348, 2.350, 2.351, 2.352 and 2.332; owner #1093 8119554379, 8138986648, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`, the species row's `points_a_level`); a kind whose row says nothing has the general number, the sum of the gains (3, 3, 2, 2, 1, 1). A number that leaves nothing to place is refused at load.
+
+        | Kind | Points a level |
+        |---|---|
+        | Goblin, wolf | 11 |
+        | Human, dwarf, spider, undead, lizardfolk, slime, spirit, small plant eater | 12 (the general number) |
+        | Elf, orc | 13 |
+        | Troll | 15 |
+        | Dragonkin | 20 |
+
+    *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + 0.5)`; a tie goes to strength. Each level is placed by itself (`src/engine/level_up_choice.py`).
+
     *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + d)`; a tie goes to the first of strength, vitality, endurance, agility, perception, spirit. Each level is placed by itself (`src/engine/level_up_choice.py`).
     *   **d, the rounding number** = max(0.01, fraction part of (u + the new level x 0.618)), where u is one seeded draw from 0 to 1 per body and attribute (computed, not stored). It rounds a level's points differently from level to level, so a push too small for a whole point shows over several levels (divergences 2.352). Both numbers are data (`rounding_step`, `rounding_least`). The level_up event names a reason for points the weights ask for, not for one the rounding alone gave.
     *   **Pushes**, at full strength:

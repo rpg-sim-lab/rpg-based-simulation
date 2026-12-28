@@ -78,13 +78,16 @@ One number on the kind's row, read where the points are placed.
 Revert the pull request; points already placed stay.
 
 ## Implementation Notes
-Not started.
+- `points_a_level` is an optional field of the species row; `level_points(species, settings)` in `src/engine/level_up_choice.py` is its one reader. No draw is added, removed or moved.
+- Deviation from the plan: there was no load check of the wits words against the kinds to stand beside, so the refusal is `check_points_a_level` in `check_species_declarations`. `ProgressionSettingsError` and `PROGRESSION_SETTINGS_ID` moved to `settings_schema.py` (still importable from `progression_settings.py`) so the repository can use them without an import cycle.
+- Tests that pinned 12 for a goblin, wolf or dragonkin now follow the table: the bravery split scene (goblin 2/7, dragonkin 5/13, wolf 5/4), two wolf tests in `test_level_up_growth.py`, and the two goblin expectations of `test_evolution_follows_the_record` in `test_progression_settings_in_data.py`.
+- Changed arrangement: `test_two_wolves_differ_by_taste` switches chance off in both arms, because a wolf places 9 points and chance alone would decide the last one.
 
 ## Test Summary
-Not started.
+New: a real-kernel scene (wolf 11, orc 13, control 12 each) and `tests/unit/progression/test_points_a_level.py`. Neither was seen red: only the queued check can run these folders. Its result is in the worker's report.
 
 ## Files Changed
-None yet.
+`src/engine/level_up_choice.py`, `src/content/{schema,settings_schema,progression_settings,repository,matrix}.py`, `data/content/living/species.yaml`, chapter 01, the progression contract, the content usage matrix, divergence 2.332, the design line, and the tests named above.
 
 ## Completion Summary
 Not started.
