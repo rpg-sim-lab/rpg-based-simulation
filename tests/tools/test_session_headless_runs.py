@@ -441,6 +441,23 @@ def test_claim_refuses_a_second_open_run_of_one_planner(tmp_path):
     assert hr.claim(tmp_path, _request(2, planner="rpg-planner"), _me(), 3, 3, 1).ended_at is None
 
 
+@pytest.mark.parametrize("tag,planner,limit", [
+    ("u24desktop", "rpg-planner", 2), ("u24desktop", "testing-planner", 1), ("u24desktop", PLANNER, 1),
+    ("ubuntu", "rpg-planner-ubuntu", 1), ("ubuntu", "rpg-planner", 1),
+])
+def test_only_rpg_planner_on_u24_may_have_two_open_runs(monkeypatch, tag, planner, limit):
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
+    assert hw.load_limits(_REPO_ROOT, "HEAD").open_runs_of(planner) == limit
+
+
+def test_the_u24_rules_say_that_a_busy_light_script_is_tried_again(monkeypatch):
+    """The light script refuses while another check runs, so a second worker must not take that as a refused command."""
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: "u24desktop")
+    rules = " ".join(hw.load_limits(_REPO_ROOT, "HEAD").check_rules.split())
+    assert "`rpg-light.lock is held`, `an rpg-light scope is already running` or `MemAvailable`" in rules
+    assert "busy, not a refused command: call `sleep 60`, then run the same command again" in rules
+
+
 @pytest.mark.parametrize("tag,lead", [("u24desktop", "lead-planner-u24"), ("ubuntu", "lead-planner")])
 def test_the_host_lead_follows_the_host_not_the_role_name(tmp_path, monkeypatch, tag, lead):
     monkeypatch.setattr(hr, "host_tag", lambda *a, **k: tag)
