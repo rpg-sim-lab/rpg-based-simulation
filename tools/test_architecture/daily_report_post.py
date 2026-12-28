@@ -14,7 +14,7 @@ import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from tools.test_architecture.daily_report_pick import MIN_CHANGE, MIN_SHARE
 from tools.test_architecture.daily_report_text import COMMENT_LIMIT, MARKER, harmless
@@ -238,9 +238,13 @@ class Gh:
                           ".[] | {id: .id, login: .user.login, body: .body, url: .html_url}"])
         return comment_rows(out)
 
-    def day(self, run_id: int) -> str:
+    def day_and_event(self, run_id: int) -> Tuple[str, str]:
+        """(the day the run belongs to, the event that started it)."""
         run = json.loads(self._call([f"repos/{self.repo}/actions/runs/{int(run_id)}"]))
-        return report_day(run["created_at"], run["event"])
+        return report_day(run["created_at"], run["event"]), run["event"]
+
+    def day(self, run_id: int) -> str:
+        return self.day_and_event(run_id)[0]
 
     def minutes(self, run_id: int) -> int:
         """Whole minutes since this attempt of the run started."""

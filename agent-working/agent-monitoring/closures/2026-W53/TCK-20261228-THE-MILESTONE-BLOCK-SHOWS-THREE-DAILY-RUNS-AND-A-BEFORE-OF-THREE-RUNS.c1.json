@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ffda647aec2bed559c4616e9487a0041a8c239f9",
+  "close_ts": "2026-12-28T10:11:40Z",
+  "closure_id": "TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-f0c993dc3e414653",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS",
+    "claude-TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS-1798452698131"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS",
+  "tier": "standard",
+  "writer": "hand"
+}

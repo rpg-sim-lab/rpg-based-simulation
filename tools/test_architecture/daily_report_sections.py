@@ -352,7 +352,14 @@ def _two_runs(f: Facts) -> List[str]:
             f"townspeople left differed by **{num(now.town_mean_difference)}** on average, and by up to **{num(now.town_max_difference)}**.", ""]
 
 
-def glance_section(f: Facts, ref_day: str = "") -> List[str]:
+def _only_today(f: Facts) -> List[daily_report_growth.DailyRun]:
+    """The growth columns when the earlier days were not looked up: today's batch, and two days without one."""
+    day = str(f.history["day"])
+    before = [daily_report_growth.DailyRun(one, None, None, None) for one in daily_report_growth.previous_days(day)]
+    return [*before, daily_report_growth.DailyRun(day, f.summary.get("run_id"), True, daily_report_growth.batch_growth(f.summary))]
+
+
+def glance_section(f: Facts, ref_day: str = "", growth_days: Optional[Sequence[daily_report_growth.DailyRun]] = None) -> List[str]:
     """Section 3, folded: who survives, when they die, fighting, food and the two runs."""
     lines = ["## 3. World at a glance", "", "<details><summary>Open for who survives, when they die, fighting and food</summary>", ""]
     if f.reference is None:
@@ -366,8 +373,8 @@ def glance_section(f: Facts, ref_day: str = "") -> List[str]:
     lines += [""] + _kind_table(f) + _death_table(f) + _fight_table(f) + _food_tables(f) + _two_runs(f)
     lines += daily_report_activity.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference), f.activity)
     lines += daily_report_town.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference))
-    lines += daily_report_growth.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference),
-                                       daily_report_growth.read_before(daily_report_growth.BEFORE),
+    lines += daily_report_growth.lines(_only_today(f) if growth_days is None else growth_days,
+                                       daily_report_growth.read_before(daily_report_growth.BEFORE), f.activity.growth.target_percent,
                                        lambda species: _kind_of(species, f.settings).replace("_", " "))
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
                     "| Where experience came from | Recorded since #1359, not in this report yet |",
