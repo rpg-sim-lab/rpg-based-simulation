@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P1
 audience: agent
@@ -7,6 +7,8 @@ tags: [architecture, content]
 ---
 
 # Roadmap — RPG Design Ideas: From Brainstorm to the M1-M9 Program
+
+Replaced: the order of work here is no longer used. The one simulation plan holds it now (owner, #1093 8152485659, 2026-12-28): `docs/plans/systemic_world/simulation_master_plan.md`; its coverage table says what happened to each idea.
 
 **Purpose**: `docs/brainstorm/rpg_feature_atlas.html` (Rev 60+) contains 65 fully-investigated RPG design
 ideas, already sequenced (Suggested Build Order), grouped into the M1-M9 milestone program (Roadmap

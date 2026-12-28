@@ -29,7 +29,7 @@ P1
 ## Request Summary
 The owner approved the milestone page on 2026-12-28 (#1093 8142743587): "I approve the 15 changes, implemented one at a time, starting with hunger and collapse." This ticket holds the order, the finish line and the boundaries.
 
-**Waiting (2026-12-28, #1093 8146295918):** the owner wants one plan for the whole simulation first. The first change starts after he has approved that plan; the content of this milestone stays as approved.
+**Started (2026-12-28, #1093 8152485659):** the owner approved the one simulation plan, so the first change may start. The content of this milestone stays as approved.
 
 ## Scope
 1. Hunger and collapse, three changes: TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL-WORKS-ON-INSTEAD-OF-LOOKING-FOR-FOOD; TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN; TCK-20261114-A-COLLAPSED-SLEEPER-WALKS-UNDER-A-LIVE-SLEEP-TASK.
