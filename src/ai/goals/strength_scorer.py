@@ -1,5 +1,5 @@
 """Scorer for the strength goal ("strength"): an errand to where one of its ways can make the body stronger. The ways are data (``strength_settings.options``) and each reads its own offer
-(``engine.errand_ways``); no way, kind or role is named here. The pull is the larger of the body's duty and aggression drives."""
+(``engine.errand_ways``); no way, kind or role is named here. A way's pull is the largest of the body's drives that its row names."""
 from __future__ import annotations
 
 from typing import Any, Optional
@@ -22,8 +22,8 @@ from src.engine.news import willing_teller
 from src.strategy.errand import errand_objective, resting
 
 
-def _pull(entity: EntityState) -> float:
-    return max(drive_of(entity, "duty"), drive_of(entity, "aggression"))
+def _pull(entity: EntityState, option: StrengthOptionRow) -> float:
+    return max(drive_of(entity, name) for name in option.drives)
 
 
 def _bid(option: StrengthOptionRow, pull: float, gain: float, place: tuple[str, tuple[float, float]], brief: Optional[ErrandBrief]) -> GoalScore:
@@ -32,10 +32,11 @@ def _bid(option: StrengthOptionRow, pull: float, gain: float, place: tuple[str, 
                      metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
 
 
-def _new_bid(entity: EntityState, state: AuthoritativeState, option: StrengthOptionRow, pull: float) -> Optional[GoalScore]:
+def _new_bid(entity: EntityState, state: AuthoritativeState, option: StrengthOptionRow) -> Optional[GoalScore]:
     """The bid for setting out this way, or None. A resting target is left out before the nearest is chosen."""
     way = way_of(GoalKind.STRENGTH, option.act.value)
-    if way is None:
+    pull = _pull(entity, option)
+    if way is None or pull <= 0.0:
         return None
 
     def open_now(body: Any) -> bool:
@@ -57,20 +58,22 @@ def _held_bid(entity: EntityState, state: AuthoritativeState) -> Optional[GoalSc
     option = next((o for o in strength_settings().options if o.act.value == objective.errand_act), None)
     if option is None:
         return None
-    teacher = willing_teller(state, entity, body_target_id(objective.target))
+    teacher_id = body_target_id(objective.target)
+    teacher = willing_teller(state, entity, teacher_id)
     position = objective.target_position if teacher is None else teacher.navigation.position
-    gain = 0.0 if teacher is None else float(max(0, teacher.identity.evolution_level - entity.identity.evolution_level - 1))
-    return _bid(option, _pull(entity), gain, (objective.target, position), objective.errand_search)
+    way = way_of(GoalKind.STRENGTH, option.act.value)
+    found = None if way is None else way.prospect(state, entity, lambda body: body.id == teacher_id)
+    gain = 0.0 if found is None else found[0]
+    return _bid(option, _pull(entity, option), gain, (objective.target, position), objective.errand_search)
 
 
 class StrengthScorer(GoalScorer):
-    """The errand the body is on, else the best bid of the ways (ties by row order); 0 for a body with no duty or aggression or nothing to go for."""
+    """The errand the body is on, else the best bid of the ways (ties by row order); 0 for a body with none of a way's drives or nothing to go for."""
 
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         """The errand the body is on, else the best new one."""
         held = _held_bid(entity, state)
         if held is not None:
             return held
-        pull = _pull(entity)
-        bids = [] if pull <= 0.0 else [bid for bid in (_new_bid(entity, state, option, pull) for option in strength_settings().options) if bid is not None]
+        bids = [bid for bid in (_new_bid(entity, state, option) for option in strength_settings().options) if bid is not None]
         return max(bids, key=lambda bid: bid.utility, default=GoalScore(kind=GoalKind.STRENGTH, utility=0.0))

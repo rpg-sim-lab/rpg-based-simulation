@@ -40,6 +40,8 @@ Offer = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveSt
 CanAsk = Callable[["AuthoritativeState", "EntityState", int], bool]
 #: ``(state, asker, teller_id, brief)``: whether the asker stands by that body, can ask it, and it has no place for the brief to tell.
 NothingToTell = Callable[["AuthoritativeState", "EntityState", int, "ErrandBrief"], bool]
+#: ``(state, student, teacher_id)``: whether the student stands by that teacher and could be taught by someone.
+StandsByTeacher = Callable[["AuthoritativeState", "EntityState", int], bool]
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class ErrandWorld:
     can_ask: CanAsk
     nothing_to_tell: NothingToTell
     offer: Optional[Offer] = None
+    stands_by_teacher: Optional[StandsByTeacher] = None
 
 
 ActFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState, Optional[ErrandWorld]], Optional[ProjectEnd]]
@@ -164,13 +167,23 @@ def _offered(state: "AuthoritativeState", body: "EntityState", project: ProjectS
     return None if world.offer(state, body, project, objective) else ProjectEnd.REFUSED
 
 
+def _taught_here(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
+    """Where the teacher was last recorded: refused only when the student stands by it and there is no lesson. A teacher that has moved on, or a student that cannot ask now, is
+    not a refusal: the errand goes on to its ``until_tick``."""
+    if world is None or world.stands_by_teacher is None or objective.target is None:
+        raise ValueError(f"project {project.id}: a lesson needs the engine's reads to say whether the student stands by the teacher")
+    if _offered(state, body, project, objective, world) is None:
+        return None
+    return ProjectEnd.REFUSED if world.stands_by_teacher(state, body, body_target_id(objective.target)) else None
+
+
 #: Act id -> its spec. A new act is a new ``ErrandAct`` value and its row here.
 ERRAND_ACTS: Mapping[str, ErrandActSpec] = MappingProxyType({
     ErrandAct.LOOK.value: ErrandActSpec(present=_place_known, at_place=_look, on_the_way=_not_yet),
     ErrandAct.EXPLORE.value: ErrandActSpec(present=_ground_left, at_place=_not_yet, on_the_way=_explore, moving=True, marks_cells=True),
     ErrandAct.ASK.value: ErrandActSpec(present=_teller_here, at_place=_not_yet, on_the_way=_ask, moving=True, rests_the_act=frozenset({ProjectEnd.REFUSED})),
     ErrandAct.BUY.value: ErrandActSpec(present=_place_known, at_place=_offered, on_the_way=_bought),
-    ErrandAct.LESSON.value: ErrandActSpec(present=_teller_here, at_place=_offered, on_the_way=_taught, moving=True,
+    ErrandAct.LESSON.value: ErrandActSpec(present=_teller_here, at_place=_taught_here, on_the_way=_taught, moving=True,
                                           rests_the_act=frozenset({ProjectEnd.REFUSED, ProjectEnd.ARRIVED})),
 })
 

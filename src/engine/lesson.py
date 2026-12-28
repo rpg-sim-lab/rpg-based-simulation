@@ -14,7 +14,7 @@ from src.core.strategic import body_target_id, lesson_transaction_id
 from src.core.updates import ResourceTransferIntent, RewardUpdate
 from src.engine.coin_reserve import coin_reserve
 from src.engine.evolution import xp_multiplier
-from src.engine.news import willing_teller, willing_tellers
+from src.engine.news import teller_in_reach, will_answer, willing_tellers
 from src.engine.tile_distance import manhattan_tile_distance
 from src.progression.leveling import LevelingService
 
@@ -60,10 +60,11 @@ def lesson_prospect(state: Any, student: Any, accept: Callable[[Any], bool]) -> 
 
 
 def plan_lesson(state: Any, student: Any, teacher_id: int) -> ResourceTransferIntent | ReasonCode:
-    """The one transfer of a lesson with this teacher now, or why there is none."""
+    """The one transfer of a lesson with this teacher now, or why there is none. One a day is the resolver's exactly-once rule on the transfer's id; it is not asked here, because the walk
+    step runs on a worker, whose packet does not carry the processed ids."""
     values = _values()
-    teacher = willing_teller(state, student, teacher_id)
-    if teacher is None or manhattan_tile_distance(student.navigation.position, teacher.navigation.position) > values.talk_tiles:
+    teacher = teller_in_reach(state, student, teacher_id, values.talk_tiles)
+    if teacher is None or not will_answer(state, teacher, student):
         return ReasonCode.SOURCE_MISSING
     grant = lesson_grant(student, teacher.identity.evolution_level, state.tick)
     if grant <= 0:
@@ -71,10 +72,13 @@ def plan_lesson(state: Any, student: Any, teacher_id: int) -> ResourceTransferIn
     if not can_pay_lesson(student):
         return ReasonCode.INSUFFICIENT_GOLD
     transaction_id = lesson_transaction_id(student.id, state.tick)
-    if transaction_id in state.processed_transaction_ids:
-        return ReasonCode.IDEMPOTENCY_VIOLATION
     return ResourceTransferIntent(source_id=teacher.id, source_kind="LESSON", gold_cost=values.price, reward_upd=RewardUpdate(xp_gain=grant), transfer_kind="LESSON",
                                   transaction_id=transaction_id)
+
+
+def stands_by_teacher(state: Any, student: Any, teacher_id: int) -> bool:
+    """True when a student that can be asked stands within talk reach of this teacher: only then is having no lesson a refusal."""
+    return teller_in_reach(state, student, teacher_id, _values().talk_tiles) is not None
 
 
 def lesson_task(state: Any, body: Any, project: Any, objective: Any) -> Optional[Dict[str, Any]]:

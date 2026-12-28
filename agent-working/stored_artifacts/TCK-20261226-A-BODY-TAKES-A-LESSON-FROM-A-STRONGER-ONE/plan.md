@@ -86,3 +86,5 @@ Limits: no lesson until fights raise someone a level; teachers only in sight; a 
 - `strength_errand_started` / `strength_errand_ended` added, on changes only, unscored.
 - `engine/gear_ways` renamed `engine/errand_ways` (rpg-planner). The scene reads the real reserve (rpg-planner).
 - The door step takes the finished task, to stay within the argument limit; no rule changes.
+- Review of the finished diff (architecture-reviewer, read by rpg-planner): refused only within talk reach (a moved teacher is followed); the teacher's side is read at the answer, shared with news (`news.teller_in_reach`, `news.will_answer`); a student in a fight is not refused; the pulling drives are a list in the settings row (#1093 8142474941); the held bid reads the way's prospect. The schema keeps its own copy of 1.5 and 100 (a validator sees one record and may not import the engine); a test holds them to the real values.
+- `plan_lesson` no longer asks whether today's lesson id is processed: the walk step runs on a worker without the processed ids (the full run's executor tests failed on it). The resolver refuses a second one a day, as before.

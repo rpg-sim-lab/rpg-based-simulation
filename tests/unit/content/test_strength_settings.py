@@ -3,19 +3,26 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
 from pydantic import ValidationError
 
 from src.content.repository import CatalogRepository
-from src.content.settings_schema import LessonValues
+from src.content.settings_schema import (
+    FIRST_LEVEL_STEP,
+    RESTED_XP_MULTIPLIER,
+    LessonValues,
+)
 from src.content.strength_settings import (
     STRENGTH_SETTINGS_FILE,
     StrengthSettingsError,
     strength_settings,
 )
 from src.core.strategic import ErrandAct
+from src.engine.evolution import xp_multiplier
+from src.progression.leveling import LevelingService
 
 pytestmark = [pytest.mark.domain("content"), pytest.mark.level("unit")]
 
@@ -58,3 +65,11 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
 
     assert a.fingerprint == a_again.fingerprint
     assert a.fingerprint != b.fingerprint
+
+
+def test_the_schema_repeats_the_real_rested_multiplier_and_first_level_step():
+    rested = SimpleNamespace(biological=SimpleNamespace(well_rested_until=0))
+
+    assert xp_multiplier(rested, 0) == RESTED_XP_MULTIPLIER
+    assert LevelingService.get_xp_required(1) == FIRST_LEVEL_STEP
+

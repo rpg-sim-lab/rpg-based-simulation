@@ -16,7 +16,9 @@ from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
 from src.core.conservation import ResourceTransactionResolver
 from src.core.enums import ReasonCode
+from src.core.fight import FightRecord
 from src.core.state import AuthoritativeState
+from src.core.updates import EntityUpdate, StateUpdate
 from src.core.strategic import (
     ErrandAct,
     ErrandBrief,
@@ -30,8 +32,10 @@ from src.core.strategic import (
     end_record,
     lesson_transaction_id,
 )
-from src.engine import lesson
+from src.content.common_knowledge_seed import warmed_catalog
+from src.engine import lesson, news
 from src.engine.domain.action_router import ActionRouter
+from src.engine.economy import ResourceTransactionSystem
 from src.engine.lesson import find_teacher, lesson_grant, lesson_task, plan_lesson
 from src.engine.pipeline_phases.actions import _is_unrecoverable_action_failure
 from src.strategy.errand import resting
@@ -130,8 +134,12 @@ def test_a_second_lesson_the_same_day_is_refused_and_the_next_day_it_is_taken():
     student, teacher = _student(), _teacher()
     taken = [lesson_transaction_id(student.id, TICK)]
 
-    assert plan_lesson(_state(student, teacher, processed=taken), student, teacher.id) == ReasonCode.IDEMPOTENCY_VIOLATION
-    assert not isinstance(plan_lesson(_state(student, teacher, tick=TICK + TICKS_PER_DAY, processed=taken), student, teacher.id), ReasonCode)
+    def judged(tick):
+        state = _state(student, teacher, tick=tick, processed=taken)
+        return ResourceTransactionResolver.resolve(state, student, plan_lesson(state, student, teacher.id))
+
+    assert judged(TICK).reason == ReasonCode.IDEMPOTENCY_VIOLATION
+    assert judged(TICK + TICKS_PER_DAY).accepted
 
 
 def test_the_resolver_moves_the_price_to_the_teacher_or_nothing_at_all():
@@ -206,3 +214,67 @@ def test_a_refused_or_taken_lesson_rests_every_lesson(ended_by):
     body = replace(body, strategic=replace(body.strategic, projects={ended.id: ended}))
 
     assert resting(body, GoalKind.STRENGTH, "lesson", "body:3", TICK + errand_settings().rest_ticks - 1)
+
+
+def test_a_teacher_that_walked_away_is_followed_and_teaches():
+    student, teacher = _student(), _teacher(x=16.0)
+
+    assert _end(student, teacher) is None
+
+    bid = StrengthScorer().score(replace(student, strategic=replace(student.strategic, projects={"proj_strength_1": _project()}, current_project_id="proj_strength_1")),
+                                 _state(student, teacher))
+    assert bid.target_pos == teacher.navigation.position
+
+    caught_up = replace(student, navigation=replace(student.navigation, position=(15.0, 10.0)))
+    assert lesson_task(_state(caught_up, teacher), caught_up, _project(), _project().objectives[0]) == {"action": "LESSON", "target_id": teacher.id}
+
+
+def test_a_teacher_that_holds_the_student_as_enemy_refuses_within_talk_reach(monkeypatch):
+    student, teacher = _student(), _teacher()
+    monkeypatch.setattr(news, "perceived_hostiles", lambda body, *a, **k: [student] if body.id == teacher.id else [])
+
+    assert plan_lesson(_state(student, teacher), student, teacher.id) == ReasonCode.SOURCE_MISSING
+    assert _end(student, teacher) == ProjectEnd.REFUSED
+
+
+def test_a_student_in_an_open_fight_gets_no_lesson_and_is_not_refused():
+    student, teacher = _student(), _teacher()
+    fighting = replace(student, combat=replace(student.combat, fight_record=FightRecord((), TICK, TICK, 1, None)))
+
+    assert plan_lesson(_state(fighting, teacher), fighting, teacher.id) == ReasonCode.SOURCE_MISSING
+    assert _end(fighting, teacher) is None
+
+
+def test_two_students_of_one_teacher_in_the_same_tick_both_pay_and_no_coin_is_made():
+    first, teacher, second = _student(), _teacher(), _person(3, 12.0)
+    state = _state(first, teacher, second)
+    intents = {body.id: plan_lesson(state, body, teacher.id) for body in (first, second)}
+
+    out = ResourceTransactionSystem.resolve_all(state, StateUpdate(entity_updates={i: EntityUpdate(entity_id=i, resource_transfers=[t]) for i, t in intents.items()}))
+
+    paid = {i: out.entity_updates[i].inventory.gold_delta for i in (first.id, second.id, teacher.id)}
+    assert paid == {first.id: -_values().price, second.id: -_values().price, teacher.id: 2 * _values().price}
+    assert {lesson_transaction_id(first.id, TICK), lesson_transaction_id(second.id, TICK)} <= set(out.processed_transaction_ids)
+
+
+def test_every_drive_a_way_names_is_one_a_drive_profile_has():
+    known = {name for profile in warmed_catalog().drive_profiles.values() for name in profile.drives}
+
+    assert {name for option in strength_settings().options for name in option.drives} <= known
+
+
+class _WithoutProcessedIds:
+    """A state as a worker holds it: everything but the processed transaction ids."""
+
+    def __init__(self, state):
+        self._state = state
+
+    def __getattr__(self, name):
+        assert name != "processed_transaction_ids", "the walk step runs on a worker, whose packet does not carry the processed ids"
+        return getattr(self._state, name)
+
+
+def test_the_task_at_the_teacher_is_made_without_the_processed_ids():
+    student, teacher = _student(), _teacher()
+
+    assert lesson_task(_WithoutProcessedIds(_state(student, teacher)), student, _project(), _project().objectives[0]) == {"action": "LESSON", "target_id": teacher.id}

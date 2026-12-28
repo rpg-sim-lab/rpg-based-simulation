@@ -2,7 +2,7 @@
 # The ways the strength goal ("strength") may go about it and what each act costs and gives. A one-record catalog family, so the values are part of the catalog fingerprint; read
 # through the warmed catalog by src/content/strength_settings.py. All first values, none measured.
 #
-# options: one row per way; the highest bid wins, ties by row order. act: the errand act. A way bids min(bid_cap, max(duty, aggression) x (bid_base + bid_per_gain x gain)),
+# options: one row per way; the highest bid wins, ties by row order. act: the errand act. drives: the body's drives that pull it this way. A way bids min(bid_cap, the largest of those x (bid_base + bid_per_gain x gain)),
 # the gain being the levels the teacher stands above the body beyond the first. give_up_ticks: after which the errand is spent.
 # acts: what each act costs and gives. lesson: price (coin the student pays the teacher), xp (the most one lesson gives; x 1.5 when well rested must stay under one level-1 step
 # of 100), talk_tiles (how near the student must be).
@@ -13,6 +13,7 @@
   options:
     - id: lesson
       act: lesson
+      drives: [duty, aggression]
       bid_base: 40.0
       bid_per_gain: 10.0
       bid_cap: 45.0

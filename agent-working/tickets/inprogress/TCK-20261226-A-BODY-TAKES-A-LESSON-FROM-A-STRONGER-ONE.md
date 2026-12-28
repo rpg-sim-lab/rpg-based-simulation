@@ -61,6 +61,7 @@ None yet.
 src/engine/domain/core_actions.py, src/ai/goals/
 
 ## Assumptions / Open Questions
+Limit: an errand whose set-out day already had a lesson ends `arrived`, so it takes no second lesson after midnight.
 Values are first values in data; no tuning run. No seeded levels, so day 1 has no lesson.
 
 PR Watch: a lesson counts as a way once the daily batch shows lessons (accepted LESSON transfers per world per day); 0 everywhere means not yet a way.

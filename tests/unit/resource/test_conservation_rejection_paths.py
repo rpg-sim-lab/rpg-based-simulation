@@ -144,6 +144,7 @@ REJECTION_CASES = [
           state={"buildings": {SOURCE_ID: _building(functional=False, gold=100)}}, intent={"gold_delta": 6}),
     _case("wage_employer_purse_short", "WAGE", ReasonCode.LIQUIDITY_EXHAUSTED,
           state={"buildings": {SOURCE_ID: _building(gold=5)}}, intent={"gold_delta": 6}),
+    _case("lesson_insufficient_gold", "LESSON", ReasonCode.INSUFFICIENT_GOLD, intent={"gold_cost": 5}),
     _case("combat_inventory_full", "COMBAT", ReasonCode.INVENTORY_FULL,
           actor={"max_slots": 0}, intent={"items_add": WOOD}),
     _case("quest_locked", "QUEST", ReasonCode.TARGET_LOCKED,
