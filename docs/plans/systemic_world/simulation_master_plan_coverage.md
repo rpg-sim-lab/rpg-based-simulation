@@ -35,8 +35,8 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Wild herds graze and scatter, kinds rise and fall, none silently die out | open tickets; ECOL-01..05 | PART | 3 |
 | Home range pull and declared reason to fight; company (packs move together) | CONFLICT-05; roadmap item 7, P5 | PART | 3 |
 | Wounds and injuries change what a body can do and how it behaves | feature atlas idea 29; BODY-04; Bible ch01 | PART | built |
-| Wounds heal or leave scars; recovery needs a declared way (rest, treatment, healer) | BODY-05/06; §12.3 M3; Bible ch01 wound text | PART | 6 (owner choices 2, 3) |
-| Survivable defeat: downed, rescued, carried home, cared for; surrender or capture | conflict-combat MISSING; portfolio I; closed recovery epic (superseded 2026-11-14) | NOT-BUILT | 6 (owner choices 2, 3) |
+| Wounds heal or leave scars; recovery needs a declared way (rest, treatment, healer) | BODY-05/06; §12.3 M3; Bible ch01 wound text | PART | 3 (owner choice 2) |
+| Survivable defeat: downed, rescued, carried home, cared for; surrender or capture | conflict-combat MISSING; portfolio I; closed recovery epic (superseded 2026-11-14) | NOT-BUILT | 6 |
 | Sleep and rest that work: go back to bed, a home to rest in, rest need that bites | open tickets | PART | 1 |
 | Weather changes sight, stamina and movement | WORLD-061; open tickets | WRITTEN-NOT-LIVE (inference) | 6 |
 | Calendar in data; a world that starts in daylight; kinds keep day or night hours | open tickets; done 261109 activity period | PART | 6 |
@@ -59,8 +59,8 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Terrain: organic, seed-varied land; cover, high ground, chokepoints actually met | worldgen organic terrain epic; MOV; open tickets | PART | 6 |
 | Land that hurts is left; each body has its own tolerance | open tickets; BODY-08 | PART | 1 |
 | A big world where bodies must travel: 220 bodies, five towns | expanse probe; §12.6 P8 | NOT-BUILT | 6 |
-| Water, thirst, disease, poison | §12.3 "not yet"; damage forks | NOT-BUILT | dropped (costly realism; nobody would miss it when watching) |
-| Water and climbing as movement (swimmer, climber), bridges, routes, portals | MOV-05, LOC-02/06; open tickets | NOT-BUILT | 6 |
+| Water, thirst, disease, poison | §12.3 "not yet"; damage forks | NOT-BUILT | poison 5; thirst and disease dropped (costly realism, little to see) |
+| Water and climbing as movement (swimmer, climber), bridges, routes, portals | MOV-05, LOC-02/06; open tickets | NOT-BUILT | portals 9, with magic; swimming and climbing 6 |
 
 ## Mind, part one
 
@@ -71,7 +71,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | A creature remembers how strong another seemed, updated by what it sees and suffers | memory design 2b; mind design judge_power; open tickets | PART | now |
 | Every action is one scored choice in the brain, reflex as a fast path, per-kind thresholds, traced | owner's note on minds §1-4; owner's research file; owner open tickets; 7651336050; mind design slice 1; open tickets | PART | 1 |
 | Memories fade: creatures by half after 20 days (family and great moments stay), kinds do not | memory design 3; legacy axis; lived-history brainstorm W1.4 | NOT-BUILT | 4 |
-| Twenty great moments kept for life, the least important dropped | memory design 4; mind design turning points; lived-history brainstorm W1.1; open tickets | PART | 4 |
+| Twenty great moments kept for life, the least important dropped | memory design 4; mind design turning points; lived-history brainstorm W1.1; open tickets | PART | 2 |
 | Places are exact for 10 days, then only the region; a half-remembered spring is searched for | memory design 5; open tickets | PART | 4 |
 | Survived near death, betrayal or a notable kill changes temper and skill, both ways (coward's redemption) | mind design C5a; lived-history brainstorm W1.2 W1.3; owner's note on minds ambition; open tickets | NOT-BUILT | 2 |
 | A body holds an ambition that bids for its time; people: grow strong, get rich, see the world; beasts: hold land, hunt larger, leave | mind design slice 6; owner's note on minds ambition; owner 12-07; open tickets | NOT-BUILT | 2 |
@@ -82,29 +82,29 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Curious bodies go and search the unknown | mind design traits; owner's note on minds | BUILT | built |
 | New inborn temper: curiosity, drive, loyalty, spread per individual and inherited | mind design §6, C1 (owner yes) | PART | 2 |
 | A creature holds beliefs about others (leads a group, sells, teaches, killed my kin, is dead) and tells them, less sure each hop | mind design slice 9 C4; open tickets; testimony design; lived-history brainstorm W2.2 L4 | PART | 4 |
-| Telling needs being near; no knowledge at a distance | memory design; capability KNOW; open tickets | PART | 4 |
+| Telling needs being near; no knowledge at a distance | memory design; capability KNOW; open tickets | PART | 2 (one place told face to face), 4 (the rest) |
 | Opportunities heard of (vein, bounty, herd, lair, good price) become something to go and do | mind design §4; lived-history brainstorm W3.1 | PART | 4 |
 | Everyone born here knows the common things, including survivors and later arrivals | capability KNOW-04; open tickets | PART | 4 |
 | Fear and other feelings are states that move thresholds, never actions | owner's note on minds; owner's research file; COG emotion | PART | 2 |
-| A hungry or worn mind thinks less well | Bible strategic cognition; open tickets | WRITTEN-NOT-LIVE | dropped (owner choice 5: written in the law book, never ran, hard to see) |
+| A hungry or worn mind thinks less well | Bible strategic cognition; open tickets | WRITTEN-NOT-LIVE | dropped (owner choice 4: written in the law book, never ran, hard to see) |
 | Attention is limited but never drops the threat that matters | Bible 04 §5; open tickets | PART | 1 |
 | Losing sight of a held target, search where it was last seen; a blocked walker remembers its detour | open tickets | NOT-BUILT | 1 |
 | Watch the admired one and take up their known ways | mind design §7; Bible 04 role-model; memory design known paths (step 6) | WRITTEN-NOT-LIVE | 5 |
 | Seek a teacher or workshop to learn a skill | mind design §5 | NOT-BUILT | 5 |
-| Rivals and nemesis: a remembered foe steers where one goes and what one does | lived-history brainstorm W3.5, scenario L; Bible; mind design vengeance | PART | 2 |
+| Rivals and nemesis: a remembered foe steers where one goes and what one does | lived-history brainstorm W3.5, scenario L; Bible; mind design vengeance | PART | 3 (the memory of a foe is built) |
 | Known as an individual: fame, deeds, epithet; others answer with bounty, avoidance, pilgrimage | lived-history brainstorm W2.1 W3.1 W3.2 L3 L5; idea 57 | PART | 8 |
 | The past is retold and drifts: culture drift, living legend, belief institutions, distorted myth, chronicle surprise | legacy-memory axis (ideas 57 62 63); testimony design; roadmap E62 | WRITTEN-NOT-LIVE | 8 |
 | Entity history a viewer can read: why this creature is so (life story, causes, intention log) | mind design slice 3; lived-history brainstorm W3.3; idea_intention_log; idea_semantic_entity_index not needed; open tickets | PART | watching |
 | Ask for help, and company as a choice that is remembered | Bible 04 asking for help; open tickets | PART | 8 |
 | Town refuses service on what it remembers of you, serves strangers | M1 decision 68; open tickets | NOT-BUILT | 7 |
 | Hero is work, guild is a membership joined and left | M1 decision 63; open tickets | PART | 8 |
-| Narrow thinking for low minds: recompute rarely, with a maximum age | mind design slice 8; owner's research file LOD | NOT-BUILT | later, no milestone |
+| Narrow thinking for low minds: recompute rarely, with a maximum age | mind design slice 8; owner's research file LOD | NOT-BUILT | later: approved by the owner, put off because little of it is seen |
 | Habits and routines (guard checks the gate; day schedules); learned habits | owner's research file; owner's note on minds deferred | PART | 7 |
 | Actions in parallel (speak while moving), real-time interrupts | owner's research file; owner's note on minds | NOT-BUILT | dropped (rejected in the mind design) |
-| False memories, dreams, lies, shared group memory, region opinions, wit-scaled memory, forgetting skills, doubt value, modelling other minds, general planner | memory design "not now"; mind design rejected | NOT-BUILT | dropped (rejected or "not now" in the mind and memory designs) |
+| False memories, dreams, lies, shared group memory, region opinions, wit-scaled memory, forgetting skills, doubt value, modelling other minds, general planner | memory design "not now"; mind design rejected | NOT-BUILT | lies, group memory, region opinions, sizes by wits: later, no milestone; false memories, dreams, general planner dropped |
 | Latent embeddings and graph analytics over minds (measure, not behaviour) | idea_embedding_latent_cognition; idea_cognition_graph_analytics; owner's research file validation | NOT-BUILT | later, no milestone |
 | Judge the mind by variety: goal time, twins, lives told in map, action line and cognition | owner 12-07; mind design §8 M1-M11; owner's note on minds §5; open tickets | PART | watching |
-| A kind's inborn nerve and fighting style: wolves braver than rabbits, a cautious style that pulls out of a fight | intentional_divergences (movement/combat personality); owner's research file diversity table | UNCLEAR | now |
+| A kind's inborn nerve and fighting style: wolves braver than rabbits, a cautious style that pulls out of a fight | intentional_divergences (movement/combat personality); owner's research file diversity table | UNCLEAR | 1 |
 | A creature can look other than it is (disguise changes visible cues, never the truth) | mind design §15.9 | NOT-BUILT | later, no milestone |
 
 ## Mind, part two
@@ -115,7 +115,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Trust is on one scale, so a first kindness does not rank a creature below a stranger | memory design; TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE | NOT-BUILT | now |
 | Empty memory shells are removed, and calm sight no longer shrinks a frightening memory | memory design step 1, law 7; TCK-20261224-COGNITION-CUTS | NOT-BUILT | now |
 | How strong a creature seemed is remembered on its card and written only on change | memory design 2b; TCK-20261228-HOW-STRONG | PART | now |
-| Creatures of one kind are born different in temper and talent | mind design B5; core investigation reports §E; epic 5a/5b | PART | now |
+| Creatures of one kind are born different in temper and talent | mind design B5; core investigation reports §E; epic 5a/5b | PART | now (talent, birth traits); 2 (curiosity, drive); loyalty 3 or 8 |
 | A creature holds an ambition (grow strong, get rich, see the world; wolf: hold land, bigger prey, new land) and it bids for its time | mind design A.4-A.6; mind design B1 | WRITTEN-NOT-LIVE | 2 |
 | A long errand is paused by danger and surely resumed; overdue or "it is gone" ends it | mind design B2, A.6 slice 5 | NOT-BUILT | 2 |
 | After a failure a creature retries, picks another target, another plan, waits, or gives up, by drawn weights | mind design A.2 | NOT-BUILT | 2 |
@@ -128,12 +128,12 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Creatures know only places they have seen or been told of, and search for the rest | mind design B3; memory design; TCK-20261206/20261210 known places | BUILT | built |
 | A creature remembers a place it failed to reach, for that purpose only, and tries again when something changed | older memory design | BUILT (slice 1) | built |
 | A badly hurt creature limps until healed | mind design slice 2 | BUILT | built |
-| Opinions fade with time; blood feuds and family do not | memory design step 3 | NOT-BUILT | 4 |
-| Great moments keep the most important, not the newest | memory design step 4 | PART | 4 |
+| Opinions fade with time; blood feuds and family do not | memory design step 3 | NOT-BUILT | 4 (the card itself: now) |
+| Great moments keep the most important, not the newest | memory design step 4 | PART | 2 |
 | Places grow vague after 10 days, so creatures search a half-remembered spring | memory design step 5 | NOT-BUILT | 4 |
 | A creature eats before a trip, packs food, keeps a store (provides for a coming need) | owner_decision_memo D55 | UNCLEAR | 2 |
-| Judging a stranger: hearsay, then what one sees, then own fights; sometimes misjudged | mind design B4 three layers; TCK-20260915 risk mismatch | PART | 4 |
-| Narrow thinking: an absorbed creature can be surprised | mind design A.6 slice 8 | NOT-BUILT | later, no milestone |
+| Judging a stranger: hearsay, then what one sees, then own fights; sometimes misjudged | mind design B4 three layers; TCK-20260915 risk mismatch | PART | 4; beginners who misjudge: 5 |
+| Narrow thinking: an absorbed creature can be surprised | mind design A.6 slice 8 | NOT-BUILT | later: approved by the owner, put off because little of it is seen |
 | A killer of kin becomes a nemesis; feuds and dying wishes pass to heirs | old design roadmap 7, 10, 55, 58; core investigation reports | BUILT (nemesis); feud/wish not re-checked | built |
 | A creature is known by name or renown that others can learn and mistake | core investigation reports (notability); foundation synthesis calibration 5; old design roadmap 57, 62, 63 | PART (campaign, heroes only) | 8 |
 | A group keeps standing toward one member or outsider and treats them accordingly (access, role, hostility) | core investigation reports §4 (IP-S17); foundation synthesis memo 1-2 | NOT-BUILT | 8 |
@@ -144,7 +144,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | A watcher can recognise inherited gear, or see a local inheritance happen | evidence inheritance-observer-encounter | NOT-BUILT | dropped (little to see; comes by itself if watchers recognise things later) |
 | A shaken creature holds back from fighting for a while after nearly dying | emotion_contract (RecoveryReadiness) | WRITTEN-NOT-LIVE | 2 |
 | Habits: a creature that keeps losing fights starts to keep its distance | emotion_contract (HabitBias) | WRITTEN-NOT-LIVE | dropped (replaced by turning points (milestone 2)) |
-| Imitating an admired creature | old design roadmap 27; TCK-20260831-ROLE-MODEL | WRITTEN-NOT-LIVE | dropped (replaced by teachers and known ways of living (milestone 5)) |
+| Imitating an admired creature | old design roadmap 27; TCK-20260831-ROLE-MODEL | WRITTEN-NOT-LIVE | the old switch is dropped; the admired one is in 5 |
 | Asking around for what one needs (hero wants moon-resin), perhaps paying for it | knowledge_investigation_closure_plan; information_contract; TEACH/paid info contracts | WRITTEN-NOT-LIVE | 4 |
 | News reaches a region's hub or guild and spreads | old design roadmap 41; mind design B6 | WRITTEN-NOT-LIVE | dropped (replaced by the guild telling what its members told it (milestone 4)) |
 | Contradicting what one believes creates a new lead to check | M1 epic idea 12; TCK-20260824 lead contradiction | UNCLEAR | 4 |
@@ -152,7 +152,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Panic, reflex or compulsion can override what a creature decided | world rules, decisions; foundation synthesis §A3 | PART | later, no milestone |
 | A creature guesses at another's motive, and may be wrong | world rules, decisions AGENCY-05 (MISSING) | NOT-BUILT | later, no milestone |
 | Social wishes: a creature seeks company because of who is there | core investigation reports §G | NOT-BUILT | 8 |
-| Telling lies; wrong memories; dreams; learned habits; a general planner; doubt | mind design A.10, B3; memory design "Not now" | NOT-BUILT | dropped (rejected in the mind design) |
+| Telling lies; wrong memories; dreams; learned habits; a general planner; doubt | mind design A.10, B3; memory design "Not now" | NOT-BUILT | lies later, no milestone; false memories, dreams, learned habits and a general planner dropped (rejected in the mind design) |
 | Wealth buys protection or influence; office gives access | core investigation reports; foundation synthesis calibration 6 (ME-S12) | NOT-BUILT | 9 |
 
 ## Growth
@@ -163,13 +163,13 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Born different: talent ranks, points per kind, birth traits, potential | design 1a/1b parts,  open tickets; epic 5a/5b; open tickets | NOT-BUILT | now |
 | Skills are data rows with a source and requirements; kinds have natural skills; need picks them; the role no longer grants them | design M2/2b-2c; open tickets | PART (four skills in code) | now |
 | Fighting looks like choices: careful step, walking clock, running, grazing blow, small fight fixes | design M1-M4; epic 4a-4d | NOT-BUILT | now |
-| Judging others: seemed strength, trust scale, one card per known body | design (beginners misjudge, M6); epic 3b/3c | PART | now |
+| Judging others: seemed strength, trust scale, one card per known body | design (beginners misjudge, M6); epic 3b/3c | PART | now (the card, seemed strength); beginners who misjudge: 5 |
 | Kind blueprint: who a kind is hostile to, from data (default enemies) | design order "then default enemies"; epic after-list | PART (factions) | next: who is hostile to whom |
 | Bows reach 5, two hand sets, guard and charge, close vs keep distance, heading off | design M5, M7, M8 | PART (staff reach 3; no bow) | 5 |
 | Skill mastery 0-100 by use; skills are practised and chosen; deeds teach skills; hardened mark; a skill rests ~6 blows | design 2, 2b, 8b; capability PROG rules; open tickets | PART (mastery field and tiers; no practice) | 5 |
-| Growth has brakes: weak prey teaches nothing, a natural level per kind, no level cap | design 7 + brakes table; capability PROG-05 (kill farming); level pace held by the owner | NOT-BUILT | 5 |
+| Growth has brakes: weak prey teaches nothing, a natural level per kind, no level cap | design 7 + brakes table; capability PROG-05 (kill farming); level pace held by the owner | NOT-BUILT | 2 |
 | Big moments change a creature (turning point choice; breakthrough at mastery >=75 + deed + attribute) | design 8a, 10; atlas 3; attribute_progression_contract "Breakthroughs" | PART: bonuses applied, nothing grants them | 5 |
-| Taught by a stronger one; ask an elder or stranger; taught trade needs a living master | design 3, 3e; open tickets; atlas 6 (trust-gated teaching, done TCK-20260831); lived history J; roadmap decision 40 | PART: TRAIN action and TEACH contract exist, ... | 5 |
+| Taught by a stronger one; ask an elder or stranger; taught trade needs a living master | design 3, 3e; open tickets; atlas 6 (trust-gated teaching, done TCK-20260831); lived history J; roadmap decision 40 | PART: TRAIN action and TEACH contract exist, ... | the simple lesson is built (seen in a scene, not yet in a daily run) and used in 2; teachers of a trade 5 |
 | Paths are known before they are wanted: short known list; learnt from living among, parent, admired one, elder, wound, doing; wish from knowledge, fit, temperament, work seen | design 3c, 3c-2, 3d, 8c, 9c; atlas 27 (role models), 34 (coming of age); TCK-20260831-ROLE-MODEL-IMITATION | NOT-BUILT (RoleModelBundle/HabitMemory ... | 5 |
 | A way of fighting is grown into (warrior, pack hunter, ranger, mage, rogue) with an archetype name | design 9a, 9b; open tickets; atlas 16; core classes docs | PART: class assigned at spawn from a table | 5 |
 | One real work: trades replace fixed role rows; take and lose a place; stages of work; XP from work | design 3b, 3b-2, later list; atlas 21, 26; open tickets | PART (occupation; jobs) | 5 |
@@ -180,7 +180,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | A body changes its kind/body once (dire wolf, war chief); material-gated branch | design "change of body", later; atlas 50; PROG-125 | PART: level-up raises stats only, D79 ... | 9 |
 | Skills from scrolls/artifacts and inherited skill; new effects; veteran ranks (reputation only); more traits and properties | design later list; atlas 53 | NOT-BUILT | 5 |
 | Magic as its own domain: magic resource, effects, mage path. Ideas kept for that day: false beliefs about magic, curses and lifting them, portals, divination, memory and compulsion, lasting enchantments, raising the dead, turning ... | direction doc; world_rules/magic-supernatural (all MISSING); roadmap P9 parked; roadmap §8 epic I | NOT-BUILT (a "fireball" skill and a mage ... | 9 |
-| Skills fade, age weakens; an inborn weakness | capability rules (skill decay, aging loss); design leaves inborn weakness out | NOT-BUILT | dropped (left out of the approved character design; weaker with age is in milestone 3) |
+| Skills fade, age weakens; an inborn weakness | capability rules (skill decay, aging loss); design leaves inborn weakness out | NOT-BUILT | fading skills dropped; weaker with age 3; a weakness from birth is in the approved birth traits (now) |
 | An observer sees who gains levels and on whom | open tickets | PART | now |
 | Attributes also grow by what a body does (attack trains strength, work trains craft, travel trains endurance); a birth aptitude or weakness changes the pace; unused ones may slip | docs/core/attributes_and_classes.md 3, 3.5 | NOT-BUILT (doc describes it as present) | 5 |
 | An ordinary creature that keeps winning becomes a feared one of the region, and others know and react (name, avoid, hunt, follow) | capability scenarios CP-S15 and PROG-06/07; rule review "recognition and naming" | NOT-BUILT | 8 |
@@ -211,7 +211,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Buildings can be damaged, upkept and repaired, and then stop or restore service; sabotage | town_contract; atlas "building sabotage"; parity WORLD repair rows | PART: upkeep and damage live in pipeline; ... | 7 |
 | Every hall, inn, shop event is recorded so a viewer and SimQ can see a town turn people away | open tickets | PART | watching |
 | Repair and paid news do not eat the coin kept for meals and a bed | open tickets | NOT-BUILT | 7 |
-| Town levy, theft, households, trade between people | roadmap §12.4, decision 51; atlas "entity trade and gifting" | NOT-BUILT | dropped (not planned by the owner; households are in milestone 8, gifts of food in 3) |
+| Town levy, theft, households, trade between people | roadmap §12.4, decision 51; atlas "entity trade and gifting" | NOT-BUILT | theft 9, with law; households 8; gifts of food 3; trade between people later; levy dropped |
 | Obligations as one thing: a quest, bounty, debt, contract, last wish or faction order each has a giver, a term, a deadline and a consequence, and can pass to heirs | 2026-09-20 rule/taxonomy review; material-economy scenarios (debts paid oldest first); design "quests prefer world-native causes" | PART: owed record for quest rewards; no ... | 8 |
 | World pressure makes quest openings by itself (a shortage or a raid produces work) | quest_contract.md E23C; atlas quest generation; WORLD-028 | PART: phase and reward code exist; live ... | 7 |
 | Offices, enforcement and bands: titles, a law against theft, mercenary companies, wealth buying protection | 2026-09-20 review; material-economy ME-S11; lived history B | NOT-BUILT | 9 |
@@ -223,9 +223,9 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Young are born with their own talent and traits, so two of one kind differ | M-now epic 5a/5b; reproduction genetics; daily "grow apart" report open tickets | PART | now |
 | Each kind has a written list of who it holds as an enemy (on sight / when close); written faction rows still win | default-enemies-v1 draft; open tickets; CONFLICT-05 | NOT-BUILT | next: who is hostile to whom |
 | The restless dead: ground with many violent deaths raises more corpses, so old battlefields wake | v3 A; open tickets; STR-02 | PART | 3 |
-| A hunter leaves poor land for new land, or takes larger prey with its pack | v3 C; open tickets | NOT-BUILT | 3 |
+| A hunter leaves poor land for new land, or takes larger prey with its pack | v3 C; open tickets | NOT-BUILT | 2 |
 | An empty den or land is taken over by a new owner | v3 B; own_land design slice 7; camp classification | NOT-BUILT | 3 |
-| The one who got away heals, grows and comes back for the one who hurt it (a lone rival with a name) | v3 D; nemesis (E43G, grief) | PART | 3 |
+| The one who got away heals, grows and comes back for the one who hurt it (a lone rival with a name) | v3 D; nemesis (E43G, grief) | PART | 3 (the memory of a foe is built) |
 | Kinds age at their own pace: child, grown, old; founders start at spread ages | open tickets; TEMPORAL-SCALE audit | PART | 3 |
 | Parents stay near their young and defend them, per kind (spider none, wolf and troll fierce) | parents_and_young_design; open tickets | NOT-BUILT (design FIT) | 3 |
 | Young are born small and weak and grow up | parents design "known limits" (owner question there) | NOT-BUILT | 3 |
@@ -235,7 +235,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | How hard each kind answers a reported attack; the town answers a bandit attack and defenders count companions | defend_weight follow-up; town defence steps A/B | PART | 1 |
 | Hungry people without work turn to robbery; bandits rob road traffic and the town defends the road | open tickets; v3 | NOT-BUILT | 9 |
 | People pass on what they saw: a deed gains a witness, is told, and others react | world_rules FI scenarios (propagation "MISSING" at all scales); fame, history rows | PART | 4 |
-| Friends, rivals, grudges and trust between two creatures, which fade with time | social axis proposal (ideas 58, 60, 67); CAUS FND-S21 | PART | now |
+| Friends, rivals, grudges and trust between two creatures, which fade with time | social axis proposal (ideas 58, 60, 67); CAUS FND-S21 | PART | now (the card); fading 4 |
 | The dead leave things behind: heir takes goods, feud passes on, dying wish | TCK-20260824-DEFAULT-HEIR; idea 58; goods design (heir first, rest with corpse) | PART | built |
 | Births from two grown kin close together, per kind, with mate choice by bond | M3 epic (ideas 31-34, 38); births | BUILT | built |
 | Marriage, household, kin beyond parents (siblings, adoption, grandparents, coming of age as an event) | ideas 33, 34; Bible 07; FAM-01; mating rows | WRITTEN-NOT-LIVE | 8 |
@@ -247,7 +247,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Clans: membership, succession, clan reputation, joining | ideas 36, 40, 54; clan schema and lifecycle | WRITTEN-NOT-LIVE | 8 |
 | Bands gather again after being broken; camps set out on a raid with their own members | WORLD-030..034; `world/raid.py` note (D70); v3 "later" | NOT-BUILT | 8 |
 | A town can lay the dead to rest; graves, burial, calming a field | v3 later step; magic-supernatural catalog | NOT-BUILT | 9 |
-| Bosses and lairs: a great creature has a home, and killing it gives fame and title | open tickets; WORLD-035/036; creature territory lifecycle | WRITTEN-NOT-LIVE | 3 |
+| Bosses and lairs: a great creature has a home, and killing it gives fame and title | open tickets; WORLD-035/036; creature territory lifecycle | WRITTEN-NOT-LIVE | 8 |
 | Calamities: a disaster strikes a region, people flee, named refugees | ENV-06; open tickets; displacement (idea 59, 65); WORLD-006/026-028 | WRITTEN-NOT-LIVE | 6 |
 | A kind that evolves at levels (goblin to goblin warrior) and sickness-like transformation, undeath of the living, magical kinds with their own origins | PROG-125; magic-supernatural (all MISSING); open tickets; `REPRODUCTION_MAGICAL_DEMONIC_PATH` | PART / WRITTEN-NOT-LIVE | 9 |
 | Settlements and regions grow, shrink, die out and are resettled; people migrate | settlements rules; open tickets; demographics; ideas 43, 48 | PART | 7 |
@@ -377,9 +377,9 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Quests of many kinds paid by guild or any building, paying for a bed; who may take one depends on kind and on the individual | open tickets; 7083407878, 7083481188, 7083514723, 7083528531 | PART | 7 |
 | Three really different ways per aim; "coin wanted" and "curiosity pull" as one function each; lessons from a stronger body; news passed face to face | open tickets; 8118261397; rpg-designer-three-ways-per-aim-v1.md | NOT-BUILT | 2 |
 | Crowding answered like people: remember a place never frees up, real queue with order, try another place while waiting, anchor tiles | open tickets; 7130838054, 7130979190, 7132422805, 7126061322 | PART | 1 |
-| Hunting has a time limit and prey is a little slower | open tickets; 7094165498 | UNCLEAR | now |
+| Hunting has a time limit and prey is a little slower | open tickets; 7094165498 | UNCLEAR | 1 |
 | Keep food, sell only for a purpose the coin serves | open tickets; 7094165498 | NOT-BUILT | later, no milestone |
-| One power judgement from observation and memory: hearsay, common sense, sight, own history; a strong one may look weak | open tickets; 7078469868; open tickets; 7471998475 | PART | now |
+| One power judgement from observation and memory: hearsay, common sense, sight, own history; a strong one may look weak | open tickets; 7078469868; open tickets; 7471998475 | PART | now (seemed strength); hearsay 4; looking weaker than one is: later |
 | Some animals never fight back; "aggressive by nature" is one reason among several | open tickets; 7078469868 | PART | next: who is hostile to whom |
 | Lasting fantasy origins: undead from corpses, dark magic, graveyards; non-food birth condition for slime and dragonkin | open tickets; 6966949325, 6950737100 | PART | 3 |
 | Larger litters for lesser animals; pregnancy takes real time | open tickets; 6966994323, 6966296505 | PART | 3 |
@@ -392,7 +392,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | More bodies: spatial index for nearby queries, cheaper state rebuild in the apply path | TCK-20261118-NEARBY-ENTITIES-QUERY-HAS-NO-SPATIAL-INDEX; ...STATE-REBUILD-REPLACE... | NOT-BUILT | parked: engine speed |
 | Every tuning value ruled and in data (440 unruled rows; calendar, rates, timers) | TCK-20261225-THE-440-UNRULED-TUNING-ROWS...; deferred_tuning_decisions_register; draft principle P7 | PART | sound ground |
 | Design principles page: one scale, factors not branches, no kind lists, neutral records, play over realism | rpg-planner-simulation-design-principles-draft.md ( open tickets; 7800006115) | NOT-BUILT | sound ground |
-| Decision points carry source, urgency, interrupt policy, expiry; hysteresis; emotion is state not action; a reflex can fail | idea_entity_brain_vision...md (untracked, owner's file) and its research | PART | now |
+| Decision points carry source, urgency, interrupt policy, expiry; hysteresis; emotion is state not action; a reflex can fail | idea_entity_brain_vision...md (untracked, owner's file) and its research | PART | 1 |
 | A world generated varied from a seed, with rules that check it (places must be reachable, hunts must have prey) | idea_world_grammar_semantic_constraints.md | NOT-BUILT | 6 |
 | Scarcity and stress spread to neighbouring regions | idea_pressure_propagation_economy.md | NOT-BUILT | 7 |
 | "Story must be found, not staged"; places remember; nothing sits still; legible from outside | core_rpg_design_direction §2 (8 principles) | PART | the vision |
@@ -401,8 +401,8 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 
 | Rule or gap | Fate |
 |---|---|
-| Killing weak prey over and over has no brake | 5 |
-| Surrender, capture, being driven off | 6 (owner choice 3) |
+| Killing weak prey over and over has no brake | 2 |
+| Surrender, capture, being driven off | 6 |
 | Nobody ordinary becomes known by name: not a body, a family line, a group or a place | 8 |
 | A reputation is known everywhere at once, without being heard | 4 |
 | A messenger can be late or stopped | 4 |
@@ -412,7 +412,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Adoption, household, brothers and grandparents | 8 |
 | A group cannot split, merge or lend its wealth to members | 8 |
 | Routes and connections as things of their own | 6 |
-| Portals and other travel without walking | dropped |
+| Portals and other travel without walking | 9, with magic |
 | Law, crime, judgement; magic of any kind | 9 |
 
 ## What was read how
