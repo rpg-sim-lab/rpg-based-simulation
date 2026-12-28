@@ -91,7 +91,8 @@ Revert the PR; nothing is stored.
 - The mechanism registry entry states no distance, so it is unchanged.
 
 ## Test Summary
-- Queued check not yet run.
+- Queued check on the worker's commit: 5,702 passed, 2 failed, both mistakes in new tests: the third side was of the enemy's own species, which the unchanged rule counts as its company; and the scene's control changed the setting for one reader only, while the threat reading hands its own settings to the judgement, so the guard still counted its friends. The control now switches off the nearness test itself.
+- After the corrections: the scene (guards against a wolf, wolves against a person, each with a control), the judgement's unit tests and the architecture tests: 484 passed. The scene requires that the holder strikes first, before it is struck.
 
 ## Files Changed
 - `data/content/strategy/power_settings.yaml`, `src/content/schema.py`, `src/content/power_settings.py`, `src/engine/power_judgement.py`

@@ -1,7 +1,7 @@
 """Two companions standing near the enemy count for the holder, though they are far from it (TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO).
 
-A small built world at midday, the real kernel and default flags, built like the scene of the own companions. The holder stands two tiles from the attacker on its open side; its
-two companions stand on the attacker's other side, 4 and 5 tiles from the attacker and more than 4 from the holder, walled so that they stay there. Holder and
+A small built world at midday, the real kernel and default flags, built like the scene of the own companions. The holder stands two tiles from the
+attacker on its open side; its two companions stand on the attacker's other side, 4 and 5 tiles from the attacker and more than 4 from the holder, walled so that they stay there. Holder and
 attacker are of the same power band, so alone the holder judges a tie. The control is the same scene with the second distance left out of the nearness test.
 Run for a people (guards against a wolf) and for a pack animal (wolves against a person). The strike is read from the attacker's typed hit record, tick by tick.
 """
@@ -95,4 +95,5 @@ def test_a_body_strikes_with_companions_on_the_far_side_of_the_enemy(holder_kind
                               stage_treatment=lambda state: state, control_rule_off=_second_distance_off, check_setup=check_setup)
 
     assert next(pair for pair in result.treatment.trace if pair != (None, None)) == (HOLDER, None), "with its far companions counted the holder strikes first"
-    assert result.control.observed is None, f"with the second distance off nobody strikes the attacker; strikes in order: {list(dict.fromkeys(result.control.trace))}"
+    in_order = list(dict.fromkeys(result.control.trace))
+    assert result.control.observed is None, f"with the second distance off nobody strikes the attacker; strikes in order: {in_order}"
