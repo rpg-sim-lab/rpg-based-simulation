@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL-WORKS-ON-INSTEAD-OF-LOOKING-FOR-FOOD
-phase: open
+phase: inprogress
 date: 2026-12-28
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A hungry body that already has the price of a meal, but knows no place that sells one, works shift after shift and starves
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -66,7 +66,7 @@ So the fault is older than this batch.
 - docs/world_rules (SURV-06, EXCH-02); docs/mechanics/03_economic_laws.md
 
 ## Related Stored Artifacts
-None yet.
+- agent-working/stored_artifacts/TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL-WORKS-ON-INSTEAD-OF-LOOKING-FOR-FOOD/ (investigation.md, plan.md, test_plan.md)
 
 ## Related Code Areas
 - src/ai/goals/opening_steps.py, src/engine/work_shift.py, src/engine/service_admission.py
@@ -82,7 +82,7 @@ None expected.
 src/ai/goals/opening_steps.py:167: the earn step is open for any body that knows a workplace, whatever coin it holds; the search step is closed while any earlier step is open.
 
 ## Approach
-Decided at the plan.
+The earn step, the shop sale before it and the arrival that starts a shift all ask the inn's own admission rule first: a body the inn would serve does not earn for a meal, it looks for the inn (plan.md).
 
 ## Revert Path
 Revert the PR; no stored state.
