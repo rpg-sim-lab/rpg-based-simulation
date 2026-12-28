@@ -1,6 +1,6 @@
 # Limits of disposable headless workers (TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE).
 # Timeouts and budgets are estimates, not measured. `headless_cli start --timeout/--budget` can only lower them for one run.
-max_open_runs_per_planner: 1  # one worker per domain (#1093 8084093300)
+max_open_runs_per_planner: 1  # one worker per domain (#1093 8084093300); a host may name an exception, see planner_open_runs
 pack_cap_tokens: 20000  # counted as characters / 4
 phases:
   plan: {timeout_min: 30, budget_usd: 5}
@@ -10,10 +10,12 @@ phases:
 # Per host tag (`host_names` in registries/session_project.yaml). A host that is not listed starts no worker.
 # worker_env: set for the worker, so it calls rpg_light.sh with no `VAR=` prefix (no allow rule matches that form).
 # check_rules: the lines of the worker rules that name this host's check commands.
+# planner_open_runs: open runs of the named planner on this host, instead of max_open_runs_per_planner.
 # writable / read_only: besides its worktree, run folder and the shared git data, what a worker may write; read_only wins.
 hosts:
   u24desktop:
     max_open_runs: 3
+    planner_open_runs: {rpg-planner: 2}  # only for changes that edit different files (#1093 8154569084)
     check_rules: |
       - Checks run only in these forms, each called by its full path with no `VAR=` prefix (PY, RPG_LIGHT_CACHE_DIR and SEAT are already set):
         - `/mnt/data/venv-sync2/bin/ruff check <paths>`
@@ -27,6 +29,9 @@ hosts:
         - `/mnt/data2/rpg-measure/lib/host_wait.sh <job id> 540` (give that Bash call a 600000 ms timeout; rc 3 = still
           waiting, call it again or report `waiting_host` with the id;
           a failed job also prints the end of its log, so never open the log itself)
+      - The light script answers `REFUSED` with `rpg-light.lock is held`, `an rpg-light scope is already running` or `MemAvailable` while another
+        check runs on this host. That means busy, not a refused command: call `sleep 60`, then run the same command again, up to 15 times. If it
+        is still busy, name the tests that did not run in the report. Any other `REFUSED` is a refused command.
     worker_env:
       PY: /mnt/data/venv-sync2/bin/python
       RPG_LIGHT_CACHE_DIR: /mnt/data2/rpg-measure/pytest_cache_headless

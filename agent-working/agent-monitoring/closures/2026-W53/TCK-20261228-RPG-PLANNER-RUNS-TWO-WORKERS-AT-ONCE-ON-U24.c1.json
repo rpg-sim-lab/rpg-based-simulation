@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "933d37155f712cf46545a7cc21d9ed3937cb8d37",
+  "close_ts": "2026-12-28T15:10:11Z",
+  "closure_id": "TCK-20261228-RPG-PLANNER-RUNS-TWO-WORKERS-AT-ONCE-ON-U24#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261228-RPG-PLANNER-RUNS-TWO-WORKERS-AT-ONCE-ON-U24",
+    "claude-TCK-20261228-RPG-PLANNER-RUNS-TWO-WORKERS-AT-ONCE-ON-U24-1798470609234"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261228-RPG-PLANNER-RUNS-TWO-WORKERS-AT-ONCE-ON-U24",
+  "tier": "hotfix",
+  "writer": "hand"
+}

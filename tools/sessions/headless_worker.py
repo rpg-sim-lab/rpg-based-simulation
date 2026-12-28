@@ -8,7 +8,7 @@ import json
 import os
 import subprocess
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -63,6 +63,11 @@ class Limits:
     sandbox: HostPaths
     max_open_runs_per_planner: int
     check_rules: str = ""  # the worker rules' lines that name this host's check commands
+    planner_open_runs: Mapping[str, int] = field(default_factory=dict)  # planners with their own limit on this host
+
+    def open_runs_of(self, planner: str) -> int:
+        """How many runs this planner may have open on this host."""
+        return self.planner_open_runs.get(planner, self.max_open_runs_per_planner)
 
 
 def load_limits(root: Path, ref: str | None = None) -> Limits:
@@ -76,7 +81,8 @@ def load_limits(root: Path, ref: str | None = None) -> Limits:
     paths = HostPaths(tuple(map(str, host.get("writable", []))), tuple(map(str, host.get("read_only", []))))
     return Limits(int(host["max_open_runs"]), int(raw["pack_cap_tokens"]), phases,
                   {str(k): str(v) for k, v in host.get("worker_env", {}).items()}, paths,
-                  int(raw["max_open_runs_per_planner"]), str(host.get("check_rules", "")))
+                  int(raw["max_open_runs_per_planner"]), str(host.get("check_rules", "")),
+                  {str(k): int(v) for k, v in host.get("planner_open_runs", {}).items()})
 
 
 def git_show(root: Path, ref: str, path: str) -> str:

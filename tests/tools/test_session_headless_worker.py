@@ -293,6 +293,25 @@ def test_a_second_open_run_of_one_planner_is_refused(world, tmp_path):
     assert len(hr.all_runs(world[1])) == 1
 
 
+def test_rpg_planner_may_have_two_open_runs_but_not_a_third(world, tmp_path):
+    wt, root = world
+    trees = {"TCK-1": wt}
+    for n in (2, 3):
+        trees[f"TCK-{n}"] = tree = tmp_path / f"wt{n}"
+        subprocess.run(["git", "worktree", "add", "-q", "-b", f"topic{n}", str(tree)], cwd=wt, check=True)
+        for rel in (TICKETS / "inprogress" / f"TCK-{n}.md", STAGING_ARTIFACTS / f"TCK-{n}" / "plan.md"):
+            (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tree / rel).write_text("x", encoding="utf-8")
+
+    def start(ticket: str) -> hr.RunRecord:
+        return _claimed(world, ticket_id=ticket, worktree=str(trees[ticket]), role="rpg-implementer", planner="rpg-planner")[0]
+
+    assert start("TCK-1").seat != start("TCK-2").seat
+    with pytest.raises(hr.RunRefused, match="the limit is 2 per planner"):
+        start("TCK-3")
+    assert len(hr.all_runs(root)) == 2
+
+
 def test_the_claude_json_copy_is_private_and_gone_when_the_run_closes(world, tmp_path):
     (tmp_path / "home" / ".claude.json").write_text('{"k": 1}', encoding="utf-8")
     record, target = _claimed(world)
