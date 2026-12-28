@@ -86,7 +86,11 @@ Revert the PR.
 - Fresh review (2026-12-29): in every compiled world of today the walking areas are one, so what the report adds there is prey, diet and the pair; the split is ready for terrain that blocks. The tool is run by hand; nothing calls it at assembly.
 
 ## Test Summary
-Ruff (F, I), code health and import contracts pass; `tests/static` passes (226). The unit tests and mypy are a queued host job, not yet read.
+Ruff (F, I), code health and import contracts pass; `tests/static` passes (226). The unit tests (2,211) ran with mypy: two reds, both the new prey scene, whose wolf and plant eater were built without a side and so counted as one people (a taboo). The scene now names their sides; the rerun is in the PR.
+
+The report ran over every world on 2026-12-29 (81 rows). Three warnings, all true and none a daily world's:
+- `dungeon_crawl`, human: no inn, no food node and no prey; 6 of 6 bodies can walk to no food.
+- `mechanic_scenario_combat_judgement_withdrawal`, goblin and orc: the same, one body each, and no pair. It is a one-fight scene.
 
 ## Files Changed
 - `src/engine/walking_areas.py` (new)

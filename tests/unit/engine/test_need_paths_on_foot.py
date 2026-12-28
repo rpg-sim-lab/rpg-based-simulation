@@ -33,9 +33,14 @@ def catalog():
     behavior_consumers.reset_behavior_consumers()
 
 
+# A builder's body with no side stands with the heroes' guild, whose food taboos forbid its own side: the animals get theirs.
+SIDES = {"wolf": "wild_beast_pack", "small_plant_eater": "wild_fauna"}
+
+
 def _body(eid, species, x, y=2, stage=None):
-    return (V2EntityBuilder(eid).kind(species).properties({"species_id": species}).location(float(x), float(y))
-            .identity(life_stage=stage, properties={"species_id": species}).build())
+    properties = {"species_id": species, **({"faction_id": SIDES[species]} if species in SIDES else {})}
+    return (V2EntityBuilder(eid).kind(species).properties(properties).location(float(x), float(y))
+            .identity(life_stage=stage, properties=properties).build())
 
 
 def _state(*bodies, blocked=WALL, buildings=(), nodes=()):
