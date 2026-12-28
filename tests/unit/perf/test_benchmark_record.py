@@ -93,7 +93,7 @@ def test_blocking_contract_fields_are_present() -> None:
     assert wire["result"]["cost_accounting_version"] == COST_ACCOUNTING_VERSION == "DEV-017"
 
 
-@pytest.mark.parametrize("bad", ["flat-sha256-v99", "sha256","", "FLAT-SHA256-V2"])
+@pytest.mark.parametrize("bad", ["flat-sha256-v99", "sha256", "", "FLAT-SHA256-V2"])
 def test_hash_scheme_rejects_anything_but_the_five_schemes(bad: str) -> None:
     with pytest.raises(BenchmarkRecordError):
         Validity(final_state_hash="ab", hash_scheme=bad)  # type: ignore[arg-type]

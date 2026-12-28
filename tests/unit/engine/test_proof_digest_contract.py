@@ -59,7 +59,7 @@ V6_REMOVED = (
     (("cognition", "motivation"), "moral", {"altruism": 0.5}),
     (("cognition", "relationships"), "private_trust_count", 0),
     (("cognition", "relationships"), "betrayal_records_count", 0),
-    (("cognition",), "role_model",{"admired_entity_id": None, "admired_since_tick": None, "last_reconsidered_tick": None, "imitation_fidelity": 0.5}),
+    (("cognition",), "role_model", {"admired_entity_id": None, "admired_since_tick": None, "last_reconsidered_tick": None, "imitation_fidelity": 0.5}),
     (("cognition", "subjective"), "perception", {"attention_focus": [], "perceived_entities": {}, "perceived_resources": {}, "perceived_services": {}, "perceived_threats": {},
                                                  "perceived_opportunities": {}, "ignored_signals_count": 0, "last_updated_tick": 0}),
 )
