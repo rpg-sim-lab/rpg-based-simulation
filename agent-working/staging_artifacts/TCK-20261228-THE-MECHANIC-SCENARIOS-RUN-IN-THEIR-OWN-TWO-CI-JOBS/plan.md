@@ -23,3 +23,12 @@ tags: [testing]
 7. Ticket: Implementation Notes, Files Changed.
 
 Do not raise a limit, mark a test slow, or touch a scenario.
+
+## Changes made while building
+
+- Step 1, selection: the command is `pytest tests/mechanic_scenarios "${SKIP[@]}"`, where `SKIP` ignores the other half's files, instead of
+  passing this half's files. The lane parsers (close check, lane forecast, impact report) read a job's test paths from the command text and
+  would otherwise not see the scenario job. With `HALF` unset (a local lane run) all files run.
+- Step 1, job name: stays `Scenario lane`. GitHub appends ` (0)` / ` (1)`, which `matches_api_name` already handles; a `${{ }}` name would not match.
+- Step 3: the close check's unchanged-re-sync walk now reads every matrix leg, not the first. `impact_report` shows the scenario job's trigger
+  state from the classifier instead of `always-on`, because it is now the only job the scenario level recommends.

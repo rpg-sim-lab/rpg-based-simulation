@@ -1,6 +1,8 @@
 """Tests for tools/test_architecture/scenario_lane_paths.py (CI scenario-lane routing, roadmap D-R2)."""
 
 import io
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -37,13 +39,13 @@ def test_known_irrelevant_paths_alone_skip_the_lane(path):
 def test_unknown_path_fails_open_and_is_named():
     r = slp.classify(["docs/a.md", "brand_new_dir/x.bin"])
     assert r["run"] is True and r["unknown"] == ["brand_new_dir/x.bin"]
-    assert "brand_new_dir/x.bin" in slp.render_summary(r, perf_covers=False)
+    assert "brand_new_dir/x.bin" in slp.render_summary(r)
 
 
-def test_summary_states_when_perf_covers_and_when_skipped():
-    covered = slp.render_summary(slp.classify(["src/a.py"]), perf_covers=True)
-    assert "perf-cert-arena" in covered and "`src/a.py`" in covered
-    skipped = slp.render_summary(slp.classify(["docs/a.md"]), perf_covers=False)
+def test_summary_states_when_routed_and_when_skipped():
+    routed = slp.render_summary(slp.classify(["src/a.py"]))
+    assert "scenario-lane job" in routed and "`src/a.py`" in routed and "perf-cert-arena" not in routed
+    skipped = slp.render_summary(slp.classify(["docs/a.md"]))
     assert "skipped" in skipped and "`docs/a.md`" in skipped
 
 
@@ -73,10 +75,58 @@ def test_workflow_wires_the_lane_without_double_running_scenarios():
     jobs = wf["jobs"]
     assert "run_scenario_lane" in jobs["changed-files"]["outputs"]
     cond = jobs["scenario-lane"]["if"]
-    assert "run_scenario_lane == 'true'" in cond and "run_perf_cert_arena != 'true'" in cond
+    assert "run_scenario_lane == 'true'" in cond and "run_perf_cert_arena" not in cond
     assert "needs.changed-files.result != 'success'" in cond  # fail open when the gate itself failed
     runs = [s.get("run", "") for s in jobs["scenario-lane"]["steps"]]
     assert any("tests/mechanic_scenarios" in r for r in runs)
+    assert not any("tests/mechanic_scenarios" in s.get("run", "") for s in jobs["perf-cert-arena"]["steps"])
+
+
+def test_the_two_jobs_keep_their_time_limits_and_the_halves_run_apart():
+    jobs = yaml.safe_load((REPO_ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8"))["jobs"]
+    assert jobs["perf-cert-arena"]["timeout-minutes"] == 15
+    lane = jobs["scenario-lane"]
+    assert lane["timeout-minutes"] == 15
+    assert lane["strategy"] == {"fail-fast": False, "matrix": {"half": [0, 1]}}
+    assert lane["name"] == "Scenario lane"  # GitHub appends " (0)"; the close check matches the API name on that
+
+
+def _selected(root, half):
+    """The files one half runs: the job's own step script, with `pytest` replaced by a function that prints its arguments."""
+    jobs = yaml.safe_load((REPO_ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8"))["jobs"]
+    step = next(s for s in jobs["scenario-lane"]["steps"] if s.get("name") == "Run")
+    assert step["env"] == {"HALF": "${{ matrix.half }}"}
+    env = {"PATH": os.environ["PATH"], **({} if half is None else {"HALF": str(half)})}
+    out = subprocess.run(["bash", "-ec", "pytest() { printf '%s\\n' \"$@\"; }\n" + step["run"]], cwd=root, env=env,
+                         capture_output=True, text=True)
+    args = out.stdout.splitlines()
+    ignored = {a.removeprefix("--ignore=") for a in args if a.startswith("--ignore=")}
+    files = {p.relative_to(root).as_posix() for p in (root / "tests/mechanic_scenarios").rglob("test_*.py")}
+    return out.returncode, files - ignored
+
+
+def test_every_scenario_file_runs_in_exactly_one_half():
+    files = {p.relative_to(REPO_ROOT).as_posix() for p in (REPO_ROOT / "tests/mechanic_scenarios").rglob("test_*.py")}
+    (rc0, first), (rc1, second) = _selected(REPO_ROOT, 0), _selected(REPO_ROOT, 1)
+    assert (rc0, rc1) == (0, 0) and first and second
+    assert first | second == files and not first & second
+    assert not list((REPO_ROOT / "tests/mechanic_scenarios").rglob("*_test.py"))  # pytest would run these in both halves
+
+
+def test_a_file_added_later_lands_in_exactly_one_half(tmp_path):
+    folder = tmp_path / "tests/mechanic_scenarios"
+    (folder / "sub").mkdir(parents=True)
+    for name in ("test_b.py", "test_d.py", "sub/test_c.py"):
+        (folder / name).write_text("", encoding="utf-8")
+    (folder / "test_a.py").write_text("", encoding="utf-8")  # the later file, sorting first
+    first, second = _selected(tmp_path, 0)[1], _selected(tmp_path, 1)[1]
+    assert len(first) + len(second) == 4 and len(first | second) == 4
+    assert len(_selected(tmp_path, None)[1]) == 4  # a local lane run has no HALF and runs all
+
+
+def test_a_half_with_no_file_fails(tmp_path):
+    (tmp_path / "tests/mechanic_scenarios").mkdir(parents=True)
+    assert _selected(tmp_path, 0)[0] == 1
 
 
 # Routing fixtures: real path shapes, no manufactured feature changes. Mirrors the workflow's PERF_RE gate.
@@ -97,45 +147,35 @@ def _route(paths):
 
 
 def _jobs(paths):
-    """(perf-cert-arena runs, dedicated scenario-lane job runs) the workflow would compute.
-
-    The dedicated job's `if` is `run_scenario_lane == 'true' && run_perf_cert_arena != 'true'`
-    (asserted by test_workflow_wires_the_lane_without_double_running_scenarios), and
-    perf-cert-arena itself runs tests/mechanic_scenarios.
-    """
+    """(perf-cert-arena runs, scenario-lane job runs) the workflow would compute."""
     run, perf = _route(paths)
-    return perf, run and not perf
+    return perf, run
 
 
-def test_src_progression_only_runs_the_scenario_tests_in_perf_cert_arena():
-    """Epic B criterion 4 ("a PR touching only src/progression/** runs the scenario tests") stand-in.
-
-    TCK-20261008-PERF-LANE-PATH-GATE-MISSES-SIMULATION-SRC-DIRS widened PERF_RE to any src/ path outside
-    an evidence-derived exclusion list, so src/progression is now covered by perf-cert-arena (which runs
-    tests/mechanic_scenarios) instead of the dedicated scenario-lane job. The criterion's property is
-    unchanged: the scenario tests run, in exactly one job. Cleared with testing-planner 2026-10-08.
+def test_src_progression_only_runs_the_scenario_tests_in_the_scenario_job():
+    """Epic B criterion 4 ("a PR touching only src/progression/** runs the scenario tests") stand-in: the scenario-lane
+    job runs them, whether or not the perf job (PERF_RE covers src/progression) also runs.
     """
     perf_job, lane_job = _jobs(["src/progression/xp.py"])
-    assert perf_job is True and lane_job is False
-    assert "routed to perf-cert-arena" in slp.render_summary(slp.classify(["src/progression/xp.py"]), perf_covers=True)
+    assert perf_job is True and lane_job is True
+    assert "routed to the scenario-lane job" in slp.render_summary(slp.classify(["src/progression/xp.py"]))
 
 
-def test_src_systems_social_only_runs_the_scenario_tests_in_perf_cert_arena():
-    """Same move as the progression test above: src/systems was outside the old PERF_RE, now it is inside."""
+def test_src_systems_social_only_runs_the_scenario_tests_in_the_scenario_job():
     paths = ["src/systems/social_systems/appraisal.py"]
     perf_job, lane_job = _jobs(paths)
-    assert perf_job is True and lane_job is False
-    assert "routed to perf-cert-arena" in slp.render_summary(slp.classify(paths), perf_covers=True)
+    assert perf_job is True and lane_job is True
+    assert "routed to the scenario-lane job" in slp.render_summary(slp.classify(paths))
 
 
 @pytest.mark.parametrize("path", [
-    "data/content/entities/goblin.yaml",   # non-src scenario trigger: only the dedicated job covers it
+    "data/content/entities/goblin.yaml",   # non-src scenario trigger, not a perf trigger
     "src/testing/scenario_runner.py",      # excluded src folder: still a scenario trigger, not a perf trigger
 ])
-def test_dedicated_scenario_job_stand_ins_still_route_to_the_dedicated_job(path):
+def test_scenario_only_stand_ins_run_the_scenario_job_alone(path):
     perf_job, lane_job = _jobs([path])
     assert perf_job is False and lane_job is True
-    assert "scenario-lane job" in slp.render_summary(slp.classify([path]), perf_covers=False)
+    assert "scenario-lane job" in slp.render_summary(slp.classify([path]))
 
 
 @pytest.mark.parametrize("paths, scenario_tests_should_run", [
@@ -158,27 +198,15 @@ def test_dedicated_scenario_job_stand_ins_still_route_to_the_dedicated_job(path)
     (["docs/testing/x.md"], False),
     (["agent-working/tickets/done/T.md", "README.md"], False),
 ])
-def test_scenario_tests_run_in_exactly_one_job(paths, scenario_tests_should_run):
-    perf_job, lane_job = _jobs(paths)
-    assert perf_job + lane_job == (1 if scenario_tests_should_run else 0), (paths, perf_job, lane_job)
-
-
-def test_src_domains_progression_only_routes_to_perf_cert_arena():
-    run, perf = _route(["src/domains/progression/service.py"])
-    assert run is True and perf is True
-    assert "routed to perf-cert-arena" in slp.render_summary(slp.classify(["src/domains/progression/service.py"]), True)
-
-
-def test_mixed_change_is_routed_once_via_perf():
-    paths = ["src/progression/xp.py", "src/domains/combat_engagement/x.py"]
-    run, perf = _route(paths)
-    assert run is True and perf is True  # perf covers, so the dedicated job (needs !perf) does not also run
+def test_the_scenario_job_runs_for_the_same_changed_paths_as_before(paths, scenario_tests_should_run):
+    _, lane_job = _jobs(paths)
+    assert lane_job is scenario_tests_should_run, paths
 
 
 def test_docs_only_change_is_skipped_and_says_so():
     run, perf = _route(["docs/testing/x.md", "agent-working/tickets/done/T.md"])
     assert run is False and perf is False
-    assert "skipped" in slp.render_summary(slp.classify(["docs/testing/x.md"]), perf_covers=False)
+    assert "skipped" in slp.render_summary(slp.classify(["docs/testing/x.md"]))
 
 
 def test_unknown_path_fails_open_to_the_lane():
@@ -186,10 +214,9 @@ def test_unknown_path_fails_open_to_the_lane():
 
 
 def test_summary_is_a_routing_statement_not_an_execution_record():
-    for perf in (True, False):
-        text = slp.render_summary(slp.classify(["src/a.py"]), perf_covers=perf)
-        assert "scenario execution is that job's result" in text
-        assert "no separate job" not in text
+    text = slp.render_summary(slp.classify(["src/a.py"]))
+    assert "scenario execution is that job's result" in text
+    assert "no separate job" not in text
 
 
 # TCK-20261008-PERF-LANE-PATH-GATE-MISSES-SIMULATION-SRC-DIRS: PERF_RE is "any src/ path except the
@@ -209,7 +236,7 @@ def test_formerly_missed_src_folders_trigger_the_perf_lane(path):
 ])
 def test_excluded_src_folders_alone_do_not_trigger_the_perf_lane(path):
     assert not _PERF_RE.match(path), path
-    # An excluded folder is still a scenario trigger, so the dedicated job covers it.
+    # An excluded folder is still a scenario trigger, so the scenario job runs.
     run, perf = _route([path])
     assert run is True and perf is False
 

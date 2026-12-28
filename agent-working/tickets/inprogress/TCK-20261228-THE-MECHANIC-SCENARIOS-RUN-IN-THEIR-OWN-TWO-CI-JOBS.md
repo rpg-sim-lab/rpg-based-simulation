@@ -82,13 +82,29 @@ Use the scenario job that already exists, split its files into two halves, and d
 Revert the commit; the scenarios run in `perf-cert-arena` again.
 
 ## Implementation Notes
-Not started.
+- `perf-cert-arena` runs one serial step and writes its junit file itself. `scenario-lane` runs in two halves with a 15-minute limit; no other limit changed.
+- Each half names `tests/mechanic_scenarios` and ignores the other half's files, so the lane parsers still see the job (plan.md, "Changes made while building").
+- The close check reads every matrix leg in its unchanged-re-sync walk, and no longer says "covered by perf-cert-arena".
+- `impact_report` takes the scenario job's trigger state from the classifier.
+- `docs/testing/migration_ci_lanes.md` has no sentence saying the perf job runs the scenarios, so it is unchanged. The dated reference
+  `current_test_system_overview.md` is left as written.
 
 ## Test Summary
 Not started.
 
 ## Files Changed
-None yet.
+- `.github/workflows/test.yml`
+- `tools/test_architecture/scenario_lane_paths.py`
+- `tools/test_architecture/impact_report.py`
+- `tools/gate_checks/post_close_check.py`
+- `tests/unit/tools/test_scenario_lane_paths.py`
+- `tests/unit/tools/test_impact_report.py`
+- `tests/tools/test_post_close_check.py`
+- `tests/tools/test_delivery_ci_lanes.py`
+- `tests/static/test_ci_perf_tripwire_step.py`
+- `tests/static/test_ci_step_summary_reporting.py`
+- `docs/plans/test_architecture/roadmap.md`
+- `agent-working/tickets/todos/TCK-20261224-THE-PERF-CERT-ARENA-JOB-CAP-IS-SET-FROM-THE-PARALLEL-RUNS-ON-MAIN.md`
 
 ## Completion Summary
 Not started.

@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
 
 from tools.test_architecture import core_rpg_report as report
+from tools.test_architecture import scenario_lane_paths
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -271,6 +272,8 @@ def build_impact_report(repo_root: Path, changed: Sequence[str], junit_paths: Se
     fast = [ln for ln in lanes if ln["fast"]]
 
     def trigger_state(job: str) -> str:
+        if job == "scenario-lane":  # routed by the classifier, not by a regex in the workflow
+            return "triggered" if scenario_lane_paths.classify(changed)["run"] else "not-triggered"
         pattern = filters.get(job)
         if pattern is None:
             return "always-on"
