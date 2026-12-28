@@ -37,5 +37,4 @@ GoalRegistry.register(GoalKind.CURIOSITY, CuriosityScorer())
 GoalRegistry.register(GoalKind.QUEST, QuestGoalScorer())
 GoalRegistry.register(GoalKind.AGREED_TASK, AgreedTaskScorer())
 GoalRegistry.register(GoalKind.GEAR, GearScorer())
-
 GoalRegistry.register(GoalKind.STRENGTH, StrengthScorer())
