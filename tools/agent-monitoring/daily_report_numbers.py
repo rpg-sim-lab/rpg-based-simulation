@@ -376,9 +376,17 @@ def closing_checks(rows: list[dict], day: dt.date, tickets_on_main: set[str], cl
 # ---- pull requests -----------------------------------------------------------------------------
 
 
+def gh_once(args: list[str], stdin: str | None = None) -> str:
+    """One real `gh` call; a failure raises. A call that writes goes through here, so that it is never repeated."""
+    return subprocess.run(["gh", *args], input=stdin, capture_output=True, text=True, check=True, timeout=60).stdout
+
+
 def run_gh(args: list[str]) -> str:
-    """The real `gh` call; a failure raises."""
-    return subprocess.run(["gh", *args], capture_output=True, text=True, check=True, timeout=60).stdout
+    """A `gh` call that only reads: these sometimes hang, so it is tried a second time before it raises."""
+    try:
+        return gh_once(args)
+    except (OSError, subprocess.SubprocessError):
+        return gh_once(args)
 
 
 def pull_requests(gh: RunGh, day: dt.date, rules: Rules, checks: bool = True) -> dict:
@@ -549,11 +557,13 @@ def day_file(state_root: Path, day: dt.date) -> Path:
 
 
 def _stored(path: Path) -> dict | None:
+    """A day file that can be used as it is: of this form, with no part missing."""
     try:
         found = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return found if isinstance(found, dict) and found.get("v") == DAY_FILE_VERSION else None
+    complete = isinstance(found, dict) and found.get("v") == DAY_FILE_VERSION and not found.get("missing")
+    return found if complete else None
 
 
 def build_day(day: dt.date, rules: Rules, sources: Sources) -> dict:

@@ -46,6 +46,11 @@
     "planning": ["*planner*", "*designer*", "lead*"],
     "building": ["*implementer*"]
   },
+  "domains": [
+    {"name": "Agent working", "layers": ["ai", "guidelines", "observability"]},
+    {"name": "Testing", "layers": ["testing", "performance"]}
+  ],
+  "other_domain": "RPG",
   "limits": {
     "note": "A warning is raised above a limit; disk_free_gb below it, stale_in_progress_days from it on.",
     "stale_in_progress_days": 10,

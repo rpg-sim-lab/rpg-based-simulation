@@ -96,7 +96,26 @@ def test_the_tables_hold_the_counted_values(rules: dict) -> None:
     assert _line(report, "| – building").endswith("| 40 | 40 | ⚪ | workers alone: 10 |")
     assert _line(report, "| Cost per merged PR") == "| Cost per merged PR ¹ | 10 | 10 | ⚪ |  |"
     assert _line(report, "| Checks done to merge").startswith("| Checks done to merge, middle PR | 20 min | 20 min |")
-    assert _line(report, "| ai |") == "| ai | 2 |  |"
+    assert _line(report, "| Agent working |") == "| Agent working | 2 |  |"
+    assert _line(report, "| Checks done to merge").endswith("| 0 waited over 5 hours |")
+
+
+def test_layers_are_shown_under_plain_domain_names(rules: dict) -> None:
+    """Listed layers under their name, every other layer under the RPG."""
+    record = _record()
+    layers = ("ai", "guidelines", "observability", "testing", "performance", "economy", "")
+    record["project"]["tickets"]["closed"] = [_ticket(f"T{i}", layer=layer) for i, layer in enumerate(layers)]
+    report = render.render(record, _usual(rules), rules, {"built": {"RPG": "more shops"}})
+    built = report.split("### Extra: what the agents built")[1]
+    assert "| Agent working | 3 |  |\n| RPG | 2 | more shops |\n| Testing | 2 |  |" in built
+
+
+def test_a_day_before_without_check_numbers_has_no_note(rules: dict) -> None:
+    """A day file made for the usual holds only the merged count."""
+    record = _record()
+    record["day_before"]["failed_check_prs"] = None
+    report = render.render(record, _usual(rules), rules)
+    assert _line(report, "| Failed a PR") == "| Failed a PR check at least once | 2 of 10 PRs |  |"
 
 
 def test_colours_follow_the_change_band(rules: dict) -> None:
@@ -207,11 +226,11 @@ def test_written_text_fills_the_empty_cells_and_titles_are_escaped(rules: dict) 
     record = _record()
     record["hosts"][HOST]["worker_runs"] = [_run("TCK-A", ticket_runs=9)]
     record["project"]["tickets"]["closed"][0]["title"] = "a | b @c <d>\ne"
-    text = {"summary": "A calm day. Ten PRs.", "notes": {"merged_prs": "steady"}, "built": {"ai": "one report"}}
+    text = {"summary": "A calm day. Ten PRs.", "notes": {"merged_prs": "steady"}, "built": {"Agent working": "one report"}}
     report = render.render(record, _usual(rules), rules, text)
     assert "**A calm day.** Ten PRs." in report
     assert _line(report, "| Merged PRs").endswith("| steady |")
-    assert _line(report, "| ai |") == "| ai | 2 | one report |"
+    assert _line(report, "| Agent working |") == "| Agent working | 2 | one report |"
     assert "a \\| b @\u200bc &lt;d> e" in report
     assert "missing today" not in report
 

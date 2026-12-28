@@ -1,7 +1,7 @@
 """The daily report as Markdown, from one day file (TCK-20261228-A-DAILY-REPORT-ABOUT-THE-AGENTS-WORK-IS-POSTED-EACH-MORNING).
 
 Headings and columns follow the approved form. The optional `text` holds the written parts:
-`{"summary": str, "notes": {number name: str}, "built": {layer: str}}`; without it the report says they are missing.
+`{"summary": str, "notes": {number name: str}, "built": {domain name: str}}`; without it the report says they are missing.
 """
 from __future__ import annotations
 
@@ -197,7 +197,7 @@ def _pr_check_row(record: dict, rules: Rules) -> tuple[str, str, str]:
     now = (prs.get("failed_check"), prs.get("merged"))
     then = (before.get("failed_check_prs"), before.get("merged_prs"))
     shares = [f / m if f is not None and m else None for f, m in (now, then)]
-    note = f"{_colour(shares[0], shares[1], rules)} the day before: {_of(*then, 'PRs')}"
+    note = "" if None in then else f"{_colour(shares[0], shares[1], rules)} the day before: {_of(*then, 'PRs')}"
     return ("Failed a PR check at least once", _of(*now, "PRs"), note)
 
 
@@ -281,7 +281,7 @@ def _share(part: float | None, whole: float | None) -> float | None:
     return part / whole if part is not None and whole else None
 
 
-def _script_notes(record: dict, now: dict, usual: dict) -> dict[str, str]:
+def _script_notes(record: dict, now: dict, usual: dict, rules: Rules) -> dict[str, str]:
     """The cells of the last column that are counted, not written."""
     here = _host(record)[1]
     counted, prs = here.get("transcripts") or {}, record["project"].get("pull_requests") or {}
@@ -297,7 +297,8 @@ def _script_notes(record: dict, now: dict, usual: dict) -> dict[str, str]:
         seat, most = max(counted["compactions"].items(), key=lambda item: item[1])
         notes["compactions"] = f"most: {_clean(seat)}, {most}"
     if prs.get("waited_over_limit") is not None:
-        notes["wait_minutes_middle"] = f"{prs['waited_over_limit']} waited over the limit"
+        hours = rules["limits"]["merge_wait_hours"]
+        notes["wait_minutes_middle"] = f"{prs['waited_over_limit']} waited over {hours:g} hours"
     return {name: note for name, note in notes.items() if note}
 
 
@@ -310,7 +311,7 @@ def _planning_colour(now: dict, usual: dict, rules: Rules) -> str:
 
 def _number_lines(record: dict, usual: dict, rules: Rules, text: dict, short_day: str) -> list[str]:
     now, values = metrics(record, _host(record)[0]), usual.get("values", {})
-    notes = {**{k: _clean(v) for k, v in (text.get("notes") or {}).items()}, **_script_notes(record, now, values)}
+    notes = {**{k: _clean(v) for k, v in (text.get("notes") or {}).items()}, **_script_notes(record, now, values, rules)}
     full = rules["usual_days"]
     head = f"{GREEN} good · {GREY} normal · {ORANGE} worth a look. Usual = average of the {full} days before."
     if usual.get("days", 0) < full:
@@ -337,18 +338,23 @@ def _number_lines(record: dict, usual: dict, rules: Rules, text: dict, short_day
 # ---- the rest ----------------------------------------------------------------------------------
 
 
-def _built_lines(record: dict, text: dict) -> list[str]:
+def domain_of(layer: str, rules: Rules) -> str:
+    """The plain name a ticket layer is shown under."""
+    return next((d["name"] for d in rules["domains"] if layer in d["layers"]), rules["other_domain"])
+
+
+def _built_lines(record: dict, rules: Rules, text: dict) -> list[str]:
     lines = ["### Extra: what the agents built", ""]
     tickets = record["project"].get("tickets")
     if not tickets:
         return lines + [NONE, ""]
     if not tickets["closed"]:
         return lines + ["No tickets were closed.", ""]
-    layers = Counter(t["layer"] or "no layer" for t in tickets["closed"])
+    domains = Counter(domain_of(t["layer"], rules) for t in tickets["closed"])
     said = text.get("built") or {}
     lines += ["| Domain | Tickets | In short |", "|---|---:|---|"]
-    lines += [f"| {_clean(layer)} | {n} | {_clean(said.get(layer, ''))} |"
-              for layer, n in sorted(layers.items(), key=lambda item: (-item[1], item[0]))]
+    lines += [f"| {_clean(name)} | {n} | {_clean(said.get(name, ''))} |"
+              for name, n in sorted(domains.items(), key=lambda item: (-item[1], item[0]))]
     return lines + [""]
 
 
@@ -381,6 +387,6 @@ def render(record: dict, usual: dict, rules: Rules, text: dict | None = None) ->
     lines += ["### How tickets moved", "", f"| Step | {short_day} | |", "|---|---:|---|"]
     lines += [f"| {label} | {value} | {note} |" for label, value, note in _moves(record, rules)] + [""]
     lines += _number_lines(record, usual, rules, written, short_day)
-    lines += _built_lines(record, written)
+    lines += _built_lines(record, rules, written)
     lines += _footnotes(record)
     return "\n".join(lines) + "\n"

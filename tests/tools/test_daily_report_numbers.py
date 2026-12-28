@@ -368,6 +368,44 @@ def test_the_days_before_are_made_once_and_averaged(tmp_path: Path, rules: dict)
     assert len([c for c in calls if c[0] == "pr"]) == 1
 
 
+@pytest.mark.parametrize("failures", [1, 2])
+def test_a_reading_gh_call_is_tried_twice(monkeypatch: pytest.MonkeyPatch, failures: int) -> None:
+    """A second try after a timeout or an error, then the error; the single call is never repeated."""
+    calls: list = []
+
+    def run(command: list[str], **_: Any) -> subprocess.CompletedProcess:
+        calls.append(command)
+        if len(calls) <= failures:
+            raise subprocess.TimeoutExpired(command, 60)
+        return subprocess.CompletedProcess(command, 0, stdout="out")
+
+    monkeypatch.setattr(numbers.subprocess, "run", run)
+    if failures == 1:
+        assert numbers.run_gh(["x"]) == "out"
+    else:
+        with pytest.raises(subprocess.TimeoutExpired):
+            numbers.run_gh(["x"])
+    assert len(calls) == 2
+    calls.clear()
+    with pytest.raises(subprocess.TimeoutExpired):
+        numbers.gh_once(["x"])
+    assert len(calls) == 1
+
+
+def test_a_stored_day_with_a_missing_part_is_collected_again(tmp_path: Path, rules: dict) -> None:
+    """A day made while GitHub could not be reached is not kept as it is."""
+    _everything(tmp_path)
+    rules["usual_days"] = 1
+
+    def broken(args: list[str]) -> str:
+        raise OSError("no network")
+
+    first = numbers.build_day(DAY, rules, _sources(tmp_path, broken))
+    assert first["usual"]["values"]["merged_prs"] is None
+    again = numbers.build_day(DAY, rules, _sources(tmp_path, _gh([], [])))
+    assert again["usual"]["values"]["merged_prs"] == 0
+
+
 def test_host_name_is_the_one_in_the_rules(rules: dict) -> None:
     """A machine name that starts with a host of the rules is that host."""
     assert numbers.host_name(rules, "u24desktop-Virtual-Machine") == "u24desktop"
