@@ -4,7 +4,7 @@ layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-WORLD-CHECK-WARNS-BEFORE-A-RUN-WHEN-A-KIND-CANNOT-EAT-OR-BREED
-phase: open
+phase: inprogress
 date: 2026-12-28
 tags: [world, testing]
 ---
@@ -15,7 +15,7 @@ tags: [world, testing]
 A short world check warns before a run when a kind cannot reach food or has no pair
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
