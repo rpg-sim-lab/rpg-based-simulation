@@ -267,13 +267,13 @@ def test_evolution_follows_the_record(changed):
     hero = _evaluate(_body(1, role=EntityRole.HERO, faction=Faction.HERO_GUILD), xp)
     assert hero.identity.evolution_level_set == 3
     assert hero.identity.unspent_ap_delta == 0
-    # the body is a goblin (medium wits) of bravery 0: of 6 + 4 = 10 points, weights 4 x (1 - 0.2) and 6 x (1 + 0.2) give strength 3 and vitality 7
-    assert (hero.attributes.vitality_delta, hero.attributes.strength_delta, hero.attributes.endurance_delta) == (2 * 7, 2 * 3, 2 * 9)
+    # the body is a goblin (medium wits) of bravery 0: its level is worth 11 whatever the gains sum to, so 11 - 9 = 2 are placed, one each
+    assert (hero.attributes.vitality_delta, hero.attributes.strength_delta, hero.attributes.endurance_delta) == (2 * 1, 2 * 1, 2 * 9)
     assert list(hero.identity.learned_skills) == ["changed_skill"]
     assert hero.combat.hp_delta == 0   # a level writes no health of its own (divergence 2.323)
     monster = _evaluate(_body(2, role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE), xp)
     attrs = monster.attributes
-    assert (attrs.vitality_delta, attrs.strength_delta, attrs.endurance_delta) == (2 * 7, 2 * 3, 2 * 9)
+    assert (attrs.vitality_delta, attrs.strength_delta, attrs.endurance_delta) == (2 * 1, 2 * 1, 2 * 9)
     assert monster.combat.hp_delta == 0
 
 
