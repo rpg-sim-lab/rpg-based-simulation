@@ -240,7 +240,7 @@ class Gh:
 
     def day_and_event(self, run_id: int) -> Tuple[str, str]:
         """(the day the run belongs to, the event that started it)."""
-        run =json.loads(self._call([f"repos/{self.repo}/actions/runs/{int(run_id)}"]))
+        run = json.loads(self._call([f"repos/{self.repo}/actions/runs/{int(run_id)}"]))
         return report_day(run["created_at"], run["event"]), run["event"]
 
     def day(self, run_id: int) -> str:

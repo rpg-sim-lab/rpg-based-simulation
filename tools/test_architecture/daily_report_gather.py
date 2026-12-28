@@ -88,7 +88,7 @@ def daily_runs(github: Any, client: Any, summary: Mapping[str, Any], day: str) -
             continue
         try:
             block = growth.batch_growth(github.summary(run_id))
-        except (nightly_batch_runs.LookupFailed, ValueError) as exc:
+        except (nightly_batch_runs.LookupFailed, OSError, ValueError) as exc:
             block = None
             problems.append(f"the daily run of {its_day}: {exc}")
         found[its_day] = growth.DailyRun(its_day, run_id, True, block)
