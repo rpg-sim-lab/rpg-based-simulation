@@ -71,7 +71,8 @@ def relation(
 
 def side_is_only_reason(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
     """True when the one reason ``entity`` has against ``other`` is that it attacked its own side: it is known and perceived to have, it has not hit
-    ``entity`` itself (the open fight's record, or a hit within the engagement hold), and ``relation`` finds neither a faction enemy nor prey. The answer is the same at any strength."""
+    ``entity`` itself (the open fight's record, or a hit within the engagement hold), and it is not prey. One of the two is always a wild creature here (``attacked_my_side``), so no
+    faction verdict can be a second reason. The answer is the same at any strength."""
     if not _answers_attacker(entity, other, state):  # a body with no report stops here
         return False
     record = entity.combat.fight_record
@@ -79,7 +80,7 @@ def side_is_only_reason(entity: "EntityState", other: "EntityState", state: "Jud
         return False
     if attacked_me_recently(other, entity, state.tick, engagement_hold_ticks()):
         return False
-    return relation(entity, other, state=state) not in (Relation.FACTION_HOSTILE, Relation.PREDATION)
+    return not (can_eat(entity, other) and appraise(entity, other, state=state) is Relation.PREDATION)
 
 
 def _answers_attacker(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
