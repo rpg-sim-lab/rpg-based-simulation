@@ -85,9 +85,20 @@ A script counts, one small Claude run explains, one comment a day in a private r
 Stop the timer (`systemctl --user disable --now daily-agent-report.timer`), then revert the commit.
 
 ## Implementation Notes
+Step 1 (the numbers) is done; report, text, posting and timer are step 2.
+- The rules file has one key more than the plan: `ticket_ref` ("origin/main"), so that a test can use its own branch. The script does not fetch: step 2 or the timer has to keep that ref current.
+- A seat name is kept only when it has the shape of a seat id (small letters, digits, `-`): a session title is free text. Other sessions are counted as "unnamed".
+- A check is one (ticket, gate): `failed_first` counts those whose first verdict of the day blocked; `verdicts` holds the row count.
+- Pull requests with a failed check: any failed or timed-out workflow run on the PR's branch before the merge.
+- The disk is read only for the asked day; day files made for the usual have no disk and no PR check numbers.
 
 ## Test Summary
+`tests/tools/test_daily_report_numbers.py` (made-up transcripts, run records, repository, gate rows and GitHub answers) and `tests/tools/test_agent_working_paths_guard.py`; ruff on the new files.
 
 ## Files Changed
+- `tools/agent-monitoring/daily_report_rules.json`
+- `tools/agent-monitoring/daily_report_numbers.py`
+- `tools/agent-monitoring/daily_agent_report.py`
+- `tests/tools/test_daily_report_numbers.py`
 
 ## Completion Summary
