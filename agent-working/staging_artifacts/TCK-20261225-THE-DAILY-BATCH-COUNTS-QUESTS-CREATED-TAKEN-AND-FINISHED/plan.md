@@ -25,6 +25,11 @@ One rule decides everything: a quest is counted once per body and project id, an
 4. **`nightly_batch_checks`**: three columns `quests created`, `quests taken`, `quests finished` at the end of the existing table (one row per world and seed is there already). A cell without the block, or with `not_read`, shows `NOT_READ`, and `_unread_lines` names the reason. No alarm and no limit.
 5. **Runbook** `docs/testing/nightly_batch_runbook.md`: one short paragraph with the three counts and what each one is.
 
+## Changed during the build
+- Step 2, created and taken: not "the entry of the quest kind". An adventure route gives a body a plain project of kind QUEST (`domains/adventure/mapper.py`: go and accept a quest), which is not a quest record. The module keeps, in each body `collect` returns, only the project ids whose replay record carries `quest_status`, then sums `project_use`. Still no second reader of created and ever-current.
+- A quest status in a form other than a `QuestStatus` name makes the block `not_read`, so it can never read as 0.
+- `tests/unit/tools/test_nightly_batch_{checks,compare,runs}.py`: their built cells got the `quests` block, else they read "not read".
+
 ## Scope guards
 - Nothing in src/, data/, config/, `rpg_gate_run.py`, `rpg_gate_harness.py`, `kernel_pinning.py` or `cognition_metrics.py`.
 - No section and no row in the daily report (issue 1355).

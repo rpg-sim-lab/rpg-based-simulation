@@ -8,7 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.engine.checkpoint import CanonicalStateHasher
 from tools.rpg_measure import cause_record_reader as reader
+from tools.rpg_measure import cognition_metrics
 from tools.test_architecture import cause_tally, nightly_batch_activity as activity, nightly_batch_land_towns as land_towns, nightly_batch_metrics as metrics
 from tools.test_architecture import nightly_batch_repeat as repeat
 
@@ -171,7 +173,11 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
             kernel.shutdown()
         record_rows = [json.loads(line) for line in (run_dir / "review_record.jsonl").read_text(encoding="utf-8").splitlines()]
         live.assert_equals(activity.of_rows(record_rows))  # what each body did, counted a second way from the live state at every tick
+        hash_before = CanonicalStateHasher.get_hash(kernel.state)
         (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, 150, "sha", kernel.state, run_dir, (42,)))
+        use = cognition_metrics.project_use(cognition_metrics.collect(run_dir)[0]).get("QUEST", {"created": 0, "ever_current": 0})
+        events = [json.loads(line) for line in (run_dir / "simulation_events.jsonl").read_text(encoding="utf-8").splitlines()]
+        paid = {(e["entity_id"], e["payload"]["source_id"]) for e in events if e["event_type"] == "quest_reward_dispensed"}
         bodies = repeat.initial_bodies("crowded_frontier", 42)
         repeat.walk(run_dir, bodies, 150)
         # the land and towns values carried from the same replay are the final ones, and a replay that lost a place is refused
@@ -193,6 +199,8 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
     assert cell["species"] and cell["person_ticks"] > 0 and len(cell["final_hash"]) == 64
     assert "not_read" not in cell["hard_rules"] and set(cell["hard_rules"]) == {"V1", "V2", "V6", "V8"}
     assert "not_read" not in cell["repeated_moves"] and "not_read" not in cell["state_digests"] and "terrain" in cell["state_digests"]
+    assert cell["quests"] == {"created": use["created"], "taken": use["ever_current"], "finished": len(paid)}
+    assert cell["final_hash"] == hash_before
 
 
 def test_two_causes_for_one_pair_make_two_rows_with_their_first_ticks():

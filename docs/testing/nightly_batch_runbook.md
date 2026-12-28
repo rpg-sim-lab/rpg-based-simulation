@@ -53,6 +53,19 @@ Each cell's `land_towns` block holds three numbers from 0 to 100 against the sta
 A number that nothing in the world can carry is left out and `counts` says why; a run that cannot be read is `not_read`. The values are carried
 forward from the replay and must equal the run's final state. That catches a stream that is missing or wrong at the end, not every missed change.
 
+## Quests
+
+The checks table shows three counts per world and seed, read from the replay and never an alarm. A quest is one record with a quest status on one
+body, counted once per body and quest; a route project to go and accept a quest is not one.
+
+- `quests created`: the record was written to a body during the run. A quest held before tick 1 is not new, so it counts only if the run writes its
+  record again.
+- `quests taken`: of those, the ones that were at least once the body's current project.
+- `quests finished`: reached completed, reward pending or rewarded, each quest once.
+
+A quest stays counted when its body drops it or dies. Offers that no body holds are not counted. `not read` means the replay was missing or not
+whole (the reason is listed) and is never a 0.
+
 ## The added checks
 
 - `known_rule_breaks: {world: {V6: TCK-...}}` names an open ticket given by rpg-planner. It starts empty.

@@ -93,9 +93,16 @@ Count quest records from the replay with the reader that already exists, and sho
 Revert the commit. The batch's other numbers do not change.
 
 ## Implementation Notes
+- From the code: the replay writes every enum by name, so a quest update's `status_set` and a quest record's `quest_status` read as `ACTIVE`, `COMPLETED`, `REWARD_PENDING` or `REWARDED`, and a project's kind as `QUEST`.
+- Only quest records count. A plain project of kind `QUEST` (an adventure route to go and accept one) is left out; see plan.md, "Changed during the build". The real-kernel test still compares with `cognition_metrics`' `QUEST` entry, which holds when its run has no such route project.
+- Bodies added during a run with quests already held: by reading the code, no spawn path builds one (`QuestState` is built by the compiler, the quest generator and a certification scenario). Not measured in a run.
 
 ## Test Summary
 
 ## Files Changed
+- `tools/test_architecture/nightly_batch_quests.py` (new)
+- `tools/test_architecture/nightly_batch_metrics.py`, `tools/test_architecture/nightly_batch_checks.py`
+- `tests/unit/tools/test_nightly_batch_quests.py` (new), `tests/unit/tools/test_nightly_batch_{metrics,checks,compare,runs}.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
