@@ -43,13 +43,15 @@ Part 1b of the character building design (rpg-designer), approved by the owner o
 5. Simple strikes only: natural skills made of the effects that exist. First values by common sense, no tuning.
 6. `verify_skill_legality` is deleted (no caller, misreads the ready tick); PROG-077 and PROG-084 then cite code that runs.
 7. A learned skill records an event in this change (who, which skill, which source); a weight row or an unscored reason with it.
+8. The first piece of choosing (rpg-designer ruling 2026-12-28, design v6): among the ready skills the body can afford and that are in reach, it takes the one that does most damage TO THIS ENEMY by the damage formula, not the largest power number; ties by skill id. When none beats the plain blow, it strikes the plain blow. Today `src/engine/tactical.py:198` takes the largest power number, so from an attack of 18 up a body picks Fireball (attack + 9 at wits 5) over the better Power Strike (1.5 x attack). The estimate uses the one damage formula, not a copy.
 
 ## Out of Scope
-Choosing among skills (a fixed rule until two skills really differ); new effects; practice and how well a skill is known (part 2); what a skill costs in stamina (part 4); how an observer judges a skill user: it may stay blind at first, at one skill in six blows it adds about 8 to 17%.
+Choosing by cost, by finishing blow or in combinations (part 2b); new effects; practice and how well a skill is known (part 2); what a skill costs in stamina (part 4); how an observer judges a skill user: it may stay blind at first, at one skill in six blows it adds about 8 to 17%.
 
 ## Acceptance Criteria
 - Real kernel, default flags, two kinds: a wolf uses its natural bite and an orc its heavy blow in a fight; the control body without the needed body part never does.
 - A clever body that is no hero learns Power Strike at its level; a dull one does not.
+- A body that knows two ready skills uses the one that hurts this enemy more, and the plain blow when no skill is better; a unit row covers attack below and above the crossing point.
 - Over a long fight a skill comes about once in six blows.
 - Every least-attribute value is reachable: only strength, vitality and endurance rise with a level today, so the plan lists, per skill, the value beside what an ordinary body of the kinds it is meant for has at birth and at the level it learns the skill; a unit row holds it for every skill row.
 - No skill gain reads a role, class or kind name.

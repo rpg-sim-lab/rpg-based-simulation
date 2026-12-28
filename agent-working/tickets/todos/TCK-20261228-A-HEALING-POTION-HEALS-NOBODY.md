@@ -65,7 +65,7 @@ None yet.
 - src/core/items.py, src/engine/apply.py, src/engine/tactical.py
 
 ## Assumptions / Open Questions
-- WAITS: character building design v6 (#1093 8138312035) says how a body manages its resources in a fight. Start after v6 and after the hunger and collapse tickets; a design-fit review is due if the plan adds a shared "use an item" step.
+- Design v6 part P (rpg-designer, 2026-12-28): a body drinks when it is badly hurt and no enemy can hit it, or when nothing better is left; a scored option, no reflex. It need not wait for another part. Place: after the hunger and collapse tickets, before gear choice (G4), and after the owner's talent answer releases v6. A design-fit review is due if the plan adds a shared "use an item" step.
 - Until then the limit line in docs/core/items_and_inventory.md names this ticket.
 
 ## Durable state, lifecycle and clocks
