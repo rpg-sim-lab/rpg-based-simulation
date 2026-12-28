@@ -37,17 +37,19 @@ Owner, #1093 8119554379: points at a level-up are the main source of growth; the
 
 ## Scope
 The rule in investigation.md (rpg-designer, 2026-12-27):
-- 10 points a level go to strength and vitality, placed one by one by weight: kind, temperament (bravery), an inborn taste, remembered fights, recorded wounds, a small seeded chance; slowed when one attribute is over three times the others. Endurance keeps its 2.
+- The points a level beyond endurance's own (10 today) go to strength and vitality, placed one by one by weight: kind, temperament (bravery), an inborn taste, remembered fights, recorded wounds, a small seeded chance; slowed when one attribute is over three times the others. Endurance keeps its 2.
 - One table of multipliers by wits. All numbers in the progression settings data. A data row says which attribute is open to choice.
 - The taste is worked out from the world seed, the body's id and the attribute; no stored field. Its draws and the chance draws have their own stream, so no other draw moves.
 - The kind reason reads the species' existing `attribute_tendencies` (low -0.2, low_medium -0.1, medium 0, medium_high +0.1, high +0.2, very_high +0.3, no row 0; first values in the settings data). No new species field; vitality gets its entry in the attribute file (rpg-designer, 2026-12-27).
 - The level event names at most two reasons.
+- **The number of points is read, never written in the code** (#1093 8138986648; rpg-designer, 2026-12-28): here it is the sum of `attribute_gain_per_level` (5 + 5 + 2). The choice works for any total, because the later talent part (T1 of the character building design) gives each kind its own number. No species field in this ticket.
 
 ## Out of Scope
 - Agility and the other attributes; practice points; aims (slice 6); any new life record; collapses, work and kills as reasons.
 
 ## Acceptance Criteria
 - [ ] The seven tests of investigation.md, "Tests"; the control against today's function runs before it is replaced.
+- [ ] A test with another total in the settings (for example 15): all points are placed, endurance keeps its own, and no code changes.
 - [ ] Real kernel, two kinds (a person and an animal), the final points and the event's reasons, with a control.
 - [ ] Design-fit review of plan.md before code (choice pattern that later attributes and aims will use).
 - [ ] The PR body says: more bodies become one-sided, and the front fighter or protector role settles earlier; fights may end differently, not measured.

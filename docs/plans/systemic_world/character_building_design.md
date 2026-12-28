@@ -13,7 +13,7 @@ last_verified: "2026-12-28"
 
 **Approved by the owner on 2026-12-27 (#1093 8122652005)** as v4 plus one rule, now in rule 3: **at most one work, one way of fighting, one place among others and one change of body at the same time.** Accepted with it: a town may lack guards; the old role model record goes.
 
-**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809, 8138898721):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
+**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809, 8138898721, 8138986648):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
 
 | His comment | In v6 | Later |
 |---|---|---|
@@ -35,7 +35,7 @@ last_verified: "2026-12-28"
 
 | From the kind (rows) | From birth (seeded) | Built by the body |
 |---|---|---|
-| base health, attack, defence, reach, size; leaning per attribute; natural traits; natural skills; ages; natural level; which kinds of path are open | talent rank, up to three birth traits, taste, perhaps one skill of a parent | level, attribute points, learned skills and how well, class and its stage, gear, marks |
+| base health, attack, defence, reach, size; **points a level**; leaning per attribute; natural traits; natural skills; ages; natural level; which kinds of path are open | talent rank, up to three birth traits, taste, perhaps one skill of a parent | level, attribute points, learned skills and how well, class and its stage, gear, marks |
 
 ## The rules
 **1. Attributes and stats.** An attribute is what the body *is*. A stat is always calculated: attributes + kind base + gear + wounds. Nothing raises a stat directly. Surviving near death does so today; instead the body carries a counted mark, "hardened", and health is calculated from it. The nine in the code stay. **An attribute opens to points only in the change that gives it a real use.**
@@ -141,6 +141,9 @@ A formula enters the game with the part that gives its attribute a use. Percepti
 
 The body places them like all others. So the gift is small in a child and large in its prime.
 
+**Kinds grow at their own pace** (owner, #1093 8138986648: a kind may have a higher average than another). *Points a level* is a field in the kind's row; 12 is normal and holds where a row says nothing. First values: goblin and wolf 11, human 12, elf and orc 13, troll 15, a later dragon 20. Endurance keeps its 2, the body places the rest.
+*Paper (`kind_growth.py`, today's base bodies, no gear):* with 12 for all, the kinds become alike at high levels: a troll's edge over a town guard falls from 9 times to 1.8 times by level 30, and a goblin comes up from a fifth of the guard to three quarters. With their own numbers it is 3.2 times and about half: a troll stays a troll.
+
 **2. The family** (owner, #1093 8138898721). A child takes after **one** parent, the better one in 7 of 10 births. Half the time it has at least that parent's rank, otherwise at most one rank lower. Its own roll may still give more: *rank = the better of its own roll and what the parent hands on*. **Legendary is only ever rolled:** a legendary parent hands on "excellent". A body without parents has only its own roll.
 *Paper (`character-building-v6-paper/talent_family.py`), pairs at random:* the ranks settle after about ten generations at 17 / 38 / 33 / 11 / 0.5 in 100, common to legendary. Great families exist, and they can lose it.
 
@@ -150,7 +153,10 @@ The body places them like all others. So the gift is small in a child and large 
 - **A new trait only when its stat has a reader,** and only if you can see the difference. When rows are added, the chances go down, so that a trait stays something special. The hand-on chance stays well below one half: at 50 in 100 every third body would have it.
 - **They need their own small list.** Today's trait catalogue says in words what a whole *kind* is (four-legged, person, venomous) and has no numbers; mixing the two would make one body's gift look like a fact about its kind.
 
-**4. The potential score** is for you only: the fighting power this body would have at level 10 from kind, rank and traits, without gear and unwounded, by one formula for all kinds; fixed for life. *Proposed, not yet agreed:* shown as a number with its percent of an ordinary one of its kind, beside "strength now". It is calculated for the page and the daily report, never stored. No creature reads it; an elder or teacher only *sees* that a child is quick or strong, and may be wrong.
+**4. The potential score** (owner, #1093 8138986648) is known at birth, fixed for life and has no level in it:
+*potential = round(100 x the kind's points a level / 12) + round(100 x the rank's extra points / 12) + the score points of each trait.* A common human is 100, a gifted one 117, a common troll 125. It tells how well a body *can grow*, not how strong its kind is born; that is why "strength now", the fighting power of the real body, stands beside it. Both are calculated for the page and the daily report; nothing stores them and no creature reads them. An elder or teacher only *sees* that a child is quick or strong, and may be wrong.
+
+**5. All of it is data,** "so we can tune it or change freely" (owner): points a level per kind; the ranks as rows (name, odds, extra points; a new rank is a new row); the two family chances (0.7 and 0.5), and the highest rank a parent hands on; per trait its effect, score points, chance to appear, chance to be handed on, and the kinds it is for (empty = all); the most traits per body. First score points: thick hide +9, big frame +7, strong arms +6, thin skin -9; later quick hands +7, poor night sight -3.
 
 **Where it is kept:** in the birth gift record every body has and hands on today. Its six multipliers were never read by anything; rank and traits take their place. Births stay replayable from the world's seed and the body's number.
 
@@ -271,7 +277,7 @@ After the open work on hunger and collapsing. Letters: M = moving and fighting, 
 | M2 | The walking clock | wolves are fast, trolls slow, armour weighs | - |
 | M3 | Walk or run; **endurance opens to points** | chases end when someone is out of breath | when to run |
 | M4 | The graze and quickness; **agility opens to points** | quick bodies that are hard to hit | its points |
-| T1 | Talent rank, takes after one parent; potential on the page once agreed | a gifted child among brothers | - |
+| T1 | Points a level per kind; Talent rank, takes after one parent; potential on the page | a gifted child among brothers | - |
 | T2 | Birth traits, the first four | the strong one, the thin-skinned one | - |
 | M5 | Bows, and close or at a distance (rules 4 and 7) | a hunter shoots, backs off, then stands | the distance |
 | M6 | Beginners misjudge | a young hunter runs from a boar that is faster | - |
