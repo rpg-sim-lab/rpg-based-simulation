@@ -43,7 +43,7 @@ dispatch:
 2. **Blended fallback** (no bond) — three additive terms:
    ```
    public_trust  = source_entity.social.public_reputation / 2.0        # 0.0-1.0
-   history_trust = entity.social.trust_history.get(source_id, 0.5)     # 0.0-1.0 (defaults neutral)
+   history_trust = (trust + 1) / 2                                     # trust stored -1..1, a stranger 0, so 0.5
    clan_trust    = clans[clan_id].clan_reputation / 2.0 if clan_id else 0.5
 
    trust_score = public_trust * 0.7 + history_trust * 0.3 + (clan_trust - 0.5) * 0.2
@@ -105,6 +105,8 @@ with **no `ResourceTransferIntent`** for TEAM_UP — no gold changes hands on pa
 `SocialBond` is a richer directional relationship: `familiarity` (0.0-1.0), `sentiment` (−1.0 to
 1.0), `last_interaction_tick`, `role` (`RelationshipRole`: `NEUTRAL` default / `FRIEND` / `RIVAL`).
 Bond sentiment takes priority over `trust_history` wherever both exist (§1's own rule).
+
+The trust scale has one home, `src/core/trust.py`. Rules that work from 0 to 1 ask it for the share, `(trust + 1) / 2`; grief and party composition ask for the stored value.
 
 **`role` write path, corrected 2026-09-07 (`TCK-20260907-SOCIALBOND-ROLE-WRITE-PATH`):** the explicit
 `SocialBondUpdate.role_set` override always existed, but had **zero real (non-test) callers**

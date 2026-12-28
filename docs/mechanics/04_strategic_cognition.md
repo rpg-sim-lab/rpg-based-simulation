@@ -995,7 +995,7 @@ score = clamp(base_score + TRUST_BONUS_WEIGHT(0.15) × score_trust_bonds(actor, 
 
 `score_trust_bonds` is the mean, across the candidate pool, of each candidate's directed trust value
 as seen from `actor`'s own `SocialComponent`: `SocialBond.sentiment` if a bond exists toward that
-candidate, else `trust_history.get(candidate.id, 0.0)` — bond takes priority (same rule as
+candidate, else the stored trust, 0 for a stranger (`src/core/trust.py`) — bond takes priority (same rule as
 `SocialAppraisalSystem.appraise_contract()`, §Social Systems Contract). Range −1.0 to 1.0; `0.0` for
 an unknown/never-met candidate. Omitting `actor` reproduces §7.1's base score exactly.
 
@@ -1367,6 +1367,8 @@ trust_score = (
     + (clan_trust - 0.5) * CLAN_INFLUENCE_WEIGHT
 )
 ```
+
+`history_trust` is the share of the stored trust, `(trust + 1) / 2`, so a stranger is 0.5 (ch07 §1).
 
 `CLAN_INFLUENCE_WEIGHT = 0.2` (`src/systems/social_systems/appraisal.py`) bounds the clan
 term to at most +/-0.1 (a full `clan_trust` swing from its floor 0.0 to its ceiling 1.0
@@ -2057,7 +2059,7 @@ An errand is a walk to a place a body remembers, or to a body in sight, to do on
 
 A body that agreed to help holds the task it was told (chapter 07 section 12). The goal `agreed_task` is the walk to that task's told place: an ordinary project with one `REACH_LOCATION` objective that names the agreement and no body.
 
-- **The bid.** `help_bid_base + help_bid_per_trust x trust`, where trust in the asker is the bond's sentiment mapped to 0..1, else the trust history, else one half. Both numbers are data: the ask settings record. It is weighed like any other goal and follows the time of day like other social errands.
+- **The bid.** `help_bid_base + help_bid_per_trust x trust`, where trust in the asker is the bond's sentiment mapped to 0..1, else the trust history mapped the same way; a stranger is one half. Both numbers are data: the ask settings record. It is weighed like any other goal and follows the time of day like other social errands.
 - **No bid.** With no task held, a task whose time is up, the body already there, or a walk to that place the body has given up on.
 - **The ends.** The project completes when the body no longer holds the task. A new told place moves the same project.
 

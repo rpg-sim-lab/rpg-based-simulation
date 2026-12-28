@@ -89,7 +89,10 @@ Revert the PR; the stored numbers keep their meaning if the writer's scale is th
 - Run 1 (plan steps 1 and 2): `src/core/trust.py` is the one home of the scale; both writers and every reader that decides from 0 to 1 ask it. No threshold, weight or data value changed.
 - `src/core/trust.py` is cited in `registries/mechanisms.yaml` under `affection_relationship_bonds`.
 - The importer now clamps the merged trust to -1..1 (plan decision 2); the evaluator converts a bond's sentiment to the share too (decision 1).
-- Left for run 2: plan steps 3 (stored-scale readers, observability, guard), 4 (scene) and 5 (docs).
+- Run 2, step 3: grief, party composition, campaign grief and both observability paths ask `src/core/trust.py`; `tests/static/test_trust_is_read_in_one_place.py` guards it. No expectation changed.
+- Step 4: the scene `test_a_body_asks_the_one_it_trusts_more.py` goes through `run_with_control`; its helpers are imported from the told-place scene. It has not run before the queued check.
+- Step 5: ch07 §1 and §2, ch04, the two simulation contracts, divergence 2.334, v1 disclosure S1 and S3. The S1 quote is VERBATIM and is not reworded; the note sits in its "After v1" column. No parity-ledger change (once per milestone).
+- Old-code proof (not run): in `evaluators.py` line 139 back to `requester.social.trust_history.get(candidate.id, 0.5)` and line 146 back to `max(trust_score, bond.sentiment)`; in `providers.py` line 147 back to `entity.social.trust_history.get(cand_id, 0.5)`. Expected: `test_the_rescued_body_asks_its_rescuer` red, the betrayal test green.
 
 ## Test Summary
 
@@ -99,5 +102,8 @@ Revert the PR; the stored numbers keep their meaning if the writer's scale is th
 - Readers: `src/ai/goals/{agreed_task,social_contract_scorer}.py`, `src/systems/social_systems/appraisal.py`, `src/systems/world_systems/groups.py`, `src/engine/tactical.py`, `src/domains/cooperation/{evaluators,providers,services}.py`.
 - Restaged tests (`new = 2 x old - 1`): the rows of test_plan.md section 3; one new test in `tests/unit/social/test_social_memory.py`.
 - `registries/mechanisms.yaml`.
+- Run 2 readers: `src/core/grief_triggers.py`, `src/systems/social_systems/party_composition.py`, `src/domains/campaigns/orchestrator.py`, `src/observability/{extraction,shapers}/social.py`.
+- Run 2 tests: `tests/static/test_trust_is_read_in_one_place.py`, `tests/mechanic_scenarios/test_a_body_asks_the_one_it_trusts_more.py`.
+- Docs: `docs/mechanics/{04_strategic_cognition,07_social_political_dynamics}.md`, `docs/simulation/social_systems_contract.md`, `docs/simulation/domains/social_memory_contract.md`, `docs/guidelines/intentional_divergences.md`, `docs/plans/systemic_world/v1_disclosure.md`.
 
 ## Completion Summary

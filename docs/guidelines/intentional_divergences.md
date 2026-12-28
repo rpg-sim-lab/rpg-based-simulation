@@ -4520,3 +4520,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: an unseen friend does not count; a mixed-faction party is still not company.
 - **Verification**: `tests/mechanic_scenarios/test_friends_on_the_far_side_of_an_enemy_count.py`, `tests/unit/engine/test_power_judgement_own_company.py`, `tests/unit/engine/test_power_judgement.py`.
+
+### 2.334 A Stranger Is Trusted The Same Everywhere, And A First Good Deed Is A Gain (ch07 §1; TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER)
+- **Legacy Behavior**: trust was stored from -1 to 1 with a stranger at 0, but most rules read a missing value as 0.5 and a stored value as if it ran from 0 to 1. A first good deed of +0.1 left the helper trusted less than a stranger.
+- **New Behavior**: `src/core/trust.py` is the one home of the scale. A rule that works from 0 to 1 reads `(trust + 1) / 2`, so a stranger is one half; grief and party composition read the stored value. A bond's sentiment is converted the same way in partner fit, and the campaign import is clamped to -1..1. No threshold changed, and stored values keep their meaning.
+- **Rationale**: **Bug Fix**.
+- **Limits**: nothing raises trust yet. One abandonment still cuts every tick (S2 of the v1 disclosure). A body at -1 without a bond is no longer total distrust when its public name is neutral: S2 can bring trust to -1 without any betrayal, because repeated abandonment writes no bond, and that leader's offer can then pass the first gate, though a team-up still fails.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_asks_the_one_it_trusts_more.py`, `tests/unit/social/test_trust_scale_contract.py`, `tests/static/test_trust_is_read_in_one_place.py`.
