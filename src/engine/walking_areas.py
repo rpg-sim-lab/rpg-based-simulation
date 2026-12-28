@@ -3,6 +3,7 @@ Walking areas: which tiles of a world are joined on foot.
 
 A pure read of the state, one flood fill over the world extent (four neighbours, `static_obstruction` as the one test
 of a tile). Used by the advisory need-path report; nothing in the tick reads it.
+Today only building tiles block a compiled world (a river is walked slowly), so most worlds are one area.
 """
 from __future__ import annotations
 

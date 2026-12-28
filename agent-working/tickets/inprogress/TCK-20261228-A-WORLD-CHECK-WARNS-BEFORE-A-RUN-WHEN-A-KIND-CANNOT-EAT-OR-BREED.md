@@ -45,7 +45,7 @@ Owner approved the one simulation plan on 2026-12-28 (#1093 8152485659). Point 9
 - A check while the world runs.
 
 ## Acceptance Criteria
-- A small world with food behind water warns; the same world with a bridge does not.
+- A small world with food behind tiles nobody can stand on warns; the same world with a gap does not. (Written as "water and a bridge"; a river can be walked today, so water never cuts a world.)
 - A kind with one body, or two of the same sex where that matters, warns; a kind that does not breed never does.
 - The warnings of today's daily worlds are listed in the PR as they are.
 
@@ -83,6 +83,7 @@ Revert the PR.
 - A body on a tile that cannot be stood on stands in the areas beside it. Dead or inactive bodies count in `subjects` only.
 - `_has_pair`: no sex exists in the model, so any two non-elder bodies of the kind in one area are a pair.
 - Two existing tests in `test_biological_needs.py` use one human, a kind that breeds, so their expected `advisory` now carries "no pair that could have young" (the plan expected only the prey sentence to change).
+- Fresh review (2026-12-29): in every compiled world of today the walking areas are one, so what the report adds there is prey, diet and the pair; the split is ready for terrain that blocks. The tool is run by hand; nothing calls it at assembly.
 
 ## Test Summary
 Ruff (F, I), code health and import contracts pass; `tests/static` passes (226). The unit tests and mypy are a queued host job, not yet read.

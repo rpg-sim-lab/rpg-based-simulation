@@ -13,6 +13,7 @@ For each kind populated in a compiled world, reports whether the kind's declared
 - on foot (``cut_off``): the hungry bodies that can walk to no meal place, no food node and no prey (``walking_areas``).
   Food another body carries does not count, and neither does whether the body can pay at the inn today.
 - a pair (``pair``): for a kind that breeds, at least two bodies that are not elders in one walking area.
+  How far apart they live and whether they would agree to a child is not asked.
 - rest: rough sleep in place needs no building (SURV-06), so every kind with a sleep need always has a
   path; the report records it for completeness.
 
@@ -101,10 +102,9 @@ def _walks_to_food(body: _Body, ground: _Ground, prey: List[_Body]) -> bool:
     return any(body.areas & other.areas for other in prey)
 
 
-def _has_pair(members: List[_Body], catalog: Any) -> Any:
+def _has_pair(kind: str, members: List[_Body], catalog: Any) -> Any:
     """``not_needed`` for a kind with no births, else whether two bodies that are not elders stand in one area."""
-    species_id = species_of(members[0].entity) if members else None
-    species = catalog.get_species(species_id) if species_id else None
+    species = catalog.get_species(kind)
     if species is None or species.reproduction_profile is None:
         return "not_needed"
     seen: set[int] = set()
@@ -204,7 +204,7 @@ def need_path_report(state: Any, catalog: Any) -> List[Dict[str, Any]]:
     for kind in sorted(groups):
         row = groups[kind]
         row["cut_off"] = 0
-        row["pair"] = _has_pair(members[kind], catalog)
+        row["pair"] = _has_pair(kind, members[kind], catalog)
         has_prey = row["hunger"] not in _HUNGERLESS and _check_on_foot(row, members[kind], bodies, ground)
         rows.append(_finish_row(row, len(ground.inns), len(food_nodes), has_prey, len(members[kind])))
     return rows

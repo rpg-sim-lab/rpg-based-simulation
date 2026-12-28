@@ -1,4 +1,5 @@
 """The advisory need-path report: food a kind can walk to (node, inn, prey) and a pair for a kind that breeds."""
+import dataclasses
 import json
 
 import pytest
@@ -83,6 +84,12 @@ def test_prey_behind_a_wall_is_no_food_until_the_wall_opens(catalog, blocked, cu
     assert ("no inn, no food node and no prey" not in row["advisory"]) and (NO_FOOD in row["advisory"]) is bool(cut_off)
 
 
+def test_an_inn_feeds_no_wolf(catalog):
+    inn = BuildingState(id=9, kind="inn", position=(3, 2))
+    row = _row(_state(_body(1, "wolf", 2), buildings=[inn]), catalog, "wolf")
+    assert row["cut_off"] == 1 and NO_FOOD in row["advisory"]
+
+
 def test_food_the_kind_cannot_eat_on_its_own_side_still_warns(catalog):
     row = _row(_state(_body(1, "wolf", 2), nodes=[_berries(3)]), catalog, "wolf")
     assert row["cut_off"] == 1 and row["hunger_path"] is False
@@ -105,6 +112,11 @@ def test_a_breeding_kind_needs_two_bodies_in_one_area(catalog, others, blocked, 
 def test_a_child_counts_for_a_pair_and_an_elder_does_not(catalog, stage, pair):
     state = _state(_body(1, "human", 2), _body(2, "human", 3, stage=stage))
     assert _row(state, catalog, "human")["pair"] is pair
+
+
+def test_a_breeding_kind_with_no_living_body_has_no_pair(catalog):
+    dead = dataclasses.replace(_body(1, "human", 2), combat=dataclasses.replace(_body(1, "human", 2).combat, alive=False))
+    assert _row(_state(dead), catalog, "human")["pair"] is False
 
 
 def test_a_kind_that_does_not_breed_is_never_asked_for_a_pair(catalog):
