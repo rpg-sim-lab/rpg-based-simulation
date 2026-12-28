@@ -32,7 +32,7 @@ def test_private_betrayal_decreases_partner_fit():
     
     # Establish base trust but add a severe grudge (abandonment/betrayal history)
     req.social.trust_history[2] = 0.0
-req.social.grudge_history[2] = 0.4
+    req.social.grudge_history[2] = 0.4
     
     state = AuthoritativeState(entities={1: req, 2: cand}, tick=1, seed=123)
     need = HelpNeed("combat_support_needed", 0.8, "Need combat support")

@@ -50,3 +50,14 @@ No deciding reader or writer of `trust_history` or `relationship_scores` in `src
 1. **Convert the bond sentiment: accept.** It follows the ruling of one conversion for decisions from 0 to 1.
 2. **Clamp in the importer: accept.** One rule for adding to trust.
 3. **Total distrust from history alone: accept and disclose.** It follows from "thresholds are not retuned" and the documented weight of 0.3. Add to the limits: S2 makes -1 reachable without a betrayal, since repeated abandonment cuts trust and writes no bond. That leader's offer can then pass the first gate, though a team-up still fails.
+
+## Second check, on the finished diff (86b79f94bc)
+Verdict: FIT_WITH_NOTES, no must-fix. Read only; tests were not reviewed.
+
+- Neutral module, one home, layer and state rules kept, order of the record unchanged, the guard is sound for its purpose.
+- For the card: the storage can change without touching the deciding readers, but fading computed at read time needs a tick they do not pass. The card's plan decides whether fading happens at read or at write.
+- For the card: `known_ids` means "has a stored trust value". A card with only a grudge or a defeat must not appear there, or the `social_memory_created` event changes its meaning.
+- Limits of the guard: it does not see `vars`, `asdict`, `attrgetter`, or a hand-written `(x + 1) / 2`.
+- Told beliefs: that plan says whether 0.3 is a share or a stored value.
+
+Sentence for the pull request: "Trust in another body now has one scale and one home, so every rule treats a stranger the same and a first good deed always counts as a gain."

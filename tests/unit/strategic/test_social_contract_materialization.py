@@ -217,7 +217,7 @@ def test_high_urgency_contract_interrupts_locked_current_project():
 
 
 def test_social_contract_target_position_is_tactically_resolvable_not_a_stall():
-    entity = _entity(trust_history={2: 0.6},contracts={"c1": _LOAN_CONTRACT})
+    entity = _entity(trust_history={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
     counterparty = _entity(eid=2, pos=(15.0, 20.0))
     state = _state(entities={1: entity, 2: counterparty}, tick=0)
 

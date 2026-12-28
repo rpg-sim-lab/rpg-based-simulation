@@ -4,7 +4,7 @@ One row per reader: a callable that takes a stored value, or None for a stranger
 
 Red before the one scale (each took one half for a stranger and read a stored 0.1 as 0.1): the good-deed assertion for the agreed task, social contract, partner fit,
 candidate in range, objective alignment, cohesion, contract appraisal, recruitment cost, group objective and shared target rows. Green before and after: every
-bad-deed assertion, the candidate out of range, and grief, campaign grief and party composition, which keep the stored scale.
+bad-deed assertion, and grief, campaign grief and party composition, which keep the stored scale.
 """
 from __future__ import annotations
 
@@ -150,7 +150,6 @@ READERS = [
     ("partner fit trust", lambda t: _partner_fit(t).trust_score, True),
     ("partner fit score", lambda t: _partner_fit(t).fit_score, True),
     ("candidate in range", lambda t: _candidates(t, (3.0, 4.0))[0].trust_score, True),
-    ("candidate out of range", lambda t: float(bool(_candidates(t, (40.0, 0.0)))), False),
     ("objective alignment", _alignment, False),
     ("cohesion", _cohesion, False),
     ("contract appraisal", _appraisal, False),
@@ -181,3 +180,9 @@ def test_a_first_bad_deed_is_never_above_a_stranger(read: Callable[[Trust], floa
     stranger, wronged = read(None), read(-0.1)
 
     assert wronged < stranger if graded else wronged <= stranger
+
+
+@pytest.mark.parametrize("trust, kept", [(None, False), (0.1, False), (0.3, False), (0.5, True)])
+def test_a_far_body_is_a_candidate_only_when_it_is_trusted_well(trust: Trust, kept: bool) -> None:
+    """The cut is a share above 0.7, so a stored trust above 0.4. Red before the one scale: a stored 0.5 was read as 0.5 and dropped."""
+    assert bool(_candidates(trust, (40.0, 0.0))) is kept
