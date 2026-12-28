@@ -13,7 +13,7 @@ from types import MappingProxyType
 from typing import Any, Mapping, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
-from src.content.schema import ProgressionSettingsDefinition
+from src.content.settings_schema import ProgressionSettingsDefinition
 
 PROGRESSION_SETTINGS_FILE = "data/content/progression/progression_settings.yaml"
 PROGRESSION_SETTINGS_ID = "progression_settings"

@@ -17,7 +17,7 @@ from pydantic import ValidationError
 import src.content.common_knowledge_seed as seed
 from src.content.progression_settings import PROGRESSION_SETTINGS_FILE, PROGRESSION_SETTINGS_ID, ProgressionSettingsError, progression_settings
 from src.content.repository import CatalogRepository
-from src.content.schema import ProgressionSettingsDefinition
+from src.content.settings_schema import ProgressionSettingsDefinition
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState
