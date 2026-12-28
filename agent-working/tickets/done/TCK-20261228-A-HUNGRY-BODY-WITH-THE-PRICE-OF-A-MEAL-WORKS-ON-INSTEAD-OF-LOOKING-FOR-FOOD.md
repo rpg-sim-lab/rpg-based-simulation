@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL-WORKS-ON-INSTEAD-OF-LOOKING-FOR-FOOD
-phase: inprogress
+phase: done
 date: 2026-12-28
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A hungry body that already has the price of a meal, but knows no place that sells one, works shift after shift and starves
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -110,3 +110,4 @@ Revert the PR; no stored state.
 - `tests/mechanic_scenarios/test_an_exhausted_hungry_body_eats_between_its_shifts.py` (new)
 
 ## Completion Summary
+A body that can already pay for a meal no longer earns for one: it ends the visit to the workplace and looks for an inn. Proven by a real-kernel scene on two kinds with a control. A second scene shows that the same rule ends the loop of shift, collapse and shift. How many bodies with coin still starve at a workplace is read in the next daily batch.
