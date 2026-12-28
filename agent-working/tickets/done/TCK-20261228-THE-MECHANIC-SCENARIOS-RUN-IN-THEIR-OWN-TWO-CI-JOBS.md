@@ -91,7 +91,7 @@ Revert the commit; the scenarios run in `perf-cert-arena` again.
 
 ## Test Summary
 Worker, on 43d7bc7bb7: 227 tests passed in 8 static and tools test files. testing-planner: the two halves hold 72 and 72 of the 144 scenario files.
-The queued host check (q1005) did not run: a game measurement had the host. These tests check tooling and run no simulation; the PR's own checks run all of them, with the type check. The job times are measured on the PR and stated in its review comment.
+The queued host check (q1005) did not run: a game measurement had the host. These tests check tooling and run no simulation; the PR's own checks run all of them, with the type check. First PR run (7e1c13de0c): scenario halves 5 min 12 s and 5 min 38 s, `perf-cert-arena` 3 min 38 s. One check failed, rightly: the two synthetic scenario examples still declared `perf-cert-arena` as their job; both now declare `scenario-lane`. The plan's test list had missed `tests/unit/tools/test_scenario_examples_lane.py`.
 
 ## Files Changed
 - `.github/workflows/test.yml`
@@ -104,6 +104,8 @@ The queued host check (q1005) did not run: a game measurement had the host. Thes
 - `tests/tools/test_delivery_ci_lanes.py`
 - `tests/static/test_ci_perf_tripwire_step.py`
 - `tests/static/test_ci_step_summary_reporting.py`
+- `tests/mechanic_scenarios/synthetic_examples/test_scenario_helper_examples.py`
+- `tests/mechanic_scenarios/synthetic_examples/test_staging_examples.py`
 - `docs/plans/test_architecture/roadmap.md`
 - `agent-working/tickets/todos/TCK-20261224-THE-PERF-CERT-ARENA-JOB-CAP-IS-SET-FROM-THE-PARALLEL-RUNS-ON-MAIN.md`
 

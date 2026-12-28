@@ -3,7 +3,7 @@
 Label: **synthetic**. It claims nothing about any gameplay rule: it shows how a scene is staged, run and read,
 and asserts only what the helpers report.
 
-Declared lane: `perf-cert-arena` (its pytest step lists `tests/mechanic_scenarios`).
+Declared lane: `scenario-lane` (its pytest step lists `tests/mechanic_scenarios`).
 """
 import pytest
 
@@ -11,7 +11,7 @@ from tests.helpers.clock import NIGHT_WORLD_TIME
 from tests.helpers.scenario import compile_world, delta, occurs_within, run_with_control
 from tests.helpers.staging import at_time, pick_body, place_food, stage, with_needs
 
-LANE = "perf-cert-arena"
+LANE = "scenario-lane"
 LABEL = "synthetic"
 WORLD = "mechanic_scenario_combat_judgement_withdrawal"
 

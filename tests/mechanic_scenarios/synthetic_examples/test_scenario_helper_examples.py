@@ -3,7 +3,7 @@
 Label: **synthetic**. These are test-only toys: they claim nothing about any gameplay rule and must not be
 copied as proof of one. They show the pattern only: stage -> run -> observe, with a control arm.
 
-Declared lane: `perf-cert-arena` (its pytest step lists `tests/mechanic_scenarios`);
+Declared lane: `scenario-lane` (its pytest step lists `tests/mechanic_scenarios`);
 tests/unit/tools/test_scenario_examples_lane.py checks that against .github/workflows/test.yml.
 """
 
@@ -16,7 +16,7 @@ from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
 from tests.helpers.scenario import compile_world, run_scenario, run_with_control
 
-LANE = "perf-cert-arena"
+LANE = "scenario-lane"
 LABEL = "synthetic"
 
 pytestmark = [pytest.mark.domain("substrate"), pytest.mark.level("mechanic_scenario")]
