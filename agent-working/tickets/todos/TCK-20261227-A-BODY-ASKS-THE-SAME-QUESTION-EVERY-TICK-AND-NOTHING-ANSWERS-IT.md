@@ -87,6 +87,8 @@ To be planned.
 Revert the PR.
 
 ## Implementation Notes
+Batch 52407962993 (main 380d9b03a3, 12 worlds, seeds 42 and 43): 480,139 `route_new_query` events in 7 of 24 runs. Three batches on 7b9e9965e with other seeds: 242,050 to 397,175 in 4 or 5 runs. frontier_marches seed 42 has 109,620 where all three had none. Still all or nothing per run; the files do not say which bodies ask.
+
 
 ## Test Summary
 
