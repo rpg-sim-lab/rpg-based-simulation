@@ -2,7 +2,7 @@
 (TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE)
 
 Two species (a human and an elf), each a compiled body with the drives of a protector, fed and rested on calm land nobody holds. The teacher is a copy of the student a few tiles off, levels up
-and with no drive of its own. The kept-back coin is not set on this branch (``engine.coin_reserve``), so the scene sets one."""
+and with no drive of its own. The kept-back coin comes from the coin settings (``engine.coin_reserve``); the scene sets its own, so the sums do not move with that value."""
 from __future__ import annotations
 
 from dataclasses import replace

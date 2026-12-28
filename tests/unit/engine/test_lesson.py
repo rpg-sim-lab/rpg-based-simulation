@@ -1,6 +1,6 @@
 """TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE: who teaches, how much a lesson gives, the one transfer and the errand's ends.
 
-The kept-back coin is not set on this branch (``engine.coin_reserve``), so these set one."""
+The kept-back coin comes from the coin settings (``engine.coin_reserve``); these set its own, so the sums do not move with that value."""
 from __future__ import annotations
 
 from dataclasses import replace
