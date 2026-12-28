@@ -29,7 +29,7 @@ for _entry in (_REPO_ROOT, _REPO_ROOT / "tools" / "agent-monitoring"):
     if str(_entry) not in sys.path:
         sys.path.insert(0, str(_entry))
 
-from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, PROJECT_GLOB_HINT, context_of  # noqa: E402
+from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, RepoSessions, context_of  # noqa: E402
 from token_report import CONTEXT_THRESHOLD  # noqa: E402
 
 from tools.sessions import state as st  # noqa: E402
@@ -115,15 +115,17 @@ def last_context(path: Path, need_name: bool = True) -> tuple[str, int | None]:
             span *= 2
 
 
-def seat_rows(root: Path = DEFAULT_TRANSCRIPT_ROOT, hours: float = DEFAULT_HOURS, now: float | None = None) -> list[dict]:
+def seat_rows(root: Path = DEFAULT_TRANSCRIPT_ROOT, hours: float = DEFAULT_HOURS, now: float | None = None,
+              sessions: RepoSessions | None = None) -> list[dict]:
     """One row per seat, largest context first: top-level transcripts only (a subagent's file is not a seat), the newest
     transcript of each name (a `/clear` starts a new one), an unnamed session under its id prefix."""
     now = time.time() if now is None else now
     found: list[tuple[float, str, str, int]] = []
-    for path in Path(root).glob(f"{PROJECT_GLOB_HINT}/*.jsonl"):
+    sessions = sessions or RepoSessions()
+    for path in Path(root).glob("*/*.jsonl"):
         try:
             modified = path.stat().st_mtime
-            if now - modified > hours * 3600:
+            if now - modified > hours * 3600 or not sessions.belongs(Path(root), path):
                 continue
             name, tokens = last_context(path)
         except OSError:

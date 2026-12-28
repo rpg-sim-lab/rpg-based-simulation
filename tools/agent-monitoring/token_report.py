@@ -45,8 +45,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_working_paths import TICKETS, posix, resolve_legacy_citation  # noqa: E402
-from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, iter_transcript_files  # noqa: E402
-from sessions.roster import load_roster  # noqa: E402
+from real_token_usage import (  # noqa: E402
+    DEFAULT_TRANSCRIPT_ROOT,
+    RepoSessions,
+    roster_seat_names,
+    select_transcripts,
+)
 from sessions.state import StateError, state_root  # noqa: E402
 from token_report_metrics import (  # noqa: E402
     SRC_DATA,
@@ -178,6 +182,8 @@ class Scan:
     bad_lines: int = 0
     known_runs: Dict[str, HeadlessRun] = field(default_factory=dict)  # by session id, from the run records
     runs: Dict[Tuple[str, str], HeadlessRun] = field(default_factory=dict)  # by seat key, headless sessions seen
+    folders_read: Dict[str, int] = field(default_factory=dict)  # transcripts per start folder name
+    folders_left_out: Dict[str, int] = field(default_factory=dict)
 
     def seat(self, turn: Turn) -> str:
         """The turn's session name, else the start of its session id."""
@@ -404,9 +410,11 @@ def scan_file(path: Path, root: Path, matcher: Matcher, until: float, scan: Scan
 
 def scan_transcripts(root: Path, matcher: Matcher, until: float,
                      runs: Optional[Dict[str, HeadlessRun]] = None) -> Scan:
-    """Reads every transcript file under `root`, in path order."""
+    """Reads every transcript file of this repository under `root`, in path order."""
     scan = Scan(known_runs=runs or {})
-    for path in sorted(iter_transcript_files(root)):
+    selection = select_transcripts(root, sessions=RepoSessions(run_ids=scan.known_runs))
+    scan.folders_read, scan.folders_left_out = selection.read, selection.left_out
+    for path in sorted(selection.files):
         scan_file(path, root, matcher, until, scan)
     return scan
 
@@ -583,19 +591,6 @@ def _window_sections(scan: Scan, since: float, until: float) -> List[str]:
         [[*kind, _number(len(turns[kind])), _number(sum(values))] for kind, values in top],
     )
     return lines
-
-
-def roster_seat_names() -> Tuple[Dict[str, str], int]:
-    """Every name a roster seat's session may carry, mapped to its role id; and how many seats there are."""
-    names: Dict[str, str] = {}
-    roles = load_roster().roles
-    for role in roles:
-        aliases = [n for n in (role.role, role.session_name, role.legacy_session_name) if n]
-        for alias in aliases:
-            names.setdefault(alias, role.role)
-            for number in range(2, role.max_sessions + 1):
-                names.setdefault(f"{alias}-{number}", f"{role.role}-{number}")
-    return names, len(roles)
 
 
 def _p90(values: Sequence[int]) -> int:
@@ -1058,6 +1053,10 @@ def render(scan: Scan, prs: Optional[Sequence[PullRequest]], window: Tuple[float
     if not scan.messages:
         return "Token report unavailable: no transcript messages found on this machine."
     lines = _window_sections(scan, since, until)
+    folders = sorted({*scan.folders_read, *scan.folders_left_out})
+    lines += _table("Start folders", ["start folder", "transcripts read", "transcripts left out"],
+                    [[name, _number(scan.folders_read.get(name, 0)), _number(scan.folders_left_out.get(name, 0))]
+                     for name in folders])
     if notes:
         lines += ["", *notes]
     if prs is None:
