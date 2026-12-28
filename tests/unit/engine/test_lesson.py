@@ -9,6 +9,7 @@ import pytest
 
 from src.ai.goals.live_record_route import errand_record_closed
 from src.ai.goals.strength_scorer import StrengthScorer
+from src.content.common_knowledge_seed import warmed_catalog
 from src.content.errand_settings import errand_settings
 from src.content.strength_settings import strength_settings
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
@@ -18,7 +19,6 @@ from src.core.conservation import ResourceTransactionResolver
 from src.core.enums import ReasonCode
 from src.core.fight import FightRecord
 from src.core.state import AuthoritativeState
-from src.core.updates import EntityUpdate, StateUpdate
 from src.core.strategic import (
     ErrandAct,
     ErrandBrief,
@@ -32,7 +32,7 @@ from src.core.strategic import (
     end_record,
     lesson_transaction_id,
 )
-from src.content.common_knowledge_seed import warmed_catalog
+from src.core.updates import EntityUpdate, StateUpdate
 from src.engine import lesson, news
 from src.engine.domain.action_router import ActionRouter
 from src.engine.economy import ResourceTransactionSystem
