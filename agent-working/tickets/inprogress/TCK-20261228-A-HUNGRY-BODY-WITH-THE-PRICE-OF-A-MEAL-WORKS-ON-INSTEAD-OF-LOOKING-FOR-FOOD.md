@@ -88,9 +88,19 @@ The earn step, the shop sale before it and the arrival that starts a shift all a
 Revert the PR; no stored state.
 
 ## Implementation Notes
+- One test, `admits(entity, "EAT")`: the shift start (`shift_startable`), the sale half, the shift half, the search blocker's known workplace, the earn step's closed reason (`CAN_ALREADY_PAY`) and the search's purpose ("food") all read it. No new number, flag, event or stored field.
+- At a workplace or an emptied shop, a body that can pay and knows no inn in range now ends its project, with a present threat too. The admission is asked before the shift and the threat check.
+- The search's extra building class is now passed for every body that keeps coin, in both purposes.
+- Fatigue: no fatigue or recover path calls the changed functions, so no body earns for a bed in a new way or loses one.
+- One existing test changed its claim, as plan.md approves: `test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_even_if_a_farther_one_is_in_it` held 5 coin and expected a shift. It now has two rows: 0 coin gets the shift, 5 coin ends the visit.
+- Not in this change: asking another body for news of where food is sold.
 
 ## Test Summary
 
 ## Files Changed
+- `src/engine/work_shift.py`, `src/engine/building_arrival.py`, `src/ai/goals/opening_steps.py`
+- `tests/mechanic_scenarios/test_a_hungry_body_with_coin_looks_for_an_inn.py` (new; human and goblin, window 280 ticks)
+- `tests/unit/engine/test_earn_shift.py`, `tests/unit/engine/test_hiring_and_shop_places_are_known_places.py`, `tests/unit/engine/test_hunger_arrival_at_a_shop.py`
+- `docs/mechanics/04_strategic_cognition.md`
 
 ## Completion Summary
