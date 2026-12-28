@@ -6,6 +6,7 @@ bravery. Levels are granted in one place, and the level_up event carries what wa
 """
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 
 import pytest
@@ -52,6 +53,16 @@ def test_a_medium_wits_body_splits_by_bravery(bravery, strength, vitality):
 def test_small_wits_and_an_undeclared_species_grow_as_written(kind):
     growth = choose_level_up_growth(_body(kind, 0.9), progression_settings())
     assert (growth.strength, growth.vitality, growth.endurance, growth.chose) == (5, 5, 2, False)
+
+
+def test_control_todays_split_at_1001_braveries():
+    """The formula on main before the choice read a body's life: round half up(5 x (1 + 0.6 x (2b - 1))) strength, the rest vitality."""
+    settings = progression_settings()
+    for i in range(1001):
+        bravery = i / 1000
+        strength = math.floor(5 * (1 + 0.6 * (2 * bravery - 1)) + 0.5)
+        growth = choose_level_up_growth(_body("human", bravery), settings)
+        assert (growth.strength, growth.vitality) == (strength, 10 - strength), bravery
 
 
 def test_the_role_changes_the_skills_and_not_the_points():
