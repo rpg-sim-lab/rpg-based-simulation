@@ -445,12 +445,13 @@ def test_claim_refuses_a_second_open_run_of_one_planner(tmp_path):
     ("u24desktop", "rpg-planner", 2), ("u24desktop", "testing-planner", 1), ("u24desktop", PLANNER, 1),
     ("ubuntu", "rpg-planner-ubuntu", 1), ("ubuntu", "rpg-planner", 1),
 ])
-def test_only_rpg_planner_on_u24_may_have_two_open_runs(monkeypatch, tag, planner, limit):
+def test_only_rpg_planner_on_u24_may_have_two_open_runs(
+        monkeypatch: pytest.MonkeyPatch, tag: str, planner: str, limit: int) -> None:
     monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
     assert hw.load_limits(_REPO_ROOT, "HEAD").open_runs_of(planner) == limit
 
 
-def test_the_u24_rules_say_that_a_busy_light_script_is_tried_again(monkeypatch):
+def test_the_u24_rules_say_that_a_busy_light_script_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
     """The light script refuses while another check runs, so a second worker must not take that as a refused command."""
     monkeypatch.setattr(hw, "host_tag", lambda *a, **k: "u24desktop")
     rules = " ".join(hw.load_limits(_REPO_ROOT, "HEAD").check_rules.split())

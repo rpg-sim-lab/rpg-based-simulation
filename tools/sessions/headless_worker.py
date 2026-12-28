@@ -66,6 +66,7 @@ class Limits:
     planner_open_runs: Mapping[str, int] = field(default_factory=dict)  # planners with their own limit on this host
 
     def open_runs_of(self, planner: str) -> int:
+        """How many runs this planner may have open on this host."""
         return self.planner_open_runs.get(planner, self.max_open_runs_per_planner)
 
 

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-RPG-PLANNER-RUNS-TWO-WORKERS-AT-ONCE-ON-U24
-phase: open
+phase: done
 date: 2026-12-28
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 rpg-planner may run two workers at once on u24, for changes that edit different files
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -78,7 +78,7 @@ Revert the commit. Going back to one worker needs no PR: the planner starts one 
 Edited by the planner by hand. `worker_tests.sh` is used on ubuntu only, where the host limit stays one. With two rpg-planner runs, one more planner fits under the host limit of three.
 
 ## Test Summary
-PENDING
+Light script: the three headless-worker test files, the roster tests and the path guard: 247 passed. Role card check and registry validation: 0 findings. mypy was not run.
 
 ## Files Changed
 - `registries/headless/limits.yaml`
@@ -90,4 +90,4 @@ PENDING
 - `tests/tools/test_session_headless_worker.py`
 
 ## Completion Summary
-PENDING
+On u24 rpg-planner can hold two open runs once this is on main; every other planner keeps one.
