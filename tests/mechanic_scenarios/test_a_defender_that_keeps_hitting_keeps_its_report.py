@@ -9,7 +9,8 @@ far off) and once back (at ``RETURN``, its old tile). The control is the same sc
 
 Its pairs have no predation in either direction, from the kind data, so that nothing but the report can permit the blows after the return. The attacker is a slime:
 ``species.yaml`` gives it the body model ``amorphous_body``, which ``body_models.yaml`` declares with ``diet: []`` (it can eat no body) and ``edible_as: []`` (no body can
-eat it). It is a wild creature, so no faction verdict permits anything either. Both defenders are of kinds that help their own.
+eat it). Both defenders are of kinds that help their own and whose people hold nothing against the pack. A town guard would not do: the town counts a beast within five
+tiles as a threat, so its fight goal needs no report, and the blows are permitted by the slime's own report of being struck.
 
 The long unbroken fight is a row of its own with no control: with renewal off that fight goes on too, because the pair's recent hits keep the permission and the step to
 defeat the attacker does not end with the report."""
@@ -55,6 +56,10 @@ def _spider(body_id: int, at, *, hp: int, atk: int, def_stat: int) -> EntityStat
     return _body(body_id, at, "spider", WOLF_PACK, "cave_spider", hp=hp, atk=atk, def_stat=def_stat)
 
 
+def _lizardfolk(body_id: int, at, *, hp: int, atk: int, def_stat: int) -> EntityState:
+    return _body(body_id, at, "lizardfolk", "swamp_tribe", "lizardfolk_scout", hp=hp, atk=atk, def_stat=def_stat)
+
+
 def _guard(*, hp: int = 300, atk: int = 60, def_stat: int = 15) -> EntityState:
     return _body(HOLDER, HOLD_AT, "human", TOWN, "frontier_guard", hp=hp, atk=atk, def_stat=def_stat)
 
@@ -69,10 +74,11 @@ DEFENCES = {
                                 _wolf(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _wolf(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
 }
 _SLIME = _body(ATTACKER, BESIDE, "slime", WOLF_PACK, None, hp=ATTACKER_HP, atk=12, def_stat=2)
-# Two kinds of defender against an attacker it cannot eat and that cannot eat it: a wolf for a packmate, and a guard for a townsman.
+# Two kinds of defender against an attacker it cannot eat and that cannot eat it: a wolf for a packmate, and a lizardfolk for a tribesman.
 RETURNS = {
     "a wolf against a slime": (_SLIME, _wolf(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _wolf(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
-    "a guard against a slime": (_SLIME, WORKER, _guard(hp=HOLDER_HP, atk=HOLDER_ATK)),
+    "a lizardfolk against a slime": (_SLIME, _lizardfolk(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2),
+                                     _lizardfolk(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
 }
 
 

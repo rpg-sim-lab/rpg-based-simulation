@@ -11,7 +11,7 @@ from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.fight import FightOpponent, FightRecord
 from src.core.held_intent import HeldAction
 from src.core.species import species_of
-from src.core.state import EntityState, LifeStage
+from src.core.state import EntityState, LifeStage, RegionState
 from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
@@ -36,6 +36,7 @@ pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
 HOLDER, VICTIM, ATTACKER, ENEMY = 1, 2, 3, 4
 TOWN, PACK = "town_council", "wild_beast_pack"
+OPEN_GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -20, 60, 20))
 
 
 def _body(body_id: int, x: float, kind: str, faction: str, archetype: str, **stats) -> EntityState:
@@ -72,7 +73,7 @@ def test_the_plain_case_is_the_only_reason_at_any_strength(stats):
 
 def test_no_report_is_no_reason_and_asks_nothing_further(monkeypatch):
     holder = _holder()
-    monkeypatch.setattr(hostility, "relation", lambda *a, **k: pytest.fail("a body with no report asks nothing further"))
+    monkeypatch.setattr(hostility, "appraise", lambda *a, **k: pytest.fail("a body with no report asks nothing further"))
     assert not _only_reason(replace(holder, cognition=replace(holder.cognition, memory=replace(holder.cognition.memory, dangers=()))), _wolf())
 
 
@@ -219,10 +220,11 @@ def _with_project(holder: EntityState, kind: GoalKind) -> EntityState:
 
 
 def _strike_terms(holder: EntityState) -> dict:
-    """The terms of the strike against a wolf whose last step closed in: only such a target gives the bid a share of the danger and a grudge."""
+    """The terms of the strike against a wolf whose last step closed in, on open ground to flee over: only such a target gives the bid a share of the danger and a grudge,
+    and a body with no way out turns only on a threat already on it."""
     wolf = _wolf(23.0)
     wolf = replace(wolf, navigation=replace(wolf.navigation, last_position=(22.0, 0.0), last_moved_tick=1))
-    state = _state(holder, wolf)
+    state = replace(_state(holder, wolf), regions={OPEN_GROUND.id: OPEN_GROUND})
     decision = decide(holder, state, read_danger(holder, state))
     (strike,) = [s for s in decision.choice.scored if s.proposal.action is HeldAction.STRIKE]
     terms = dict(strike.proposal.terms)
@@ -231,7 +233,7 @@ def _strike_terms(holder: EntityState) -> dict:
 
 
 def test_the_bid_scales_the_motive_and_neither_the_danger_share_nor_the_grudge():
-    holder = _with_project(_holder(hp=240), GoalKind.COMBAT_ENGAGE)  # hurt: an unhurt body finds no danger in a weaker wolf
+    holder = _with_project(_holder(), GoalKind.COMBAT_ENGAGE)
     holder = replace(holder, social=replace(holder.social, grudge_history={ATTACKER: 0.5}))
     scaled = _strike_terms(holder)
     full = _strike_terms(replace(holder, identity=replace(holder.identity, properties={"faction_id": TOWN, "archetype_id": "frontier_guard"})))
