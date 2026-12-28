@@ -28,18 +28,16 @@ HUNGRY = 90.0
 TICKS = 900  # room for several shifts (200 ticks each), so a second one would show
 
 
-def _world(species: str, *, knows_hall: bool, inn: bool) -> AuthoritativeState:
+def _world(species: str, *, inn: bool, hires: bool = True) -> AuthoritativeState:
     body = hero(1, START, debt=COLLAPSE_LINE - 1.0, gold=0, action=None, project=False)
     identity = replace(body.identity, properties={**body.identity.properties, "species_id": species})
     body = replace(body, kind=species, identity=identity, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "SLEEP", COLLAPSE_FLAG: True}),
                    biological=replace(body.biological, hunger=HUNGRY))
-    known = []
-    if knows_hall:
-        known.append(KnownPlace(f"building:{HALL_ID}", "blacksmith", HALL_AT, 1, PlaceSign(open=True, work_offered=True)))
+    known = [KnownPlace(f"building:{HALL_ID}", "blacksmith", HALL_AT, 1, PlaceSign(open=True, work_offered=hires))]
     if inn:
         known.append(KnownPlace(f"building:{INN_ID}", "inn", INN_AT, 1, PlaceSign(open=True)))
     body = with_known_places(body, known, 8)
-    buildings = {HALL_ID: BuildingState(id=HALL_ID, kind="blacksmith", position=HALL_AT, functional=True, hires_for_pay=True, inventory=InventoryComponent(gold=100))}
+    buildings = {HALL_ID: BuildingState(id=HALL_ID, kind="blacksmith", position=HALL_AT, functional=True, hires_for_pay=hires, inventory=InventoryComponent(gold=100))}
     if inn:
         buildings[INN_ID] = BuildingState(id=INN_ID, kind="inn", position=INN_AT, functional=True)
     region = RegionState(id="r1", name="R", kind="FOREST", bounds=(0, 0, 39, 29), hazard_level=0.0)  # not a settlement: nobody starts knowing its buildings
@@ -97,10 +95,11 @@ def test_it_eats_at_the_inn_it_knows_before_it_works_again(species):
     hall, inn = f"building:{HALL_ID}", f"building:{INN_ID}"
 
     def check_setup(state, arm):
-        return _check_setup(state, knows={hall, inn} if arm == "treatment" else {inn}, inn=True)
+        assert state.buildings[HALL_ID].hires_for_pay == (arm == "treatment"), "only the treatment's hall offers work"
+        return _check_setup(state, knows={hall, inn}, inn=True)
 
-    run = run_with_control(lambda: _world(species, knows_hall=True, inn=True), ticks=TICKS, observe=_row, trace=_row, stage_treatment=lambda state: state,
-                           stage_control=lambda _: _world(species, knows_hall=False, inn=True), check_setup=check_setup)
+    run = run_with_control(lambda: _world(species, inn=True), ticks=TICKS, observe=_row, trace=_row, stage_treatment=lambda state: state,
+                           stage_control=lambda _: _world(species, inn=True, hires=False), check_setup=check_setup)
 
     trace = run.treatment.trace
     _assert_ate_at_the_inn(trace)
@@ -112,7 +111,8 @@ def test_it_eats_at_the_inn_it_knows_before_it_works_again(species):
     assert trace[-1][3] < HUNGRY, f"it ends no less hungry than it began: {trace[-1]}"
 
     control = run.control.trace
-    assert not _shifts(control) and not _pays(control), f"without the workplace it earns nothing: {_shifts(control)} {control[-1]}"
+    assert not _shifts(control) and not _pays(control), f"at a hall that does not hire it earns nothing: {_shifts(control)} {control[-1]}{_changes(control)}"
+    assert not _meals(control), f"it has no coin, so no meal: {_meals(control)}{_changes(control)}"
 
 
 def test_with_no_inn_anywhere_it_works_one_shift_and_not_another():
@@ -121,8 +121,8 @@ def test_with_no_inn_anywhere_it_works_one_shift_and_not_another():
     def check_setup(state, arm):
         return _check_setup(state, knows={hall} if arm == "treatment" else {hall, inn}, inn=arm == "control")
 
-    run = run_with_control(lambda: _world("human", knows_hall=True, inn=False), ticks=TICKS, observe=_row, trace=_row, stage_treatment=lambda state: state,
-                           stage_control=lambda _: _world("human", knows_hall=True, inn=True), check_setup=check_setup)
+    run = run_with_control(lambda: _world("human", inn=False), ticks=TICKS, observe=_row, trace=_row, stage_treatment=lambda state: state,
+                           stage_control=lambda _: _world("human", inn=True), check_setup=check_setup)
 
     trace = run.treatment.trace
     assert len(_shifts(trace)) == 1, f"shifts started at {_shifts(trace)}: {trace[-1]}"
