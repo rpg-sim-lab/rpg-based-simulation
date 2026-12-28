@@ -13,7 +13,7 @@ last_verified: "2026-12-28"
 
 **Approved by the owner on 2026-12-27 (#1093 8122652005)** as v4 plus one rule, now in rule 3: **at most one work, one way of fighting, one place among others and one change of body at the same time.** Accepted with it: a town may lack guards; the old role model record goes.
 
-**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
+**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809, 8138898721):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
 
 | His comment | In v6 | Later |
 |---|---|---|
@@ -35,7 +35,7 @@ last_verified: "2026-12-28"
 
 | From the kind (rows) | From birth (seeded) | Built by the body |
 |---|---|---|
-| base health, attack, defence, reach, size; leaning per attribute; natural traits; natural skills; ages; natural level; which kinds of path are open | talent rank, perhaps one exceptional trait, taste, perhaps one skill of a parent | level, attribute points, learned skills and how well, class and its stage, gear, marks |
+| base health, attack, defence, reach, size; leaning per attribute; natural traits; natural skills; ages; natural level; which kinds of path are open | talent rank, up to three birth traits, taste, perhaps one skill of a parent | level, attribute points, learned skills and how well, class and its stage, gear, marks |
 
 ## The rules
 **1. Attributes and stats.** An attribute is what the body *is*. A stat is always calculated: attributes + kind base + gear + wounds. Nothing raises a stat directly. Surviving near death does so today; instead the body carries a counted mark, "hardened", and health is calculated from it. The nine in the code stay. **An attribute opens to points only in the change that gives it a real use.**
@@ -141,14 +141,18 @@ A formula enters the game with the part that gives its attribute a use. Percepti
 
 The body places them like all others. So the gift is small in a child and large in its prime.
 
-**2. The family.** A child has at least the rank of its better parent; luck can give more. **Legendary is only ever rolled,** never inherited: a legendary parent has at least an excellent child (owner, #1093 8138451809).
+**2. The family** (owner, #1093 8138898721). A child takes after **one** parent, the better one in 7 of 10 births. Half the time it has at least that parent's rank, otherwise at most one rank lower. Its own roll may still give more: *rank = the better of its own roll and what the parent hands on*. **Legendary is only ever rolled:** a legendary parent hands on "excellent". A body without parents has only its own roll.
+*Paper (`character-building-v6-paper/talent_family.py`), pairs at random:* the ranks settle after about ten generations at 17 / 38 / 33 / 11 / 0.5 in 100, common to legendary. Great families exist, and they can lose it.
 
-**3. Exceptional traits: how it is special.** Gifted and above get one, legendary two. A trait is a row: which stat, how much. **It is added only when its stat has a reader:** first strong arms (+10% attack), thick hide (+25% defence), big frame (+15% health); with rule 2 light feet; with agility quick hands; later fast healer, born learner, keen senses, iron will, old soul, magic affinity.
+**3. Birth traits: how it is special.** Separate from the rank: any body has none to three. Good, bad or mixed; a bad one may be the only one ("nobody worse than common" speaks of the rank).
+- **A trait is a data row:** what it changes, how often it appears by itself (first value 3 in 100), how often a parent who has it hands it on (30 in 100). **At most one trait per stat,** so opposites never meet.
+- **The first four:** strong arms (+10% attack), thick hide (+25% defence), thin skin (-25% defence), big frame (+15% health). On paper 7 in 100 bodies carry each, and three of four bodies have none.
+- **A new trait only when its stat has a reader,** and only if you can see the difference. When rows are added, the chances go down, so that a trait stays something special. The hand-on chance stays well below one half: at 50 in 100 every third body would have it.
+- **They need their own small list.** Today's trait catalogue says in words what a whole *kind* is (four-legged, person, venomous) and has no numbers; mixing the two would make one body's gift look like a fact about its kind.
 
-**4. The potential score** is for you only: the fighting power this body would have at level 10, by one formula for all kinds. It is calculated for the page and the daily report. No creature reads it; an elder or teacher only *sees* that a child is quick or strong, and may be wrong.
+**4. The potential score** is for you only: the fighting power this body would have at level 10 from kind, rank and traits, without gear and unwounded, by one formula for all kinds; fixed for life. *Proposed, not yet agreed:* shown as a number with its percent of an ordinary one of its kind, beside "strength now". It is calculated for the page and the daily report, never stored. No creature reads it; an elder or teacher only *sees* that a child is quick or strong, and may be wrong.
 
-**Where it is kept:** in the birth gift record every body has and hands on today. Its six multipliers were never read by anything; rank and traits take their place.
-*Watch, accepted for now:* families only climb, so after about ten generations nearly everybody is excellent. *Later, if it shows in play:* a gift nobody used fades by one rank, or only a parent who lived up to its gift hands it on.
+**Where it is kept:** in the birth gift record every body has and hands on today. Its six multipliers were never read by anything; rank and traits take their place. Births stay replayable from the world's seed and the body's number.
 
 ## Gear worth finding, the simple version
 1. **Each weapon and piece of armour is its own thing** with its own wear and maker. Food and materials stay counted piles. The unused item record in the code is the start; so far nothing needed it.
@@ -267,8 +271,8 @@ After the open work on hunger and collapsing. Letters: M = moving and fighting, 
 | M2 | The walking clock | wolves are fast, trolls slow, armour weighs | - |
 | M3 | Walk or run; **endurance opens to points** | chases end when someone is out of breath | when to run |
 | M4 | The graze and quickness; **agility opens to points** | quick bodies that are hard to hit | its points |
-| T1 | Talent rank, family rule, potential on the page | a gifted child among brothers | - |
-| T2 | Exceptional traits, the first three | the strong one, the thick-skinned one | - |
+| T1 | Talent rank, takes after one parent; potential on the page once agreed | a gifted child among brothers | - |
+| T2 | Birth traits, the first four | the strong one, the thin-skinned one | - |
 | M5 | Bows, and close or at a distance (rules 4 and 7) | a hunter shoots, backs off, then stands | the distance |
 | M6 | Beginners misjudge | a young hunter runs from a boar that is faster | - |
 | 2 | How well: practice | a veteran's blow differs from a beginner's | - |
@@ -320,8 +324,8 @@ After the open work on hunger and collapsing. Letters: M = moving and fighting, 
 | Agility | +10% striking speed per point, no end | +2% for the first point, less for each further one, never above double; grazes at most 40% |
 | Gear properties together | - | +50% per stat |
 | Situation together | +20%, +40%, +10% | +60% |
-| Talent traits together | - | +30% per stat; rank at most 5 points a level |
-| Talent through a family | - | legendary never inherited; the climb of the other ranks is accepted and watched |
+| Birth traits | - | at most three, one per stat; rank at most 5 points a level |
+| Talent through a family | - | legendary never inherited; half the time a child may fall one rank below the parent it takes after |
 | Surviving near death | **+5 health for ever, each time, no end** | a counted mark; at most a quarter of the body's health *without* this bonus |
 | Killing the weak | never less than a quarter for the level gap, however weak the foe | nothing for a foe at half its level or below |
 | Practice, stages | - | 100, and two stages after the first |
