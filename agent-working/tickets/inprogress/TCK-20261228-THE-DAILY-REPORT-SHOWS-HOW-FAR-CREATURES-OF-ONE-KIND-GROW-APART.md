@@ -89,13 +89,21 @@ Add the pair and level counts to the run's summary block and one sub-section to 
 Revert the commit; old summaries stay readable.
 
 ## Implementation Notes
-Not started.
+Plan steps 1 to 6 built. The run's sum is `activity.growth` in the summary; the tables are in `daily_report_growth.py`.
+- Added to the plan: when no run and no "before" file has the numbers, the sub-section is one "Not measured" line, because the table titles take their limits from the block.
+- "Today's limits" are those of today's runs; without any, the earlier batch's, then the "before" file's.
+- `daily_report_town._percent` is now `percent`, shared with the new module.
+- The "before" file is not created (rpg-planner names the run).
 
 ## Test Summary
-Not started.
+See the queued check of the build commit; AC 5 and 6 are testing-planner's.
 
 ## Files Changed
-None yet.
+- `tools/test_architecture/nightly_batch_growth.py` (new), `daily_report_growth.py` (new)
+- `tools/test_architecture/nightly_batch_activity.py`, `nightly_batch/daily_report_activity.yaml`
+- `tools/test_architecture/daily_report_sections.py`, `daily_report_town.py`
+- `docs/testing/nightly_batch_runbook.md`
+- `tests/unit/tools/test_nightly_batch_growth.py` (new), `test_daily_report_growth.py` (new), `test_daily_report_score.py`
 
 ## Completion Summary
 Not started.

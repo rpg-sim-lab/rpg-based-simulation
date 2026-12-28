@@ -264,6 +264,8 @@ def test_the_page_has_the_danger_column_and_it_changes_no_score_order_or_history
 def test_the_page_has_the_rest_and_money_tables_and_level_ups_are_no_longer_unmeasured() -> None:
     said = page(worlds(1), worlds(1))
     assert said.index("### What creatures do") < said.index("### Rest, levels, money and inns") < said.index("### Not measured yet")
+    grow = said.index("### Creatures of one kind grow apart")
+    assert said.index("### Rest, levels, money and inns") < grow < said.index("### Not measured yet")
     assert "| Where experience came from |" in said and "Level-ups and where experience came from" not in said
 
 
