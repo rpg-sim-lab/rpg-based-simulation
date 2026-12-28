@@ -80,7 +80,8 @@ Revert the pull request; points already placed stay.
 ## Implementation Notes
 - `points_a_level` is an optional field of the species row; `level_points(species, settings)` in `src/engine/level_up_choice.py` is its one reader. No draw is added, removed or moved.
 - Deviation from the plan: there was no load check of the wits words against the kinds to stand beside, so the refusal is `check_points_a_level` in `check_species_declarations`. `ProgressionSettingsError` and `PROGRESSION_SETTINGS_ID` moved to `settings_schema.py` (still importable from `progression_settings.py`) so the repository can use them without an import cycle.
-- Tests that pinned 12 for a goblin, wolf or dragonkin now follow the table: the bravery split scene (goblin 2/7, dragonkin 5/13, wolf 5/4), two wolf tests in `test_level_up_growth.py`, and the two goblin expectations of `test_evolution_follows_the_record` in `test_progression_settings_in_data.py`.
+- Tests that pinned 12 for a goblin, wolf or dragonkin now follow the table: the bravery split scene (goblin 2/7, dragonkin 5/13, wolf 5/4), two wolf tests in `test_level_up_growth.py`; `test_evolution_follows_the_record` in `test_progression_settings_in_data.py` keeps its numbers and uses a human, the kind on the general number, so it still proves the gains are read.
+- Fresh review, no must-fix; taken in: the reasons for the six numbers in the species file, four texts that still said the sum of the open gains is placed, the chapter's table indent, the test above.
 - Changed arrangement: `test_two_wolves_differ_by_taste` switches chance off in both arms, because a wolf places 9 points and chance alone would decide the last one.
 
 ## Test Summary

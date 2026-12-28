@@ -188,7 +188,7 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
-**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, and the numbers of the choice) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, and the numbers of the choice) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). A kind's own points a level are on its species row. The values below are those files' values. The level caps are still code.
 
 ### Combat Experience (fight XP and the kill bonus)
 Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071, Q1 A), combat XP has two sources, and both read properties of the two bodies, never a role, an occupation, a faction or a kind name:
@@ -214,15 +214,13 @@ XP_Required = int(100 * (level ** 1.5))
 *   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
 *   **Attribute growth**: each level gives a body its kind's *points a level*, times its aptitude, and the body places them itself on strength, vitality, endurance, agility, perception and spirit (divergences 2.326, 2.348, 2.350, 2.351, 2.352 and 2.332; owner #1093 8119554379, 8138986648, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`, the species row's `points_a_level`); a kind whose row says nothing has the general number, the sum of the gains (3, 3, 2, 2, 1, 1). A number that leaves nothing to place is refused at load.
 
-        | Kind | Points a level |
-        |---|---|
-        | Goblin, wolf | 11 |
-        | Human, dwarf, spider, undead, lizardfolk, slime, spirit, small plant eater | 12 (the general number) |
-        | Elf, orc | 13 |
-        | Troll | 15 |
-        | Dragonkin | 20 |
-
-    *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + 0.5)`; a tie goes to strength. Each level is placed by itself (`src/engine/level_up_choice.py`).
+    | Kind | Points a level |
+    |---|---|
+    | Goblin, wolf | 11 |
+    | Human, dwarf, spider, undead, lizardfolk, slime, spirit, small plant eater | 12 (the general number) |
+    | Elf, orc | 13 |
+    | Troll | 15 |
+    | Dragonkin | 20 |
 
     *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + d)`; a tie goes to the first of strength, vitality, endurance, agility, perception, spirit. Each level is placed by itself (`src/engine/level_up_choice.py`).
     *   **d, the rounding number** = max(0.01, fraction part of (u + the new level x 0.618)), where u is one seeded draw from 0 to 1 per body and attribute (computed, not stored). It rounds a level's points differently from level to level, so a push too small for a whole point shows over several levels (divergences 2.352). Both numbers are data (`rounding_step`, `rounding_least`). The level_up event names a reason for points the weights ask for, not for one the rounding alone gave.

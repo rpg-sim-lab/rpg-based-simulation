@@ -77,7 +77,9 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
             asked[attribute] += count * weights[attribute] / sum(weights.values())
 
     totals = tuple((a, placed[a]) for a in opened) + tuple((a, g * levels_gained) for a, g in gain.items() if a not in placed)
-    base = {a: gain[a] * levels_gained for a in opened}
+    #: The usual share of the points of this body's kind, whole or not.
+    usual = count * levels_gained / sum(gain[a] for a in opened)
+    base = {a: gain[a] * usual for a in opened}
     return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained,
                        reasons=_reasons(pushes, placed, asked, base, rules.least_reason))
 
@@ -152,7 +154,7 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
     return (row[attribute] - sum(others) / len(others) if others else 0.0), attribute
 
 
-def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, float], base: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
+def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, float], base: Mapping[str, float], least_reason: float) -> Tuple[GrowthReason, ...]:
     """The two reasons that push hardest toward the attributes that got more than their ``base`` share and whose weights ``asked`` for more
     than it (all, when no attribute got more; none is named when the rounding alone gave every extra point).
 

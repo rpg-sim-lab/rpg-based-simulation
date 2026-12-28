@@ -3,7 +3,8 @@
 # species is left uninformed. Human is one shared prior (no outwardly visible role is declared), so it cannot tell a raider from a guard.
 # points_a_level: how many attribute points a level is worth to the kind. No line means the general number (the sum of
 # attribute_gain_per_level in progression_settings.yaml), which human, dwarf, spider, undead, lizardfolk, slime, spirit and the small
-# plant-eater have: they are the measure of the others.
+# plant-eater have: they are the measure of the others. Goblin and wolf 11: many and quick to breed. Elf 13: long-lived and practised.
+# Orc 13: raised to fight. Troll 15: few, slow and huge. Dragonkin 20: rare and feared.
 # STATE: REDESIGNED-CORE
 - id: "human"
   display_name: "Human"
