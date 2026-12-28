@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS
-phase: open
+phase: done
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The milestone block shows the last three daily runs and a "before" of three runs
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -92,7 +92,8 @@ Revert the commit; the block shows last and now again.
 - `DailyRun.scheduled` is `None` when today's event cannot be looked up. A failed day lookup ends the walk with one problem line.
 
 ## Test Summary
-Queued check not yet run.
+Queue job q996 on a70beb6d10: 219 tests passed (daily report and batch summary files), mypy without errors.
+Real data, by testing-planner: with the live run list the columns were 2026-12-25 "–" (made before the pair counts existed), 2026-12-26 13 of 165 and 2026-12-27 10 of 397, and the line said "cannot be said yet: 2 of 3 daily runs have the numbers". The writing command refused two runs and a repeated run and wrote nothing. The rendered page is 13,124 bytes of 65,536.
 
 ## Files Changed
 - `tools/test_architecture/daily_report_growth.py`, `daily_report_gather.py`, `daily_report_post.py`, `daily_report_sections.py`, `daily_report_text.py`, `nightly_batch_activity.py`
@@ -101,4 +102,5 @@ Queued check not yet run.
 - `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
-Not started.
+The report shows the last three daily runs side by side, one line on the target, and a "before" of three runs with their own numbers. Built by worker run r20261228094557-5736c6 (21 min, 0.88 USD).
+Left: the "before" file itself. testing-planner writes it when rpg-planner names the three runs. The first line that can say reached or not reached needs three daily runs made after ffda647ae.
