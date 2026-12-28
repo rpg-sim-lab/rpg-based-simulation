@@ -96,6 +96,8 @@ Revert the PR; no stored state.
 - Not in this change: asking another body for news of where food is sold.
 
 ## Test Summary
+- Queued check q998 on a4aed4fe0f: mypy passed; tests "1 failed, 975 passed, 1 xfailed, 1 warning". The new scene passed.
+- Open, for rpg-planner: `tests/unit/engine/test_earn_shift.py::test_a_town_hall_with_work_and_no_meal_gives_the_shift_on_either_law` fails on its CLAMP turn. It holds a body with 0 coin. Under CLAMP the inn serves every coin-keeping body, so `admits(EAT)` is true and no shift is given. The running law is ATOMIC. plan.md does not approve this change, so the test is left as it was.
 
 ## Files Changed
 - `src/engine/work_shift.py`, `src/engine/building_arrival.py`, `src/ai/goals/opening_steps.py`
