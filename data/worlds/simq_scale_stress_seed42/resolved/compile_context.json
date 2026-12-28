@@ -1380,7 +1380,9 @@
         "leather_armor": 2,
         "basic_bow": 1,
         "wooden_staff": 1
-      }
+      },
+      "shelf_slots": 40,
+      "shelf_weight": 200.0
     },
     "blacksmith_0": {
       "hp": 700,
