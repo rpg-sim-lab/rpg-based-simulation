@@ -14,6 +14,7 @@ from typing import Any, Mapping, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.settings_schema import ProgressionSettingsDefinition
+from src.core.enums import LevelUpReason
 
 PROGRESSION_SETTINGS_FILE = "data/content/progression/progression_settings.yaml"
 PROGRESSION_SETTINGS_ID = "progression_settings"
@@ -21,6 +22,26 @@ PROGRESSION_SETTINGS_ID = "progression_settings"
 
 class ProgressionSettingsError(ValueError):
     """The catalog has no valid progression settings record; the message names the file."""
+
+
+@dataclass(frozen=True, slots=True)
+class LevelUpChoice:
+    """The numbers of a body's choice of where its level-up points go (``level_up_choice``)."""
+    open_attributes: Tuple[str, ...]
+    push: Mapping[LevelUpReason, Mapping[str, float]]
+    taste: float
+    chance: float
+    kind_push: Mapping[str, float]
+    wits: Mapping[str, Mapping[LevelUpReason, float]]
+    least_weight: float
+    height_ratio: float
+    fights_full_at: int
+    wounds_full_at: int
+    least_reason: float
+
+
+def _read_only_rows(rows: Mapping[Any, Mapping[Any, float]]) -> Mapping[Any, Mapping[Any, float]]:
+    return MappingProxyType({key: MappingProxyType(dict(row)) for key, row in rows.items()})
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,9 +60,26 @@ class ProgressionSettings:
     band_weight: Mapping[str, float]
     band_factor_min: float
     band_factor_max: float
-    level_up_bravery_weight: float
+    level_up_choice: LevelUpChoice
     attribute_gain_per_level: Mapping[str, int]
     skill_unlocks: Mapping[int, Tuple[str, ...]]
+
+
+def _choice(record: ProgressionSettingsDefinition) -> LevelUpChoice:
+    values = record.level_up_choice
+    return LevelUpChoice(
+        open_attributes=tuple(values.open_attributes),
+        push=_read_only_rows(values.push),
+        taste=values.taste,
+        chance=values.chance,
+        kind_push=MappingProxyType(dict(values.kind_push)),
+        wits=_read_only_rows(values.wits),
+        least_weight=values.least_weight,
+        height_ratio=values.height_ratio,
+        fights_full_at=values.fights_full_at,
+        wounds_full_at=values.wounds_full_at,
+        least_reason=values.least_reason,
+    )
 
 
 def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
@@ -65,7 +103,7 @@ def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
         band_weight=MappingProxyType(dict(record.band_weight)),
         band_factor_min=record.band_factor_min,
         band_factor_max=record.band_factor_max,
-        level_up_bravery_weight=record.level_up_bravery_weight,
+        level_up_choice=_choice(record),
         attribute_gain_per_level=MappingProxyType(dict(record.attribute_gain_per_level)),
         skill_unlocks=MappingProxyType({level: tuple(skills) for level, skills in record.skill_unlocks.items()}),
     )

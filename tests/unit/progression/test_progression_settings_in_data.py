@@ -19,7 +19,7 @@ from src.content.progression_settings import PROGRESSION_SETTINGS_FILE, PROGRESS
 from src.content.repository import CatalogRepository
 from src.content.settings_schema import ProgressionSettingsDefinition
 from src.core.builder import V2EntityBuilder
-from src.core.enums import EntityRole, Faction
+from src.core.enums import EntityRole, Faction, LevelUpReason
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, IdentityUpdate, StateUpdate
 from src.engine.combat import CombatResolutionSystem
@@ -61,7 +61,10 @@ def changed(catalog, monkeypatch):
         xp_curve_base=200, xp_curve_exponent=1.5, xp_required_at_level_zero=7,
         # levelling step 2 (owner #1045 7373111350 B): the retired kill keys give way to the combat XP keys
         fight_xp_base=6, fight_quiet_ticks=31, fight_xp_max_opponents=2, kill_xp_bonus=13, level_factor_min=0.5, level_factor_max=4.0,
-        band_weight={"small": 1.0, "medium": 2.0, "large": 4.0}, band_factor_min=0.2, band_factor_max=4.0, level_up_bravery_weight=0.2,
+        band_weight={"small": 1.0, "medium": 2.0, "large": 4.0}, band_factor_min=0.2, band_factor_max=4.0,
+        # bravery alone, at a changed push: kind, taste and chance at 0
+        level_up_choice={**values["level_up_choice"], "taste": 0.0, "chance": 0.0, "kind_push": dict.fromkeys(values["level_up_choice"]["kind_push"], 0.0),
+                         "push": {**values["level_up_choice"]["push"], "temperament": {"strength": 0.2, "vitality": -0.2}}},
         attribute_gain_per_level={"vitality": 6, "strength": 4, "endurance": 9},
         skill_unlocks={2: ["changed_skill"]},
     )
@@ -79,7 +82,10 @@ def test_the_data_values_equal_todays_literals(catalog):
     # levelling step 2 (owner #1045 7373111350 B): the combat XP keys replace the retired kill keys; fight-XP shape values (owner #1045 7407486804; levelling step 3's were 25, 40, 3, 50)
     assert (s.fight_xp_base, s.fight_quiet_ticks, s.fight_xp_max_opponents, s.kill_xp_bonus) == (40, 40, 3, 8)
     assert dict(s.band_weight) == {"small": 1.0, "medium": 1.5, "large": 2.25}
-    assert s.level_up_bravery_weight == 0.6
+    rules = s.level_up_choice
+    assert rules.open_attributes == ("strength", "vitality")
+    assert dict(rules.push[LevelUpReason.TEMPERAMENT]) == {"strength": 0.6, "vitality": -0.6}
+    assert (rules.taste, rules.chance, rules.least_weight, rules.height_ratio, rules.fights_full_at, rules.wounds_full_at, rules.least_reason) == (0.5, 0.15, 0.2, 3.0, 3, 3, 0.1)
     assert dict(s.attribute_gain_per_level) == {"vitality": 5, "strength": 5, "endurance": 2}
     assert dict(s.skill_unlocks) == {2: ("power_strike",), 5: ("swift_reflexes",), 10: ("fireball",)}
 
@@ -98,11 +104,12 @@ def test_a_mock_catalog_raises_instead_of_reading_a_mock_value():
 
 
 @pytest.mark.parametrize("bad", [
-    {"xp_curve_base": None}, {"xp_curve_base": 0}, {"xp_curve_exponent": 0.0}, {"level_up_bravery_weight": -0.1}, {"level_up_bravery_weight": 1.1},
+    {"xp_curve_base": None}, {"xp_curve_base": 0}, {"xp_curve_exponent": 0.0}, {"level_up_choice": None},
     {"band_weight": {"small": 1.0, "medium": 1.5}},
     {"band_weight": {"small": 1.0, "medium": -1.5, "large": 2.25}},
     {"level_factor_min": 3.5, "level_factor_max": 3.0},
-    {"attribute_gain_per_level": {"vitality": 5, "strength": 5}},
+    {"attribute_gain_per_level": {"vitality": 5, "endurance": 2}},  # an open attribute without a gain
+    {"attribute_gain_per_level": {"vitality": 5, "strength": 5, "luck": 2}},
     {"attribute_gain_per_level": {"vitality": 5, "strength": -5, "endurance": 2}},
     {"skill_unlocks": {0: ["power_strike"]}}, {"skill_unlocks": {2: [""]}},
 ])
@@ -115,6 +122,55 @@ def test_the_schema_refuses_a_missing_or_out_of_range_field(catalog, bad):
             values[key] = value
     with pytest.raises(ValidationError):
         ProgressionSettingsDefinition(**values)
+
+
+def test_another_total_of_gains_is_accepted(catalog):
+    values = _record(catalog).model_dump()
+    values["attribute_gain_per_level"] = {"strength": 8, "vitality": 7, "endurance": 2}
+    assert ProgressionSettingsDefinition(**values).attribute_gain_per_level["strength"] == 8
+
+
+_CHOICE_KEYS = ("open_attributes", "push", "taste", "chance", "kind_push", "wits", "least_weight", "height_ratio", "fights_full_at", "wounds_full_at", "least_reason")
+
+
+def _refused(catalog, choice) -> None:
+    values = _record(catalog).model_dump()
+    values["level_up_choice"] = choice
+    with pytest.raises(ValidationError):
+        ProgressionSettingsDefinition(**values)
+
+
+@pytest.mark.parametrize("key", _CHOICE_KEYS)
+def test_each_key_of_the_choice_is_required(catalog, key):
+    choice = _record(catalog).model_dump()["level_up_choice"]
+    choice.pop(key)
+    _refused(catalog, choice)
+
+
+@pytest.mark.parametrize("key,bad", [
+    ("open_attributes", []), ("open_attributes", ["strength", "strength"]), ("open_attributes", ["strength", "luck"]),
+    ("taste", 1.1), ("chance", -0.1), ("kind_push", {"low": -1.5}), ("least_weight", 0.0), ("height_ratio", 0.0),
+    ("fights_full_at", 0), ("wounds_full_at", 0), ("least_reason", -0.1),
+])
+def test_an_unknown_attribute_or_out_of_range_number_of_the_choice_is_refused(catalog, key, bad):
+    choice = _record(catalog).model_dump()["level_up_choice"]
+    choice[key] = bad
+    _refused(catalog, choice)
+
+
+def test_a_wrong_wits_band_or_a_push_row_short_of_an_attribute_is_refused(catalog):
+    choice = _record(catalog).model_dump()["level_up_choice"]
+    wits = dict(choice["wits"])
+    wits["huge"] = wits.pop("large")
+    _refused(catalog, {**choice, "wits": wits})
+    push = {reason: {"strength": 0.1} for reason in choice["push"]}
+    _refused(catalog, {**choice, "push": push})
+
+
+def test_every_species_word_for_an_open_attribute_has_a_push(catalog):
+    rules = progression_settings(catalog).level_up_choice
+    words = {species.attribute_tendencies[a] for species in catalog.species.values() for a in rules.open_attributes if a in species.attribute_tendencies}
+    assert words and words <= set(rules.kind_push)
 
 
 def test_the_curve_matches_the_formula_for_levels_0_to_99():
@@ -169,7 +225,7 @@ def test_evolution_follows_the_record(changed):
     hero = _evaluate(_body(1, role=EntityRole.HERO, faction=Faction.HERO_GUILD), xp)
     assert hero.identity.evolution_level_set == 3
     assert hero.identity.unspent_ap_delta == 0
-    # the body is a goblin (medium wits) of bravery 0: strength = round half up(4 x (1 - 0.2)) = 3, vitality = 6 + 4 - 3 = 7
+    # the body is a goblin (medium wits) of bravery 0: of 6 + 4 = 10 points, weights 4 x (1 - 0.2) and 6 x (1 + 0.2) give strength 3 and vitality 7
     assert (hero.attributes.vitality_delta, hero.attributes.strength_delta, hero.attributes.endurance_delta) == (2 * 7, 2 * 3, 2 * 9)
     assert list(hero.identity.learned_skills) == ["changed_skill"]
     assert hero.combat.hp_delta == 0   # a level writes no health of its own (divergence 2.323)
