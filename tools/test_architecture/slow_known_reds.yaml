@@ -63,3 +63,11 @@ known_reds:
     kind: flaky
     message_contains: ["is less than 1.5x bottom-quartile rate"]
     note: "too few seeds, not random: the result repeats exactly for one commit. Main 1e02979e1 gives 1.540 on seeds 1-24 and 1.476 on 25-72. The test and its limit are unchanged (rpg-planner, 2026-12-27)"
+  - match: "tests.simulation_quality.test_reproduction_cohort_seeding_corpus::test_a_real_birth_produces_a_correctly_blended_genetic_profile_within_range"
+    ticket: TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE
+    owner: rpg-planner
+    added_on: "2026-12-28"
+    expires_on: "2027-01-31"
+    kind: flaky
+    message_contains: ["must produce at least one real two-parent birth"]
+    note: "one seed and the live load governor decide whether a birth comes in 3000 ticks. Red in slow run 52208901732 on main 60f4fb750. The ticket stages the birth"

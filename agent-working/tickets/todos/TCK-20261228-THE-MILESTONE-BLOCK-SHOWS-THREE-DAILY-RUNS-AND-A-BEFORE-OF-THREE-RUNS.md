@@ -1,0 +1,98 @@
+---
+status: active
+layer: testing
+authority: P1
+audience: agent
+ticket_id: TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS
+phase: open
+date: 2026-12-28
+tags: []
+---
+
+# TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS
+
+## Title
+The milestone block shows the last three daily runs and a "before" of three runs
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R1
+
+## Estimate
+files 6; src 0; layers 1
+
+## Request Summary
+Source: owner decision #1093 8143554847 (2026-12-28), sent by rpg-planner. Status: filed, built after TCK-20261228-THE-DAILY-REPORT-SHOWS-HOW-FAR-CREATURES-OF-ONE-KIND-GROW-APART is on main.
+The target, 10 in 100 same-kind pairs apart, counts only when it holds on three daily runs in a row. The "before" value is taken over three daily runs too. By chance alone the share was 8 in 100 one day and 3 the next.
+
+## Scope
+1. Pairs table: the last three daily runs side by side, each with its share and its number of pairs, for all kinds together and by kind.
+2. One line: whether all three runs reach the target for all kinds together. With fewer than three readable runs it says how many are there and does not claim the target.
+3. The "before" file holds three runs, each with its own run id, date and numbers, printed as three values and never as one average.
+4. The writing command takes three summaries and refuses fewer, a repeated run, a run without the numbers and runs with different limits.
+5. The target (10) comes from the settings file.
+
+## Out of Scope
+- The five brother pairs, which come from a scene.
+- Any balance change.
+
+## Acceptance Criteria
+1. Three runs at or over the target say reached; two of three say not reached.
+2. A missing or unreadable run in between is shown as a dash and breaks the row of three; it is never skipped silently.
+3. Each "before" run is printed with its own numbers.
+4. Runs or a "before" with other limits show a dash.
+5. The posted comment stays inside its size limit.
+
+## Related Tickets
+- TCK-20261228-THE-DAILY-REPORT-SHOWS-HOW-FAR-CREATURES-OF-ONE-KIND-GROW-APART
+- TCK-20261228-CREATURES-GROW-AND-FIGHT-IN-THEIR-OWN-WAY-EPIC
+
+## Related Docs
+- docs/testing/nightly_batch_runbook.md
+
+## Related Stored Artifacts
+None yet.
+
+## Related Code Areas
+- `tools/test_architecture/daily_report_growth.py`
+- `tools/test_architecture/daily_report_gather.py`
+
+## Assumptions / Open Questions
+- "Daily runs in a row" means consecutive scheduled batches of the report. A hand-started batch does not count.
+- Each posted report already carries its own numbers for later reports; the per-run pair counts can travel the same way.
+- rpg-planner sends the three "before" run ids after the hunger and collapse changes and before the level-up points.
+
+## Durable state, lifecycle and clocks
+None. Reporting only; the "before" file leaves with the milestone.
+
+## Problem
+One day's share moves too much by chance to say that the target is reached.
+
+## Approach
+Keep each run's counts in its posted report, read back the two before it, and hold three runs in the "before" file.
+
+## Revert Path
+Revert the commit; the block shows last and now again.
+
+## Implementation Notes
+Not started.
+
+## Test Summary
+Not started.
+
+## Files Changed
+None yet.
+
+## Completion Summary
+Not started.

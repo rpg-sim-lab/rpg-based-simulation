@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from tools.test_architecture import (
     daily_report_activity,
+    daily_report_growth,
     daily_report_town,
     nightly_batch_activity,
 )
@@ -365,6 +366,9 @@ def glance_section(f: Facts, ref_day: str = "") -> List[str]:
     lines += [""] + _kind_table(f) + _death_table(f) + _fight_table(f) + _food_tables(f) + _two_runs(f)
     lines += daily_report_activity.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference), f.activity)
     lines += daily_report_town.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference))
+    lines += daily_report_growth.lines(picker.cells(f.summary), None if f.reference is None else picker.cells(f.reference),
+                                       daily_report_growth.read_before(daily_report_growth.BEFORE),
+                                       lambda species: _kind_of(species, f.settings).replace("_", " "))
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
                     "| Where experience came from | Recorded since #1359, not in this report yet |",
                     "| Share of attacks that miss | Not recorded; only hits are |", "", "</details>"]

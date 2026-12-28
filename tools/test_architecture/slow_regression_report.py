@@ -72,6 +72,7 @@ DIGEST_MARKER_FMT = "<!-- slow-regression-digest {week} -->"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STEP_BY_FILE_PREFIX = (
     ("corpus_", "corpus diversity"),
+    ("arena", "arena"),
     ("slow_tests", "slow tests"),
     ("legacy_regression", "legacy regression"),
 )

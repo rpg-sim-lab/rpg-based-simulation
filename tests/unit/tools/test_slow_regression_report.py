@@ -523,7 +523,7 @@ def test_main_reports_an_ambiguous_tracker_as_an_error(tmp_path, capsys):
 
 
 def test_main_exits_zero_when_every_step_ran_and_nothing_fails(tmp_path, capsys):
-    for name in ("corpus_1", "slow_tests", "legacy_regression"):
+    for name in ("corpus_1", "arena", "slow_tests", "legacy_regression"):
         _junit(tmp_path / f"{name}.xml", [("c", "t", "pass")])
     assert _main(tmp_path, lambda repo: FakeClient([])) == 0
 

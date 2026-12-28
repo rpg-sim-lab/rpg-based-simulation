@@ -4,8 +4,9 @@
 is a tick row or key row from tick 1 on in which the body is alive, so the death tick is not one. Summary: ``ticks`` species -> activity row ->
 living ticks; ``bodies`` species -> one ``[living ticks, tiles walked, different goals]`` per body; ``other`` and ``unlisted`` raw goal name ->
 ticks (in the "Other" row, and in no row's list); ``last_tick``; ``danger`` ``{"span_ticks": n, "spans": [[blows, living ticks], ...]}``, one
-pair per ``n`` ticks from tick 1 up to ``last_tick``, where a blow is one ``fight`` mark; and, only when a bed price is given and the record
-has its header row, ``town`` (``nightly_batch_town``).
+pair per ``n`` ticks from tick 1 up to ``last_tick``, where a blow is one ``fight`` mark; ``growth`` (``nightly_batch_growth``), made from the last
+level and full health of every body ever seen, the dead ones too (a body that never had both is left out); and, only when a bed price is given and
+the record has its header row, ``town`` (``nightly_batch_town``).
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from tools.test_architecture import nightly_batch_town
+from tools.test_architecture import nightly_batch_growth, nightly_batch_town
 
 CONFIG = Path(__file__).with_name("nightly_batch") / "daily_report_activity.yaml"
 
@@ -27,6 +28,15 @@ class Danger:
     low_below: float
     too_much_from: float
     runs_out_below_share: float
+
+
+@dataclass(frozen=True)
+class Growth:
+    """The settings of the "creatures of one kind grow apart" numbers (``nightly_batch_growth``)."""
+
+    pair_level_from: int
+    apart_percent: float
+    grown_level: int
 
 
 @dataclass(frozen=True)
@@ -43,6 +53,7 @@ class Settings:
     name_other_above_percent: int
     names_shown: int
     danger: Danger
+    growth: Growth
 
 
 def load_settings(path: Path = CONFIG) -> Settings:
@@ -51,6 +62,7 @@ def load_settings(path: Path = CONFIG) -> Settings:
 
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     data["danger"] = Danger(**data["danger"])
+    data["growth"] = Growth(**data["growth"])
     return Settings(**data)
 
 
@@ -79,6 +91,7 @@ class Activity:
         self.town: Optional[nightly_batch_town.TownSum] = None
         self.row_of = {name: row for row, names in settings.rows.items() for name in names}
         self.species: Dict[int, str] = {}
+        self.work: Dict[int, Optional[str]] = {}
         self.bodies: Dict[int, _Body] = {}  # every body ever seen
         self.followed: Dict[int, _Body] = {}  # alive as of the last tick
         self.ticks: Counter = Counter()  # (species, row)
@@ -96,6 +109,7 @@ class Activity:
             self.town = nightly_batch_town.TownSum(inns, self.bed_price, self.settings.danger.span_ticks)
         elif kind == "body":
             self.species[row["id"]] = row["kind"]
+            self.work[row["id"]] = row.get("occupation")
         elif kind == "mark" and row["kind"] == "gone":
             self.followed.pop(row["body"], None)
         elif kind == "mark" and row["kind"] == "fight" and row["t"] >= 1:
@@ -154,8 +168,13 @@ class Activity:
                 bodies.setdefault(self.species[eid], []).append((body.lived, body.tiles, len(body.rows)))
         span = self.settings.danger.span_ticks
         spans = [[self.blows[at], self.living[at]] for at in range(-(-self.last_tick // span))]
+        limits = self.settings.growth
+        grown = nightly_batch_growth.growth_of(
+            ((self.species[eid], self.work.get(eid), body.fields["level"], body.fields["max_hp"]) for eid, body in sorted(self.bodies.items())
+             if body.fields.get("level") is not None and body.fields.get("max_hp") is not None),
+            limits.pair_level_from, limits.apart_percent, limits.grown_level)
         out = {"ticks": ticks, "bodies": bodies, "other": dict(self.other), "unlisted": dict(self.unlisted), "last_tick": self.last_tick,
-               "danger": {"span_ticks": span, "spans": spans}}
+               "danger": {"span_ticks": span, "spans": spans}, "growth": grown}
         if self.town is not None:
             out["town"] = self.town.summary()
         return out

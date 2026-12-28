@@ -31,7 +31,8 @@ def _number(value: Optional[float]) -> str:
     return f"{value:.1f}" if value < 10 else f"{int(value + 0.5):,}"
 
 
-def _percent(share: Optional[Tuple[int, int]]) -> str:
+def percent(share: Optional[Tuple[int, int]]) -> str:
+    """``(part, whole)`` as printed, or the dash without a whole."""
     if share is None or not share[1]:
         return NONE
     value = 100.0 * share[0] / share[1]
@@ -92,7 +93,7 @@ def lines(side: Cells, old: Optional[Cells]) -> List[str]:
                                 "All four tiles beside an inn held, share of the day")):
         cells = []
         for day in range(columns):
-            was, is_now = (_percent(rows[day][at] if rows is not None and day < len(rows) else None) for rows in (before_days, today))
+            was, is_now = (percent(rows[day][at] if rows is not None and day < len(rows) else None) for rows in (before_days, today))
             cells.append(f"{was} → **{is_now}**")
         out.append(f"| {label} | " + " | ".join(cells) + " |")
     return out + ["", FOOT, ""]
