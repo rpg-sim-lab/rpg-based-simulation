@@ -67,6 +67,7 @@ src/core/cognition.py; the social and strategic records and their readers (list 
 
 ## Assumptions / Open Questions
 How the weakest is ranked before fading exists: at the plan.
+The later "told beliefs" acceptance value 0.3 must say which scale it is on: a stranger passes on the share (0.5) and fails on the stored scale (0).
 
 ## Durable state, lifecycle and clocks
 A new durable record that replaces the present ones: one owner module, written on a change only, a renewal at most every 50 ticks, limit in data. Needs the design-fit review on the plan.
