@@ -33,6 +33,8 @@ Child of TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC.
 
 Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u24's go relaying the owner (#715 6731822583). This follows roadmap §12.5: "Each item becomes a ticket under the milestone 1 epic before work starts."
 
+**Cut down on 2026-12-28 by rpg-planner:** "hates the living" becomes the undead's list in TCK-20261228-A-KINDS-BLUEPRINT-LISTS-WHO-IT-IS-HOSTILE-TO, and "hunts by diet" is hunger and danger already. What stays here is "guards a place", as a third condition of that list, once own land is ready. No separate field. This wins over the text below.
+
 ## Scope
 1. Declare a fight reason per monster kind in content.
 2. Hostility for monsters reads the fight reason, not the faction.
