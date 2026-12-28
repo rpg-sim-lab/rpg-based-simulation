@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-THE-MILESTONE-BLOCK-JUDGES-THREE-RUNS-WITH-DIFFERENT-SEEDS
-phase: inprogress
+phase: done
 date: 2026-12-28
 tags: [testing, observability]
 ---
@@ -15,7 +15,7 @@ tags: [testing, observability]
 The milestone block judges the target on three runs with different seeds
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -86,10 +86,11 @@ Revert the commit; the target is judged on daily runs again.
 - The command is `--run` three times, with `--same-seeds-as` for "after". `read_runs` returns a `RunSet` and reads both files. The date of a run is dropped.
 - The lines naming commit and runs stand under the section head, above the first table (a table has no place for a line under its column heads).
 - The page test in `test_daily_report.py` points `BEFORE` and `AFTER` at absent files, so it does not change once the files are committed.
-- Neither file is written yet.
+- `creature_milestone_before.json` holds the runs 52325847651, 52330575449 and 52334804049, all on 7b9e9965e, seeds 42 43, 44 45 and 46 47.
 
 ## Test Summary
-Queued check not yet run.
+testing-planner, by hand on real runs: the command wrote the "before" file from three runs started by hand with the seeds 42 43, 44 45 and 46 47; it refused a run given twice and a run of another commit, and wrote nothing. A real report page has 14,748 characters with "before" and 15,709 with a trial "after", limit 65,536.
+The queued host check (q1016) did not run: a game measurement had the host. The unit tests and the type check run in the PR's own checks; none of them had run before the first push.
 
 ## Files Changed
 - `tools/test_architecture/daily_report_growth.py`
@@ -98,6 +99,8 @@ Queued check not yet run.
 - `tests/unit/tools/test_daily_report_growth.py`
 - `tests/unit/tools/test_daily_report.py`
 - `docs/testing/nightly_batch_runbook.md`
+- `tools/test_architecture/nightly_batch/creature_milestone_before.json` (new)
 
 ## Completion Summary
-Not started.
+The target line is judged on three "after" runs of one commit with the same three pairs of seeds as "before"; the daily runs are a trend only. "Before" on 7b9e9965e: 16 of 426, 14 of 462 and 18 of 489 pairs apart. Built by worker run r20261228164219-e087e8 (11 min, 0.69 USD).
+Left: the "after" file, written when rpg-planner names the commit with the milestone's last change.

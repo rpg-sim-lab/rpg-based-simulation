@@ -1,0 +1,271 @@
+{
+  "commit": "7b9e9965e84ee573cc458e091839df4185e9ee9f",
+  "runs": [
+    {
+      "growth": {
+        "apart_percent": 10,
+        "grown_level": 3,
+        "kinds": {
+          "elf": [
+            0,
+            6,
+            0,
+            6,
+            2
+          ],
+          "goblin": [
+            1,
+            1,
+            1,
+            140,
+            3
+          ],
+          "human": [
+            12,
+            382,
+            10,
+            476,
+            3
+          ],
+          "lizardfolk": [
+            1,
+            4,
+            5,
+            32,
+            3
+          ],
+          "orc": [
+            0,
+            5,
+            1,
+            60,
+            3
+          ],
+          "small_plant_eater": [
+            0,
+            0,
+            0,
+            98,
+            2
+          ],
+          "spider": [
+            0,
+            3,
+            0,
+            71,
+            2
+          ],
+          "spirit": [
+            0,
+            0,
+            0,
+            4,
+            1
+          ],
+          "undead": [
+            0,
+            19,
+            1,
+            63,
+            3
+          ],
+          "wolf": [
+            2,
+            6,
+            0,
+            98,
+            2
+          ]
+        },
+        "pair_level_from": 2
+      },
+      "run": 52325847651,
+      "seeds": [
+        42,
+        43
+      ]
+    },
+    {
+      "growth": {
+        "apart_percent": 10,
+        "grown_level": 3,
+        "kinds": {
+          "elf": [
+            0,
+            6,
+            0,
+            6,
+            2
+          ],
+          "goblin": [
+            0,
+            0,
+            1,
+            135,
+            3
+          ],
+          "human": [
+            9,
+            429,
+            8,
+            476,
+            3
+          ],
+          "lizardfolk": [
+            2,
+            10,
+            2,
+            32,
+            3
+          ],
+          "orc": [
+            0,
+            1,
+            2,
+            60,
+            3
+          ],
+          "small_plant_eater": [
+            1,
+            1,
+            0,
+            101,
+            2
+          ],
+          "spider": [
+            1,
+            5,
+            0,
+            97,
+            2
+          ],
+          "spirit": [
+            0,
+            0,
+            0,
+            4,
+            1
+          ],
+          "undead": [
+            0,
+            5,
+            0,
+            63,
+            2
+          ],
+          "wolf": [
+            1,
+            5,
+            0,
+            86,
+            2
+          ]
+        },
+        "pair_level_from": 2
+      },
+      "run": 52330575449,
+      "seeds": [
+        44,
+        45
+      ]
+    },
+    {
+      "growth": {
+        "apart_percent": 10,
+        "grown_level": 3,
+        "kinds": {
+          "elf": [
+            0,
+            6,
+            0,
+            6,
+            2
+          ],
+          "goblin": [
+            1,
+            1,
+            1,
+            132,
+            3
+          ],
+          "human": [
+            11,
+            438,
+            9,
+            476,
+            3
+          ],
+          "lizardfolk": [
+            2,
+            13,
+            1,
+            32,
+            3
+          ],
+          "orc": [
+            0,
+            6,
+            0,
+            60,
+            2
+          ],
+          "small_plant_eater": [
+            4,
+            4,
+            0,
+            92,
+            2
+          ],
+          "spider": [
+            0,
+            6,
+            0,
+            64,
+            2
+          ],
+          "spirit": [
+            0,
+            0,
+            0,
+            4,
+            1
+          ],
+          "undead": [
+            0,
+            11,
+            1,
+            61,
+            3
+          ],
+          "wolf": [
+            0,
+            4,
+            0,
+            106,
+            2
+          ]
+        },
+        "pair_level_from": 2
+      },
+      "run": 52334804049,
+      "seeds": [
+        46,
+        47
+      ]
+    }
+  ],
+  "worlds": [
+    "crowded_frontier",
+    "frontier_extended",
+    "frontier_living_world",
+    "frontier_marches",
+    "generated_frontier_3_42",
+    "hero_guild_routing",
+    "highland_traverse",
+    "lifecycle_full_coverage_world",
+    "resource_dense_basin",
+    "sandbox_world",
+    "swamp_border_world",
+    "urban_political"
+  ]
+}

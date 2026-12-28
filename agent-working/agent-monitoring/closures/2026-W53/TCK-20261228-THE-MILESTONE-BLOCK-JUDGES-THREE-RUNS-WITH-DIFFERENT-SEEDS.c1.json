@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "85704c7f23cf5b5e274df43b9829da20a8d0ef51",
+  "close_ts": "2026-12-28T16:54:35Z",
+  "closure_id": "TCK-20261228-THE-MILESTONE-BLOCK-JUDGES-THREE-RUNS-WITH-DIFFERENT-SEEDS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261228-THE-MILESTONE-BLOCK-JUDGES-THREE-RUNS-WITH-DIFFERENT-SEEDS",
+    "claude-TCK-20261228-THE-MILESTONE-BLOCK-JUDGES-THREE-RUNS-WITH-DIFFERENT-SEEDS-1798476873079"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261228-THE-MILESTONE-BLOCK-JUDGES-THREE-RUNS-WITH-DIFFERENT-SEEDS",
+  "tier": "standard",
+  "writer": "hand"
+}
