@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-THE-MILESTONE-BLOCK-SHOWS-THREE-DAILY-RUNS-AND-A-BEFORE-OF-THREE-RUNS
-phase: open
+phase: done
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The milestone block shows the last three daily runs and a "before" of three runs
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ None yet.
 
 ## Assumptions / Open Questions
 - "Daily runs in a row" means consecutive scheduled batches of the report. A hand-started batch does not count.
-- Each posted report already carries its own numbers for later reports; the per-run pair counts can travel the same way.
+- The two earlier runs are read from their batch summaries on GitHub (kept 30 days), so nothing is added to the posted report.
 - rpg-planner sends the three "before" run ids after the hunger and collapse changes and before the level-up points.
 
 ## Durable state, lifecycle and clocks
@@ -80,19 +80,27 @@ None. Reporting only; the "before" file leaves with the milestone.
 One day's share moves too much by chance to say that the target is reached.
 
 ## Approach
-Keep each run's counts in its posted report, read back the two before it, and hold three runs in the "before" file.
+Read the summaries of the scheduled runs of the two days before, and hold three runs in the "before" file.
 
 ## Revert Path
 Revert the commit; the block shows last and now again.
 
 ## Implementation Notes
-Not started.
+- A column is one calendar day of the report with that day's newest scheduled batch, or a dash. Each column covers all runs of its own batch, no longer only the runs two batches share.
+- The target is judged on exact counts for all kinds together; `target_percent` is in `daily_report_activity.yaml` and is not part of a run's `growth` block.
+- The "before" file is `{"runs": [...]}` with three entries. No file exists yet; rpg-planner sends the run ids later.
+- `DailyRun.scheduled` is `None` when today's event cannot be looked up. A failed day lookup ends the walk with one problem line.
 
 ## Test Summary
-Not started.
+Queue job q996 on a70beb6d10: 219 tests passed (daily report and batch summary files), mypy without errors.
+Real data, by testing-planner: with the live run list the columns were 2026-12-25 "–" (made before the pair counts existed), 2026-12-26 13 of 165 and 2026-12-27 10 of 397, and the line said "cannot be said yet: 2 of 3 daily runs have the numbers". The writing command refused two runs and a repeated run and wrote nothing. The rendered page is 13,124 bytes of 65,536.
 
 ## Files Changed
-None yet.
+- `tools/test_architecture/daily_report_growth.py`, `daily_report_gather.py`, `daily_report_post.py`, `daily_report_sections.py`, `daily_report_text.py`, `nightly_batch_activity.py`
+- `tools/test_architecture/nightly_batch/daily_report_activity.yaml`
+- `tests/unit/tools/test_daily_report_growth.py`, `test_daily_report.py`, `test_nightly_batch_growth.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
-Not started.
+The report shows the last three daily runs side by side, one line on the target, and a "before" of three runs with their own numbers. Built by worker run r20261228094557-5736c6 (21 min, 0.88 USD).
+Left: the "before" file itself. testing-planner writes it when rpg-planner names the three runs. The first line that can say reached or not reached needs three daily runs made after ffda647ae.

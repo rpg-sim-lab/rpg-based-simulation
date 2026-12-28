@@ -218,16 +218,24 @@ Four rows, each last → now over the runs both days have.
 Two tables, by kind and for all kinds together, for the creature milestone. The limits are in `growth` of
 `nightly_batch/daily_report_activity.yaml`, and each run's sum travels in the `growth` key of its `activity` block.
 
+- **Three days.** One column is one calendar day of the report (today and the two before it), with the newest scheduled batch of that day, or "–".
+  A batch started by hand is not a daily run: an earlier one is skipped, and today's is shown, marked "(started by hand)", but does not count for
+  the target. Each column covers all runs of its batch. The earlier days are read from their batch summaries on GitHub (kept 30 days).
+- **Target.** Under the pairs table one line says whether all three days have `target_percent` (10) or more pairs apart in every 100, for all kinds
+  together, on the exact counts (9.6 in 100 prints as 10% and has not reached it). With fewer than three daily runs with the numbers it says how
+  many there are.
+
 - **Pairs apart.** Two bodies of the same kind, work and level (`pair_level_from`, 2 or more) are a pair; bodies without a work pair with each other.
   A pair is apart when their full health differs by `apart_percent` (10%) of the smaller one, or more. The number of pairs is printed beside the
   share, because a share of a few pairs moves a lot by chance.
 - **Grown creatures.** The share of creatures at `grown_level` (3) or more, and the highest level reached.
 - A creature counts with its last level and full health, also when it died. Runs are added together before dividing.
-- **Before** is one chosen batch, held in `nightly_batch/creature_milestone_before.json`; without the file there is no column. It is written once:
-  `python3 -m tools.test_architecture.daily_report_growth --summary <summary.json> --run <id> --date <YYYY-MM-DD> --out <file>`. The command
-  refuses a batch with a run that lacks the numbers.
-- "–" shows for a side with a run that lacks the numbers, for runs or a "before" made with other limits than today's, and for a kind without pairs
-  or creatures there. It is never 0.
+- **Before** is three chosen batches, held in `nightly_batch/creature_milestone_before.json` and shown as three columns, never as an average;
+  without the file there is no column. It is written once:
+  `python3 -m tools.test_architecture.daily_report_growth --before <id> <YYYY-MM-DD> <summary.json> --before <id> <YYYY-MM-DD> <summary.json> --before <id> <YYYY-MM-DD> <summary.json> --out <file>`.
+  The command refuses another number than three, a repeated run, a batch with a run that lacks the numbers and batches with different limits.
+- "–" shows for a day without a batch, for a batch with a run that lacks the numbers, for a day or a "before" made with other limits than today's,
+  and for a kind without pairs or creatures there. It is never 0.
 - The five pairs of brothers come from a scene, not from the daily worlds, and are not in these numbers.
 
 ### The items
