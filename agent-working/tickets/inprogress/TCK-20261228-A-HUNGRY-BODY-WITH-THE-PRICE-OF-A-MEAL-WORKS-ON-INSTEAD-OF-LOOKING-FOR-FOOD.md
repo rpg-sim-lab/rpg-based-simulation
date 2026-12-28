@@ -100,6 +100,7 @@ Revert the PR; no stored state.
 ## Test Summary
 - Queued check q999 on 8f9a25e5fd: mypy passed; tests "977 passed, 1 xfailed, 1 warning".
 - Queued check q1001 on c9882a3eef (new scene and the with-coin scene): mypy passed; tests "2 failed, 3 passed, 1 warning" (the two known-inn rows of the new scene).
+- Queued check q1002 on 2b790ebbf8 (corrected scene and the with-coin scene): mypy passed; tests "2 failed, 3 passed, 1 warning". The two known-inn rows still fail. The goblin row passes every treatment claim and fails on the control: the body that does not know the workplace at the start also starts shifts (ticks 10 and 469). Open question for rpg-planner.
 
 ## Files Changed
 - `src/engine/work_shift.py`, `src/engine/building_arrival.py`, `src/ai/goals/opening_steps.py`
