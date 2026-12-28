@@ -24,7 +24,8 @@ from tests.helpers.scenario import compile_world
 
 RULES = PowerSettings(
     band_cuts=(16.0, 32.0, 64.0), band_step=1.5, observed_confidence=0.7, fought_confidence=0.9, kind_belief_confidence=0.4,
-    condition_fraction=0.5, company_radius_tiles=4, company_min_bodies=2, outmatch_ratio=1.5, avoid_ratio=1.5, decisive_hp_fraction=0.5,
+    condition_fraction=0.5, company_radius_tiles=4, company_enemy_radius_tiles=6, company_min_bodies=2, outmatch_ratio=1.5, avoid_ratio=1.5,
+    decisive_hp_fraction=0.5,
 )
 ATK = (1, 20, 40, 80)  # one atk per band
 DAY = next(t for t in range(0, 4800, 100) if not is_night(t))
@@ -145,9 +146,27 @@ def test_the_kind_belief_does_not_move_with_the_other_bodys_stats(world, templat
 @pytest.mark.parametrize("count, offset, counted", [(1, 4, False), (2, 4, True), (2, 5, False)])
 def test_company_counts_two_bodies_within_the_radius(world, templates, count, offset, counted):
     observer, other = watched(world, templates, theirs=1)
-    mates = [body(templates["human"], 3 + i, 12 - offset) for i in range(count)]
+    mates = [body(templates["human"], 3 + i, 12 + offset) for i in range(count)]  # the far side: farther still from the observer
     result = judge(world, observer, other, *mates)
     assert (result.perceived_band == 2) is counted
+
+
+@pytest.mark.parametrize(
+    "other_x, x, counted",
+    [
+        (12, 4, 2),  # 8 from the other, 6 from the observer
+        (12, 3, 0),  # 7 from the observer
+        (13, 17, 2),  # 4 from the other, 7 from the observer
+        (12, 17, 0),  # 5 from the other, 7 from the observer
+    ],
+)
+def test_the_others_company_is_near_the_other_or_near_the_observer(world, templates, other_x, x, counted):
+    observer = body(templates["human"], 1, 10, known=(2,))
+    other = body(templates["human"], 2, other_x, faction="orc_clan")
+    mates = [body(templates["human"], i, x, faction="orc_clan") for i in (3, 4)]
+    result = judge(world, observer, other, *mates)
+    assert result.company_count == counted
+    assert result.perceived_band == result.base_band + (1 if counted else 0)
 
 
 def test_company_is_not_cut_off_by_the_saliency_cap_and_does_not_depend_on_order(world, templates):

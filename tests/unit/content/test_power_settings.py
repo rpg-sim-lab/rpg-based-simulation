@@ -58,6 +58,8 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
         {"basis_confidence": {"observed": 0.5, "fought": 0.5, "kind_belief": 1.5}},
         {"condition_fraction": 0.0},
         {"company_radius_tiles": 0},
+        {"company_enemy_radius_tiles": 0},
+        {"company_enemy_radius_tiles": 5.5},
         {"company_min_bodies": 0},
     ],
 )
@@ -66,6 +68,15 @@ def test_a_value_outside_the_schema_is_refused_and_there_is_no_silent_default(tm
     assert FILE in report.schema_errors
     with pytest.raises(PowerSettingsError, match="power_settings.yaml"):
         power_settings(repo)
+
+
+def test_the_enemy_radius_is_required(tmp_path):
+    root = _content_with(tmp_path)
+    records = yaml.safe_load((root / FILE).read_text())
+    del records[0]["company_enemy_radius_tiles"]
+    (root / FILE).write_text(yaml.safe_dump(records))
+    _repo, report = _load(root)
+    assert FILE in report.schema_errors
 
 
 def test_a_value_on_a_cut_is_in_the_upper_band():
