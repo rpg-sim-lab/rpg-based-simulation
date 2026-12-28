@@ -434,8 +434,7 @@ def test_navigation_region_id_participates_in_canonical_hash_end_to_end():
     """
     TCK-20260903-NAVIGATION-CANONICAL-HASH-GAP: region_id specifically is a cached
     back-reference ("Phase 3 Hardening: Cache region_id to avoid O(N) scans") that real
-    movement/memory/combat-resolution logic gates on (src/domains/memory/phase.py,
-    src/domains/information/phase.py, src/engine/semantic_entity_index.py,
+    movement/combat-resolution logic gates on (src/domains/information/phase.py, src/engine/semantic_entity_index.py,
     src/engine/pipeline_phases/actions.py) -- a same-seed divergence there would have
     gone completely undetected by CanonicalStateHasher, the hash src/engine/kernel.py
     uses for its per-tick and final-run determinism checks. Confirms the fix propagates

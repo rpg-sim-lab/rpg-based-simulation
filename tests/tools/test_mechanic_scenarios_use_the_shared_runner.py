@@ -26,7 +26,6 @@ KNOWN_SELF_BUILT = {
     "tests/mechanic_scenarios/test_an_answered_cry_is_kept_when_the_report_list_is_full.py": OLDER,
     "tests/mechanic_scenarios/test_belief_cycle_lead_staleness.py": OLDER,
     "tests/mechanic_scenarios/test_camp_respawn_has_a_personality_through_the_real_tick.py": OLDER,
-    "tests/mechanic_scenarios/test_causal_spatial_memory_gated_visit_tracking.py": OLDER,
     "tests/mechanic_scenarios/test_cognition_capacity_fatigue_lead_trim.py": OLDER,
     "tests/mechanic_scenarios/test_combat_attributes_real_fight_outcome_value_differential.py": OLDER,
     "tests/mechanic_scenarios/test_combat_death_trace_encounterability.py": OLDER,
@@ -63,7 +62,6 @@ KNOWN_SELF_BUILT = {
     "tests/mechanic_scenarios/test_starvation_over_days.py": OLDER,
     "tests/mechanic_scenarios/test_strategic_intelligence_detour_resolution.py": OLDER,
     "tests/mechanic_scenarios/test_succession_heir_selection_value_differential.py": OLDER,
-    "tests/mechanic_scenarios/test_temporal_pressure_gated_dormancy.py": OLDER,
     "tests/mechanic_scenarios/test_town_answers_an_attack.py": OLDER,
     "tests/mechanic_scenarios/test_treasury_upkeep_pays_a_town_wage.py": OLDER,
 }

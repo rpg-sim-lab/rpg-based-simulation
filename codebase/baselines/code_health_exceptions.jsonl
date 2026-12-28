@@ -897,16 +897,6 @@
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/information/schema.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/information/trust.py", "retiring_ticket": null, "reviewed": false, "rule": "F401", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/information/trust.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/memory/attribution.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/memory/attribution.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/memory/phase.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 4, "file": "src/domains/memory/phase.py", "retiring_ticket": null, "reviewed": false, "rule": "F401", "symbol": null, "tool": "ruff", "value": 4}
-{"added_date": "2026-10-02", "ceiling": 2, "file": "src/domains/memory/phase.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 2}
-{"added_date": "2026-10-02", "ceiling": 2, "file": "src/domains/memory/phase.py", "retiring_ticket": null, "reviewed": false, "rule": "PLC0415", "symbol": null, "tool": "ruff", "value": 2}
-{"added_date": "2026-10-02", "ceiling": 17, "file": "src/domains/memory/phase.py", "retiring_ticket": null, "reviewed": false, "rule": "cognitive-complexity", "symbol": "MemoryUpdatePhase.run", "tool": "complexipy", "value": 17}
-{"added_date": "2026-10-02", "ceiling": 3, "file": "src/domains/memory/spatial_update.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 3}
-{"added_date": "2026-10-02", "ceiling": 5, "file": "src/domains/memory/spatial_update.py", "retiring_ticket": null, "reviewed": false, "rule": "F401", "symbol": null, "tool": "ruff", "value": 5}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/memory/spatial_update.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 6, "file": "src/domains/motivation/evaluator.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 6}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/motivation/evaluator.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/optimization/feature_flags.py", "retiring_ticket": null, "reviewed": false, "rule": "D100", "symbol": null, "tool": "ruff", "value": 1}
@@ -965,9 +955,6 @@
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/progression/selector.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/progression/selector.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 16, "file": "src/domains/progression/selector.py", "retiring_ticket": null, "reviewed": false, "rule": "cognitive-complexity", "symbol": "ConversionDecisionService.select", "tool": "complexipy", "value": 16}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/time/service.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 3, "file": "src/domains/time/service.py", "retiring_ticket": null, "reviewed": false, "rule": "F401", "symbol": null, "tool": "ruff", "value": 3}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/time/service.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 19, "file": "src/domains/world_emergence/__init__.py", "retiring_ticket": null, "reviewed": false, "rule": "F401", "symbol": null, "tool": "ruff", "value": 19}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/world_emergence/__init__.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/domains/world_emergence/aggregators.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 1}

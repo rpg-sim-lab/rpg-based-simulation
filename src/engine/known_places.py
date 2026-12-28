@@ -12,7 +12,7 @@ What it does, per tick, for every active, alive, not-lodged subject:
     the sense gate admits against the kind's signals (``place_signals`` in data: visibility, scent).
   * ARRIVAL, every tick: the building at (or orthogonally beside) the subject's tile, and the node and carcass on it, are perceived whatever the cadence (spec 2: "written on arrival").
 A re-sight replaces the record. The memory keeps the ``known_places_per_kind`` (K, data) most recent per ``place_kind``, ties broken by ``place_id``. It is always on: it does not depend on
-``ENABLE_MEMORY_UPDATE``.
+any feature flag.
 
 ``seen_state`` is observable only (spec 6): open, the actions the kind serves, whether work is declared, whether food shows. Never a purse, a price, a pay or a remaining yield.
 """
@@ -829,7 +829,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
 
 
 class KnownPlacesPhase:
-    """The engine phase that writes each subject's known places, staged as a typed cognition write (the ``MemoryUpdatePhase.apply`` shape: read through any cognition an earlier phase staged
+    """The engine phase that writes each subject's known places, staged as a typed cognition write (read through any cognition an earlier phase staged
     this tick, then replace). Always on."""
 
     @staticmethod

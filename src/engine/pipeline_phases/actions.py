@@ -86,8 +86,7 @@ def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_up
 
 def _combat_loss_events(state: AuthoritativeState, actor_id: int, action_updates: dict) -> list:
     """A COMBAT_LOSS world event for each defender who survives an attack and takes damage (TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING: deliberately
-    NOT tied to NearDeathHardeningPhase's hp_pct<=10% threshold, which would structurally guarantee hp_pct<0.3 on every firing and starve
-    CausalAttributionService's avoid_enemy fallback branch)."""
+    NOT tied to NearDeathHardeningPhase's hp_pct<=10% threshold)."""
     from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
     events = []
     for defender_id, defender_upd in action_updates.items():
@@ -350,9 +349,7 @@ class ActionRoutingPhase:
 
             # TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING: emit a COMBAT_LOSS WorldEvent for a
             # defender who survives and takes damage -- deliberately NOT tied to
-            # NearDeathHardeningPhase's hp_pct<=10% threshold, which would structurally
-            # guarantee hp_pct<0.3 on every firing and starve CausalAttributionService's
-            # avoid_enemy fallback branch (see plan.md Step 4).
+            # NearDeathHardeningPhase's hp_pct<=10% threshold.
             if action == "ATTACK":
                 new_world_events_add.extend(_combat_loss_events(state, eid, action_updates))
 

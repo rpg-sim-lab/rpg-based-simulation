@@ -6,10 +6,8 @@ HabitBiasUpdatePhase (TCK-20260831-HABIT-BIAS-WIRING)
 Authoritative per-tick writer for HabitBiasService.record_outcome. Mirrors
 NearDeathHardeningPhase.apply()'s read-through-then-replace shape (reads
 entity_update.cognition_bundle_set, falling back to entity.cognition, before
-replacing) rather than MemoryUpdatePhase.run()'s shape (reads state.entities
-directly) -- this phase runs strictly after memory_update in the pipeline, so a
-same-tick causal/spatial write staged by MemoryUpdatePhase must be preserved,
-not clobbered.
+replacing) -- a same-tick cognition write staged by an earlier phase must be
+preserved, not clobbered.
 
 record_outcome is called with success=False only: WorldEventCategory currently
 provides COMBAT_LOSS but no win/victory category, so a success=True signal

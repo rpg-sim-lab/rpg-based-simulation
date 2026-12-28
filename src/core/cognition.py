@@ -130,56 +130,6 @@ class RiskModel:
 
 
 @dataclass(frozen=True, slots=True)
-class DeadlineEntry:
-    target_id: str
-    expiry_tick: int
-
-
-@dataclass(frozen=True, slots=True)
-class CooldownEntry:
-    target_id: str
-    ready_tick: int
-
-
-@dataclass(frozen=True, slots=True)
-class StalenessEntry:
-    fact_id: str
-    last_verified_tick: int
-
-
-@dataclass(frozen=True, slots=True)
-class DelayRiskEntry:
-    risk_factor: float
-
-
-@dataclass(frozen=True, slots=True)
-class TemporalModel:
-    """Phase 13 Temporal awareness container."""
-    deadlines: Mapping[str, DeadlineEntry] = field(default_factory=dict)
-    cooldowns: Mapping[str, CooldownEntry] = field(default_factory=dict)
-    stale_facts: Mapping[str, StalenessEntry] = field(default_factory=dict)
-    urgency: Mapping[str, float] = field(default_factory=dict)
-    delay_risks: Mapping[str, DelayRiskEntry] = field(default_factory=dict)
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "deadlines": {
-                k: {"target_id": v.target_id, "expiry_tick": v.expiry_tick}
-                for k, v in sorted(self.deadlines.items())
-            },
-            "cooldowns": {
-                k: {"target_id": v.target_id, "ready_tick": v.ready_tick}
-                for k, v in sorted(self.cooldowns.items())
-            },
-            "stale_facts": {
-                k: {"fact_id": v.fact_id, "last_verified_tick": v.last_verified_tick}
-                for k, v in sorted(self.stale_facts.items())
-            },
-            "urgency": {k: round(v, 4) for k, v in sorted(self.urgency.items())}
-        }
-
-
-@dataclass(frozen=True, slots=True)
 class EmotionalModel:
     """Phase 16 Emotional State Shell."""
     fear: float = 0.0
@@ -204,11 +154,10 @@ class EmotionalModel:
 
 @dataclass(frozen=True, slots=True)
 class SubjectiveModel:
-    """Subjective model grouping perception, self, knowledge, risk, time, and emotion."""
+    """Subjective model grouping perception, self, knowledge, risk, and emotion."""
     perception: PerceptionModel = field(default_factory=PerceptionModel)
     knowledge: KnowledgeModelComponent = field(default_factory=KnowledgeModelComponent)
     risk: RiskModel = field(default_factory=RiskModel)
-    time: TemporalModel = field(default_factory=TemporalModel)
     emotion: EmotionalModel = field(default_factory=EmotionalModel)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
@@ -216,7 +165,6 @@ class SubjectiveModel:
             "perception": self.perception.to_canonical_dict(),
             "knowledge": self.knowledge.to_canonical_dict(),
             "risk": self.risk.to_canonical_dict(),
-            "time": self.time.to_canonical_dict(),
             "emotion": self.emotion.to_canonical_dict()
         }
 
@@ -236,48 +184,9 @@ class ExperienceMemory:
 
 
 @dataclass(frozen=True, slots=True)
-class CausalMemoryEntry:
-    event_id: str
-    event_kind: str
-    interpreted_causes: Tuple[str, ...]
-    confidence: float
-    future_advice: Tuple[str, ...]
-    tick: int
-    region_id: Optional[str] = None
-
-
-@dataclass(frozen=True, slots=True)
-class CausalMemory:
-    """Phase 13 Causal Memory Container."""
-    entries: Tuple[CausalMemoryEntry, ...] = ()
-    capacity: int = 30
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "entries_count": len(self.entries),
-            "capacity": self.capacity
-        }
-
-
-@dataclass(frozen=True, slots=True)
-class RegionVisitMemory:
-    region_id: str
-    visit_count: int
-    familiarity: float
-    is_dangerous: bool = False
-
-
-@dataclass(frozen=True, slots=True)
 class RouteMemory:
     route_id: str
     safety_score: float
-
-
-@dataclass(frozen=True, slots=True)
-class ResourceSiteMemory:
-    site_id: str
-    resource_kind: str
-    position: Tuple[float, float]
 
 
 @dataclass(frozen=True, slots=True)
@@ -445,10 +354,8 @@ class AreaSearch:
 @dataclass(frozen=True, slots=True)
 class SpatialMemory:
     """Phase 13 Spatial Memory Container."""
-    visited_regions: Mapping[str, RegionVisitMemory] = field(default_factory=dict)
     safe_routes: Mapping[str, RouteMemory] = field(default_factory=dict)
     dangerous_routes: Mapping[str, RouteMemory] = field(default_factory=dict)
-    known_resource_sites: Mapping[str, ResourceSiteMemory] = field(default_factory=dict)
     failed_search_locations: Mapping[str, FailedSearchMemory] = field(default_factory=dict)
     home_base: Optional[str] = None
     # M1 item 4 (S1): the typed places this subject has perceived, keyed by place_id, bounded per place_kind (``known_places_per_kind``). Written only by the known-places phase
@@ -465,7 +372,7 @@ class SpatialMemory:
         """The memory as plain data. ``known_places`` joins only once the subject remembers a place (sorted by place_id), so a body with none keeps the digest it had before the field existed (the
         ``_grief_fields`` / ``next_group_id`` precedent in ``CanonicalStateHasher``, ``docs/engine/deterministic_execution.md``): no proof-digest scheme bump. It depends on the CURRENT map alone,
         never on its history (a map that empties again drops the key)."""
-        data: Dict[str, Any] = {"visited_regions_count": len(self.visited_regions), "home_base": self.home_base}
+        data: Dict[str, Any] = {"home_base": self.home_base}
         if self.known_places:
             data["known_places"] = [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)]
         if self.swept_cells:   # same precedent: a body with no marks keeps its old digest
@@ -520,8 +427,7 @@ class CombatMemory:
     Durable per-observer opponent power memory (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER,
     docs/mechanics/04_strategic_cognition.md Sec 13.6). Was an untyped, unwritten "Phase 4 Combat
     memory Shell" placeholder (confirmed via full-repo grep to have zero real usages anywhere) --
-    the correct, previously-reserved home for `OpponentModel`, which is neither Memory-domain state
-    (src/domains/memory/) nor a KnowledgeFact. Bounded and evicted by salience (lowest-salience
+    the correct, previously-reserved home for `OpponentModel`, which is not a KnowledgeFact. Bounded and evicted by salience (lowest-salience
     entry evicted when full), never oldest-first -- see `src/domains/combat_engagement/
     memory_store.py`, the only sanctioned write path into this field.
     """
@@ -542,9 +448,8 @@ class SocialMemory:
 
 @dataclass(frozen=True, slots=True)
 class MemoryModel:
-    """Aggregates causal, spatial, combat, habit, and social memory structures."""
+    """Aggregates spatial, combat, habit, and social memory structures."""
     experience: ExperienceMemory = field(default_factory=ExperienceMemory)
-    causal: CausalMemory = field(default_factory=CausalMemory)
     spatial: SpatialMemory = field(default_factory=SpatialMemory)
     habit: HabitMemory = field(default_factory=HabitMemory)
     combat: CombatMemory = field(default_factory=CombatMemory)
@@ -563,7 +468,6 @@ class MemoryModel:
     def to_canonical_dict(self) -> Dict[str, Any]:
         res: Dict[str, Any] = {
             "experience": self.experience.to_canonical_dict(),
-            "causal": self.causal.to_canonical_dict(),
             "spatial": self.spatial.to_canonical_dict(),
             "habit": self.habit.to_canonical_dict(),
             "combat": self.combat.to_canonical_dict(),

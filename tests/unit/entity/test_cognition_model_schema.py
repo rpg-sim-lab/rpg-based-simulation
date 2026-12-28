@@ -11,7 +11,6 @@ from src.core.cognition import (
     RelationshipModel,
     RoleModelBundle,
     EmotionalModel,
-    TemporalModel,
     RiskModel
 )
 from src.core.cognition_accessors import (
@@ -33,7 +32,6 @@ def test_entity_state_has_default_cognition_model():
 def test_cognition_model_default_is_empty_and_safe():
     cog = CognitionModel.empty()
     assert isinstance(cog.subjective.emotion, EmotionalModel)
-    assert isinstance(cog.subjective.time, TemporalModel)
     assert isinstance(cog.subjective.risk, RiskModel)
 
 def test_cognition_model_serializes_deterministically():

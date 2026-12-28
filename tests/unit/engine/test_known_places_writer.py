@@ -15,7 +15,6 @@ from src.core.enums import Faction
 from src.core.models.world_records import CorpseState
 from src.core.state import AuthoritativeState, BuildingState, RegionState, ResourceNodeState
 from src.core.updates import EntityUpdate, StateUpdate
-from src.engine import known_places as kp
 from src.engine.checkpoint_fields import FIELD_RULES, fill_missing_fields
 from src.engine.checkpoint_schema import check_schema, class_key
 from src.engine.known_places import (
@@ -176,19 +175,13 @@ def test_the_phase_stages_a_cognition_write_and_reads_through_an_earlier_one():
     assert chained.memory.spatial.home_base == "x" and "building:1" in chained.memory.spatial.known_places   # the earlier write is kept
 
 
-def test_the_phase_is_independent_of_the_memory_update_flag():
-    import inspect
-    src = inspect.getsource(kp)
-    assert "ENABLE_MEMORY_UPDATE" not in src.replace("``ENABLE_MEMORY_UPDATE``", "")
-
-
-def test_the_phase_is_registered_after_memory_update_and_without_a_flag():
+def test_the_phase_is_registered_among_the_first_cognition_writers_and_without_a_flag():
     import re
     from pathlib import Path
     text = Path("src/engine/pipeline.py").read_text()
     m = re.search(r'run_phase\("known_places", update, lambda u: KnownPlacesPhase\.apply\(state, u\)\)', text)
     assert m is not None   # no feature flag argument
-    assert text.index('"memory_update"') < m.start() < text.index('"habit_bias_action_style"')
+    assert text.index('"actor_validity"') < m.start() < text.index('"self_model"')
 
 
 # --- starting knowledge, by region type -----------------------------------------------------------------------------------------------

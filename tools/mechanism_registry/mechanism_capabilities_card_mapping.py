@@ -189,15 +189,12 @@ CARD_TO_MECHANISM_ID: Dict[Tuple[str, int], str] = {
     ("mind", 5): "affection_relationship_bonds",
     ("mind", 7): "motivation_doctrine",
     ("mind", 8): "commitment_betrayal",
-    ("mind", 9): "temporal_pressure",
     ("mind", 10): "goal_hierarchy",
     ("mind", 11): "belief_cycle",
     ("mind", 12): "information_trust_deception",  # Judgment Call 1
     ("mind", 13): "goal_hierarchy",  # second card -- Tier 1 of knowledge_model's own atlas card is
     # attributed to goal_hierarchy by Foundation's own Judgment Call 5, not to knowledge_model
     ("mind", 14): "knowledge_model",
-    ("mind", 15): "causal_spatial_memory",  # second card -- Tier 3, same Judgment Call 5 lineage
-    ("mind", 16): "causal_spatial_memory",
     ("mind", 17): "adventure_routing",
     ("mind", 18): "strategic_intelligence_core",
     ("mind", 19): "committed_intentions",

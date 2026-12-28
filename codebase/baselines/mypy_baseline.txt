@@ -272,8 +272,6 @@ src/domains/information/phase.py:0: error: Argument "knowledge" to "replace" of 
 src/domains/information/phase.py:0: error: Argument 1 to "get" of "dict" has incompatible type "str | None"; expected "str"  [arg-type]
 src/domains/information/resolver.py:0: error: Argument 1 to "get" of "dict" has incompatible type "str | int"; expected "int"  [arg-type]
 src/domains/information/router.py:0: error: Argument 1 to "get" of "dict" has incompatible type "str | int"; expected "int"  [arg-type]
-src/domains/memory/attribution.py:0: error: No overload variant of "get" of "dict" matches argument types "str", "float"  [call-overload]
-src/domains/memory/phase.py:0: error: Argument "event_kind" to "attribute" of "CausalAttributionService" has incompatible type "Any | None"; expected "str"  [arg-type]
 src/domains/motivation/evaluator.py:0: error: Argument 1 to "evaluate_tags" of "RoleFitEvaluator" has incompatible type "Mapping[str, float]"; expected "dict[str, float]"  [arg-type]
 src/domains/motivation/evaluator.py:0: error: Argument 1 to "evaluate_tags" of "RoleFitEvaluator" has incompatible type "Mapping[str, float]"; expected "dict[str, float]"  [arg-type]
 src/domains/motivation/evaluator.py:0: error: Argument 1 to "evaluate_tags" of "RoleFitEvaluator" has incompatible type "Mapping[str, float]"; expected "dict[str, float]"  [arg-type]

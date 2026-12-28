@@ -60,12 +60,10 @@ CARD_TO_MECHANISM_ID: Dict[Tuple[str, int], str] = {
     ("entity-cognition", 4): "affection_relationship_bonds",
     ("entity-cognition", 5): "motivation_doctrine",
     ("entity-cognition", 6): "commitment_betrayal",
-    ("entity-cognition", 7): "temporal_pressure",
     ("entity-cognition", 8): "goal_hierarchy",
     ("entity-cognition", 9): "belief_cycle",
     ("entity-cognition", 10): "information_trust_deception",
     # entity-cognition#11 is a PARTIAL-COVERAGE card -- see PARTIAL_COVERAGE_CARDS below.
-    ("entity-cognition", 12): "causal_spatial_memory",
     ("entity-cognition", 13): "adventure_routing",
     ("entity-cognition", 14): "quest_generation_sourcing",
     ("entity-cognition", 15): "strategic_intelligence_core",

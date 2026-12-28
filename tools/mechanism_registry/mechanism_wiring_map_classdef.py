@@ -47,7 +47,6 @@ OPERATING_LOOP_NODE_TO_MECHANISM_ID: Dict[str, str] = {
     "PER": "perception",
     "SELF": "self_model",
     "BEL": "belief_cycle",
-    "MEM": "causal_spatial_memory",
     "GOAL": "goal_hierarchy",
     "INT": "committed_intentions",
     "MOT": "motivation_doctrine",

@@ -324,6 +324,15 @@ def test_a_removed_field_on_a_record_not_saved_as_a_list_is_refused(state, monke
         load_payload(short, {**schema, NAV: [*schema[NAV], "gone"]})
 
 
+def test_every_declared_removal_is_really_gone():
+    for key, names in checkpoint_schema.REMOVED_FIELDS.items():
+        cls = checkpoint_schema._resolve(key)
+        assert cls is not None, key
+        assert not set(names) & {f.name for f in dataclasses.fields(cls)}, key
+    for key in checkpoint_schema.REMOVED_CLASSES:
+        assert checkpoint_schema._resolve(key) is None, key
+
+
 def test_every_field_rule_names_a_record_and_a_real_field_of_it(state):
     classes = _record_classes(state)
     for rule in FIELD_RULES:

@@ -284,7 +284,7 @@ class MovementPhase:
             # MovementSystem.resolve_move() has no such materialization and no access to `update`
             # at all, so its own real FLED-learning write (apply_fled_learning() in
             # src/engine/movement.py, reading/writing `entity.cognition`) would silently discard
-            # whatever an EARLIER same-tick phase (e.g. memory_update, which runs before
+            # whatever an EARLIER same-tick phase (one that runs before
             # movement_routing) already staged in `cognition_bundle_set` for this entity --
             # `EntityUpdate.merge()`'s own cognition_bundle_set field is a whole-object replace,
             # not a per-subfield merge (src/core/updates.py), and `existing.merge(u_upd)` below

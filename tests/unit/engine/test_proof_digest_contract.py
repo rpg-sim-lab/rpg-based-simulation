@@ -44,6 +44,14 @@ FIXTURE_DIGEST_V3 = "37679334c2e549023f515e742db36c97d6d028d9f3778b85f6661a59625
 FIXTURE_DIGEST_V4 = "b7dd6509b1f0069ad3ed53ed1c15de6f40cd832562e47e4816dff7a8a359f8d2"
 # v5 (`flat-sha256-v5`) `get_hash` of `_carried_state()`: v4 plus `CombatComponent.last_hit_attackers` and `last_hit_damages` (both empty in the fixture). It must never change without a new scheme version.
 FIXTURE_DIGEST_V5 = "79b9ffa163c5f16d97ffc830360aee16b9d12c57d91f3021a5b465c4cd919287"
+# v6 (`flat-sha256-v6`) `get_hash` of `_carried_state()`: v5 without the dormant cognition and social fields. It must never change without a new scheme version.
+FIXTURE_DIGEST_V6 = "not-yet-recorded"
+# The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
+V6_REMOVED = (
+    (("cognition", "subjective"), "time", {"deadlines": {}, "cooldowns": {}, "stale_facts": {}, "urgency": {}}),
+    (("cognition", "memory"), "causal", {"entries_count": 0, "capacity": 30}),
+    (("cognition", "memory", "spatial"), "visited_regions_count", 0),
+)
 V3_ADDED_KEYS = ("item_instances", "recent_world_events", "quest_registry", "factions", "clans", "information_providers")
 REMOVED_KEYS = ("periodic_due_ticks", "work_debt")
 # The maximum age the pinned fixture bodies were hashed with (then the component default).
@@ -103,9 +111,28 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v5():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v5"
-    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V5
+def test_flat_hash_of_carried_fixture_is_pinned_under_v6():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v6"
+    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V6
+
+
+def test_v6_is_v5_without_the_removed_fields():
+    """Migration proof: put the removed keys back with their default values and the v5 digest is reproduced exactly, so only the named keys moved."""
+    assert _digest_of(_v5_form(_carried_state())) == FIXTURE_DIGEST_V5
+    assert CanonicalStateHasher.get_hash(_carried_state()) != FIXTURE_DIGEST_V5
+
+
+def _v5_form(state: AuthoritativeState) -> Dict[str, Any]:
+    """The v5 canonical data of a state: v6 data plus every removed key at its default."""
+    data = json.loads(json.dumps(CanonicalStateHasher.to_canonical_data(state)))  # a copy: never edit the entities' cached dicts
+    for entity in data["entities"].values():
+        for path, key, value in V6_REMOVED:
+            at = entity
+            for step in path:
+                at = at[step]
+            assert key not in at, f"{key} is still hashed"
+            at[key] = value
+    return data
 
 
 def test_v5_is_v4_plus_the_last_hit_attackers_and_their_shares():
@@ -122,7 +149,7 @@ def test_v4_is_v3_plus_the_last_felt_blow():
 
 def _v2_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v2 canonical data of a state: v4 data minus the six added keys and the entities' `last_hit_tick` and `last_hit_damage`."""
-    data = CanonicalStateHasher.to_canonical_data(state)
+    data = _v5_form(state)
     assert set(V3_ADDED_KEYS) <= set(data)
     for key in V3_ADDED_KEYS:
         del data[key]
@@ -133,7 +160,7 @@ def _v2_form(state: AuthoritativeState) -> Dict[str, Any]:
 
 def _v4_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v4 canonical data of a state: v5 data minus the entities' `last_hit_attackers` and `last_hit_damages`."""
-    data = CanonicalStateHasher.to_canonical_data(state)
+    data = _v5_form(state)
     for entity in data["entities"].values():
         entity["combat"] = {k: v for k, v in entity["combat"].items() if k not in ("last_hit_attackers", "last_hit_damages")}
     return data
@@ -141,7 +168,7 @@ def _v4_form(state: AuthoritativeState) -> Dict[str, Any]:
 
 def _v3_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v3 canonical data of a state: v4 data minus the entities' `last_hit_damage`."""
-    data = CanonicalStateHasher.to_canonical_data(state)
+    data = _v5_form(state)
     for entity in data["entities"].values():
         entity["combat"] = {k: v for k, v in entity["combat"].items() if k not in ("last_hit_damage", "last_hit_attackers", "last_hit_damages")}
     return data

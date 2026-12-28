@@ -68,26 +68,17 @@ def test_real_callers_finds_genuine_code_references():
     assert hits == [REPO_ROOT / "src" / "engine" / "pipeline.py"]
 
 
-def test_check_mechanism_flags_causal_spatial_memory_historical_defect():
-    """[Load-bearing] The historical regression: reconstructs causal_spatial_memory's ORIGINAL
-    buggy registry entry (state: orphan, before TCK-20260916-MECHANISM-IMPLEMENTED-BY-BINDING
-    corrected it to gated) and confirms this detector would have caught it. MemoryUpdatePhase.apply
-    is called live from engine/pipeline.py -- a real, non-comment, non-shim caller -- so `orphan`
-    (zero callers) was factually wrong the whole time this defect existed undetected."""
-    mechanism = _mechanism(
-        "causal_spatial_memory_historical_fixture", "orphan",
-        ["src/domains/memory/phase.py"],
-    )
+def test_check_mechanism_flags_an_orphan_entry_with_a_live_caller():
+    """[Load-bearing] The shape of a historical regression: a phase registered `orphan` while engine/pipeline.py calls it live -- a real, non-comment, non-shim
+    caller, so `orphan` (zero callers) is factually wrong."""
+    mechanism = _mechanism("orphan_historical_fixture", "orphan", ["src/domains/information/phase.py"])
     findings = check_mechanism(mechanism, list((REPO_ROOT / "src").rglob("*.py")))
-    assert any(f.check == "orphan_with_callers" for f in findings), (
-        "detector failed to catch the exact historical causal_spatial_memory defect"
-    )
+    assert any(f.check == "orphan_with_callers" for f in findings), "detector failed to flag an orphan entry that has a live caller"
 
 
 def test_check_mechanism_does_not_flag_the_corrected_gated_state():
-    """True-negative companion to the above: the CURRENT, corrected registry entry (gated, with
-    real ENABLE_MEMORY_UPDATE flag context near its caller) must not be flagged by any check."""
-    mechanism = _mechanism("causal_spatial_memory", "gated", ["src/domains/memory/phase.py"])
+    """True-negative companion to the above: the same entry registered gated, with a real ENABLE_* flag context near its caller, must not be flagged by any check."""
+    mechanism = _mechanism("information_belief_fixture", "gated", ["src/domains/information/phase.py"])
     findings = check_mechanism(mechanism, list((REPO_ROOT / "src").rglob("*.py")))
     assert findings == []
 
@@ -252,14 +243,13 @@ def test_real_registry_findings_pinned():
         # 2026-12-24 (TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER, rpg-planner): no `knowledge_model` row. The entry moved `gated` -> `partial`
         # (the learned-danger half runs by default), so the gated-state check no longer reads it.
         ("opportunity_rumor_seeds", "gated_without_flag_context"),
-        ("temporal_pressure", "gated_without_flag_context"),
         # 2026-10-05 (TCK-20261005-REGIONAL-TRAUMA-IS-PRODUCED-BY-A-BOSS-RESPAWN-AND-HAZARD-DEATH-LOOP-
         # NOT-BY-FIGHTING, owner decision 14): `world_boss_spawn` was moved `done` -> `gated` because all
         # three boss branches now spawn only when ENABLE_WORLD_BOSS_SPAWN is ON (default OFF). The tool
         # fires `gated_without_flag_context` (low confidence) because the real caller,
         # `src/engine/world_dynamics.py`'s `BossService.check_for_boss_spawn(...)`, has no ENABLE_* flag
         # within 5 lines: the check is the callee's own first statement (`world_boss_spawn_enabled(state)`
-        # in `src/world/boss.py`), same shape as `temporal_pressure` above. Investigated: the gating is
+        # in `src/world/boss.py`), the same textual-proximity blind spot. Investigated: the gating is
         # real, and `tests/unit/world/test_world_boss_spawn_flag.py` is the differential proof (flag OFF
         # inert, flag ON spawns) on all three branches.
         ("world_boss_spawn", "gated_without_flag_context"),

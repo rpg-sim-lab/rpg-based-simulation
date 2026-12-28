@@ -3,9 +3,7 @@ tests/integration/domains/emotion/test_habit_bias_pipeline_wiring.py
 
 TCK-20260831-HABIT-BIAS-WIRING (Step 3): HabitBiasUpdatePhase must be the first production
 caller of HabitBiasService.record_outcome, wired via entity_update.cognition_bundle_set (not a
-direct state.entities mutation) -- mirrors
-tests/integration/domains/memory/test_memory_update_phase_apply_trigger_events.py's own
-assertion shape for a sibling MemoryModel field (causal).
+direct state.entities mutation).
 """
 from src.core.state import AuthoritativeState, EntityState
 from src.core.updates import StateUpdate
@@ -46,25 +44,15 @@ def test_record_outcome_wired_through_authoritative_pipeline():
 
 def test_habit_bias_update_phase_preserves_prior_cognition_bundle_write():
     """Read-through-then-replace discipline: a same-tick cognition write staged earlier in the
-    tick (e.g. by memory_update, which runs immediately before this phase in the pipeline) must
-    be preserved, not clobbered -- NearDeathHardeningPhase's pattern, not MemoryUpdatePhase's."""
+    tick by an earlier phase must be preserved, not clobbered (NearDeathHardeningPhase's pattern)."""
     from dataclasses import replace
     from src.core.updates import EntityUpdate
-    from src.core.cognition import CausalMemoryEntry
+    from src.core.cognition import KnownPlace
 
     entity = EntityState(id=7, kind="HERO")
-    staged_cognition = replace(
-        entity.cognition,
-        memory=replace(
-            entity.cognition.memory,
-            causal=replace(entity.cognition.memory.causal, entries=(
-                CausalMemoryEntry(
-                    event_id="e1", event_kind="combat_loss",
-                    interpreted_causes=(), confidence=0.5, future_advice=(), tick=9,
-                ),
-            )),
-        ),
-    )
+    place = KnownPlace(place_id="building:99", place_kind="inn", position=(1.0, 1.0), last_seen_tick=9)
+    spatial = replace(entity.cognition.memory.spatial, known_places={place.place_id: place})
+    staged_cognition = replace(entity.cognition, memory=replace(entity.cognition.memory, spatial=spatial))
     update = StateUpdate(entity_updates={
         7: EntityUpdate(entity_id=7, cognition_bundle_set=staged_cognition),
     })
@@ -75,7 +63,7 @@ def test_habit_bias_update_phase_preserves_prior_cognition_bundle_write():
     result = HabitBiasUpdatePhase.apply(state, update, trigger_events)
 
     new_cognition = result.entity_updates[7].cognition_bundle_set
-    assert len(new_cognition.memory.causal.entries) == 1, "prior memory_update write was clobbered"
+    assert new_cognition.memory.spatial.known_places == {"building:99": place}, "the earlier write was clobbered"
     assert new_cognition.memory.habit.patterns["combat_engagement"] < 0.5
 
 

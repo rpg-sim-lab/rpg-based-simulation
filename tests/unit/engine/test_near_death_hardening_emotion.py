@@ -3,8 +3,8 @@ tests/unit/engine/test_near_death_hardening_emotion.py
 ───────────────────────────────────────────────────────────────────────────────
 TCK-20260824-WIRE-ORPHANED-MECHANISMS Step 4 — verifies EmotionUpdateService is
 wired into NearDeathHardeningPhase.apply() for the "near_death" event_kind, and
-that it correctly handles a same-tick collision with an earlier phase (e.g.
-MemoryUpdatePhase) that already set cognition_bundle_set for the same entity.
+that it correctly handles a same-tick collision with an earlier phase
+that already set cognition_bundle_set for the same entity.
 """
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def test_near_death_hardening_only_changes_emotion_subfield():
 
 def test_near_death_hardening_preserves_same_tick_cognition_bundle_set():
     """
-    Same-tick collision: if an earlier phase (e.g. MemoryUpdatePhase) already set
+    Same-tick collision: if an earlier phase already set
     cognition_bundle_set on this entity_update this tick, NearDeathHardeningPhase
     must build on top of it (entity_update.cognition_bundle_set), not the stale
     pre-tick entity.cognition — otherwise it would silently discard the earlier
