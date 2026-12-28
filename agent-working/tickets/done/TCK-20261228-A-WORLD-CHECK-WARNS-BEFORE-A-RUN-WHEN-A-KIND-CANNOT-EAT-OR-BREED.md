@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-WORLD-CHECK-WARNS-BEFORE-A-RUN-WHEN-A-KIND-CANNOT-EAT-OR-BREED
-phase: inprogress
+phase: done
 date: 2026-12-28
 tags: [world, testing]
 ---
@@ -15,7 +15,7 @@ tags: [world, testing]
 A short world check warns before a run when a kind cannot reach food or has no pair
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ feature
 P3
 
 ## Route
-R1
+R3
 
 ## Estimate
 files 4; src 20-80; layers 1
@@ -57,7 +57,7 @@ Owner approved the one simulation plan on 2026-12-28 (#1093 8152485659). Point 9
 - docs/world_rules/life-body/survival-needs.md (SURV-06)
 
 ## Related Stored Artifacts
-None yet.
+- agent-working/stored_artifacts/TCK-20261228-A-WORLD-CHECK-WARNS-BEFORE-A-RUN-WHEN-A-KIND-CANNOT-EAT-OR-BREED/
 
 ## Related Code Areas
 - src/worldassembly/
@@ -86,7 +86,7 @@ Revert the PR.
 - Fresh review (2026-12-29): in every compiled world of today the walking areas are one, so what the report adds there is prey, diet and the pair; the split is ready for terrain that blocks. The tool is run by hand; nothing calls it at assembly.
 
 ## Test Summary
-Ruff (F, I), code health and import contracts pass; `tests/static` passes (226). The unit tests (2,211) ran with mypy: two reds, both the new prey scene, whose wolf and plant eater were built without a side and so counted as one people (a taboo). The scene now names their sides; the rerun is in the PR.
+Ruff (F, I), code health and import contracts pass; `tests/static` passes (226). The unit tests (2,211) ran with mypy: two reds, both the new prey scene, whose wolf and plant eater were built without a side and so counted as one people (a taboo). The scene now names their sides; the rerun on ff7c5ca85f passes (45 passed, 2 skipped, mypy clean).
 
 The report ran over every world on 2026-12-29 (81 rows). Three warnings, all true and none a daily world's:
 - `dungeon_crawl`, human: no inn, no food node and no prey; 6 of 6 bodies can walk to no food.
@@ -98,6 +98,8 @@ The report ran over every world on 2026-12-29 (81 rows). Three warnings, all tru
 - `tools/need_path_report.py`
 - `tests/unit/engine/test_need_paths_on_foot.py` (new)
 - `tests/unit/engine/test_biological_needs.py`
+- `tests/unit/tools/test_mechanism_registry_completeness_check.py`
 - `docs/world_rules/life-body/survival-needs.md`
 
 ## Completion Summary
+The need report warns when a hungry body can walk to no food it eats, and when a kind that breeds has no two bodies that could be a pair. The twelve daily worlds have no warning; three rows of two other worlds do. It is read by hand and stops nothing. Today only buildings block a walk, so the walking part finds nothing until terrain blocks.
