@@ -113,6 +113,7 @@ Run 1 (plan steps 1 and 2).
   - v5 form: a wrong default (`capacity` 31) in `V6_REMOVED`.
 
 ## Test Summary
+Run 1: `test_checkpoint_schema.py` and `test_proof_digest_contract.py` ran queued (q1038: `1 failed, 21 passed` for the proof digest file alone, the one failure being the unrecorded v6 pin that the last commit sets). The shared-runner test ran light and passed (5). The full check line on the last code commit was withdrawn by rpg-planner and replaced by the planner's own job, so it has no result here. `test_live_signal_golden.py` is expected red until the golden is re-recorded (the worker rules allow no form that sets `GOLDEN_RECORD`). Code health and import contracts pass.
 
 ## Files Changed
 Step 1: `src/engine/{checkpoint_schema,scenario_checkpoint}.py`, `tools/rpg_measure/goal_baseline_common.py`, `tests/unit/engine/test_checkpoint_schema.py`.
