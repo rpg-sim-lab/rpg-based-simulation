@@ -13,7 +13,7 @@ last_verified: "2026-12-28"
 
 **Approved by the owner on 2026-12-27 (#1093 8122652005)** as v4 plus one rule, now in rule 3: **at most one work, one way of fighting, one place among others and one change of body at the same time.** Accepted with it: a town may lack guards; the old role model record goes.
 
-**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809, 8138898721, 8138986648, 8139326136):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
+**New in v6, from the owner's decisions of 2026-12-28 (#1093 8138312035, 8138451809, 8138898721, 8138986648, 8139326136, 8139490817):** how a body moves and fights, birth talent, a little luck, simple gear properties, and wrong guesses by beginners. His limit: "don't try to do a perfect at first, but at least reasonable and manageable".
 
 | His comment | In v6 | Later |
 |---|---|---|
@@ -180,12 +180,12 @@ The body places them like all others. So the gift is small in a child and large 
 
 4. **Three separate things:**
    - **Quality** is how good the thing itself is: crude 0.3, plain 1, fine 1.4, master 1.8 times the value above. It belongs to the weapon's own number and does not multiply the body's strength. Today's rusted sword is a crude one, the iron sword a plain one.
-   - **Rarity** is how many properties it has, none to three.
-   - **Source** is how lucky the numbers are: rolled once, twice or three times, the best one stays. All rolled when the thing is made or first appears.
+   - **Rarity** is how many properties it has: common none, uncommon one, rare two, legendary three. It also moves the range of their numbers, as a share of the property's highest uncommon number: uncommon its own range, rare 50 to 120%, legendary 85 to 140% (sharp: 8-20, 10-24, 17-28). Of two things of the same type and quality, a lucky one may score a little above an unlucky one of the next rarity, **never above one two steps up** (owner, #1093 8139490817). A check at load keeps that: for each type, the best possible uncommon score stays below the worst possible legendary one.
+   - **Source** is how lucky the numbers are inside that range: rolled once, twice or three times, the best one stays. All rolled when the thing is made or first appears.
 5. **What it asks for:** a body that can hold or wear it, free hands, and enough of one attribute: crude 0, plain 5, fine 15, master 30, times the type's share. No level limit. For things that need strength, body size counts as it does for load. So a guard's body lifts a master sword from about level 6, a troll's from level 4, a goblin's from level 9.
    It is asked when putting it on, not again later. Below it the thing can be carried, kept or given away. **One kind of requirement row serves gear and skills.** All starting gear of today passes; a check at load keeps it so.
 6. **Gear score:** 100 = any plain thing without properties; quality gives crude 75, plain 100, fine 115, master 125; each property adds its full points times its roll. Fixed when made. It is not the price, not the wear, and not "good for me". Shown only; no creature reads it.
-7. **Properties, the first six:** sharp, swift, sturdy, hearty (raises the most health one can have, not the health now), light, long wear. Others join when what they need exists.
+7. **Properties, the first six:** sharp, swift, sturdy, hearty (raises the most health one can have, not the health now), light, long wear. Others join when what they need exists. *Later, once skills bring small triggered effects:* a legendary thing has one **unique** property in place of its third, only one of each in a world, worth 10 points. It changes how its owner fights or lives and is not a bigger number; its row says whom it suits.
 8. **Arrows** are a counted pile, 20 weigh 2, one a shot. No arrows, no shot: rule 7 counts the shots left, then the second weapon comes. Archers start with 20, the dead leave theirs, shops sell them, and **whoever has a bow can make ten from one wood and one stone, anywhere**; running low is a wish like any other. *This part goes in only if archers of every kind that has bows still shoot on the third day of an ordinary world;* goblins cannot buy in town. Shot arrows are not collected.
 9. **Teeth, claws, breath** are rows in the same table with rhythm, reach and effect only; the kind's attack already contains them. Part of the body: never an item, never dropped, no properties. A body without a weapon uses its natural row. So the reach written into the kinds goes for good: the spirit guardian and the dragon champion get theirs from a natural row.
 10. **A creature judges gear by its own build,** with the same picture as rule 7, so one sword is worth much to one and little to another. What it *saves* follows from wits: simple ones nothing, medium ones food and one potion, large ones coin for a better blade and breath to flee.
@@ -330,7 +330,7 @@ After the open work on hunger and collapsing. Letters: M = moving and fighting, 
 | 3 | Learning from another | styles spread through a camp | to seek a teacher |
 | 3e | **Asking an elder, or a passing stranger** | "Told by old Mara of the great smith; went to learn" | to ask, and whether to follow |
 | 8c | **Wound or loss** loosens the path it hits | "Badly wounded as a guard; now he is a smith" | whether to change |
-| later | XP from work; stages of work; taking and losing a place; the first change of body; scrolls; inherited skill; new effects; practice points; veteran ranks; more traits and properties; natural weapons with one inborn property; named items | | |
+| later | XP from work; stages of work; taking and losing a place; the first change of body; scrolls; inherited skill; new effects; practice points; veteran ranks; more traits and properties; natural weapons with one inborn property; unique properties, named items | | |
 
 **Archetype** (his "mix of class and character"): a table row that names a way of fighting together with the strongest trait of character, such as warrior + careful = shield bearer, warrior + bold = reckless blade, pack hunter + sociable = caller. It is calculated, shown on the page and used in the story. No bonus: the behaviour already follows from the path and the character. If you want it to *do* something later, it can lean the choice of skills, gear and stages.
 
