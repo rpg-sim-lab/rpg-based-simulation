@@ -1,6 +1,6 @@
 """Two companions standing near the enemy count for the holder, though they are far from it (TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO).
 
-A small built world at midday, the real kernel and default flags, built like the scene of the own companions. The holder stands beside the attacker on its open side; its
+A small built world at midday, the real kernel and default flags, built like the scene of the own companions. The holder stands two tiles from the attacker on its open side; its
 two companions stand on the attacker's other side, 4 and 5 tiles from the attacker and more than 4 from the holder, walled so that they stay there. Holder and
 attacker are of the same power band, so alone the holder judges a tie. The control is the same scene with the second distance set so low that it brings nobody in.
 Run for a people (guards against a wolf) and for a pack animal (wolves against a person). The strike is read from the attacker's typed hit record, tick by tick.
@@ -44,7 +44,7 @@ def _body(body_id: int, x: float, y: float, kind: tuple) -> EntityState:
 
 
 def _world(holder_kind: tuple, attacker_kind: tuple) -> AuthoritativeState:
-    holder = _body(HOLDER, 20.0, 0.0, holder_kind)
+    holder = _body(HOLDER, 21.0, 0.0, holder_kind)
     report = DangerReport(kind=DangerKind.ATTACK, affected_id=VICTIM, place=holder.navigation.position, first_tick=1, last_tick=1,
                           sense=DangerSense.SEEN, source_id=ATTACKER)
     holder = replace(holder, cognition=replace(holder.cognition, memory=replace(holder.cognition.memory, dangers=(report,))))
@@ -67,6 +67,11 @@ def _struck_by(state: AuthoritativeState):
     return state.entities[ATTACKER].combat.last_attacker_id
 
 
+def _strikers(state: AuthoritativeState) -> tuple:
+    """Who last struck the attacker, and who last struck the holder."""
+    return _struck_by(state), state.entities[HOLDER].combat.last_attacker_id
+
+
 def _apart(state: AuthoritativeState, one: int, two: int) -> int:
     return manhattan_tile_distance(state.entities[one].navigation.position, state.entities[two].navigation.position)
 
@@ -83,8 +88,8 @@ def test_a_body_strikes_with_companions_on_the_far_side_of_the_enemy(holder_kind
         assert judged.can_overcome, judged
         return _struck_by(state) is None
 
-    result = run_with_control(lambda: _world(holder_kind, attacker_kind), ticks=TICKS, observe=_struck_by, trace=_struck_by,
+    result = run_with_control(lambda: _world(holder_kind, attacker_kind), ticks=TICKS, observe=_struck_by, trace=_strikers,
                               stage_treatment=lambda state: state, control_rule_off=_second_distance_off, check_setup=check_setup)
 
-    assert next(striker for striker in result.treatment.trace if striker is not None) == HOLDER, "with its far companions counted the holder strikes"
-    assert result.control.observed is None, "with the second distance off nobody strikes the attacker"
+    assert next(pair for pair in result.treatment.trace if pair != (None, None)) == (HOLDER, None), "with its far companions counted the holder strikes first"
+    assert result.control.observed is None, f"with the second distance off nobody strikes the attacker; strikes in order: {list(dict.fromkeys(result.control.trace))}"

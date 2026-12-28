@@ -73,8 +73,9 @@ def test_a_companion_is_near_the_observer_or_near_the_other(world, templates, ot
 
 
 def test_a_third_side_beside_the_other_counts_for_neither(world, templates):
-    observer, other, species, _faction = scene(templates)
-    result = judge(world, observer, other, *mates(templates, species, "swamp_tribe", 13, 13))
+    observer, other, _species, _faction = scene(templates)
+    # of neither side's faction and not of the other's species, which alone would make them its company
+    result = judge(world, observer, other, *mates(templates, "wolf", "swamp_tribe", 13, 13))
     assert (result.own_company_count, result.company_count) == (0, 0)
 
 
