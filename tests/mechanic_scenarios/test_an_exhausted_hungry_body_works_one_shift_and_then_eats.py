@@ -66,6 +66,13 @@ def _meals(trace):
     return [after for before, after in zip(trace, trace[1:]) if before[3] - after[3] > 5.0]
 
 
+def _changes(trace):
+    """The rows where the act or the coin changes, up to the second shift: (tick, act, coin, hunger, debt, health, position)."""
+    starts = _shifts(trace)
+    until = starts[1] + 2 if len(starts) > 1 else trace[-1][0]
+    return "".join(f"\n{(r[0], r[1], r[2], round(r[3], 1), round(r[4], 1), r[5], r[6])}" for q, r in zip(trace, trace[1:]) if r[0] <= until and (q[1], q[2]) != (r[1], r[2]))
+
+
 def _check_setup(state, *, knows: set, inn: bool):
     body = state.entities[1]
     assert body.task.payload == {"action": "SLEEP", COLLAPSE_FLAG: True}, "it lies asleep from a collapse"
@@ -96,7 +103,7 @@ def test_it_works_one_shift_then_eats_at_the_inn_it_knows(species):
                            stage_control=lambda _: _world(species, knows_hall=False, inn=True), check_setup=check_setup)
 
     trace = run.treatment.trace
-    assert len(_shifts(trace)) == 1, f"shifts started at {_shifts(trace)}: {trace[-1]}"
+    assert len(_shifts(trace)) == 1, f"shifts started at {_shifts(trace)}: {trace[-1]}{_changes(trace)}"
     assert _pays(trace) == [WAGE_GOLD], f"it was not paid once: {_pays(trace)} {trace[-1]}"
     _assert_ate_at_the_inn(trace)
     assert trace[-1][8], f"it died: {trace[-1]}"
