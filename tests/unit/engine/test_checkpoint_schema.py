@@ -10,11 +10,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.core import cognition
 from src.core.cognition import PlaceSign
 from src.core.group_record import GroupRecord
 from src.core.state import AuthoritativeState, BuildingState, NavigationComponent
-from src.engine import checkpoint_schema
-from src.engine.checkpoint_fields import FIELD_RULES
+from src.engine import checkpoint_schema, scenario_checkpoint
+from src.engine.checkpoint import CanonicalStateHasher
+from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
 from src.engine.checkpoint_schema import (
     CheckpointHeaderError,
     CheckpointSchemaError,
@@ -23,6 +25,7 @@ from src.engine.checkpoint_schema import (
     check_schema,
     class_key,
     dump_with_schema,
+    load_payload,
     read_header,
 )
 from src.engine.scenario_checkpoint import ScenarioCheckpointer
@@ -50,8 +53,8 @@ def state():
 @pytest.fixture
 def no_loads(monkeypatch):
     def boom(*a, **k):
-        raise AssertionError("pickle.loads was called")
-    monkeypatch.setattr(pickle, "loads", boom)
+        raise AssertionError("the payload was unpickled")
+    monkeypatch.setattr(scenario_checkpoint, "load_payload", boom)
 
 
 def _checkpoint(tmp_path, state, edit=None, spec_id="s"):
@@ -223,6 +226,102 @@ def test_the_classes_met_on_load_are_exactly_the_header_classes(state):
 
     Spy(io.BytesIO(payload)).load()
     assert met == set(schema) and class_key(GroupRecord) in met and class_key(BuildingState) in met
+
+
+def _src_record(monkeypatch, name, slots=True):
+    """A one-field record that exists under ``src`` only until the patch is undone: a stand-in for a class that a later build removes."""
+    cls = dataclasses.make_dataclass(name, [("a", int)], frozen=True, slots=slots)
+    cls.__module__ = cognition.__name__
+    monkeypatch.setattr(cognition, name, cls, raising=False)
+    return cls
+
+
+def _old_navigation_dump(state, monkeypatch, extra):
+    """``state`` as a build wrote it whose NavigationComponent had one more field, ``gone``, in second place and holding ``extra``."""
+    def old_state(self):
+        values = [getattr(self, f.name) for f in dataclasses.fields(self)]
+        return values[:1] + [extra] + values[1:]
+    with monkeypatch.context() as m:
+        m.setattr(NavigationComponent, "__getstate__", old_state)
+        payload, schema = dump_with_schema(state)
+    schema[NAV].insert(1, "gone")
+    return payload, schema
+
+
+def _declare_removed(monkeypatch, classes=()):
+    monkeypatch.setitem(checkpoint_schema.REMOVED_FIELDS, NAV, ("gone",))
+    monkeypatch.setattr(checkpoint_schema, "REMOVED_CLASSES", frozenset(classes))
+
+
+def _assert_navigation_kept(loaded, state):
+    for eid, body in state.entities.items():
+        nav = loaded.entities[eid].navigation
+        assert type(nav) is NavigationComponent
+        assert [getattr(nav, f.name) for f in dataclasses.fields(nav) if f.compare] == [getattr(body.navigation, f.name) for f in dataclasses.fields(nav) if f.compare]
+
+
+def test_a_declared_removed_field_loads_and_the_others_keep_their_values(state, monkeypatch):
+    payload, schema = _old_navigation_dump(state, monkeypatch, "an old value")
+    _declare_removed(monkeypatch)
+    check_schema(schema)
+    loaded = load_payload(payload, schema)
+    _assert_navigation_kept(loaded, state)
+    assert dump_with_schema(loaded)[1][NAV] == [f.name for f in dataclasses.fields(NavigationComponent)]  # saving again writes the current shape
+
+
+def test_a_declared_removed_class_loads_and_its_field_is_dropped(state, monkeypatch):
+    with monkeypatch.context() as m:
+        gone = _src_record(m, "GoneRecord")
+        payload, schema = _old_navigation_dump(state, monkeypatch, gone(3))
+    _declare_removed(monkeypatch, classes=[class_key(gone)])
+    assert not hasattr(cognition, "GoneRecord") and class_key(gone) in schema
+    check_schema(schema)
+    loaded = load_payload(payload, schema)
+    _assert_navigation_kept(loaded, state)
+    assert class_key(gone) not in dump_with_schema(loaded)[1]
+
+
+def test_an_undeclared_removal_is_still_refused_before_unpickling(tmp_path, state, no_loads, monkeypatch):
+    _declare_removed(monkeypatch)
+    edit = lambda s: s[NAV].extend(["gone", "also_gone"])  # noqa: E731
+    with pytest.raises(CheckpointSchemaMismatchError) as err:
+        ScenarioCheckpointer.restore(_checkpoint(tmp_path, state, edit), SPEC)
+    assert [c["change"] for c in err.value.classes] == ["fields removed or renamed: also_gone"]
+    with pytest.raises(CheckpointSchemaMismatchError, match="class removed or renamed"):
+        check_schema({f"{cognition.__name__}.GoneRecord": ["a"]})
+
+
+def test_a_loaded_body_is_hashed_from_its_fields_not_from_its_saved_dict(state):
+    fresh = CanonicalStateHasher.get_hash(state)
+    old = pickle.loads(pickle.dumps(state))
+    assert CanonicalStateHasher.get_hash(old) == fresh
+    old.entities[1]._canonical_cache["a_key_that_is_gone"] = 1
+    assert CanonicalStateHasher.get_hash(old) != fresh  # the saved dict is what the hash reads while it is there
+    payload, schema = dump_with_schema(old)
+    assert CanonicalStateHasher.get_hash(load_payload(payload, schema)) == fresh
+
+
+def test_a_class_with_a_declared_rename_and_a_removed_field_loads(state, monkeypatch):
+    first = dataclasses.fields(NavigationComponent)[0].name
+    payload, schema = _old_navigation_dump(state, monkeypatch, "an old value")
+    schema[NAV][0] = "an_old_name"
+    _declare_removed(monkeypatch)
+    rule = FieldRule(name="test_rename", records=lambda s: [], field=first, record=NavigationComponent.__qualname__, replaces="an_old_name")
+    monkeypatch.setattr(checkpoint_schema, "FIELD_RULES", [*FIELD_RULES, rule])
+    check_schema(schema)
+    _assert_navigation_kept(load_payload(payload, schema), state)
+
+
+def test_a_removed_field_on_a_record_not_saved_as_a_list_is_refused(state, monkeypatch):
+    loose = _src_record(monkeypatch, "LooseRecord", slots=False)
+    payload, schema = dump_with_schema(SimpleNamespace(held=loose(1)))
+    monkeypatch.setitem(checkpoint_schema.REMOVED_FIELDS, class_key(loose), ("gone",))
+    with pytest.raises(CheckpointSchemaError, match="not a field list"):
+        load_payload(payload, {class_key(loose): ["a", "gone"]})
+    short, schema = dump_with_schema(state)  # a slotted record whose list is shorter than its fingerprint
+    monkeypatch.setitem(checkpoint_schema.REMOVED_FIELDS, NAV, ("gone",))
+    with pytest.raises(ValueError, match="zip"):
+        load_payload(short, {**schema, NAV: [*schema[NAV], "gone"]})
 
 
 def test_every_field_rule_names_a_record_and_a_real_field_of_it(state):
