@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN
-phase: open
+phase: done
 date: 2026-12-13
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A collapsed body woken by hunger chooses work and collapses again until it dies
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -91,8 +91,17 @@ Revert the one commit.
 ## Implementation Notes
 **2026-12-28: takes in TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED** (closed). Same moment (hunger wakes a tired body, what does it choose), and that ticket already carries the test "hunger wakes a sleeper with no reachable food". The rule once planned (`HUNGER_WAKE`, `held_for`) was never built, and the score numbers predate the scored brain. Carry over: The mirror case: sleep beats a takeable earn step at hunger 95+ with no bed. Make it a test row. Check that settles it: a staged scene on current main.
 
+- Closed with TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL-WORKS-ON-INSTEAD-OF-LOOKING-FOR-FOOD: no code of its own. The body kept taking shifts with the wage of the last one in hand, because a known workplace counted as a way to food whatever coin it held. That is the open question above (a wage of 6 covers a meal of 5, yet no meal followed).
+- The mirror case taken in from TCK-20261030 is held by `test_a_collapsed_body_with_no_way_to_food_sleeps_on`; a sleeper with a way to earn gets up and works, as the new scene shows.
+- Not done: the count per kind of scope 1. The daily batch records no action after a waking; it does count collapses.
+- Accepted: a shift taken near the collapse line runs to its end and is paid, and the body may collapse after it.
+
 ## Test Summary
+- `tests/mechanic_scenarios/test_an_exhausted_hungry_body_eats_between_its_shifts.py` (queued check q1003): human and goblin, asleep from a collapse, hunger 90, no coin. Each works, is paid, eats at the inn and sleeps before it works again. With no inn in the world it works one shift and not another.
 
 ## Files Changed
+- `tests/mechanic_scenarios/test_an_exhausted_hungry_body_eats_between_its_shifts.py` (new)
+- `docs/guidelines/intentional_divergences.md` (2.267, limit 2)
 
 ## Completion Summary
+The loop is gone. The cause was the rule repaired by the hunger ticket, so this one closes with a scene and no change of its own.

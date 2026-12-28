@@ -9,11 +9,12 @@ import pytest
 
 import src.core.registries  # noqa: F401
 from src.ai.goals.base import OpeningStepKind
-from src.ai.goals.opening_steps import opening_steps, work_in_reach
+from src.ai.goals.opening_steps import CAN_ALREADY_PAY, opening_steps, work_in_reach
 from src.ai.goals.scorers import EatScorer
 from src.ai.goals.ways import WayKind, ways_in_reach
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
+from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.core.strategic import ObjectiveState, ProjectState
 from src.engine import service_admission
@@ -152,6 +153,25 @@ def test_a_shift_that_cannot_finish_is_not_an_open_step_not_a_way_and_not_in_rea
     assert WayKind.WORK_SHIFT in ways_in_reach(early, _state(early, _hall()))
 
 
+@pytest.mark.parametrize("gold", [0, 5])
+@pytest.mark.parametrize("known", ["shop", "hall"])
+def test_earning_is_a_way_to_food_only_for_a_body_that_cannot_pay_and_the_step_and_the_way_set_agree(known, gold):
+    """TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL: a body the inn would serve lacks a place, not coin."""
+    shop = BuildingState(id=12, kind="shop", position=(11.0, 10.0), functional=True, hires_for_pay=False, inventory=InventoryComponent(gold=100))
+    building = shop if known == "shop" else _hall()
+    ent = _worker(hunger=40.0, gold=gold)
+    if known == "shop":
+        ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack(item_id="iron_ore", quantity=1)]))
+    ent = _knows_work(ent, _state(ent, building))
+    state = _state(ent, building)
+    step = next(s for s in opening_steps(ent, state) if s.kind is OpeningStepKind.EARN_THEN_BUY)
+    ways = ways_in_reach(ent, state)
+    assert step.available is (gold == 0)
+    assert (step.reason == CAN_ALREADY_PAY) is (gold == 5)
+    assert (WayKind.BUY in ways) is (gold == 0 and known == "shop")
+    assert (WayKind.WORK_SHIFT in ways) is (gold == 0 and known == "hall")
+
+
 def test_the_pull_of_the_earn_step_escalates_over_the_whole_step(monkeypatch):
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", PaymentLaw.ATOMIC)
     ent = _worker(hunger=60.0, pos=(10.0, 10.0))
@@ -193,12 +213,18 @@ def test_an_inn_that_also_hires_gives_the_meal_or_the_shift_by_what_the_law_admi
         assert update.task.payload_set[SHIFT_START] == 500 and update.task.payload_set["target_id"] == inn.id
 
 
-def test_a_town_hall_with_work_and_no_meal_gives_the_shift_on_either_law(monkeypatch):
-    for law in PaymentLaw:
-        monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", law)
-        hall = _hall((10.0, 11.0))
-        ent = _worker(hunger=50.0)
-        assert _action(_arrive(ent, hall, _state(ent, hall))) == "WORK"
+@pytest.mark.parametrize("law,expected", [
+    (PaymentLaw.ATOMIC, "WORK"),  # it cannot pay, so it works
+    (PaymentLaw.CLAMP, None),     # the inn feeds it for nothing, so it has no reason to earn
+])
+def test_a_broke_body_at_a_workplace_gets_the_shift_only_if_the_law_would_not_feed_it(monkeypatch, law, expected):
+    monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", law)
+    hall = _hall((10.0, 11.0))
+    ent = _worker(hunger=50.0)
+    update = _arrive(ent, hall, _state(ent, hall))
+    assert _action(update) == expected
+    if expected is None:
+        assert update.strategic is not None and update.strategic.current_project_id_set == ""
 
 
 def test_a_building_with_no_meal_and_no_takeable_shift_ends_the_project_by_the_existing_path(monkeypatch):

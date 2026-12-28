@@ -6,18 +6,25 @@ from dataclasses import replace
 import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
-from src.ai.goals.base import OpeningStepKind
+from src.ai.goals.base import NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import (
     SEARCH_PURPOSE_EARN,
     SEARCH_PURPOSE_FOOD,
+    SEARCHED_OUT,
     SEEK_WORK_CLOSED,
     opening_steps,
     work_in_reach,
 )
+from src.ai.goals.scorers import EatScorer
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceSign, RefusalPurpose
-from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.core.state import (
+    AuthoritativeState,
+    BuildingState,
+    InventoryComponent,
+    RegionState,
+)
 from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
@@ -36,6 +43,7 @@ from src.engine.known_places import (
     with_refusals,
 )
 from src.engine.need_pull import HUNGER_LINE
+from src.engine.service_prices import EAT_PRICE_GOLD
 from tests.unit.engine.test_known_places_writer import _body, _building, _state
 
 WINDOW = perception_settings().place_recheck_ticks
@@ -187,6 +195,47 @@ def test_a_hungry_body_that_keeps_coin_and_knows_no_place_searches_for_work_and_
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=0.75 * HUNGER_LINE))
     wolf_search = _step(wolf, _scene(wolf), OpeningStepKind.SEARCH)
     assert wolf_search.available and wolf_search.purpose == SEARCH_PURPOSE_FOOD
+
+
+def _paying(body):
+    """``body`` holding the price of a meal."""
+    return replace(body, inventory=replace(body.inventory, gold=EAT_PRICE_GOLD))
+
+
+def _known_hall_scene(**kw):
+    """A body that knows one workplace (a smithy that hires and can pay) and no inn."""
+    body = _human(_place(7, 56, 52, work_offered=True), x=52.0, y=52.0, **kw)
+    hall = BuildingState(id=7, kind="blacksmith", position=(56.0, 52.0), functional=True, hires_for_pay=True, inventory=InventoryComponent(gold=100))
+    return body, hall
+
+
+@pytest.mark.parametrize("threatened", [False, True])
+def test_a_body_that_can_pay_and_knows_only_a_workplace_searches_for_food_and_no_threat_there_holds_it(monkeypatch, threatened):
+    from src.engine import work_shift
+    monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: threatened)
+    body, hall = _known_hall_scene()
+    body = _paying(body)
+    search = _step(body, _scene(body, [hall]), OpeningStepKind.SEARCH)
+    assert search.available and search.purpose == SEARCH_PURPOSE_FOOD, search.reason
+
+
+def test_a_body_that_can_pay_and_has_nothing_searchable_in_its_diet_still_searches_for_a_building(monkeypatch):
+    monkeypatch.setattr(kp, "searchable_classes", lambda subject, settings: ())
+    body = _paying(_human(x=52.0, y=52.0))
+    search = _step(body, _scene(body), OpeningStepKind.SEARCH)
+    assert search.available and search.purpose == SEARCH_PURPOSE_FOOD, search.reason
+
+
+def test_a_body_that_can_pay_and_has_searched_its_whole_area_has_no_way_found_and_no_shift():
+    body, hall = _known_hall_scene()
+    body = _paying(body)
+    every = {(cx, cy): 490 for cx in range(13) for cy in range(13)}
+    body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=replace(body.cognition.memory.spatial, swept_cells=every))))
+    state = _scene(body, [hall])
+    search = _step(body, state, OpeningStepKind.SEARCH)
+    assert not search.available and search.reason == SEARCHED_OUT
+    score = EatScorer().score(body, state)
+    assert score.need_access is NeedAccess.NO_WAY_FOUND and score.no_open_step and score.target_id is None
 
 
 def test_a_body_that_searched_and_then_perceives_an_employer_stops_searching_and_goes_to_it():

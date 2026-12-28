@@ -58,12 +58,15 @@ def _meal_in_reach(state: Any, entity: Any) -> bool:
 def _work_building_arrival(state: Any, entity: Any, project: Any, building: Any, building_id: int) -> Optional[EntityUpdate]:
     """The hunger project's action at a building that offers a shift, or None (nothing to do here: the project ends).
 
-    No NEW shift while a meal is affordable and admitted in reach (the earn step has done its work: the coin is in hand): the same predicate the strategic re-point reads
-    (`work_shift.meal_in_reach`), so the guarantee does not depend on when the next strategic pass runs. The SAME project is re-pointed to the meal (the one helper,
-    `work_shift.repoint_to_consume`, also called by the route): not ended, which would write COMPLETED while the subject is still hungry and leave a gap up to the strategic cadence."""
+    No NEW shift while the inn would serve the subject a meal (the coin is in hand, or was from the start). With an inn in reach (`work_shift.meal_in_reach`, the same predicate the strategic re-point reads,
+    so the guarantee does not depend on when the next strategic pass runs) the SAME project is re-pointed to the meal (the one helper,
+    `work_shift.repoint_to_consume`, also called by the route): not ended, which would write COMPLETED while the subject is still hungry and leave a gap up to the strategic cadence.
+    With none in reach there is nothing to do here, threat or not: the project ends and the next decision looks for an inn."""
     if _meal_in_reach(state, entity):
         inn = cast("BuildingState", inn_in_reach(state, entity))  # not None: `_meal_in_reach` above is `admits(EAT) and inn_in_reach(...) is not None` (annotation only)
         return EntityUpdate(entity_id=entity.id, strategic=repoint_to_consume(project, "hunger", str(inn.id), (inn.position[0], inn.position[1])))
+    if admits(entity, "EAT"):
+        return None
     if shift_startable(state, entity, building):
         return _act(entity, "WORK", building_id, **{SHIFT_START: state.tick})
     if held_work_is_threatened(entity, state):
@@ -77,7 +80,8 @@ def _hunger_arrival(state: Any, entity: Any, project: Any, building_id: int) -> 
     """The hunger project's action at the building it reached: a sale at a shop while one remains, else a meal, a shift or the end.
 
     At a shop with nothing left to sell the visit is not ended by kind alone (divergence 2.223): a subject that can now pay for a meal in reach ends the visit and goes to eat (the pull
-    goes to the step that can meet the need, SURV-06/07); one that cannot falls through to the normal order below, so a broke subject at a shop that offers a shift is given the shift."""
+    goes to the step that can meet the need, SURV-06/07); one that cannot falls through to the normal order below, so a broke subject at a shop that offers a shift is given the shift. One that can pay but knows no inn in range
+    is given no shift there: its project ends."""
     building = state.buildings.get(building_id)
     at_shop = getattr(building, "kind", None) == "shop"
     if at_shop:
