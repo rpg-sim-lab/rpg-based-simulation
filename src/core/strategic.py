@@ -81,6 +81,7 @@ class ErrandAct(str, Enum):
     LOOK = "look"
     EXPLORE = "explore"
     ASK = "ask"
+    BUY = "buy"
 
 
 #: An ``ask`` errand's ``target``: the body asked. Not ``target_entity_id``, which runs the combat and contract lifecycles.
@@ -214,6 +215,7 @@ class GoalKind(str, Enum):
     AGREED_TASK = "agreed_task"  # the walk to the place of a task the body agreed to help with
     CURIOSITY = "curiosity"  # an errand to a known place out of curiosity
     QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
+    GEAR = "better_gear"  # an errand that gets a better piece of gear; the ways are data (gear settings)
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"

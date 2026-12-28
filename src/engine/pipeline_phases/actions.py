@@ -64,7 +64,10 @@ _ENDS_HELD_EAT_REASONS = frozenset({
     ReasonCode.INSUFFICIENT_GOLD.value,
 })
 
-_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value})}
+# Every failure the router reports for a BUY ends the task: the shop is not in reach, or `shop_purchase.plan_purchase` refused; only a new decision changes that.
+_ENDS_HELD_BUY_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.UNKNOWN_ITEM.value, ReasonCode.INSUFFICIENT_GOLD.value, ReasonCode.INVENTORY_FULL.value})
+
+_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS}
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
@@ -306,7 +309,7 @@ class ActionRoutingPhase:
 
             # Survival actions (EAT/REST/SLEEP) bypass combat readiness —
             # biological necessity is never gated by combat cooldown.
-            is_survival = action in ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP")
+            is_survival = action in ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY")
 
             working_entity = working_entities.get(eid, entity)
 

@@ -97,6 +97,12 @@ def _stock_now(building: Any, item_id: str, building_pending: Optional[Dict[int,
     return int(have)
 
 
+def _shelves_now(building: Any, building_pending: Optional[Dict[int, Any]]) -> InventoryComponent:
+    """The building's inventory as this tick stands so far, so a second sale of one tick sees what the first one already put on the shelves."""
+    staged = _pending(building_pending, building.id)
+    return building.inventory if staged is None or staged.inventory is None else InventoryService.apply_update(building.inventory, staged.inventory)
+
+
 def _storage_now(state: Any, storage_id: int, home_storage_pending: Optional[Dict[int, InventoryUpdate]]) -> InventoryComponent:
     """A home storage as this tick stands so far (start-of-tick goods plus what accepted transfers already put in or took out): both the withdrawal's
     stock check and the deposit's room check read it."""
@@ -294,6 +300,8 @@ def _shop_sell_result(state: Any, intent: ResourceTransferIntent, target_invento
         return TransactionResult(accepted=False, reason=ReasonCode.TARGET_INVALID)
     if _purse_now(building, building_pending) < intent.gold_delta:
         return TransactionResult(accepted=False, reason=ReasonCode.LIQUIDITY_EXHAUSTED)
+    if not InventoryService.can_add_items(_shelves_now(building, building_pending), intent.items_remove):
+        return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_CAPACITY)
     for item in intent.items_remove:
         if sum(s.quantity for s in target_inventory.items if s.item_id == item.item_id) < item.quantity:
             return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)

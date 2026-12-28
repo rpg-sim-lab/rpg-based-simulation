@@ -38,6 +38,7 @@ def test_the_reserve_is_its_meals_at_the_inn_price():
     record = coin_settings()
     assert (record.coin_reserve_meals, record.coin_want_base, record.coin_want_per_drive) == (4, 0.5, 0.5)
     assert coin_reserve() == 4 * EAT_PRICE_GOLD
+    assert (record.shop_buy_price_factor, record.shop_sell_price_factor) == (1.2, 0.8)
 
 
 def test_a_catalog_without_the_record_is_refused():

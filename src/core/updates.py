@@ -49,6 +49,7 @@ from src.core.update_models.combat import (  # noqa: F401  (re-exported)
 from src.core.update_models.inventory import InventoryUpdate, ItemInstanceUpdate
 from src.core.update_models.quests import QuestUpdate
 from src.core.update_models.resources import (  # noqa: F401  (XpGrant, XpGrantTerm re-exported)
+    PurchaseNote,
     ResourceTransferIntent,
     XpCredit,
     XpGrant,
@@ -407,6 +408,11 @@ class EntityUpdate:
         return replace(self, **changes)
 
 
+def _merged_audit_lists(first: Any, others: List[Any]) -> Dict[str, Any]:
+    """The per-tick records that only explain what happened, concatenated in merge order."""
+    return {name: [row for update in (first, *others) for row in getattr(update, name)] for name in ("rejection_events", "purchase_notes")}
+
+
 def _merged_spawn_sources(first: "StateUpdate", others: List["StateUpdate"]) -> Dict[int, SpawnSource]:
     """The union of the declared spawn sources of ``first`` and ``others``; two different sources for one id is a producer error, never a silent drop."""
     merged = dict(first.entity_spawn_sources)
@@ -467,6 +473,7 @@ class StateUpdate:
     current_mode_set: Optional[RuntimeMode] = None
     current_policy_set: Optional[GovernorPolicy] = None
     rejection_events: List[RejectionEvent] = field(default_factory=list) # Detailed rejection audit
+    purchase_notes: List[PurchaseNote] = field(default_factory=list)  # this tick's accepted shop buys; observability reads it, apply never does
     processed_transaction_ids: List[str] = field(default_factory=list)
     next_node_id_set: Optional[int] = None
     next_entity_id_set: Optional[int] = None
@@ -504,7 +511,7 @@ class StateUpdate:
                 self.rng_checkpoint is None and not self.transaction_trace and
                 not self.rejections_delta and self.pressure_signals_set is None and
                 self.current_mode_set is None and self.current_policy_set is None and
-                not self.rejection_events and
+                not self.rejection_events and not self.purchase_notes and
                 not self.processed_transaction_ids and self.next_node_id_set is None and
                 self.next_entity_id_set is None and not self.force_full_scan and
                 not self.sub_phase_costs and not self.metric_counters and
@@ -562,7 +569,6 @@ class StateUpdate:
         new_trace = list(self.transaction_trace)
         # Dict keys, not a set: transaction ids are strings, so a set would list them in PYTHONHASHSEED order. The removal ids above are ints.
         new_processed_ids = dict.fromkeys(self.processed_transaction_ids)
-        new_rejection_events = list(self.rejection_events)
         new_world_events_add = list(self.world_events_add)
         new_quest_registry_add = list(self.quest_registry_add)
         new_quest_registry_remove = list(self.quest_registry_remove)
@@ -630,7 +636,6 @@ class StateUpdate:
             new_scars_remove.update(other.scars_remove)
             new_trace.extend(other.transaction_trace)
             new_processed_ids.update(dict.fromkeys(other.processed_transaction_ids))
-            new_rejection_events.extend(other.rejection_events)
             new_world_events_add.extend(other.world_events_add)
             new_quest_registry_add.extend(other.quest_registry_add)
             new_quest_registry_remove.extend(other.quest_registry_remove)
@@ -688,7 +693,7 @@ class StateUpdate:
             scars_add_or_update=new_scars_add_or_update,
             scars_remove=list(new_scars_remove),
             transaction_trace=new_trace,
-            rejection_events=new_rejection_events,
+            **_merged_audit_lists(self, valid_others),
             processed_transaction_ids=list(new_processed_ids),
             maturity_set=maturity,
             last_calamity_tick_set=calamity,

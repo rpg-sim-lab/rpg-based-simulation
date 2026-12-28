@@ -21,6 +21,7 @@ def _empty_building_purse(profile: Any) -> Optional[set]:
         left_out.add("beds")
     if not profile.hosts_guild:
         left_out.add("hosts_guild")
+    left_out.update(name for name in ("shelf_slots", "shelf_weight") if getattr(profile, name) is None)
     return left_out or None
 
 

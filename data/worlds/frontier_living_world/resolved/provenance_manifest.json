@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_864aff117b908214",
+  "manifest_id": "prov_7e9b051fdd9fb112",
   "world_id": "frontier_living_world",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "f011fb7826870da2a3ee60c51f7d0f3958d1229ea79dffa3d897aa02914199f6",
+  "catalog_fingerprint": "68b3d8258304e8790b7c7c5f268fa311ddd850960a87e0d20e5ab759a486b1a2",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
@@ -15,8 +15,8 @@
   },
   "composition_fingerprint": "fa948a3e7096e84458702add738376b02f5187afc9b2c2c24c506a77899ece97",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "864aff117b9082141ef9caacf8d35383f2473473f6eed16e8bb59e6fbe7d46ad",
-  "created_at": "2026-12-27T06:57:13.481751Z",
+  "content_fingerprint": "7e9b051fdd9fb1126047ccc698a3a89afe7c49ef79fd90f975b769e9866bab7b",
+  "created_at": "2026-12-28T04:47:36.554275Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
