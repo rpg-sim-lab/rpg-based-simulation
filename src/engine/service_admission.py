@@ -21,7 +21,7 @@ from typing import Any, Dict, Optional
 
 from src.core.enums import ReasonCode
 from src.engine.appraisal import can_use_inn_meal
-from src.engine.lodging import finds_no_bed, has_free_bed, lodges
+from src.engine.lodging import already_lodges_here, finds_no_bed, has_free_bed, lodges
 from src.engine.serves import keeps_coin
 from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
 
@@ -78,7 +78,7 @@ def admits_at(entity: Any, building: Any, action: str, state: Any = None, law: O
         return False
     if action == "EAT" and not can_use_inn_meal(entity):  # decision 44: a diet without prepared food has no inn meal
         return False
-    if not payment_covers(entity, action, law):
+    if not payment_covers(entity, action, law) and not (action == "REST" and already_lodges_here(entity, building)):  # one stay, one price: a lodger's own bed is paid
         return False
     if action == "REST" and building is not None and state is not None:
         return has_free_bed(state, building, entity)
@@ -92,7 +92,8 @@ def no_bed_for(state: Any, entity: Any, building: Any, law: Optional[PaymentLaw]
     Both callers (the first execution of a REST, `building_services.no_bed_in_reach`, and the fatigue arrival, `building_arrival`) ask this one function."""
     if finds_no_bed(state, entity, building):
         return True
-    return building is not None and building.functional and lodges(building) and keeps_coin(entity) and not payment_covers(entity, "REST", law)
+    return (building is not None and building.functional and lodges(building) and keeps_coin(entity) and not already_lodges_here(entity, building)
+            and not payment_covers(entity, "REST", law))
 
 
 def admits(entity: Any, action: str, law: Optional[PaymentLaw] = None) -> bool:

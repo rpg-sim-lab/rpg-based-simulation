@@ -566,6 +566,7 @@ mechanisms:
       - src/core/health_rule.py::settle_health
       - src/worldbuilding/diet_declaration.py::require_declared_diet
       - src/engine/natural_healing.py::hp_gain
+      - src/content/recover_settings.py::is_recovered
       - src/ai/goals/kind_group.py::kind_group
     verified:
       instrument: code_trace
@@ -3763,7 +3764,7 @@ mechanisms:
     systems: [world]
     depends_on: []
     state: done
-    implemented_by: [src/world/environment.py::EnvironmentService]
+    implemented_by: [src/world/environment.py::EnvironmentService, src/content_semantics/land_hazard.py::hazard_rate]
     verified:
       instrument: corpus_run
       verdict: observed
@@ -3976,7 +3977,7 @@ mechanisms:
   # errand_step has no atlas card.
   - id: errand_step
     layer: entity
-    summary: "A body with a curiosity drive sets out for a place it knows, or over unseen cells for one it does not, and leaves it be for a while."
+    summary: "A body with a curiosity drive sets out for a place it knows, over unseen cells for one it does not, or to a body in sight to be told of one, and leaves it be for a while."
     systems: [cognition, world]
     depends_on: [goal_hierarchy, known_places]
     state: partial
@@ -3985,6 +3986,9 @@ mechanisms:
       - src/strategy/errand.py::errand_closed
       - src/strategy/errand.py::resting
       - src/ai/goals/curiosity_scorer.py::CuriosityScorer
+      - src/engine/news.py::heard_place
+      - src/engine/news.py::tell_candidate
+      - src/engine/understanding.py::can_understand
       - src/engine/ground_walk.py::next_leg
       - src/engine/search_cells.py::walks_cells
       - src/content/errand_settings.py::errand_settings

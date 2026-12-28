@@ -347,7 +347,10 @@ def test_wider_scope_numbers_pinned():
     # 297 on the merge with main 99015241e: its one new unbound file beside this branch's three.
     # 300 on the merge with main c9100ff92: its 297 and this branch's three.
     # 300 -> 299 (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN): src/engine/search_cells.py is now bound under `errand_step`; the new ground_walk.py is bound there too.
-    # 299 -> 296 on 2026-12-27 (rpg-planner): the three agreed-task files are cited under `cooperation`.
+    # 299 -> 300 (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES): +src/content/recover_settings.py, not yet cited by a mechanism (rpg-planner binds).
+    # 300 -> 301 (same ticket): +src/content_semantics/land_hazard.py, moved out of world/environment.py, not yet cited by a mechanism (rpg-planner binds).
+    # 301 -> 298 on 2026-12-27 (rpg-planner): the three agreed-task files are cited under `cooperation`.
+    # 298 -> 296 on 2026-12-28 (rpg-planner): recover_settings.py is cited under `attributes_biology`, land_hazard.py under `regional_hazard_drain`.
     assert wider["unbound_files"] == 296
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when

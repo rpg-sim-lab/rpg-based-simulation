@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5561bdd4c7823a0777de15ef98d1c1ebec46f8e2",
+  "close_ts": "2026-12-27T14:45:14Z",
+  "closure_id": "TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS",
+    "claude-TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS-1798382710643"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a7900e13-8848-40e4-abe7-819d7167e0b1": "rpg-implementer-3"
+  },
+  "session_ids": [
+    "a7900e13-8848-40e4-abe7-819d7167e0b1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS",
+  "tier": "standard",
+  "writer": "hand"
+}

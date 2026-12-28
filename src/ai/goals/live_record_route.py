@@ -43,8 +43,11 @@ from src.core.strategic import (
 from src.core.updates import StrategicUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.ground_walk import ground_remains
+from src.engine.news import can_ask, nothing_to_tell
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
-from src.strategy.errand import ERRAND_ACTS, errand_closed
+from src.strategy.errand import ERRAND_ACTS, ErrandWorld, errand_closed
+
+_ERRAND_WORLD = ErrandWorld(ground_remains=ground_remains, can_ask=can_ask, nothing_to_tell=nothing_to_tell)
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,8 +63,8 @@ class LiveRecordRoute:
 
 
 def errand_record_closed(state: Any, body: EntityState, project: ProjectState) -> Optional[ProjectState]:
-    """``strategy.errand.errand_closed`` with the engine's cell walk, which the strategic pass may not import."""
-    return errand_closed(state, body, project, ground=ground_remains)
+    """``strategy.errand.errand_closed`` with the engine reads, which the strategic pass may not import."""
+    return errand_closed(state, body, project, world=_ERRAND_WORLD)
 
 
 def _earn_objective(state: Any, objective: Any, candidate_target_id: Any) -> bool:

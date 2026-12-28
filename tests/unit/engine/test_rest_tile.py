@@ -10,6 +10,7 @@ import pytest
 
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
+from src.core.enums import Faction
 from src.core.giveup_records import GiveUpRecord
 from src.core.state import AuthoritativeState, BuildingState, RegionState
 from src.core.strategic import REST_SPOT_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
@@ -87,13 +88,85 @@ def _regions(north, south):
     return {"n": RegionState(id="n", name="n", bounds=(0, 0, 40, 18), hazard_level=north), "s": RegionState(id="s", name="s", bounds=(0, 19, 40, 40), hazard_level=south)}
 
 
-def test_it_does_not_walk_into_a_region_of_a_higher_hazard_level():
+def _enduring(body):
+    """The same body in a faction that endures ``NATURAL_TERRAIN``."""
+    return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": "wild_beast_pack"}))
+
+
+def test_it_does_not_walk_onto_land_that_harms_it():
     assert _spot(_body(), regions=_regions(0.5, 0.0)) == (18.0, 19.0)
 
 
-def test_draining_ground_of_its_own_stops_nothing():
-    assert _spot(_body(), regions=_regions(0.5, 0.5)) == FIRST
-    assert _spot(_body(at=(5, 5)), regions=_regions(0.5, 0.5)) == (5.0, 5.0)
+def test_land_of_its_own_that_harms_it_sends_it_off():
+    """No ground that takes health is rested on, however the body came to stand there (before: ground no worse than its own was taken)."""
+    assert _spot(_body(), regions=_regions(0.0, 0.5)) == FIRST
+    assert _spot(_body(at=(5, 17)), regions=_regions(0.5, 0.0)) == (5.0, 19.0)
+
+
+def test_the_tile_it_walks_to_is_dropped_when_its_land_harms():
+    assert _spot(_walking_to(_body(), (18, 19))) == (18.0, 19.0)
+    assert _spot(_walking_to(_body(), (18, 19)), regions=_regions(0.0, 0.5)) == FIRST
+
+
+def test_with_no_harmless_tile_in_reach_there_is_none():
+    assert _spot(_body(), regions=_regions(0.5, 0.5)) is None
+    assert _spot(_body(at=(5, 5)), regions=_regions(0.5, 0.5)) is None
+
+
+def test_a_body_that_endures_the_land_rests_on_it():
+    regions = {name: replace(r, hazard_kind="NATURAL_TERRAIN") for name, r in _regions(0.5, 0.5).items()}
+    assert _spot(_body(at=(5, 5)), regions=regions) is None
+    assert _spot(_enduring(_body(at=(5, 5))), regions=regions) == (5.0, 5.0)
+    state = _state(_body(at=(5, 5)), regions=regions)
+    assert not may_rest_at(state, _body(at=(5, 5)), (5, 5))
+    assert may_rest_at(state, _enduring(_body(at=(5, 5))), (5, 5))
+
+
+HARMED_AT = (5, 5)  # deep in the harmful north: no harmless tile within the search
+
+
+def _known_from_harm(body, *places, home=None, **extra):
+    """The tile named for ``body`` standing on harmful land, remembering ``places`` (building id to tile) and with ``home``."""
+    buildings = {bid: BuildingState(id=bid, kind="inn", position=(float(x), float(y)), beds=1) for bid, (x, y) in places}
+    regions = {"n": RegionState(id="n", name="n", bounds=(0, 0, 80, 39), hazard_level=0.5), "s": RegionState(id="s", name="s", bounds=(0, 40, 80, 80), **extra)}
+    state = AuthoritativeState(tick=500, seed=1, entities={body.id: body}, buildings=buildings, regions=regions)
+    if home is not None:
+        body = replace(body, navigation=replace(body.navigation, home_position=(float(home[0]), float(home[1]))))
+    return rest_tile_for(state, _knowing(body, state), GoalKind.FATIGUE)
+
+
+def test_with_no_harmless_tile_in_reach_it_heads_for_the_nearest_known_harmless_place():
+    body = _body(at=HARMED_AT)
+    assert _known_from_harm(body, (10, (5, 45)), (11, (5, 60))) == (5.0, 45.0)
+    assert _known_from_harm(body, (10, (30, 10))) is None  # a place on harmful land is no help
+
+
+def test_its_home_is_a_known_place():
+    assert _known_from_harm(_body(at=HARMED_AT), (11, (5, 60)), home=(5, 45)) == (5.0, 45.0)
+    assert _known_from_harm(_body(at=HARMED_AT), home=(5, 10)) is None
+
+
+def test_a_place_held_against_it_by_the_remembered_sign_is_skipped():
+    raider = replace(_body(at=HARMED_AT), identity=replace(_body().identity, properties={"faction_id": "orc_clan"}))  # declared hostile to the council
+    assert _known_from_harm(raider, (10, (5, 45)), owner_faction_id=Faction.TOWN_COUNCIL) is None
+    assert _known_from_harm(raider, (10, (5, 45))) == (5.0, 45.0)
+
+
+def test_on_harmless_land_no_known_place_stands_in_for_a_tile(monkeypatch):
+    monkeypatch.setattr(type(SLEEP_DEBT), "rest_search", property(lambda self: 1))
+    walls = {(19, 19), (21, 19), (20, 18)}
+    assert _spot(_ranged(_body(), (20.0, 19.0), 0.0), blocked_tiles=walls) is None
+
+
+@pytest.mark.parametrize("kind", [GoalKind.FATIGUE, GoalKind.RECOVER])
+def test_once_on_harmless_land_the_walk_to_a_known_building_is_given_a_free_tile(kind):
+    body = _walking_to(_body(at=(20, 10)), (20, 20))
+    body = replace(body, strategic=replace(body.strategic, projects={"p1": replace(body.strategic.projects["p1"], kind=kind)}))
+    state = _state(body, regions=_regions(0.5, 0.0))
+    assert rest_tile_for(state, _knowing(body, state), kind) != (20.0, 20.0)
+    over = replace(body, navigation=replace(body.navigation, position=(20.0, 19.0)))
+    spot = rest_tile_for(state, _knowing(over, state), kind)
+    assert spot == (18.0, 19.0) and may_rest_at(state, over, (18, 19))
 
 
 def _ranged(body, home, radius):
@@ -117,6 +190,8 @@ def test_a_sleeping_or_lodged_body_keeps_its_place():
     lodged = replace(body, navigation=replace(body.navigation, lodged_in=INN))
     assert _spot(asleep) == (20.0, 19.0)
     assert _spot(lodged) == (20.0, 19.0)
+    assert _spot(asleep, regions=_regions(0.5, 0.5)) == (20.0, 19.0)  # a sleep already held is not moved off harmful land
+    assert _spot(lodged, regions=_regions(0.5, 0.5)) == (20.0, 19.0)
 
 
 def test_a_wild_animal_is_not_refused_a_door_but_moves_for_the_clearance():

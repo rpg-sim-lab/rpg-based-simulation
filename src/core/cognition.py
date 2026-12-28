@@ -325,6 +325,17 @@ class PlaceRefusal:
 
 
 @dataclass(frozen=True, slots=True)
+class Told:
+    """Who a subject learnt a place from, and when."""
+    source_id: int
+    tick: int
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        """The provenance as plain data."""
+        return {"source_id": int(self.source_id), "tick": int(self.tick)}
+
+
+@dataclass(frozen=True, slots=True)
 class KnownPlace:
     """A place a subject remembers having perceived (M1 item 4 spec 2). ``place_id`` is ``"<class>:<id>"`` (class building, node or carcass); ``place_kind`` is the content kind
     (an inn, a herb patch) or ``carcass``, the unit the per-kind bound counts; ``position`` and ``seen_state`` are as last seen at ``last_seen_tick``."""
@@ -334,6 +345,7 @@ class KnownPlace:
     last_seen_tick: int
     seen_state: PlaceSign = field(default_factory=PlaceSign)
     refusals: Tuple[PlaceRefusal, ...] = ()   # what ARRIVALS found this place unable to give the subject, read at the door: at most one entry per purpose, sorted by purpose; empty = none remembered
+    told: Optional[Told] = None   # set while the subject only heard of the place: then ``last_seen_tick`` and ``seen_state`` are the teller's; its own sight writes a record without it
 
     def refusal_tick(self, purpose: RefusalPurpose) -> Optional[int]:
         """The tick of the remembered refusal for ``purpose``, or None."""
@@ -352,6 +364,8 @@ class KnownPlace:
                                 "seen_state": self.seen_state.to_canonical_dict()}
         if self.refusals:
             data["refusals"] = [r.to_canonical_dict() for r in self.refusals]
+        if self.told is not None:
+            data["told"] = self.told.to_canonical_dict()
         return data
 
 

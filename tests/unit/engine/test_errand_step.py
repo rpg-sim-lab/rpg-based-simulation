@@ -98,14 +98,19 @@ def test_a_project_with_no_act_is_left_alone():
 def test_an_end_the_body_reached_rests_the_place_for_the_rest_time(ended_by):
     body = _body(project=end_record(_project(), ProjectStatus.ABANDONED, ended_by, TICK))
     rest = errand_settings().rest_ticks
-    assert resting(body, "look", PLACE, TICK) and resting(body, "look", PLACE, TICK + rest - 1)
-    assert not resting(body, "look", PLACE, TICK + rest)
-    assert not resting(body, "look", "building:8", TICK) and not resting(body, "sell", PLACE, TICK)
+    assert resting(body, GoalKind.CURIOSITY, "look", PLACE, TICK) and resting(body, GoalKind.CURIOSITY, "look", PLACE, TICK + rest - 1)
+    assert not resting(body, GoalKind.CURIOSITY, "look", PLACE, TICK + rest)
+    assert not resting(body, GoalKind.CURIOSITY, "look", "building:8", TICK) and not resting(body, GoalKind.CURIOSITY, "sell", PLACE, TICK)
+
+
+def test_an_errand_of_another_project_kind_does_not_rest_the_place():
+    body = _body(project=end_record(replace(_project(), kind=GoalKind.SOCIAL), ProjectStatus.ABANDONED, ProjectEnd.REFUSED, TICK))
+    assert resting(body, GoalKind.SOCIAL, "look", PLACE, TICK) and not resting(body, GoalKind.CURIOSITY, "look", PLACE, TICK)
 
 
 def test_a_closed_way_does_not_rest_the_place():
     body = _body(project=end_record(_project(), ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, TICK))
-    assert not resting(body, "look", PLACE, TICK)
+    assert not resting(body, GoalKind.CURIOSITY, "look", PLACE, TICK)
 
 
 @pytest.mark.parametrize("ended", [
@@ -114,7 +119,7 @@ def test_a_closed_way_does_not_rest_the_place():
     end_record(_project(), ProjectStatus.ABANDONED, ProjectEnd.DEATH, TICK),
 ])
 def test_an_end_that_is_not_the_places_does_not_rest_it(ended):
-    assert not resting(_body(project=ended), "look", PLACE, TICK)
+    assert not resting(_body(project=ended), GoalKind.CURIOSITY, "look", PLACE, TICK)
 
 
 def test_an_ended_errand_record_outlives_the_capacity_trims_for_its_rest_time():
@@ -126,7 +131,7 @@ def test_an_ended_errand_record_outlives_the_capacity_trims_for_its_rest_time():
     last = TICK + errand_settings().rest_ticks - 1
     trim = DetourSuggestionSystem.enforce_bandwidth(body, last)
     assert trim.projects_remove and ended.id not in trim.projects_remove
-    assert resting(body, "look", PLACE, last)
+    assert resting(body, GoalKind.CURIOSITY, "look", PLACE, last)
 
 
 @pytest.mark.parametrize("place", [PLACE, "node:7"])
