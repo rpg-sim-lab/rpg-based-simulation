@@ -40,6 +40,7 @@ from tools.sessions.roster import load_roster  # noqa: E402
 SUPERVISOR = Path(__file__).resolve().parent / "headless_supervisor.py"
 EXIT_OK, EXIT_ENDED_OTHERWISE, EXIT_NO_RUN, EXIT_QUIET = 0, 1, 2, 3
 STEP_CONTEXT_TOKENS = 200_000  # a run that peaks here or above was given too big a step
+REFUSED_SHOWN = 300  # characters of a refused command that `wait` prints
 
 
 def _git(worktree: Path, *args: str) -> str:
@@ -100,6 +101,9 @@ def _require_open_pr(wt: Path) -> None:
 
 
 def start(a: argparse.Namespace) -> int:
+    rulings = Path(a.rulings).resolve() if a.rulings is not None else None
+    if rulings is not None:
+        hw.readable_rulings(rulings)
     timeout_s, budget = _granted_limits(a)
     wt = _ready_worktree(a)
     if a.phase == "fix" and hw.closed_ticket(wt, a.ticket) is not None:
@@ -112,8 +116,8 @@ def start(a: argparse.Namespace) -> int:
     )
     argv = [sys.executable, str(SUPERVISOR), "--request", json.dumps(asdict(request)),
             "--state-root", str(st.state_root(_REPO_ROOT)), "--settings-ref", a.settings_ref]
-    if a.rulings:
-        argv += ["--rulings", str(Path(a.rulings).resolve())]
+    if rulings is not None:
+        argv += ["--rulings", str(rulings)]
     # our own supervisor with our own argv; no shell. A new session, so the caller's end does not reach it.
     proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosemgrep
                             text=True, start_new_session=True)
@@ -156,6 +160,8 @@ def _describe(record: hr.RunRecord) -> str:
         line += f"  peak {record.peak_context_tokens // 1000}k context{cost}"
         if record.peak_context_tokens >= STEP_CONTEXT_TOKENS:
             line += "  step too big for one run: cut the next one smaller"
+    if record.denials:
+        line += f"  {len(record.denials)} refused" + (", went on" if hr.went_on_after_refusal(record) else "")
     return line
 
 
@@ -169,6 +175,8 @@ def wait(a: argparse.Namespace) -> int:
             return EXIT_NO_RUN
         if record.ended_at or (record.status == "stalled" and not a.through_quiet):
             print(_describe(record))
+            for denial in record.denials:
+                print(f"  refused {denial['tool']}: {denial['command'][:REFUSED_SHOWN]}")
             if not record.ended_at:
                 return EXIT_QUIET
             return EXIT_OK if record.status == "ok" else EXIT_ENDED_OTHERWISE

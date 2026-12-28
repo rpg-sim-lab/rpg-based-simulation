@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e674c1aae47f27871b8a10db21794ed91b58239b",
+  "close_ts": "2026-12-27T17:40:25Z",
+  "closure_id": "TCK-20261227-A-WORKER-START-WITHOUT-ITS-RULINGS-FILE-IS-REFUSED-AND-TWO-SMALL-WORKER-FIXES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-A-WORKER-START-WITHOUT-ITS-RULINGS-FILE-IS-REFUSED-AND-TWO-SMALL-WORKER-FIXES",
+    "claude-TCK-20261227-A-WORKER-START-WITHOUT-ITS-RULINGS-FILE-IS-REFUSED-AND-TWO-SMALL-WORKER-FIXES-1798393224120"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-A-WORKER-START-WITHOUT-ITS-RULINGS-FILE-IS-REFUSED-AND-TWO-SMALL-WORKER-FIXES",
+  "tier": "hotfix",
+  "writer": "hand"
+}
