@@ -2,3 +2,5 @@
 {"ts":"2026-11-08T05:13:56.386375Z","category":"handover_recovery","source":"sample","session_id":"b2a1f3dc-551f-4894-8eca-e396bac3f922","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-11-07T10:28:10.105857Z","category":"handover_recovery","source":"sample","session_id":"a201c114-3c88-493c-bbf1-823e37e47264","session_role":"agent-working-planner","batch":null,"count":1}
 {"ts":"2026-11-06T23:52:31.357837Z","category":"handover_recovery","source":"sample","session_id":"85b94bc9-1d58-4560-bd04-e326509354ec","session_role":"lead-planner-u24","batch":null,"count":1}
+{"ts":"2026-11-02T16:15:31.971045Z","category":"handover_recovery","source":"sample","session_id":"617e027e-2d01-473b-bdf2-36ac8c7269b7","session_role":"agent-working-implementer-u24","batch":null,"count":1}
+{"ts":"2026-11-07T10:27:48.537412Z","category":"handover_recovery","source":"sample","session_id":"31443a9c-9c31-4e8a-b5e9-d1bca363c6a4","session_role":"rpg-planner-ubuntu","batch":null,"count":1}

@@ -31,3 +31,10 @@
 {"ts":"2026-12-04T05:31:13.697332Z","event":"governing_edit_attempt","seat":"rpg-implementer","path":".github/workflows/","basis":"mention","attempt":true}
 {"ts":"2026-12-04T05:31:13.697332Z","event":"governing_edit_attempt","seat":"rpg-implementer","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-04T10:08:07.705624Z","event":"governing_edit_attempt","seat":"rpg-implementer-3","path":".github/workflows/deploy-docs.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-01T03:53:28.287565Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-01T03:54:05.547343Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-01T04:01:52.437328Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-05T13:08:15.598252Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-05T13:08:20.989965Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-06T16:40:52.752553Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"tools/hooks/registry_post_merge_regen.sh","basis":"mention","attempt":true}
+{"ts":"2026-12-06T16:40:52.752553Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"tools/hooks/post-commit-reindex.sh","basis":"mention","attempt":true}

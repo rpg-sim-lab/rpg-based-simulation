@@ -1,0 +1,10 @@
+{"ts":"2026-12-24T12:09:46.724324Z","category":"handover_recovery","source":"sample","session_id":"1ce2ec5b-7ebc-4668-babe-d99ae930eee8","session_role":"agent-working-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-24T13:54:44.489717Z","category":"handover_recovery","source":"sample","session_id":"f9421e67-3178-481b-83ad-e729c6abbeb1","session_role":"lead-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-24T15:38:32.174608Z","category":"handover_recovery","source":"sample","session_id":"ce10c06b-25f2-4d5f-8691-eb9a1fed2155","session_role":"agent-working-implementer-u24-2","batch":null,"count":1}
+{"ts":"2026-12-24T15:42:06.671671Z","category":"handover_recovery","source":"sample","session_id":"b8b3ed31-6f6d-486a-ab07-ca10dd90e94d","session_role":"lead-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-24T16:57:23.097034Z","category":"handover_recovery","source":"sample","session_id":"1ca782dd-7897-4d42-90d4-907ab33ee853","session_role":"lead-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-25T01:20:25.951072Z","category":"handover_recovery","source":"sample","session_id":"4cdab990-0011-4c87-a9b7-3ee4d2791372","session_role":"lead-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-25T01:37:37.846125Z","category":"handover_recovery","source":"sample","session_id":"2d1864d0-66e7-450b-b08b-05825ba1bccb","session_role":"agent-working-implementer-u24-2","batch":null,"count":1}
+{"ts":"2026-12-25T02:46:59.940387Z","category":"handover_recovery","source":"sample","session_id":"355ad026-040d-4dd8-a9ad-e3e2e30c3956","session_role":"lead-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-25T03:05:59.918371Z","category":"handover_recovery","source":"sample","session_id":"d734d41a-4d06-406c-94cf-06bbebf32fd4","session_role":"agent-working-implementer-u24-2","batch":null,"count":1}
+{"ts":"2026-12-25T03:34:23.714126Z","category":"handover_recovery","source":"sample","session_id":"a9013906-525b-49f3-9676-ac7119136bc5","session_role":"lead-planner-u24","batch":null,"count":1}
