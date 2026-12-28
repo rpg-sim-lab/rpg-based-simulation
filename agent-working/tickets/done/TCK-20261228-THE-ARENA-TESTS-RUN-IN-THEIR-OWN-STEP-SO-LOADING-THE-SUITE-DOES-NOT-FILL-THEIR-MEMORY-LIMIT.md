@@ -88,12 +88,14 @@ The legacy step would have crossed the limit next, so it leaves the folder out t
 
 ## Test Summary
 Queue job q989 on 1af019c5ce: 229 tests passed (the report, batch summary, slow workflow shape and slow report files). mypy: no error in new code; one error in `slow_regression_report.py` line 215, a line that is the same on main.
+CI on 67102ba7a1 then failed `test_slow_regression_report_golden.py`, which the local job had left out: its recorded run had no arena file. The fixture now has one and the expected output was regenerated on purpose; only arena lines changed.
 The step itself has not run yet: the workflow runs on main only.
 
 ## Files Changed
 - `.github/workflows/slow-regression.yml`
 - `tools/test_architecture/slow_regression_report.py`, `slow_known_reds.yaml`
 - `tests/static/test_ci_slow_workflow_shape.py`, `tests/unit/tools/test_slow_regression_report.py`
+- `tests/fixtures/slow_report_golden/` (arena.xml new, expected.json)
 
 ## Completion Summary
 The arena tests load and run alone in the slow workflow; limit unchanged. Acceptance criterion 4 is open until the first scheduled slow run after the merge; testing-planner reads it.
