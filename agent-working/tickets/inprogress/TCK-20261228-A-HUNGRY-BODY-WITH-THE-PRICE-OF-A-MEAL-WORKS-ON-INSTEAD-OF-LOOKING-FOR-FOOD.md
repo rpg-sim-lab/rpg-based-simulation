@@ -96,11 +96,11 @@ Revert the PR; no stored state.
 - A second existing test changed its claim, by rpg-planner's ruling: `test_a_town_hall_with_work_and_no_meal_gives_the_shift_on_either_law` expected a shift for a body with 0 coin under both payment laws. Under CLAMP the inn feeds it for nothing, so it has no reason to earn. It is now `test_a_broke_body_at_a_workplace_gets_the_shift_only_if_the_law_would_not_feed_it`: ATOMIC gives "WORK", CLAMP gives no act and ends the project.
 - Not in this change: asking another body for news of where food is sold.
 - New scene `test_an_exhausted_hungry_body_eats_between_its_shifts.py` (for TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN): with a known inn it eats there between any two shifts and ends less hungry; with no inn it works one shift in 900 ticks and lives. The first version expected one shift in 900 ticks with a known inn too and was corrected by rpg-planner, because two shifts with a meal between them are right.
+- The first control of that scene hid the hall from memory only, but the body saw it from one tile away; the control is now a hall that does not hire.
 
 ## Test Summary
 - Queued check q999 on 8f9a25e5fd: mypy passed; tests "977 passed, 1 xfailed, 1 warning".
-- Queued check q1001 on c9882a3eef (new scene and the with-coin scene): mypy passed; tests "2 failed, 3 passed, 1 warning" (the two known-inn rows of the new scene).
-- Queued check q1002 on 2b790ebbf8 (corrected scene and the with-coin scene): mypy passed; tests "2 failed, 3 passed, 1 warning". The two known-inn rows still fail. The goblin row passes every treatment claim and fails on the control: the body that does not know the workplace at the start also starts shifts (ticks 10 and 469). Open question for rpg-planner.
+- Queued check q1003 on 07ccbdd4c7 (the exhausted-body scene and the with-coin scene): mypy passed; tests "5 passed, 1 warning".
 
 ## Files Changed
 - `src/engine/work_shift.py`, `src/engine/building_arrival.py`, `src/ai/goals/opening_steps.py`
