@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: [cognition, feature-flags]
 ---
@@ -15,7 +15,7 @@ tags: [cognition, feature-flags]
 The approved cognition cuts that change the state hash land together, so it moves once
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
