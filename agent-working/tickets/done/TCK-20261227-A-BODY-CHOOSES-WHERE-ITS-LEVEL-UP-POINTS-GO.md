@@ -100,6 +100,7 @@ Revert the PR that lands it; stored attributes stay as grown.
 
 ## Test Summary
 - Check q1024 on e8d6326636 (main merged in): 5,077 passed, 1 failed, mypy no new error. Folders: unit progression, content, core and observability, the mechanic scenarios, simulation quality, architecture. The failure is the birth test that waits for a birth by chance; it is on the list of known failures of main (TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE).
+- The first online run on 1510dbcf7d found one more: the unit quest folder was not in that check, and `test_evolution_trigger_and_stat_boost` still held the fixed split. It now checks that the 90 points of nine levels are placed by the body and scaled by its aptitude.
 - The control against the old split at 1,001 bravery values ran before the function changed (q1009) and still passes with bravery as the only reason.
 - No full-world run: how fights end afterwards is not measured.
 
@@ -109,7 +110,7 @@ Revert the PR that lands it; stored attributes stay as grown.
 - `src/core/updates.py`, `src/core/enums.py`, `src/observability/shapers/progression.py`, `src/content/matrix_settings.py`
 - `tests/architecture/tuning_literal_allowlist.yaml` (one `not_tuning` row, ruled by rpg-planner)
 - `data/content/progression/progression_settings.yaml`, `data/content/foundation/attributes.yaml`
-- `tests/unit/progression/` (growth, settings, two import changes), `tests/mechanic_scenarios/` (one new scene, the bravery scene), `tests/helpers/level_up.py`
+- `tests/unit/quest/test_progression_regression.py` (the split of nine levels), `tests/unit/progression/` (growth, settings, two import changes), `tests/mechanic_scenarios/` (one new scene, the bravery scene), `tests/helpers/level_up.py`
 - `docs/mechanics/01_entity_anatomy.md`, `docs/mechanics/attribute_progression_contract.md`, `docs/guidelines/intentional_divergences.md` (2.326), `registries/mechanisms.yaml`
 
 ## Completion Summary
