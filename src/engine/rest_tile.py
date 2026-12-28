@@ -1,12 +1,13 @@
 """Where a tired or hurt body with no usable bed rests (TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR, divergence 2.319).
 
-A body is never sent to rest where its rest is refused, nor onto a door tile (an orthogonal neighbour of a building tile). The goals ask `rest_tile_for`; the REST act asks `may_rest_at`, so both
-read the one refusal test (`building_services.no_bed_in_reach`). Reads only: no state is written and no RNG drawn.
+A body is never sent to rest where its rest is refused, nor onto a door tile (an orthogonal neighbour of a building tile), nor onto land that harms it (`land_hazard.hazard_rate`).
+The goals ask `rest_tile_for`; the REST act asks `may_rest_at`, so both read the one refusal test (`building_services.no_bed_in_reach`). Reads only: no state is written and no RNG drawn.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
+from src.content_semantics.land_hazard import hazard_rate
 from src.core.cognition import CLASS_BUILDING, known_places_of
 from src.core.lodging_rules import is_lodged
 from src.core.navigation_purpose import objective_walk_purpose
@@ -15,6 +16,7 @@ from src.engine.building_services import no_bed_in_reach
 from src.engine.legality import static_obstruction
 from src.engine.lodging import nearest_tile
 from src.engine.perceived_neighbours import uncapped_perceived
+from src.engine.serves import sign_held_against
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.way_in_range import way_in_range
@@ -41,14 +43,24 @@ def _true_buildings_near(state: Any, tile: Tile, radius: int) -> List[Tile]:
     return [t for t in around if SpatialQueryService.get_building_at(state, t) is not None]
 
 
-def may_rest_at(state: Any, entity: Any, tile: Tile, clearance: int = HARD_CLEARANCE) -> bool:
-    """True when ``entity``, standing on ``tile``, may rest there: its REST is not refused and the tile has ``clearance`` from every door beside it."""
-    return no_bed_in_reach(state, entity, tile) is None and _clear_of(tile, _true_buildings_near(state, tile, clearance), clearance)
-
-
-def _hazard_level(state: Any, tile: Tile) -> float:
+def _harmless(state: Any, entity: Any, tile: Tile, known: Dict[str, bool]) -> bool:
+    """True when the land of ``tile`` takes no health from ``entity``. ``known`` keeps the answer per region for the caller's one search."""
     region = SpatialQueryService.get_region_at(state, tile)
-    return 0.0 if region is None else float(region.hazard_level)
+    if region is None:
+        return True
+    answer = known.get(region.id)
+    if answer is None:
+        answer = known[region.id] = hazard_rate(region, entity) <= 0.0
+    return answer
+
+
+def may_rest_at(state: Any, entity: Any, tile: Tile, clearance: int = HARD_CLEARANCE) -> bool:
+    """True when ``entity``, standing on ``tile``, may rest there: its REST is not refused, the tile has ``clearance`` from every door beside it and its land does not harm the body."""
+    return (
+        no_bed_in_reach(state, entity, tile) is None
+        and _clear_of(tile, _true_buildings_near(state, tile, clearance), clearance)
+        and _harmless(state, entity, tile, {})
+    )
 
 
 class _Elsewhere:
@@ -60,7 +72,7 @@ class _Elsewhere:
         self.remembered = [(int(p.position[0]), int(p.position[1])) for p in known_places_of(entity, CLASS_BUILDING)]
         self.bodies: Set[Tile] = {(int(b.navigation.position[0]), int(b.navigation.position[1])) for b in uncapped_perceived(entity, state) if b.combat.alive}
         self.ranged = way_in_range(entity, here)  # a body already outside its range is not limited by it
-        self.hazard = _hazard_level(state, here)
+        self.land: Dict[str, bool] = {}
 
     def allows(self, tile: Tile, clearance: int) -> bool:
         return (
@@ -69,8 +81,12 @@ class _Elsewhere:
             and static_obstruction(tile, self.state) is None
             and (not self.ranged or way_in_range(self.entity, tile))
             and destination_open(self.entity, tile, self.state.tick, self.purpose)
-            and _hazard_level(self.state, tile) <= self.hazard
+            and _harmless(self.state, self.entity, tile, self.land)
         )
+
+    def may_head_for(self, tile: Tile) -> bool:
+        """True when a known place at ``tile`` is worth walking to for a rest: in the subject's range, not given up, on harmless land."""
+        return way_in_range(self.entity, tile) and destination_open(self.entity, tile, self.state.tick, self.purpose) and _harmless(self.state, self.entity, tile, self.land)
 
     def nearest(self, here: Tile, clearance: int) -> Optional[Tile]:
         return nearest_tile(here, lambda t: self.allows(t, clearance), 1, SLEEP_DEBT.rest_search)
@@ -87,10 +103,28 @@ def _walked_to(entity: Any, kind: Any) -> Optional[Tile]:
     return None
 
 
-def rest_tile_for(state: Any, entity: Any, kind: Any) -> Optional[Position]:
-    """The tile a subject with no usable bed rests on for a ``kind`` goal: its own, else the one it already walks to, else the nearest allowed; None when there is none, so the goal is not offered.
+def _known_harmless_place(search: _Elsewhere, here: Tile) -> Optional[Position]:
+    """The nearest place the subject knows of, for a body on land that harms it with no tile to take: its home or a building it remembers, on harmless land, open to it and not held, by the
+    remembered sign, by a faction hostile to it. None on harmless land or with no such place. The place itself may be a building: it is where to walk, and the tile is named once on harmless land.
+    Which land harms is read from the region as it is now (a place record stores no hazard)."""
+    entity = search.entity
+    if _harmless(search.state, entity, here, search.land):
+        return None
+    places = [p.position for p in known_places_of(entity, CLASS_BUILDING) if not sign_held_against(entity, p.seen_state)]
+    if entity.navigation.home_position is not None:
+        places.append(entity.navigation.home_position)
+    tiles = [tile for tile in ((int(x), int(y)) for x, y in places) if search.may_head_for(tile)]
+    if not tiles:
+        return None
+    x, y = min(tiles, key=lambda t: (_distance(here, t), t[1], t[0]))
+    return (float(x), float(y))
 
-    The data clearance is asked of the whole search first; only when no tile has it is the bare "not a door tile" asked. A sleeping or lodged subject keeps its place."""
+
+def rest_tile_for(state: Any, entity: Any, kind: Any) -> Optional[Position]:
+    """The tile a subject with no usable bed rests on for a ``kind`` goal: its own, else the one it already walks to, else the nearest allowed; a body on land that harms it with none of these gets the
+    nearest harmless place it knows of. None when there is nothing, so the goal is not offered.
+
+    The data clearance is asked of the whole search first; only when no tile has it is the bare "not a door tile" asked. Land that harms the body is never taken. A sleeping or lodged subject keeps its place."""
     here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
     own = (float(here[0]), float(here[1]))
     if is_asleep(entity) or is_lodged(entity):
@@ -107,4 +141,4 @@ def rest_tile_for(state: Any, entity: Any, kind: Any) -> Optional[Position]:
             found = elsewhere.nearest(here, clearance)
         if found is not None:
             return (float(found[0]), float(found[1]))
-    return None
+    return None if elsewhere is None else _known_harmless_place(elsewhere, here)

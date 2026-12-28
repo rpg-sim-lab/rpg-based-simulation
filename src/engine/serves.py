@@ -49,9 +49,14 @@ def held_against(state: Any, subject: Any, position: Any) -> bool:
     return _hostile_holder(subject, controlling_faction(state, position))
 
 
+def sign_held_against(subject: Any, sign: Any) -> bool:
+    """`held_against` as a remembered `PlaceSign` answers it: True when the holder the sign recorded is hostile to `subject`; unknown or nobody is not. Reads no world state."""
+    return _hostile_holder(subject, sign.holder)
+
+
 def sign_serves(subject: Any, sign: Any) -> bool:
     """`serves` as a remembered `PlaceSign` answers it: `subject` keeps coin, and the holder the sign recorded is unknown, nobody, or not hostile to it. Reads no world state."""
-    return keeps_coin(subject) and not _hostile_holder(subject, sign.holder)
+    return keeps_coin(subject) and not sign_held_against(subject, sign)
 
 
 def serves(state: Any, subject: Any, building: Any) -> bool:

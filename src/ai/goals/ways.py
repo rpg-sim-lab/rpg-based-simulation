@@ -21,7 +21,7 @@ from src.ai.goals.opening_steps import (
     shop_sale_in_reach,
     work_in_reach,
 )
-from src.core.cognition import KnownPlace, RefusalPurpose
+from src.core.cognition import KnownPlace, RefusalPurpose, known_place
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, BuildingState, EntityState
 from src.engine.appraisal import can_eat_item
@@ -55,7 +55,13 @@ def inn_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[Bui
 
 def known_bed(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
     """The one bed selection of the sleep and recover goals and the adventure recover route: the nearest inn the subject remembers, open, not bed-refused, within bed reach and inside its home range, for a subject the
-    inn would serve by its own state (the coin trait and the payment law). Whether a bed is free is found at the door, never read from afar."""
+    inn would serve by its own state (the coin trait and the payment law). Whether a bed is free is found at the door, never read from afar.
+    A body that lodges in an inn has that inn as its bed, whatever coin it has left (one stay, one price)."""
+    own_inn_id = entity.navigation.lodged_in
+    if own_inn_id is not None:
+        own = known_place(entity, f"building:{own_inn_id}")
+        if own is not None and own.place_kind == "inn":
+            return own
     if not admits(entity, "REST"):
         return None
     x, y = entity.navigation.position
