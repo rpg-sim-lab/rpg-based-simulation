@@ -1685,7 +1685,7 @@
     }
   ],
   "fingerprints": {
-    "catalog": "68b3d8258304e8790b7c7c5f268fa311ddd850960a87e0d20e5ab759a486b1a2",
+    "catalog": "4f5eb0d787701c19e5caf094747c8ecc81e5a9139394d4c078343f5c8103bb35",
     "modules": {
       "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
       "camp_maturity_calibration_pilot": "2556b27739364a10aa6ae88974bb732ec5f42877bc20558217f07d15d6b40e49"

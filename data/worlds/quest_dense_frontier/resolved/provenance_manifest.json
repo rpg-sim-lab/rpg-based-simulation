@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_beb7840f737bb4af",
+  "manifest_id": "prov_cbabdd073fbf41a0",
   "world_id": "quest_dense_frontier",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c6a716c7d939fc4c8d30d79c0e15c2dff2c754d54fafa1247202471dac779dd7",
+  "catalog_fingerprint": "4f5eb0d787701c19e5caf094747c8ecc81e5a9139394d4c078343f5c8103bb35",
   "module_fingerprints": {
     "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
     "mountain_pass": "25529e16619ae519dde6e77d9aade020940ab0b7e78e58b7755be29562d561e6",
@@ -11,8 +11,8 @@
   },
   "composition_fingerprint": "4fb31b9a0c2ac9434f1a592156fb1b4830932512d90580b57ff554ebf4628183",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "beb7840f737bb4af07947e1cda73c6af1f8246737d80304e192d77117135f4cf",
-  "created_at": "2026-12-26T01:57:02.885824Z",
+  "content_fingerprint": "cbabdd073fbf41a0e54b037d754b6f7c6633a9f700c805d4c232d4159c22b921",
+  "created_at": "2026-12-28T07:10:35.733411Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
