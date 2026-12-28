@@ -252,8 +252,18 @@ except the file `--json` names.
   named; other sessions are one `(other sessions)` row.
 - `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
   `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
-- Tokens by class and a cost line. The cost is **modelled** from the weights in
-  `tools/agent-monitoring/token_cost_weights.json`; there is no billing source.
+- Tokens by class and a cost line. The cost is **modelled** in USD: each message's tokens per class times the
+  price per million of its model, from `tools/agent-monitoring/token_cost_weights.json` (one row per model, with
+  the source and the date read). A model without a row gets no default: its tokens are counted, its cost is not,
+  and the report names it. A cache write without the 5m/1h split is in no cost figure. There is no billing source.
+- Which sessions count (also for `context_size.py`, `context_pilot_report.py`, `skill_list_report.py` and
+  `startup_inventory.py`): the start folder has the repository's name, or the working folder is one of
+  `git worktree list`, or the transcript names a roster seat, or the headless run records hold the session id.
+  A start folder with `scratchpad` or `probe` in its name never counts; a subagent's file follows its parent.
+  The "Start folders" table lists the transcripts read and left out per folder.
+- **Earlier baselines** were counted by start folder name only and at one relative price for every model
+  (cache read at 0.1 of input): they are too low for builders and too high for long sessions. They are not
+  recomputed, and their cost figures are not in USD.
 - Headless workers are named from their run records (`<git-common-dir>/session-roles/_runs`, `--runs-dir` to
   override): a "Headless runs" table gives role, slot, ticket and phase, and a turn the planner started counts as
   `planner_dispatch`, shown beside the peer share. A headless session with no record counts as before.

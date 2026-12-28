@@ -1,12 +1,25 @@
 {
   "label": "modelled",
-  "note": "Relative price per token class, input = 1. There is no billing source: the cost line built from these weights is a model, never a bill.",
+  "note": "Published price in USD per million tokens, one row per model. There is no billing source: a cost built from these prices is a model, never a bill. A model without a row gets no default: its tokens are counted and named, its cost is not.",
   "noise_band": 0.15,
-  "weights": {
-    "fresh_input": 1.0,
-    "cache_write_5m": 1.25,
-    "cache_write_1h": 2.0,
-    "cache_read": 0.1,
-    "output": 5.0
+  "models": {
+    "claude-opus-5-6": {
+      "source": "https://platform.claude.com (model pages)",
+      "read_on": "2026-12-27",
+      "fresh_input": 4.0,
+      "cache_write_5m": 5.0,
+      "cache_write_1h": 8.0,
+      "cache_read": 0.2,
+      "output": 20.0
+    },
+    "claude-sonnet-5-6": {
+      "source": "https://platform.claude.com (model pages)",
+      "read_on": "2026-12-27",
+      "fresh_input": 2.0,
+      "cache_write_5m": 2.5,
+      "cache_write_1h": 4.0,
+      "cache_read": 0.1,
+      "output": 10.0
+    }
   }
 }

@@ -57,6 +57,7 @@ from token_report_metrics import (  # noqa: E402
     Lookups,
     changed_lines,
     cut_sections,
+    money,
     pr_line_sections,
     run_sections,
     start_contexts,
@@ -168,6 +169,7 @@ class Message:
     branch: Optional[str]
     turn: Turn
     split: Optional[Tuple[int, int]] = None  # (cache write 5m, cache write 1h); None when the message carries no split
+    model: Optional[str] = None  # picks the price row
 
 
 @dataclass
@@ -348,7 +350,8 @@ def _record_usage(row: Dict[str, Any], stamp: Optional[float], turn: Turn, scan:
     scan.line_usage.append((stamp, values))
     message_id = str(_message(row).get("id") or row.get("requestId") or fallback_id)
     if message_id not in scan.messages:
-        scan.messages[message_id] = Message(stamp, values, row.get("gitBranch"), turn, _cache_split(usage))
+        scan.messages[message_id] = Message(stamp, values, row.get("gitBranch"), turn, _cache_split(usage),
+                                            _message(row).get("model"))
 
 
 def _cache_split(usage: Dict[str, Any]) -> Optional[Tuple[int, int]]:
@@ -667,14 +670,25 @@ MODELLED = "modelled"
 KINDS = ("implementer", "coordination", "RPG seats")
 
 
-def load_cost_weights(path: Optional[Path] = None) -> Dict[str, float]:
-    """The relative price per token class, from the one data table; a missing class is an error, not a default."""
+Prices = Dict[str, Dict[str, float]]  # model id -> USD per million tokens per class
+_DATE_SUFFIX_RE = re.compile(r"-\d{8}$")
+
+
+def load_prices(path: Optional[Path] = None) -> Prices:
+    """The price per model and token class, from the one data table; a missing class is an error, not a default."""
     path = path or COST_WEIGHTS_FILE
-    weights = json.loads(path.read_text(encoding="utf-8"))["weights"]
-    missing = [name for name in SPLIT_CLASSES if name not in weights]
-    if missing:
-        raise ValueError(f"{path.name} has no weight for: {', '.join(missing)}")
-    return {name: float(weights[name]) for name in SPLIT_CLASSES}
+    prices: Prices = {}
+    for model, row in json.loads(path.read_text(encoding="utf-8"))["models"].items():
+        missing = [name for name in SPLIT_CLASSES if name not in row]
+        if missing:
+            raise ValueError(f"{path.name} has no price of {model} for: {', '.join(missing)}")
+        prices[model] = {name: float(row[name]) for name in SPLIT_CLASSES}
+    return prices
+
+
+def _price_row(model: Optional[str], prices: Prices) -> Optional[Dict[str, float]]:
+    """The model's row, a dated id (`...-20261001`) counting as its model; None without one."""
+    return prices.get(_DATE_SUFFIX_RE.sub("", model or ""))
 
 
 def load_noise_band(path: Optional[Path] = None) -> float:
@@ -682,20 +696,36 @@ def load_noise_band(path: Optional[Path] = None) -> float:
     return float(json.loads((path or COST_WEIGHTS_FILE).read_text(encoding="utf-8"))["noise_band"])
 
 
-def _message_cost(message: Message, weights: Dict[str, float]) -> float:
-    bucket = _split_bucket()
-    _split_add(bucket, message)
-    return _modelled(bucket, weights)
+def _message_cost(message: Message, prices: Prices) -> float:
+    """The modelled cost in USD. An unsplit cache write is left out, never given a split; a model without a price
+    row costs nothing here and is named by `_unpriced`."""
+    row = _price_row(message.model, prices)
+    if row is None:
+        return 0.0
+    cache_read, _, fresh, out = message.usage
+    five, hour = message.split or (0, 0)
+    counts = {"fresh_input": fresh, "cache_write_5m": five, "cache_write_1h": hour, "cache_read": cache_read, "output": out}
+    return sum(counts[name] * row[name] for name in SPLIT_CLASSES) / 1e6
+
+
+def _unpriced(messages: Iterable[Message], prices: Prices) -> Dict[str, int]:
+    """Tokens per model that has no price row."""
+    found: Dict[str, int] = defaultdict(int)
+    for message in messages:
+        if any(message.usage) and _price_row(message.model, prices) is None:
+            found[message.model or "(no model recorded)"] += sum(message.usage)
+    return dict(sorted(found.items()))
 
 
 def _split_bucket() -> Dict[str, float]:
-    return {"messages": 0, "no_split": 0, "cache_write_unsplit": 0,
+    return {"messages": 0, "no_split": 0, "cache_write_unsplit": 0, "modelled_cost": 0.0,
             **{name: 0 for name in SPLIT_CLASSES}}
 
 
-def _split_add(bucket: Dict[str, float], message: Message) -> None:
+def _split_add(bucket: Dict[str, float], message: Message, prices: Prices) -> None:
     """One message into a bucket. Without the 5m/1h split its cache write goes to `cache_write_unsplit`."""
     cache_read, cache_write, fresh, out = message.usage
+    bucket["modelled_cost"] += _message_cost(message, prices)
     bucket["messages"] += 1
     bucket["fresh_input"] += fresh
     bucket["cache_read"] += cache_read
@@ -708,15 +738,9 @@ def _split_add(bucket: Dict[str, float], message: Message) -> None:
         bucket["cache_write_1h"] += message.split[1]
 
 
-def _modelled(bucket: Dict[str, float], weights: Dict[str, float]) -> float:
-    """The modelled cost of the split classes; an unsplit cache write is left out, never given a split."""
-    return sum(bucket[name] * weights[name] for name in SPLIT_CLASSES)
-
-
-def _split_row(bucket: Dict[str, float], weights: Dict[str, float]) -> Dict[str, Any]:
+def _split_row(bucket: Dict[str, float]) -> Dict[str, Any]:
     count = bucket["messages"]
-    return {**bucket, "no_split_share": bucket["no_split"] / count if count else None,
-            "modelled_cost": _modelled(bucket, weights)}
+    return {**bucket, "no_split_share": bucket["no_split"] / count if count else None}
 
 
 def _kinds_of(role: str) -> List[str]:
@@ -741,7 +765,7 @@ def _last_message(messages: List[Message]) -> Message:
 
 
 def _peer_by_kind(scan: Scan, turns: Dict[int, List[Message]], inside: Callable[[float], bool],
-                  seat_names: Dict[str, str], weights: Dict[str, float]) -> Dict[str, Dict[str, Any]]:
+                  seat_names: Dict[str, str], prices: Prices) -> Dict[str, Dict[str, Any]]:
     """Per seat kind, the main-session turns, the peer-triggered ones, and their modelled cost and share."""
     empty = {"turns": 0, "peer_turns": 0, "cost": 0.0, "peer_cost": 0.0, "dispatch_turns": 0, "dispatch_cost": 0.0,
              "no_split": 0}
@@ -753,8 +777,8 @@ def _peer_by_kind(scan: Scan, turns: Dict[int, List[Message]], inside: Callable[
             continue
         bucket = _split_bucket()
         for message in messages:
-            _split_add(bucket, message)
-        cost = _modelled(bucket, weights)
+            _split_add(bucket, message, prices)
+        cost = bucket["modelled_cost"]
         for kind in _kinds_of(role):
             row = kinds[kind]
             row["turns"] += 1
@@ -774,7 +798,7 @@ def _peer_by_kind(scan: Scan, turns: Dict[int, List[Message]], inside: Callable[
 
 
 def cost_split(scan: Scan, inside: Callable[[float], bool], seat_names: Dict[str, str],
-               weights: Dict[str, float]) -> Dict[str, Any]:
+               prices: Prices) -> Dict[str, Any]:
     """Per seat, for one window (`inside` says whether a time is in it): tokens by class (each assistant message
     once), the count and share of messages without the 5m/1h split, and a modelled cost; and per seat kind the
     peer-triggered share of main-session turns, by count and by modelled cost. Sessions outside the roster are in
@@ -786,13 +810,13 @@ def cost_split(scan: Scan, inside: Callable[[float], bool], seat_names: Dict[str
         if not any(message.usage):
             continue  # a failed call is written with zero usage
         if inside(message.timestamp):
-            _split_add(seats[seat_names.get(scan.seat(message.turn), OTHER_SESSIONS)], message)
-            _split_add(total, message)
+            _split_add(seats[seat_names.get(scan.seat(message.turn), OTHER_SESSIONS)], message, prices)
+            _split_add(total, message, prices)
         if not message.turn.is_sub:
             turns[id(message.turn)].append(message)
-    return {"seats": {name: _split_row(seats[name], weights) for name in sorted(seats)},
-            "all": _split_row(total, weights),
-            "peer": _peer_by_kind(scan, turns, inside, seat_names, weights)}
+    return {"seats": {name: _split_row(seats[name]) for name in sorted(seats)},
+            "all": _split_row(total),
+            "peer": _peer_by_kind(scan, turns, inside, seat_names, prices)}
 
 
 def _spans(until: float, cut: Optional[float], days: float) -> Dict[str, Tuple[float, float, bool]]:
@@ -806,25 +830,27 @@ def seat_cost_data(scan: Scan, until: float, cut: Optional[float], days: float,
                    roster: Tuple[Dict[str, str], int]) -> Dict[str, Any]:
     """What the per-seat table is formatted from, and what `--json` writes; `roster` is `roster_seat_names()`."""
     seat_names, roster_seats = roster
-    weights = load_cost_weights()
+    prices = load_prices()
     spans = _spans(until, cut, days)
     windows = {
         label: {**seat_costs(scan, lo, hi, seat_names, include_until=inc),
-                "split": cost_split(scan, _window(lo, hi, inc), seat_names, weights)}
+                "split": cost_split(scan, _window(lo, hi, inc), seat_names, prices)}
         for label, (lo, hi, inc) in spans.items()
     }
+    unpriced = _unpriced((m for m in scan.messages.values() if m.timestamp <= until), prices)
     return {"since": min(lo for lo, _, _ in spans.values()), "until": until, "cut": cut, "days": days,
-            "threshold": CONTEXT_THRESHOLD, "roster_seats": roster_seats, "weights": weights, "windows": windows}
+            "threshold": CONTEXT_THRESHOLD, "roster_seats": roster_seats, "prices": prices, "unpriced": unpriced,
+            "windows": windows}
 
 
 def add_cut_metrics(data: Dict[str, Any], scan: Scan, merged: Sequence[PullRequest],
                     seat_names: Dict[str, str], lines: Callable[[float, float], Tuple[Optional[int], Optional[int]]]) -> None:
     """Puts each window's `metrics` and `start` on `data`; `merged` is every listed PR, `lines` reads git."""
     messages = list(scan.messages.values())
-    weights = data["weights"]
+    prices = data["prices"]
     data["noise_band"] = load_noise_band()
 
-    look = Lookups(role_of=lambda m: seat_names.get(scan.seat(m.turn)), cost=lambda m: _message_cost(m, weights))
+    look = Lookups(role_of=lambda m: seat_names.get(scan.seat(m.turn)), cost=lambda m: _message_cost(m, prices))
     for label, (lo, hi, inc) in _spans(data["until"], data["cut"], data["days"]).items():
         inside = _window(lo, hi, inc)
         window = data["windows"][label]
@@ -839,7 +865,7 @@ def cut_report(data: Dict[str, Any], scan: Scan, selected: Optional[Sequence[Pul
     since, until = data["since"], data["until"]
 
     def cost(message: Message) -> float:
-        return _message_cost(message, data["weights"])
+        return _message_cost(message, data["prices"])
 
     out = cut_sections(data, _table) + run_sections(messages, scan.runs, _window(since, until, True), cost, _table)
     if selected:
@@ -915,20 +941,29 @@ _SPLIT_COLUMNS = (
 )
 
 
+def _split_cell(row: Optional[Dict[str, Any]], key: str, percent: bool) -> str:
+    """A cell of the tokens-by-class table; the cost is USD."""
+    value = row.get(key) if row else None
+    if key == "modelled_cost" and value is not None:
+        return money(value)
+    return _cell(row, key, percent)
+
+
 def cost_split_sections(data: Dict[str, Any]) -> List[str]:
     """The tokens-by-class table and the peer-triggered share by seat kind, as markdown lines."""
     labels = ("window",) if data["cut"] is None else ("before", "after")
     windows = {label: data["windows"][label]["split"] for label in labels}
     names = sorted({name for w in windows.values() for name in w["seats"]}, key=lambda n: (n == OTHER_SESSIONS, n))
-    rows = [[name, *(" / ".join(_cell(w["seats"].get(name), key, pct) for w in windows.values())
+    rows = [[name, *(" / ".join(_split_cell(w["seats"].get(name), key, pct) for w in windows.values())
                      for _, key, pct in _SPLIT_COLUMNS)] for name in names]
     rows.append(["all seats and sessions",
-                 *(" / ".join(_cell(w["all"], key, pct) for w in windows.values()) for _, key, pct in _SPLIT_COLUMNS)])
+                 *(" / ".join(_split_cell(w["all"], key, pct) for w in windows.values()) for _, key, pct in _SPLIT_COLUMNS)])
     lines = _table("Per seat: tokens by class and modelled cost", ["seat", *(c[0] for c in _SPLIT_COLUMNS)], rows)
-    weights = data["weights"]
-    lines += ["", "Cost (modelled) = " + " + ".join(f"{weights[name]:g} x {name.replace('_', ' ')}" for name in SPLIT_CLASSES)
-              + f", weights from {COST_WEIGHTS_FILE.name}. It is a {MODELLED} figure: there is no billing source.",
-              "Each assistant message counts once. A message without the 5m/1h cache-write split is counted under "
+    lines += ["", f"Cost (modelled) is in USD: each message's tokens per class times the price per million of its model, "
+              f"from {COST_WEIGHTS_FILE.name}. It is a {MODELLED} figure: there is no billing source."]
+    lines += [f"No price row for {model}: {_number(tokens)} tokens up to {_day(data['until'])}, counted as tokens and "
+              "in no cost figure." for model, tokens in data["unpriced"].items()]
+    lines += ["Each assistant message counts once. A message without the 5m/1h cache-write split is counted under "
               "\"messages without split\"; its cache write is shown as \"cache write, no split\" and is left out of the "
               "modelled cost. No split is ever estimated."]
     if data["cut"] is not None:

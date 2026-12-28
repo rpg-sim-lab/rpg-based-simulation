@@ -432,7 +432,8 @@ def _split_assistant(day: int, message_id: str, **counts: int) -> Dict[str, Any]
     if five is not None:
         usage["cache_creation"] = {"ephemeral_5m_input_tokens": five, "ephemeral_1h_input_tokens": hour}
     return {"type": "assistant", "timestamp": _ts(day), "gitBranch": "main", "requestId": message_id,
-            "message": {"id": message_id, "usage": usage, "content": [{"type": "text", "text": SENTINEL}]}}
+            "message": {"id": message_id, "model": "claude-sonnet-5-6", "usage": usage,
+                        "content": [{"type": "text", "text": SENTINEL}]}}
 
 
 @pytest.fixture
@@ -469,27 +470,45 @@ def test_class_columns_count_each_message_once_and_leave_the_unsplit_alone(split
     assert row["cache_write_unsplit"] == 200  # shown on its own, in neither the 5m nor the 1h column
 
 
-def test_modelled_cost_uses_the_weights_and_skips_the_unsplit_write(split_root: Path) -> None:
-    """AC5: 1 / 1.25 / 2 / 0.1 / 5 over the split classes; the no-split message adds its fresh, read and output only."""
+def test_modelled_cost_uses_the_prices_and_skips_the_unsplit_write(split_root: Path) -> None:
+    """AC5: sonnet 2 / 2.5 / 4 / 0.1 / 10 USD per million; the no-split message adds its fresh, read and output only."""
     split = _split(split_root)["windows"]["window"]["split"]
-    assert split["seats"]["agent-working-implementer"]["modelled_cost"] == pytest.approx(435 + 7 + 155)
-    assert split["seats"]["rpg-planner"]["modelled_cost"] == pytest.approx(152 + 100.5)
-    assert split["all"]["modelled_cost"] == pytest.approx(435 + 7 + 155 + 152 + 100.5)
+    implementer = (20 + 250 + 200 + 100 + 200) + (2 + 1 + 10) + (10 + 100 + 50 + 100)
+    planner = (4 + 240 + 10 + 40) + (6 + 75 + 20 + 80)
+    assert split["seats"]["agent-working-implementer"]["modelled_cost"] == pytest.approx(implementer / 1e6)
+    assert split["seats"]["rpg-planner"]["modelled_cost"] == pytest.approx(planner / 1e6)
+    assert split["all"]["modelled_cost"] == pytest.approx((implementer + planner) / 1e6)
 
 
-def test_weights_come_from_the_one_data_table(split_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """AC5: the weights are read from the data file; change a weight there and the cost follows, with no code edit."""
-    assert tr.load_cost_weights() == {"fresh_input": 1.0, "cache_write_5m": 1.25, "cache_write_1h": 2.0,
-                                      "cache_read": 0.1, "output": 5.0}
-    table = tmp_path / "weights.json"
-    table.write_text(json.dumps({"weights": {"fresh_input": 1, "cache_write_5m": 1, "cache_write_1h": 1,
-                                             "cache_read": 1, "output": 1}}))
+def test_prices_come_from_the_one_data_table(split_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC5: the prices are read from the data file; change one there and the cost follows, with no code edit."""
+    assert tr.load_prices()["claude-opus-5-6"] == {"fresh_input": 4.0, "cache_write_5m": 5.0, "cache_write_1h": 8.0,
+                                                   "cache_read": 0.2, "output": 20.0}
+    ones = {"fresh_input": 1, "cache_write_5m": 1, "cache_write_1h": 1, "cache_read": 1, "output": 1}
+    table = tmp_path / "prices.json"
+    table.write_text(json.dumps({"models": {"claude-sonnet-5-6": ones}}))
     monkeypatch.setattr(tr, "COST_WEIGHTS_FILE", table)
     split = _split(split_root)["windows"]["window"]["split"]
-    assert split["seats"]["rpg-planner"]["modelled_cost"] == (2 + 100 + 60 + 4) + (3 + 200 + 30 + 8)
-    table.write_text(json.dumps({"weights": {"fresh_input": 1}}))
+    assert split["seats"]["rpg-planner"]["modelled_cost"] == pytest.approx(
+        ((2 + 100 + 60 + 4) + (3 + 200 + 30 + 8)) / 1e6)
+    table.write_text(json.dumps({"models": {"claude-sonnet-5-6": {"fresh_input": 1}}}))
     with pytest.raises(ValueError):
-        tr.load_cost_weights()
+        tr.load_prices()
+
+
+def test_two_models_cost_in_the_ratio_of_their_prices_and_an_unknown_one_is_named(tmp_path: Path) -> None:
+    """AC2: equal tokens, Opus at twice Sonnet's prices; a model without a row is named and adds no cost."""
+    for name, model in (("rpg-planner", "claude-opus-5-6"), ("rpg-implementer", "claude-sonnet-5-6"),
+                        ("lead-planner", "claude-unknown-9")):
+        row = _split_assistant(3, name, fresh=10, cache_read=1000, five=100, hour=50, out=20)
+        row["message"]["model"] = model
+        _write(tmp_path, f"{name}.jsonl", [{"type": "agent-name", "agentName": name}, _user(3, "human"), row])
+    data = _split(tmp_path)
+    seats = data["windows"]["window"]["split"]["seats"]
+    assert seats["rpg-planner"]["modelled_cost"] == pytest.approx(2 * seats["rpg-implementer"]["modelled_cost"])
+    assert seats["lead-planner"]["modelled_cost"] == 0
+    assert data["unpriced"] == {"claude-unknown-9": 1180}
+    assert "No price row for claude-unknown-9: 1,180 tokens" in "\n".join(tr.cost_split_sections(data))
 
 
 def test_every_output_labels_the_cost_modelled(split_root: Path) -> None:
@@ -504,12 +523,12 @@ def test_peer_share_by_kind_is_weighted_by_modelled_cost(split_root: Path) -> No
     peer = _split(split_root)["windows"]["window"]["split"]["peer"]
     impl = peer["implementer"]
     assert (impl["turns"], impl["peer_turns"], impl["turn_share"]) == (2, 1, 0.5)
-    assert impl["cost_share"] == pytest.approx((435 + 7) / (435 + 7 + 155))
+    assert impl["cost_share"] == pytest.approx((770 + 13) / (770 + 13 + 260))
     assert impl["no_split"] == 1
     for kind in ("coordination", "RPG seats"):
         row = peer[kind]
         assert (row["turns"], row["peer_turns"], row["turn_share"]) == (2, 1, 0.5)
-        assert row["cost_share"] == pytest.approx(152 / (152 + 100.5))
+        assert row["cost_share"] == pytest.approx(294 / (294 + 181))
 
 
 def test_split_data_reaches_the_json_and_the_printed_report(
@@ -522,7 +541,7 @@ def test_split_data_reaches_the_json_and_the_printed_report(
     out = tmp_path / "costs.jsonl"
     assert tr.main(["--root", str(split_root), "--until", _ts(9), "--days", "8", "--pr-data", str(pr_data), "--json", str(out)]) == 0
     data = json.loads(out.read_text())
-    assert data["weights"]["output"] == 5.0
+    assert data["prices"]["claude-sonnet-5-6"]["output"] == 10.0
     assert data["windows"]["window"]["split"]["all"]["messages"] == 5
     printed = capsys.readouterr().out
     assert "\n".join(tr.cost_split_sections(data)) in printed
