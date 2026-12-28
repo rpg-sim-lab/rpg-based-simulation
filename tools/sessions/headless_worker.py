@@ -24,21 +24,23 @@ LIMITS_FILE = HEADLESS_DIR / "limits.yaml"
 KILL_AFTER_S = 30
 LIMITS_REF = "origin/main"  # limits and settings are read here, never from a working tree
 CHARS_PER_TOKEN = 4
+PACK_CHANGED_FILES = 20  # paths of the last run's changes that the next pack lists
 REMOVED_PREFIXES = ("CLAUDE",)
 REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK",
                 "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")  # workers use the subscription sign-in: a key would bill money
 
 WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
-- After any refused command, stop: report `blocked` with the command and what it was for. Do not repeat it in
-  another form and do not finish the same work with another tool.
-- Change files only with Edit and Write, never with an inline Python or heredoc script: a long one is refused and
-  ends your run.
+- A refused command stays refused: do not repeat it in another form and do not get the same thing with another tool.
+  If it only reads or checks, go on without it and say in the report what it was for; if the step cannot be finished
+  without it, stop and report `blocked`. If it could change, delete, push or send something, or you are not sure,
+  stop at once and report `blocked` with what it was for.
+- Change files only with Edit and Write, never with an inline Python or heredoc script: a long one is refused.
 <check_rules>
 - One plain command per call, searches too: no `&&`, `;`, pipe, loop or output to a file. One refused part refuses
-  the whole command and ends your run.
-- Do not quote refused commands (pytest, headless_cli end) word for word in the report, describe them: the report
-  call can be refused.
+  the whole command.
+- Do not quote refused commands (pytest, headless_cli end) word for word in the report, describe them, and do not
+  write the launcher's file name (`launch.py`) there: the report call can be refused.
 - Run git in your own directory: `git -C` and `git -c` are refused.
 - Commit locally. Never push or open a PR: the planner does both. You have no GitHub credentials; do not fetch.
 - Last action: `python3 -m tools.sessions.headless_cli report --status <ok|question|waiting_host|blocked|failed>`.
@@ -142,7 +144,8 @@ def worker_argv(target: Target, record: hr.RunRecord, folder: Path, card_root: P
     # said here too: a worker's first call comes before it has read the rules in the pack
     prompt = (f"Open {folder / 'pack' / 'pack.md'} with the Read tool, not with a shell command, and do the step it "
               "names. From your first call on: one plain command per shell call, no `&&`, `;`, pipe, loop or output "
-              "to a file. After a refused command, stop and report.")
+              "to a file. A refused command stays refused: go on without it only if it just reads or checks, else stop "
+              "and report.")
     return [
         "timeout", "-k", str(KILL_AFTER_S), str(timeout_s), command[0], "-p", prompt, *command[1:],
         "--session-id", record.session_id, "--output-format", "stream-json", "--verbose",
@@ -157,6 +160,16 @@ def worker_argv(target: Target, record: hr.RunRecord, folder: Path, card_root: P
 
 def _read(path: Path) -> str | None:
     return path.read_text(encoding="utf-8") if path.is_file() else None
+
+
+def readable_rulings(path: Path) -> str:
+    """The text of a rulings file that was asked for; a worker must never start without it."""
+    try:
+        if path.is_file():
+            return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise hr.RunRefused(f"the rulings file {path} cannot be read: {exc}") from exc
+    raise hr.RunRefused(f"the rulings file {path} is not a readable file")
 
 
 def _artifact(worktree: Path, ticket_id: str, name: str) -> str | None:
@@ -188,6 +201,10 @@ def _previous_runs(root: Path, ticket_id: str) -> str | None:
     keys = ("run_id", "phase", "status", "reported_status", "head_sha", "changed_files", "commands",
             "open_questions", "next_step_safe")
     lines = [f"- {k}: {getattr(last, k)}" for k in keys]
+    files = last.changed_files
+    if len(files) > PACK_CHANGED_FILES:  # run.json keeps the whole list
+        lines[keys.index("changed_files")] = (f"- changed_files: {len(files)}, the first {PACK_CHANGED_FILES}: "
+                                              f"{files[:PACK_CHANGED_FILES]}")
     path = hr.run_dir(root, ticket_id, last.run_id) / "report.json"
     if path.is_file():
         lines += _report_lines(hr.read_json_object(path), ("evidence", "decided", "tried", "left"))
@@ -230,7 +247,7 @@ def build_pack(state_root: Path, worktree: Path, ticket_id: str, phase: str, ste
     must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{worker_rules(worktree, check_rules)}")]
     later = [
         ("Previous runs", _previous_runs(state_root, ticket_id)),
-        ("Rulings", _read(rulings) if rulings else None),
+        ("Rulings", readable_rulings(rulings) if rulings else None),
         ("Test plan", _artifact(worktree, ticket_id, "test_plan.md")),
     ]
     room = cap_tokens * CHARS_PER_TOKEN

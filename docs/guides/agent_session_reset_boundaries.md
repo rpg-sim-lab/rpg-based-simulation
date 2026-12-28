@@ -51,6 +51,9 @@ and `agent-working-planner-u24`, `agent-working-implementer-u24`, `agent-working
 `/clear`: at 250k they finish the current step and start no new ticket, after each compaction they reread the handover
 note and the rules page, and at 275k without a compaction the reset rule above returns.
 
+One-day trial (#1093 8126228534): `rpg-planner` and `lead-planner-u24` are launched with a smaller window, so that
+compaction comes at about 180k, and get the note line at 140k, the carry-on line at 180k and the reset line at 205k.
+
 Any seat, with or without the window, that stays idle for about 54 minutes above about 200k may be compacted by Claude
 Code itself, so bring the handover note up to date before a long wait. This is observed on this project's sessions, not a
 documented setting, and it does not always happen.

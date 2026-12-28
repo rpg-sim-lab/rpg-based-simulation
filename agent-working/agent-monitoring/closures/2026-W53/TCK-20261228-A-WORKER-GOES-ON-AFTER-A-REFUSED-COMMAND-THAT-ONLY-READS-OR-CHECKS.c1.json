@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e674c1aae47f27871b8a10db21794ed91b58239b",
+  "close_ts": "2026-12-28T01:30:13Z",
+  "closure_id": "TCK-20261228-A-WORKER-GOES-ON-AFTER-A-REFUSED-COMMAND-THAT-ONLY-READS-OR-CHECKS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261228-A-WORKER-GOES-ON-AFTER-A-REFUSED-COMMAND-THAT-ONLY-READS-OR-CHECKS",
+    "claude-TCK-20261228-A-WORKER-GOES-ON-AFTER-A-REFUSED-COMMAND-THAT-ONLY-READS-OR-CHECKS-1798421411918"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261228-A-WORKER-GOES-ON-AFTER-A-REFUSED-COMMAND-THAT-ONLY-READS-OR-CHECKS",
+  "tier": "hotfix",
+  "writer": "hand"
+}
