@@ -1,4 +1,4 @@
-"""The "Rest, levels, money and inns" tables of the daily report, from each run's event counts and ``activity`` block. No ``src`` import.
+"""The "Rest, levels, fights, money and inns" tables of the daily report, from each run's event counts and ``activity`` block. No ``src`` import.
 
 Both days cover the runs that both batches have; without an earlier batch, all of today's. A rate is per 100 living days. A share adds the runs
 together before dividing, and is read from the ``town`` sum (``nightly_batch_town``). A side with a run that cannot be read prints "–", never 0.
@@ -9,8 +9,10 @@ from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 NONE = "–"
 Cells = Mapping[Tuple[str, int], Mapping[str, Any]]  # ``Any``: rows of summary.json, a serialization boundary
-RATE_ROWS = (("Collapsed from tiredness, per 100 living days", "body_collapsed"), ("Level-ups, per 100 living days", "level_up"))
-FOOT = "Collapses and level-ups count every kind of creature. Bandits are not townspeople. An inn built during the run is not counted."
+RATE_ROWS = (("Collapsed from tiredness, per 100 living days", "body_collapsed"), ("Level-ups, per 100 living days", "level_up"),
+             ("Fights started, per 100 living days", "combat_engagement_started"))
+FOOT = "Collapses, level-ups and fights count every kind of creature. A fight starts when a creature at full health is hit; an attack on one already hurt " \
+       "is not counted. Since #1477 (28 December) friends near the enemy count as company, which may raise the fights by itself. Bandits are not townspeople. An inn built during the run is not counted."
 
 
 def _rate(runs: Sequence[Mapping[str, Any]], event: str) -> Optional[float]:
@@ -78,7 +80,7 @@ def lines(side: Cells, old: Optional[Cells]) -> List[str]:
     keys = sorted(side if old is None else set(side) & set(old))
     now = [side[key] for key in keys]
     last = [] if old is None else [old[key] for key in keys]
-    out = ["### Rest, levels, money and inns", "", "| | Last → now |", "|---|---|"]
+    out = ["### Rest, levels, fights, money and inns", "", "| | Last → now |", "|---|---|"]
     for label, event in RATE_ROWS:
         before = _rate(last, event) if last else None
         out.append(f"| {label} | {_number(before)} → **{_number(_rate(now, event) if now else None)}** |")

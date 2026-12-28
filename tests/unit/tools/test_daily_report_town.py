@@ -5,6 +5,7 @@ from tools.test_architecture import daily_report_town as report
 
 COLLAPSED = "| Collapsed from tiredness, per 100 living days |"
 LEVELS = "| Level-ups, per 100 living days |"
+FIGHTS = "| Fights started, per 100 living days |"
 POOR = "| Townspeople with less coin than a bed costs (10), at the end of the day |"
 INNS = "| All four tiles beside an inn held, share of the day |"
 
@@ -71,3 +72,14 @@ def test_runs_of_different_length_and_a_day_that_is_no_multiple_of_the_span_are_
 def test_both_days_cover_the_runs_both_batches_have():
     side = {("a", 1): _cell({"level_up": 1}), ("new", 1): _cell({"level_up": 50})}
     assert _row(side, {("a", 1): _cell({"level_up": 1})}, LEVELS) == "100 → **100** |"
+
+
+def test_fights_are_counted_like_the_other_rates_and_the_foot_says_what_a_start_is():
+    """TCK-20261229-THE-DAILY-REPORT-SHOWS-HOW-OFTEN-FIGHTS-START"""
+    old = {("a", 1): _cell({"combat_engagement_started": 1}), ("b", 1): _cell()}
+    side = {("a", 1): _cell({"combat_engagement_started": 3, "combat_damage": 50}), ("b", 1): _cell(living=(300, 0))}
+    assert _row(side, old, FIGHTS) == "50 → **75** |"  # 1 in 2 living days, then 3 in 4
+    unread = {("a", 1): {k: v for k, v in _cell().items() if k != "events"}}
+    assert _row({("a", 1): _cell()}, unread, FIGHTS) == "– → **0.0** |"
+    text = "\n".join(report.lines(side, old))
+    assert "at full health is hit" in text and "#1477" in text
