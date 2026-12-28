@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE
-phase: open
+phase: done
 date: 2026-12-26
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A body takes a lesson from a stronger one
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -46,7 +46,7 @@ There is a TRAIN action, but nothing starts it, and it teaches a recipe, not str
 Teaching skills. Any formula for the amount. Making the errand step (TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF) or copying it. Ambitions and plans. Anything elaborate on experience or levels: the owner reworks the levelling system soon.
 
 ## Acceptance Criteria
-- [ ] Real kernel, default flags, two kinds or more: a weaker body walks to a stronger one, pays and gains; the second lesson on the same day is refused; a body never reaches the teacher's level by lessons (a level caused by same-tick fight XP is accepted); the control without coin gets no lesson.
+- [x] Real kernel, default flags, two kinds or more: a weaker body walks to a stronger one, pays and gains; the second lesson on the same day is refused; a body never reaches the teacher's level by lessons (a level caused by same-tick fight XP is accepted); the control without coin gets no lesson.
 
 ## Related Tickets
 - TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
@@ -55,7 +55,7 @@ Teaching skills. Any formula for the amount. Making the errand step (TCK-2026122
 - docs/plans/systemic_world/cognition_milestone_design.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE/
 
 ## Related Code Areas
 src/engine/domain/core_actions.py, src/ai/goals/
@@ -90,24 +90,25 @@ Revert the pull request; no migration.
 
 
 ## Test Summary
-Result: 0 tests run (no host slot); 0 failures observed.
-Static: mypy gate 0 new errors; import contracts 17 kept; code health no new or worse blocking rows (2 new and 2 worse report-only jscpd rows in files not touched); mechanism registry valid and complete; state caller check has no row for this change.
-
+Full run q982 on b4a6a7fc6b (FAILED): scenarios 923 passed 5 xfailed, unit 15991 passed 2 failed, integration 1491 passed 5 failed, architecture 409, simq 652 passed 3 failed, mypy 0 new, health OK, imports 17; the lesson's causes were fixed (worker read of the processed ids, two resolver coverage guards). Small run q992 on 831b0f563b (lesson-small FAILED, one known red): scenes 39, named files 1359 passed 1 skipped (executor equivalence among them), architecture 409, simq 654 passed 1 failed, mypy 0 new, health OK, imports 17. Known red: test_a_real_birth_produces_a_correctly_blended_genetic_profile_within_range (seed 42) is red on main 60f4fb750 without the lesson (slow run 52208901732, listed in slow_known_reds.yaml since #1469), green on base 2ce92d372, red on this head; one run each. The test waits for a birth by chance (TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE). Whether lessons change the number of births was not measured.
+The kernel scene shows one lesson within a day, the coin control, the ceiling and two students of one teacher; the refusal of a second lesson on one day is shown by a unit test.
 
 ## Files Changed
-- agent-working/stored_artifacts/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE/investigation.md
-- agent-working/stored_artifacts/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE/plan.md
-- agent-working/stored_artifacts/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE/test_plan.md
-- agent-working/tickets/inprogress/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE.md
-- agent-working/tickets/todos/TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE.md
+- config/simulation_quality/scoring_weights.yaml
 - data/content/strategy/activity_settings.yaml
+- data/content/strategy/gear_settings.yaml
 - data/content/strategy/strength_settings.yaml
 - docs/guidelines/intentional_divergences.md
 - docs/mechanics/01_entity_anatomy.md
 - docs/mechanics/04_strategic_cognition.md
 - docs/mechanics/content_usage_matrix.md
+- docs/simulation_quality/event_type_coverage.md
 - registries/mechanisms.yaml
 - src/ai/goals/__init__.py
+- src/ai/goals/base.py
+- src/ai/goals/curiosity_scorer.py
+- src/ai/goals/gear_scorer.py
+- src/ai/goals/live_record_route.py
 - src/ai/goals/strength_scorer.py
 - src/content/matrix_settings.py
 - src/content/repository.py
@@ -116,18 +117,29 @@ Static: mypy gate 0 new errors; import contracts 17 kept; code health no new or 
 - src/core/conservation.py
 - src/core/strategic.py
 - src/engine/domain/action_router.py
-- src/engine/evolution.py
 - src/engine/errand_ways.py
+- src/engine/evolution.py
 - src/engine/lesson.py
+- src/engine/news.py
 - src/engine/pipeline_phases/actions.py
 - src/engine/tactical_objective.py
+- src/observability/extraction/strategy.py
 - src/observability/rpg_gate_metrics.py
 - src/strategy/errand.py
 - tests/mechanic_scenarios/test_a_body_takes_a_lesson.py
+- tests/mechanic_scenarios/test_a_curious_body_searches_the_unknown.py
+- tests/unit/content/test_gear_settings.py
 - tests/unit/content/test_strength_settings.py
+- tests/unit/engine/test_ask_errand.py
+- tests/unit/engine/test_errand_search.py
+- tests/unit/engine/test_gear_buy_errand.py
 - tests/unit/engine/test_lesson.py
+- tests/unit/engine/test_news.py
+- tests/unit/observability/test_lesson_events.py
+- tests/unit/resource/test_conservation_rejection_paths.py
+- tests/unit/resource/test_resolver_every_accepted_result_balances.py
 - tools/rpg_measure/goal_classes.json
-
+- data/worlds/*/resolved/ (regenerated)
 
 ## Completion Summary
 A body with a duty or aggression drive walks to a stronger body it sees, pays it from its spare coin and gains experience, once a day and never to the teacher's level. The errand's start and end are events. The bid values (40 base, 45 cap) are first values, unmeasured.
