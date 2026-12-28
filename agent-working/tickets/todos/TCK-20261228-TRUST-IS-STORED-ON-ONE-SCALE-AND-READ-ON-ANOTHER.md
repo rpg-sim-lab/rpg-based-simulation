@@ -1,0 +1,93 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER
+phase: open
+date: 2026-12-28
+tags: []
+---
+
+# TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER
+
+## Title
+Trust in another body is stored from -1 to 1 starting at 0, but most rules read a missing value as 0.5 on a scale of 0 to 1
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P2
+
+## Route
+R3
+
+## Estimate
+files 12; src small; layers 2
+
+## Request Summary
+Filed by rpg-planner on 2026-12-28 from rpg-designer's reading for the memory page, confirmed by reading the source; nothing was run.
+The writer starts an unknown body at 0.0 and adds to it, clamped to -1..1. Most readers take 0.5 when nothing is stored; two take 0.0. So a first good deed of +0.1 stores 0.1, and those readers now trust the helper LESS than a stranger. Values below zero are read as if the scale began at 0.
+Today only the two negative writers run (a companion who abandons the group, a betrayal), so the harm shows as soon as anything raises trust. The disclosure rows S1 and S3 name both halves (owner, 2026-10-18: one trust scale contract for every reader).
+
+## Scope
+1. One scale and one starting value for trust, written once and asked by every reader and by the writer. The number for a stranger is a designer value in data.
+2. Every reader goes through that one place; no reader keeps a default of its own.
+3. The rows S1 and S3 of the v1 disclosure are updated in the same PR.
+
+## Out of Scope
+- Connecting the writers that raise trust.
+- The single record per known body (rpg-designer's memory page, not approved yet). If that is approved first, this ticket becomes its first part.
+- S2, the cut repeated every tick of one abandonment.
+
+## Acceptance Criteria
+- A first good deed never leaves a body trusted less than a stranger, and a first bad deed never leaves it trusted more: red before, green after, for every reader.
+- Real-kernel scene with two kinds: a body betrayed by one and unknown to another treats them differently. Control: no betrayal, no difference.
+- A test fails when a reader takes its own default.
+
+## Related Tickets
+- TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR (removes other social fields, not trust)
+- Overlap scan 2026-12-28 (trust_history, trust scale, trust in open tickets): none.
+
+## Related Docs
+- docs/plans/systemic_world/v1_disclosure.md (S1, S2, S3)
+- docs/mechanics/07_social_political_dynamics.md
+
+## Related Stored Artifacts
+None yet.
+
+## Related Code Areas
+- Writer: the relationships update (`process_update`).
+- Read as 0.5: agreed_task.py, social_contract_scorer.py, evaluators.py, providers.py, services.py, tactical.py, groups.py, appraisal.py.
+- Read as 0.0: grief_triggers.py, party_composition.py.
+
+## Assumptions / Open Questions
+- The starting value for a stranger: rpg-designer, at the plan. A design-fit review is due (one shared contract for many readers).
+- Place: before any change that raises trust, and before or with the single record per known body. No place in the present order.
+
+## Durable state, lifecycle and clocks
+Existing: the trust history in the social component. No new field.
+
+## Problem
+Two scales for one number; the first kind act counts as a loss.
+
+## Approach
+Decided at the plan.
+
+## Revert Path
+Revert the PR; the stored numbers keep their meaning if the writer's scale is the one kept. The plan must say so.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
