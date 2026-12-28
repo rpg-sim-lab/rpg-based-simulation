@@ -112,6 +112,10 @@ Run 1 (plan steps 1 and 2).
   - every declaration really gone: a live field (`MemoryModel.spatial`) declared removed.
   - v5 form: a wrong default (`capacity` 31) in `V6_REMOVED`.
 
+Run 2 (plan steps 3 and 4).
+- Step 3: the role model phase, imitation service, flag, `RoleModelBundle` and `CognitionModel.role_model` are gone and declared. `test_lifecycle.py`'s dying-wish test used the role model as its earlier cognition write; it now uses a `swept_cells` mark (not listed in test_plan section 2). The capacity signature test stays in `test_imitation_service.py` until step 6 moves it.
+- Break-once: covered by run 1's rows.
+
 ## Test Summary
 Run 1: `test_checkpoint_schema.py` and `test_proof_digest_contract.py` ran queued (q1038: `1 failed, 21 passed` for the proof digest file alone, the one failure being the unrecorded v6 pin that the last commit sets). The shared-runner test ran light and passed (5). The full check line on the last code commit was withdrawn by rpg-planner and replaced by the planner's own job, so it has no result here. `test_live_signal_golden.py` is expected red until the golden is re-recorded (the worker rules allow no form that sets `GOLDEN_RECORD`). Code health and import contracts pass.
 

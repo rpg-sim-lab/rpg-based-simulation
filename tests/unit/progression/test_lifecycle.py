@@ -1062,18 +1062,18 @@ def test_dying_wish_does_not_clobber_earlier_same_tick_cognition_write():
     """A same-tick collision between this ticket's cognition write and an earlier
     cognition_bundle_set writer on the same heir does not silently clobber either
     write -- follows the codebase's established read-through-then-replace
-    convention (src/strategy/role_model_phase.py, src/domains/emotion/habit_phase.py)."""
+    convention (src/domains/emotion/habit_phase.py, src/engine/quests.py)."""
     parent = (V2EntityBuilder(1).location(0.0, 0.0).build())
     parent = replace(parent, lifecycle=replace(parent.lifecycle, age_ticks=100, max_age_ticks=100, heir_entity_id=2))
     heir = (V2EntityBuilder(2).location(1.0, 1.0).build())
     state = AuthoritativeState(tick=100, seed=42, entities={1: parent, 2: heir})
 
     # Simulate an earlier same-tick phase having already staged a cognition_bundle_set
-    # write on the heir (e.g. RoleModelSelectionPhase), touching a field unrelated to
+    # write on the heir (e.g. the known-places phase), touching a field unrelated to
     # motivation.named_intention.
     earlier_cognition = replace(
         heir.cognition,
-        role_model=replace(heir.cognition.role_model, admired_entity_id=999),
+        memory=replace(heir.cognition.memory, spatial=replace(heir.cognition.memory.spatial, swept_cells={(3, 4): 99})),
     )
     pre_staged = StateUpdate(entity_updates={2: EntityUpdate(entity_id=2, cognition_bundle_set=earlier_cognition)})
 
@@ -1081,7 +1081,7 @@ def test_dying_wish_does_not_clobber_earlier_same_tick_cognition_write():
     heir_upd = refined.entity_updates[2]
 
     # The earlier phase's write survives...
-    assert heir_upd.cognition_bundle_set.role_model.admired_entity_id == 999
+    assert heir_upd.cognition_bundle_set.memory.spatial.swept_cells == {(3, 4): 99}
     # ...alongside this ticket's own write.
     assert heir_upd.cognition_bundle_set.motivation.named_intention.source_entity_id == 1
 

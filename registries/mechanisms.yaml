@@ -3767,21 +3767,6 @@ mechanisms:
         TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND and TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK. Both ways a corpse ends, rising and decay, leave its goods through the helper.
         Decay does so in the resource transactions phase, after that tick's loots and meals. The helper must never be called at world_dynamics time, because a loot or meal may still undo the decay.
 
-  - id: role_model_imitation
-    layer: entity
-    summary: "A creature would watch others and pick a role model. This is switched off by default."
-    systems: [cognition]
-    depends_on: []
-    state: gated
-    implemented_by: [src/strategy/role_model_phase.py::RoleModelSelectionPhase]
-    verified:
-      instrument: corpus_run
-      verdict: observed
-      date: "2026-09-30"
-      note: >-
-        TCK-20260920-MECHANISM-COMPLETENESS-CHECK-SCOPE-GAP: registered from the wider-scope completeness sweep (identity call: rpg-feature-planning 2026-09-30). Runtime probe: a positive-controlled per-method call counter wrapped around every method of the class, Kernel.tick_once() over crowded_frontier, quest_dense_frontier and frontier_living_world, seed 42, 1000 ticks each. 0 calls, consistent with the gate: ENABLE_ROLE_MODEL_IMITATION is FeatureMode.OFF in src/domains/optimization/feature_flags.py (ticket TCK-20260831-ROLE-MODEL-IMITATION), and the probe ran the default PROD_SMALL profile. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/. Reachability at runtime only; effect size was not measured.
-        Per-tick writer for watching and choosing a role model. Not `personality`, `emotion` or `self_model`.
-
   - id: faction_raid
     layer: faction
     summary: "Camp raids on factions are not in the game: the earlier raid, which conjured raiders from nothing, was removed."

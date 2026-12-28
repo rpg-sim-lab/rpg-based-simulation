@@ -23,8 +23,8 @@ Counts below are measured, not asserted anywhere in a test: `refine()` changes o
 
 ## 1. Executable inventory (`src/engine/pipeline.py::AuthoritativeApplyPipeline.refine`)
 
-- `run_phase()` calls: **49**; distinct literal names: **49**; duplicate names: none
-- dynamic-name calls: 0; conditional/loop calls: 0; feature-flagged calls: 11
+- `run_phase()` calls: **48**; distinct literal names: **48**; duplicate names: none
+- dynamic-name calls: 0; conditional/loop calls: 0; feature-flagged calls: 10
 - direct operations on `update` (not through `run_phase`): 9; direct class-method calls outside `run_phase`: 6
 
 ### 1.1 `run_phase()` calls in source order
@@ -35,7 +35,6 @@ Counts below are measured, not asserted anywhere in a test: `refine()` changes o
 | 2 | `actor_validity` | 152 | - | AuthoritativeApplyPipeline._resolve_actor_validity | no |
 | 4 | `known_places` | 179 | - | KnownPlacesPhase.apply | no |
 | 5 | `habit_bias_action_style` | 190 | ENABLE_HABIT_BIAS_ACTION_STYLE | HabitBiasUpdatePhase.apply | no |
-| 6 | `role_model_selection` | 203 | ENABLE_ROLE_MODEL_IMITATION | RoleModelSelectionPhase.apply | no |
 | 7 | `self_model` | 213 | ENABLE_SELF_MODEL_COGNITION | SelfModelUpdatePhase.apply | no |
 | 8 | `information_belief` | 222 | ENABLE_BELIEF_ASSIMILATION | InformationBeliefPhase.apply | no |
 | 9 | `information_intent_execution` | 228 | ENABLE_INFORMATION_INTENT_EXECUTION | InformationIntentExecutionPhase.execute | no |
@@ -117,8 +116,8 @@ nested function. A structural heuristic: it finds services wired in directly, wh
 
 | Source | Path | Stated count | Names listed | Executable phases with no entry | Entries matching no executable phase |
 |---|---|---|---|---|---|
-| authoritative_pipeline_md | `docs/engine/authoritative_pipeline.md` | - | 42 | `known_places`, `habit_bias_action_style`, `role_model_selection`, `information_propagation`, `danger_reports`, `agreed_tasks`, `fight_record`, `belief_staleness_decay`, `clan_lifecycle`, `faction_sentiment` | `memory_update`, `gold_sink`, `active_contracts` |
-| d19_domain_phase_inventory | `docs/audits/D19_domain_phase_inventory.md` | 38 | 36 | `known_places`, `habit_bias_action_style`, `role_model_selection`, `information_intent_execution`, `information_propagation`, `walk_ownership`, `danger_reports`, `agreed_tasks`, `town_upkeep`, `guild_visit`, `guild_join`, `fight_record`, `belief_staleness_decay`, `lead_contradiction`, `clan_lifecycle`, `faction_sentiment` | `adventure_decision`, `gold_sink`, `active_contracts` |
+| authoritative_pipeline_md | `docs/engine/authoritative_pipeline.md` | - | 42 | `known_places`, `habit_bias_action_style`, `information_propagation`, `danger_reports`, `agreed_tasks`, `fight_record`, `belief_staleness_decay`, `clan_lifecycle`, `faction_sentiment` | `memory_update`, `gold_sink`, `active_contracts` |
+| d19_domain_phase_inventory | `docs/audits/D19_domain_phase_inventory.md` | 38 | 36 | `known_places`, `habit_bias_action_style`, `information_intent_execution`, `information_propagation`, `walk_ownership`, `danger_reports`, `agreed_tasks`, `town_upkeep`, `guild_visit`, `guild_join`, `fight_record`, `belief_staleness_decay`, `lead_contradiction`, `clan_lifecycle`, `faction_sentiment` | `adventure_decision`, `gold_sink`, `active_contracts` |
 | codex_generator_note | `tools/agent_orchestration_codex_adapter/generator.py` | - | 0 | n/a (count only) | n/a (count only) |
 | subphase_domain_contracts_epic | `docs/plans/design_enhancement/subphase_domain_contracts_epic.md` | - | 0 | n/a (count only) | n/a (count only) |
 
@@ -133,7 +132,7 @@ Notes:
 
 ### 3.1 `PhaseDependencyGraph.PHASES` (31 names)
 
-- In the pipeline but not in the graph: `known_places`, `habit_bias_action_style`, `role_model_selection`, `faction_awareness`, `information_propagation`, `diplomatic_transitions`, `military_conflict`, `walk_ownership`, `danger_reports`, `agreed_tasks`, `guild_visit`, `guild_join`, `paid_information`, `fight_record`, `belief_staleness_decay`, `lead_contradiction`, `clan_lifecycle`, `expired_offers`, `faction_sentiment`
+- In the pipeline but not in the graph: `known_places`, `habit_bias_action_style`, `faction_awareness`, `information_propagation`, `diplomatic_transitions`, `military_conflict`, `walk_ownership`, `danger_reports`, `agreed_tasks`, `guild_visit`, `guild_join`, `paid_information`, `fight_record`, `belief_staleness_decay`, `lead_contradiction`, `clan_lifecycle`, `expired_offers`, `faction_sentiment`
 - In the graph but not in the pipeline: `compactor`
 
 ### 3.2 `phase_domain_permissions.py`

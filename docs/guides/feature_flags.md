@@ -59,7 +59,6 @@ caller did not set.
 | `ENABLE_CREATURE_TERRITORY_LIFECYCLE` | OFF | `CreatureTerritoryService` in world dynamics (`TCK-20260831-CREATURE-TERRITORY-LIFECYCLE`) |
 | `ENABLE_HABIT_BIAS_ACTION_STYLE` | OFF | Habit bias: its per-tick writer (`HabitBiasUpdatePhase`) and the two action-style reads (`TCK-20260831-HABIT-BIAS-WIRING`) |
 | `ENABLE_ITEM_INSTANCE_HISTORY` | OFF | Item-instance ownership history (`TCK-20260831-ITEM-INSTANCE-HISTORY`) |
-| `ENABLE_ROLE_MODEL_IMITATION` | OFF | `RoleModelSelectionPhase`: choosing and imitating a role model (`TCK-20260831-ROLE-MODEL-IMITATION`) |
 | `ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH` | OFF | The parentless magical or demonic spawn branch in `CalamityService` (`TCK-20260902-REPRODUCTION-MAGICAL-DEMONIC-PATH`) |
 | `ENABLE_WORLD_BOSS_SPAWN` | OFF | The three world-boss spawn branches (`TCK-20261005-REGIONAL-TRAUMA-IS-PRODUCED-BY-A-BOSS-RESPAWN-AND-HAZARD-DEATH-LOOP-NOT-BY-FIGHTING`, owner decision 14) |
 

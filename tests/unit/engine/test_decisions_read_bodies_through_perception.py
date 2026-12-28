@@ -25,7 +25,7 @@ DECISION_PATHS: Tuple[str, ...] = (
     "src/engine/decision",
     "src/ai/goals", "src/ai/coming_of_age.py",
     "src/systems/strategic_systems", "src/systems/world_systems/intake.py",
-    "src/domains/combat_engagement/phase.py", "src/strategy/role_model_phase.py",
+    "src/domains/combat_engagement/phase.py",
     "src/domains/cooperation/providers.py", "src/domains/cooperation/phase.py", "src/domains/cooperation/services.py",
     "src/observability/run_ledger.py",
 )
@@ -57,7 +57,6 @@ ALLOWED: Dict[str, Allowed] = {
     "src/systems/strategic_systems/redirection.py": Allowed("A8", "own-entity pass"),
     "src/systems/strategic_systems/entity_target_objective.py": Allowed("D21", "reads the held target only to ask `perceives` about it"),
     "src/domains/combat_engagement/phase.py": Allowed("D22/K4", "DEFERRED K-row (designer ruling b): the risk-belief scan sits below the engine layer; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES (D22 first); witnesses stay (K4, limits line)"),
-    "src/strategy/role_model_phase.py": Allowed("D24", "DEFERRED K-row (designer ruling b): below the engine layer; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
     "src/domains/cooperation/providers.py": Allowed("D25", "DEFERRED K-row (designer ruling b): trust memory path plus a cell-grid radius; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
     "src/domains/cooperation/phase.py": Allowed("D25", "DEFERRED K-row, as providers.py; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
     "src/domains/cooperation/services.py": Allowed("D25", "DEFERRED K-row, as providers.py; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),

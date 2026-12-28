@@ -51,6 +51,7 @@ V6_REMOVED = (
     (("cognition", "subjective"), "time", {"deadlines": {}, "cooldowns": {}, "stale_facts": {}, "urgency": {}}),
     (("cognition", "memory"), "causal", {"entries_count": 0, "capacity": 30}),
     (("cognition", "memory", "spatial"), "visited_regions_count", 0),
+    (("cognition",), "role_model", {"admired_entity_id": None, "admired_since_tick": None, "last_reconsidered_tick": None, "imitation_fidelity": 0.5}),
 )
 V3_ADDED_KEYS = ("item_instances", "recent_world_events", "quest_registry", "factions", "clans", "information_providers")
 REMOVED_KEYS = ("periodic_due_ticks", "work_debt")

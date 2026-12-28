@@ -169,8 +169,6 @@ ignored_imports = [
     "src.engine.world_dynamics -> src.world.threat",
     "src.engine.world_dynamics -> src.world.transformation",
     "src.scenarios.catalog_state_builder -> src.certification.models",
-    "src.strategy.role_model_phase -> src.engine.cadence",
-    "src.strategy.role_model_phase -> src.engine.spatial_query",
     "src.systems.social_systems.clan_lifecycle -> src.observability.events",
     "src.systems.social_systems.consequence_events -> src.observability.events",
     "src.systems.social_systems.party_lifecycle -> src.observability.events",

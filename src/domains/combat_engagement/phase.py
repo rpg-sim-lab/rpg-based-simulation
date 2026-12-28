@@ -283,9 +283,8 @@ class CombatEngagementPhase:
         if not actors:
             return update
 
-        # Lazy import matching RoleModelSelectionPhase's own precedent for the identical query
-        # shape (src/strategy/role_model_phase.py) -- avoids a module-level import cycle risk
-        # between src.engine and src.domains.combat_engagement.
+        # Lazy import: avoids a module-level import cycle risk between src.engine and
+        # src.domains.combat_engagement.
         from src.engine.spatial_query import SpatialQueryService
 
 
@@ -305,10 +304,9 @@ class CombatEngagementPhase:
             # 1000 entities before this fix (flat regardless of real combat-event count, ruling out
             # witnessed-combat as the cost driver). Fixed by using the same real, populated,
             # cached spatial index (`SpatialQueryService.nearby_entities()`,
-            # `src/engine/spatial_query.py`, backed by `WorldIndexService.get_indexes()`) that
-            # `RoleModelSelectionPhase` already uses for an identical radius-query shape
-            # (`src/strategy/role_model_phase.py`) -- not a design choice, a working replacement
-            # for a check that was never wired to anything real.
+            # `src/engine/spatial_query.py`, backed by `WorldIndexService.get_indexes()`)
+            # -- not a design choice, a working replacement for a check that was never wired
+            # to anything real.
             nearby_ids = SpatialQueryService.nearby_entities(state, actor.navigation.position, 10.0)
             nearby = [
                 e

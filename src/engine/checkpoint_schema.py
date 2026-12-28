@@ -22,13 +22,14 @@ from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
 # Fields and classes that no longer exist. A checkpoint that holds them still loads: their values are dropped. Anything not named here stays refused.
 # Pure removals only: a removed field whose value must live on in another field (the per-person card) needs a converter in ``set_state``, added with that change.
 REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
+    "src.core.cognition.CognitionModel": ("role_model",),
     "src.core.cognition.SubjectiveModel": ("time",),
     "src.core.cognition.MemoryModel": ("causal",),
     "src.core.cognition.SpatialMemory": ("visited_regions", "known_resource_sites"),
     "src.domains.adventure.schema.AdventureRouteOption": ("memory_adjustment",),
 }
 REMOVED_CLASSES: FrozenSet[str] = frozenset({f"src.core.cognition.{name}" for name in (
-    "CausalMemory", "CausalMemoryEntry", "CooldownEntry", "DeadlineEntry", "DelayRiskEntry", "RegionVisitMemory", "ResourceSiteMemory", "StalenessEntry", "TemporalModel",
+    "CausalMemory", "CausalMemoryEntry", "CooldownEntry", "DeadlineEntry", "DelayRiskEntry", "RegionVisitMemory", "ResourceSiteMemory", "RoleModelBundle", "StalenessEntry", "TemporalModel",
 )})
 
 
