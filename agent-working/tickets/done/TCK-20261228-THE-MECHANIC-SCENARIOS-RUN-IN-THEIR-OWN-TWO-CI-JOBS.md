@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-THE-MECHANIC-SCENARIOS-RUN-IN-THEIR-OWN-TWO-CI-JOBS
-phase: open
+phase: done
 date: 2026-12-28
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The mechanic scenarios run in their own two CI jobs
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -90,7 +90,8 @@ Revert the commit; the scenarios run in `perf-cert-arena` again.
   `current_test_system_overview.md` is left as written.
 
 ## Test Summary
-Not started.
+Worker, on 43d7bc7bb7: 227 tests passed in 8 static and tools test files. testing-planner: the two halves hold 72 and 72 of the 144 scenario files.
+The queued host check (q1005) did not run: a game measurement had the host. These tests check tooling and run no simulation; the PR's own checks run all of them, with the type check. The job times are measured on the PR and stated in its review comment.
 
 ## Files Changed
 - `.github/workflows/test.yml`
@@ -107,4 +108,5 @@ Not started.
 - `agent-working/tickets/todos/TCK-20261224-THE-PERF-CERT-ARENA-JOB-CAP-IS-SET-FROM-THE-PARALLEL-RUNS-ON-MAIN.md`
 
 ## Completion Summary
-Not started.
+The mechanic scenarios run in the job "Scenario lane", in two parallel halves; "Perf / cert / arena" keeps its serial tests and its 15-minute limit. Built by worker run r20261228151052-f7ce35 (13 min, 1.30 USD).
+Left: TCK-20261224-THE-PERF-CERT-ARENA-JOB-CAP-IS-SET-FROM-THE-PARALLEL-RUNS-ON-MAIN lowers the limit after 20 runs on main.
