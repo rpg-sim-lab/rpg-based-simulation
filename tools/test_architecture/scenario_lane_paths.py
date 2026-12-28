@@ -16,7 +16,7 @@ The summary reports routing only ("routed to ..."); whether a job ran, and its o
 The lane runs when any path is a trigger or unknown, and also when the path list is empty or this
 script errors (fail open, same shape as the existing changed-files step).
 
-Run: `python3 -m tools.test_architecture.scenario_lane_paths [--perf-covers true|false]` with the
+Run: `python3 -m tools.test_architecture.scenario_lane_paths` with the
 changed paths on stdin, one per line. Prints `run_scenario_lane=<bool>` on the first line and a
 markdown summary after it; the workflow splits them.
 """
@@ -65,14 +65,10 @@ def classify(paths: Iterable[str]) -> Dict[str, object]:
     return {"run": run, "matched": matched, "unknown": unknown, "irrelevant": irrelevant}
 
 
-def render_summary(result: Dict[str, object], perf_covers: bool) -> str:
+def render_summary(result: Dict[str, object]) -> str:
     if result["run"]:
         # A routing statement, not an execution record: whether the job ran, and its outcome, is that job's own result.
-        state = (
-            "routed to perf-cert-arena; scenario execution is that job's result"
-            if perf_covers
-            else "routed to the scenario-lane job; scenario execution is that job's result"
-        )
+        state = "routed to the scenario-lane job; scenario execution is that job's result"
     else:
         state = "skipped: no changed path is a scenario trigger or unknown"
     out = [f"### Scenario lane: {state}", ""]
@@ -87,16 +83,14 @@ def render_summary(result: Dict[str, object], perf_covers: bool) -> str:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--perf-covers", default="false", choices=["true", "false"])
-    args = ap.parse_args(argv)
+    argparse.ArgumentParser().parse_args(argv)
     try:
         result = classify(sys.stdin.read().splitlines())
         # An empty list (e.g. an empty diff) has no evidence either way: fail open.
         if not (result["matched"] or result["unknown"] or result["irrelevant"]):
             result["run"] = True
         print(f"run_scenario_lane={'true' if result['run'] else 'false'}")
-        print(render_summary(result, args.perf_covers == "true"))
+        print(render_summary(result))
     except Exception as exc:  # fail open: the lane runs if classification errors
         print("run_scenario_lane=true")
         print(f"### Scenario lane: classifier error, failing open ({exc})")

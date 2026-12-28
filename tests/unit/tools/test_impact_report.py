@@ -47,11 +47,10 @@ def test_local_rule_change_maps_to_one_domain_with_reasons_and_shows_the_scenari
     assert [lv["level"] for lv in rep["levels"]] == ["unit", "kernel_integration", "mechanic_scenario"]
     assert [t["file"] for t in rep["recommended_tests"]] == ["tests/unit/progression/test_leveling.py"]
     lanes = {ln["lane"]: ln["lane_triggered"] for ln in rep["lanes"]["recommended"]}
-    # TCK-20261008-PERF-LANE-PATH-GATE-MISSES-SIMULATION-SRC-DIRS: the scenario lane (perf-cert-arena) used to be
-    # recommended but NOT triggered by the CI path filter for src/progression/**; the filter is now "any src/
-    # path except 7 unreachable folders", so it is triggered. The not-triggered side is covered by
-    # test_real_workflow_perf_gate_is_parsed_by_the_impact_report (src/views).
-    assert lanes["perf-cert-arena"] == "triggered"
+    # The scenario-lane job is the only lane that runs the scenarios, so it is the one the scenario level recommends;
+    # perf-cert-arena no longer covers them.
+    assert lanes["scenario-lane"] == "triggered"
+    assert "perf-cert-arena" not in lanes
     assert lanes["unit-gameplay"] == "always-on"
     assert rep["impact_unknown"] == []
     assert not rep["cross_domain"]
@@ -81,7 +80,7 @@ def test_content_config_change_selects_scenario_tests_and_migration_lane(repo):
     assert [t["file"] for t in rep["recommended_tests"]] == ["tests/mechanic_scenarios/test_world_scn.py"]
     assert "mechanic_scenario" in [lv["level"] for lv in rep["levels"]]
     lanes = {ln["lane"] for ln in rep["lanes"]["recommended"]}
-    assert {"perf-cert-arena", "migration-lanes"} <= lanes
+    assert {"scenario-lane", "migration-lanes"} <= lanes
     assert rep["impact_unknown"] == []
 
 
