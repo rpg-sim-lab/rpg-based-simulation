@@ -38,7 +38,7 @@ Part 1b of the character building design (rpg-designer), approved by the owner o
 ## Scope
 1. A skill row names its sources and its requirements. A body learns a skill when one source is present and all requirements hold.
 2. Sources in this part: *natural* (from the kind and its body, from an age) and today's level unlocks. The other sources come with the parts that need them; no field without a reader.
-3. Requirements in this part: a body part or natural trait, a least attribute, an earlier skill, wits. Never a kind, role or class name. The hero-role test in the level-up grant goes, with its name_switch_allowlist entry.
+3. Requirements in this part: a body part or natural trait, a least attribute, an earlier skill, wits. Never a kind, role or class name. The form of a requirement and its one check know nothing of skills, because gear will use the same row later (design v6, gear part, #1093 8139326136; it adds free hands). Build nothing for gear here. The hero-role test in the level-up grant goes, with its name_switch_allowlist entry.
 4. A skill is an accent: rest time of about six blows, in data (today 3 to 5 ticks, less than one blow).
 5. Simple strikes only: natural skills made of the effects that exist. First values by common sense, no tuning.
 6. `verify_skill_legality` is deleted (no caller, misreads the ready tick); PROG-077 and PROG-084 then cite code that runs.
