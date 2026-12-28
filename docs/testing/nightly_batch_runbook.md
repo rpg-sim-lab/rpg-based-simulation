@@ -62,6 +62,7 @@ body, counted once per body and quest; a route project to go and accept a quest 
   record again.
 - `quests taken`: of those, the ones that were at least once the body's current project.
 - `quests finished`: reached completed, reward pending or rewarded, each quest once.
+  It can be higher than taken: a body makes progress on every quest it holds, so a quest can finish without ever being its current project.
 
 A quest stays counted when its body drops it or dies. Offers that no body holds are not counted. `not read` means the replay was missing or not
 whole (the reason is listed) and is never a 0.
