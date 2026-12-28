@@ -44,7 +44,6 @@ _WIRING_MAP_PATH = _REPO_ROOT / "docs" / "brainstorm" / "rpg_simulation_wiring_m
 # Entity Operating Loop diagram node abbreviation -> real mechanism id. Only nodes with a genuine
 # 1:1 registry mechanism are included; DEC is deliberately excluded (see module docstring).
 OPERATING_LOOP_NODE_TO_MECHANISM_ID: Dict[str, str] = {
-    "PER": "perception",
     "SELF": "self_model",
     "BEL": "belief_cycle",
     "GOAL": "goal_hierarchy",

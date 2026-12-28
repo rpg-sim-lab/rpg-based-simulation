@@ -25,13 +25,12 @@ fame. LegendFact's only real input is FameImporter.get_fame().
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import TYPE_CHECKING, Optional
 
 from src.domains.fame.exporter import FameImporter
 
 if TYPE_CHECKING:
     from src.domains.campaigns.state import CampaignState
-    from src.domains.perception.salience import WorldSignal
 
 # Anchor: src/domains/chronicle/significance.py's CHRONICLE_THRESHOLD (0.5), the
 # existing authoritative significance cutoff on the same normalized scale.
@@ -71,24 +70,3 @@ class LegendFactService:
         if fame_state is None or fame_state.fame < FAME_THRESHOLD:
             return None
         return LegendFact(subject_id=subject_id, fame=fame_state.fame, entity_name=entity_name)
-
-    @staticmethod
-    def to_world_signal(
-        fact: LegendFact,
-        position: Tuple[float, float] = (0.0, 0.0),
-    ) -> "WorldSignal":
-        """Wrap a LegendFact as a WorldSignal for perception discoverability.
-
-        `position` must be explicit (default (0.0, 0.0)) -- LegendFact/FameState
-        have no location concept of their own (a hero's fame isn't location-bound).
-        """
-        from src.domains.perception.salience import WorldSignal
-
-        return WorldSignal(
-            signal_id=f"legend:{fact.subject_id}",
-            kind="legend_fact",
-            position=position,
-            base_relevance=fact.fame,
-            danger_level=0.0,
-            is_novel=False,
-        )

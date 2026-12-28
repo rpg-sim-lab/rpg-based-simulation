@@ -51,7 +51,6 @@ KNOWN_SELF_BUILT = {
     "tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py": OLDER,
     "tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py": OLDER,
     "tests/mechanic_scenarios/test_passive_death_cause_and_rebirth_defeat_lifecycle.py": OLDER,
-    "tests/mechanic_scenarios/test_perception_pipeline_wiring.py": OLDER,
     "tests/mechanic_scenarios/test_plant_eater_graze_and_avoid.py": OLDER,
     "tests/mechanic_scenarios/test_quest_generation_sourcing_orphan_calibration.py": OLDER,
     "tests/mechanic_scenarios/test_region_lead_is_walked_and_searched_through_kernel.py": OLDER,

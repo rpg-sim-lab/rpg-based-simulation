@@ -158,7 +158,6 @@ rows:
 - {file: src/domains/fame/legend.py, symbol: FAME_THRESHOLD, value: 0.5, count: 1, class: unruled}
 - {file: src/domains/fidelity/deriver.py, symbol: FIDELITY_DECAY_PER_ERA, value: 0.2, count: 1, class: unruled}
 - {file: src/domains/information/assimilation.py, symbol: InformationAssimilationService.assimilate, value: 8, count: 1, class: unruled}
-- {file: src/domains/perception/service.py, symbol: AttentionFocusService.get_attention_focus, value: 0.6, count: 2, class: unruled}
 - {file: src/domains/progression/gaps.py, symbol: GrowthGapEvaluator.evaluate, value: 0.2, count: 1, class: unruled}
 - {file: src/domains/progression/gaps.py, symbol: GrowthGapEvaluator.evaluate, value: 10, count: 1, class: unruled}
 - {file: src/domains/progression/gaps.py, symbol: GrowthGapEvaluator.evaluate, value: 50, count: 1, class: unruled}

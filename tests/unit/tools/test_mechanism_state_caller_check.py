@@ -266,7 +266,6 @@ def test_real_registry_findings_pinned():
         # `_real_callers()` counts. The blind spot described in the docstring above is unchanged: the five
         # `StrategicIntelligenceSystem` bindings are still called only from inside `intelligence.py`.
         ("commitment_betrayal", "orphan_with_callers"),
-        ("perception", "orphan_with_callers"),
         # 2026-09-30 (TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION): `social_memory` was
         # bound and moved skeleton -> orphan. The tool counts `src/engine/apply.py`'s bare
         # `from ... import SocialMemoryService` as a caller, but nothing ever calls it: a

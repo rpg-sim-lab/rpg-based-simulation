@@ -4,7 +4,7 @@ A subject perceives the buildings, resource nodes and carcasses around it, and r
 and, in S1, nothing reads the memory but tests and inspection: no decision site moves (the readers are S2).
 
 HARD (designer BLOCKER, the proof condition of S1): perceived places go to their OWN typed output, ``PerceivedPlaces``, read only by ``remember`` below. They never enter
-``PerceptionModel.perceived_*``, ``perceived_neighbours`` or any set another reader walks, and nothing on this path draws a random number (places are static, so a deterministic gate is enough:
+``perceived_neighbours`` or any set another reader walks, and nothing on this path draws a random number (places are static, so a deterministic gate is enough:
 ``PerceptionGate.can_perceive`` has no RNG). A static allowlist test (tests/architecture/test_perceived_places_have_one_reader.py) pins the reading side.
 
 What it does, per tick, for every active, alive, not-lodged subject:

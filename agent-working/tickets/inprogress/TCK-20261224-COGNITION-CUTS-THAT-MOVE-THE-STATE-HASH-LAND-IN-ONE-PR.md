@@ -117,16 +117,26 @@ Run 2 (plan steps 3 and 4).
 - Break-once: covered by run 1's rows.
 - Step 4: the nine records and twelve fields nothing reads are gone and declared, with the `declared_cognition_schema` registry row and its two card mappings. The known-places writer test used `home_base` as its earlier write; it now uses a `swept_cells` mark. Registry text that still names removed fields waits for step 9. `FIXTURE_DIGEST_V6` is not re-pinned yet: the new value comes from the queued check.
 
+Run 3 (plan step 5).
+- `src/domains/perception/`, the seven perception records, `SubjectiveModel.perception` and `LegendFactService.to_world_signal` are gone; the removed names are declared and `V6_REMOVED` puts the key back for the v5 form. `FIXTURE_DIGEST_V6` is not re-pinned.
+- The plan did not name the completeness check's pinned counts, which fall with the deleted code: `total_targets` 60, `bound` 57, wider `candidates` 66, `wired` 18, exclusions 17. They are edited by reading the check's code and are confirmed only by the queued check.
+- `known_places.py`'s docstring and `test_perceived_places_have_one_reader.py` no longer name the deleted model and phase.
+- Break-once: covered by run 1's rows.
+- Text in `registries/mechanisms.yaml` (`sense_gated_detection`) and the docs that still name perception waits for step 9.
+
 ## Test Summary
 Run 1: `test_checkpoint_schema.py` and `test_proof_digest_contract.py` ran queued (q1038: `1 failed, 21 passed` for the proof digest file alone, the one failure being the unrecorded v6 pin that the last commit sets). The shared-runner test ran light and passed (5). The full check line on the last code commit was withdrawn by rpg-planner and replaced by the planner's own job, so it has no result here. `test_live_signal_golden.py` is expected red until the golden is re-recorded (the worker rules allow no form that sets `GOLDEN_RECORD`). Code health and import contracts pass.
 
 Run 2: code health, import contracts and the phase inventory check pass; the shared-runner test ran light and passed (5). The v6 pin test is expected red until re-pinned, and `test_live_signal_golden.py` until re-recorded. The queued check's result is not recorded here.
+
+Run 3: code health (0 new, 0 worse) and import contracts (17 kept) pass; the shared-runner test ran light and passed (5). The v6 pin and live-signal golden tests are expected red. The queued check over steps 1 to 5 is submitted, result not recorded here.
 
 ## Files Changed
 Step 1: `src/engine/{checkpoint_schema,scenario_checkpoint}.py`, `tools/rpg_measure/goal_baseline_common.py`, `tests/unit/engine/test_checkpoint_schema.py`.
 Step 2: deleted `src/domains/{memory,time}/` and their tests; `src/engine/{checkpoint,checkpoint_schema,pipeline,phase_graph,known_places}.py`, `engine/access_audit/`, `engine/pipeline_phases/{actions,movement}.py`, `core/{cognition,cognition_write}.py`, `domains/{adventure,combat_engagement,emotion,optimization,world_emergence}`, `perf/benchmark_record.py`; `tools/calibrate_simq.py`, `tools/mechanism_registry/` mappings, `registries/mechanisms.yaml`, `codebase/baselines/`, `tests/`, `docs/guides/feature_flags.md`, `docs/performance/phase_inventory.{json,md}`.
 Step 3: deleted `src/strategy/role_model_{phase,imitation}.py` and two test files; `src/engine/{checkpoint_schema,pipeline}.py`, `engine/access_audit/`, `core/{cognition,cognition_write}.py`, `domains/optimization/feature_flags.py`, comments in `lifecycle.py` and `combat_engagement/phase.py`; `codebase/{baselines,structure}/`, `registries/mechanisms.yaml`, `tests/`, the flag guide and phase inventory.
 Step 4: `src/core/cognition.py`, `src/engine/checkpoint_schema.py`, the two card mappings, `registries/mechanisms.yaml`, `tests/`.
+Step 5: deleted `src/domains/perception/` and its tests; `src/core/cognition.py`, `src/engine/{checkpoint_schema,known_places}.py`, `src/domains/fame/legend.py`; `tools/mechanism_registry/` mappings and completeness check, `registries/mechanisms.yaml`, `docs/engine/capability_registry.yaml`, `codebase/baselines/code_health_exceptions.jsonl`, `tests/`.
 
 ## Completion Summary
 

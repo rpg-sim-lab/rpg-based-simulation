@@ -182,7 +182,6 @@ CARD_TO_MECHANISM_ID: Dict[Tuple[str, int], str] = {
     ("modification", 1): "status_effects",
     # -- mind (21 cards; #6 Relationships That Fade unmapped -- pure idea, no mechanism)
     ("mind", 0): "self_model",
-    ("mind", 2): "perception",
     ("mind", 3): "combat_engagement",  # second card, Judgment Call 2
     ("mind", 4): "emotion",
     ("mind", 5): "affection_relationship_bonds",

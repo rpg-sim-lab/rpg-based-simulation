@@ -28,78 +28,6 @@ if TYPE_CHECKING:
 # ─────────────────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True, slots=True)
-class PerceivedEntity:
-    entity_id: int
-    kind: str
-    position: Tuple[float, float]
-    salience: float
-    confidence: float = 1.0
-
-
-@dataclass(frozen=True, slots=True)
-class PerceivedResource:
-    node_id: int
-    kind: str
-    position: Tuple[float, float]
-    salience: float
-    confidence: float = 1.0
-
-
-@dataclass(frozen=True, slots=True)
-class PerceivedService:
-    service_id: str
-    position: Tuple[float, float]
-    salience: float
-
-
-@dataclass(frozen=True, slots=True)
-class PerceivedThreat:
-    threat_id: str
-    position: Tuple[float, float]
-    salience: float
-    threat_level: float
-
-
-@dataclass(frozen=True, slots=True)
-class PerceivedOpportunity:
-    opportunity_id: str
-    kind: str
-    salience: float
-
-
-@dataclass(frozen=True, slots=True)
-class IgnoredSignal:
-    signal_id: str
-    reason: str
-    tick: int
-
-
-@dataclass(frozen=True, slots=True)
-class PerceptionModel:
-    """Phase 12 Perception container."""
-    attention_focus: Tuple[str, ...] = ()
-    perceived_entities: Mapping[int, PerceivedEntity] = field(default_factory=dict)
-    perceived_resources: Mapping[str, PerceivedResource] = field(default_factory=dict)
-    perceived_services: Mapping[str, PerceivedService] = field(default_factory=dict)
-    perceived_threats: Mapping[str, PerceivedThreat] = field(default_factory=dict)
-    perceived_opportunities: Mapping[str, PerceivedOpportunity] = field(default_factory=dict)
-    ignored_signals: Tuple[IgnoredSignal, ...] = ()
-    last_updated_tick: int = 0
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "attention_focus": list(self.attention_focus),
-            "perceived_entities": {str(k): {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_entities.items())},
-            "perceived_resources": {k: {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_resources.items())},
-            "perceived_services": {k: {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_services.items())},
-            "perceived_threats": {k: {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_threats.items())},
-            "perceived_opportunities": {k: {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_opportunities.items())},
-            "ignored_signals_count": len(self.ignored_signals),
-            "last_updated_tick": self.last_updated_tick
-        }
-
-
-@dataclass(frozen=True, slots=True)
 class RecoveryState:
     """Phase 16 Recovery State Shell."""
     recent_near_death: bool = False
@@ -143,14 +71,12 @@ class EmotionalModel:
 
 @dataclass(frozen=True, slots=True)
 class SubjectiveModel:
-    """Subjective model grouping perception, knowledge, and emotion."""
-    perception: PerceptionModel = field(default_factory=PerceptionModel)
+    """Subjective model grouping knowledge and emotion."""
     knowledge: KnowledgeModelComponent = field(default_factory=KnowledgeModelComponent)
     emotion: EmotionalModel = field(default_factory=EmotionalModel)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         return {
-            "perception": self.perception.to_canonical_dict(),
             "knowledge": self.knowledge.to_canonical_dict(),
             "emotion": self.emotion.to_canonical_dict()
         }
