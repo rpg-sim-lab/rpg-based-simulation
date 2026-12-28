@@ -22,3 +22,5 @@ Extend the report that exists. Read-only; no state, no world, no number changes.
 7. **Documents.** The line of SURV-06 that describes the advisory report: what it now checks. No parity file.
 
 About 6 files. One run.
+
+Built as above, with one difference: two existing report tests hold one human, a kind that breeds, so their expected `advisory` also gained the "no pair" sentence.

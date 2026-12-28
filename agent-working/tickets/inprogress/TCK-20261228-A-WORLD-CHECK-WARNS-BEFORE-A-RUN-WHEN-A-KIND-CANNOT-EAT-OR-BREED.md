@@ -79,9 +79,20 @@ Extend the assembly report.
 Revert the PR.
 
 ## Implementation Notes
+- `need_path_report` rows gain `cut_off` and `pair`; `advisory` joins sentences with "; ". `src/engine/walking_areas.py` is one flood fill per report, with `static_obstruction` as the one test of a tile.
+- A body on a tile that cannot be stood on stands in the areas beside it. Dead or inactive bodies count in `subjects` only.
+- `_has_pair`: no sex exists in the model, so any two non-elder bodies of the kind in one area are a pair.
+- Two existing tests in `test_biological_needs.py` use one human, a kind that breeds, so their expected `advisory` now carries "no pair that could have young" (the plan expected only the prey sentence to change).
 
 ## Test Summary
+Ruff (F, I), code health and import contracts pass; `tests/static` passes (226). The unit tests and mypy are a queued host job, not yet read.
 
 ## Files Changed
+- `src/engine/walking_areas.py` (new)
+- `src/engine/need_paths.py`
+- `tools/need_path_report.py`
+- `tests/unit/engine/test_need_paths_on_foot.py` (new)
+- `tests/unit/engine/test_biological_needs.py`
+- `docs/world_rules/life-body/survival-needs.md`
 
 ## Completion Summary
