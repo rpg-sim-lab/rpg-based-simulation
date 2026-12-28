@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 # from dataclasses import replace
 from typing import Dict, Any, List, Optional
+from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
 
 def replace(obj: Any, **changes: Any) -> Any:
@@ -107,8 +108,13 @@ def _passive_health_step(entity: Any, comb: Any, bio: Any, tick: int, lifecycle_
     if not entity.combat.alive:
         return comb.hp, 0
     drain = hp_loss(bio.hunger, entity.combat.max_hp, tick, entity.id, lifecycle_cadence) if bio.hunger >= STARVING_LINE else 0
-    heal = hp_gain(comb, bio, is_asleep(entity), tick // max(1, lifecycle_cadence), entity.id) if drain == 0 else 0  # decision 42
+    heal = hp_gain(comb, bio, is_asleep(entity) or is_resting_awake(entity.task), tick // max(1, lifecycle_cadence), entity.id) if drain == 0 else 0  # decision 42
     return max(0, comb.hp - drain + heal), drain
+
+
+def _rests_for_stamina(entity: Any) -> bool:
+    """True when the body's stamina returns at the resting rate: it holds its tile, or it rests awake."""
+    return entity.navigation.movement_mode == MovementMode.HOLD or is_resting_awake(entity.task)
 
 
 def _hunger_took_the_last_health(hp: int, losses: int, drain: int) -> bool:
@@ -211,8 +217,7 @@ class ApplyPath:
             # Stamina Regen
             stamina = entity.stamina
             if stamina.current < stamina.max_stamina:
-                is_resting = (entity.navigation.movement_mode == MovementMode.HOLD)
-                stam_regen = StaminaService.tick_regen(stamina, is_resting=is_resting) * rscale
+                stam_regen = StaminaService.tick_regen(stamina, is_resting=_rests_for_stamina(entity)) * rscale
                 if stam_regen > 0:
                     new_stam = min(stamina.max_stamina, stamina.current + stam_regen)
                     if new_stam != stamina.current:

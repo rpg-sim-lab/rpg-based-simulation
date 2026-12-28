@@ -51,6 +51,7 @@ from src.engine.appraisal import (
 )
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
+from src.engine.news import heard_place
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.search_cells import (
     area_tiers,
@@ -438,6 +439,8 @@ def _write_if_due(merged: Dict[str, KnownPlace], place: KnownPlace, refresh_tick
     the stored one younger than ``refresh_ticks``, is not written."""
     unknown_carcass = f"{KIND_CARCASS}:{UNKNOWN_BODY_KIND}"
     old = merged.get(place.place_id)
+    if old is not None and place.told is not None:
+        return False   # hearsay never overwrites a remembered place
     if old is not None and place.place_kind == unknown_carcass and old.place_kind != unknown_carcass:
         place = replace(place, place_kind=old.place_kind)
     if old is not None and not place.refusals and old.refusals:
@@ -804,6 +807,9 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     perceived: List[KnownPlace] = list(arrival_places(state, e, settings).places)
     if due:
         perceived.extend(perceive_places(state, e, settings).places)
+    heard = heard_place(state, e)   # after the body's own sight: hearsay never overwrites it
+    if heard is not None:
+        perceived.append(heard)
     gone = gone_places(state, e, settings, due)
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial

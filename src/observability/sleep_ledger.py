@@ -11,6 +11,9 @@ still drop it, so an ABSENT tally means unknown, never "nothing happened".
 - a death while asleep is a body that died and was asleep on the prior tick;
 - the main sleep of a body's day is its longest sleep that started that day.
 
+An awake rest (``REST_AWAKE``, ``awake_rest_ledger``) is not sleep: its own events and counts (``awake_rest_ticks|species|place``, ``awake_rest_ends|species|cause``) go into the same tally.
+A refused awake rest is in ``rest_refused_at_start`` too; ``rest_refused`` names the action.
+
 Limits:
 - a sleep broken by a meal counts as two, so "longest" is the longest piece;
 - a body first seen asleep has no start event and is left out of the longest sleep and the start hour;
@@ -29,6 +32,7 @@ from src.core.calendar import TICKS_PER_DAY
 from src.core.enums import ReasonCode
 from src.core.species import species_of
 from src.core.state import AuthoritativeState
+from src.observability.awake_rest_ledger import AwakeRestLedger
 from src.observability.events import SimulationEvent
 from src.observability.run_ledger import LEDGER_LIVE_EVENT
 
@@ -66,6 +70,7 @@ class SleepLedger:
         cls._main = {}
         cls._sleep_ticks = {}
         cls._counts = {}
+        AwakeRestLedger.reset_run_state()
 
     @classmethod
     def configure(cls, live: bool) -> None:
@@ -79,19 +84,39 @@ class SleepLedger:
             return []
         cls._last_tick = current.tick
         rules = _rules()
-        updates = getattr(update, "entity_updates", None) or {}
         events: List[SimulationEvent] = []
         for eid, entity in current.entities.items():
             before = prior.entities.get(eid)
             if before is None or not before.combat.alive:
                 continue
-            events.extend(cls._body(entity, updates.get(eid), prior, current, rules))
+            events.extend(cls._body(entity, update, prior, current, rules))
+        return events
+
+    @staticmethod
+    def _refused_action(update: Any, eid: int) -> Optional[str]:
+        """The action of the body's act refused for want of a bed this tick, from the tick's rejection events; None when there is none."""
+        rows = getattr(update, "rejection_events", ())
+        return next((r.action_kind for r in rows if r.actor_id == eid and str(getattr(r.reason, "value", r.reason)) == ReasonCode.NO_BED_FREE.value), None)
+
+    @classmethod
+    def _awake_rest(cls, species: str, before: Any, entity: Any, current: AuthoritativeState, rules: Any) -> List[SimulationEvent]:
+        eid = entity.id
+        AwakeRestLedger.count_tick(entity, species, _place(entity), cls._bump)
+        events: List[SimulationEvent] = []
+        ended = AwakeRestLedger.ended(entity, before, current.tick, _place(before), rules[2])
+        if ended is not None:
+            cls._bump(f"awake_rest_ends|{species}|{ended['ended_by']}")
+            events.append(cls._event("awake_rest_ended", current.tick, eid, ended))
+        started = AwakeRestLedger.started(entity, before, current.tick, _place(entity))
+        if started is not None:
+            events.append(cls._event("awake_rest_started", current.tick, eid, started))
         return events
 
     @classmethod
-    def _body(cls, entity: Any, upd: Any, prior: AuthoritativeState, current: AuthoritativeState, rules: Any) -> List[SimulationEvent]:
+    def _body(cls, entity: Any, update: Any, prior: AuthoritativeState, current: AuthoritativeState, rules: Any) -> List[SimulationEvent]:
         is_asleep, _, _, collapse_flag = rules
         eid = entity.id
+        upd = (getattr(update, "entity_updates", None) or {}).get(eid)
         before = prior.entities[eid]
         species = species_of(entity)
         events: List[SimulationEvent] = []
@@ -100,8 +125,9 @@ class SleepLedger:
         nav = getattr(upd, "navigation", None)
         if nav is not None and nav.failure_reason == ReasonCode.NO_BED_FREE.value:
             cls._bump(f"rest_refused_at_start|{species}|{ReasonCode.NO_BED_FREE.value}")
-            events.append(cls._event("rest_refused", current.tick, eid, {"reason": ReasonCode.NO_BED_FREE.value}))
+            events.append(cls._event("rest_refused", current.tick, eid, {"reason": ReasonCode.NO_BED_FREE.value, "action": cls._refused_action(update, eid)}))
         events.extend(cls._lodging(eid, species, before, entity, current))
+        events.extend(cls._awake_rest(species, before, entity, current, rules))
         if not alive:
             cls._bump(f"deaths|{species}")
             if was:

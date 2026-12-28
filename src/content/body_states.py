@@ -58,12 +58,21 @@ def body_state_rows(catalog: Optional[Any] = None) -> Tuple[BodyStateRow, ...]:
     return _BOUND[1]
 
 
-def wounded_health_share(catalog: Optional[Any] = None) -> float:
-    """The health share below which a body is judged wounded, and at which it becomes injured: the injured row's ``enter``."""
+def _injured_row(catalog: Optional[Any]) -> BodyStateRow:
     for row in body_state_rows(catalog):
         if row.id == INJURED_STATE_ID:
-            return row.enter
+            return row
     raise BodyStatesError(f"{BODY_STATES_FILE}: no row with id {INJURED_STATE_ID!r}")
+
+
+def wounded_health_share(catalog: Optional[Any] = None) -> float:
+    """The health share below which a body is judged wounded, and at which it becomes injured: the injured row's ``enter``."""
+    return _injured_row(catalog).enter
+
+
+def recovered_health_share(catalog: Optional[Any] = None) -> float:
+    """The health share at which an injured body is no longer injured: the injured row's ``leave``."""
+    return _injured_row(catalog).leave
 
 
 def _is_held(row: BodyStateRow, value: float, held: bool) -> bool:

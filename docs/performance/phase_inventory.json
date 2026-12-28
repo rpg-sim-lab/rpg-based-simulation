@@ -443,7 +443,7 @@
         "name_expression": null,
         "line": 415,
         "feature_flag": null,
-        "dispatch": "StrategicIntelligenceSystem.fused_strategic_pass",
+        "dispatch": "let_go_of_dropped_rests",
         "conditional_or_loop": false,
         "context": []
       },

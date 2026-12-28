@@ -29,7 +29,7 @@ from src.engine.town_resolution import TownResolutionSystem
 from src.engine.town_upkeep import TownUpkeepSystem
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.engine.shop import ShopSystem
-from src.engine.lodging import grant_beds, place_leavers
+from src.engine.lodging import grant_beds, let_go_of_dropped_rests, place_leavers
 from src.engine.service_admission import service_terms
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.evolution import EvolutionSystem
@@ -412,7 +412,7 @@ class AuthoritativeApplyPipeline:
         update = update.replace(dirty_set=dirty_builder.build())
         t1 = time.perf_counter_ns()
         
-        update = run_phase("strategic_intelligence", update, lambda u: StrategicIntelligenceSystem.fused_strategic_pass(state, u, cadence=cadence, woken=woken_ids(state)))
+        update = run_phase("strategic_intelligence", update, lambda u: let_go_of_dropped_rests(state, StrategicIntelligenceSystem.fused_strategic_pass(state, u, cadence=cadence, woken=woken_ids(state))))
         t2 = time.perf_counter_ns()
         # TCK-20260908-BELIEF-CYCLE-DEAD-DECAY-METHOD-CLEANUP: LEG-RPG-150 lead-staleness decay.
         # Must run here, between strategic_intelligence (where leads get created) and

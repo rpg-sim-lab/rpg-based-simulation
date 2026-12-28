@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Optional, Tuple
 
+from src.core.lodging_rules import REST_AWAKE
 from src.core.service_refusals import ServiceRefusal
 from src.core.updates import (
     BiologicalUpdate,
@@ -34,6 +35,8 @@ from src.engine.spatial_query import SpatialQueryService
 # The building kinds that serve an action. WORK is not here: the work a building offers is declared by its state (content ``hires_for_pay`` and
 # ``maintenance_shifts``, EXCH-02 ruling 66), see ``offers_work``; no building name is in code (D56).
 SERVICE_KINDS = {"REST": frozenset({"inn", "home"}), "EAT": frozenset({"inn"}), "SELL": frozenset({"shop"}), "REPAIR": frozenset({"blacksmith"})}
+# The held actions that ask a building for another action's service: an awake rest takes the same bed, at the same price, as a sleeping one.
+_SERVICE_OF_ACTION = {REST_AWAKE: "REST"}
 
 
 def no_bed_in_reach(state: Any, entity: Any, at: Optional[Tuple[int, int]] = None) -> Optional[Any]:
@@ -112,14 +115,15 @@ def _refusal_clear(context: Any, entity: Any, action: str) -> EntityUpdate:
 
 def with_service(updates: dict, entity: Any, action: str, tick: int, context: Any) -> dict:
     """The action's updates with the building service for `action` merged into the subject's own update."""
-    if context is None or entity.id not in updates or (action == "REST" and "outcome" in entity.task.payload):
-        return updates  # (a held sleep repeats its action every tick; the bed is paid for, and heals, once)
-    if action == "REST":
+    service = _SERVICE_OF_ACTION.get(action, action)
+    if context is None or entity.id not in updates or (service == "REST" and "outcome" in entity.task.payload):
+        return updates  # (a held rest repeats its action every tick; the bed is paid for, and heals, once)
+    if service == "REST":
         if no_bed_in_reach(context, entity) is not None:
             return {**updates, entity.id: refuse_rest(entity, tick)}  # F3: a REST whose first execution is in reach of a full beds building does not run on that tile (the one 'no bed' predicate)
-    delta = service_delta(context, entity, action, tick)
+    delta = service_delta(context, entity, service, tick)
     if delta is None:
-        refusal = _rest_refusal(context, entity, tick) if action == "REST" else None   # K2 fix B: a REST refused for PAYMENT is a typed, counted finding about the way (EAT stamps where `_survival_action` types its own refusal)
+        refusal = _rest_refusal(context, entity, tick) if service == "REST" else None   # K2 fix B: a REST refused for PAYMENT is a typed, counted finding about the way (EAT stamps where `_survival_action` types its own refusal)
         return updates if refusal is None else {**updates, entity.id: updates[entity.id].merge(refusal)}
-    served = delta.merge(_refusal_clear(context, entity, action))
+    served = delta.merge(_refusal_clear(context, entity, service))
     return {**updates, entity.id: updates[entity.id].merge(served)}
