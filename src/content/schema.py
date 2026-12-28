@@ -759,7 +759,6 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
     level_up_bravery_weight: float = Field(..., ge=0.0, le=1.0, strict=True, description="How far bravery moves a clever body's strength gain away from the written one, as a share of it")
     attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
-    hp_per_level: int = Field(..., ge=0, strict=True, description="hp_delta per level gained (evolution)")
     skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
 
     @field_validator("band_weight")

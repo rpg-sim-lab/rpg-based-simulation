@@ -162,7 +162,7 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
-**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, the bravery weight and HP per level) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, and the bravery weight) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
 
 ### Combat Experience (fight XP and the kill bonus)
 Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071, Q1 A), combat XP has two sources, and both read properties of the two bodies, never a role, an occupation, a faction or a kind name:
@@ -180,7 +180,9 @@ XP_Required = int(100 * (level ** 1.5))
 ```
 
 ### Level Up Rewards
-*   **Restore**: XP alone restores nothing; only a level-up restores health and stamina in full (to the NEW maximum). An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
+*   **Health**: a level-up raises maximum health by what the level gives and current health by the same amount, so missing health stays missing. Every kind, every way of gaining a level; several levels at once give the sum. A body that the tick's losses end gains nothing, and a level that adds no maximum health changes no health (divergence 2.323; owner #1093 8083793468).
+*   **Stamina**: a level-up refills stamina in full.
+*   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
 *   **Attribute growth**: each level gives every body the same points, strength 5, vitality 5 and endurance 2, times its aptitude. No role or kind name is read, and there is no milestone extra.
     *   A body whose species has wits of medium or more chooses the split by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength` (bravery 0 gives 2/8/2, 0.5 gives 5/5/2, 1 gives 8/2/2). Owner #1045 7332882672 and #1093 8028119382. The choice is made once per level-up (`src/engine/level_up_choice.py`), so several levels at once repeat one split.
     *   Any other body, and an undeclared species, grows 5/5/2.

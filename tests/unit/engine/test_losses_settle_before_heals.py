@@ -90,7 +90,8 @@ def test_control_losses_that_leave_one_health_let_the_same_heal_land(losses: str
     taken, hit, level, hunger = LOSSES[losses]
     body = _tick(_state(taken + 1, level, hunger), hit, heal).entities[BODY]
     assert body.combat.alive and body.lifecycle.death_record is None and body.lifecycle.passive_death_cause is None
-    assert body.combat.hp == (body.combat.max_hp if heal == "level_up" else 1 + HEALS[heal].combat.hp_delta)
+    level_rise = body.combat.max_hp - MAX_HP if heal == "level_up" else 0  # a level adds the rise of the maximum, nothing more
+    assert body.combat.hp == 1 + HEALS[heal].combat.hp_delta + level_rise
 
 
 def test_natural_healing_does_not_save_a_body_a_hit_kills() -> None:
@@ -136,7 +137,6 @@ def test_the_rule_in_numbers() -> None:
 HEAL_WRITERS = {
     ("src/engine/lodging.py", "_bed"),
     ("src/engine/town_resolution.py", "_town_heal_update"),
-    ("src/engine/evolution.py", "evaluate"),
     ("src/engine/domain/core_actions.py", "execute_allocate_ap"),
 }
 NOT_A_BODY = {"src/engine/sabotage.py", "src/core/update_models/buildings.py"}  # a building's hp_delta
