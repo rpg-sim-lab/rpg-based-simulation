@@ -48,12 +48,21 @@ Added 2026-11-15 from HOLD stage 2 (TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-
 - Base fm s44, e64: also in a live collapse SLEEP at t5000 under HOLD, per lane A's field check. So the loop is very likely present without the HOLD fix too [I]; the trace should confirm.
 - Trace questions from rpg-designer (read-only, later, not blocking HOLD): (a) does it ever actually EAT inside the loop? (b) is the same loop in base s44?
 
+Added 2026-12-29 (rpg-planner; recording q1015 on throwaway 1c6f54471e, urban_political seed 44, 7200 ticks, pinned). The loop is not only the wild creatures': townspeople fall into it too, and it is most of what the daily run counts as collapses.
+- 463 collapses from 14 bodies; the four worst have 78, 71, 65 and 65. Each of the 12 worst shown began after tick 2,500, and nine of them still collapsed in the last 100 ticks or so of the run.
+- The cycle, read tick by tick for two people (ids 28 and 12): collapse at debt 98, woken after about 10 ticks at debt 97, awake for 20 to 30 ticks within a tile or two of the same spot, collapse again. Hunger is 88 to 100 throughout; health falls from 93 to 69 and from 80 to 60.
+- Id 12 held 144 coins and 4 items during all of it. So coin was not what it lacked; what it carried and whether food was for sale in reach were not recorded.
+- Cause of the waking: the hold of a sleep is 57 for a chosen sleep, a rest and a collapse alike, and hunger's strength is its own value, checked every 10 ticks (divergence 2.115). A collapsed body whose hunger is above 57 therefore wakes long before its debt lets it do anything.
+- Not known: why the awake 20 to 30 ticks end without a meal. That is the root question; a longer collapse alone would only make the starving quieter.
+
 ## Scope
 Counts first:
 1. Fatigue vs forage goal scores at each tick with both needs pressing (the probe recorded actions, not scores).
 2. What "insufficient readiness" refuses, and why it repeats.
 3. How often each creature completes a sleep or a meal between collapses; whether collapse resets anything that restarts the loop.
 4. Seeds beyond s43 and s45; base vs ENG head.
+5. For people in a town: during the awake part of the cycle, what the body tries, what food is for sale within its reach, whether it can pay, and what refuses the meal.
+6. The rule, after 5: what a collapse holds against (rpg-designer).
 
 ## Out of Scope
 - ENG's gate: rpg-designer counts its wild_creature watch as answered, not cleared, and ENG's row discloses this.
