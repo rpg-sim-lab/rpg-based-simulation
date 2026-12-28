@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-LEVEL-UP-IN-AN-OPEN-FIGHT-RESTORES-A-KILLER-TO-FULL-HEALTH
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A level-up in the middle of a fight restores a killer to full health
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ feature
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 4; src <50; layers 1
@@ -56,12 +56,12 @@ rpg-designer's rule (2026-12-26; read in chapter 01, nothing run). It replaces t
 
 ## Acceptance Criteria
 - [x] The owner has answered yes (#1093 8083793468).
-- [ ] A wounded body that levels gains only the added health; twice in one tick: the sum of both.
-- [ ] A body at full health is still at full health after a level.
-- [ ] A body that levels in the tick it is killed stays dead.
-- [ ] An undead and a person give the same result, in the real kernel, with the refill as the control.
-- [ ] A level that adds no health leaves health unchanged.
-- [ ] The PR body discloses: people lose the refill too, and hurt people stay weak longer after a fight.
+- [x] A wounded body that levels gains only the added health; twice in one tick: the sum of both.
+- [x] A body at full health is still at full health after a level.
+- [x] A body that levels in the tick it is killed stays dead.
+- [x] An undead and a person give the same result, in the real kernel, with the refill as the control.
+- [x] A level that adds no health leaves health unchanged.
+- [x] The PR body discloses: people lose the refill too, and hurt people stay weak longer after a fight.
 
 ## Related Tickets
 - TCK-20261225-A-SINGLE-ENEMY-KILLS-A-WHOLE-TOWN-ONE-PERSON-AT-A-TIME
@@ -72,10 +72,10 @@ rpg-designer's rule (2026-12-26; read in chapter 01, nothing run). It replaces t
 - docs/guidelines/intentional_divergences.md (2.259)
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20261225-A-LEVEL-UP-IN-AN-OPEN-FIGHT-RESTORES-A-KILLER-TO-FULL-HEALTH/
 
 ## Related Code Areas
-- src/engine/level_up_choice.py
+- src/engine/apply.py, src/engine/evolution.py, src/engine/level_up_choice.py
 
 ## Assumptions / Open Questions
 - rpg-designer prefers the change (2026-12-25), but it alters the Bible, so it is an owner question.
@@ -101,11 +101,16 @@ Revert the PR that lands it.
 - SimQ: a level is recorded by the `level_up` event; no event shows the health kept. No event added.
 
 ## Test Summary
-Host run q955 on 73e137d09: 5355 passed, 7 failed, mypy clean. The seven, per rpg-planner's ruling (the corrections are not yet run; code health check and import contracts pass):
+Host run q955 on 73e137d09: 5355 passed, 7 failed, mypy clean. The seven, per rpg-planner's ruling (the corrections ran in q962 and q970):
 - `test_xp_without_a_level_does_not_refill.py`, four rows (wounded, two levels, full body, no rise): the helper body's maximum of 500 is not the derived one, so the recompute lowered it. The level rows now use a body with the derived maximum.
 - `test_body_states.py`, `test_a_level_up_refill_leaves`: asserted the refill. Now two rows (the rise carries the body out of the state; it falls short), named `test_a_level_up_adds_only_its_rise_and_the_state_follows_the_new_share`.
 - `test_level_up_keeps_kind.py`: expected 20 health. Now asserts no health is written; named `test_levels_and_stats_rise_on_a_crossing_and_no_health_is_written`.
 - `test_defeat_deaths_are_recorded_in_unscripted_corpus_play`: over its time limit; main's version (new seed order) taken unchanged by the merge of 5561bdd4c.
+
+Host run q962 on ec1edc085: 4388 passed, 0 failed.
+Host run q970 on c847e06ee (main 44bb2e132 merged; all mechanic scenarios, @slow included): 9663 passed, 2 failed, mypy src nothing new. Both reds are known and have an owner:
+- the birth test of `test_reproduction_cohort_seeding_corpus.py` waits for a birth by chance in one world and seed (TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE; red on an older main too with the load governor pinned);
+- `test_worker_lifecycle_in_process` reads the memory of a test process that already ran thousands of tests; it passed in the short job q967 on the recover head. Its repair is on rpg-planner's branch.
 
 Existing tests changed, with the reason:
 - `test_xp_without_a_level_does_not_refill.py`: the level row asserted the refill; replaced by the wounded, two-level, full, killed and no-rise rows.
@@ -120,7 +125,8 @@ New: `tests/mechanic_scenarios/test_a_level_up_keeps_the_wounds.py` (person and 
 ## Files Changed
 - `src/engine/apply.py`, `src/engine/evolution.py`, `src/content/schema.py`, `src/content/progression_settings.py`
 - `data/content/progression/progression_settings.yaml`
-- `docs/mechanics/01_entity_anatomy.md`, `docs/mechanics/attribute_progression_contract.md`, `docs/guidelines/intentional_divergences.md` (2.323, note on 2.259)
+- `docs/mechanics/01_entity_anatomy.md`, `docs/mechanics/02_combat_laws.md`, `docs/mechanics/attribute_progression_contract.md`, `docs/guidelines/intentional_divergences.md` (2.323, note on 2.259)
 - the tests listed above
 
 ## Completion Summary
+A level-up raises maximum health and current health by the same amount, so a wound stays as large as it was. The refill to full and the extra 20 health per level are gone; stamina still refills. Shown for a person and an undead in the real kernel, with the old refill as the control.
