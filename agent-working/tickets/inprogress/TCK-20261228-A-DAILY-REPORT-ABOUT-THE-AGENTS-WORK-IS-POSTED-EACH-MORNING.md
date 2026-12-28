@@ -1,0 +1,93 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261228-A-DAILY-REPORT-ABOUT-THE-AGENTS-WORK-IS-POSTED-EACH-MORNING
+phase: open
+date: 2026-12-28
+tags: [ai, agent-monitoring]
+---
+
+# TCK-20261228-A-DAILY-REPORT-ABOUT-THE-AGENTS-WORK-IS-POSTED-EACH-MORNING
+
+## Title
+A daily report about the agents' work is posted each morning
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Route
+R1
+
+## Estimate
+files 12; src 0; layers 1
+
+## Request Summary
+Owner decision #1093 8143370813 (2026-12-28), relayed by lead-planner-u24: one comment a day about the agent process and the tickets, in the approved format (`approved_form.md` in the artifacts folder).
+
+## Scope
+1. A script collects a day's numbers (00:00 to 24:00, UTC+7) without tokens and writes them to a file: merged PRs, tickets, cost, worker runs, messages, compactions, closing checks, disk.
+2. It renders the approved format: warnings, how tickets moved, the numbers with the average of the 7 days before and a colour. Limits, prices, and seat groups are data. The target repository is a setting on the host, not a file here.
+3. One small Claude run without tools writes only the summary, the short meanings and the "what was built" lines. If it fails or its text does not pass the check, the report goes out without that text.
+4. It posts the report as a comment on an issue of the private repository, once per day.
+5. Templates for a morning timer, like the project sync. The owner installs it.
+
+## Out of Scope
+- RPG findings and questions for the owner.
+- The numbers of the ubuntu host (off now): the report names each host it covers and which one is missing; the day file has a place per host.
+- The seat count and price fixes of the existing token tools (TCK-20261227-TOKEN-TOOLS-SKIP-SEATS-OUTSIDE-THE-REPO-FOLDER-AND-PRICE-ALL-MODELS-ALIKE, local on agent-working-planner-u24's branch). The price table added here is meant for it too.
+
+## Acceptance Criteria
+1. For a day built in a test the script gives the expected counts; a message at 16:59Z counts for that day and one at 17:00Z for the next (test).
+2. The report has the sections of the approved sample; a part that cannot be read says "not available" and the others still appear (test).
+3. No transcript text reaches the day file, the report or the prompt: a marker string in every text field of a test transcript appears in none of them (test).
+4. The report is refused, before anything is sent, when the target repository is not private or is the public one (test).
+5. A second run for a day already posted posts nothing (test).
+6. When the Claude run fails, times out, costs too much or returns a number that its input does not hold, the report is posted without its text and says so (test).
+7. For 2026-12-27 the numbers agree with the approved sample, or the ticket says why not (checked by the planner on the real data).
+
+## Related Tickets
+TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE, TCK-20261115-PROJECT-SYNC-HOST-TIMER, TCK-20261225-TOKEN-REPORT-PR-ROWS-CHANGE-WITH-THE-LISTED-PRS-AND-COUNT-AFTER-THE-MERGE
+
+## Related Docs
+docs/agent-monitoring/README.md
+
+## Related Stored Artifacts
+agent-working/stored_artifacts/TCK-20261228-A-DAILY-REPORT-ABOUT-THE-AGENTS-WORK-IS-POSTED-EACH-MORNING/
+
+## Related Code Areas
+tools/agent-monitoring/, tools/sessions/systemd/
+
+## Assumptions / Open Questions
+- The unattended morning run needs the owner to install the timer; the ask goes through lead-planner-u24 when the PR is up.
+- A closing-check row that only holds report-only findings (`blocking` false) is not a failed check. The three tickets named in the relay of 2026-12-28 were of this kind: their artifacts are on main.
+
+## Durable state, lifecycle and clocks
+N/A: no src change. The day files are a cache under the git common folder and can be made again from the transcripts and GitHub.
+
+## Problem
+The owner sees single PRs and messages, not how the agent work as a whole goes or where it gets stuck.
+
+## Approach
+A script counts, one small Claude run explains, one comment a day in a private repository.
+
+## Revert Path
+Stop the timer (`systemctl --user disable --now daily-agent-report.timer`), then revert the commit.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
