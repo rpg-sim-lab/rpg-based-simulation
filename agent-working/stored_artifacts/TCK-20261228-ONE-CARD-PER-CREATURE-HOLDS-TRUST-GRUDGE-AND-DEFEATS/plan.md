@@ -39,7 +39,7 @@ class CreatureCard:
 ```python
 def card_of(social: SocialComponent, other_id: int) -> CreatureCard      # a stranger gives an empty card
 def cards_of(social: SocialComponent) -> Iterable[CreatureCard]          # closed list of callers, see the fence
-def keep_strongest(cards, limit: int, touched: AbstractSet[int]) -> Dict[int, CreatureCard]   # pure, used by the writer
+def keep_strongest(cards, limits: CardLimits, tick: int) -> Dict[int, CreatureCard]   # pure, used by the writer
 ```
 `trust_in`, `trust_share_in`, `regard_in`, `regard_share_in` in `src/core/trust.py` keep their signatures and use `card_of`. `stored_trust` goes.
 
@@ -47,16 +47,16 @@ def keep_strongest(cards, limit: int, touched: AbstractSet[int]) -> Dict[int, Cr
 
 **Write**: `RelationshipService.process_update(social, update) -> SocialComponent`, same signature. The `SocialUpdate` deltas keep their shape, so writers and faction sentiment stay as they are.
 
-**Limit**: `data/content/social/creature_card_settings.yaml`, one record: `cards_max: 16`. It is the same for every kind.
+**Limit**: `data/content/social/creature_card_settings.yaml`, one record: `cards_max: 16`, `protected_max: 12`, `fresh_ticks: 300` (the time a blow counts as recent in a fight). The writer passes them in; `src.core` reads no content. It is the same for every kind.
 
 **Who goes when there are more than 16.** Keep the 16 highest by this key:
-1. family or sworn enemy before others;
-2. a card touched by this update before others (otherwise 16 old acquaintances would shut out every newcomer);
+1. family or sworn enemy before others, at most the 12 strongest of them; the rest rank as ordinary cards;
+2. a card renewed within the last 300 ticks before others;
 3. strength: `max(|trust|, |feeling|, grudge / 5)`, absent = 0;
 4. later `renewed_tick`;
 5. lower id.
 
-So no stranger pushes out family or a sworn enemy, the weakest goes first, and ties are fixed. If all 16 are protected, a stranger is not kept. Order 1 before 2 is what makes that true. The 5 is the grudge's own upper bound, moved to one named place beside the clamp.
+So no stranger pushes out close family or a sworn enemy, and the weakest goes first. Without the cap, three litters of a wolf would fill the store and it would never know another creature again. Without the 300 ticks, 16 old acquaintances would shut out every newcomer, and two attackers striking in turn would push each other out, so that neither grudge ever grew. The 5 is the grudge's own upper bound, moved to one named place beside the clamp.
 
 **Fading (step 3, not built here) happens at read**, as the approved design says ("calculated when the card is read", no sweep). The card stores what it needs: the values as they stood at `renewed_tick`, and that tick. Then:
 - step 3 adds the current tick and the subject's kind to `card_of` and to the trust functions, and so touches every caller once (about 18);
@@ -73,20 +73,20 @@ Fading at write alone is rejected: a body that meets nobody would never forget. 
 - `bond is None` becomes `feeling is None`; an update in `bond_updates` always sets a feeling, as it creates a bond today.
 - The presenter's trust map, the fingerprint's bond number (cards with a feeling) and the campaign file.
 
-Two things may differ, and are disclosed: the order of facts for one body (store order; no decision reads it); the heir **only** when two scores are exactly equal, because `renewed_tick` is now set by every write.
+Three things may differ, and are disclosed: the campaign import now cuts to 16; the order of facts for one body (store order; no decision reads it); the heir **only** when two scores are exactly equal, because `renewed_tick` is now set by every write.
 
 ## Steps
 Each step is one worker run and leaves the branch green. pytest goes through the host queue.
 
 ### Step 1 - The settings row
 **Files (8):** new `data/content/social/creature_card_settings.yaml`, `src/content/creature_card_settings.py`, `tests/unit/content/test_creature_card_settings.py`; `src/content/{schema,repository,matrix_settings}.py` (and `settings_schema.py` if the family needs it); `docs/mechanics/content_usage_matrix.md`.
-**Change:** copy the pattern of `danger_settings` (loader on `warmed_catalog()`, own error class, no code default). Refuse `cards_max < 1`. The row has a comment with its meaning and source.
+**Change:** copy the pattern of `danger_settings` (loader on `warmed_catalog()`, own error class, no code default). Refuse `cards_max < 1`, `protected_max` outside 0..`cards_max` and `fresh_ticks < 0`. The row has a comment with its meaning and source.
 **Do NOT touch:** other families.
 **Verify:** the new test; `tests/unit/content`; `test_mechanism_registry_completeness_check.py`.
 
 ### Step 2 - The card type, the two read functions, the engine's and systems' readers
 **Files (14):** `src/core/models/social.py`, new `src/core/creature_cards.py`, `src/core/trust.py`, `src/core/builder.py`, `src/engine/{combat,perceived_neighbours,cognition}.py`, `src/engine/decision/decide.py`, `src/systems/social_systems/{appraisal,party_composition}.py`, `src/systems/lifecycle_systems/lifecycle.py`, `src/world/mate_gate.py`, new `tests/unit/core/test_creature_cards.py`, `tests/unit/core/test_trust.py`.
-**Change:** add `CreatureCard`, **not** the field `cards`. For now `card_of` and `cards_of` build the card from the old records (an adapter that step 9 deletes). `builder.social(cards=[CreatureCard(...)])` is a new keyword that fills the old records.
+**Change:** add `CreatureCard`, **not** the field `cards`. For now `card_of` and `cards_of` build the card from the old records (an adapter that step 9 deletes; it refuses a card with familiarity and no feeling, which the old records cannot hold). `builder.social(cards=[CreatureCard(...)])` is a new keyword that fills the old records.
 
 | Reader | Becomes |
 |---|---|
@@ -124,7 +124,7 @@ Each step is one worker run and leaves the branch green. pytest goes through the
 - `SocialComponent` loses the seven fields and gains `cards`. The adapter and the builder's old keywords go. `SocialUpdate.familiarity_delta` goes.
 - `process_update` copies `cards` once, only if the update names a creature, and replaces each touched card. No limit yet.
 - **Hash:** the seven keys become `cards: {str(id): {field: value}}`, sorted by id. `PROOF_DIGEST_SCHEME` and `HashScheme` go to **v7** (v6 is the clean-up's). A `_v6_form` in the contract test rebuilds the old keys and must give the v6 digest.
-- **Old checkpoints:** the seven names join `REMOVED_FIELDS["src.core.models.social.SocialComponent"]`, and `SocialBond` joins `REMOVED_CLASSES`. New table `CONVERTERS: Dict[str, Callable]` in `checkpoint_schema.py`: `_reader_of.set_state` hands the removed values to the class's converter and sets what it returns. `_Discarded` keeps the raw values it is given, so that the converter can read an old bond by its **saved** field order. The converter makes one card for every id found in any of the seven records; the bond's tick becomes `renewed_tick`. `FIELD_RULES` gets a row for `cards` without a fill, so a file that brings neither form is refused.
+- **Old checkpoints:** the seven names join `REMOVED_FIELDS["src.core.models.social.SocialComponent"]`, and `SocialBond` joins `REMOVED_CLASSES`. New table `CONVERTERS: Dict[str, Callable]` in `checkpoint_schema.py`: `_reader_of.set_state` hands the removed values to the class's converter and sets what it returns. `_Discarded` keeps the raw values it is given, so that the converter can read an old bond by its **saved** field order; `_reader_of` knows only its own class, so the saved schema of `SocialBond` is passed to the converter too. The converter makes one card for every id found in any of the seven records; the bond's tick becomes `renewed_tick`. `FIELD_RULES` gets a row for `cards` without a fill, so a file that brings neither form is refused.
 - Loading does not cut to 16: the body keeps what it held until its next social write. Old files know no family mark; a parent's feeling of 0.8 ranks high anyway.
 
 **Do NOT touch:** combat, contracts, cooperation.
@@ -133,9 +133,9 @@ Each step is one worker run and leaves the branch green. pytest goes through the
 ### Step 10 - The limit, family, the tick
 **Files (13):** `relationships.py`, `creature_cards.py`, `update_models/social.py`, `builder.py`, `src/engine/combat.py`, `src/systems/social_systems/{appraisal,contracts}.py`, `src/domains/cooperation/phase.py`, `src/engine/domain/core_actions.py`; tests `test_creature_cards.py`, `test_relationships.py`, `test_births.py`, the fence file.
 **Change:**
-- `SocialUpdate.tick_set: Optional[int]` replaces `SocialBondUpdate.last_interaction_tick_set`; `merge` takes the larger. Every live writer that names a creature sets it. `process_update` stamps `renewed_tick` on each touched card.
+- `SocialUpdate.tick_set: Optional[int]` replaces `SocialBondUpdate.last_interaction_tick_set`; `merge` takes the larger. Every live writer that names a creature sets it, the campaign importer included; `process_update` refuses an update that names a creature and brings no tick. `process_update` stamps `renewed_tick` on each touched card.
 - `SocialBondUpdate.family_set: bool = False`, set by the two birth writers in `builder.py`. The mark is never taken away.
-- `process_update` ends with `keep_strongest(cards, settings.cards_max, touched)` when there are more than the limit.
+- `process_update` ends with `keep_strongest(cards, limits, tick)` when there are more than the limit.
 
 **Do NOT touch:** delta amounts. No spouse mark.
 **Verify:** the unit tests of the test plan, section 1; equality run again, with `renewed_tick` and `family` projected out.
@@ -192,3 +192,9 @@ Revert the PR: rows, code and scheme go together. Checkpoints saved with cards d
 5. **Tests first**, in three runs.
 6. **No row for the 50 ticks** until step 3 renews without a change.
 7. **The dead keep their card** until they are pushed out.
+8. **Design check of 2026-12-29 (FIT_WITH_NOTES):** its four changes are taken in: the cap on protected places, fresh by time and not by update, the converter's second schema, the tick refused at the writer.
+
+## For the later steps
+- Fading must say what a renewal does: with a half-life, bringing a value up to date and stamping it anew changes nothing. `role` and `defeats` need their rule too.
+- The strength estimate (3c) joins the ranking, or a feared enemy seen in peace is dropped.
+- Each appended field moves the hash scheme.

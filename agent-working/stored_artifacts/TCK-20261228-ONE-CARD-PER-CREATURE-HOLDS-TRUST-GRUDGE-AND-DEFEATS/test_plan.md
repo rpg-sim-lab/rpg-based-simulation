@@ -19,13 +19,13 @@ Nothing here has been run. Expected values are worked out from the source.
 - `card_of` for a stranger: an empty card with that id; the store is unchanged.
 - `known_ids`: a card with only a grudge, only a defeat, only a refusal or only a feeling is **not** in it; a card with trust 0.0 is.
 - `regard_in`: feeling when present, also when it is 0.0; else trust; else 0.
-- `keep_strongest`, with a limit given by the test: at the limit nothing goes; one above, the weakest goes; a touched weak stranger enters; family and a sworn enemy stay against a stronger stranger; all protected, the stranger is not kept; equal strength, the older tick goes; equal tick, the higher id goes; the result does not depend on insertion order.
+- `keep_strongest`, with a limit given by the test: at the limit nothing goes; one above, the weakest goes; a fresh weak stranger enters; family and a sworn enemy stay against a stronger stranger; a mother of 17 children still gives a card to an attacker; two attackers that strike in turn at a body with 15 stronger old cards both keep a growing grudge; equal strength, the older tick goes; equal tick, the higher id goes; the result does not depend on insertion order.
 
 **`tests/unit/social/test_relationships.py`** (additions)
 - One blow: feeling -0.1, familiarity 0.05, grudge = damage share, trust still absent.
 - One update with more new attackers than the limit leaves exactly the limit.
 - An update that names no creature keeps the same `cards` object.
-- `renewed_tick`: set on every touched card, not on others; without `tick_set` it stays.
+- `renewed_tick`: set on every touched card, not on others; an update that names a creature without a tick is refused.
 - Family: set at birth in both directions, kept after a blow.
 
 **`tests/unit/content/test_creature_card_settings.py`**: loads; a changed value changes the catalog fingerprint; bad values are refused; no shipped number pinned.
@@ -40,7 +40,6 @@ Nothing here has been run. Expected values are worked out from the source.
 | attribute `cards` on a social record, or `getattr` with that name | `core/creature_cards.py`, `core/models/social.py`, `process_update`, `social_canonical_dict`, `builder.social`, the checkpoint converter |
 | a call of `cards_of` | `known_ids`, combat synergy, heir selection, fingerprint |
 | the seven old names, as attribute or keyword | `checkpoint_schema.py` as strings; the campaign record's own `relationship_scores` |
-| a `SocialUpdate(...)` that names a creature without `tick_set` | none |
 
 If `cards` is used by an unrelated class, match on `.social.cards` and on names bound to a social record. The test proves itself on source strings: one that must be caught and one that must pass per rule. Its docstring states what it misses: `vars`, `asdict`, `attrgetter`.
 
@@ -55,7 +54,7 @@ If `cards` is used by an unrelated class, match on `.social.cards` and on names 
 
 ## 4. The scene
 `tests/mechanic_scenarios/test_a_body_keeps_one_card_per_creature.py`: real kernel, default flags, `run_with_control`, kinds `HERO` and `wolf`.
-- **Setup:** the subject holds 16 cards: one family card with a weak feeling and 15 acquaintances. An attacker that is a stranger stands beside it.
+- **Setup:** the subject holds 16 cards: one family card with a weak feeling and 15 acquaintances, all last renewed more than 300 ticks ago. An attacker that is a stranger stands beside it.
 - **Treatment:** the attacker strikes. **Control:** the same place, and the attacker is kept from acting.
 - **Final result, treatment:** exactly 16 cards; the attacker has one, with a grudge above 0 and `renewed_tick` within the run; the family card is there; the weakest acquaintance is gone. **Control:** the 16 cards are unchanged.
 - `check_setup` proves that 16 cards stand at the start and that a blow landed in the treatment only.

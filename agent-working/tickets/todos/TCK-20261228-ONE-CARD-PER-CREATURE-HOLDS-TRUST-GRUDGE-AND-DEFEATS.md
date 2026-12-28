@@ -36,7 +36,7 @@ files 20; src 150-300; layers 3
 Part 3b of the milestone page "Creatures grow and fight in their own way", approved by the owner on 2026-12-28 (#1093 8142743587). Memory design v2, step 2a (#1093 8138663775). Trust, grudge, feelings, defeats and sworn enemies stand in separate records today.
 
 ## Scope
-1. One card per creature: trust, grudge, how well I know it, how often it beat me, what it is to me; how sure and from whom; when last renewed.
+1. One card per creature: trust, grudge, how well I know it, how often it beat me, what it is to me; when last renewed. ("How sure and from whom" comes with the telling step, which gives it a writer and a reader.)
 2. The same numbers are read by the same decisions, through one read function; nothing else walks through the store.
 3. Limit 16, the same for every kind, one row in data. The weakest goes first. Family and sworn enemies are not pushed out by strangers.
 4. The old records go in the same change; an old checkpoint loads and keeps what it held.
