@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO
-phase: open
+phase: done
 date: 2026-12-27
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A body chooses where the points of a level-up go
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -48,11 +48,11 @@ The rule in investigation.md (rpg-designer, 2026-12-27):
 - Agility and the other attributes; practice points; aims (slice 6); any new life record; collapses, work and kills as reasons.
 
 ## Acceptance Criteria
-- [ ] The seven tests of investigation.md, "Tests"; the control against today's function runs before it is replaced.
-- [ ] A test with another total in the settings (for example 15): all points are placed, endurance keeps its own, and no code changes.
-- [ ] Real kernel, two kinds (a person and an animal), the final points and the event's reasons, with a control.
-- [ ] Design-fit review of plan.md before code (choice pattern that later attributes and aims will use).
-- [ ] The PR body says: more bodies become one-sided, and the front fighter or protector role settles earlier; fights may end differently, not measured.
+- [x] The seven tests of investigation.md, "Tests"; the control against today's function runs before it is replaced.
+- [x] A test with another total in the settings (for example 15): all points are placed, endurance keeps its own, and no code changes.
+- [x] Real kernel, two kinds (a person and an animal), the final points and the event's reasons, with a control.
+- [x] Design-fit review of plan.md before code (choice pattern that later attributes and aims will use).
+- [x] The PR body says: more bodies become one-sided, and the front fighter or protector role settles earlier; fights may end differently, not measured.
 
 ## Related Tickets
 - TCK-20261225-A-LEVEL-UP-IN-AN-OPEN-FIGHT-RESTORES-A-KILLER-TO-FULL-HEALTH (same place; lands first)
@@ -81,7 +81,7 @@ No new state on a body. One field on the level event.
 Every clever body splits its points by bravery alone and every other body grows 5/5/2, so bodies of one kind grow alike.
 
 ## Approach
-Extend the one choice function; plan.md is written when the ticket is started.
+The one choice function weighs six reasons and places the points one at a time; all numbers are in the progression settings data.
 
 ## Revert Path
 Revert the PR that lands it; stored attributes stay as grown.
@@ -99,6 +99,9 @@ Revert the PR that lands it; stored attributes stay as grown.
 - Departure from plan.md: the `Domain` values are pinned by a test instead of drawing the other streams.
 
 ## Test Summary
+- Check q1024 on e8d6326636 (main merged in): 5,077 passed, 1 failed, mypy no new error. Folders: unit progression, content, core and observability, the mechanic scenarios, simulation quality, architecture. The failure is the birth test that waits for a birth by chance; it is on the list of known failures of main (TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE).
+- The control against the old split at 1,001 bravery values ran before the function changed (q1009) and still passes with bravery as the only reason.
+- No full-world run: how fights end afterwards is not measured.
 
 ## Files Changed
 - `src/engine/level_up_choice.py`, `src/engine/evolution.py`, `src/engine/access_audit/declarations.py`
@@ -110,3 +113,4 @@ Revert the PR that lands it; stored attributes stay as grown.
 - `docs/mechanics/01_entity_anatomy.md`, `docs/mechanics/attribute_progression_contract.md`, `docs/guidelines/intentional_divergences.md` (2.326), `registries/mechanisms.yaml`
 
 ## Completion Summary
+Every body now places the strength and vitality points of a level itself, from its kind, temperament, an inborn taste, remembered fights, unhealed wounds and a small seeded chance. The level event names at most two reasons. Bible chapter 01 and divergence 2.326 say so. Left for later: agility and other attributes, aims, wounds that heal into scars.
