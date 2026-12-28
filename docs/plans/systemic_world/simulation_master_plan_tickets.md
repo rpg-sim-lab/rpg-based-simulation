@@ -14,13 +14,13 @@ Milestone numbers are those of the simulation master plan. "Join" means the work
 |---|---|
 | Now: Creatures grow and fight in their own way | 36 |
 | Next: who each kind is hostile to | 5 |
-| 1. Nobody gets stuck or walks into plain trouble | 90 |
-| 2. Creatures want something from life | 27 |
-| 3. The living world renews itself | 20 |
+| 1. Nobody gets stuck or walks into plain trouble | 93 |
+| 2. Creatures want something from life | 30 |
+| 3. The living world renews itself | 21 |
 | 4. Creatures remember and tell | 11 |
 | 5. Skills, weapons and gear of one's own | 7 |
 | 6. Land, weather and hard luck | 4 |
-| 7. Towns with a life | 24 |
+| 7. Towns with a life | 23 |
 | 8. Groups, fame and history | 15 |
 | 9. Factions and war, faith and magic | 8 |
 | Watching the world | 10 |
@@ -174,6 +174,9 @@ Milestone numbers are those of the simulation master plan. "Join" means the work
 | TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN | P3 | only if it stands in the way. keep; with change 4b ; walking clock makes slowness common |
 | TCK-20261226-A-CORNERED-BODY-HOLDS-A-STRIKE-IT-CANNOT-DELIVER-ACROSS-A-GAP | P3 | only if it stands in the way. keep, low |
 | TCK-20261226-THE-SWITCH-CHECK-COMPARES-RAW-SCORES-ACROSS-TWO-SCORE-SCALES | P2 | only if it stands in the way. keep; move to mind theme (affects which goal wins) |
+| TCK-20261228-A-BODY-JUDGES-A-FIGHT-WITH-THE-SKILL-IT-WOULD-USE | P2 | before change 10 |
+| TCK-20261228-A-FIGHT-RECORDS-WHY-IT-STARTED-AND-HOW-IT-ENDED | P2 | the records of the milestone |
+| TCK-20261228-A-WORLD-CHECK-WARNS-BEFORE-A-RUN-WHEN-A-KIND-CANNOT-EAT-OR-BREED | P3 | the short warning before a run |
 
 ## 2. Creatures want something from life
 
@@ -206,8 +209,9 @@ Milestone numbers are those of the simulation master plan. "Join" means the work
 | TCK-20261227-A-HELD-QUEST-TAKES-NO-PLACE-AMONG-THE-GOALS | P2 | keep; owner list "held quest" |
 | TCK-20261227-A-KINDS-MIND-COMES-FROM-ITS-SPECIES-DATA | P2 | keep (M-now era, after it) |
 | TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING | P3 | join TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP |
-
-Still without a ticket, to be written after the yes: visit a known place; one body tells another of one place, face to face; weak prey teaches nothing. (The simple lesson from a stronger body is built.)
+| TCK-20261228-A-BODY-VISITS-A-PLACE-IT-KNOWS-TO-SEE-IT-AGAIN | P2 | see the world |
+| TCK-20261228-ONE-BODY-TELLS-ANOTHER-OF-ONE-PLACE-FACE-TO-FACE | P2 | see the world |
+| TCK-20261228-WEAK-PREY-TEACHES-NOTHING | P2 | the brake of grow strong |
 
 ## 3. The living world renews itself
 
@@ -233,6 +237,7 @@ Still without a ticket, to be written after the yes: visit a known place; one bo
 | TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS | P2 | later (living wild / groups) ; dead intruder label |
 | TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES | P2 | keep; prerequisite of TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG, idea 5 |
 | TCK-20261227-TOWNSPEOPLE-KILL-MOST-OF-THE-WOLVES-THAT-WALK-UP-TO-THEM | P3 | keep, low; balance watch |
+| TCK-20261228-THE-INVISIBLE-REGIONAL-POPULATION-IS-REMOVED | P2 | before the milestone starts |
 
 ## 4. Creatures remember and tell
 
@@ -275,7 +280,6 @@ Still without a ticket, to be written after the yes: visit a known place; one bo
 
 | Ticket | Priority | Note |
 |---|---|---|
-| TCK-20260930-DEMOGRAPHIC-COHORT-NET-DELTA-TRUNCATES-TO-ZERO | P3 | owner question: fix cohorts or remove them |
 | TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD | P2 | keep for the blacksmith half; shop half overtaken by BUY-AND-SELL-USE-THE-SHOP-THE-BODY-STANDS-AT |
 | TCK-20261101-SERVICE-KINDS-NAMES-A-BUILDING-KIND-NO-CONTENT-DECLARES | P3 | keep small; "home" still in SERVICE_KINDS |
 | TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY | P2 | join TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES |

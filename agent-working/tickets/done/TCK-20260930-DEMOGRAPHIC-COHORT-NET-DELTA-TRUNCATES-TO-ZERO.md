@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20260930-DEMOGRAPHIC-COHORT-NET-DELTA-TRUNCATES-TO-ZERO
-phase: open
+phase: done
 date: 2026-09-30
 tags: [world]
 ---
@@ -17,7 +17,7 @@ to zero below 100 — the largest seeded bracket in the entire 9-world corpus is
 cannot act on its own seeded inputs until another system inflates a cohort ~17×
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -29,6 +29,8 @@ bug
 P3
 
 ## Request Summary
+**2026-12-28 (owner, #1093 8152485659):** the invisible population is removed, not repaired. This ticket joins TCK-20261228-THE-INVISIBLE-REGIONAL-POPULATION-IS-REMOVED.
+
 Found 2026-09-30 while closing `TCK-20260920-DEMOGRAPHIC-COHORT-CYCLE-POPULATION-COHORTS-NEVER-
 SEEDED` as `STALE-PREMISE`. That ticket's premise ("no world seeds `population_cohorts`") is false —
 worlds do seed cohorts. But its own Implementation Notes flagged a distinct, deliberately
@@ -257,10 +259,10 @@ is itself an instrument that can be wrong, so a contradicting measurement deserv
 scrutiny as the claim it contradicts. Concede exactly what is disproven, not more.
 
 ## Test Summary
-_(not started)_
+None: no code changed.
 
 ## Files Changed
-_(none yet)_
+None.
 
 ## Completion Summary
-_(not started)_
+Closed on 2026-12-28 without a build (rpg-planner), joined into TCK-20261228-THE-INVISIBLE-REGIONAL-POPULATION-IS-REMOVED. The defect described here is real and still in the code: the birth and death sum rounds to zero for every seeded group. The owner decided (#1093 8152485659) to remove the invisible population and not to repair it, so neither of the two repair directions is taken. No code was written and no test was run. The acceptance criteria above are not met and no longer apply.

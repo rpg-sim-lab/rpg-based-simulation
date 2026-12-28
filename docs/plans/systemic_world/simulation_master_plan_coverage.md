@@ -35,7 +35,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Wild herds graze and scatter, kinds rise and fall, none silently die out | open tickets; ECOL-01..05 | PART | 3 |
 | Home range pull and declared reason to fight; company (packs move together) | CONFLICT-05; roadmap item 7, P5 | PART | 3 |
 | Wounds and injuries change what a body can do and how it behaves | feature atlas idea 29; BODY-04; Bible ch01 | PART | built |
-| Wounds heal or leave scars; recovery needs a declared way (rest, treatment, healer) | BODY-05/06; §12.3 M3; Bible ch01 wound text | PART | 3 (owner choice 2) |
+| Wounds heal or leave scars; recovery needs a declared way (rest, treatment, healer) | BODY-05/06; §12.3 M3; Bible ch01 wound text | PART | 3 (decided: they heal, a great one leaves a scar) |
 | Survivable defeat: downed, rescued, carried home, cared for; surrender or capture | conflict-combat MISSING; portfolio I; closed recovery epic (superseded 2026-11-14) | NOT-BUILT | 6 |
 | Sleep and rest that work: go back to bed, a home to rest in, rest need that bites | open tickets | PART | 1 |
 | Weather changes sight, stamina and movement | WORLD-061; open tickets | WRITTEN-NOT-LIVE (inference) | 6 |
@@ -86,7 +86,7 @@ The sources name design pages by plain words and leave ticket numbers to the tic
 | Opportunities heard of (vein, bounty, herd, lair, good price) become something to go and do | mind design §4; lived-history brainstorm W3.1 | PART | 4 |
 | Everyone born here knows the common things, including survivors and later arrivals | capability KNOW-04; open tickets | PART | 4 |
 | Fear and other feelings are states that move thresholds, never actions | owner's note on minds; owner's research file; COG emotion | PART | 2 |
-| A hungry or worn mind thinks less well | Bible strategic cognition; open tickets | WRITTEN-NOT-LIVE | dropped (owner choice 4: written in the law book, never ran, hard to see) |
+| A hungry or worn mind thinks less well | Bible strategic cognition; open tickets | WRITTEN-NOT-LIVE | dropped (the owner agreed: written in the law book, never ran, hard to see) |
 | Attention is limited but never drops the threat that matters | Bible 04 §5; open tickets | PART | 1 |
 | Losing sight of a held target, search where it was last seen; a blocked walker remembers its detour | open tickets | NOT-BUILT | 1 |
 | Watch the admired one and take up their known ways | mind design §7; Bible 04 role-model; memory design known paths (step 6) | WRITTEN-NOT-LIVE | 5 |
