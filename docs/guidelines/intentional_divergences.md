@@ -4513,3 +4513,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: nothing but buyers empties a shop.
 - **Verification**: `tests/unit/world/test_a_full_shop_buys_only_what_fits.py`, `tests/mechanic_scenarios/test_a_full_shop_buys_nothing.py`.
+
+### 2.326 A Body Chooses Where The Points Of A Level-Up Go (ch01, Level Up Rewards; owner #1093 8119554379; TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO; amends the bravery split)
+- **Legacy Behavior**: a body of medium wits or more split 10 strength and vitality points by its bravery alone; every other body grew 5/5.
+- **New Behavior**: every body places those points itself, by weight: its kind's tendency, its temperament, an inborn taste, remembered fights, recorded wounds and a small seeded chance, scaled by its wits, and slowed for an attribute over three times the other. Endurance stays at 2. The points of several levels are summed before aptitude, so for a few aptitudes the result differs from the old one by 1 (5 levels at 1.16: 28, not 29). The `level_up` event carries the totals and at most two reasons; `chose` is gone.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: more bodies become one-sided, so the front fighter or protector role settles earlier; fights may end differently, not measured. A recorded wound never heals, so it pushes for life. Numbers: `level_up_choice` in `data/content/progression/progression_settings.yaml`.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py`, `tests/unit/progression/test_level_up_growth.py`.

@@ -87,9 +87,19 @@ Extend the one choice function; plan.md is written when the ticket is started.
 Revert the PR that lands it; stored attributes stay as grown.
 
 ## Implementation Notes
+- Built as plan.md steps 0 to 7. `ProgressionSettingsDefinition` moved to `settings_schema.py` in its own commit; the control against the old function was committed and run green (q1009) before the function changed.
+- Choices within the plan: the attribute-to-aptitude table is `APTITUDE_OF` in `level_up_choice.py`; `ATTRIBUTE_NAMES` is in `settings_schema.py`; the reason vocabulary is `LevelUpReason` in `core/enums.py`. With equal top points a reason names the tied attribute it pushes most.
+- Older tests that state the exact bravery split now run with the other reasons' wits at 0 (`tests/helpers/level_up.py`).
+- For the PR body: more bodies become one-sided, and the front fighter or protector role settles earlier; fights may end differently, not measured.
 
 ## Test Summary
 
 ## Files Changed
+- `src/engine/level_up_choice.py`, `src/engine/evolution.py`, `src/engine/access_audit/declarations.py`
+- `src/content/settings_schema.py`, `src/content/schema.py`, `src/content/progression_settings.py`, `src/content/repository.py`
+- `src/core/updates.py`, `src/core/enums.py`, `src/observability/shapers/progression.py`
+- `data/content/progression/progression_settings.yaml`, `data/content/foundation/attributes.yaml`
+- `tests/unit/progression/` (growth, settings, two import changes), `tests/mechanic_scenarios/` (one new scene, the bravery scene), `tests/helpers/level_up.py`
+- `docs/mechanics/01_entity_anatomy.md`, `docs/mechanics/attribute_progression_contract.md`, `docs/guidelines/intentional_divergences.md` (2.326), `registries/mechanisms.yaml`
 
 ## Completion Summary

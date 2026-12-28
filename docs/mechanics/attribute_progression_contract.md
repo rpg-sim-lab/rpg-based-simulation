@@ -22,7 +22,7 @@ Define the complete attribute progression law: how entities accumulate XP, when 
 
 ## RPG Meaning
 
-Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (split by bravery for bodies of medium wits or more) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
+Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (each body places its strength and vitality points by its own life) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
 
 ---
 
@@ -41,7 +41,7 @@ Entities grow through experience. XP is earned by surviving fights, by killing (
 
 ## Core Rules
 
-The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (5/5/2 x aptitude) and the bravery weight (0.6). The cap in rule 3 is code.
+The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (5/5/2 x aptitude) and the numbers of the choice (`level_up_choice`). The cap in rule 3 is code.
 
 1. **XP accumulates in `identity.evolution_points`.** It is granted via the authoritative conservation path (`source_kind="COMBAT"` or `"QUEST"`) as an `IdentityUpdate(evolution_points_delta=xp_reward)`.
 
@@ -55,7 +55,7 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 
 4. **Level-ups chain.** The evolution phase grants every level the accumulated XP pays for in one evaluation; XP applied outside it is only counted.
 
-5. **Attribute points per level** are 5 strength, 5 vitality and 2 endurance, times aptitude, spent as given (`unspent_ap` is unchanged). A body whose species has wits of medium or more splits the 10 strength and vitality points by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength`. No role or kind name is read.
+5. **Attribute points per level** are 5 strength, 5 vitality and 2 endurance, times aptitude, spent as given (`unspent_ap` is unchanged). The body places the 10 strength and vitality points itself, by its kind, temperament, taste, remembered fights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergence 2.326). No role or kind name is read.
 
 6. **Skill unlocks are level-gated** and, until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, go to hero-role bodies only:
    - Level 2: `power_strike`
@@ -99,8 +99,8 @@ Each combat XP transfer carries its terms (`ResourceTransferIntent.xp_grant`: pe
 
 ```
 1. while level < 100 and points >= XP_required(level): points -= XP_required(level); level += 1
-2. growth = choose_level_up_growth(body)          # one level's strength, vitality, endurance (rule 5)
-3. attribute deltas = int(growth x aptitude x levels gained)
+2. growth = choose_level_up_growth(body, settings, world_seed, levels_gained)   # totals by attribute and reasons (rule 5)
+3. attribute deltas = int(total x aptitude)
 4. hero-role bodies learn the skill unlocks of every level passed (rule 6)
 5. the identity update carries level_growth, which the level_up event reports
 ```
@@ -295,7 +295,7 @@ Threshold for level 4: int(100 * 3**1.5) = int(100 * 5.196) = 519
 523 > 519 → level-up fires
 new_level = 4
 rem_xp = 523 - 519 = 4 XP carry-over
-growth = strength 5, vitality 5, endurance 2 (no bravery choice), times aptitude
+growth = strength 5, vitality 5, endurance 2 (here: no reason moves a point), times aptitude
 unlocked = []  (level 4 has no skill unlock)
 
 IdentityUpdate(evolution_level_set=4, evolution_points_delta=4-523=-519, level_growth=growth)
@@ -339,7 +339,7 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 |---|---|
 | `src/progression/leveling.py` | `LevelingService` — threshold formula, XP accounting, skill unlock table |
 | `src/engine/evolution.py` | The evolution phase: the one place that grants levels |
-| `src/engine/level_up_choice.py` | `choose_level_up_growth` — one level's attribute split |
+| `src/engine/level_up_choice.py` | `choose_level_up_growth` — where the points of the levels gained go, and why |
 | `src/engine/rpg_depth.py` | `SkillScalingService` — attribute-driven skill power scaling |
 | `src/progression/breakthroughs.py` | `BreakthroughService` — registry + `apply_bonuses()` (implemented) |
 | `src/progression/class_tiers.py` | `ClassTierService` — `CLASS_TIER_REGISTRY` lookup + `apply_bonuses()`, live-recomputed from `class_id` every `get_effective_stats()` call (mirrors `BreakthroughService`) |
