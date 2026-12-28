@@ -43,7 +43,7 @@ from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.danger_reports import release_held_task
 from src.engine.domain.core_actions import interact_target_unavailable
-from src.engine.gear_ways import Way, way_of
+from src.engine.gear_ways import way_of
 from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge, uses_a_bed
@@ -103,9 +103,8 @@ def _cannot_gather(state: "AuthoritativeState", entity: "EntityState", node_id: 
     return interact_target_unavailable(state, entity, node_id) is ReasonCode.CANNOT_GATHER
 
 
-def _errand_door_step(way: Way, state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", reached: Optional[dict]) -> EntityUpdate:
-    """The act of an errand's way at its place; ``reached`` is the task a ``from_reach`` way already made. With nothing to do there the body idles, and the strategic pass ends the errand."""
-    payload = reached if way.from_reach else way.door_task(state, entity, project, obj)
+def _errand_door_step(entity: "EntityState", payload: Optional[dict]) -> EntityUpdate:
+    """The act of an errand's way at its place. With nothing to do there the body idles, and the strategic pass ends the errand."""
     return EntityUpdate(entity_id=entity.id) if payload is None else EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
 
 
@@ -156,7 +155,9 @@ def _walk_or_use(state: "AuthoritativeState", entity: "EntityState", project: "P
         if propose_target(entity, target_pos, state.tick, purpose) is None:
             return ObjectiveDestinationSuppressed(entity_id=entity.id)
         return _walk_to(entity, target_pos, purpose)
-    return None if way is None else _errand_door_step(way, state, entity, project, obj, reached)
+    if way is None:
+        return None
+    return _errand_door_step(entity, reached if way.from_reach else way.door_task(state, entity, project, obj))
 
 
 def _hold_gathering(entity: "EntityState", node_id: int) -> EntityUpdate:
