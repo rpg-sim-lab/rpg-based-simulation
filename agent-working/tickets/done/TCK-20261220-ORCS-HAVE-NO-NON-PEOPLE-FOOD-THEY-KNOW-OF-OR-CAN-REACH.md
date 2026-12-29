@@ -105,6 +105,7 @@ The next daily batch is read against: orcs and goblins that starved (6), and bod
 ## Test Summary
 - q1233 (1953172f88; world building and assembly, starting places, camp and forage scenes, the list of worlds, tools): 3,113 passed, 20 failed. 18 rows of one test paired nodes with their regions in recipe order, while nodes on written tiles are numbered last; one check in the scene's control asked for a search at one exact tick; one is a time-out that depends on how busy the host is.
 - q1245 (b2a56ae75e; both files after the repair, and that time-out): 192 passed, no type error.
+- Starting places on old and new code (q1248, q1249; every shipped world, seeds 42 to 44): besides the new thickets and camp places, one goblin starts on another tile in seed 42 and one in seed 44, in six worlds, because a thicket stands on its old tile. The pinned spread of start places (0.659, now 0.675) and one sample map picture follow; the online checks found both.
 - Type check: no error in changed source files that is not in the baseline.
 - Code health, import contracts and the static registry scans: clean.
 
@@ -129,6 +130,8 @@ The next daily batch is read against: orcs and goblins that starved (6), and bod
 - tests/mechanic_scenarios/test_forage_loop_wild_food.py
 - tests/unit/engine/test_own_peoples_places.py
 - tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py
+- docs/assets/sample_map/README.md, docs/assets/sample_map/frontier_camp_ruin_exact_x1.png
+- tests/unit/rendering/test_density.py
 - tests/unit/tools/test_mechanism_registry_completeness_check.py
 - tests/unit/worldbuilding/test_authored_node_position.py
 - tests/unit/worldbuilding/test_first_coin_is_declared_content.py
