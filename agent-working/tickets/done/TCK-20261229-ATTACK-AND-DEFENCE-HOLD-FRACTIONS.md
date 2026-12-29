@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Attack and defence may hold fractions
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -95,6 +95,8 @@ Run 1 (code) of the plan.
 Fresh review, 2026-12-29 (planner took these in): a derived 0 could come out as a negative zero, whose saved text differs from a plain 0, for a body with defence 0 at some heights of vitality; the one rounding now ends in a plain zero and the round-trip test compares the written form. Two more old expectations of cut numbers (tier 5 guardian 17.5 defence, level 3 body 17.5 attack), one type, one doc table and the words about where one decimal is shown. The scene's blow counts were worked out again by hand and hold.
 
 ## Test Summary
+Checks on the host, in two halves: 5,019 passed on the engine, world building, quest and content tests, type check clean; five failures there were the recorded digests of one sample state (attack 10 is written 10.0). The newest digest was recorded again, and the older four are still reproduced from the same state with whole numbers, so nothing else in the saved form moved. Second half on the final head with main merged: 2,274 passed, type check clean.
+
 New file `tests/unit/progression/test_attack_and_defence_hold_fractions.py`, by acceptance criterion:
 - 0.5 attack per strength and 0.3 defence per vitality: the two `test_a_point_of_...` tests.
 - Spawned value exact after derivation: `test_every_profile_comes_back_exactly...`, `test_a_built_body_holds_floats...`, `test_a_generated_body_keeps_the_fraction...`.
@@ -116,6 +118,7 @@ Expected numbers changed (each follows from the rule):
 | `test_campaign_orchestrator`, survivor attack, defence | 12, 6 | 12.5, 6.5 | strength 5, vitality 5 |
 
 ## Files Changed
-`src/core/derived_stats.py`, `src/core/state.py`, `src/core/builder.py`, `src/progression/leveling.py`, `src/engine/rpg_depth.py`, `src/engine/combat.py`, `src/systems/world_systems/generator.py`, `src/api/presenters/state_presenter.py`, `src/observability/hit_events.py`, `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py`, and the test files named above. Docs: Bible 01, 02 and 04, the damage formula, attribute progression, combat and progression domain contracts, divergence 2.339.
+`tests/unit/engine/test_proof_digest_contract.py`, `src/core/derived_stats.py`, `src/core/state.py`, `src/core/builder.py`, `src/progression/leveling.py`, `src/engine/rpg_depth.py`, `src/engine/combat.py`, `src/systems/world_systems/generator.py`, `src/api/presenters/state_presenter.py`, `src/observability/hit_events.py`, `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py`, and the test files named above. Docs: Bible 01, 02 and 04, the damage formula, attribute progression, combat and progression domain contracts, divergence 2.339.
 
 ## Completion Summary
+Attack and defence hold fractions from the derivation to the damage sum; only the damage is cut to a whole number.
