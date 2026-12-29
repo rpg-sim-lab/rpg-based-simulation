@@ -1,0 +1,65 @@
+---
+status: active
+layer: world
+authority: P1
+audience: agent
+ticket_id: TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS
+artifact_type: plan
+date: 2026-12-29
+tags: []
+---
+
+# Implementation Plan
+
+## Summary
+A body already has a walking clock: `NavigationComponent.step_ready_tick`, a fraction of a tick that carries what is left over. Ground and the `injured` state feed it. This change adds the two missing factors, the body's kind and its load, and makes the clock the only place that says how long a tile takes. Nothing new is stored. No new record, no new field on a body, no change of the saved form.
+
+## Decisions
+1. **One function.** `step_ticks(entity, tile_cost)` in a new module `src/engine/walking_clock.py` replaces `body_states.step_cost`:
+   `max(tile_cost x kind, 1.0) x load x wounds`, where `kind` is the row's walking ticks, `load` is 1.0 to 1.4 and `wounds` is the slowest held `pace` (as today, several states do not multiply).
+   The one exception stays: with load 1.0 and no held state the result is `tile_cost x kind`, so a road's saving counts as it does today and lets a slow kind reach one tile a tick (troll on a road 0.5 x 1.75 = 0.875).
+   `own_pace(entity)` in the same module is `step_ticks(entity, 1.0)`: what a body knows about its own legs on plain ground. `body_states.py` keeps entering and leaving states and gives `held_pace(entity)`.
+2. **Kind.** Species row field `walk_ticks` (float, > 0, required, so a kind without it fails at load), replacing the band `speed`, which has no reader: the field, its band list and its values go. Values (rpg-designer): wolf, small_plant_eater, dragonkin 1; human, elf, goblin, lizardfolk, spider, spirit 1.25; orc, dwarf 1.5; undead, troll 1.75; slime 2. A body without a species (test bodies, no body in a compiled world) walks 1.0.
+3. **Load.** `load_factor(entity)`: capacity = (base 50 + 3 per point of strength above 5, never less than base) x size of the kind's body model (small 0.7, medium 1, large 1.6). Share = carried weight / capacity. Factor 1.0 up to a share of 0.25, then a straight line to 1.4 at a share of 1.0, never more. The numbers are one content record, `data/content/movement/walking_settings.yaml`, a one-record family like `pursuit_settings`. Weight = `InventoryService.calculate_total_weight` over the bag: worn and held items are references into the bag, so they are in it already and are **not** added again. Strength is read through the same effective attribute the attack uses.
+   The bag's own limit (`max_weight` 50) is not touched: carrying limits are out of scope. A small body with a full bag is simply at 1.4.
+4. **Weights by sort of thing move to data.** Five numbers (armour 8, weapon 3, consumable 0.2, currency 0.001, other 1) become one content record beside the items, named for what it is (the weight of a sort of item), not for walking: bags and shops read it too. `CoreItemRegistry.bootstrap` is foundation code and cannot import content, so its callers in the content bootstrap hand the numbers in. `metadata.weight` of a single item still wins. The second table (`InteractionSystem.ITEM_WEIGHTS`, `get_weight`) has no caller: check with a search over src and tests, then delete it.
+5. **The old copies end.** `LevelingService` stops deriving `move_cost` from worn weight and agility; the survivor rebuild stops passing it on. The readiness gate (`verify_mover`) stays as "a body that has just struck cannot step at once", with the field's plain 10, times weather and movement mode as today. So load counts once and agility no longer touches walking. The field `combat.move_cost` stays in the saved form, constant, and is removed with the next change of that form: **file nothing, write it in the hand-on note**; the planner files it. Movement mode factors are running's ticket (4c).
+6. **Estimates use the body's own legs.** `need_pull.TICKS_PER_TILE` goes. `arrival_fraction`, `need_pull`, `hunger_pull`, `sleep_pull` and `step_travel_tiles` take the pace as an argument; callers (goal scorers, tactical rest, work shift) pass `own_pace(entity)`. `step_travel_tiles` mixes tiles and ticks: make it return ticks (`step_travel_ticks`), so no caller multiplies twice. An estimate leaves out the ground, as today.
+   The route search keeps weighing ground only: kind and load stretch every way alike.
+7. **"Is it walking?" follows the clock.** Two windows ask "did it step within 3 ticks" (noise in `perception_signals`, the quarry in `tactical_approach`). A slow body on bad ground now takes up to 7 ticks for a tile and would read as standing still in the middle of a step. One small helper `is_walking(navigation, tick, window)`: stepped within the window, **or** the step's time still runs (`tick < step_ready_tick`). Both use it. The checks "it stepped on the last tick" (`scheduler`, `tactical_hold`, `candidate_selector`) ask for an event and stay.
+8. **A contested tile goes to the one who started first.** Started = `step_start(entity, tick)` = the carried clock value when it lies within the last tick, else the tick itself (the `base` that `_step_ready_tick` computes today: one function for both), minus `wait_count` (a body that has waited at the tile started that much earlier). Smaller first; equal goes to the lower id, as today. It is used in the two places that give tiles away: the order in which the movement phase routes bodies (first routed claims) and the leftover claims in the occupancy phase. Yield and swap rules are unchanged (at equal priority nobody is pushed aside, #1093 7891135926).
+9. **A refused step costs no time.** A step the occupancy phase refuses keeps today `step_ready_tick`, `last_moved_tick` and the stamina of a step that never happened. The refusal takes all three off, beside `stays_lodged_on_refusal`, and counts one tick of waiting. Without it rule 8 would push the refused body back behind the next comer.
+
+## Steps
+**Run 1 (one worker): the clock.** Decisions 1 to 5 with unit tests, then 6 and 7. Bible chapter 02 section 8 and chapter 01's two lines, the attribute contract's two lines, chapter 03's inventory row (it states a stamina drain by weight the code never had). Divergence 2.336, mechanisms rows (movement, readiness gate) and their pins.
+**Run 2 (one worker): the tile.** Decisions 8 and 9 with unit tests; the scene; the check of existing scenes that count ticks of a walk.
+Existing tests that state "one tile a tick" for a body of a kind: change the expected number only when the row explains it exactly, and list each in the ticket.
+
+## Scope guards
+- No running, no stamina change, no graze, no carrying limit, no weight per item, no change to bows or readiness gain.
+- No kind name in code. No second speed field.
+- `src/engine/pipeline_phases/movement.py` is also touched by the memory clean-up branch: one line there (the routing order), no moves of code.
+- `species.yaml` is also touched by the growth-pace branch (one field a row): add the field where `speed` stood.
+
+## Acceptance criteria map
+| Criterion | Where |
+|---|---|
+| a wolf, a troll and two people, one with 40 to carry, walk one road | scene in run 2: arrival tick of each on plain ground and on a road |
+| a kind with no row fails at load | unit test of the schema |
+| data, conditions included | decisions 2 to 4 |
+| every kind of the daily worlds | all 14 rows filled |
+| travel, hunger and finished work before and after | planner's measurement, one world, one day, before and after |
+
+## Vision and consumers
+- Next readers: running (4c) multiplies the same function by one factor; the pace guess of an unknown enemy reads the kind's `walk_ticks`; mounts, roads and weather each become one more factor in one place.
+- Not tied to one use: nothing names a goal, a kind or a role.
+- What it leaves open: weather slows only the gate, not the clock (today's state); it joins when weather is worked on.
+
+## Risks
+- Every ordinary journey takes about a quarter longer for people: later meals, fewer jobs a day. Disclosed on the owner's page, not tuned here.
+- A pursuit between equals never closes, as today; a wolf now closes on a person.
+- Doors: rule 8 gives waiting bodies the free tile first. It does not solve an occupied door.
+- Cost: one weight sum per step taken, never per tick.
+
+## Revert path
+Revert the PR. A save made with it loads in the older code: the same fields.
