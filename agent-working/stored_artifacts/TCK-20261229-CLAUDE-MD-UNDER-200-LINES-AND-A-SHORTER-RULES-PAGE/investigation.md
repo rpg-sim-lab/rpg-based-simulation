@@ -33,3 +33,13 @@ In a folder that is not trusted, a `claude -p` run loaded neither CLAUDE.md nor 
 ## Rules page
 - The page has a fixed form, checked by a tool: a table with id, rule, date and status, where a replaced row must name a row on the page. The compaction text is made from it in two outputs with a size limit each. Both must handle two pages.
 - Replaced rows stay findable: the list of dropped ids goes into the ticket's stored artifacts, and the log issue holds the comments.
+
+## Who reaches the closing steps (tested 2026-12-29, small model, one run each)
+Asked "which command records the closure of a hotfix, and which flag passes the reason" in this branch.
+
+| Asked | Loaded the skill's file | Right answer |
+|---|---|---|
+| a background run (`claude -p`) | yes, by a search in it | yes |
+| a general-purpose subagent | yes, read whole | yes |
+
+Neither called the skill by name; both followed the line in CLAUDE.md to the file. So CLAUDE.md names the file next to the skill.

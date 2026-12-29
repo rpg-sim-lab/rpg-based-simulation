@@ -4,7 +4,7 @@ Every session reads this file, so it holds only what every task needs and stays 
 
 | Before you | Read |
 |---|---|
-| close a ticket, or say that it is finished | the skill `closing-a-ticket` (closing steps, definition of done) |
+| close a ticket, or say that it is finished | the skill `closing-a-ticket`, or its file `.claude/skills/closing-a-ticket/SKILL.md` (closing steps, definition of done) |
 | write a new ticket | `.claude/rules/tickets.md` (the format; it also loads when you read a ticket) |
 | change game code, game data or a mechanics or engine doc | `.claude/rules/game-laws-and-docs.md` (which doc is the law for what; it also loads when you read such a file) |
 | commit, push, open a PR, or wait for CI | `docs/guides/delivery_process.md` |
