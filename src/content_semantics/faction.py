@@ -65,7 +65,7 @@ def are_entities_hostile(source: Any, target: Any, context: Any) -> bool:
     """Catalog-driven hostility between two entities for the given ``RelationContext``.
 
     The single home for the "resolve both faction ids, then ask the catalog" test, so that engagement
-    legality and goal scoring cannot diverge (TCK-20261002-GOAL-WINNER-CONSUMPTION-DISCARDS-DECIDED-OBJECTIVE-KIND).
+    legality and goal scoring read one catalog verdict between peoples (a wild creature gets none: divergence 2.341) (TCK-20261002-GOAL-WINNER-CONSUMPTION-DISCARDS-DECIDED-OBJECTIVE-KIND).
     Faction ids come from ``EntityIdentityResolver`` with ``get_faction_id_str`` as the
     ``IdentityResolutionError`` fallback. The caller owns the context (distance, combat_engaged).
     """
