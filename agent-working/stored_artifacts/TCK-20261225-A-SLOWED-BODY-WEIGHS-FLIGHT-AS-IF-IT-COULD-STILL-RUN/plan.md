@@ -14,6 +14,20 @@ tags: []
 ## Summary
 A body weighs how much health a flight would cost it. If the one after it is not slower, it expects one normal blow for each bar the pursuer fills on the way, and the chance to get away is its health left against that loss. This replaces the count of blows already taken. One behaviour: the chance to get away reads the paces.
 
+## Changes after the designer's answer and the design check (2026-12-30). These win over the text below.
+rpg-designer: only the worst pursuer counts; 20 tiles and 0.2 are the first values; blows count only after the foe has caught up. Design check: FIT_WITH_NOTES, changes 1 to 5.
+1. **Blows on the way.** `o`, `f` = ticks a tile of the body and the foe; `way = flight_way_tiles x o`; `gap` = tiles by which the foe is short of its reach.
+   - Foe faster: `floor((way - gap x o x f / (o - f)) / interval)`, at least 0.
+   - Foe as fast: `floor(way / interval)` at gap 0, else 0.
+   - Foe slower: at gap 0 `floor(min(way, (1 + inside) x o x f / (f - o)) / interval)`, with `inside` = tiles the body stands inside its reach; else 0.
+2. **Gap.** 0 while the foe is on the body (`_on_me`), else Manhattan distance less `LegalityServiceV2.effective_attack_range(foe, state)`, at least 0. Never the bare ENGAGED standing.
+3. **The foe's pace is its kind's pace.** A seen slowdown is not read: it would make the one who is winning run. It comes in on both sides at once with TCK-20261228-A-BODY-JUDGES-A-FIGHT-WITH-THE-SKILL-IT-WOULD-USE. So `seen_pace` has no `slowdown_seen`. (Proposed to rpg-designer; see his answer in the rulings.)
+4. **One blow is always the guess by band.** The last hit is not read here: with two attackers it would swing the chance from hit to hit.
+5. **A grudge** may now hold a brave body against one band stronger, because flight looks bad. Named in the PR.
+6. **Added unit rows:** gap 0, 1 and 4 for an equal and a faster foe; pace just above and just below the foe's; a slower archer; two attackers who strike in turn (chance unchanged by who struck last); healthy equals: average bravery leaves, bravery 0.65 and more at caution 0.8 stands.
+7. **Added scene row:** a turned body whose foe steps off one tile and back changes its action at most once.
+8. **Follow-up A:** no rule that friends yield. A tile is open when it is free or when today's push would really move the one on it; the bid and the walk ask the same function.
+
 ## The rule
 1. **Paces.** The body's own: `own_pace(entity)`. The foe's: its kind's ticks for a plain tile, times the slowdown of the states it is seen to hold. Both come out of the walking clock.
 2. **Blows on the way.** Foe slower (its ticks a tile are more): 0. Else `floor(way tiles x own pace / interval)`. The interval is one bar at the ordinary speed: 11 ticks.
