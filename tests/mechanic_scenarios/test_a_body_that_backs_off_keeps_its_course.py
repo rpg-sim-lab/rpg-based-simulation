@@ -13,7 +13,7 @@ from dataclasses import replace
 import pytest
 
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
-from src.core.state import AuthoritativeState, EntityState
+from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
@@ -37,6 +37,7 @@ SUBJECT, FOLLOWER = 1, 2
 KINDS = ("human", "dwarf")
 HOME = (20.0, 0.0)
 GAP = 5
+GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 10))  # without a region there is no tile to back off to
 
 
 def _wolf() -> EntityState:
@@ -65,7 +66,7 @@ def _keeping_away(body: EntityState) -> EntityState:
 
 
 def _world(*bodies: EntityState) -> AuthoritativeState:
-    return make_state(entities=bodies, tick=1, seed=42, world_time=DAY_WORLD_TIME)
+    return make_state(entities=bodies, tick=1, seed=42, world_time=DAY_WORLD_TIME, regions={GROUND.id: GROUND})
 
 
 def _row(state: AuthoritativeState) -> tuple:
