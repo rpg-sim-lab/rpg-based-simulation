@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH
-phase: plan
+phase: done
 date: 2026-12-20
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Orcs have no non-people food they know of or can reach
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -63,7 +63,7 @@ TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE; TCK-20261219-
 docs/mechanics/03_economic_laws.md; docs/world_rules/life-body/survival-needs.md.
 
 ## Related Stored Artifacts
-None yet. Evidence: /mnt/data2/rpg-measure/people-taboo/out_v5.
+agent-working/stored_artifacts/TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH/
 
 ## Related Code Areas
 World and content data for crowded_frontier (resource nodes, orc home region). Code only if the search cannot find a placed node.
@@ -103,5 +103,37 @@ The next daily batch is read against: orcs and goblins that starved (6), and bod
 **Build, run B (plan steps 5, 7 and 8):** the data rows and the ten rebuilt worlds, the food node counts in three test files, the camp scene, KNOW-05, SURV-06 and divergence 2.345.
 
 ## Test Summary
+- q1233 (1953172f88; world building and assembly, starting places, camp and forage scenes, the list of worlds, tools): 3,113 passed, 20 failed. 18 rows of one test paired nodes with their regions in recipe order, while nodes on written tiles are numbered last; one check in the scene's control asked for a search at one exact tick; one is a time-out that depends on how busy the host is.
+- q1245 (b2a56ae75e; both files after the repair, and that time-out): 192 passed, no type error.
+- Type check: no error in changed source files that is not in the baseline.
+- Code health, import contracts and the static registry scans: clean.
+
 ## Files Changed
+- config/simulation_quality/corpus_registry.yaml
+- data/content/world_modules/goblin_camp_forage.yaml
+- data/content/world_modules/orc_clan_territory.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/06_worldbuilding_foundation.md
+- docs/parity_ledger/town_resource.yaml
+- docs/world_rules/knowledge-agency/knowledge-information.md
+- docs/world_rules/life-body/survival-needs.md
+- src/content_semantics/faction.py
+- src/engine/known_places.py
+- src/worldassembly/resolver.py
+- src/worldbuilding/compiler.py
+- src/worldbuilding/node_placement.py
+- src/worldbuilding/recipe.py
+- src/worldbuilding/schema.py
+- tests/mechanic_scenarios/test_a_camp_member_walks_to_the_food_its_people_know.py
+- tests/mechanic_scenarios/test_forage_loop_wild_food.py
+- tests/unit/engine/test_own_peoples_places.py
+- tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tests/unit/worldbuilding/test_authored_node_position.py
+- tests/unit/worldbuilding/test_first_coin_is_declared_content.py
+- tests/unit/worldbuilding/test_wild_food_node.py
+- data/worlds: 50 files of the rebuilt worlds
+
 ## Completion Summary
+A body that starts in a town or camp of its own people knows that place's food, and with coin its buildings, by one rule. The orc stronghold and the goblin camp hold thickets on written tiles, and ten worlds are rebuilt. The hunger deaths of orcs and goblins are read in the first daily batch after the merge, against 6 on 12-29.
