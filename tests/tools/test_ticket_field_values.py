@@ -303,19 +303,19 @@ def test_the_done_checker_adapter_is_advisory_and_never_fails(tmp_path):
     assert "ticket_pr_fields" in [r["condition"] for r in dcs.run_advisory_checks("TCK-NOPE", "hotfix")]
 
 
-def test_the_claude_md_sentence_pins_the_cut_over_date():
-    """T15: the date in CLAUDE.md's 'required from <date>' sentence equals the constant."""
+def test_the_ticket_rule_sentence_pins_the_cut_over_date():
+    """T15: the date in the ticket rule's 'required from <date>' sentence equals the constant."""
     import re
     from pathlib import Path
     from tools import ticket_field_values as tfv
-    text = (Path(__file__).resolve().parents[2] / "CLAUDE.md").read_text(encoding="utf-8")
+    text = (Path(__file__).resolve().parents[2] / ".claude" / "rules" / "tickets.md").read_text(encoding="utf-8")
     match = re.search(r"`## Revert Path` feed the PR body .*?required from (\d{4}-\d{2}-\d{2}), epic exempt", text)
     assert match is not None and match.group(1) == tfv.PR_FIELDS_REQUIRED_FROM
 
 
-def test_the_claude_md_sentence_pins_the_route_fields_date() -> None:
-    """The date in CLAUDE.md's Route and Estimate sentence equals ROUTE_FIELDS_REQUIRED_FROM."""
-    text = (Path(__file__).resolve().parents[2] / "CLAUDE.md").read_text(encoding="utf-8")
+def test_the_ticket_rule_sentence_pins_the_route_fields_date() -> None:
+    """The date in the ticket rule's Route and Estimate sentence equals ROUTE_FIELDS_REQUIRED_FROM."""
+    text = (Path(__file__).resolve().parents[2] / ".claude" / "rules" / "tickets.md").read_text(encoding="utf-8")
     match = re.search(r"`## Route` and `## Estimate` are required on tickets dated (\d{4}-\d{2}-\d{2}) or later", text)
     assert match is not None and match.group(1) == ROUTE_FIELDS_REQUIRED_FROM
 

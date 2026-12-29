@@ -49,7 +49,53 @@ def test_a_bad_row_is_reported(old: str, new: str, error: str) -> None:
 
 def test_the_tracked_page_passes_the_format_check() -> None:
     """The committed rules page is valid."""
-    assert sn.parse_rules((REPO_ROOT / sn.RULES_REL).read_text(encoding="utf-8"))[1] == []
+    for page in (sn.RULES_REL, sn.GAME_RULES_REL):
+        assert sn.parse_rules((REPO_ROOT / page).read_text(encoding="utf-8"))[1] == []
+
+
+REPLACED = f"\n## Replaced rules\n\nOld ids.\n\n- #715 11, #1093 12 -> #1093 {NEW}\n"
+
+
+def test_a_replaced_list_is_read_as_superseded_ids() -> None:
+    rules, errors = sn.parse_rules(PAGE + REPLACED)
+    assert errors == []
+    assert [(r.ref, r.status) for r in rules[-2:]] == [("#715 11", f"SUPERSEDED BY #1093 {NEW}"), ("#1093 12", f"SUPERSEDED BY #1093 {NEW}")]
+
+
+@pytest.mark.parametrize(("line", "error"), [
+    ("- 11 -> 12", "not `- #<issue> <id>"),
+    (f"- #1093 {NEW} -> #1093 {NEW}", "appears twice"),
+    ("- #715 11 -> #1093 99", "is not a row"),
+])
+def test_a_bad_replaced_line_is_an_error(line: str, error: str) -> None:
+    assert any(error in e for e in sn.parse_rules(f"{PAGE}\n## Replaced rules\n\n{line}\n")[1])
+
+
+@pytest.mark.parametrize(("seat", "game"), [
+    ("rpg-planner", True), ("rpg-implementer-2", True), ("testing-planner", True), ("lead-planner-u24", True),
+    ("agent-working-planner-u24", False), ("codebase-planner", False), (None, True), ("no-such-seat", True),
+])
+def test_which_seats_read_the_game_page(seat: str | None, game: bool) -> None:
+    assert sn.rule_pages(seat) == ((sn.RULES_REL, sn.GAME_RULES_REL) if game else (sn.RULES_REL,))
+
+
+def test_a_game_seat_is_told_to_reread_both_pages(repo: dict[str, Any]) -> None:
+    root, rel = repo["root"], ".claude/handover/seat.md"
+    (root / ".claude" / "handover").mkdir(parents=True)
+    (root / rel).write_text("# Handover\n")
+    text = sn.start_lines(rel, root, (sn.RULES_REL, sn.GAME_RULES_REL))
+    assert sn.RULES_REL.as_posix() in text and sn.GAME_RULES_REL.as_posix() in text
+
+
+def test_a_change_of_the_game_page_makes_only_a_game_seats_note_old(repo: dict[str, Any]) -> None:
+    root = repo["root"]
+    (root / sn.GAME_RULES_REL).write_text(PAGE)
+    subprocess.run(["git", "add", sn.GAME_RULES_REL.as_posix()], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "game page"], cwd=root, check=True)
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=root, check=True)
+    both = sn.load_page(root, (sn.RULES_REL, sn.GAME_RULES_REL))
+    assert sn.note_flags(_note(repo["head"]), sn.load_page(root), root) == []
+    assert any("older than" in flag for flag in sn.note_flags(_note(repo["head"]), both, root))
 
 
 def _git(root: Path, *args: str) -> str:
