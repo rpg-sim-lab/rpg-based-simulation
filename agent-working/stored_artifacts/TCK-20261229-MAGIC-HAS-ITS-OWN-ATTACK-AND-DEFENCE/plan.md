@@ -15,12 +15,12 @@ tags: []
 A blow is physical or magical. That decides which attack it starts from and which defence it meets. The damage sum stays the one there is.
 
 ## Decisions
-1. **The numbers.** Two rows in the attribute table: intelligence, `magic_attack`, 0.5 a point, counted from 0; spirit, `magic_defence`, 0.3, from 0. Two first numbers beside them in the same record: 8 and 2. Physical attack and defence have no first number there, because a kind's own row gives it.
-2. **One home.** Two functions beside the skill numbers: the attack a blow of a sort starts from, and the defence a body has against a sort. The choice of a blow, its landing, and later the judging of a fight ask these two; none of them asks for intelligence or armour itself.
-3. **Skill rows.** `category` knows `physical` and `magical`. `element` is an optional word on a magical row: fire, ice, lightning, holy, dark, as far as the names exist already; Fireball says fire. A load check refuses an element on a physical row. Nothing reads it yet; the skill's description on the page shows it.
+1. **The numbers.** Two rows in the attribute table: intelligence, `magic_attack`, 0.5 a point, counted from 0; spirit, `magic_defence`, 0.3, from 0. The two first numbers, 8 and 2, stand in the combat settings record, not in the table: a system keeps its own first number. Only the two functions of decision 2 read them; a kind's row may later give its own.
+2. **One home.** Two functions beside the skill numbers: the attack a blow of a sort starts from, and the defence a body has against a sort. Both take the body, not its attributes, so a staff, a kind or a wound later changes the inside and no caller. The choice of a blow, its landing, and later the judging of a fight ask these two; none of them asks for intelligence or armour itself. The attributes they use are the ones in effect: the gifts of a class and of a breakthrough are added today only inside the derivation of the stats, so that addition becomes one shared helper used there and here.
+3. **Skill rows.** `category` knows `physical` and `magical`. `element` is an optional word on a magical row: a name from the elements in content; Fireball says fire. A load check refuses an element on a physical row. Nothing reads it yet; the skill's description on the page shows it.
 4. **A magic skill's attack** = magic attack x power, not cut. With 5 in everything: 10.5 x 2 = 21 against 3.5, which gives 15.
 5. **What a blow meets.** The damage sum takes the defence as a number. Cover, high ground and flank count for magic as for a blow.
-6. **The choice** compares each blow against its own defence. The free swing and the splash are physical.
+6. **The choice** compares each blow against its own defence. It takes a defence per sort, not one number, so a body that judges a fight can hand in what it believes. The blow and the strike carry their sort. The free swing and the splash are physical.
 7. **Wear.** Where a skill blow wears weapon and armour today, a magic one wears neither.
 8. **The record** of a blow already names the skill; the report can tell magic by it. No new event.
 9. **Wounds and scars** lower the stored attack, so they do not weaken magic. Written as a known limit.
@@ -42,3 +42,6 @@ A body with Fireball becomes better against armour and worse when it was strong.
 
 ## Revert path
 Revert the PR.
+
+## Design review
+2026-12-29: FIT_WITH_NOTES, all notes taken in. Sentence for the pull request: "A fireball now grows with intelligence and is resisted by spirit; strength, weapons and armour no longer affect it."

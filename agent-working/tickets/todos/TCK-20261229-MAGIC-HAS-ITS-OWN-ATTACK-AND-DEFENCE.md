@@ -48,6 +48,7 @@ Weakness of a kind against an element; a plain magic blow; staffs; wounds that w
 ## Acceptance Criteria
 - A beginner's fireball does 15 to an ordinary body.
 - The same fireball from a body with 50 more strength and a sword does the same damage; against a body in plate armour too.
+- A class or breakthrough that gives intelligence or spirit counts too.
 - Each point of intelligence and of spirit moves the number as the table says, and a change of the row moves it without code.
 - A body with a fireball picks it against an armoured enemy and its physical blow against one with much spirit, when the numbers say so.
 - Physical blows and physical skills do exactly the same damage as before.
@@ -78,7 +79,7 @@ None. Both numbers are worked out from saved attributes when a blow is chosen an
 A fireball starts from the one attack number: 16 at strength 5, 40 at strength 55.
 
 ## Approach
-Two rows and two first numbers in the attribute table, and one question: which attack and which defence does this blow use.
+Two rows in the attribute table, two first numbers in the combat settings, and one question: which attack and which defence does this blow use.
 
 ## Revert Path
 Revert the PR; no save is touched.

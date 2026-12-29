@@ -36,7 +36,7 @@ files 16; src 100-250; layers 3
 Approved by the owner on 2026-12-29 (#1093 8171585807, page "The nine attributes", version 2): everything a point gives is a number in one data table, so it can be tuned without code. This change moves today's numbers there and alters no result.
 
 ## Scope
-1. One content file with a row per use: attribute, what it changes, how, amount per point, counted from, limit.
+1. One content file with a row per use: attribute, what it changes, how, and for "adds" the amount per point, where counting starts and the most it may add.
 2. Today's uses in combat stats move there: health from vitality and endurance, attack from strength, defence from vitality, dodge from agility.
 3. A wrong name or number stops the load with a message that names file and row.
 
@@ -46,7 +46,7 @@ New uses and new numbers: magic, quickness, grazing, stamina, carrying, sight an
 ## Acceptance Criteria
 - Two worlds of two seeds each give the same state hash at the end before and after.
 - Changing an amount in the file changes the body, without code. A test does it for every field of a row.
-- An unknown attribute, unknown target, unknown way, a repeated pair or a limit on the wrong side of the start stops the load.
+- An unknown attribute, unknown target, unknown way, a repeated pair, two ways for one target or a limit whose sign goes against the amount stops the load.
 - No amount per point for these four stats is left in code.
 - The PR body says that no result changes.
 
