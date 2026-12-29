@@ -199,7 +199,6 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
 HELD_V1_KEYS = {
     "test_grade_within_anchor_band": ("hero_guild_routing_seed42_500t", "simq_routing_test_seed42_500t", "urban_political_seed456_500t", "wilderness_survival_seed123_200t",
                                         "generated_frontier_3_42_seed42_200t", "simq_scale_stress_seed42_seed42_200t", "hero_guild_routing_seed123_500t", "simq_routing_test_seed123_500t", "frontier_marches_seed123_200t"),
-    "test_grade_within_anchor_band_long_run": ("hero_guild_routing_seed42_1000t", "simq_routing_test_seed42_1000t", "urban_political_seed456_1000t"),
 }
 
 

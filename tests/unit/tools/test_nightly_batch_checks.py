@@ -166,6 +166,7 @@ def test_a_planted_field_difference_is_named_and_set_order_is_not_a_difference()
 def _cell(world="w", seed=42, **extra):
     return {"world": world, "seed": seed, "people_deaths": 0, "person_ticks": 10, "species": {}, "deaths": [], "person_pairs": [], "final_hash": "h",
             "ticks_per_day": 100, "hard_rules": {rule: {"count": 0, "examples": []} for rule in checks.RULES}, "repeated_moves": {"count": 0, "examples": []},
+            "quests": {"created": 0, "taken": 0, "finished": 0},
             "state_digests": {"terrain": "t"}, "hash_seed": "0", "wall_seconds": 30.0, "compute_seconds": 10.0, "ticks": 1000, **extra}
 
 
