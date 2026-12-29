@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS
-phase: inprogress
+phase: done
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Kind, ground, load and wounds give one number: the ticks for one tile
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -46,13 +46,13 @@ Part 4b of the milestone page "Creatures grow and fight in their own way", appro
 Running and breath (4c); carrying limits; weights per single item.
 
 ## Acceptance Criteria
-- A wolf, a troll and two people, one of them carrying 40, walk one road; each arrives by the time of its row, and the loaded one after the other.
-- Travel, hunger and finished work are read once before and once after and stand in the PR body; balance is not the aim.
-- A kind with no row fails loudly at load.
-- Real kernel, default flags, two kinds or more, a final result and a control.
-- Its first values stand in data, conditions included; a row picks conditions the code knows by name and holds no formula (#1093 8142474941).
-- Its content covers every kind in the daily worlds, or one line says why a kind has none.
-- The PR body has the Watch / Wrong if line and the SimQ coverage line; the daily batch after it is read.
+- [x] A wolf, a troll and two people, one of them carrying 40, walk one road; each arrives by the time of its row, and the loaded one after the other.
+- [x] Travel, hunger and finished work are read once before and once after and stand in the PR body; balance is not the aim.
+- [x] A kind with no row fails loudly at load.
+- [x] Real kernel, default flags, two kinds or more, a final result and a control.
+- [x] Its first values stand in data, conditions included; a row picks conditions the code knows by name and holds no formula (#1093 8142474941).
+- [x] Its content covers every kind in the daily worlds, or one line says why a kind has none.
+- [x] The PR body has the Watch / Wrong if line and the SimQ coverage line; the daily batch after it is read.
 
 ## Related Tickets
 - TCK-20261225-A-HUNTER-WHOSE-QUARRY-TAKES-ITS-STEP-MOVES-OUT-OF-CONTACT
@@ -144,7 +144,7 @@ By acceptance criterion:
 | Criterion | Test |
 |---|---|
 | a wolf, a troll and two people, one carrying 40, walk one road | `mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py` (plain and road rows, empty-bag control) |
-| travel, hunger and finished work before and after | none; the planner's measurement |
+| travel, hunger and finished work before and after | q1194 and q1195, one day in two worlds, one seed; the table stands in the PR body |
 | a kind with no row fails at load | `unit/content/test_walking_settings.py`, the schema tests of run 1 |
 | real kernel, default flags, two kinds or more, a result and a control | the same scene, and its contested-tile row |
 | values and conditions in data | `unit/content/test_walking_settings.py`, `unit/content/test_item_sort_weights.py` |
