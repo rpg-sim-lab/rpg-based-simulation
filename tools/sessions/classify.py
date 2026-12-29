@@ -40,16 +40,17 @@ GOVERNING_FILE_EDIT, AUTHORITY_FILE_EDIT = "governing_file_edit", "authority_fil
 
 AUTHORITY_FILE = "registries/session_authority.yaml"
 GOVERNING_FILES = ("CLAUDE.md", ".claude/settings.json", ".claude/settings.local.json")
+# Text that was moved out of CLAUDE.md keeps the question the guard asks before an edit of CLAUDE.md (#1093 8177857682)
+GOVERNING_TEXT_DIRS = (".claude/rules/", ".claude/skills/closing-a-ticket/")
 GOVERNING_DIR_MARKERS = ("/hooks/", ".claude/hooks/")
 
 # The REPORTED governing paths (TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER): the one definition behind the PR-body
 # list, the guard's `governing_edits` event and the retro line, and the one plan section 28a's gate job reuses. Repo-relative.
-# It is a SECOND list on purpose: `GOVERNING_FILE_EDIT` and its tests keep the three files and the loose `/hooks/` marker above,
+# It is a SECOND list on purpose: `GOVERNING_FILE_EDIT` and its tests keep the three files, the moved text and the loose `/hooks/` marker above,
 # and nothing here changes a classification or a guard decision. `/hooks/` is not used here (it matches frontend/src/hooks);
 # hook scripts wired from other directories are not on the list.
 GOVERNING_PATHS_EXACT = (*GOVERNING_FILES, "tools/sessions/guard.py", "tools/sessions/classify.py", AUTHORITY_FILE)
-# `.claude/rules/` and the closing skill hold text that was moved out of CLAUDE.md
-GOVERNING_PATH_PREFIXES = (".claude/hooks/", ".claude/rules/", ".claude/skills/closing-a-ticket/", "tools/hooks/", "codebase/hooks/", ".github/workflows/")
+GOVERNING_PATH_PREFIXES = (*GOVERNING_TEXT_DIRS, ".claude/hooks/", "tools/hooks/", "codebase/hooks/", ".github/workflows/")
 _GOVERNING_MENTION = re.compile(
     r"(?<![\w.-])(?:"
     + "|".join(re.escape(p) + r"[\w./-]*" for p in GOVERNING_PATH_PREFIXES)
@@ -247,7 +248,8 @@ def classify_path(path: str) -> Classification:
     norm = path.replace("\\", "/")
     if norm == AUTHORITY_FILE or norm.endswith("/" + AUTHORITY_FILE):
         return Classification(frozenset({AUTHORITY_FILE_EDIT}), detail=f"edit of {AUTHORITY_FILE}")
-    if any(norm == f or norm.endswith("/" + f) for f in GOVERNING_FILES) or any(m in norm for m in GOVERNING_DIR_MARKERS):
+    if any(norm == f or norm.endswith("/" + f) for f in GOVERNING_FILES) or any(m in norm for m in GOVERNING_DIR_MARKERS) \
+            or any(norm.startswith(d) or "/" + d in norm for d in GOVERNING_TEXT_DIRS):
         return Classification(frozenset({GOVERNING_FILE_EDIT}), detail=f"edit of governing file {norm}")
     return NONE
 
@@ -714,7 +716,7 @@ def classify_command(command: str, default_branches: tuple[str, ...] = DEFAULT_B
     # never readable: a push in an `eval` / `sh -c` payload or in a quoted substitution, where nested quotes hide words
     readable_push = not _CODE_PAYLOAD_RE.search(command) and (
         len(_PUSH_WORD.findall(command)) == len(_PUSH_WORD.findall(strip_text(raw_command, keep_substitutions=False))))
-    mentions_governed = any(f in command for f in (AUTHORITY_FILE, *GOVERNING_FILES))
+    mentions_governed = any(f in command for f in (AUTHORITY_FILE, *GOVERNING_FILES, *GOVERNING_TEXT_DIRS))
 
     api_actions, api_uncertain, api_details = _gh_api_calls(raw_command, default_branches)
     actions |= api_actions
@@ -771,7 +773,7 @@ def classify_command(command: str, default_branches: tuple[str, ...] = DEFAULT_B
             if AUTHORITY_FILE in seg:
                 actions.add(AUTHORITY_FILE_EDIT)
                 details.append(f"non-read-only command touching {AUTHORITY_FILE}")
-            if any(f in seg for f in GOVERNING_FILES):
+            if any(f in seg for f in (*GOVERNING_FILES, *GOVERNING_TEXT_DIRS)):
                 actions.add(GOVERNING_FILE_EDIT)
                 details.append("non-read-only command touching a governing file")
 

@@ -73,7 +73,7 @@ Ask only if it changes outcomes: multiple valid implementations, unclear accepta
 
 **Commits:** reference the ticket ID in every commit: `TCK-YYYYMMDD-SHORT-SCOPE: Brief description of change` (`docs/guides/delivery_process.md`, "Commit Contract").
 
-**Stopping:** before you propose `/clear` or end a session at a natural stopping point (a ticket closed, a batch handed off, a wait begun), check the reset boundary in `docs/guides/agent_session_reset_boundaries.md`. Over 250k context: reset at the next non-critical stop and take no new step or task until reset; send heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary. A disposable background worker exits at the end of its step: it keeps no handover note, and these two rules do not apply to it.
+**Stopping:** before you propose `/clear` or end a session at a natural stopping point (a ticket closed, a batch handed off, a wait begun), check the reset boundary in `docs/guides/agent_session_reset_boundaries.md`. Over 250k context: reset at the next non-critical stop and take no new step or task until reset. A seat launched with the compaction window instead finishes its step, starts no new ticket and does not ask for `/clear`; at 275k without a compaction the reset rule applies again. Send heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary. A disposable background worker exits at the end of its step: it keeps no handover note, and these two rules do not apply to it.
 
 ## Worktree & Branch Isolation
 

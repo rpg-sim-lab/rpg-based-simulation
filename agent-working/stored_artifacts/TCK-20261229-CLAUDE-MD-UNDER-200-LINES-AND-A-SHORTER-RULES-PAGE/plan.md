@@ -15,7 +15,9 @@ tags: [process-improvement, governance]
 
 | Passage | Now | How |
 |---|---|---|
-| After Work; Definition of Done | skill `closing-a-ticket` | word for word |
+| After Work; Definition of Done | skill `closing-a-ticket` | word for word, without its three points on stopping |
+| Three points on stopping (reset boundary, 250k, background worker) | stay in CLAUDE.md, "Stopping"; full wording in the reset boundary guide | shortened |
+| A folder in `staging_artifacts/` moves at close | skill `closing-a-ticket` | shortened |
 | Ticket Format (template, layer, tags, status) | `.claude/rules/tickets.md`, loads with any ticket | word for word |
 | Authoritative Mechanics Rule, the lists of mechanics, engine, core and parity documents | `.claude/rules/game-laws-and-docs.md`, loads with game code, game data and those docs | word for word; the core of the rule stays |
 | Graphify details (report, update, worktree link, registry) | agent working environment guide, "Using the graphify graph" | word for word |
@@ -32,7 +34,7 @@ tags: [process-improvement, governance]
 5. The reminder at a start, the text after a compaction and the check for old notes use the pages of the seat. An unknown seat gets both.
 
 ## Protection
-`.claude/rules/` and the closing skill join the list of governing paths, so a PR still shows such a change to the owner like a change of CLAUDE.md. The list that makes the guard ask before an edit is not changed.
+`.claude/rules/` and the closing skill join the list of governing paths, so a PR still shows such a change to the owner like a change of CLAUDE.md. The guard asks before an edit of them as it does for CLAUDE.md, and a background worker may not edit them.
 
 ## Order
 Draft and tests; design read by agent-working-designer-u24; the lead reads the two rules pages; the owner sees both texts; PR; merge by the owner. Main checkout: after the merge the page there is replaced by the new one.

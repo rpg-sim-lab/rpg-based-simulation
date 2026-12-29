@@ -13,11 +13,9 @@ For rpg, testing and lead seats, and for whoever changes game code. How we work 
 | id | rule | date | status |
 |---|---|---|---|
 | #715 6966949325 | Fantasy kinds have their own origins (undead from corpses, magic); no "every kind" rule from natural species only | 2026-11-18 | IN FORCE |
-| #715 6997644382 | Tuning values (calendar, timers, rates, thresholds) live in data files, not in src constants | 2026-11-19 | IN FORCE |
 | #715 7074277591 | Checks never split victims into person and non-person; kinds are equal, only properties differ | 2026-11-22 | IN FORCE |
 | #715 7074514233 | Combat has many motives: group combat measures by motive, not diet; uneaten kills are not bad by default | 2026-11-22 | IN FORCE |
 | #715 7131896269 | Fantasy RPG core first (levelling, combat, strategy); economy and politics only work-enough | 2026-11-24 | IN FORCE |
-| #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
 | #1045 7548260204 | Every action comes from the brain: no fixed reflex lists that bypass it; rework in the cognition milestone | 2026-12-09 | IN FORCE |
 | #1045 7572628217 | Realism is a shortcut, not a goal: judge designs by fun, diversity, unpredictability, richness | 2026-12-10 | IN FORCE |
 | #1045 7572551320 | A reflex is a fast path inside the entity's thinking component (same per-kind data and trace), not a separate system | 2026-12-10 | IN FORCE |

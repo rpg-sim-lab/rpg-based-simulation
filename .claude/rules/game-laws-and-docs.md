@@ -2,6 +2,7 @@
 paths:
   - "src/**"
   - "data/**"
+  - "config/**"
   - "docs/mechanics/**"
   - "docs/engine/**"
   - "docs/core/**"
@@ -13,6 +14,8 @@ paths:
 ---
 
 # Authoritative Mechanics Rule
+
+The owner's decisions about the game are in `agent-working/lead/rules_in_force_game.md`. Read it before you change game code or game data.
 
 The **Mechanics Bible** (`docs/mechanics/`) and the **Engine Contracts** (`docs/engine/`) are the definitive sources for simulation laws, formulas, and pipeline behavior.
 

@@ -14,12 +14,14 @@ Every seat reads this page. rpg, testing and lead seats, and whoever changes gam
 |---|---|---|---|
 | #715 6785100551 | A ceiling or budget raise must be infrequent and purposeful, and name a retiring ticket; repeated raises are flagged | 2026-11-11 | IN FORCE |
 | #715 6911759453 | On contention, RPG gets the host slot, memory and owner time first; support lanes yield | 2026-11-16 | IN FORCE |
+| #715 6997644382 | Tuning values (calendar, timers, rates, thresholds) live in data files, not in src constants | 2026-11-19 | IN FORCE |
 | #715 7181423761 | Descriptive file names: no bare codes (K3, phase0, s9) in file names | 2026-11-26 | IN FORCE |
 | #715 7186989213 | Land fixes with a works/doesn't signal and a revert path; balance never blocks (its "no /clear on size alone" clause is superseded by #1093 7665933516) | 2026-11-26 | IN FORCE |
 | #715 7187036170 | Short one-item branches, merge main in often; cognition plan after M1 | 2026-11-26 | IN FORCE |
 | #715 7189519258 | S11: lanes delete their own pytest basetemps under rpg-measure after the .out is written, logged | 2026-11-26 | IN FORCE |
 | #715 7207747219 | One-off kits live on evidence/<scope>-kit branches cited by sha, never in main PRs | 2026-11-27 | IN FORCE |
 | #715 7271438601 | If lane A cannot push a recorded push or PR, the lead does it with a plain push, logged | 2026-11-30 | IN FORCE |
+| #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
 | #1045 7412804725 | S12: seats clean their own session's data/runs by id via done_checker --clean-data-runs, id list filed first | 2026-12-04 | IN FORCE |
 | #1045 7505730069 | Good enough and detectable: ~90% at 1x plus a fix beats 99% at 3-5x; never case-specific quick fixes | 2026-12-08 | IN FORCE |
 | #1045 7555724547 | Kits use a fresh MYPY_CACHE_DIR in the out dir and assert mypy/pytest versions against uv.lock | 2026-12-09 | IN FORCE |
