@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P2
 audience: agent
 ticket_id: TCK-20261229-THE-BODY-BEING-STRUCK-LENDS-NO-ALLY-BONUS
-phase: implement
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The body being struck lends its striker no ally bonus
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -43,9 +43,9 @@ A blow gets +0.10 attack when a familiar body stands beside the striker (Bible 0
 How familiarity grows between enemies. The size of the bonus.
 
 ## Acceptance Criteria
-- [ ] Real kernel, two kinds: in a long duel every plain blow does the same damage; on the old code the later ones do more.
-- [ ] Control: a familiar friend beside the striker still lends the bonus.
-- [ ] The magic scene (TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE) no longer switches the bonus off.
+- [x] Real kernel, two kinds: in a long duel every plain blow does the same damage; on the old code the later ones do more.
+- [x] Control: a familiar friend beside the striker still lends the bonus.
+- [x] The magic scene (TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE) no longer switches the bonus off.
 
 ## Related Tickets
 - TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE (first; its scene showed the defect)
@@ -54,7 +54,7 @@ How familiarity grows between enemies. The size of the bonus.
 docs/mechanics/02_combat_laws.md, docs/mechanics/damage_formula_contract.md
 
 ## Related Stored Artifacts
-None (hotfix).
+plan.md (short, for the worker) in the ticket's stored artifacts folder.
 
 ## Related Code Areas
 src/engine/combat.py, src/engine/side_defence.py
@@ -82,7 +82,7 @@ The bond part of the attack modifiers now asks `_stands_with` in the combat syst
 A shared party counts because parties may form across factions that have no tie in the data (found by the fresh reviewer); it is the same test that keeps party members from striking each other.
 
 ## Test Summary
-On the old code (commit 3b268c56de, job q1211): 9 failed, 4 passed. In the duel the human's plain blow was 12 for 11 blows and 14 after, the goblin's 12 for 10 blows and 14 after; the friend controls passed. The result on the fixed code is in the worker report.
+On the old code (commit 3b268c56de, job q1211): 9 failed, 4 passed. In the duel the human's plain blow was 12 for 11 blows and 14 after, the goblin's 12 for 10 blows and 14 after; the friend controls passed. On the fixed code: 6726 passed, 3 skipped over the unit folders of combat, engine, social, tactical and tools, the static tests and both scenes (job q1213); after the party correction 2614 passed over combat, tools, static and both scenes, type check clean (job q1220).
 
 ## Files Changed
 - `src/engine/combat.py`
@@ -92,3 +92,4 @@ On the old code (commit 3b268c56de, job q1211): 9 failed, 4 passed. In the duel 
 - `tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py` (the line switching the bonus off is gone)
 
 ## Completion Summary
+The bonus now comes only from a living body of the striker's own party or side that it does not fight. Blows in a long duel no longer grow; friends lend as before.
