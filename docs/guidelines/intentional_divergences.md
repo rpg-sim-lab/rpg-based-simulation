@@ -4563,6 +4563,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: a fight goal already held on a beast is not ended when its last reason goes (report gone, last hit old, beast not hunting); it ends by the existing ends (dead, out of perception, keeping away wins).
 - **Verification**: `tests/unit/engine/test_has_reason_to_fight.py`, `tests/mechanic_scenarios/test_a_near_beast_that_did_nothing_starts_no_fight.py`.
 
+### 2.339 Attack And Defence Hold Fractions (ch01 section 2, ch02 section 1; owner #1093 8171585807; TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS)
+- **Legacy Behavior**: the strength and vitality terms were cut to whole numbers (four of ten points of strength and two of three of vitality showed nothing), as were a spawned body's attack and defence, half the attack of a splash and a magic skill's attack.
+- **New Behavior**: attack, defence and their base terms hold fractions: a point of strength is 0.5 attack and a point of vitality 0.3 defence, at every height. Only the final damage is cut to a whole number, at least 1. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body from an older save may gain up to 0.9 attack or defence at its first derivation. Bodies at odd heights grow a little stronger, never weaker. Numbers written in content stay whole.
+- **Verification**: `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py`, `tests/unit/progression/test_attack_and_defence_hold_fractions.py`.
+
 ### 2.343 Leaving A Fight Is An Ordinary Step: There Is No Free Blow (ch02 §7; CONFLICT-04; TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP)
 - **Behavior**: Old: a step away from an adjacent engaged hostile drew a blow from it that needed no readiness; an evasive retreat escaped it; a flight and any other step were held back when the blow as last felt would kill; a flight that evaded was learned by the movement step. New: the step draws no blow for any body, kind, way of fighting or reason, and nothing withholds it because of a blow. Only blows paid from the readiness bar remain, so over a chase at most one lands for each bar the pursuer fills. A flight that ended well (the fled body is no longer named by the new choice, the deciding body is alive and does not see it as on it or coming for it) is written once by the brain: the "fled" learning and one escape record.
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8178325408). No replacement cost.

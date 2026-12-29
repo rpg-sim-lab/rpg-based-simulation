@@ -74,8 +74,8 @@ def _from_scratch_max_hp(entity, combat) -> int:
 def test_goblin_scout_spawn_stats_unchanged_and_base_is_residual(goblin_state):
     c = goblin_state.entities[GOBLIN_ID].combat
     assert (c.max_hp, c.atk, c.def_stat, c.evasion) == (35, 8, 2, 0.05)
-    # vitality=endurance=strength=agility=5 -> contributions 12 / 2 / 1 / 0.005
-    assert (c.base_hp, c.base_atk, c.base_def) == (23, 6, 1)
+    # vitality=endurance=strength=agility=5 -> contributions 12 / 2.5 / 1.5 / 0.005
+    assert (c.base_hp, c.base_atk, c.base_def) == (23, 5.5, 0.5)
     assert c.base_evasion == pytest.approx(0.045)
     assert c.permanent_max_hp_bonus == 0
 
@@ -200,7 +200,7 @@ def test_residual_is_unclamped_and_round_trips_when_negative():
         .spawn_combat_stats_are_final()
         .build()
     )
-    assert e.combat.base_def == -1  # worker: def 0 against int(5*0.3)=1 contribution
+    assert e.combat.base_def == -1.5  # worker: def 0 against the 5*0.3=1.5 contribution
     out = LevelingService.recalculate_combat_stats(
         e.attributes, base_hp=e.combat.base_hp, base_atk=e.combat.base_atk,
         base_def=e.combat.base_def, base_evasion=e.combat.base_evasion,
@@ -220,8 +220,9 @@ def test_residual_and_derivation_share_attribute_terms():
     e = V2EntityBuilder(3).attributes(strength=11, vitality=13, endurance=7, agility=9).combat(
         max_hp=77, atk=19, def_stat=6, evasion=0.11).spawn_combat_stats_are_final().build()
     hp_t, atk_t, def_t, eva_t = attribute_stat_terms(e.attributes)
+    assert (atk_t, def_t) == (5.5, pytest.approx(3.9))
     assert residual_base_terms(e.combat, e.attributes) == (
-        77 - hp_t, 19 - atk_t, 6 - def_t, 0.11 - eva_t)
+        77 - hp_t, 13.5, 2.1, 0.11 - eva_t)
     out = LevelingService.recalculate_combat_stats(
         e.attributes, base_hp=e.combat.base_hp, base_atk=e.combat.base_atk,
         base_def=e.combat.base_def, base_evasion=e.combat.base_evasion,

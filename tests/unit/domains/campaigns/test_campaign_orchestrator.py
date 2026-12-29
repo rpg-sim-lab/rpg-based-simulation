@@ -885,9 +885,9 @@ def test_reconstructed_survivor_with_no_carried_progression_gets_default_attribu
     on combat stats -- a level=20 survivor with no carried attributes/equipment/skills gets
     exactly the same stats get_effective_stats() would derive for ANY entity with
     AttributeComponent's own defaults (vitality=5, endurance=5, strength=5, no gear) --
-    max_hp=112 (100 + 5*2 + int(5*0.5)), atk=12 (10 + int(5*0.5) + 0), def_stat=6
-    (5 + int(5*0.3) + 0). NOT the bare CombatComponent default (100/10/5) -- that would mean the
-    recompute never ran at all, which is exactly what pre-fix code did. Getting 112/12/6 instead
+    max_hp=112 (100 + 5*2 + int(5*0.5)), atk=12.5 (10 + 5*0.5 + 0), def_stat=6.5
+    (5 + 5*0.3 + 0). NOT the bare CombatComponent default (100/10/5) -- that would mean the
+    recompute never ran at all, which is exactly what pre-fix code did. Getting 112/12.5/6.5 instead
     of 100/10/5 proves the fix's own recompute call now genuinely executes at reconstruction,
     even when there's nothing real to recompute from."""
     orch = CampaignOrchestrator(_make_manifest(n_episodes=2))
@@ -899,8 +899,8 @@ def test_reconstructed_survivor_with_no_carried_progression_gets_default_attribu
 
     assert survivor.identity.evolution_level == 20, "precondition: level really carried"
     assert survivor.combat.max_hp == 112
-    assert survivor.combat.atk == 12
-    assert survivor.combat.def_stat == 6
+    assert survivor.combat.atk == 12.5
+    assert survivor.combat.def_stat == 6.5
 
 
 @pytest.fixture
@@ -919,8 +919,8 @@ def test_reconstructed_survivor_combat_stats_reflect_both_earned_attributes_and_
 
     Expected, from recalculate_combat_stats()'s own documented formula:
       max_hp   = 100 + (vitality=50 * 2) + int(endurance=20 * 0.5) + hp_bonus(0)   = 210
-      atk      = 10  + int(strength=50 * 0.5) + atk_bonus(iron_sword=10)           = 45
-      def_stat = 5   + int(vitality=50 * 0.3) + def_bonus(invented iron_plate=15) = 35
+      atk      = 10  + (strength=50 * 0.5) + atk_bonus(iron_sword=10)           = 45
+      def_stat = 5   + (vitality=50 * 0.3) + def_bonus(invented iron_plate=15) = 35
     """
     orch = CampaignOrchestrator(_make_manifest(n_episodes=2))
     orch.state.persistent_entities[42] = EntityCarryForward(

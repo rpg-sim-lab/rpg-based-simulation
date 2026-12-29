@@ -39,8 +39,8 @@ Max_HP = base_hp + (vitality * 2) + int(endurance * 0.5) + gear_hp
 Max_Stamina = 50.0 + (endurance * 5.0)
 
 # Offense & Defense
-Attack = base_atk + int(strength * 0.5) + gear_atk
-Defense = base_def + int(vitality * 0.3) + gear_def
+Attack = base_atk + strength * 0.5 + gear_atk
+Defense = base_def + vitality * 0.3 + gear_def
 Evasion = base_evasion + (agility * 0.001) + gear_evasion
 
 # Movement
@@ -49,6 +49,10 @@ Move_Cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
 # Reach
 Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
+
+Attack, Defense and their two base terms hold fractions: nothing on the way from the attributes to the damage sum cuts them, so a point of strength is
+always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
+with one rounding to six decimals against computer noise. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
 
 `base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
 profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a

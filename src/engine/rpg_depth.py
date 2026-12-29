@@ -17,6 +17,7 @@ checklist's sections:
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Dict, Any, List, Set, Tuple
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
+from src.core.derived_stats import without_float_noise
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, StaminaComponent
@@ -334,7 +335,7 @@ class SkillScalingService:
         skill_power: float,
         category: str,
         attributes,
-        base_atk: int = 10
+        base_atk: float = 10.0
     ) -> float:
         """
         The skill's attack before armour; ``CombatResolutionSystem.calculate_damage`` applies the defence.
@@ -355,7 +356,7 @@ class SkillScalingService:
             raw = base_atk + (attributes.spirit * 0.5 + attributes.intelligence * 0.4) * skill_power
         else:  # HYBRID or fallback
             raw = base_atk + (attributes.strength * 0.4 + attributes.intelligence * 0.4) * skill_power
-        return max(1, int(raw))
+        return max(1.0, raw)  # unrounded: only the final damage is cut to a whole number
 
     @staticmethod
     def get_effective_stats(
@@ -367,8 +368,8 @@ class SkillScalingService:
         traits=None,
         current_role: str = "VANGUARD",
         base_hp: int = 100,
-        base_atk: int = 10,
-        base_def: int = 5,
+        base_atk: float = 10.0,
+        base_def: float = 5.0,
         base_evasion: float = 0.05,
         active_breakthroughs: Optional[Set[str]] = None,
         class_id: Optional[str] = None,
@@ -399,15 +400,19 @@ class SkillScalingService:
         # Apply wound penalties
         if wounds:
             wound_pen = WoundService.get_wound_stat_penalties(wounds)
-            base_stats["atk"] = max(1, base_stats["atk"] - int(wound_pen["atk_penalty"]))
-            base_stats["def_stat"] = max(1, base_stats["def_stat"] - int(wound_pen["def_penalty"]))
+            base_stats["atk"] = max(1.0, base_stats["atk"] - int(wound_pen["atk_penalty"]))
+            base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - int(wound_pen["def_penalty"]))
             base_stats["max_hp"] = max(1, base_stats["max_hp"] - int(wound_pen["max_hp_penalty"]))
 
         # Apply scar penalties
         if scars:
             scar_pen = WoundService.get_scar_stat_penalties(scars)
-            base_stats["atk"] = max(1, base_stats["atk"] - int(scar_pen["atk_penalty"]))
-            base_stats["def_stat"] = max(1, base_stats["def_stat"] - int(scar_pen["def_penalty"]))
+            base_stats["atk"] = max(1.0, base_stats["atk"] - int(scar_pen["atk_penalty"]))
+            base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - int(scar_pen["def_penalty"]))
+
+        # The end of the derivation: one rounding against float noise, after wounds and scars.
+        base_stats["atk"] = without_float_noise(base_stats["atk"])
+        base_stats["def_stat"] = without_float_noise(base_stats["def_stat"])
 
         # Clamp evasion
         base_stats["evasion"] = max(0.0, min(0.95, base_stats["evasion"]))

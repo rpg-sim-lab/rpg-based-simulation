@@ -1619,8 +1619,8 @@ true power  →  apparent power  →  observation error (power-gap driven)  → 
   - **`evolution_level` is deliberately excluded, not merely unweighted.** Levelling grants
     attribute points (`docs/mechanics/01_entity_anatomy.md` § "Level Up Rewards", attribute growth), and
     those points feed the same `Attack`/`Defense`/`Max_HP` derived-stat formulas this term already
-    reads (§`01_entity_anatomy.md` § "Derived Combat Stats": `Attack = base_atk + int(strength *
-    0.5) + gear_atk`, similarly for `Defense`/`Max_HP`). A leveled-up entity's greater strength is
+    reads (§`01_entity_anatomy.md` § "Derived Combat Stats": `Attack = base_atk + strength *
+    0.5 + gear_atk`, similarly for `Defense`/`Max_HP`). A leveled-up entity's greater strength is
     therefore already fully present in `atk`/`def_stat`/`max_hp` — adding `evolution_level` again
     would credit the same progression twice. This is a correctness exclusion, not a tuning choice.
   - **`atk + def_stat * 0.5` reuses `CapabilityEstimateService`'s own existing sub-expression**

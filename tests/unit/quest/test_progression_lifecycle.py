@@ -79,6 +79,6 @@ def test_stat_derivation_broken_gear(base_hero):
     
     stats = LevelingService.recalculate_combat_stats(entity.attributes, entity.equipment)
     
-    # Base ATK is 10 + (strength * 0.5) = 10 + (5 * 0.5) = 12
+    # Base ATK is 10 + (strength * 0.5) = 10 + (5 * 0.5) = 12.5
     # If sword was broken, it should not contribute.
-    assert stats["atk"] == 12 
+    assert stats["atk"] == 12.5
