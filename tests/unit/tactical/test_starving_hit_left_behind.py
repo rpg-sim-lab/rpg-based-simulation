@@ -26,9 +26,10 @@ INN = (40.0, 31.0)
 HUNGER_SCORE_AT_100 = 160.0  # what the real goal pass scores a hunger project at hunger 100
 
 
-def _scene(hunter_at, hunger=100.0, ago=3, score=0.0):
+def _scene(hunter_at, hunger=100.0, ago=3, score=0.0, hunter_kind=None):
     state = compile_world("frontier_living_world", 42)
     m, h = state.entities[MERCHANT], state.entities[HUNTER]
+    h = replace(h, kind=hunter_kind or h.kind)
     m = replace(m, navigation=replace(m.navigation, position=(30.0, 30.0), movement_mode=MovementMode.REGROUP, target=INN),
                 combat=replace(m.combat, hp=10, max_hp=85, last_attacker_id=HUNTER, last_hit_attackers=(HUNTER,), last_hit_tick=state.tick - ago),
                 biological=replace(m.biological, hunger=hunger), inventory=replace(m.inventory, gold=0))
@@ -75,7 +76,14 @@ def test_the_control_with_the_hitter_counted_in_reach_flees_it(monkeypatch):
 
 
 def test_the_same_subject_with_the_hitter_adjacent_flees_it():
-    _assert_the_hitter_is_fled(*_scene((30.0, 29.0)))
+    _assert_the_hitter_is_fled(*_scene((30.0, 29.0), hunter_kind="troll"))  # slower than the merchant: no blow expected on the way
+
+
+def test_the_same_subject_with_an_adjacent_hitter_that_is_not_slower_strikes_it():
+    """10 health of 85 and blows on the way: flight looks worse than the strike."""
+    state, merchant = _scene((30.0, 29.0))
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, merchant).task.payload_set or {}
+    assert payload.get("action") == "ATTACK" and payload.get("target_id") == HUNTER, payload
 
 
 def test_below_the_starving_line_a_hitter_out_of_reach_is_a_near_threat_and_keeping_away_outbids_carrying_on():

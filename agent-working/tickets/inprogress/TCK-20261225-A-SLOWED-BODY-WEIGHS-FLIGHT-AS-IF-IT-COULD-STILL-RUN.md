@@ -84,6 +84,8 @@ None: a reading at decision time.
 ## Implementation Notes
 Run 1 (plan steps 1 to 3): the two pace readings, `attack_interval`, the flight arithmetic with `flight_way_tiles` and `flight_blow_share`, and `engine/decision/flight_loss.py`. Signature differences from the plan are in plan.md ("As built in run 1"). The count `hits_since_fleeing` has no reader now; it stays saved. Unit tests that stated the count rule are rewritten. A healthy body facing an injured foe of its kind weighs flight as against an unhurt one (design change 3). Still to do: existing scenes, the new scene, the law text and the divergence entry.
 
+Run 2 (plan step 4): restaged, claims unchanged. Where a flight is claimed and the foe was as fast or faster, the foe got a slower kind (unit rows: troll; region-edge wolf arm: slime; between-regions scene: slime under a full load, and the human there is timid). The placed-body scene uses bravery 0.4. Two unit rows added that state the new answer against a foe that is not slower: the badly hurt body strikes.
+
 ## Test Summary
 
 ## Files Changed

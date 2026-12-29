@@ -80,7 +80,7 @@ def test_a_foe_short_of_reach_has_not_caught_up_unless_it_is_on_the_body():
 
 
 def test_a_slower_archer_lands_blows_while_the_body_is_inside_its_range():
-    assert _loss(_body(1, 10), _threat(_body(2, 11, kind="troll", reach=6))) == pytest.approx(0.15)  # 1 x 30 / 200: 6 x 4.375 = 26 ticks, way 25
+    assert _loss(_body(1, 10), _threat(_body(2, 11, kind="troll", reach=6))) == pytest.approx(0.3)  # 2 x 30 / 200: 6 x 4.375 = 26 ticks, so the whole way of 25
 
 
 def test_reading_it_twice_gives_the_same_and_changes_nothing():
