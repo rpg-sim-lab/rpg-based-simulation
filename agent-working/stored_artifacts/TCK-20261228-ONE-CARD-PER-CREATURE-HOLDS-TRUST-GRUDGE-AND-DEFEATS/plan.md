@@ -150,6 +150,11 @@ The writer of the sworn enemy mark is TCK-20261229-A-LONG-FEUD-MAKES-A-SWORN-ENE
 **Files (about 12):** `docs/mechanics/07` §1-§3 (field table, limit, ranking, sworn enemy), `04` (bond wording near :997-1029, :1357, :1510), `05` (:412, :515, :589), `01` (:254-262); `docs/simulation/social_systems_contract.md`; `docs/simulation/domains/{social_memory_contract,adventure_contract}.md`; the hash scheme docs the clean-up lists for v6; `docs/engine/architecture.md:122`; mechanism registry mapping; `docs/guidelines/intentional_divergences.md` **2.335** (limit 16, heir tie; class `Bounded`; check the number again at merge). The parity ledger waits for the milestone.
 **Verify:** `make knowledge-index-update`; frontmatter; mechanism registry check.
 
+### As built, step 13
+- The content usage matrix row for the settings still says it has no reader. Its text is a value in `src/content/matrix_settings.py`, and this step changes no code under `src/`.
+- The mechanism registry check passes (112 mechanisms). No row was added or bound, and no count pin was touched.
+- `docs/parity_ledger/` waits for the milestone.
+
 ### As built, step 12
 - The control runs the same scene with the limit lifted (ruling for this run), not with the attacker kept from acting.
 - The second case of the test plan (the same action as the base commit) is not in the scene: a worker run cannot run the base commit. The equality runs cover it.

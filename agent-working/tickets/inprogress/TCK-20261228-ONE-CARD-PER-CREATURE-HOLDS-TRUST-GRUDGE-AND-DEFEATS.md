@@ -93,14 +93,21 @@ Revert the PR; its rows and its code go together.
 - Step 8 is built: the integration, scene, perf and simulation quality tests build and read cards. Kept on the old names until step 9: `test_import_compatibility.py` (`SocialBond`) and the `check_nemesis_promotion` corpus test.
 - Step 9 is written (b8ebc8b282): `SocialComponent.cards` is the stored record, proof digest v7, old checkpoints are converted. Open until check q1214 is read and the v7 fixture digest is pinned in `test_proof_digest_contract.py`.
 - Steps 10 and 12 are built: the limit of 16 with the family mark and the tick on every naming update, and the scene. Choices are in plan.md, "As built, step 10" and "step 12".
-- Left: the equality run again after step 10, and step 13.
+- Step 13 is written: mechanics, engine, core and domain docs, divergence 2.335, the hash scheme docs, stale docstrings. Choices are in plan.md, "As built, step 13".
+- Left: the equality run again after step 10.
 - Equality of steps 1 to 9 (planner, 2026-12-30): two worlds (frontier_living_world, frontier_extended, seed 42, 7,200 ticks), the state hash every 50 ticks with the cards written back as the old records. Old code against new code: 290 of 290 equal, and the counts of known creatures are the same. At the end of the run 5 of 63 and 11 of 77 bodies know more than 16 creatures, the most 24 (host jobs q1212, q1216).
 
 ## Test Summary
 Not started.
 
 ## Files Changed
-None yet.
+- Data and content: `data/content/social/creature_card_settings.yaml`, `src/content/{creature_card_settings,schema,repository,matrix_settings,settings_schema}.py`, `docs/mechanics/content_usage_matrix.md`.
+- Store and writer: `src/core/{creature_cards,trust,builder,state,canonical_strata}.py`, `src/core/models/social.py`, `src/core/update_models/social.py`, `src/systems/social_systems/{relationships,memory}.py`.
+- Readers and writers elsewhere: `src/engine/{combat,cognition,perceived_neighbours}.py`, `src/engine/decision/decide.py`, `src/engine/domain/core_actions.py`, `src/systems/social_systems/{appraisal,party_composition,contracts}.py`, `src/systems/lifecycle_systems/lifecycle.py`, `src/systems/strategic_systems/intelligence.py`, `src/world/mate_gate.py`, `src/domains/{cooperation/{evaluators,providers,phase},combat_engagement/service,adventure/generator,campaigns/{social_memory,orchestrator}}.py`, `src/api/presenters/state_presenter.py`, `src/replay/fingerprint.py`, `src/certification/scenarios.py`, `src/observability/shapers/social.py`.
+- Checkpoint and hash: `src/engine/{checkpoint,checkpoint_schema,checkpoint_fields}.py`, `src/perf/benchmark_record.py`.
+- Tests: the unit, integration, scene, perf and simulation quality tests that named the old records, the new scene and `tests/static/test_creature_cards_are_read_in_one_place.py`.
+- Docs: mechanics 01, 02, 04, 05, 07; `docs/core/{entities,update_intents,dirty_state_and_dependency}.md`; `docs/engine/` (architecture, deterministic execution, known limitations, substrate baseline); `docs/simulation/` (social systems, social memory, adventure); `docs/guidelines/intentional_divergences.md` 2.335; `docs/architecture/performance_optimization_decisions.md`; `docs/performance/{baseline_invalidation_ledger,benchmark_identity_schema}.md`.
+- Comments and docstrings only: `src/engine/apply.py`, `src/observability/event_extractor.py`.
 
 ## Completion Summary
 Not started.
