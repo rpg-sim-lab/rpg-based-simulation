@@ -1,7 +1,8 @@
 """A body that keeps its distance goes on minding the one that follows it (chapter 04, "One comparison"; divergence 2.344).
 
-Real kernel, default flags, midday. A townsperson with no goal stands three tiles from a stronger hungry wolf that hunts it. Its own brain backs off, the wolf falls more than four tiles
-behind and keeps coming. Until the wolf is beside it the body does not step back towards it; with the rule switched off it forgets the wolf, takes up an errand and does.
+Real kernel, default flags, midday. A townsperson with an errand that lies west, past a stronger hungry wolf that hunts it, stands three tiles from that wolf. Its own
+brain backs off east, the wolf falls more than four tiles behind and keeps coming. The body goes on keeping away; with the rule switched off it forgets the wolf and its
+errand walks it back, straight past the wolf.
 A pressing hunger with food carried still wins. A neutral body walking behind changes nothing.
 """
 from __future__ import annotations
@@ -33,7 +34,7 @@ from tests.helpers.scenario import run_scenario
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
 
 TICKS = 60
-SUBJECT, FOLLOWER = 3, 1  # a body's turn comes when (tick + id) % 10 is 0: the subject decides at tick 7, before the wolf sets out at tick 9
+SUBJECT, FOLLOWER = 9, 1  # a body's turn comes when (tick + id) % 10 is 0: the subject decides at tick 1, before its errand can walk it anywhere
 KINDS = ("human", "dwarf")
 HOME = (20.0, 0.0)
 GAP = 5
@@ -123,11 +124,11 @@ def _trail(run) -> list:
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_body_keeping_away_does_not_walk_back_towards_the_wolf_that_follows(kind):
-    state = _world(_person(SUBJECT, kind, HOME), _hunting_wolf(NEAR_GAP))
+    state = _world(_errand(_person(SUBJECT, kind, HOME), (0.0, 0.0)), _hunting_wolf(NEAR_GAP))
     subject = state.entities[SUBJECT]
     threats = read_danger(subject, state).threats
     assert [t.body.id for t in threats] == [FOLLOWER] and threats[0].band_gap < 0, "perceived and stronger"
-    assert subject.task.held_intent is None and not subject.strategic.projects, "backing off is its own brain's choice"
+    assert subject.task.held_intent is None, "backing off is its own brain's choice"
     kept = _run(state)
     assert any(held is HeldAction.KEEP_AWAY for *_, held in kept.trace), ("it kept away", _trail(kept))
     assert max(pos[0] for _, pos, *_ in kept.trace) >= HOME[0] + LEG, ("it reached its spot", _trail(kept))
