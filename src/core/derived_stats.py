@@ -9,7 +9,10 @@ spawn-time residual (`residual_base_terms`) call it, so the two cannot drift apa
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Optional, Sequence, Tuple
+
+if TYPE_CHECKING:
+    from src.core.state import AttributeComponent
 
 #: What a row may change. A new name comes with the code that asks for it. ``graze_chance`` is the dodge number.
 ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance")
@@ -32,7 +35,7 @@ def without_float_noise(value: float) -> float:
     return round(float(value), 6)
 
 
-def attribute_amount(uses: Sequence[AttributeUse], changes: str, attributes) -> float:
+def attribute_amount(uses: Sequence[AttributeUse], changes: str, attributes: AttributeComponent) -> float:
     """What the rows of one target add up to. The one way, ``adds``: the amount per point times the points above ``counted_from``
     (never less than none), and a row adds at most ``most`` (of the sign of its amount)."""
     total = 0.0

@@ -7,7 +7,11 @@ from __future__ import annotations
 from typing import Any, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
-from src.content.settings_schema import ATTRIBUTE_USES_FILE, AttributeUsesDefinition, AttributeUsesError
+from src.content.settings_schema import (
+    ATTRIBUTE_USES_FILE,
+    AttributeUsesDefinition,
+    AttributeUsesError,
+)
 from src.core.derived_stats import AttributeUse
 
 ATTRIBUTE_USES_ID = "attribute_uses"

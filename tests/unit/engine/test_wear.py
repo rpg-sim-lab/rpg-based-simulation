@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.attribute_uses import attribute_uses
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction, ReasonCode
@@ -33,7 +34,7 @@ CATALOG.load_all()
 
 def _body(*bag: str, kind: str = "human", worn: dict | None = None, durability: dict | None = None, **combat: int) -> EntityState:
     body = (V2EntityBuilder(BODY).kind(kind).location(10.0, 10.0).combat(**{"hp": 80, "max_hp": 80, "atk": 10, "readiness": 100.0, **combat})
-            .lifecycle(active=True).spawn_combat_stats_are_final().build())
+            .lifecycle(active=True).spawn_combat_stats_are_final(attribute_uses(CATALOG)).build())
     equipment = replace(body.equipment, slots=worn or {}, durability=durability or {})
     return replace(body, equipment=equipment, inventory=replace(body.inventory, items=[ItemStack(item, 1) for item in bag]))
 
