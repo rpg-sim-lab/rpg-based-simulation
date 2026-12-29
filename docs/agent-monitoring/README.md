@@ -243,6 +243,13 @@ except the file `--json` names.
 - Stage and PR attribution are heuristics; the module docstring states the rules.
 - `--days` bounds the header and the seat, trigger and stage tables. A PR row counts every message attributed
   to that PR in any transcript present, so PR rows are not a subset of the window total.
+- Turns are matched against one set: every merged PR `gh pr list` returned (at most 500) that merged up to
+  `--until`. `--prs` only picks the rows printed, so a PR's row is the same alone or with others; a PR merged
+  after `--until` is not listed. The report states the set's size and oldest merge day, and warns when a printed
+  PR was opened before that day. Ticket ids of the set come from the squash commits on the local `origin/main`
+  (fetch first), or from `--pr-data`.
+- A PR that a turn names counts only up to its merge. Its share of later messages is the column `after merge`,
+  in no other figure. Rows of reports made before this rule are higher for older PRs and are not comparable.
 - Only this host's transcripts are counted. A PR row marked `partial` was opened before the oldest one.
 - PR metadata comes from `gh pr list`; `--pr-data FILE` supplies the same JSON offline.
 - `real_token_usage.py` (day, model, session, branch, tool) is the other view of the same files.
@@ -252,8 +259,18 @@ except the file `--json` names.
   named; other sessions are one `(other sessions)` row.
 - `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
   `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
-- Tokens by class and a cost line. The cost is **modelled** from the weights in
-  `tools/agent-monitoring/token_cost_weights.json`; there is no billing source.
+- Tokens by class and a cost line. The cost is **modelled** in USD: each message's tokens per class times the
+  price per million of its model, from `prices_usd_per_mtok` in `tools/agent-monitoring/daily_report_rules.json`,
+  the one price table, also the daily report's (each row has the source and the date read). A model without a row
+  gets no default: its tokens are counted, its cost is not, and the report names it. A cache write without the 5m/1h split is in no cost figure. There is no billing source.
+- Which sessions count (also for `context_size.py`, `context_pilot_report.py`, `skill_list_report.py` and
+  `startup_inventory.py`): the start folder has the repository's name, or the working folder is one of
+  `git worktree list`, or the transcript names a roster seat, or the headless run records hold the session id.
+  A start folder with `scratchpad` or `probe` in its name never counts; a subagent's file follows its parent.
+  The "Start folders" table lists the transcripts read and left out per folder.
+- **Earlier baselines** were counted by start folder name only and at one relative price for every model
+  (cache read at 0.1 of input): they are too low for builders and too high for long sessions. They are not
+  recomputed, and their cost figures are not in USD.
 - Headless workers are named from their run records (`<git-common-dir>/session-roles/_runs`, `--runs-dir` to
   override): a "Headless runs" table gives role, slot, ticket and phase, and a turn the planner started counts as
   `planner_dispatch`, shown beside the peer share. A headless session with no record counts as before.
@@ -275,7 +292,10 @@ and the tickets: warnings, how tickets moved, the numbers beside the average of 
 - **Written:** one `claude` run without tools gets the numbers, warnings and closed ticket titles and writes the
   summary and short lines. If it fails, or its text has a link or a number it was not given, the report goes out
   without that text.
-- **Rules:** limits, prices, seat groups and domains are in `tools/agent-monitoring/daily_report_rules.json`.
+- **Rules:** limits, prices, seat groups and domains are in `tools/agent-monitoring/daily_report_rules.json`. A host
+  under `switched_off` there (with the day) gets a plain line and no warning; take it out when the host is back.
+- **Worker runs:** a run that ended while its test waited in the host queue is done by design. It is a number of its
+  own and does not count as stopped early.
 - **Host files,** in `<git common dir>/session-roles/daily-agent-report/`: one day file per day (a cache that can be
   made again), `last-run.json` (outcome of the last `--post`) and `target.json`, written by hand:
   `{"repo": "<owner>/<private repository>", "issue": <number>}`, optionally with `quota_history`.
@@ -331,7 +351,8 @@ limits each hook output to 10,000 characters: the second runs `seat_hook.py --ru
 The same hook also prints the number of unread status lines on `UserPromptSubmit`, once per change, and on `Stop`
 tells a long-lived non-lead seat that ended with a question to the user to raise an `owner_flag` line instead
 ([cross-session messages](../guides/cross_session_messages.md), "Status lines"). The `Stop` entry in
-`.claude/settings.json` is not added yet.
+`.claude/settings.json` is not added yet, and the advisory must first learn that on u24desktop designers and planners ask
+the owner themselves (same guide, "Who asks the owner").
 
 ## Recording coverage for a hand-orchestrated closure
 

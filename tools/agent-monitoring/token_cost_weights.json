@@ -1,12 +1,5 @@
 {
   "label": "modelled",
-  "note": "Relative price per token class, input = 1. There is no billing source: the cost line built from these weights is a model, never a bill.",
-  "noise_band": 0.15,
-  "weights": {
-    "fresh_input": 1.0,
-    "cache_write_5m": 1.25,
-    "cache_write_1h": 2.0,
-    "cache_read": 0.1,
-    "output": 5.0
-  }
+  "note": "There is no billing source: a cost built from published prices is a model, never a bill. The prices per model are `prices_usd_per_mtok` in daily_report_rules.json. A model without a row gets no default: its tokens are counted and named, its cost is not.",
+  "noise_band": 0.15
 }

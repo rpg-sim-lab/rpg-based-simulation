@@ -90,7 +90,8 @@ This order is **strict** — getting a step out of order silently produces wrong
 2. **Equipment Bonuses** (non-broken slots only, `durability > 0`): adds `atk_bonus`/`def_bonus`/
    `hp_bonus`/`evasion_bonus` from equipped items; `MAIN_HAND`'s `range` overrides the default
    `atk_range`; accumulates `total_weight`.
-3. **Passive Skill Bonuses** (`SkillKind.PASSIVE` only): e.g. `swift_reflexes` adds to `evasion`.
+3. **Passive Skill Bonuses** (learned skills whose data row has `effect: evasion`): the row's `power` is
+   added to `evasion`, e.g. `swift_reflexes`. Skill rows are data (`data/content/progression/skills.yaml`).
 4. **Trait Bonuses**: `"Tough"` → `+20 max_hp`, `"Quick"` → `+0.02 evasion`, `"Strong"` → `+3 atk`.
 5. **Movement Cost**: `move_cost = max(5.0, 10.0 + (total_weight/5.0) - (agility*0.1))` — uses the
    `total_weight` accumulated in step 2.
