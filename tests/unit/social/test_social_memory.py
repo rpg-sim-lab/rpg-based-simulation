@@ -391,6 +391,17 @@ def test_importer_additive_merge_trust():
 
 
 @pytest.mark.v2_contract
+def test_importer_stops_at_the_ends_of_the_trust_scale():
+    """An import on top of existing trust stays on -1..1 (decayed carried values: +0.48 and -0.72)."""
+    entity = _make_entity_with_social(entity_id=1, trust_history={5: 0.9, 10: -0.9})
+    record = SocialMemoryRecord(entity_id=1, relationship_scores={5: 0.8, 10: -0.8})
+
+    result = SocialMemoryImporter.apply(entity, record)
+
+    assert result.social.trust_history == {5: 1.0, 10: -1.0}
+
+
+@pytest.mark.v2_contract
 def test_importer_returns_new_entity_state():
     """Importer must return a new EntityState, not mutate the original.
 
