@@ -432,7 +432,7 @@ class EntityArchetypeDefinition(CatalogBaseDefinition):
     skill_profile: Optional[str] = Field(None, description="Referenced SkillProfileDefinition ID")
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
-    defend_weight: float = Field(..., ge=0.0, le=1.0, description="How strongly a body of this archetype answers a reported attack (0 = it does not)")
+    defend_weight: float = Field(..., ge=0.0, le=1.0, description="How strongly a body of this archetype stands for its side: answers a reported attack, and fights a body whose only offence is that it attacked its side (0 = it does neither)")
     newborn_role: Optional[Literal["MONSTER", "CITIZEN"]] = Field(
         None,
         description="M1 births: the role a child of a mother built from this archetype is born with (a child has no job, so a job role is refused here). Required when the species has a reproduction profile (checked at load); absent otherwise",
@@ -881,7 +881,7 @@ class DangerSettingsDefinition(CatalogBaseDefinition):
     defend_far_factor: float = Field(..., ge=0.0, le=1.0, description="Closeness factor at the hearing edge")
     relation_factor: Dict[str, float] = Field(..., description="Factor by how the holder stands to the victim: same_faction, trusted, other, hostile; each in [0, 1]")
     cannot_win_factor: float = Field(..., ge=0.0, le=1.0, description="Factor when the attacker is known and judged impossible to overcome")
-    life_stage_answer_factor: LifeStageFactors = Field(..., description="Factor on the answer by the hearer's life stage: CHILD, ADULT, ELDER; each in [0, 1]")
+    life_stage_answer_factor: LifeStageFactors = Field(..., description="Factor on standing for one's side by life stage (the answer to a report, and the motive against a body whose only offence is that it attacked one's side): CHILD, ADULT, ELDER; each in [0, 1]")
 
     @model_validator(mode="after")
     def validate_values(self) -> "DangerSettingsDefinition":

@@ -284,6 +284,12 @@ def _defend_weight(entity: "EntityState") -> float:
     return 0.0 if archetype is None else float(archetype.defend_weight)
 
 
+def answer_weight(entity: "EntityState") -> float:
+    """How strongly the body stands for its side: its archetype's ``defend_weight`` times its life stage's answer factor, 0 for a body with no archetype.
+    The one strength behind a report's factor and the motive against a body whose only offence is that it attacked the subject's side."""
+    return _defend_weight(entity) * danger_settings().life_stage_answer_factor[entity.identity.life_stage]
+
+
 def _relation(holder: "EntityState", other: Optional["EntityState"], at: Tuple[float, float], settings: DangerSettings) -> Tuple[float, bool, bool]:
     """(factor, is an ally, is hostile) for how ``holder`` stands to ``other``, a report's victim or its known attacker, standing ``at``, from the two factions and the relationship catalog.
 
@@ -339,11 +345,10 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
 
     A report whose known attacker the subject may not fight gets no answer (``_against_attacker``)."""
     reports = entity.cognition.memory.dangers
-    weight = _defend_weight(entity) if reports else 0.0
+    weight = answer_weight(entity) if reports else 0.0
     if weight <= 0.0:
         return ()
     settings = danger_settings()
-    weight *= settings.life_stage_answer_factor[entity.identity.life_stage]
     answers: List[ReportedDanger] = []
     for report in reports:
         if not _against_attacker(state, entity, report, settings):

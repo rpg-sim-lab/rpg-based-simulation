@@ -697,7 +697,11 @@ main `7a39acc5d` to the #407 head `77fc6bc4c` (the same `src` as the merge):
 - **Rough rest needs no building:** `CoreActions` REST recovers 10 sleep debt anywhere. The inn's
   or home's town REST adds 5 more, so a bed only improves rest.
 - **World integrity is advisory:** `src/engine/need_paths.py` and `tools/need_path_report.py`
-  list, per world and kind, whether a hungry kind has a meal place. It never blocks. Four of 24
+  list, per world and kind, whether a hungry kind has a meal place, a food node or prey, how many of
+  its bodies can walk to none of them, and whether a kind that breeds has two bodies (not elders) in
+  one walking area. Today only building tiles block a walk (a river is only slow), so a world is
+  normally one area. It asks neither whether a hunter could win nor how far apart a pair lives, and
+  nothing runs it by itself. It never blocks. Four of 24
   worlds have no inn: `dungeon_crawl`, `wilderness_survival`,
   `mechanic_scenario_combat_judgement_withdrawal` and `quest_dense_frontier`.
 - **Still open:**

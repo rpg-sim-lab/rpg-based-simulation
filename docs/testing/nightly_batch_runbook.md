@@ -53,6 +53,20 @@ Each cell's `land_towns` block holds three numbers from 0 to 100 against the sta
 A number that nothing in the world can carry is left out and `counts` says why; a run that cannot be read is `not_read`. The values are carried
 forward from the replay and must equal the run's final state. That catches a stream that is missing or wrong at the end, not every missed change.
 
+## Quests
+
+The checks table shows three counts per world and seed, read from the replay and never an alarm. A quest is one record with a quest status on one
+body, counted once per body and quest; a route project to go and accept a quest is not one.
+
+- `quests created`: the record was written to a body during the run. A quest held before tick 1 is not new, so it counts only if the run writes its
+  record again.
+- `quests taken`: of those, the ones that were at least once the body's current project.
+- `quests finished`: reached completed, reward pending or rewarded, each quest once.
+  It can be higher than taken: a body makes progress on every quest it holds, so a quest can finish without ever being its current project.
+
+A quest stays counted when its body drops it or dies. Offers that no body holds are not counted. `not read` means the replay was missing or not
+whole (the reason is listed) and is never a 0.
+
 ## The added checks
 
 - `known_rule_breaks: {world: {V6: TCK-...}}` names an open ticket given by rpg-planner. It starts empty.
@@ -199,12 +213,15 @@ not download the records. Goal names, the rows they fall in and the kind columns
 - A run whose record is missing, not whole, or stops before the run's end is not measured and is left out; the line above the table says how many
   runs it covers. With an earlier batch that has the numbers, both days cover the runs measured on both.
 
-### Rest, levels, money and inns
+### Rest, levels, fights, money and inns
 
-Four rows, each last → now over the runs both days have.
+Five rows, each last → now over the runs both days have.
 
 - **Collapsed from tiredness** and **level-ups**, per 100 living days: the run's `body_collapsed` and `level_up` event counts, divided by the living
   days of the `activity` block. Every kind of creature counts.
+- **Fights started**, per 100 living days: the `combat_engagement_started` event count, divided the same way. The game writes it when a body at full
+  health is hit, so an attack on a body that is already hurt is not counted, nor is a miss, and a body that healed fully counts again. Good for
+  comparing days, not for the true number of fights. The three "before" runs of the creature milestone read 37, 34 and 35.
 - **Townspeople with less coin than a bed costs**, at the end of each full day: living humans outside the bandit company. The bed price is
   `REST_PRICE_GOLD` of `src/engine/service_prices.py`, read by the shard while it sums the record and carried in the block.
 - **All four tiles beside an inn held**, share of each full day: every one of the four tiles (not the diagonal ones) has a living body that is not
