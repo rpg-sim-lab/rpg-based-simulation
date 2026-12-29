@@ -11,7 +11,7 @@ import pytest
 
 from src.systems.social_systems.party_composition import PartyCompositionScorer, PartyRole
 from src.core.enums import EntityRole, Faction
-from src.core.models.social import SocialBond, RelationshipRole
+from src.core.models.social import CreatureCard, RelationshipRole
 
 
 # ---------------------------------------------------------------------------
@@ -20,7 +20,7 @@ from src.core.models.social import SocialBond, RelationshipRole
 
 def _entity(
     eid: int, kind: str = "hero", bravery: float = 0.5, sociability: float = 0.5,
-    trust_history: dict = None, bonds: dict = None, nemesis_ids: set = None,
+    cards: list = None,
 ):
     from src.core.builder import V2EntityBuilder
     entity = (
@@ -30,7 +30,7 @@ def _entity(
         .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, occupation=kind)
         .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
         .inventory(gold=0)
-        .social(trust_history=trust_history or {}, bonds=bonds or {}, nemesis_ids=nemesis_ids or set())
+        .social(cards=cards or [])
         .build()
     )
     p = replace(entity.identity.personality, bravery=bravery, sociability=sociability)
@@ -139,8 +139,8 @@ def test_score_balanced_party_higher_than_homogeneous():
 
 def test_party_composition_score_reflects_candidate_trust_history():
     pool = [_entity(2, kind="guard"), _entity(3, kind="mage")]
-    actor_low = _entity(1, kind="hero", trust_history={2: -0.8})
-    actor_high = _entity(1, kind="hero", trust_history={2: 0.8})
+    actor_low = _entity(1, kind="hero", cards=[CreatureCard(subject_id=2, trust=-0.8)])
+    actor_high = _entity(1, kind="hero", cards=[CreatureCard(subject_id=2, trust=0.8)])
     assert PartyCompositionScorer.score(pool, actor=actor_low) != PartyCompositionScorer.score(
         pool, actor=actor_high
     )
@@ -170,14 +170,13 @@ def test_party_composition_score_prioritizes_bond_sentiment_over_trust_history()
     candidate = _entity(2, kind="guard")
     actor = _entity(
         1, kind="hero",
-        trust_history={2: -0.9},
-        bonds={2: SocialBond(target_id=2, sentiment=0.9)},
+        cards=[CreatureCard(subject_id=2, trust=-0.9, feeling=0.9)],
     )
     assert PartyCompositionScorer.score_trust_bonds(actor, [candidate]) == pytest.approx(0.9)
 
 
 def test_party_composition_trust_lookup_does_not_mutate_social_state():
-    actor = _entity(1, kind="hero", trust_history={2: 0.5})
+    actor = _entity(1, kind="hero", cards=[CreatureCard(subject_id=2, trust=0.5)])
     candidate = _entity(2, kind="guard")
     actor_social_before = actor.social
     candidate_social_before = candidate.social
@@ -253,8 +252,8 @@ def test_form_party_route_benefit_and_confidence_differ_with_candidate_trust():
 
     candidate = _entity(2, kind="guard", bravery=0.8)
 
-    actor_low = _entity(1, kind="worker", sociability=0.7, trust_history={2: -0.9})
-    actor_high = _entity(1, kind="worker", sociability=0.7, trust_history={2: 0.9})
+    actor_low = _entity(1, kind="worker", sociability=0.7, cards=[CreatureCard(subject_id=2, trust=-0.9)])
+    actor_high = _entity(1, kind="worker", sociability=0.7, cards=[CreatureCard(subject_id=2, trust=0.9)])
 
     class _FakeStateLow:
         entities = {1: actor_low, 2: candidate}
@@ -283,7 +282,7 @@ def test_party_composition_score_reflects_candidate_role():
     def _actor(role):
         return _entity(
             1, kind="hero",
-            bonds={2: SocialBond(target_id=2, sentiment=0.2, role=role)},
+            cards=[CreatureCard(subject_id=2, feeling=0.2, role=role)],
         )
 
     score_friend = PartyCompositionScorer.score(pool, actor=_actor(RelationshipRole.FRIEND))
@@ -297,10 +296,10 @@ def test_party_composition_score_role_term_is_zero_for_all_neutral_pool():
     pool = [_entity(2, kind="guard"), _entity(3, kind="mage")]
     actor = _entity(
         1, kind="hero",
-        bonds={
-            2: SocialBond(target_id=2, role=RelationshipRole.NEUTRAL),
-            3: SocialBond(target_id=3, role=RelationshipRole.NEUTRAL),
-        },
+        cards=[
+            CreatureCard(subject_id=2, feeling=0.0, role=RelationshipRole.NEUTRAL),
+            CreatureCard(subject_id=3, feeling=0.0, role=RelationshipRole.NEUTRAL),
+        ],
     )
     assert PartyCompositionScorer.score_role_affinity(actor, pool) == 0.0
 
@@ -309,7 +308,7 @@ def test_party_composition_score_role_term_requires_actor():
     pool = [_entity(2, kind="guard"), _entity(3, kind="mage")]
     actor = _entity(
         1, kind="hero",
-        bonds={2: SocialBond(target_id=2, sentiment=0.2, role=RelationshipRole.FRIEND)},
+        cards=[CreatureCard(subject_id=2, feeling=0.2, role=RelationshipRole.FRIEND)],
     )
 
     score_with_actor = PartyCompositionScorer.score(pool, actor=actor)
@@ -338,8 +337,7 @@ def test_candidate_role_value_nemesis_overrides_stale_friend_bond():
     candidate = _entity(2, kind="guard")
     actor = _entity(
         1, kind="hero",
-        bonds={2: SocialBond(target_id=2, sentiment=0.5, role=RelationshipRole.FRIEND)},
-        nemesis_ids={2},
+        cards=[CreatureCard(subject_id=2, feeling=0.5, role=RelationshipRole.FRIEND, sworn_enemy=True)],
     )
     assert PartyCompositionScorer._candidate_role_value(actor, candidate) == -1.0
 
@@ -347,7 +345,7 @@ def test_candidate_role_value_nemesis_overrides_stale_friend_bond():
 def test_candidate_role_value_nemesis_without_bond():
     """A nemesis with no bond record at all still scores -1.0, not the no-bond default 0.0."""
     candidate = _entity(2, kind="guard")
-    actor = _entity(1, kind="hero", nemesis_ids={2})
+    actor = _entity(1, kind="hero", cards=[CreatureCard(subject_id=2, sworn_enemy=True)])
     assert PartyCompositionScorer._candidate_role_value(actor, candidate) == -1.0
 
 
@@ -356,13 +354,13 @@ def test_candidate_role_value_non_conflicting_cases_unchanged():
     by the nemesis_ids precedence check."""
     candidate = _entity(2, kind="guard")
 
-    friend_actor = _entity(1, bonds={2: SocialBond(target_id=2, role=RelationshipRole.FRIEND)})
+    friend_actor = _entity(1, cards=[CreatureCard(subject_id=2, feeling=0.0, role=RelationshipRole.FRIEND)])
     assert PartyCompositionScorer._candidate_role_value(friend_actor, candidate) == 1.0
 
-    rival_actor = _entity(1, bonds={2: SocialBond(target_id=2, role=RelationshipRole.RIVAL)})
+    rival_actor = _entity(1, cards=[CreatureCard(subject_id=2, feeling=0.0, role=RelationshipRole.RIVAL)])
     assert PartyCompositionScorer._candidate_role_value(rival_actor, candidate) == -1.0
 
-    neutral_actor = _entity(1, bonds={2: SocialBond(target_id=2, role=RelationshipRole.NEUTRAL)})
+    neutral_actor = _entity(1, cards=[CreatureCard(subject_id=2, feeling=0.0, role=RelationshipRole.NEUTRAL)])
     assert PartyCompositionScorer._candidate_role_value(neutral_actor, candidate) == 0.0
 
     no_bond_actor = _entity(1)
@@ -375,11 +373,10 @@ def test_party_composition_score_lower_for_nemesis_with_friend_bond_than_true_fr
     pool = [_entity(2, kind="guard"), _entity(3, kind="mage")]
 
     true_friend_actor = _entity(
-        1, bonds={2: SocialBond(target_id=2, sentiment=0.5, role=RelationshipRole.FRIEND)},
+        1, cards=[CreatureCard(subject_id=2, feeling=0.5, role=RelationshipRole.FRIEND)],
     )
     nemesis_with_friend_tag_actor = _entity(
-        1, bonds={2: SocialBond(target_id=2, sentiment=0.5, role=RelationshipRole.FRIEND)},
-        nemesis_ids={2},
+        1, cards=[CreatureCard(subject_id=2, feeling=0.5, role=RelationshipRole.FRIEND, sworn_enemy=True)],
     )
 
     score_true_friend = PartyCompositionScorer.score(pool, actor=true_friend_actor)
@@ -397,7 +394,7 @@ def test_form_party_route_blocked_by_canonical_nemesis_ids_without_strategic_blo
     from src.core.state import AuthoritativeState
 
     nemesis_candidate = _entity(2, kind="guard")
-    entity = _entity(1, kind="hero", sociability=0.8, nemesis_ids={2})
+    entity = _entity(1, kind="hero", sociability=0.8, cards=[CreatureCard(subject_id=2, sworn_enemy=True)])
     state = AuthoritativeState(tick=0, seed=1, entities={1: entity, 2: nemesis_candidate})
 
     routes = AdventureRouteGenerator.generate(entity, state=state, opportunities=())

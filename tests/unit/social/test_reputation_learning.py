@@ -1,7 +1,9 @@
 import pytest
 from dataclasses import replace
 from src.core.builder import V2EntityBuilder
-from src.core.state import EntityState, AuthoritativeState, IdentityComponent, SocialComponent, StrategicComponent, CombatComponent, InventoryComponent, SocialBond
+from src.core.state import EntityState, AuthoritativeState, IdentityComponent, SocialComponent, StrategicComponent, CombatComponent, InventoryComponent
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 from src.core.strategic import ContractStatus, ProjectStatus
 from src.core.enums import ReasonCode
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
@@ -48,8 +50,8 @@ def test_public_vs_private_trust():
     
     # --- SCENARIO 2: Private Betrayal by Hero ---
     # Mock a strong negative bond due to prior betrayal
-    bond_to_hero = SocialBond(target_id=1, sentiment=-0.9)
-    observer = replace(observer, social=replace(observer.social, bonds={1: bond_to_hero}))
+    card_on_hero = CreatureCard(subject_id=1, feeling=-0.9)
+    observer = with_social(observer, cards=[card_on_hero])
     
     status_hero_2, reason_hero_2, _ = SocialAppraisalSystem.appraise_contract(observer, c_hero, state)
     

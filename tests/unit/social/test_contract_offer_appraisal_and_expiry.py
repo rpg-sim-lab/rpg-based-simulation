@@ -1,7 +1,8 @@
 
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, EntityState, SocialComponent, SocialBond
+from src.core.models.social import CreatureCard
+from src.core.state import AuthoritativeState, EntityState, SocialComponent
 from src.core.builder import V2EntityBuilder
 from src.core.strategic import ContractState, ContractKind, ContractStatus, StrategicComponent
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
@@ -9,25 +10,23 @@ from src.systems.social_systems.contracts import ContractService
 
 def create_mock_entity(id, gold=10, hp=100, sentiment=0.0):
     from src.core.builder import V2EntityBuilder
-    from src.core.state import SocialBond
     return (V2EntityBuilder(id)
         .kind("ACTOR")
         .location(0, 0)
         .combat(hp=hp, max_hp=100)
         .inventory(gold=gold)
-        .social(bonds={99: SocialBond(target_id=99, sentiment=sentiment, familiarity=0.5)})
+        .social(cards=[CreatureCard(subject_id=99, feeling=sentiment, familiarity=0.5)])
         .combat(alive=True)
         .build())
 
 def test_appraisal_betrayal_rejection():
     """Verify that a previous betrayal prevents contract acceptance regardless of payout."""
     # Scenario: Recruiter betrayed the candidate in the past
-    from src.core.state import SocialBond
     candidate = (V2EntityBuilder(1)
         .kind("ACTOR")
         .location(0, 0)
         .inventory(gold=0)
-        .social(betrayal_count=1, bonds={99: SocialBond(target_id=99, sentiment=-1.0)})
+        .social(betrayal_count=1, cards=[CreatureCard(subject_id=99, feeling=-1.0)])
         .combat(alive=True)
         .build())
     

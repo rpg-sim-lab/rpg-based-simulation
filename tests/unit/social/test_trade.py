@@ -11,10 +11,12 @@ from __future__ import annotations
 from dataclasses import replace
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, SocialBond
+from src.core.models.social import CreatureCard
+from src.core.state import AuthoritativeState
 from src.core.strategic import ContractKind, ContractStatus
 from src.domains.information.providers import InformationProviderArchetype
 from src.engine.domain.core_actions import CoreActions
+from tests.helpers.entities import with_social
 
 
 def test_execute_trade_accepts_on_fair_price():
@@ -38,10 +40,7 @@ def test_execute_trade_accepts_on_fair_price():
 def test_execute_trade_rejects_on_low_trust_bond():
     entity = V2EntityBuilder(1).kind("hero").location(0.0, 0.0).build()
     target = V2EntityBuilder(2).kind("hero").location(1.0, 0.0).build()
-    target = replace(
-        target,
-        social=replace(target.social, bonds={1: SocialBond(target_id=1, sentiment=-0.9)}),
-    )
+    target = with_social(target, cards=[CreatureCard(subject_id=1, feeling=-0.9)])
     state = AuthoritativeState(tick=5, seed=42, entities={1: entity, 2: target})
 
     updates = CoreActions.execute_trade(

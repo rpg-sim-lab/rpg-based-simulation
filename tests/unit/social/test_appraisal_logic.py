@@ -4,6 +4,8 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import ContractState, ContractKind, ContractStatus
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
 from src.core.enums import EntityRole
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 
 def create_mock_entity(eid: int, gold: int = 10, hp: int = 100):
     from src.core.builder import V2EntityBuilder
@@ -53,9 +55,7 @@ def test_appraise_recruitment_haggling():
 
 def test_appraise_recruitment_high_trust():
     entity = create_mock_entity(1)
-    from src.core.state import SocialBond
-    new_social = replace(entity.social, bonds={2: SocialBond(target_id=2, sentiment=1.0)})
-    entity = replace(entity, social=new_social)
+    entity = with_social(entity, cards=[CreatureCard(subject_id=2, feeling=1.0)])
     
     contract = ContractState(
         id="c1",
@@ -140,11 +140,11 @@ def test_stranger_judgment_clan_reputation_does_not_leak_into_bond_branch():
     toward the source must be judged identically regardless of the source's
     clan's clan_reputation -- the bond branch (appraisal.py:39-41) stays
     clan-blind."""
-    from src.core.state import ClanState, SocialBond
+    from src.core.state import ClanState
 
-    bond = SocialBond(target_id=10, sentiment=0.5)
+    card = CreatureCard(subject_id=10, feeling=0.5)
     observer = create_mock_entity(1)
-    observer = replace(observer, social=replace(observer.social, bonds={10: bond}))
+    observer = with_social(observer, cards=[card])
     source = _make_source_with_reputation(10, public_reputation=0.2)
 
     contract = ContractState(
@@ -218,7 +218,6 @@ def test_shared_gate_dispatches_by_kind():
 
 def test_trade_merchant_kind_appraisal():
     from src.core.enums import ReasonCode
-    from src.core.state import SocialBond
 
     state = AuthoritativeState(tick=100, seed=42)
 
@@ -234,10 +233,7 @@ def test_trade_merchant_kind_appraisal():
 
     # Hard-cancel via the untouched shared prelude (bond.sentiment < -0.8).
     distrustful_entity = create_mock_entity(1)
-    distrustful_entity = replace(
-        distrustful_entity,
-        social=replace(distrustful_entity.social, bonds={2: SocialBond(target_id=2, sentiment=-0.9)}),
-    )
+    distrustful_entity = with_social(distrustful_entity, cards=[CreatureCard(subject_id=2, feeling=-0.9)])
     distrust_contract = ContractState(
         id="c_trade_distrust", kind=ContractKind.MERCHANT, source_id=2, target_id=1,
         terms={"price": 100, "item_value": 100},
@@ -260,16 +256,11 @@ def test_trade_merchant_kind_appraisal():
 
 def test_team_up_kind_appraisal():
     from src.core.enums import ReasonCode
-    from src.core.state import SocialBond
-
     state = AuthoritativeState(tick=100, seed=42)
 
     # Accept: high trust bond.
     trusting_entity = create_mock_entity(1)
-    trusting_entity = replace(
-        trusting_entity,
-        social=replace(trusting_entity.social, bonds={2: SocialBond(target_id=2, sentiment=0.5)}),
-    )
+    trusting_entity = with_social(trusting_entity, cards=[CreatureCard(subject_id=2, feeling=0.5)])
     accept_contract = ContractState(
         id="c_team_up_accept", kind=ContractKind.TEAM_UP, source_id=2, target_id=1,
         terms={"risk_level": "NORMAL"},
@@ -290,10 +281,7 @@ def test_team_up_kind_appraisal():
 
     # Failed: HIGH risk while at low HP, regardless of trust.
     wounded_entity = create_mock_entity(1, hp=40)
-    wounded_entity = replace(
-        wounded_entity,
-        social=replace(wounded_entity.social, bonds={2: SocialBond(target_id=2, sentiment=1.0)}),
-    )
+    wounded_entity = with_social(wounded_entity, cards=[CreatureCard(subject_id=2, feeling=1.0)])
     risky_contract = ContractState(
         id="c_team_up_failed", kind=ContractKind.TEAM_UP, source_id=2, target_id=1,
         terms={"risk_level": "HIGH"},
@@ -337,15 +325,11 @@ def test_teach_boundary_trust_score_matches_recruitment_and_team_up_just_below_0
     the hard-cancel, since the prelude's comparison is strict '<' -- appraisal.py:48 --
     so the boundary value used here is just under it, not exactly on it.)"""
     from src.core.enums import ReasonCode
-    from src.core.state import SocialBond
 
     def entity_at_boundary_trust():
         entity = create_mock_entity(1)
         # trust_score = (sentiment + 1.0) / 2.0 == 0.195 -> sentiment == -0.61
-        return replace(
-            entity,
-            social=replace(entity.social, bonds={2: SocialBond(target_id=2, sentiment=-0.61)}),
-        )
+        return with_social(entity, cards=[CreatureCard(subject_id=2, feeling=-0.61)])
 
     state = AuthoritativeState(tick=100, seed=42)
 
@@ -381,15 +365,11 @@ def test_marriage_boundary_trust_score_matches_recruitment_and_team_up_and_teach
     at appraisal.py:48) must produce the same CANCELLED/TOTAL_DISTRUST outcome for MARRIAGE as it
     already does for RECRUITMENT/TEAM_UP/TEACH -- proving no marriage-specific threshold drift."""
     from src.core.enums import ReasonCode
-    from src.core.state import SocialBond
 
     def entity_at_boundary_trust():
         entity = create_mock_entity(1)
         # trust_score = (sentiment + 1.0) / 2.0 == 0.195 -> sentiment == -0.61
-        return replace(
-            entity,
-            social=replace(entity.social, bonds={2: SocialBond(target_id=2, sentiment=-0.61)}),
-        )
+        return with_social(entity, cards=[CreatureCard(subject_id=2, feeling=-0.61)])
 
     state = AuthoritativeState(tick=100, seed=42)
 

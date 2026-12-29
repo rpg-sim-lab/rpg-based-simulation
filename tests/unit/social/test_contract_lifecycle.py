@@ -7,7 +7,8 @@ Contract lifecycle and social evaluation tests.
 
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, EntityState, SocialComponent, SocialBond
+from src.core.models.social import CreatureCard
+from src.core.state import AuthoritativeState, EntityState, SocialComponent
 from src.core.builder import V2EntityBuilder
 from src.core.strategic import ContractState, ContractKind, ContractStatus
 from src.core.updates import StateUpdate
@@ -17,12 +18,11 @@ from src.systems.social_systems.contracts import ContractService
 
 def create_mock_entity(id, gold=10, sentiment=0.0):
     from src.core.builder import V2EntityBuilder
-    from src.core.state import SocialBond
     return (V2EntityBuilder(id)
         .kind("ACTOR")
         .location(0, 0)
         .inventory(gold=gold)
-        .social(bonds={99: SocialBond(target_id=99, sentiment=sentiment, familiarity=0.5)})
+        .social(cards=[CreatureCard(subject_id=99, feeling=sentiment, familiarity=0.5)])
         .combat(alive=True)
         .build())
 

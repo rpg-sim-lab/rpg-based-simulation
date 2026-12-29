@@ -4,6 +4,7 @@ Social relationship and reputation tests.
 """
 import pytest
 from src.core.state import AuthoritativeState
+from src.core.creature_cards import card_of
 from src.core.models.social import RelationshipRole
 from src.core.updates import EntityUpdate, SocialUpdate, SocialBondUpdate, StateUpdate
 from src.engine.apply import ApplyPath
@@ -40,7 +41,7 @@ def test_relationship_trust_evidence():
     new_state = ApplyPath.apply_generation(state, state_upd)
     social = new_state.entities[1].social
     
-    assert social.trust_history[99] == 0.5
+    assert card_of(social, 99).trust == 0.5
 
 def test_public_reputation_impact():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
@@ -71,7 +72,7 @@ def test_social_bond_role_set_via_authoritative_update_only():
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].role == RelationshipRole.RIVAL
+    assert card_of(new_social, 99).role == RelationshipRole.RIVAL
 
 
 def test_process_update_role_set_none_preserves_existing_role():
@@ -85,15 +86,15 @@ def test_process_update_role_set_none_preserves_existing_role():
         bond_updates=[SocialBondUpdate(target_id=99, role_set=RelationshipRole.FRIEND)]
     )
     social_after_first = RelationshipService.process_update(entity.social, first_update)
-    assert social_after_first.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_first, 99).role == RelationshipRole.FRIEND
 
     second_update = SocialUpdate(
         bond_updates=[SocialBondUpdate(target_id=99, familiarity_delta=0.1)]
     )
     social_after_second = RelationshipService.process_update(social_after_first, second_update)
 
-    assert social_after_second.bonds[99].role == RelationshipRole.FRIEND
-    assert social_after_second.bonds[99].familiarity == pytest.approx(0.1)
+    assert card_of(social_after_second, 99).role == RelationshipRole.FRIEND
+    assert card_of(social_after_second, 99).familiarity == pytest.approx(0.1)
 
 
 def test_public_reputation_locality_differs_by_region_after_region_scoped_event():
@@ -209,8 +210,8 @@ def test_sustained_positive_sentiment_derives_role_to_friend():
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].sentiment == pytest.approx(0.85)
-    assert new_social.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(new_social, 99).feeling == pytest.approx(0.85)
+    assert card_of(new_social, 99).role == RelationshipRole.FRIEND
 
 
 def test_sustained_negative_sentiment_derives_role_to_rival():
@@ -223,8 +224,8 @@ def test_sustained_negative_sentiment_derives_role_to_rival():
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].sentiment == pytest.approx(-0.85)
-    assert new_social.bonds[99].role == RelationshipRole.RIVAL
+    assert card_of(new_social, 99).feeling == pytest.approx(-0.85)
+    assert card_of(new_social, 99).role == RelationshipRole.RIVAL
 
 
 def test_mid_band_sentiment_change_does_not_derive_a_role():
@@ -238,8 +239,8 @@ def test_mid_band_sentiment_change_does_not_derive_a_role():
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].sentiment == pytest.approx(0.3)
-    assert new_social.bonds[99].role == RelationshipRole.NEUTRAL
+    assert card_of(new_social, 99).feeling == pytest.approx(0.3)
+    assert card_of(new_social, 99).role == RelationshipRole.NEUTRAL
 
 
 def test_derived_friend_role_is_not_demoted_by_a_later_mid_band_sentiment_update():
@@ -253,15 +254,15 @@ def test_derived_friend_role_is_not_demoted_by_a_later_mid_band_sentiment_update
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.9)]
     )
     social_after_first = RelationshipService.process_update(entity.social, first_update)
-    assert social_after_first.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_first, 99).role == RelationshipRole.FRIEND
 
     second_update = SocialUpdate(
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=-0.3)]
     )
     social_after_second = RelationshipService.process_update(social_after_first, second_update)
 
-    assert social_after_second.bonds[99].sentiment == pytest.approx(0.6)
-    assert social_after_second.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_second, 99).feeling == pytest.approx(0.6)
+    assert card_of(social_after_second, 99).role == RelationshipRole.FRIEND
 
 
 def test_extreme_negative_sentiment_can_flip_an_existing_friend_role_to_rival():
@@ -275,15 +276,15 @@ def test_extreme_negative_sentiment_can_flip_an_existing_friend_role_to_rival():
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.9)]
     )
     social_after_first = RelationshipService.process_update(entity.social, first_update)
-    assert social_after_first.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_first, 99).role == RelationshipRole.FRIEND
 
     second_update = SocialUpdate(
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=-1.8)]
     )
     social_after_second = RelationshipService.process_update(social_after_first, second_update)
 
-    assert social_after_second.bonds[99].sentiment == pytest.approx(-0.9)
-    assert social_after_second.bonds[99].role == RelationshipRole.RIVAL
+    assert card_of(social_after_second, 99).feeling == pytest.approx(-0.9)
+    assert card_of(social_after_second, 99).role == RelationshipRole.RIVAL
 
 
 def test_explicit_role_set_overrides_a_contradicting_derived_sentiment():
@@ -297,8 +298,8 @@ def test_explicit_role_set_overrides_a_contradicting_derived_sentiment():
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].sentiment == pytest.approx(0.9)
-    assert new_social.bonds[99].role == RelationshipRole.RIVAL
+    assert card_of(new_social, 99).feeling == pytest.approx(0.9)
+    assert card_of(new_social, 99).role == RelationshipRole.RIVAL
 
 
 def test_zero_sentiment_delta_bond_update_does_not_touch_role():
@@ -313,12 +314,12 @@ def test_zero_sentiment_delta_bond_update_does_not_touch_role():
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.9)]
     )
     social_after_first = RelationshipService.process_update(entity.social, first_update)
-    assert social_after_first.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_first, 99).role == RelationshipRole.FRIEND
 
     second_update = SocialUpdate(
         bond_updates=[SocialBondUpdate(target_id=99, familiarity_delta=0.1)]
     )
     social_after_second = RelationshipService.process_update(social_after_first, second_update)
 
-    assert social_after_second.bonds[99].role == RelationshipRole.FRIEND
-    assert social_after_second.bonds[99].familiarity == pytest.approx(0.1)
+    assert card_of(social_after_second, 99).role == RelationshipRole.FRIEND
+    assert card_of(social_after_second, 99).familiarity == pytest.approx(0.1)

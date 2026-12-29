@@ -4,6 +4,7 @@ from dataclasses import asdict
 
 import pytest
 from src.core.state import EntityState, SocialComponent, IdentityComponent, SocialBond
+from src.core.creature_cards import card_of
 from src.core.models.social import RelationshipRole
 from src.core.updates import SocialUpdate, SocialBondUpdate
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
@@ -40,11 +41,10 @@ def test_social_bond_learning():
     
     # 2. Apply Update
     new_social = RelationshipService.process_update(hero.social, update)
-    assert subject_id in new_social.bonds
-    bond = new_social.bonds[subject_id]
-    assert bond.familiarity == 0.1
-    assert bond.sentiment == 0.1
-    assert bond.last_interaction_tick == 100
+    card = card_of(new_social, subject_id)
+    assert card.familiarity == 0.1
+    assert card.feeling == 0.1
+    assert card.renewed_tick == 100
     
     # 3. Second interaction (Hostile)
     from dataclasses import replace
@@ -52,10 +52,10 @@ def test_social_bond_learning():
     update_v2 = SocialAppraisalSystem.update_familiarity(hero_v2, subject_id, interaction_quality=-1.0, current_tick=200, cha_modifier=2.0)
     
     new_social_v2 = RelationshipService.process_update(hero_v2.social, update_v2)
-    bond_v2 = new_social_v2.bonds[subject_id]
-    assert bond_v2.familiarity == 0.2
-    assert bond_v2.sentiment == 0.0 # 0.1 + (-1.0 * 0.1)
-    assert bond_v2.last_interaction_tick == 200
+    card_v2 = card_of(new_social_v2, subject_id)
+    assert card_v2.familiarity == 0.2
+    assert card_v2.feeling == 0.0 # 0.1 + (-1.0 * 0.1)
+    assert card_v2.renewed_tick == 200
 
 def test_social_bond_role_defaults_to_neutral():
     """
