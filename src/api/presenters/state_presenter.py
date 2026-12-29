@@ -202,8 +202,8 @@ class StatePresenter:
             "combat": {
                 "hp": entity.combat.hp,
                 "max_hp": entity.combat.max_hp,
-                "atk": entity.combat.atk,
-                "def": entity.combat.def_stat,
+                "atk": round(entity.combat.atk, 1),
+                "def": round(entity.combat.def_stat, 1),
                 "alive": entity.combat.alive,
                 "tactical_role": entity.combat.tactical_role,
                 "last_legality_result": entity.combat.latest_result.reason if entity.combat.latest_result else None,

@@ -104,6 +104,15 @@ class NavigationComponent:
         return res
 
 
+def is_walking(navigation: NavigationComponent, tick: int, window: int) -> bool:
+    """True when the body counts as walking at ``tick``: its last step lies within ``window`` ticks, or the time of that step still runs (``step_ready_tick``: a slow or loaded body takes many
+    ticks for a tile and would else read as standing in the middle of it)."""
+    last = navigation.last_moved_tick
+    if last is None:
+        return False
+    return tick - last <= window or tick < navigation.step_ready_tick
+
+
 def with_home_given(entity: "EntityState", tick: Optional[int]) -> "EntityState":
     """The built body with the tick its home was given (own land): for a home given after the world's start. A body with no home, or given it at tick 0, is returned as it is."""
     if not tick or entity.navigation.home_position is None:

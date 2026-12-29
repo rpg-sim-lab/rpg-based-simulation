@@ -11,19 +11,16 @@ from src.core.arrival import has_arrived
 from src.core.giveup_records import GiveUpRecord
 from src.core.navigation_experience import NavCause, NeedService, RingEvidence, ring_evidence_of
 from src.core.movement_modes import MovementMode
-from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate, LifecycleUpdate
+from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate
 from src.core.enums import ReasonCode
 
-from src.engine.felt_swing import felt_lethal_attacker
-from src.engine.body_states import step_cost
+from src.engine.walking_clock import step_start, step_ticks
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
 from src.engine.mover_checks import verify_mover
 from src.engine.service_reach import service_tile
 from src.systems.world_systems.navigation import NavigationSystem
-from src.world.environment import EnvironmentService
-from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import TerrainCostService
 
 from src.engine.movement_cache import MovementPlanKey, MovementPlan
@@ -45,36 +42,11 @@ def need_services_at(state_or_context: Any, anchor: Tuple[int, int]) -> FrozenSe
 
 @dataclass(frozen=True, slots=True)
 class StepQuery:
-    """What the sidestep and way-round search asks about: the ``step`` that was rejected (or the looped step), the ``target_pos`` it was walking to, the ``move_speed_mult`` the legality check uses, and, for a move that
+    """What the sidestep and way-round search asks about: the ``step`` that was rejected (or the looped step), the ``target_pos`` it was walking to, and, for a move that
     closes on a body, that body's ``quarry_id`` (else None, and None when it stands on the step). Read only."""
     step: Tuple[float, float]
     target_pos: Tuple[float, float]
-    move_speed_mult: float
     quarry_id: Optional[int] = None
-
-
-def is_evasive_flight(mode: MovementMode, style: int) -> bool:
-    """A retreat by an EVASIVE (style 2) mover is a disengagement the free swing (COMB-009) cannot reach. The one predicate movement and the flight guard share."""
-    return mode == MovementMode.RETREAT and style == 2
-
-
-def live_action_style(entity: "EntityState", state_or_context: Any) -> int:
-    """The action style the entity fights in now: the frozen construction-time field, or, with ENABLE_HABIT_BIAS_ACTION_STYLE ON, the style re-derived
-    from habit-biased bravery (TCK-20260831-HABIT-BIAS-WIRING). Must stay synchronized with the identical re-derivation in tactical.py:evaluate_entity_intent
-    (SUB-381). `state_or_context` is typed Any, so the flag read falls back safely to OFF if feature_flags is absent."""
-    style = entity.combat.action_style
-    flags = getattr(state_or_context, "feature_flags", None) or {}
-    if flags.get("ENABLE_HABIT_BIAS_ACTION_STYLE", "OFF") == "ON":
-        from src.domains.emotion.habit_service import HabitBiasService, HABIT_PATTERN_COMBAT_ENGAGEMENT
-        from src.content_semantics.personality import get_action_style_for_bravery
-        effective_bravery = HabitBiasService.apply_habit_bias(
-            entity.cognition.memory.habit,
-            [HABIT_PATTERN_COMBAT_ENGAGEMENT],
-            entity.identity.personality.bravery,
-        )
-        effective_bravery = max(0.0, min(1.0, effective_bravery))
-        style = get_action_style_for_bravery(effective_bravery)
-    return style
 
 
 # 2.213 (COMB-356): the way-round law's two numbers live in data (data/content/movement/wayround_settings.yaml, a catalog family, so they are part of the run's identity): the step limit before the
@@ -138,64 +110,17 @@ def _place_occupied(target_tile: Tuple[int, int], entity: EntityState, state_or_
 
 @dataclass(frozen=True, slots=True)
 class SlidingTick:
-    """What the movement phase knows about the tick so far, handed to `MovementSystem.resolve_move` beside the tick-start mover: `defender` is the mover's body with
-    its merged update applied (None: nothing merged for it), so an opportunity attack on it is judged on the health it has left after the hits already resolved this tick;
-    `dead` is the set of bodies this tick's merged updates (and the earlier steps of this pass) already left dead: none of them strikes; `quarry` is where the body a closing move
-    is after stands now (``quarry_of``). Defaults keep every other caller as it was."""
-    defender: Optional[EntityState] = None
-    dead: frozenset = frozenset()
+    """What the movement phase knows about the tick so far, handed to `MovementSystem.resolve_move` beside the tick-start mover: `quarry` is where the body a closing move
+    is after stands now (``quarry_of``). The default keeps every other caller as it was."""
     quarry: Optional[Quarry] = None
 
 
-def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], move_speed_mult: float, sliding: Optional[SlidingTick]) -> StepQuery:
+def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], sliding: Optional[SlidingTick]) -> StepQuery:
     """The query of a rejected or looped step, with the id of the body the move closes on when it closes on one. No id when that body stands on the step
     itself: it then counts like any hostile."""
     quarry = None if sliding is None else sliding.quarry
     quarry_id = None if quarry is None or (int(step[0]), int(step[1])) == quarry.at else quarry.body_id
-    return StepQuery(step, target_pos, move_speed_mult, quarry_id)
-
-
-def _resolve_opportunity_group(updates: Dict[int, EntityUpdate], entity: EntityState, engaged_hostiles: Any, state_or_context: Any, sliding: Optional[SlidingTick]) -> None:
-    """The opportunity attack of a step (Milestone 8 P0): the engaged hostiles that are not already dead this tick strike the mover as one group, resolved on `sliding.defender`
-    (the health left after the hits already taken), and the reward lifts onto the group's primary attacker. Writes into `updates`."""
-    entities = getattr(state_or_context, 'entities', {})
-    defender = sliding.defender if sliding is not None and sliding.defender is not None else entity
-    attackers = []
-    for eid in engaged_hostiles:
-        attacker = entities.get(eid)
-        # A body this tick's merged updates already left dead strikes nobody (ch02: no move, no attack; "A kill is final within the tick").
-        # `engaged_hostiles` itself stays the tick-start list: the evasive flight and the felt-lethal hold read it as it is.
-        if attacker and (sliding is None or attacker.id not in sliding.dead): attackers.append(attacker)
-
-    if attackers:
-        # The mover is judged on the health it has left after the hits already resolved this tick (its tick-start body with its merged
-        # update applied, `defender`), so two hits that are only lethal together end it here as a DEFEAT with one reward to the group's
-        # primary attacker, not as a body at hp 0 that is still alive. Everything else in this method reads the tick-start `entity`.
-        combat_update = CombatResolutionSystem.resolve_multi_attack(
-            attackers, defender, state_or_context, is_opportunity_attack=True, is_lethal=False
-        )
-        # No lifecycle update is lifted here: a terminal DEFEAT (is_lethal=False) is classified
-        # and recorded by resolve_lifecycle from the persisted outcome_kind, which
-        # synthesizes its own LifecycleUpdate (TCK-20261001-RETIRE-HERO-REBIRTH-...).
-        updates[entity.id] = EntityUpdate(entity_id=entity.id, combat=combat_update)
-
-        # combat_update.resource_transfers rewards whoever defeated `entity` (the
-        # attackers), not `entity` itself — must be lifted onto the attacker's own
-        # top-level EntityUpdate.resource_transfers, the only field
-        # ResourceTransactionSystem.resolve_all() reads (src/engine/economy.py:58).
-        # Left un-lifted, the reward was silently orphaned inside a nested CombatUpdate
-        # that nothing ever reads back out. attacker_id follows the same "first attacker"
-        # attribution convention already used for multi-attacker kills elsewhere
-        # (src/observability/event_shapers.py:158).
-        if combat_update.resource_transfers and combat_update.attacker_id is not None:
-            reward_upd = EntityUpdate(
-                entity_id=combat_update.attacker_id,
-                resource_transfers=combat_update.resource_transfers,
-            )
-            existing_attacker_upd = updates.get(combat_update.attacker_id)
-            updates[combat_update.attacker_id] = (
-                existing_attacker_upd.merge(reward_upd) if existing_attacker_upd else reward_upd
-            )
+    return StepQuery(step, target_pos, quarry_id)
 
 
 class MovementSystem:
@@ -231,7 +156,7 @@ class MovementSystem:
         refusals: Optional[List[ReasonCode]] = None,
     ) -> Optional[Tuple[float, float]]:
         """The first legal orthogonal sidestep around a rejected step (3.1 of the congestion ladder), or None."""
-        effective_target, target_pos, move_speed_mult = query.step, query.target_pos, query.move_speed_mult
+        effective_target, target_pos = query.step, query.target_pos
         x, y = entity.navigation.position
         dx = effective_target[0] - x
         dy = effective_target[1] - y
@@ -241,15 +166,13 @@ class MovementSystem:
         elif dy != 0:
             sidesteps = [(x + 1, y), (x - 1, y)]
 
-        # Threat-aware sorting: Prefer tiles that don't trigger OAs. The body a closing move is after does not count: a tile beside it is where the move is going.
+        # Threat-aware sorting: prefer tiles beside fewer hostiles. The body a closing move is after does not count: a tile beside it is where the move is going.
         sidesteps.sort(key=lambda p: (
             sum(1 for h in LegalityServiceV2.get_engaged_hostiles_at_pos(p, entity, state_or_context) if h != query.quarry_id),
             LegalityServiceV2.get_manhattan_dist(p, target_pos)
         ))
         for side_tile in sidesteps:
-            s_ok, why = LegalityServiceV2.verify_movement_legality(
-                entity, side_tile, state_or_context, move_speed_mult=move_speed_mult
-            )
+            s_ok, why = LegalityServiceV2.verify_movement_legality(entity, side_tile, state_or_context)
             if s_ok:
                 return side_tile
             if refusals is not None:
@@ -257,12 +180,12 @@ class MovementSystem:
         return None
 
     @staticmethod
-    def _find_reroute(entity: EntityState, target_pos: Tuple[float, float], state_or_context: Any, move_speed_mult: float) -> Optional[Tuple[float, float]]:
+    def _find_reroute(entity: EntityState, target_pos: Tuple[float, float], state_or_context: Any) -> Optional[Tuple[float, float]]:
         """The legal orthogonal neighbour nearest the target (3.3 of the congestion ladder), or None."""
         x, y = entity.navigation.position
         ring = sorted(((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)), key=lambda t: LegalityServiceV2.get_manhattan_dist(t, target_pos))
         for tile in ring:
-            if LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context, move_speed_mult=move_speed_mult)[0]:
+            if LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context)[0]:
                 return tile
         return None
 
@@ -275,7 +198,7 @@ class MovementSystem:
     ) -> Optional[Tuple[float, float]]:
         """The legal tile that gets an A-B oscillation out of the loop, or None: the sidestep around the looped step (3.1), else the nearest legal orthogonal
         neighbour to the target (3.3), never the tile just left (``query.step``, the looped step) and never the current tile."""
-        looped_step, target_pos, move_speed_mult = query.step, query.target_pos, query.move_speed_mult
+        looped_step, target_pos = query.step, query.target_pos
         here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
         side_tile = MovementSystem._find_sidestep(entity, query, state_or_context, refusals)
         if side_tile is not None and (int(side_tile[0]), int(side_tile[1])) != (int(looped_step[0]), int(looped_step[1])):
@@ -285,7 +208,7 @@ class MovementSystem:
         for tile in ring:
             if (int(tile[0]), int(tile[1])) in {here, (int(looped_step[0]), int(looped_step[1]))}:
                 continue
-            ok, why = LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context, move_speed_mult=move_speed_mult)
+            ok, why = LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context)
             if ok:
                 return tile
             if refusals is not None:
@@ -380,71 +303,11 @@ class MovementSystem:
 
     @staticmethod
     def _step_ready_tick(entity: EntityState, success: bool, effective_target: Optional[Tuple[float, float]], current_tick: int, state_or_context: Any) -> Optional[float]:
-        """Terrain cost is time (D75): entering a tile of cost N holds the next step back N ticks. The carried time is kept only while it is
-        within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain). A body's held states can stretch the time (``step_cost``)."""
+        """Terrain cost is time (D75): entering a tile of cost N holds the next step back N ticks, stretched by the body's kind, load and held states (``step_ticks``). The carried time is kept
+        only while it is within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain for a body that takes one tick a tile)."""
         if not success or effective_target is None or effective_target == entity.navigation.position:
             return None
-        ready = entity.navigation.step_ready_tick
-        base = ready if ready > current_tick - 1 else float(current_tick)
-        return base + step_cost(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
-
-    @staticmethod
-    def _move_speed_mult(entity: EntityState, mode: MovementMode, state_or_context: Any) -> float:
-        """Weather speed factor at the entity's region, times the movement mode's factor (Logic ID: COMB-011)."""
-        region = LegalityServiceV2.get_region_for_position(entity.navigation.position, state_or_context)
-        move_speed_mult = 1.0
-        if region:
-            w_mults = EnvironmentService.get_weather_multipliers(region)
-            move_speed_mult = w_mults.get("move_speed", 1.0)
-        mode_mults = {
-            MovementMode.PURSUE: 1.2, MovementMode.RETREAT: 1.5, MovementMode.WANDER: 0.5,
-            MovementMode.REPOSITION: 1.1, MovementMode.REGROUP: 1.0, MovementMode.GUARD: 1.0,
-            MovementMode.HOLD: 0.0,
-        }
-        return move_speed_mult * mode_mults.get(mode, 1.0)
-
-    @staticmethod
-    def _held_by_felt_lethal_swing(entity: EntityState, state_or_context: Any, engaged_hostiles: List[int], skip_oa: bool) -> Optional[Dict[int, EntityUpdate]]:
-        """2.204 (CONFLICT-04): the update that holds a step which would give the free swing to a hostile the subject has felt will finish it, else None.
-
-        Held as a blocked step is: no position, no stamina, no free swing, no fled learning, no cache entry; the stored target stays and wait_count is not touched."""
-        if not engaged_hostiles or skip_oa:
-            return None
-        felt = felt_lethal_attacker(state_or_context, entity)
-        if felt is None or felt.id not in engaged_hostiles:
-            return None
-        return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.FELT_LETHAL_FREE_SWING, wait_count_delta=0))}
-
-    @staticmethod
-    def _store_plan(m_cache: Any, cache_key: Optional[MovementPlanKey], plan: Optional[MovementPlan]) -> None:
-        """Write the step plan a taken step computed (deferred from the decision ladder until the free-swing check has passed)."""
-        if plan is not None:
-            m_cache.put(cache_key, plan)
-
-    @staticmethod
-    def _evasive_escape(entity: EntityState, engaged_hostiles: List[int], skip_oa: bool, flags: Dict[str, Any], current_tick: int) -> Tuple[Dict[str, Any], Any]:
-        """The additive escape tag and the fled-learning write of an evasive step away from engaged hostiles (empty and None otherwise)."""
-        # Real, additive tag for a genuine successful escape (real hostile(s) present, would have
-        # attacked, but didn't) -- previously left zero trace on the returned EntityUpdate, making
-        # this real outcome indistinguishable from an ordinary move with nothing nearby
-        # (TCK-20260809-COMBAT-LIFECYCLE-OBSERVABILITY). Mirrors this file's own established
-        # property_updates pattern (see "movement_resolution": "POSITION_SWAP" elsewhere in this
-        # module) -- purely additive, no change to the real skip_oa/OA resolution logic itself.
-        escape_tag: Dict[str, Any] = {}
-        fled_cognition = None
-        if engaged_hostiles and skip_oa:
-            escape_tag = {
-                "combat_escape": "EVASIVE_SUCCESS",
-                "combat_escape_evaded_ids": list(engaged_hostiles),
-            }
-            # TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER (Sec 13.5a): a real, weak FLED
-            # learning signal for each hostile evaded here -- gated on ENABLE_COMBAT_ENGAGEMENT,
-            # same as the passive-observation and combat-learning writes elsewhere in this
-            # feature, so the flag stays the single real on/off switch for the whole mechanism.
-            if flags.get("ENABLE_COMBAT_ENGAGEMENT", "OFF") == "ON":
-                from src.domains.combat_engagement.learning_outcome import apply_fled_learning
-                fled_cognition = apply_fled_learning(entity, tuple(engaged_hostiles), current_tick)
-        return escape_tag, fled_cognition
+        return step_start(entity, current_tick) + step_ticks(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
 
     @staticmethod
     def resolve_move(
@@ -509,17 +372,11 @@ class MovementSystem:
         else:
             effective_target = MovementSystem._route_step(entity, target_pos, state_or_context)
 
-        # 3. Environment & Mode Multipliers (Calculated early for readiness gating)
-        move_speed_mult = MovementSystem._move_speed_mult(entity, mode, state_or_context)
-
         # 4. Decision Ladder
         # VERIFIED v2: collision_rejection
-        # VERIFIED v2: movement_readiness_gating
         reason_code: Optional[ReasonCode]  # the legality verdict is a ReasonCode, but the ladder successes below (sidestep, yield, reroute) set None
-        success, reason_code = LegalityServiceV2.verify_movement_legality(
-            entity, effective_target, state_or_context, move_speed_mult=move_speed_mult
-        )
-        may_step = verify_mover(entity, move_speed_mult)[0]  # a body that may not step does not step and is not counted as blocked
+        success, reason_code = LegalityServiceV2.verify_movement_legality(entity, effective_target, state_or_context)
+        may_step = verify_mover(entity)[0]  # a body that may not step does not step and is not counted as blocked
         
         updates: Dict[int, EntityUpdate] = {}
         wait_delta = 0
@@ -528,7 +385,6 @@ class MovementSystem:
         wayround_set: Optional[Tuple[int, int, Tuple[int, int], int]] = None
         wayround_clear = False
         giveup_record: Optional[GiveUpRecord] = None
-        pending_plan = None
 
         if not success and MovementSystem._has_arrived_beside_unenterable_target(entity, effective_target, target_pos, reason_code):
             return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True))}
@@ -536,7 +392,7 @@ class MovementSystem:
         # A closing body waits out a same-tick claim beside its quarry: no sidestep and no yield (the reroute rung is not reached below that wait count)
         if not success and not waits_for_claim(entity, effective_target, None if sliding is None else sliding.quarry, state_or_context):
             # 3.1 Sidestepping (Orthogonal)
-            side_tile = MovementSystem._find_sidestep(entity, _step_query(effective_target, target_pos, move_speed_mult, sliding), state_or_context)
+            side_tile = MovementSystem._find_sidestep(entity, _step_query(effective_target, target_pos, sliding), state_or_context)
             if side_tile is not None:
                 effective_target = side_tile
                 success = True; reason_code = None
@@ -550,7 +406,7 @@ class MovementSystem:
 
             # 3.3 Reroute (If waiting too long)
             if not success and entity.navigation.wait_count >= REROUTE_WAIT_COUNT:
-                reroute_tile = MovementSystem._find_reroute(entity, target_pos, state_or_context, move_speed_mult)
+                reroute_tile = MovementSystem._find_reroute(entity, target_pos, state_or_context)
                 if reroute_tile is not None:
                     effective_target = reroute_tile
                     success = True; reason_code = None
@@ -564,7 +420,7 @@ class MovementSystem:
             # Oscillation Detection
             if effective_target == entity.navigation.last_position:
                 if entity.navigation.oscillation_count >= 3:
-                    osc = MovementSystem._oscillation_replan(entity, _step_query(effective_target, target_pos, move_speed_mult, sliding), state_or_context)
+                    osc = MovementSystem._oscillation_replan(entity, _step_query(effective_target, target_pos, sliding), state_or_context)
                     effective_target, osc_delta, wait_delta, wayround_set = osc.effective_target, osc.osc_delta, osc.wait_delta, osc.wayround_set
                     early, replan, success, reason_code, wayround_clear, giveup_record = MovementSystem._osc_outcome(entity, osc, success, reason_code)
                     if early is not None:
@@ -576,9 +432,9 @@ class MovementSystem:
                 wait_delta = -entity.navigation.wait_count
                 osc_delta = -entity.navigation.oscillation_count
 
-                # Cache successful move on cache miss (written after the free-swing check below, so a held step leaves the cache as a blocked step does)
+                # Cache successful move on cache miss
                 if m_cache is not None and cache_key is not None and cached_plan is None and effective_target is not None:
-                    pending_plan = MovementPlan(next_step=effective_target, valid_until_tick=current_tick + 10)
+                    m_cache.put(cache_key, MovementPlan(next_step=effective_target, valid_until_tick=current_tick + 10))
 
         # Logic ID: COMB-010 (Anti-stalemate logic handles chase/kite loops)
         if not success and not replan:
@@ -590,33 +446,7 @@ class MovementSystem:
                 )
             )}
 
-        # 5. Opportunity Attack Check (Milestone 8 P0)
-        engaged_hostiles = LegalityServiceV2.get_engaged_hostiles(entity, state_or_context) if success else []  # a free swing is for a step taken
-        
-        # Disengagement Logic
-        skip_oa = False
-        style = live_action_style(entity, state_or_context)
-        flags = getattr(state_or_context, "feature_flags", None) or {}
-        if is_evasive_flight(mode, style):
-             skip_oa = True
-
-        held = MovementSystem._held_by_felt_lethal_swing(entity, state_or_context, engaged_hostiles, skip_oa)
-        if held is not None:
-            return held
-
-        escape_tag, fled_cognition = MovementSystem._evasive_escape(entity, engaged_hostiles, skip_oa, flags, current_tick)
-
-        # 5. Opportunity Attack Trigger (Checklist Section 8)
-        # Logic ID: COMB-009 (Disengagement, pursuit, target stickiness are explicit rules)
-        # Logic ID: COMB-272 (Disengagement has explicit consequence)
-        # VERIFIED v2: disengagement_consequences
-        # Logic ID: COMB-273 (Opportunity consequences apply only under legal conditions)
-        if engaged_hostiles and not skip_oa:
-            _resolve_opportunity_group(updates, entity, engaged_hostiles, state_or_context, sliding)
-
-        MovementSystem._store_plan(m_cache, cache_key, pending_plan)
-
-        # 6. Final Subject Execution
+        # 5. Final Subject Execution. Stepping away from an adjacent enemy is an ordinary step: it draws no blow.
         actor_up = updates.get(entity.id, EntityUpdate(entity_id=entity.id))
 
         # Stamina drain on movement (Checklist Part 6 Section E)
@@ -632,11 +462,12 @@ class MovementSystem:
 
         nav_upd = NavigationUpdate(
             step_ready_tick_set=MovementSystem._step_ready_tick(entity, success, effective_target, current_tick, state_or_context),
+            step_stamina_paid=entity.stamina.MOVE_COST if success else None,
             moved_recently_set=True,
             last_moved_tick_set=current_tick if success and effective_target != entity.navigation.position else None,  # PERC-02: a move = any position change by the movement apply path: this step, a position swap, a yield displacement (not lodge entry/exit)
             failure_reason=None if success else reason_code,
             failure_reason_clear=bool(success),  # a successful step ends the last failure
-            # VERIFIED v2: movement_priority_tiebreak (a claim goes to the first body routed, lowest id; a tie displaces nobody, #1093 7891135926)
+            # VERIFIED v2: movement_priority_tiebreak (a claim goes to the first body routed, the one that started first, then the lowest id; a tie of priority displaces nobody, #1093 7891135926)
             wait_count_delta=wait_delta,
             # VERIFIED v2: stalemate_breaker
             oscillation_count_delta=osc_delta,
@@ -668,8 +499,6 @@ class MovementSystem:
             moved_this_tick=success,
             navigation=nav_upd,
             stamina_update=stamina_upd,
-            property_updates={**actor_up.property_updates, **escape_tag} if escape_tag else actor_up.property_updates,
-            cognition_bundle_set=fled_cognition if fled_cognition is not None else actor_up.cognition_bundle_set,
         )
 
         

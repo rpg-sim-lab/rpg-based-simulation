@@ -43,7 +43,6 @@ DECISION_ENGINE_FILES = [
     "src/engine/legality.py",
     "src/engine/military_conflict.py",
     "src/engine/faction_decision.py",
-    "src/engine/felt_swing.py",
     "src/engine/capability.py",
 ]
 

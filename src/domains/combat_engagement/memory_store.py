@@ -6,8 +6,7 @@ TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER
 The single, sanctioned write path into `CognitionModel.memory.combat.opponent_stats`
 (docs/mechanics/04_strategic_cognition.md Sec 13.6).
 
-Eviction is by salience, never oldest-first -- copying causal memory's own policy
-(`src/domains/memory/phase.py`'s `entries.pop(0)`) would be wrong here and would break this
+Eviction is by salience, never oldest-first -- an oldest-first policy would be wrong here and would break this
 feature's own three-phase acceptance scenario (engage -> withdraw -> engage-again-once-stronger):
 an observer that meets a dozen other creatures after its one frightening encounter would forget the
 frightening one before it ever grew strong enough to matter.

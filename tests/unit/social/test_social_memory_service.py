@@ -1,89 +1,24 @@
 # tests/unit/social/test_social_memory_service.py
 """
-Unit tests for SocialMemoryService.tick_place_attachment() and
-.check_nemesis_promotion() (src/systems/social_systems/memory.py).
+Unit tests for SocialMemoryService.check_nemesis_promotion()
+(src/systems/social_systems/memory.py).
 
 Ticket: TCK-20260824-NEMESIS-MEMORY-UNIT-TESTS
 
-These two functions are currently dead code in production (not called anywhere
-in src/), so these tests invoke them directly rather than through a tick/apply
-pipeline. No src/ change accompanies this file; see the ticket for reasoning.
+The function is currently dead code in production (not called anywhere in src/),
+so these tests invoke it directly rather than through a tick/apply pipeline.
 
 Coverage:
-  - tick_place_attachment(): explicit region_id, auto-detect containing region,
-    no matching region, no regions at all, inclusive boundary match, empty-string
-    region_id truthy-falsy pin
   - check_nemesis_promotion(): empty grudge history, below threshold,
     already-nemesis exclusion, qualifying promotion, exact threshold boundary,
     mixed multi-entry filtering with exact list/order assertion
-  - Architecture guard: neither function mutates the entity/state passed in
+  - Architecture guard: the function does not mutate the entity passed in
 """
 
-from src.core.state import RegionState
 from src.core.models.social import SocialBond, RelationshipRole
 from src.core.updates import SocialUpdate
 from src.systems.social_systems.memory import SocialMemoryService
-from tests.helpers.entities import make_entity, make_state, with_navigation, with_social
-
-
-def test_tick_place_attachment_uses_explicit_region_id():
-    entity = make_entity(pos=(0.0, 0.0))
-    state = make_state(entities=[entity], regions={})
-
-    result = SocialMemoryService.tick_place_attachment(
-        entity, state, region_id="explicit_region"
-    )
-
-    assert result == SocialUpdate(place_attachment_delta={"explicit_region": 0.001})
-
-
-def test_tick_place_attachment_auto_detects_containing_region():
-    entity = make_entity(pos=(5.0, 5.0))
-    region = RegionState(id="forest_home", name="Forest Home", bounds=(0, 0, 10, 10))
-    state = make_state(entities=[entity], regions={region.id: region})
-
-    result = SocialMemoryService.tick_place_attachment(entity, state, region_id=None)
-
-    assert result == SocialUpdate(place_attachment_delta={"forest_home": 0.001})
-
-
-def test_tick_place_attachment_returns_none_when_no_region_contains_position():
-    entity = make_entity(pos=(50.0, 50.0))
-    region = RegionState(id="forest_home", name="Forest Home", bounds=(0, 0, 10, 10))
-    state = make_state(entities=[entity], regions={region.id: region})
-
-    result = SocialMemoryService.tick_place_attachment(entity, state, region_id=None)
-
-    assert result is None
-
-
-def test_tick_place_attachment_returns_none_when_no_regions_exist():
-    entity = make_entity(pos=(0.0, 0.0))
-    state = make_state(entities=[entity], regions={})
-
-    result = SocialMemoryService.tick_place_attachment(entity, state, region_id=None)
-
-    assert result is None
-
-
-def test_tick_place_attachment_boundary_position_matches_region_edge():
-    entity = make_entity(pos=(10.0, 5.0))
-    region = RegionState(id="forest_home", name="Forest Home", bounds=(0, 0, 10, 10))
-    state = make_state(entities=[entity], regions={region.id: region})
-
-    result = SocialMemoryService.tick_place_attachment(entity, state, region_id=None)
-
-    assert result == SocialUpdate(place_attachment_delta={"forest_home": 0.001})
-
-
-def test_tick_place_attachment_empty_string_region_id_falls_back_to_auto_detect():
-    entity = make_entity(pos=(5.0, 5.0))
-    region = RegionState(id="forest_home", name="Forest Home", bounds=(0, 0, 10, 10))
-    state = make_state(entities=[entity], regions={region.id: region})
-
-    result = SocialMemoryService.tick_place_attachment(entity, state, region_id="")
-
-    assert result == SocialUpdate(place_attachment_delta={"forest_home": 0.001})
+from tests.helpers.entities import make_entity, with_social
 
 
 def test_check_nemesis_promotion_empty_grudge_history_returns_none():
@@ -162,16 +97,10 @@ def test_check_nemesis_promotion_rival_role_below_grudge_threshold_not_promoted(
 def test_social_memory_service_functions_are_pure_and_do_not_mutate_entity():
     entity = make_entity(pos=(5.0, 5.0), grudge_history={99: 5.0})
     entity = with_social(entity, nemesis_ids=set())
-    region = RegionState(id="forest_home", name="Forest Home", bounds=(0, 0, 10, 10))
-    state = make_state(entities=[entity], regions={region.id: region})
 
     entity_before = entity
-    state_before = state
 
-    place_result = SocialMemoryService.tick_place_attachment(entity, state, region_id=None)
     nemesis_result = SocialMemoryService.check_nemesis_promotion(entity)
 
-    assert place_result is not None
     assert nemesis_result is not None
     assert entity == entity_before
-    assert state == state_before

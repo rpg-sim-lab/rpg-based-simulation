@@ -20,7 +20,6 @@ class DummyStrategicComponent:
         self.blockers = {}
         self.leads = {}
         self.concerns = {}
-        self.hypotheses = {}
         self.current_project_id = "proj1"
         self.current_objective_id = "obj1"
         self.primary_overload_source = None

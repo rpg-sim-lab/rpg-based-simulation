@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-import src.engine.kernel as kernel_module
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
+import src.engine.kernel as kernel_module
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import WayKind, true_ways_in_reach, ways_in_reach
 from src.content.perception_settings import perception_settings
@@ -32,15 +32,22 @@ from src.domains.information.normalizer import InformationResponseNormalizer
 from src.domains.information.schema import InformationQuery
 from src.engine.checkpoint_schema import dump_with_schema
 from src.engine.known_places import with_known_places
-from src.engine.lead_search import SEARCH_POLICIES, _carried_over, destination_for, region_walk_target, with_area_searches
+from src.engine.lead_search import (
+    SEARCH_POLICIES,
+    _carried_over,
+    destination_for,
+    is_inside,
+    region_walk_target,
+    with_area_searches,
+)
 from src.engine.scenario_checkpoint import ScenarioCheckpointer
 from src.engine.search_cells import cell_of
 from src.platform.rng import DeterministicRNG
 from src.scenarios.schema import SimulationScenarioDefinition
 from src.strategy.leads import LeadService
 from src.systems.strategic_systems.belief import BeliefCycleSystem
-from src.town.guild import GuildAction
 from src.systems.strategic_systems.detour import DetourSuggestionSystem
+from src.town.guild import GuildAction
 from tests.named_run_dirs import remove_restored_run_dirs  # noqa: F401
 from tests.unit.engine.checkpoint_helpers import write_checkpoint
 from tests.unit.engine.test_known_places_writer import _body, _region, _state
@@ -201,6 +208,23 @@ def test_outside_the_region_the_subject_walks_to_the_open_tile_nearest_its_centr
     assert _record(body) == AreaSearch(MATERIAL, ORE, "hills", taken_tick=100, sought_tick=100)
 
 
+def test_a_way_round_that_leaves_the_region_keeps_the_cell_it_was_going_to_once_the_look_has_begun():
+    """The path to a cell may go round a wall through a tile outside the region; sent back to the centre there, the body went in and out until it gave up."""
+    body = _miner(41, 5, _told())
+    state = _world(body)
+    cell = destination_for(state, body, "hills", SETTINGS)
+    looking = _step(_headed(body, state), state, 100)
+    assert _record(looking).looking() and cell != region_walk_target(state, "hills")
+
+    def one_tile_out(subject):
+        return replace(subject, navigation=replace(subject.navigation, position=(39.0, 5.0)))
+
+    assert not is_inside(state, (39.0, 5.0), "hills")
+    assert destination_for(state, one_tile_out(looking), "hills", SETTINGS) == cell
+    assert destination_for(state, one_tile_out(body), "hills", SETTINGS) == region_walk_target(state, "hills"), "before the look begins it walks to the centre"
+    assert _record(_step(one_tile_out(looking), state, 101)).counted_ticks == 1, "a tick outside still counts nothing"
+
+
 def test_a_wanted_region_the_subject_never_enters_never_advances():
     body = _miner(10, 10, _told(), _told("l2", region="marsh"))
     state = _state([body], regions=[TOWN, HILLS, MARSH], tick=100)
@@ -278,7 +302,7 @@ def test_the_selected_region_is_not_taken_back_by_a_reopening_one_and_gets_searc
     assert _record(body).expires_tick is None and _record(body).sought_tick is None, "the first region is open again and not selected"
     later = replace(state, tick=reopened + 2)
     outside = replace(body, navigation=replace(body.navigation, position=(10.0, 10.0)))
-    assert material_destination(later, outside, ORE) == region_walk_target(state, "marsh"), "a reopening region never takes the selection back"
+    assert is_inside(state, material_destination(later, outside, ORE), "marsh"), "a reopening region never takes the selection back"
     end = reopened + 2 + half
     body = _steps(_headed(body, later, region="marsh"), state, range(reopened + 2, end))
     assert _record(body, marsh).searched(end) and _record(body, marsh).gave_up_tick is None and _record(body, marsh).sought_tick == gave_up + 1

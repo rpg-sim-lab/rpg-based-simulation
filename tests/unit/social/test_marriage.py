@@ -109,7 +109,6 @@ def test_marriage_accepted_writes_typed_marriagestate_on_both_parties():
     assert proposer_record.status == MarriageStatus.ACCEPTED
     assert proposer_record.proposer_entity_id == 1
     assert proposer_record.target_entity_id == 2
-    assert proposer_record.married_tick == 5
 
 
 def test_marriage_no_free_form_dict_carries_accepted_outcome():
@@ -129,7 +128,7 @@ def test_marriage_no_free_form_dict_carries_accepted_outcome():
 
 def test_marriage_no_duration_or_aging_threshold_introduced():
     field_names = {f.name for f in dataclasses.fields(MarriageState)}
-    assert field_names == {"id", "proposer_entity_id", "target_entity_id", "status", "married_tick"}
+    assert field_names == {"id", "proposer_entity_id", "target_entity_id", "status"}
 
 
 def test_marriage_target_appraises_proposer_not_vice_versa():

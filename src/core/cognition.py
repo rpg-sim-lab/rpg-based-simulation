@@ -28,78 +28,6 @@ if TYPE_CHECKING:
 # ─────────────────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True, slots=True)
-class PerceivedEntity:
-    entity_id: int
-    kind: str
-    position: Tuple[float, float]
-    salience: float
-    confidence: float = 1.0
-
-
-@dataclass(frozen=True, slots=True)
-class PerceivedResource:
-    node_id: int
-    kind: str
-    position: Tuple[float, float]
-    salience: float
-    confidence: float = 1.0
-
-
-@dataclass(frozen=True, slots=True)
-class PerceivedService:
-    service_id: str
-    position: Tuple[float, float]
-    salience: float
-
-
-@dataclass(frozen=True, slots=True)
-class PerceivedThreat:
-    threat_id: str
-    position: Tuple[float, float]
-    salience: float
-    threat_level: float
-
-
-@dataclass(frozen=True, slots=True)
-class PerceivedOpportunity:
-    opportunity_id: str
-    kind: str
-    salience: float
-
-
-@dataclass(frozen=True, slots=True)
-class IgnoredSignal:
-    signal_id: str
-    reason: str
-    tick: int
-
-
-@dataclass(frozen=True, slots=True)
-class PerceptionModel:
-    """Phase 12 Perception container."""
-    attention_focus: Tuple[str, ...] = ()
-    perceived_entities: Mapping[int, PerceivedEntity] = field(default_factory=dict)
-    perceived_resources: Mapping[str, PerceivedResource] = field(default_factory=dict)
-    perceived_services: Mapping[str, PerceivedService] = field(default_factory=dict)
-    perceived_threats: Mapping[str, PerceivedThreat] = field(default_factory=dict)
-    perceived_opportunities: Mapping[str, PerceivedOpportunity] = field(default_factory=dict)
-    ignored_signals: Tuple[IgnoredSignal, ...] = ()
-    last_updated_tick: int = 0
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "attention_focus": list(self.attention_focus),
-            "perceived_entities": {str(k): {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_entities.items())},
-            "perceived_resources": {k: {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_resources.items())},
-            "perceived_services": {k: {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_services.items())},
-            "perceived_threats": {k: {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_threats.items())},
-            "perceived_opportunities": {k: {"salience": round(v.salience, 4)} for k, v in sorted(self.perceived_opportunities.items())},
-            "ignored_signals_count": len(self.ignored_signals),
-            "last_updated_tick": self.last_updated_tick
-        }
-
-
-@dataclass(frozen=True, slots=True)
 class RecoveryState:
     """Phase 16 Recovery State Shell."""
     recent_near_death: bool = False
@@ -115,67 +43,6 @@ class RecoveryState:
             "retry_readiness": round(self.retry_readiness, 4),
             "recovery_until_tick": self.recovery_until_tick,
             "trauma_tags": list(self.trauma_tags)
-        }
-
-
-@dataclass(frozen=True, slots=True)
-class RiskModel:
-    """Phase 13 Risk Beliefs Shell."""
-    risks: Mapping[str, Any] = field(default_factory=dict)
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "risks": dict(sorted(self.risks.items()))
-        }
-
-
-@dataclass(frozen=True, slots=True)
-class DeadlineEntry:
-    target_id: str
-    expiry_tick: int
-
-
-@dataclass(frozen=True, slots=True)
-class CooldownEntry:
-    target_id: str
-    ready_tick: int
-
-
-@dataclass(frozen=True, slots=True)
-class StalenessEntry:
-    fact_id: str
-    last_verified_tick: int
-
-
-@dataclass(frozen=True, slots=True)
-class DelayRiskEntry:
-    risk_factor: float
-
-
-@dataclass(frozen=True, slots=True)
-class TemporalModel:
-    """Phase 13 Temporal awareness container."""
-    deadlines: Mapping[str, DeadlineEntry] = field(default_factory=dict)
-    cooldowns: Mapping[str, CooldownEntry] = field(default_factory=dict)
-    stale_facts: Mapping[str, StalenessEntry] = field(default_factory=dict)
-    urgency: Mapping[str, float] = field(default_factory=dict)
-    delay_risks: Mapping[str, DelayRiskEntry] = field(default_factory=dict)
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "deadlines": {
-                k: {"target_id": v.target_id, "expiry_tick": v.expiry_tick}
-                for k, v in sorted(self.deadlines.items())
-            },
-            "cooldowns": {
-                k: {"target_id": v.target_id, "ready_tick": v.ready_tick}
-                for k, v in sorted(self.cooldowns.items())
-            },
-            "stale_facts": {
-                k: {"fact_id": v.fact_id, "last_verified_tick": v.last_verified_tick}
-                for k, v in sorted(self.stale_facts.items())
-            },
-            "urgency": {k: round(v, 4) for k, v in sorted(self.urgency.items())}
         }
 
 
@@ -204,19 +71,13 @@ class EmotionalModel:
 
 @dataclass(frozen=True, slots=True)
 class SubjectiveModel:
-    """Subjective model grouping perception, self, knowledge, risk, time, and emotion."""
-    perception: PerceptionModel = field(default_factory=PerceptionModel)
+    """Subjective model grouping knowledge and emotion."""
     knowledge: KnowledgeModelComponent = field(default_factory=KnowledgeModelComponent)
-    risk: RiskModel = field(default_factory=RiskModel)
-    time: TemporalModel = field(default_factory=TemporalModel)
     emotion: EmotionalModel = field(default_factory=EmotionalModel)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         return {
-            "perception": self.perception.to_canonical_dict(),
             "knowledge": self.knowledge.to_canonical_dict(),
-            "risk": self.risk.to_canonical_dict(),
-            "time": self.time.to_canonical_dict(),
             "emotion": self.emotion.to_canonical_dict()
         }
 
@@ -224,67 +85,6 @@ class SubjectiveModel:
 # ─────────────────────────────────────────────────────────────────────────────
 # 2. Memory Model Sub-components
 # ─────────────────────────────────────────────────────────────────────────────
-
-@dataclass(frozen=True, slots=True)
-class ExperienceMemory:
-    """Phase 13 Shell."""
-    records: Tuple[Any, ...] = ()
-    capacity: int = 50
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {"capacity": self.capacity}
-
-
-@dataclass(frozen=True, slots=True)
-class CausalMemoryEntry:
-    event_id: str
-    event_kind: str
-    interpreted_causes: Tuple[str, ...]
-    confidence: float
-    future_advice: Tuple[str, ...]
-    tick: int
-    region_id: Optional[str] = None
-
-
-@dataclass(frozen=True, slots=True)
-class CausalMemory:
-    """Phase 13 Causal Memory Container."""
-    entries: Tuple[CausalMemoryEntry, ...] = ()
-    capacity: int = 30
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "entries_count": len(self.entries),
-            "capacity": self.capacity
-        }
-
-
-@dataclass(frozen=True, slots=True)
-class RegionVisitMemory:
-    region_id: str
-    visit_count: int
-    familiarity: float
-    is_dangerous: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class RouteMemory:
-    route_id: str
-    safety_score: float
-
-
-@dataclass(frozen=True, slots=True)
-class ResourceSiteMemory:
-    site_id: str
-    resource_kind: str
-    position: Tuple[float, float]
-
-
-@dataclass(frozen=True, slots=True)
-class FailedSearchMemory:
-    site_id: str
-    tick: int
-
 
 @dataclass(frozen=True, slots=True)
 class PlaceSign:
@@ -445,12 +245,6 @@ class AreaSearch:
 @dataclass(frozen=True, slots=True)
 class SpatialMemory:
     """Phase 13 Spatial Memory Container."""
-    visited_regions: Mapping[str, RegionVisitMemory] = field(default_factory=dict)
-    safe_routes: Mapping[str, RouteMemory] = field(default_factory=dict)
-    dangerous_routes: Mapping[str, RouteMemory] = field(default_factory=dict)
-    known_resource_sites: Mapping[str, ResourceSiteMemory] = field(default_factory=dict)
-    failed_search_locations: Mapping[str, FailedSearchMemory] = field(default_factory=dict)
-    home_base: Optional[str] = None
     # M1 item 4 (S1): the typed places this subject has perceived, keyed by place_id, bounded per place_kind (``known_places_per_kind``). Written only by the known-places phase
     # (``src.engine.known_places``); no decision reads it in S1. LAST field: an appended field (the checkpoint schema check accepts only an append, and only where a row names this class).
     known_places: Mapping[str, KnownPlace] = field(default_factory=dict)
@@ -465,7 +259,7 @@ class SpatialMemory:
         """The memory as plain data. ``known_places`` joins only once the subject remembers a place (sorted by place_id), so a body with none keeps the digest it had before the field existed (the
         ``_grief_fields`` / ``next_group_id`` precedent in ``CanonicalStateHasher``, ``docs/engine/deterministic_execution.md``): no proof-digest scheme bump. It depends on the CURRENT map alone,
         never on its history (a map that empties again drops the key)."""
-        data: Dict[str, Any] = {"visited_regions_count": len(self.visited_regions), "home_base": self.home_base}
+        data: Dict[str, Any] = {}
         if self.known_places:
             data["known_places"] = [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)]
         if self.swept_cells:   # same precedent: a body with no marks keeps its old digest
@@ -506,22 +300,12 @@ def known_places_of(subject: HasCognition, place_class: str, accept: Optional[Ca
 
 
 @dataclass(frozen=True, slots=True)
-class HabitMemory:
-    """Phase 16 Shell."""
-    patterns: Mapping[str, float] = field(default_factory=dict)
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {"patterns": dict(sorted(self.patterns.items()))}
-
-
-@dataclass(frozen=True, slots=True)
 class CombatMemory:
     """
     Durable per-observer opponent power memory (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER,
     docs/mechanics/04_strategic_cognition.md Sec 13.6). Was an untyped, unwritten "Phase 4 Combat
     memory Shell" placeholder (confirmed via full-repo grep to have zero real usages anywhere) --
-    the correct, previously-reserved home for `OpponentModel`, which is neither Memory-domain state
-    (src/domains/memory/) nor a KnowledgeFact. Bounded and evicted by salience (lowest-salience
+    the correct, previously-reserved home for `OpponentModel`, which is not a KnowledgeFact. Bounded and evicted by salience (lowest-salience
     entry evicted when full), never oldest-first -- see `src/domains/combat_engagement/
     memory_store.py`, the only sanctioned write path into this field.
     """
@@ -532,23 +316,10 @@ class CombatMemory:
 
 
 @dataclass(frozen=True, slots=True)
-class SocialMemory:
-    """Cooperation history Shell."""
-    coop_outcomes: Tuple[Any, ...] = ()
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {"coop_records_count": len(self.SocialMemory.coop_outcomes) if hasattr(self, "SocialMemory") else 0}
-
-
-@dataclass(frozen=True, slots=True)
 class MemoryModel:
-    """Aggregates causal, spatial, combat, habit, and social memory structures."""
-    experience: ExperienceMemory = field(default_factory=ExperienceMemory)
-    causal: CausalMemory = field(default_factory=CausalMemory)
+    """Aggregates spatial, combat, navigation and danger memory structures."""
     spatial: SpatialMemory = field(default_factory=SpatialMemory)
-    habit: HabitMemory = field(default_factory=HabitMemory)
     combat: CombatMemory = field(default_factory=CombatMemory)
-    social: SocialMemory = field(default_factory=SocialMemory)
     navigation: NavigationExperienceMemory = field(default_factory=NavigationExperienceMemory)  # the #996 rework (design section 2.2): the subject's own failed approaches, scoped to the purpose they were made for; written only by its strategic consume step
     dangers: Tuple[DangerReport, ...] = ()  # the dangers the subject learnt of, bounded by data; written only by DangerReportPhase; LAST
 
@@ -562,12 +333,8 @@ class MemoryModel:
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         res: Dict[str, Any] = {
-            "experience": self.experience.to_canonical_dict(),
-            "causal": self.causal.to_canonical_dict(),
             "spatial": self.spatial.to_canonical_dict(),
-            "habit": self.habit.to_canonical_dict(),
-            "combat": self.combat.to_canonical_dict(),
-            "social": self.social.to_canonical_dict()
+            "combat": self.combat.to_canonical_dict()
         }
         if self.navigation.records:
             res["navigation"] = self.navigation.to_canonical_dict()  # present only while the subject holds a navigation experience, so the form of one that never gave up is unchanged
@@ -598,24 +365,6 @@ class RoleFitPreference:
             "weapon_tags": {k: round(v, 4) for k, v in sorted(self.weapon_tags.items())},
             "armor_tags": {k: round(v, 4) for k, v in sorted(self.armor_tags.items())}
         }
-
-
-@dataclass(frozen=True, slots=True)
-class AmbitionProfile:
-    """Future strategic objectives goals."""
-    strategic_value_targets: Tuple[str, ...] = ()
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {"strategic_value_targets": list(self.strategic_value_targets)}
-
-
-@dataclass(frozen=True, slots=True)
-class MoralPreferenceProfile:
-    """Moral behaviors scales."""
-    altruism: float = 0.5
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {"altruism": round(self.altruism, 4)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -654,15 +403,11 @@ class MotivationModel:
     docs/guidelines/intentional_divergences.md §2.53.
     """
     role_fit: RoleFitPreference = field(default_factory=RoleFitPreference)
-    ambition: AmbitionProfile = field(default_factory=AmbitionProfile)
-    moral: MoralPreferenceProfile = field(default_factory=MoralPreferenceProfile)
     named_intention: NamedIntentionBundle = field(default_factory=NamedIntentionBundle)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         return {
             "role_fit": self.role_fit.to_canonical_dict(),
-            "ambition": self.ambition.to_canonical_dict(),
-            "moral": self.moral.to_canonical_dict(),
             "named_intention": self.named_intention.to_canonical_dict()
         }
 
@@ -711,14 +456,6 @@ class CommitmentModel:
 # ─────────────────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True, slots=True)
-class TrustEntry:
-    """Private trust rating towards another entity."""
-    entity_id: int
-    value: float = 0.5
-    bond_strength: float = 0.0
-
-
-@dataclass(frozen=True, slots=True)
 class PublicReputationProfile:
     """Public visible labels."""
     labels: Mapping[str, float] = field(default_factory=dict)
@@ -728,55 +465,16 @@ class PublicReputationProfile:
 
 
 @dataclass(frozen=True, slots=True)
-class PartnerMemory:
-    """History of dynamic party partnerships."""
-    entity_id: int
-    shared_quest_count: int = 0
-
-
-@dataclass(frozen=True, slots=True)
 class RelationshipModel:
-    """Private social bonds, trust, public reputation, and betrayal logs."""
-    private_trust: Mapping[int, TrustEntry] = field(default_factory=dict)
+    """Public reputation."""
     public_reputation: PublicReputationProfile = field(default_factory=PublicReputationProfile)
-    known_partners: Mapping[int, PartnerMemory] = field(default_factory=dict)
-    betrayal_records: Tuple[Any, ...] = ()
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "private_trust_count": len(self.private_trust),
-            "public_reputation": self.public_reputation.to_canonical_dict(),
-            "betrayal_records_count": len(self.betrayal_records)
-        }
+        return {"public_reputation": self.public_reputation.to_canonical_dict()}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 6. Role Model Sub-components (TCK-20260831-ROLE-MODEL-IMITATION)
-# ─────────────────────────────────────────────────────────────────────────────
-
-@dataclass(frozen=True, slots=True)
-class RoleModelBundle:
-    """Who this entity watches/admires as a role model, and how faithfully it can imitate them."""
-    admired_entity_id: Optional[int] = None
-    admired_since_tick: Optional[int] = None
-    last_reconsidered_tick: Optional[int] = None
-    imitation_fidelity: float = 0.5  # matches RoleModelImitationService.DEFAULT_FIDELITY
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "admired_entity_id": self.admired_entity_id,
-            "admired_since_tick": self.admired_since_tick,
-            "last_reconsidered_tick": self.last_reconsidered_tick,
-            "imitation_fidelity": round(self.imitation_fidelity, 4),
-        }
-
-    @classmethod
-    def empty(cls) -> "RoleModelBundle":
-        return cls()
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 7. Global CognitionModel Container
+# 6. Global CognitionModel Container
 # ─────────────────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True, slots=True)
@@ -787,7 +485,6 @@ class CognitionModel:
     motivation: MotivationModel = field(default_factory=MotivationModel)
     commitment: CommitmentModel = field(default_factory=CommitmentModel)
     relationships: RelationshipModel = field(default_factory=RelationshipModel)
-    role_model: RoleModelBundle = field(default_factory=RoleModelBundle)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         return {
@@ -795,8 +492,7 @@ class CognitionModel:
             "memory": self.memory.to_canonical_dict(),
             "motivation": self.motivation.to_canonical_dict(),
             "commitment": self.commitment.to_canonical_dict(),
-            "relationships": self.relationships.to_canonical_dict(),
-            "role_model": self.role_model.to_canonical_dict()
+            "relationships": self.relationships.to_canonical_dict()
         }
 
     @classmethod

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import fields, is_dataclass, replace
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
+from src.core.derived_stats import AttributeUse
 from src.core.state import (
     EntityState,
     IdentityComponent,
@@ -25,7 +26,6 @@ from src.core.state import (
     PersonalityComponent,
     LifeStage,
     SocialBond,
-    BetrayalRecord,
     WoundState,
     ScarState,
 )
@@ -38,8 +38,6 @@ from src.core.strategic import (
     LeadState,
     DirectiveState,
     ConcernState,
-    CandidateZone,
-    HypothesisState,
     SourceTrustEntry,
     TurningPointState,
     ContractState,
@@ -96,14 +94,23 @@ def _combined_genetics(
     return GeneticsSystem.combine_profiles(a_profile, b_profile, seed=combo_seed)
 
 
-def _with_residual_base_terms(combat: CombatComponent, attributes: AttributeComponent) -> CombatComponent:
-    """``combat`` with the base terms that, with ``attributes``, give its combat values back.
+def _with_float_attack_and_defence(combat: CombatComponent) -> CombatComponent:
+    """``combat`` with attack, defence and their base terms as floats."""
+    from src.core.derived_stats import without_float_noise
+    return replace(
+        combat, atk=without_float_noise(combat.atk), def_stat=without_float_noise(combat.def_stat),
+        base_atk=without_float_noise(combat.base_atk), base_def=without_float_noise(combat.base_def),
+    )
+
+
+def _with_residual_base_terms(combat: CombatComponent, attributes: AttributeComponent, uses: Sequence[AttributeUse]) -> CombatComponent:
+    """``combat`` with the base terms that, with ``attributes`` and the rows of what a point gives, give its combat values back.
 
     Profile-driven spawn is the sole writer of the combat-stat base terms. A stat profile declares FINAL spawned values (not base terms), so when the
-    spawn path opted in via .spawn_combat_stats_are_final() the residual against the entity's own attributes is recorded. Without the opt-in (tests,
+    spawn path opted in via .spawn_combat_stats_are_final(uses) the residual against the entity's own attributes is recorded. Without the opt-in (tests,
     scenarios, generators) the combat values are base terms and the CombatComponent's generic baseline stays."""
     from src.core.derived_stats import residual_base_terms
-    b_hp, b_atk, b_def, b_eva = residual_base_terms(combat, attributes)
+    b_hp, b_atk, b_def, b_eva = residual_base_terms(combat, attributes, uses)
     return replace(combat, base_hp=b_hp, base_atk=b_atk, base_def=b_def, base_evasion=b_eva, base_range=combat.range)
 
 
@@ -127,7 +134,7 @@ class V2EntityBuilder:
         self._identity = IdentityComponent()
         self._inventory = InventoryComponent()
         self._combat = CombatComponent()
-        self._spawn_combat_stats_are_final = False
+        self._final_stat_uses: Optional[Sequence[AttributeUse]] = None
         self._navigation = NavigationComponent()
         self._strategic = StrategicComponent()
         self._social = SocialComponent()
@@ -162,15 +169,17 @@ class V2EntityBuilder:
         self._cognition = component
         return self
 
-    def spawn_combat_stats_are_final(self) -> V2EntityBuilder:
-        """Mark the combat stats as FINAL spawned values from a stat profile (see build())."""
-        self._spawn_combat_stats_are_final = True
+    def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse]) -> V2EntityBuilder:
+        """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives."""
+        self._final_stat_uses = uses
         return self
 
     def build(self) -> EntityState:
         # Done here, not in .combat(), so it is independent of call order.
-        if self._spawn_combat_stats_are_final:
-            self._combat = _with_residual_base_terms(self._combat, self._attributes)
+        # Attack and defence are floats whatever the caller handed, so a body spawned with 10 and one derived to 10.0 hash alike.
+        self._combat = _with_float_attack_and_defence(self._combat)
+        if self._final_stat_uses is not None:
+            self._combat = _with_residual_base_terms(self._combat, self._attributes, self._final_stat_uses)
         navigation = _component(
             NavigationComponent,
             **{
@@ -282,8 +291,8 @@ class V2EntityBuilder:
         *,
         hp: Optional[int] = None,
         max_hp: Optional[int] = None,
-        atk: Optional[int] = None,
-        def_stat: Optional[int] = None,
+        atk: Optional[float] = None,
+        def_stat: Optional[float] = None,
         speed: Optional[int] = None,
         attack_range: Optional[int] = None,
         evasion: Optional[float] = None,
@@ -451,11 +460,8 @@ class V2EntityBuilder:
         max_active_projects: Optional[int] = None,
         max_leads: Optional[int] = None,
         max_concerns: Optional[int] = None,
-        max_candidate_zones: Optional[int] = None,
-        max_hypotheses: Optional[int] = None,
         interruption_resistance: Optional[float] = None,
         detour_breadth: Optional[int] = None,
-        reserved_detour_depth: Optional[int] = None,
     ) -> V2EntityBuilder:
         current = self._cognition_to_dict(self._strategic.profile)
 
@@ -463,11 +469,8 @@ class V2EntityBuilder:
             "max_active_projects": max_active_projects,
             "max_leads": max_leads,
             "max_concerns": max_concerns,
-            "max_candidate_zones": max_candidate_zones,
-            "max_hypotheses": max_hypotheses,
             "interruption_resistance": interruption_resistance,
             "detour_breadth": detour_breadth,
-            "reserved_detour_depth": reserved_detour_depth,
         }
 
         for key, value in updates.items():
@@ -494,8 +497,6 @@ class V2EntityBuilder:
         directives: Optional[Dict[str, DirectiveState]] = None,
         projects: Optional[Dict[str, ProjectState]] = None,
         concerns: Optional[Dict[str, ConcernState]] = None,
-        candidate_zones: Optional[Dict[str, CandidateZone]] = None,
-        hypotheses: Optional[Dict[str, HypothesisState]] = None,
         source_trust: Optional[Dict[int, SourceTrustEntry]] = None,
         contracts: Optional[Dict[str, ContractState]] = None,
         turning_points: Optional[List[TurningPointState]] = None,
@@ -515,8 +516,6 @@ class V2EntityBuilder:
             "directives": _copy_dict(directives) if directives is not None else None,
             "projects": _copy_dict(projects) if projects is not None else None,
             "concerns": _copy_dict(concerns) if concerns is not None else None,
-            "candidate_zones": _copy_dict(candidate_zones) if candidate_zones is not None else None,
-            "hypotheses": _copy_dict(hypotheses) if hypotheses is not None else None,
             "source_trust": _copy_dict(source_trust) if source_trust is not None else None,
             "contracts": _copy_dict(contracts) if contracts is not None else None,
             "turning_points": _copy_list(turning_points) if turning_points is not None else None,
@@ -540,15 +539,10 @@ class V2EntityBuilder:
         *,
         trust_history: Optional[Dict[int, float]] = None,
         familiarity_history: Optional[Dict[int, float]] = None,
-        debt_history: Optional[Dict[int, float]] = None,
-        fear_history: Optional[Dict[int, float]] = None,
         grudge_history: Optional[Dict[int, float]] = None,
-        salience_history: Optional[Dict[int, float]] = None,
         bonds: Optional[Dict[int, SocialBond]] = None,
         nemesis_ids: Optional[Set[int]] = None,
-        place_attachment: Optional[Dict[str, float]] = None,
         betrayal_count: Optional[int] = None,
-        betrayal_records: Optional[List[BetrayalRecord]] = None,
         public_reputation: Optional[float] = None,
         heroism_score: Optional[float] = None,
         notoriety_score: Optional[float] = None,
@@ -561,15 +555,10 @@ class V2EntityBuilder:
         updates = {
             "trust_history": _copy_dict(trust_history) if trust_history is not None else None,
             "familiarity_history": _copy_dict(familiarity_history) if familiarity_history is not None else None,
-            "debt_history": _copy_dict(debt_history) if debt_history is not None else None,
-            "fear_history": _copy_dict(fear_history) if fear_history is not None else None,
             "grudge_history": _copy_dict(grudge_history) if grudge_history is not None else None,
-            "salience_history": _copy_dict(salience_history) if salience_history is not None else None,
             "bonds": _copy_dict(bonds) if bonds is not None else None,
             "nemesis_ids": _copy_set(nemesis_ids) if nemesis_ids is not None else None,
-            "place_attachment": _copy_dict(place_attachment) if place_attachment is not None else None,
             "betrayal_count": betrayal_count,
-            "betrayal_records": _copy_list(betrayal_records) if betrayal_records is not None else None,
             "public_reputation": public_reputation,
             "heroism_score": heroism_score,
             "notoriety_score": notoriety_score,

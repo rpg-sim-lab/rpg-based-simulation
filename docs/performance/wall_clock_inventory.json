@@ -5,7 +5,7 @@
     "source_root": "src",
     "unparsed_files": [],
     "kernel_module": "src.engine.kernel",
-    "modules_reachable_from_kernel": 631
+    "modules_reachable_from_kernel": 680
   },
   "reads": [
     {
@@ -776,7 +776,7 @@
     },
     {
       "file": "src/domains/cooperation/phase.py",
-      "line": 101,
+      "line": 143,
       "enclosing_function": "CooperationPhase.execute",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -791,7 +791,7 @@
     },
     {
       "file": "src/domains/cooperation/phase.py",
-      "line": 267,
+      "line": 282,
       "enclosing_function": "CooperationPhase.execute",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1167,7 +1167,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 107,
+      "line": 111,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1182,7 +1182,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 150,
+      "line": 154,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1212,7 +1212,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 171,
+      "line": 159,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1227,7 +1227,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 174,
+      "line": 162,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1242,7 +1242,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 176,
+      "line": 165,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1257,7 +1257,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 184,
+      "line": 168,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1272,7 +1272,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 191,
+      "line": 174,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1287,7 +1287,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 197,
+      "line": 177,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1302,7 +1302,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 204,
+      "line": 184,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1317,7 +1317,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 207,
+      "line": 187,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1332,7 +1332,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 210,
+      "line": 190,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1347,7 +1347,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 213,
+      "line": 193,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1362,7 +1362,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 219,
+      "line": 196,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1377,7 +1377,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 222,
+      "line": 200,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1392,7 +1392,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 229,
+      "line": 203,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1407,7 +1407,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 232,
+      "line": 207,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1422,7 +1422,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 235,
+      "line": 214,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1437,7 +1437,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 238,
+      "line": 217,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1452,7 +1452,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 241,
+      "line": 225,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1467,7 +1467,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 245,
+      "line": 228,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1482,7 +1482,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 248,
+      "line": 255,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1497,7 +1497,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 252,
+      "line": 258,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1512,7 +1512,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 259,
+      "line": 264,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1527,7 +1527,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 262,
+      "line": 267,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1542,7 +1542,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 270,
+      "line": 272,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1557,7 +1557,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 273,
+      "line": 275,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1572,7 +1572,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 300,
+      "line": 292,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1587,7 +1587,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 303,
+      "line": 297,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1602,7 +1602,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 310,
+      "line": 304,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1617,7 +1617,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 313,
+      "line": 307,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1632,7 +1632,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 317,
+      "line": 313,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1647,7 +1647,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 320,
+      "line": 316,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1662,7 +1662,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 337,
+      "line": 320,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1677,7 +1677,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 341,
+      "line": 324,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1692,7 +1692,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 352,
+      "line": 350,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1707,7 +1707,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 355,
+      "line": 353,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1722,7 +1722,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 360,
+      "line": 356,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1737,7 +1737,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 363,
+      "line": 359,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1752,7 +1752,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 367,
+      "line": 361,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1767,7 +1767,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 371,
+      "line": 364,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1782,7 +1782,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 397,
+      "line": 367,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1797,7 +1797,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 400,
+      "line": 379,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1812,7 +1812,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 403,
+      "line": 381,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1827,7 +1827,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 406,
+      "line": 383,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1842,7 +1842,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 408,
+      "line": 385,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1857,7 +1857,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 411,
+      "line": 396,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1872,7 +1872,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 414,
+      "line": 404,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1887,7 +1887,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 426,
+      "line": 413,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1902,7 +1902,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 428,
+      "line": 433,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1914,96 +1914,6 @@
       "note": "",
       "reachable_from_kernel": true,
       "ordinal": 124
-    },
-    {
-      "file": "src/engine/pipeline.py",
-      "line": 430,
-      "enclosing_function": "AuthoritativeApplyPipeline.refine",
-      "source": "time.perf_counter_ns",
-      "kind": "wall-clock",
-      "call": "time.perf_counter_ns",
-      "env_var": null,
-      "receiver_resolved_by_name": true,
-      "guards": [],
-      "guarded": false,
-      "note": "",
-      "reachable_from_kernel": true,
-      "ordinal": 125
-    },
-    {
-      "file": "src/engine/pipeline.py",
-      "line": 432,
-      "enclosing_function": "AuthoritativeApplyPipeline.refine",
-      "source": "time.perf_counter_ns",
-      "kind": "wall-clock",
-      "call": "time.perf_counter_ns",
-      "env_var": null,
-      "receiver_resolved_by_name": true,
-      "guards": [],
-      "guarded": false,
-      "note": "",
-      "reachable_from_kernel": true,
-      "ordinal": 126
-    },
-    {
-      "file": "src/engine/pipeline.py",
-      "line": 443,
-      "enclosing_function": "AuthoritativeApplyPipeline.refine",
-      "source": "time.perf_counter_ns",
-      "kind": "wall-clock",
-      "call": "time.perf_counter_ns",
-      "env_var": null,
-      "receiver_resolved_by_name": true,
-      "guards": [],
-      "guarded": false,
-      "note": "",
-      "reachable_from_kernel": true,
-      "ordinal": 127
-    },
-    {
-      "file": "src/engine/pipeline.py",
-      "line": 451,
-      "enclosing_function": "AuthoritativeApplyPipeline.refine",
-      "source": "time.perf_counter_ns",
-      "kind": "wall-clock",
-      "call": "time.perf_counter_ns",
-      "env_var": null,
-      "receiver_resolved_by_name": true,
-      "guards": [],
-      "guarded": false,
-      "note": "",
-      "reachable_from_kernel": true,
-      "ordinal": 128
-    },
-    {
-      "file": "src/engine/pipeline.py",
-      "line": 460,
-      "enclosing_function": "AuthoritativeApplyPipeline.refine",
-      "source": "time.perf_counter_ns",
-      "kind": "wall-clock",
-      "call": "time.perf_counter_ns",
-      "env_var": null,
-      "receiver_resolved_by_name": true,
-      "guards": [],
-      "guarded": false,
-      "note": "",
-      "reachable_from_kernel": true,
-      "ordinal": 129
-    },
-    {
-      "file": "src/engine/pipeline.py",
-      "line": 480,
-      "enclosing_function": "AuthoritativeApplyPipeline.refine",
-      "source": "time.perf_counter_ns",
-      "kind": "wall-clock",
-      "call": "time.perf_counter_ns",
-      "env_var": null,
-      "receiver_resolved_by_name": true,
-      "guards": [],
-      "guarded": false,
-      "note": "",
-      "reachable_from_kernel": true,
-      "ordinal": 130
     },
     {
       "file": "src/engine/replay_manager.py",
@@ -2018,7 +1928,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 131
+      "ordinal": 125
     },
     {
       "file": "src/engine/replay_manager.py",
@@ -2033,7 +1943,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 132
+      "ordinal": 126
     },
     {
       "file": "src/engine/replay_manager.py",
@@ -2050,7 +1960,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 133
+      "ordinal": 127
     },
     {
       "file": "src/engine/replay_manager.py",
@@ -2067,7 +1977,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 134
+      "ordinal": 128
     },
     {
       "file": "src/engine/replay_manager.py",
@@ -2082,7 +1992,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 135
+      "ordinal": 129
     },
     {
       "file": "src/engine/run_identity.py",
@@ -2097,7 +2007,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 136
+      "ordinal": 130
     },
     {
       "file": "src/engine/run_identity.py",
@@ -2112,11 +2022,11 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": true,
-      "ordinal": 137
+      "ordinal": 131
     },
     {
       "file": "src/engine/scenario_checkpoint.py",
-      "line": 124,
+      "line": 128,
       "enclosing_function": "ScenarioCheckpointer.restore",
       "source": "uuid.uuid4",
       "kind": "entropy",
@@ -2127,7 +2037,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 138
+      "ordinal": 132
     },
     {
       "file": "src/engine/worker_manager.py",
@@ -2142,7 +2052,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 139
+      "ordinal": 133
     },
     {
       "file": "src/engine/worker_manager.py",
@@ -2159,7 +2069,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 140
+      "ordinal": 134
     },
     {
       "file": "src/engine/worker_manager.py",
@@ -2174,7 +2084,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 141
+      "ordinal": 135
     },
     {
       "file": "src/engine/worker_manager.py",
@@ -2191,7 +2101,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 142
+      "ordinal": 136
     },
     {
       "file": "src/lab/audit.py",
@@ -2206,7 +2116,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 143
+      "ordinal": 137
     },
     {
       "file": "src/lab/audit.py",
@@ -2221,7 +2131,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 144
+      "ordinal": 138
     },
     {
       "file": "src/lab/cli.py",
@@ -2238,7 +2148,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 145
+      "ordinal": 139
     },
     {
       "file": "src/lab/cli.py",
@@ -2253,7 +2163,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 146
+      "ordinal": 140
     },
     {
       "file": "src/lab/mutation_orchestrator.py",
@@ -2268,7 +2178,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 147
+      "ordinal": 141
     },
     {
       "file": "src/lab/mutation_orchestrator.py",
@@ -2283,7 +2193,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 148
+      "ordinal": 142
     },
     {
       "file": "src/lab/mutation_orchestrator.py",
@@ -2298,7 +2208,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 149
+      "ordinal": 143
     },
     {
       "file": "src/lab/mutation_orchestrator.py",
@@ -2313,7 +2223,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 150
+      "ordinal": 144
     },
     {
       "file": "src/lab/mutation_orchestrator.py",
@@ -2328,7 +2238,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 151
+      "ordinal": 145
     },
     {
       "file": "src/lab/orchestrator.py",
@@ -2343,7 +2253,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 152
+      "ordinal": 146
     },
     {
       "file": "src/lab/orchestrator.py",
@@ -2360,7 +2270,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 153
+      "ordinal": 147
     },
     {
       "file": "src/lab/repository.py",
@@ -2377,7 +2287,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 154
+      "ordinal": 148
     },
     {
       "file": "src/lab/repository.py",
@@ -2394,7 +2304,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 155
+      "ordinal": 149
     },
     {
       "file": "src/lab/repository.py",
@@ -2411,7 +2321,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 156
+      "ordinal": 150
     },
     {
       "file": "src/lab/repository.py",
@@ -2428,7 +2338,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 157
+      "ordinal": 151
     },
     {
       "file": "src/lab/repository.py",
@@ -2445,7 +2355,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 158
+      "ordinal": 152
     },
     {
       "file": "src/lab/repository.py",
@@ -2460,7 +2370,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 159
+      "ordinal": 153
     },
     {
       "file": "src/lab/repository.py",
@@ -2477,7 +2387,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 160
+      "ordinal": 154
     },
     {
       "file": "src/lab/repository.py",
@@ -2494,7 +2404,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 161
+      "ordinal": 155
     },
     {
       "file": "src/lab/session.py",
@@ -2509,7 +2419,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 162
+      "ordinal": 156
     },
     {
       "file": "src/lab/session.py",
@@ -2524,7 +2434,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 163
+      "ordinal": 157
     },
     {
       "file": "src/lab/workflows/update_simulation_knowledge.py",
@@ -2539,7 +2449,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 164
+      "ordinal": 158
     },
     {
       "file": "src/lab/workflows/update_simulation_knowledge.py",
@@ -2554,7 +2464,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 165
+      "ordinal": 159
     },
     {
       "file": "src/logging/formatter.py",
@@ -2569,7 +2479,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 166
+      "ordinal": 160
     },
     {
       "file": "src/observability/alerts/deduplicator.py",
@@ -2586,7 +2496,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 167
+      "ordinal": 161
     },
     {
       "file": "src/observability/alerts/deduplicator.py",
@@ -2603,7 +2513,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 168
+      "ordinal": 162
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2620,7 +2530,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 169
+      "ordinal": 163
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2638,7 +2548,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 170
+      "ordinal": 164
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2655,7 +2565,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 171
+      "ordinal": 165
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2673,7 +2583,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 172
+      "ordinal": 166
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2690,7 +2600,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 173
+      "ordinal": 167
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2708,7 +2618,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 174
+      "ordinal": 168
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2725,7 +2635,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 175
+      "ordinal": 169
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2743,7 +2653,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 176
+      "ordinal": 170
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2760,7 +2670,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 177
+      "ordinal": 171
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2778,7 +2688,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 178
+      "ordinal": 172
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2795,7 +2705,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 179
+      "ordinal": 173
     },
     {
       "file": "src/observability/alerts/manager.py",
@@ -2813,7 +2723,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 180
+      "ordinal": 174
     },
     {
       "file": "src/observability/alerts/models.py",
@@ -2828,7 +2738,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": true,
-      "ordinal": 181
+      "ordinal": 175
     },
     {
       "file": "src/observability/alerts/models.py",
@@ -2843,7 +2753,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 182
+      "ordinal": 176
     },
     {
       "file": "src/observability/alerts/sinks.py",
@@ -2860,7 +2770,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 183
+      "ordinal": 177
     },
     {
       "file": "src/observability/alerts/sinks.py",
@@ -2877,7 +2787,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 184
+      "ordinal": 178
     },
     {
       "file": "src/observability/alerts/sinks.py",
@@ -2895,7 +2805,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 185
+      "ordinal": 179
     },
     {
       "file": "src/observability/analytics/dataset.py",
@@ -2912,7 +2822,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 186
+      "ordinal": 180
     },
     {
       "file": "src/observability/analytics/exporter.py",
@@ -2927,7 +2837,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 187
+      "ordinal": 181
     },
     {
       "file": "src/observability/anomaly/rules.py",
@@ -2942,7 +2852,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 188
+      "ordinal": 182
     },
     {
       "file": "src/observability/anomaly/rules_engine.py",
@@ -2957,7 +2867,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 189
+      "ordinal": 183
     },
     {
       "file": "src/observability/anomaly/triage.py",
@@ -2974,7 +2884,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 190
+      "ordinal": 184
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -2989,7 +2899,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 191
+      "ordinal": 185
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3006,7 +2916,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 192
+      "ordinal": 186
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3021,7 +2931,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 193
+      "ordinal": 187
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3036,7 +2946,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 194
+      "ordinal": 188
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3053,7 +2963,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 195
+      "ordinal": 189
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3070,7 +2980,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 196
+      "ordinal": 190
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3087,7 +2997,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 197
+      "ordinal": 191
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3102,7 +3012,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 198
+      "ordinal": 192
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3117,7 +3027,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 199
+      "ordinal": 193
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3132,7 +3042,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 200
+      "ordinal": 194
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3147,7 +3057,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 201
+      "ordinal": 195
     },
     {
       "file": "src/observability/anomaly/worker.py",
@@ -3164,7 +3074,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 202
+      "ordinal": 196
     },
     {
       "file": "src/observability/behavior/episode_detector.py",
@@ -3182,7 +3092,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 203
+      "ordinal": 197
     },
     {
       "file": "src/observability/behavior/episode_detector.py",
@@ -3201,7 +3111,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 204
+      "ordinal": 198
     },
     {
       "file": "src/observability/behavior/episode_detector.py",
@@ -3220,7 +3130,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 205
+      "ordinal": 199
     },
     {
       "file": "src/observability/behavior/episode_detector.py",
@@ -3238,7 +3148,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 206
+      "ordinal": 200
     },
     {
       "file": "src/observability/behavior/episode_detector.py",
@@ -3256,7 +3166,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 207
+      "ordinal": 201
     },
     {
       "file": "src/observability/behavior/episode_detector.py",
@@ -3273,7 +3183,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 208
+      "ordinal": 202
     },
     {
       "file": "src/observability/behavior/episode_detector.py",
@@ -3290,7 +3200,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 209
+      "ordinal": 203
     },
     {
       "file": "src/observability/behavior/pattern_detectors.py",
@@ -3307,7 +3217,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 210
+      "ordinal": 204
     },
     {
       "file": "src/observability/behavior/pattern_detectors.py",
@@ -3322,7 +3232,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 211
+      "ordinal": 205
     },
     {
       "file": "src/observability/behavior/pattern_detectors.py",
@@ -3339,7 +3249,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 212
+      "ordinal": 206
     },
     {
       "file": "src/observability/config.py",
@@ -3354,7 +3264,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 213
+      "ordinal": 207
     },
     {
       "file": "src/observability/config.py",
@@ -3369,7 +3279,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 214
+      "ordinal": 208
     },
     {
       "file": "src/observability/config.py",
@@ -3384,7 +3294,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 215
+      "ordinal": 209
     },
     {
       "file": "src/observability/config.py",
@@ -3399,7 +3309,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 216
+      "ordinal": 210
     },
     {
       "file": "src/observability/config.py",
@@ -3416,7 +3326,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 217
+      "ordinal": 211
     },
     {
       "file": "src/observability/config.py",
@@ -3431,7 +3341,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 218
+      "ordinal": 212
     },
     {
       "file": "src/observability/config.py",
@@ -3448,7 +3358,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 219
+      "ordinal": 213
     },
     {
       "file": "src/observability/config.py",
@@ -3463,7 +3373,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 220
+      "ordinal": 214
     },
     {
       "file": "src/observability/config.py",
@@ -3480,7 +3390,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 221
+      "ordinal": 215
     },
     {
       "file": "src/observability/config.py",
@@ -3495,7 +3405,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 222
+      "ordinal": 216
     },
     {
       "file": "src/observability/config.py",
@@ -3512,7 +3422,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 223
+      "ordinal": 217
     },
     {
       "file": "src/observability/config.py",
@@ -3527,7 +3437,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 224
+      "ordinal": 218
     },
     {
       "file": "src/observability/config.py",
@@ -3544,7 +3454,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 225
+      "ordinal": 219
     },
     {
       "file": "src/observability/config.py",
@@ -3559,7 +3469,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 226
+      "ordinal": 220
     },
     {
       "file": "src/observability/config.py",
@@ -3576,7 +3486,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 227
+      "ordinal": 221
     },
     {
       "file": "src/observability/config.py",
@@ -3591,7 +3501,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 228
+      "ordinal": 222
     },
     {
       "file": "src/observability/config.py",
@@ -3608,7 +3518,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 229
+      "ordinal": 223
     },
     {
       "file": "src/observability/config.py",
@@ -3623,7 +3533,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 230
+      "ordinal": 224
     },
     {
       "file": "src/observability/config.py",
@@ -3640,7 +3550,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 231
+      "ordinal": 225
     },
     {
       "file": "src/observability/config.py",
@@ -3655,7 +3565,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 232
+      "ordinal": 226
     },
     {
       "file": "src/observability/config.py",
@@ -3672,7 +3582,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 233
+      "ordinal": 227
     },
     {
       "file": "src/observability/config.py",
@@ -3687,7 +3597,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 234
+      "ordinal": 228
     },
     {
       "file": "src/observability/config.py",
@@ -3704,7 +3614,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 235
+      "ordinal": 229
     },
     {
       "file": "src/observability/config.py",
@@ -3719,7 +3629,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 236
+      "ordinal": 230
     },
     {
       "file": "src/observability/config.py",
@@ -3736,7 +3646,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 237
+      "ordinal": 231
     },
     {
       "file": "src/observability/config.py",
@@ -3751,7 +3661,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 238
+      "ordinal": 232
     },
     {
       "file": "src/observability/config.py",
@@ -3768,7 +3678,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 239
+      "ordinal": 233
     },
     {
       "file": "src/observability/config.py",
@@ -3783,7 +3693,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 240
+      "ordinal": 234
     },
     {
       "file": "src/observability/config.py",
@@ -3800,7 +3710,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 241
+      "ordinal": 235
     },
     {
       "file": "src/observability/config.py",
@@ -3815,7 +3725,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 242
+      "ordinal": 236
     },
     {
       "file": "src/observability/config.py",
@@ -3832,7 +3742,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 243
+      "ordinal": 237
     },
     {
       "file": "src/observability/death_ledger.py",
@@ -3847,7 +3757,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 244
+      "ordinal": 238
     },
     {
       "file": "src/observability/event_extractor.py",
@@ -3862,7 +3772,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 245
+      "ordinal": 239
     },
     {
       "file": "src/observability/events.py",
@@ -3877,7 +3787,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": true,
-      "ordinal": 246
+      "ordinal": 240
     },
     {
       "file": "src/observability/live/snapshot_provider.py",
@@ -3895,7 +3805,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 247
+      "ordinal": 241
     },
     {
       "file": "src/observability/mining/auditor.py",
@@ -3910,7 +3820,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 248
+      "ordinal": 242
     },
     {
       "file": "src/observability/mining/auditor.py",
@@ -3925,7 +3835,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 249
+      "ordinal": 243
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3942,7 +3852,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 250
+      "ordinal": 244
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3959,7 +3869,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 251
+      "ordinal": 245
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3974,7 +3884,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 252
+      "ordinal": 246
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3991,7 +3901,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 253
+      "ordinal": 247
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -4006,7 +3916,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 254
+      "ordinal": 248
     },
     {
       "file": "src/observability/mining/dataset.py",
@@ -4021,7 +3931,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 255
+      "ordinal": 249
     },
     {
       "file": "src/observability/mining/evidence.py",
@@ -4036,7 +3946,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 256
+      "ordinal": 250
     },
     {
       "file": "src/observability/mining/evidence.py",
@@ -4051,7 +3961,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 257
+      "ordinal": 251
     },
     {
       "file": "src/observability/mining/orchestrator.py",
@@ -4066,7 +3976,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 258
+      "ordinal": 252
     },
     {
       "file": "src/observability/mining/orchestrator.py",
@@ -4081,7 +3991,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 259
+      "ordinal": 253
     },
     {
       "file": "src/observability/mining/orchestrator.py",
@@ -4096,7 +4006,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 260
+      "ordinal": 254
     },
     {
       "file": "src/observability/mining/patterns.py",
@@ -4111,7 +4021,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 261
+      "ordinal": 255
     },
     {
       "file": "src/observability/mining/priority.py",
@@ -4126,7 +4036,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 262
+      "ordinal": 256
     },
     {
       "file": "src/observability/mining/recommender.py",
@@ -4141,7 +4051,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 263
+      "ordinal": 257
     },
     {
       "file": "src/observability/mining/workflow.py",
@@ -4158,7 +4068,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 264
+      "ordinal": 258
     },
     {
       "file": "src/observability/mining/workflow.py",
@@ -4173,7 +4083,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 265
+      "ordinal": 259
     },
     {
       "file": "src/observability/performance/profiler.py",
@@ -4190,7 +4100,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 266
+      "ordinal": 260
     },
     {
       "file": "src/observability/performance/profiler.py",
@@ -4205,7 +4115,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 267
+      "ordinal": 261
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4220,7 +4130,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 268
+      "ordinal": 262
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4237,7 +4147,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 269
+      "ordinal": 263
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4254,7 +4164,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 270
+      "ordinal": 264
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4271,7 +4181,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 271
+      "ordinal": 265
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4288,7 +4198,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 272
+      "ordinal": 266
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4303,7 +4213,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 273
+      "ordinal": 267
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4320,7 +4230,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 274
+      "ordinal": 268
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4335,7 +4245,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 275
+      "ordinal": 269
     },
     {
       "file": "src/observability/reporting/baseline_generator.py",
@@ -4350,7 +4260,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 276
+      "ordinal": 270
     },
     {
       "file": "src/observability/reporting/retention.py",
@@ -4365,7 +4275,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 277
+      "ordinal": 271
     },
     {
       "file": "src/observability/reporting/retention.py",
@@ -4384,7 +4294,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 278
+      "ordinal": 272
     },
     {
       "file": "src/observability/reporting/retention.py",
@@ -4399,7 +4309,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 279
+      "ordinal": 273
     },
     {
       "file": "src/observability/reporting/run_report.py",
@@ -4414,11 +4324,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 280
+      "ordinal": 274
     },
     {
       "file": "src/observability/run_ledger.py",
-      "line": 495,
+      "line": 497,
       "enclosing_function": "RunLedger._event",
       "source": "time.time",
       "kind": "wall-clock",
@@ -4429,7 +4339,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 281
+      "ordinal": 275
     },
     {
       "file": "src/observability/shapers/combat.py",
@@ -4444,7 +4354,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 282
+      "ordinal": 276
     },
     {
       "file": "src/observability/shapers/narrative.py",
@@ -4459,11 +4369,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 283
+      "ordinal": 277
     },
     {
       "file": "src/observability/sleep_ledger.py",
-      "line": 192,
+      "line": 218,
       "enclosing_function": "SleepLedger.tally_event",
       "source": "time.time",
       "kind": "wall-clock",
@@ -4474,11 +4384,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 284
+      "ordinal": 278
     },
     {
       "file": "src/observability/sleep_ledger.py",
-      "line": 197,
+      "line": 223,
       "enclosing_function": "SleepLedger._event",
       "source": "time.time",
       "kind": "wall-clock",
@@ -4489,7 +4399,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 285
+      "ordinal": 279
     },
     {
       "file": "src/observability/starvation_record.py",
@@ -4504,7 +4414,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 286
+      "ordinal": 280
     },
     {
       "file": "src/observability/stream/adapters.py",
@@ -4521,7 +4431,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 287
+      "ordinal": 281
     },
     {
       "file": "src/observability/stream/adapters.py",
@@ -4538,7 +4448,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 288
+      "ordinal": 282
     },
     {
       "file": "src/observability/stream/adapters.py",
@@ -4553,7 +4463,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 289
+      "ordinal": 283
     },
     {
       "file": "src/observability/stream/adapters.py",
@@ -4568,7 +4478,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 290
+      "ordinal": 284
     },
     {
       "file": "src/observability/stream/consumer.py",
@@ -4585,7 +4495,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 291
+      "ordinal": 285
     },
     {
       "file": "src/observability/stream/lag_metrics.py",
@@ -4602,7 +4512,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 292
+      "ordinal": 286
     },
     {
       "file": "src/observability/sweeper.py",
@@ -4619,7 +4529,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 293
+      "ordinal": 287
     },
     {
       "file": "src/observability/sweeper.py",
@@ -4636,7 +4546,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 294
+      "ordinal": 288
     },
     {
       "file": "src/observability/sweeper.py",
@@ -4651,7 +4561,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 295
+      "ordinal": 289
     },
     {
       "file": "src/observability/sweeper.py",
@@ -4668,7 +4578,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 296
+      "ordinal": 290
     },
     {
       "file": "src/observability/understanding/balance/models.py",
@@ -4683,7 +4593,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 297
+      "ordinal": 291
     },
     {
       "file": "src/observability/understanding/domain/base.py",
@@ -4698,7 +4608,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 298
+      "ordinal": 292
     },
     {
       "file": "src/observability/understanding/domain/base.py",
@@ -4713,7 +4623,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 299
+      "ordinal": 293
     },
     {
       "file": "src/observability/understanding/domain/base.py",
@@ -4730,7 +4640,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 300
+      "ordinal": 294
     },
     {
       "file": "src/observability/understanding/domain/base.py",
@@ -4745,7 +4655,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 301
+      "ordinal": 295
     },
     {
       "file": "src/observability/understanding/pipeline.py",
@@ -4760,7 +4670,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 302
+      "ordinal": 296
     },
     {
       "file": "src/observability/understanding/pipeline.py",
@@ -4775,7 +4685,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 303
+      "ordinal": 297
     },
     {
       "file": "src/observability/understanding/quality/baseline_evolution.py",
@@ -4790,7 +4700,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 304
+      "ordinal": 298
     },
     {
       "file": "src/observability/understanding/quality/quality_report.py",
@@ -4805,7 +4715,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 305
+      "ordinal": 299
     },
     {
       "file": "src/observability/understanding/review/models.py",
@@ -4820,7 +4730,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 306
+      "ordinal": 300
     },
     {
       "file": "src/observability/understanding/review/models.py",
@@ -4835,7 +4745,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 307
+      "ordinal": 301
     },
     {
       "file": "src/observability/understanding/rootcause/models.py",
@@ -4850,7 +4760,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 308
+      "ordinal": 302
     },
     {
       "file": "src/observability/understanding/stories/models.py",
@@ -4865,7 +4775,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 309
+      "ordinal": 303
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -4880,7 +4790,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 310
+      "ordinal": 304
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -4895,7 +4805,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 311
+      "ordinal": 305
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -4910,7 +4820,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 312
+      "ordinal": 306
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -4925,7 +4835,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 313
+      "ordinal": 307
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -4944,7 +4854,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 314
+      "ordinal": 308
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -4959,7 +4869,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 315
+      "ordinal": 309
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -4974,7 +4884,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 316
+      "ordinal": 310
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -4989,7 +4899,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 317
+      "ordinal": 311
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -5006,7 +4916,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 318
+      "ordinal": 312
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -5021,7 +4931,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 319
+      "ordinal": 313
     },
     {
       "file": "src/observability/warehouse/adapters.py",
@@ -5039,7 +4949,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 320
+      "ordinal": 314
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5054,7 +4964,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 321
+      "ordinal": 315
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5071,7 +4981,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 322
+      "ordinal": 316
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5086,7 +4996,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 323
+      "ordinal": 317
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5101,7 +5011,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 324
+      "ordinal": 318
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5121,7 +5031,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 325
+      "ordinal": 319
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5140,7 +5050,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 326
+      "ordinal": 320
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5155,7 +5065,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 327
+      "ordinal": 321
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5170,7 +5080,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 328
+      "ordinal": 322
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5185,7 +5095,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 329
+      "ordinal": 323
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5202,7 +5112,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 330
+      "ordinal": 324
     },
     {
       "file": "src/observability/warehouse/clickhouse.py",
@@ -5217,7 +5127,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 331
+      "ordinal": 325
     },
     {
       "file": "src/observability/warehouse/models.py",
@@ -5232,7 +5142,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 332
+      "ordinal": 326
     },
     {
       "file": "src/observability/watchdog.py",
@@ -5247,7 +5157,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 333
+      "ordinal": 327
     },
     {
       "file": "src/observability/watchdog.py",
@@ -5262,7 +5172,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 334
+      "ordinal": 328
     },
     {
       "file": "src/observability/watchdog.py",
@@ -5277,7 +5187,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 335
+      "ordinal": 329
     },
     {
       "file": "src/observability/watchdog.py",
@@ -5292,7 +5202,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 336
+      "ordinal": 330
     },
     {
       "file": "src/observability/watchdog.py",
@@ -5307,7 +5217,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 337
+      "ordinal": 331
     },
     {
       "file": "src/observability/watchdog.py",
@@ -5324,7 +5234,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 338
+      "ordinal": 332
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5339,7 +5249,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 339
+      "ordinal": 333
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5354,7 +5264,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 340
+      "ordinal": 334
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5371,7 +5281,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 341
+      "ordinal": 335
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5388,7 +5298,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 342
+      "ordinal": 336
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5406,7 +5316,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 343
+      "ordinal": 337
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5421,7 +5331,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 344
+      "ordinal": 338
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5438,7 +5348,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 345
+      "ordinal": 339
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5455,7 +5365,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 346
+      "ordinal": 340
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5473,7 +5383,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 347
+      "ordinal": 341
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5491,7 +5401,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 348
+      "ordinal": 342
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5508,7 +5418,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 349
+      "ordinal": 343
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5525,7 +5435,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 350
+      "ordinal": 344
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5542,7 +5452,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 351
+      "ordinal": 345
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5557,7 +5467,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 352
+      "ordinal": 346
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5572,7 +5482,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 353
+      "ordinal": 347
     },
     {
       "file": "src/perf/bench_harness.py",
@@ -5587,11 +5497,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 354
+      "ordinal": 348
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 654,
+      "line": 655,
       "enclosing_function": "collect_runtime",
       "source": "psutil.cpu_count",
       "kind": "CPU/host topology",
@@ -5602,11 +5512,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 355
+      "ordinal": 349
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 655,
+      "line": 656,
       "enclosing_function": "collect_runtime",
       "source": "psutil.virtual_memory",
       "kind": "memory",
@@ -5617,11 +5527,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 356
+      "ordinal": 350
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 713,
+      "line": 714,
       "enclosing_function": "utc_now",
       "source": "datetime.datetime.now",
       "kind": "wall-clock",
@@ -5632,11 +5542,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 357
+      "ordinal": 351
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 718,
+      "line": 719,
       "enclosing_function": "default_samples_dir",
       "source": "os.environ.get",
       "kind": "environment",
@@ -5647,11 +5557,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 358
+      "ordinal": 352
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 735,
+      "line": 736,
       "enclosing_function": "write_samples_file",
       "source": "uuid.uuid4",
       "kind": "entropy",
@@ -5662,7 +5572,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 359
+      "ordinal": 353
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5677,7 +5587,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 360
+      "ordinal": 354
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5692,7 +5602,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 361
+      "ordinal": 355
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5707,7 +5617,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 362
+      "ordinal": 356
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5722,7 +5632,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 363
+      "ordinal": 357
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5737,7 +5647,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 364
+      "ordinal": 358
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5754,7 +5664,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 365
+      "ordinal": 359
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5769,7 +5679,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 366
+      "ordinal": 360
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5786,7 +5696,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 367
+      "ordinal": 361
     },
     {
       "file": "src/perf/long_run_harness.py",
@@ -5801,7 +5711,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 368
+      "ordinal": 362
     },
     {
       "file": "src/perf/profile_governance.py",
@@ -5816,7 +5726,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 369
+      "ordinal": 363
     },
     {
       "file": "src/perf/profile_governance.py",
@@ -5831,7 +5741,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 370
+      "ordinal": 364
     },
     {
       "file": "src/simulation_quality/api/routes.py",
@@ -5846,7 +5756,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 371
+      "ordinal": 365
     },
     {
       "file": "src/simulation_quality/feed.py",
@@ -5861,7 +5771,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 372
+      "ordinal": 366
     },
     {
       "file": "src/simulation_quality/feed.py",
@@ -5876,7 +5786,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 373
+      "ordinal": 367
     },
     {
       "file": "src/simulation_quality/feed.py",
@@ -5893,7 +5803,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 374
+      "ordinal": 368
     },
     {
       "file": "src/simulation_quality/feed.py",
@@ -5910,7 +5820,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 375
+      "ordinal": 369
     },
     {
       "file": "src/simulation_quality/feed.py",
@@ -5927,7 +5837,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 376
+      "ordinal": 370
     },
     {
       "file": "src/simulation_quality/quality_hub.py",
@@ -5942,7 +5852,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 377
+      "ordinal": 371
     },
     {
       "file": "src/simulation_quality/quality_report.py",
@@ -5957,7 +5867,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 378
+      "ordinal": 372
     },
     {
       "file": "src/simulation_quality/wiring.py",
@@ -5974,7 +5884,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 379
+      "ordinal": 373
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -5989,7 +5899,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 380
+      "ordinal": 374
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6004,7 +5914,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 381
+      "ordinal": 375
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6019,7 +5929,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 382
+      "ordinal": 376
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6034,7 +5944,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 383
+      "ordinal": 377
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6049,7 +5959,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 384
+      "ordinal": 378
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6064,7 +5974,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 385
+      "ordinal": 379
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6079,7 +5989,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 386
+      "ordinal": 380
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6094,7 +6004,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 387
+      "ordinal": 381
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6109,7 +6019,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 388
+      "ordinal": 382
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6124,7 +6034,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 389
+      "ordinal": 383
     },
     {
       "file": "src/simulation_quality/worker.py",
@@ -6139,7 +6049,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 390
+      "ordinal": 384
     },
     {
       "file": "src/testing/scenario_runner.py",
@@ -6154,7 +6064,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 391
+      "ordinal": 385
     },
     {
       "file": "src/testing/scenario_runner.py",
@@ -6169,11 +6079,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 392
+      "ordinal": 386
     },
     {
       "file": "src/worldassembly/resolver.py",
-      "line": 707,
+      "line": 705,
       "enclosing_function": "WorldAssemblyResolver.assemble",
       "source": "datetime.datetime.now",
       "kind": "wall-clock",
@@ -6184,11 +6094,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 393
+      "ordinal": 387
     },
     {
       "file": "src/worldbuilding/compiler.py",
-      "line": 515,
+      "line": 511,
       "enclosing_function": "WorldCompiler.compile",
       "source": "time.perf_counter",
       "kind": "wall-clock",
@@ -6199,11 +6109,11 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 394
+      "ordinal": 388
     },
     {
       "file": "src/worldbuilding/compiler.py",
-      "line": 972,
+      "line": 968,
       "enclosing_function": "WorldCompiler.compile",
       "source": "time.perf_counter",
       "kind": "wall-clock",
@@ -6214,7 +6124,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 395
+      "ordinal": 389
     },
     {
       "file": "src/worldbuilding/repository.py",
@@ -6229,7 +6139,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 396
+      "ordinal": 390
     },
     {
       "file": "src/worldbuilding/repository.py",
@@ -6249,7 +6159,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 397
+      "ordinal": 391
     },
     {
       "file": "src/worldbuilding/repository.py",
@@ -6268,7 +6178,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": true,
-      "ordinal": 398
+      "ordinal": 392
     },
     {
       "file": "src/worldgeneration/generator.py",
@@ -6283,7 +6193,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 399
+      "ordinal": 393
     },
     {
       "file": "src/worldgeneration/generator.py",
@@ -6298,7 +6208,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 400
+      "ordinal": 394
     }
   ],
   "unresolved_candidates": [

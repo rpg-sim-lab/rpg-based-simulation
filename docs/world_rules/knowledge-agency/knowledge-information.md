@@ -188,17 +188,10 @@ revealed gap, not a rule violation).
 from declarative cognitive state — this is a genuinely new categorical distinction, and the
 repository's own documentation independently arrived at exactly this boundary.
 
-**Repository evidence: SUPPORTED — the repository's own contract explicitly names this
-boundary as a disambiguation, not an accident.** `docs/simulation/domains/memory_contract.md`'s
-"Disambiguation: Memory Domain vs. Knowledge Model" table states directly: "Confusing them leads
-to incorrect attribution of where entity cognition state is managed." The Memory domain
-(`src/domains/memory/`) owns three separate experiential subsystems — causal memory
-(`CausalMemoryEntry`: cause/advice/confidence extracted from a qualifying failure event, FIFO
-capacity-bounded), spatial memory (per-region familiarity `+0.15`/tick capped at `1.0`, and a
-danger flag on `combat_loss`/`near_death`), and temporal memory (`TemporalModel.urgency`,
-recalculated every tick from deadlines and need-profile urgency) — while the Knowledge model
-(`src/cognition/knowledge_model.py`) owns structured `KnowledgeFact`/`UnknownFact` records.
-Neither domain writes to the other's fields.
+**Repository evidence: SUPPORTED.** Experiential memory (`SpatialMemory`: the places a subject
+perceived and the areas it searched) and the Knowledge model
+(`src/cognition/knowledge_model.py`, structured `KnowledgeFact`/`UnknownFact` records) are
+separate records with separate writers. Neither writes to the other's fields.
 
 **Scenarios:** [KA-S09](../scenarios/knowledge-agency-batch-06.md#ka-s09) (memory fades but
 history remains).
@@ -461,15 +454,7 @@ runs), or **MISSING** (a permitted mechanism never built at all).
   CONFLICTING: `knowledge_model` does not actively violate KNOW-02's own boundary (nothing reads
   hidden truth into it, per KNOW-02's own confirmed evidence) — it is simply never consumed
   downstream, a dormant mechanism rather than an active mismatch.
-- **INERT/OFF — `MemoryUpdatePhase` (causal/spatial/temporal memory) is wired into the pipeline
-  but gated behind `ENABLE_MEMORY_UPDATE`, which defaults OFF** — wired-but-inactive in
-  production, per `docs/simulation/domains/memory_contract.md`'s own disclosure.
-  Causal-memory-informed route suppression (`avoid_enemy`→suppress `HUNT_WEAK_ENEMY`) exists in
-  `AdventureRouteScorer.score()` but only takes effect when the flag is on.
-  `CausalMemoryEntry.confidence` is a hardcoded constant (`0.8`) for every entry regardless of
-  cause — the field exists and is typed as gradable (consistent with KNOW-01's own permission,
-  not a violation of it — KNOW-01 never requires that gradability be exercised), but this
-  repository's own producer never varies it.
+- **MISSING — no causal memory.** No record holds a lesson drawn from a failure event.
 - **A minor naming collision, not a semantic gap.** Two distinct `KnowledgeFact` classes exist:
   a minimal `subject`/`fact_type`/`details` version in `src/world/providers/information.py`
   (the provider-layer response shape) and a richer `subject`/`fact_type`/`details`/`certainty`/
@@ -482,7 +467,7 @@ CONFLICTING finding this batch produced (decision-making bypassing perception/kn
 entirely) is Perception- and Agency-side — see `perception.md`'s and `agency-decision.md`'s own
 Repository Findings for the full evidence; it is not duplicated here since neither
 `ResourceOpportunityProvider` nor `HarvestScorer` touches this family's own state
-(`knowledge_model`, `strategic.leads`/`beliefs`, the Memory domain) at all — the mismatch is
+(`knowledge_model`, `strategic.leads`/`beliefs`, experiential memory) at all — the mismatch is
 that they bypass this family's state entirely, not that they corrupt it.
 
 ## Cross-domain links recorded here
@@ -501,8 +486,6 @@ that they bypass this family's state entirely, not that they corrupt it.
    whether `strategic.leads`/`BeliefEntry` should absorb its role entirely (making
    `knowledge_model` redundant rather than merely unconsumed), is a real design question for a
    future batch or ticket — not decided here.
-2. Whether `ENABLE_MEMORY_UPDATE` should be turned on is an implementation/rollout decision,
-   not a semantic one.
-3. INFO-02's content-distortion permission remains unexercised by any current mechanism — left
+2. INFO-02's content-distortion permission remains unexercised by any current mechanism — left
    open for whichever future batch or ticket first wants a messenger/rumor content-transform
    mechanism (most plausibly Groups/organizations & institutions, for guild/messenger content).

@@ -33,7 +33,7 @@ _WRITE_PATTERN = re.compile(r'\b(public_reputation|regional_reputation)\s*=')
 #   - relationships.py: the one authoritative writer (RelationshipService.process_update())
 #   - social.py: the SocialComponent dataclass field declarations themselves, not a write
 #   - builder.py: V2EntityBuilder's initial-construction seeding (pre-tick, not a live
-#     mutation) -- the same accepted exception pattern as place_attachment's builder kwarg
+#     mutation) -- the same accepted exception pattern as the builder's other seeding kwargs
 #   - quests.py: writes RelationshipModel.public_reputation (entity.cognition.relationships,
 #     the PublicReputationProfile dict) -- a structurally distinct field that only shares a
 #     name with SocialComponent.public_reputation; confirmed unrelated and explicitly out of

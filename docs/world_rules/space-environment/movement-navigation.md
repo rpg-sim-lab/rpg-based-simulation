@@ -147,8 +147,9 @@ tiles mispriced). Cave, ruin and river had no cost at all.
   - **Sequencing:** before baseline v1, each part its own measured step: time first, then route
     choice. Decision 72 ships first as built, with its pre-check effect disclosed.
   - **Applied (rpg-designer):** the cost is paid in time, not gated on readiness. When the time
-    step lands, the terrain multiplier leaves the readiness pre-check; the plain `move_cost`
-    readiness check stays as it is.
+    step lands, the terrain multiplier leaves the readiness pre-check. The plain `move_cost`
+    readiness check stayed until 2026-12-29, when the owner gave movement its own clock and the
+    readiness bar to blows and skills only (#1093 8171370268).
   - **Road below one tick (decided by the owner directly, 2026-10-14):** the engine allows one
     step per entity per tick, so a cost below 1 cannot take less than a tick. A step on a tile
     costing N lets the next step come N ticks after entry (mountain 4; 1.5 alternates 1 and 2),
@@ -264,7 +265,7 @@ vision, movement) use L1 distance… Adjacency is strictly defined as cardinal n
 Diagonal movement and adjacency are not supported."
 - **Alternatives not taken:** Chebyshev melee reach (the 8-neighbourhood). Melee would then
   disagree with movement, which steps one axis at a time, and with the spec's orthogonal
-  engagement and opportunity-attack definitions.
+  engagement definition.
 - **Scope:** this Rule fixes adjacency only. Ranges beyond adjacency, line of sight and
   perception falloff are unchanged.
 - **Amendment, positions are tiles (decided by world-rule-catalog-design under owner delegation,

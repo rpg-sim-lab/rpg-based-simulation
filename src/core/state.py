@@ -22,7 +22,7 @@ from src.core.guild_state import GuildClosedBy, GuildMembership, GuildState, gui
 from src.core.enums import Faction, EntityRole, DiplomaticState, PassiveDeathCause
 from src.core.governance import RuntimeMode
 from src.core.models.inventory import ItemKind, EquipSlot, ItemStack, InventoryComponent, ItemInstance, AcquiredMethod
-from src.core.models.social import SocialBond, BetrayalRecord, SocialComponent
+from src.core.models.social import SocialBond, SocialComponent
 from src.core.models.world_records import CorpseState, GroundItemState, OwedRecord  # noqa: F401  (re-exported: state.py is where callers import them from)
 from src.core.immutability import shallow_freeze
 from src.core.self_model import SelfModelBundle
@@ -422,8 +422,8 @@ class CombatComponent:
     """State for authoritative combat resolution."""
     hp: int = 100
     max_hp: int = 100
-    atk: int = 10
-    def_stat: int = 5
+    atk: float = 10.0  # attack and defence (and their base terms) hold fractions; only the final damage is cut to a whole number
+    def_stat: float = 5.0
     speed: int = 10
     range: int = 1
     evasion: float = 0.05
@@ -441,8 +441,8 @@ class CombatComponent:
     # contribution` (see src.core.derived_stats.residual_base_terms), never mutated afterwards. NOT declared stats; may be negative. Defaults equal the
     # derivation's historical generic baseline, so an entity constructed without the builder behaves as before.
     base_hp: int = 100
-    base_atk: int = 10
-    base_def: int = 5
+    base_atk: float = 10.0
+    base_def: float = 5.0
     base_evasion: float = 0.05
     # Accumulated permanent max-HP grants (near-death hardening), kept apart from base_hp so the grant stays traceable (CAUSE-05 / HP-02).
     permanent_max_hp_bonus: int = 0

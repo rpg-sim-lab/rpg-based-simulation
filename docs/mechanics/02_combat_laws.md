@@ -21,16 +21,17 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 ```
 
 *   **Minimum Damage**: Every successful hit deals at least **1 damage**, regardless of Defense.
-*   **Rounding**: Damage is always cast to an integer (`int`) after calculations.
+*   **Rounding**: Damage is always cast to an integer (`int`) after calculations. Atk and Def may hold fractions (ch01 section 2); this is the only cut (3.9 becomes 3).
 
 ### Skill Blows
-A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). A blow is physical or magical, by the skill's row; a plain blow, a free swing, a group blow and a splash are physical. The sort decides which Atk goes in and which Def it meets. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
 
 *   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
 *   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).
-*   **Magical, elemental and hybrid skills** keep their attribute formulas (`Atk + attribute part * skill power`) and then take the same Def.
+*   **Magical skills**: `magic attack * skill power`, not rounded before the formula, against magic defence (both: chapter 01, derived combat stats). Strength, the weapon, armour and vitality do not enter it. High ground, flanking, cover, hunger and exhaustion count as for a physical blow. With 5 in every attribute a Fireball does 15.
+*   **An element** is a mark on a magical skill's row and has no effect yet.
 
-Limits (interim): magic has no defence of its own yet, so Def reduces it like any blow. Those formulas start from Atk, so a strong body throws a stronger fireball.
+Limits: wounds and scars lower the stored Atk and Def only, so they do not weaken magic yet. No body has a weakness against an element.
 
 ---
 
@@ -56,6 +57,7 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 
 *   **Attacker**: `-1.0` durability to the `MAIN_HAND` item.
 *   **Defender**: `-0.5` durability to `HEAD`, `TORSO`, and `LEGS` items.
+*   **A magic blow** wears neither the weapon nor the armour (divergence 2.340).
 *   **Once per swing** (divergence 2.257): the attacker's `MAIN_HAND` wear is applied **once** for each landed swing, and a HUNT quest step once for each credited kill. The worker's proposal of an act (ENTITY_ACT) is reduced to its task, navigation and an interaction without progress, so the action routing alone makes the act's effects. Before, a landed swing wore the weapon -2.0 and a HUNT kill advanced the quest by 2.
 
 ---
@@ -71,16 +73,16 @@ When an entity's HP reaches 0, the resolution system determines the final outcom
 *   **Gold**: no kill creates coin, whether by a single-target attack, a skill, a multi-attack or an area attack (EXCH-02, decision 38; the area attack's `LVL × 5` was deleted by owner #1093 8025134361). The dead body's own coin is looted. No gold term reads a role (`TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE`).
 
 ### Death (No Role Is Exempt)
-No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack, e.g. an opportunity attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning. A body that is dead stays dead: the passive branch gives it no natural heal or starvation drain and never rewrites it alive, a bare health change does not read it alive, and a death record with `combat.alive` True is a hard-law violation (`LAW-DEAD-BODY-READS-ALIVE`, `intentional_divergences.md` §2.256).
+No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning. A body that is dead stays dead: the passive branch gives it no natural heal or starvation drain and never rewrites it alive, a bare health change does not read it alive, and a death record with `combat.alive` True is a hard-law violation (`LAW-DEAD-BODY-READS-ALIVE`, `intentional_divergences.md` §2.256).
 
 A death of old age is a death like any other: on the tick the body reaches its maximum age the lifecycle ends its life (0 HP, not alive, `death_record` `OLD_AGE`) and it leaves a corpse with its meat and whatever no heir took. No hit is involved, so there is no damage, kill reward, grudge, danger report or violent effect on the region.
 
 ### A Kill Is Final Within The Tick
 Within one actions pass, actors resolve in ascending id order against a sliding state. A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: the victim takes no turn, its queued action ends, and nothing is recorded as rejected, because nothing was refused. The hp, death, last hit and reward already merged for it stay (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). A living body's action that is refused is still recorded, also when the reason is that its target died earlier in the pass, and it changes only that body's task. Who strikes first (lowest id) is not changed by this rule.
 
-A body whose death is resolved in a tick takes no further action in that tick, and nothing that presumes it alive is applied to it afterwards: no move, no attack, no second death and no second kill reward. Effects that presume it dead (death record, corpse, decay, loot, transfer of what it held) apply as usual. Four phases enforce this today. In the actions pass such a body takes no turn. In interaction enforcement its harvest or looting ends with nothing gained. Paid information gives it no lead. In the movement phase a body whose update already merged for this tick leaves it dead takes no move, so the opportunity attack of a step cannot kill it a second time and its killer is paid the kill reward once (`intentional_divergences.md` §2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). Phases that still read the tick-start liveness are not covered: a body killed this tick can still trade tiles with a neighbour, get a guild quest written, hold its tile until the next tick (§2.231), and be healed by the town, which leaves it dead with health left (`TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT`). A living body with the same move still steps and pays its opportunity attack.
+A body whose death is resolved in a tick takes no further action in that tick, and nothing that presumes it alive is applied to it afterwards: no move, no attack, no second death and no second kill reward. Effects that presume it dead (death record, corpse, decay, loot, transfer of what it held) apply as usual. Four phases enforce this today. In the actions pass such a body takes no turn. In interaction enforcement its harvest or looting ends with nothing gained. Paid information gives it no lead. In the movement phase a body whose update already merged for this tick leaves it dead takes no move, so its killer is paid the kill reward once (`intentional_divergences.md` §2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). Phases that still read the tick-start liveness are not covered: a body killed this tick can still trade tiles with a neighbour, get a guild quest written, hold its tile until the next tick (§2.231), and be healed by the town, which leaves it dead with health left (`TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT`).
 
-Every hit in a tick is judged against the health the body has left after the hits already resolved in that tick, in phase order; a body whose health reaches 0 is dead in that tick, by the hit that took it there. The sliding state of the actions pass is extended to the movement phase: the opportunity attack of a mover's step is resolved against the mover's tick-start body with its merged update applied, so two hits that are only lethal together end it as a `DEFEAT` in that tick with one reward to the opportunity group's primary attacker (nothing for the actions-phase hitter, whose hit did not take the last hp), never as a body at `hp 0` that still reads `combat.alive`. A hostile whose update merged this tick (or earlier in the same movement pass) leaves it dead strikes nobody: no attack, no reward (`intentional_divergences.md` §2.255, `TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP`). A read-only hard-law flag, `LAW-ZERO-HP-NOT-ALIVE`, reports any applied state with `hp <= 0` and `combat.alive`.
+Every hit in a tick is judged against the health the body has left after the hits already resolved in that tick, in phase order; a body whose health reaches 0 is dead in that tick, by the hit that took it there (`intentional_divergences.md` §2.255, `TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP`). A read-only hard-law flag, `LAW-ZERO-HP-NOT-ALIVE`, reports any applied state with `hp <= 0` and `combat.alive`.
 
 ---
 
@@ -128,7 +130,7 @@ is_wound = damage > (defender.max_hp * 0.25) and defender.alive
 ### 5.5 Which Blow (COMB-264, COMB-265; divergences 2.144, 2.330)
 Before every blow, the first and each one after it, a body picks the one that hurts this enemy most: the plain blow, or a blow skill it knows (`src/engine/blow_choice.py`). A passive skill is never a blow, and a body that knows no blow skill strikes plainly.
 
-A skill is weighed when the target stands in the skill's own reach (its `range`, longer or shorter than the body's, with the same weather rule as a body's reach), the body can pay its stamina cost now, and it will have rested by the tick the swing lands (this tick when readiness is 100, else when readiness is back at the rate hunger and lost sleep allow). The body compares the damage each would do by the formula of section 1 against the target's defence, not the skill's power number. The plain blow wins a tie, then the lower skill id.
+A skill is weighed when the target stands in the skill's own reach (its `range`, longer or shorter than the body's, with the same weather rule as a body's reach), the body can pay its stamina cost now, and it will have rested by the tick the swing lands (this tick when readiness is 100, else when readiness is back at the rate hunger and lost sleep allow). The body compares the damage each would do by the formula of section 1 against the defence that blow meets (the target's defence, or its magic defence for a magical skill), not the skill's power number. The plain blow wins a tie, then the lower skill id.
 
 A blow skill rests 60 ticks, about six blows at ordinary speed (`data/content/progression/skills.yaml`). Stamina lost while a swing is held costs one refused skill; the next choice sees the truth.
 
@@ -137,7 +139,7 @@ A blow skill rests 60 ticks, about six blows at ordinary speed (`data/content/pr
 ## 6. Area of Effect (AoE) Logic
 For skills with a `splash_radius`:
 1.  **Primary Target**: Receives 100% of the calculated skill damage.
-2.  **Splash Victims**: All other entities in the radius are struck with **50%** of the attacker's base ATK, reduced by their own Def by the section 1 formula. A splash is not aimed, so no section 2 modifier applies. Limit: the area attack's primary target takes no section 2 modifier either today.
+2.  **Splash Victims**: All other entities in the radius are struck with **50%** of the attacker's base ATK (not rounded: 15 gives 7.5), reduced by their own Def by the section 1 formula. A splash is not aimed, so no section 2 modifier applies. Limit: the area attack's primary target takes no section 2 modifier either today.
 3.  **Line of Sight**: Splash damage is blocked by solid walls/terrain.
 4.  **Friendly Fire**: A splash victim is hit only if the content catalog calls it hostile to the attacker (`content_semantics.faction.are_entities_hostile`, real distance, `combat_engaged=True`) -- the same test the primary-target Friendly-Fire Law below uses. It is not decided by the four-value legacy `Faction` enum, which collapses content factions (`goblin_warband` and `orc_clan` share `MONSTER_HORDE`): same-bucket enemies are splashed, different-bucket allies and neutrals are not (`TCK-20260919-RAW-LEGACY-FACTION-ENUM-HOSTILITY-SWEEP`).
 
@@ -148,19 +150,30 @@ friendly-fire test above reads the same declared reason for such a kind and the 
 ---
 
 ## 7. Action Legality & the Readiness Gate
-Every non-opportunity `ATTACK` requires the attacker's `readiness` to be at **exactly 100.0 or
-higher** (`LegalityServiceV2.verify_attack_legality`). Opportunity attacks (triggered by
-disengaging while adjacent to a hostile) bypass this specific check.
+Every `ATTACK` requires the attacker's `readiness` to be at **exactly 100.0 or
+higher** (`LegalityServiceV2.verify_attack_legality`). No blow is free of it: every blow is paid
+from the readiness bar.
+
+**Leaving a fight is an ordinary step.** A step away from an adjacent enemy draws no blow, for any
+body, kind, way of fighting or reason for the step, and no step is withheld because of a blow it
+would draw. A body that stays, or is caught up with, is struck by normal blows at the pace of its
+enemy's readiness, so over a chase at most one blow lands for each bar the pursuer fills
+(divergence 2.343).
+
+**A flight that ended well.** When a choice no longer names a body that was being fled, the body
+that fled is alive, and it does not see that one as on it or coming for it, it has got away: it
+learns that it fled that opponent (ch04) and one escape is recorded, once per fled body per
+flight. If it died, or turned to fight that body, nothing is learned and nothing is recorded.
+Two limits: a fled body that is no longer seen counts as got away from, and a flight taken up again
+later is a new flight, so its end is learned and recorded again.
 
 **Between blows the fighter holds (CONFLICT-04).** A fighter adjacent to an engaged hostile whose
 attack is not yet legal only because its readiness is under 100 does not step: it queues the swing
-(a held `ATTACK`, or a held `SKILL` when section 5.5 picks one; reason `HOLD_BETWEEN_BLOWS`) and strikes when readiness reaches 100, so it
-provokes no opportunity attack. It leaves only by a decision (flight, keeping away, a declared
-ability, a walk that wins the comparison), and that decision pays the opportunity attack.
-A fighter does not flee into a blow it knows will finish it. When an engaged hostile's free swing (COMB-009), as the subject has felt it from that hostile, is at least its remaining health, the decision counts its chance to get away as zero: flight bids nothing and the subject may strike that hostile under the hold between blows. It knows only what it has felt. An engaged hostile that has not yet hit it is not assumed lethal, and a flight the free swing cannot reach (an evasive retreat) is unaffected (divergence 2.202, as amended by 2.295).
-A fighter does not step off an engagement into a blow it knows will finish it, whatever moves it (a flight, an engage or bracketing step, or a stored target): when the step would provoke the free swing of an engaged hostile and the swing the subject has felt from that hostile is at least its remaining health, the step is not taken and the subject stays on its tile (divergence 2.204). An evasive retreat, which the free swing cannot reach, is unaffected. (The movement phase still walks a stored target while engaged when no blow is felt-lethal; see TCK-20261109-A-COMBAT-RETREAT-PROJECT-WALKS-THE-SUBJECT-AGAINST-THE-HELD-FLIGHT-RULE.)
+(a held `ATTACK`, or a held `SKILL` when section 5.5 picks one; reason `HOLD_BETWEEN_BLOWS`) and strikes when readiness reaches 100. It
+leaves only by a decision (flight, keeping away, a declared ability, a walk that wins the
+comparison).
 
-A hit is recorded with every body that struck in it. A simultaneous group hit (several engaged hostiles take their opportunity attacks on a disengaging subject in one tick) lowers the subject's health once; `CombatComponent.last_hit_attackers` lists every attacker in attacker-list order and `last_hit_damages` the share each took, summing to `last_hit_damage`; `last_attacker_id` stays the first (primary) attacker for the death cause. Every other hit records one attacker holding the whole blow. The next damaging hit replaces the set, so only the latest hit is remembered. The swing the subject has felt (the two rules above) is the sum of the shares of the last hit's attackers that are engaged with it and alive now, no longer the whole blow credited to the first attacker (divergence 2.148, amends 2.204).
+A hit is recorded with every body that struck in it. `CombatComponent.last_hit_attackers` lists the attackers of the latest damaging hit and `last_hit_damages` the share each took, summing to `last_hit_damage`; `last_attacker_id` stays the first (primary) attacker for the death cause. Every blow has one attacker holding the whole of it. The next damaging hit replaces the set, so only the latest hit is remembered.
 
 **Company.** Whether a body judges it can win counts its own companions as well as the other's: two or more within 4 tiles of it, or within 6 tiles of the enemy, raise its own band by one; its own are those of the same faction, while the other's side still counts faction or species (the rule is in ch04 §13.2; divergences 2.299 and 2.325).
 
@@ -188,7 +201,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it
     costs `stamina` instead (`StaminaComponent.MOVE_COST`, a flat per-move cost, separately
     regenerated by `StaminaService.tick_regen()`). Readiness is a pure attack-eligibility/cooldown
-    gate, matching its own documented contract; movement previously also drained it, meaning any
+    gate: a step does not even ask how full the bar is. Movement previously also drained it, meaning any
     entity that had to travel to reach a hostile arrived readiness-depleted even with passive
     regeneration active — real corpus re-verification showed this capped the real attack-legal
     rate at ~1.3% even after the fixes below. Removing the double-cost raised it to a real,
@@ -284,7 +297,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     held move then ends by the completion rule. A target that only passes by is stepped after. The movement phase settles two moves of one tick: it reads the
     target's held move as the engine, and the body learns nothing from it. Second, *wait out a claim*: when the step is refused because another mover claimed the tile this tick, and that
     tile is orthogonally beside the target (so it touches both bodies), the body waits instead of sidestepping. The wait counts in `wait_count`, and from
-    wait count 2 the ladder runs unchanged. A body that may not step (frozen, stunned, or short of the readiness one step costs) does not step by any rung or by a position swap, is not struck for stepping, and its `wait_count` does not grow. A blocked body reroutes, onto a tile it could legally step to, from its second wait on, and a closing body waits out a same-tick claim
+    wait count 2 the ladder runs unchanged. A body that may not step (frozen or stunned) does not step by any rung or by a position swap, is not struck for stepping, and its `wait_count` does not grow. A blocked body reroutes, onto a tile it could legally step to, from its second wait on, and a closing body waits out a same-tick claim
     only below that count.
 *   **A Closing Body Steps Round Toward Its Target** (COMB-012; `MovementSystem._find_sidestep`): the sidestep takes the neighbor with the fewest hostiles beside it,
     then the one nearest the destination. In a move that closes on a body (pursuit, intercept, bracketing) that body is not counted: a tile beside it is where the
@@ -298,7 +311,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     in `payload["target_id"]` applies only to entity-tracking moves (pursuit, intercept, bracketing, kiting, guard), never to an
     action holder (`resolve_live_tracking_target`). Before this an adjacent ATTACK holder was live-retargeted onto its target's
     occupied tile, the refused step fell to the sidestep ladder (`MovementSystem._find_sidestep`) and the attacker stepped off
-    adjacency and took an opportunity attack (COMB-009/272). The cost: an attacker whose target steps away no longer closes the gap
+    adjacency (COMB-009/272). The cost: an attacker whose target steps away no longer closes the gap
     through live tracking; it closes after OUT_OF_RANGE returns it to the brain, which for an idle entity runs once per
     `strategic_intelligence` cadence (10 in the live NORMAL policy, `policy.py:92`). A body holding STRIKE does not wait for that
     turn once its quarry is in its reach: it strikes or goes on. It is woken while the quarry stands in reach, and on the tick after the quarry steps out of reach (the way a pursuit that just ended on reaching it
@@ -323,13 +336,15 @@ perceive it. When there is no attack target, a posture and posture target stored
 Each terrain declares its own movement cost in content: `move_cost_multiplier` on its entry in
 `data/content/world/terrain.yaml` (`TerrainDefinition`, required, greater than zero). A terrain with no
 declared cost is a compile-time content error, never a silent 1.0. The factor is TIME (D75): a step
-onto a tile of cost N holds the entity's next step back N ticks (`MovementSystem.resolve_move` sets
-`NavigationComponent.step_ready_tick` to the carried previous value, or the step's tick, plus N, and holds
-the entity, with no failure and no wait count, while the tick is earlier). A position swap and a yield
-displacement pay the cost of the tile they move the entity onto and respect the hold. Movement priority (COMB-374): a body under 30% hp has priority 100 and every other body 0; the entity role adds none. A yield displaces the occupant only when the mover's priority is strictly higher, so at equal priority nobody is pushed aside (owner, #1093 7891135926). An entity takes at most one
-step per tick, so a cost below 1.0 (road 0.5) is no faster than plain until route weighting or multi-step
-ticks exist; forest, cave and ruin (1.5) alternate one and two ticks. The legality pre-check no longer
-reads the factor: it stays the plain `move_cost / speed` readiness check. The cost is looked up by exact catalog id through
+onto a tile holds the entity's next step back by the ticks the walking clock gives for that body and that
+tile (below), counted from the carried previous value, or from the step's tick. The unused part of a tick is
+kept, so 1.25 ticks a tile is really 1.25. While the tick is earlier the entity is held, with no failure and
+no wait count. A position swap and a yield displacement pay the time of the tile they move the entity onto
+and respect the hold. Movement priority (COMB-374): a body under 30% hp has priority 100 and every other body 0; the entity role adds none. A yield displaces the occupant only when the mover's priority is strictly higher, so at equal priority nobody is pushed aside (owner, #1093 7891135926). An entity takes at most one
+step per tick, so a body that takes one tick a tile is no faster on a road (0.5) than on plain, while a
+slower kind does gain from a road; on forest, cave and ruin (1.5) a one-tick body alternates one and two
+ticks. A step asks nothing of the readiness bar, which is for blows and skills only: a body that has just
+struck may walk at once. The movement mode and the weather do not change how fast a body walks. The cost is looked up by exact catalog id through
 `src/content/terrain_cost.py` (`terrain_cost`); there is no name table in code and no case folding
 (D56). `WorldCompiler` refuses a world whose terrain holds an id the catalog does not declare
 (`InvalidWorldSpecError`, naming each one), and its base fill is the catalog id `plain`.
@@ -344,9 +359,39 @@ A river stays walkable (3.0). Cave, ruin and river are D33 placeholders. Per-bod
 are a later change (M1). The numbers `terrain.yaml` declared before D72 were read by nothing; they
 are replaced by the ruled values above.
 
+**The walking clock (divergence 2.336).** One number says how long a tile takes a body:
+`max(tile cost x kind, 1.0) x load x wounds`. With neither load nor a slowing state it is `tile cost x kind`
+as it stands, so the part of a tick a road saves counts, up to the one step a tick movement allows. The
+numbers are content.
+
+- **Kind** is the walking ticks a tile of the body's species. A species without the value is a content error at load.
+
+| Ticks a tile | Kinds |
+|---|---|
+| 1 | wolf, dragonkin |
+| 1.25 | human, elf, goblin, lizardfolk, spider, spirit, small plant eater |
+| 1.5 | orc, dwarf |
+| 1.75 | undead, troll |
+| 2 | slime |
+
+- **Load** is the weight of everything in the bag, plus any worn or held item that is not in the bag, against the body's
+  capacity: `(50 + 3 per point of effective strength above 5, never less than 50) x size`, size 0.7 for a small body, 1 for a
+  medium and 1.6 for a large one. Up to a quarter of capacity costs nothing; from there the factor rises evenly to 1.4 at full
+  capacity and no further.
+- **Wounds** are the pace of the slowing state the body holds (below).
+
+**Who gets a contested tile.** The body that started towards it first: the start of its step, earlier by the ticks it has
+waited since its last step ahead (at most 5; a step back or a push aside leaves the count), smaller first; between equals the lower id.
+
+**A refused step costs nothing.** A step refused because the tile was taken leaves position, step time, move record,
+region, last position and the back-and-forth count as they were, gives the step's own stamina back and adds one tick of
+waiting.
+
+Running, and weather as a factor of the walking clock, do not exist.
+
 **A badly hurt body is slower (TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS).** A body whose health share (`hp / max_hp`) drops strictly below 0.70 holds the state `injured`, a status
 effect, until the share is 0.80 or more, or it dies. It is entered and left where health is committed (hits, hazard and starving losses, natural healing, the rise a level-up gives, a change of `max_hp`) and
-at world compile (`src/engine/body_states.py`, rule in `src/content/body_states.py`). A step of such a body takes `max(tile cost, 1.0) x 1.4` ticks: a road and plain ground both cost 1.4. With several
+at world compile (`src/engine/body_states.py`, rule in `src/content/body_states.py`). A step of such a body takes `max(tile cost x kind, 1.0) x load x 1.4` ticks: an unloaded body of a one-tick kind pays 1.4 on a road and on plain ground alike. With several
 slowing states the slowest pace counts; they do not multiply. A blow slows the next step, not the one being taken. The thresholds and the pace are provisional values in
 `data/content/combat/body_states.yaml`; the same 0.70 is what the brain's wounded term and near rule, how strong a body looks, and
 the `wounded` sign of an opponent estimate read. Two other places keep their own share: the guard-a-wounded-ally branch (an ally below 0.7,

@@ -90,6 +90,7 @@ class NavigationUpdate:
     last_position_set: Optional[tuple[float, float]] = None
     region_id_set: Optional[str] = None
     step_ready_tick_set: Optional[float] = None  # D75: the earliest tick of the entity's next step
+    step_stamina_paid: Optional[float] = None  # the stamina the body's own step of this tick charged (a step or a swap), read by the occupancy phase to take it back from a refused step; None = no own step. Transient: no patch applies it
     lodged_in_set: Optional[int] = None  # F3: the building the subject lodges in from this tick (a lodge claim until `grant_beds` grants it)
     lodged_in_clear: bool = False  # F3: the subject leaves the building it lodges in
     last_moved_tick_set: Optional[int] = None  # PERC-02: the tick of a move: any position change by the movement apply path (a step, a swap, a yield displacement)
@@ -118,7 +119,7 @@ class NavigationUpdate:
                 object.__setattr__(self, "target_clear_anchors", norm)
 
     def is_noop(self) -> bool:
-        return (self.target_set is None and not self.target_clear and self.path_set is None and self.step_ready_tick_set is None and 
+        return (self.target_set is None and not self.target_clear and self.path_set is None and self.step_ready_tick_set is None and self.step_stamina_paid is None and
                 self.moved_recently_set is None and self.movement_mode_set is None and 
                 self.failure_reason is None and not self.failure_reason_clear and not self.clear_target and not self.clear_path and 
                 self.wait_count_delta == 0 and self.oscillation_count_delta == 0 and 
@@ -133,6 +134,7 @@ class NavigationUpdate:
         changes: Dict[str, Any] = {name: getattr(other, name) for name in optional_sets if getattr(other, name) is not None}
         changes.update({name: True for name in ("target_clear", "clear_target", "clear_path") if getattr(other, name)})
         changes.update(other._failure_changes())  # the code if set, and the clear flag (failure_reason_clear)
+        if other.step_stamina_paid is not None: changes["step_stamina_paid"] = (self.step_stamina_paid or 0.0) + other.step_stamina_paid
         if other.wait_count_delta != 0: changes["wait_count_delta"] = self.wait_count_delta + other.wait_count_delta
         if other.oscillation_count_delta != 0: changes["oscillation_count_delta"] = self.oscillation_count_delta + other.oscillation_count_delta
         changes.update(other._lodging_changes())

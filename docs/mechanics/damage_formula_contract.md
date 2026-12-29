@@ -41,7 +41,7 @@ Combat damage is not random — it is a deterministic function of attacker stats
 ## Core Rules
 
 1. **Minimum damage:** resolved damage is always at least 1. The formula can never produce 0.
-2. **Integer truncation:** `int()` truncation applies before the minimum clamp.
+2. **Integer truncation:** `int()` truncation applies to the damage, before the minimum clamp. It is the only cut: attack and defence go into the formula with their fractions.
 3. **Additive modifiers apply before multiplicative ones** in the execution order (within `_get_tactical_multipliers`).
 4. **Multiplicative modifiers can compound:** Shatter, Sleep Exhaustion, and Stamina Exhaustion multiply together.
 5. **Wound requires survival:** wounds are only inflicted if `alive=True` after the hit (defender HP > 0).
@@ -75,6 +75,8 @@ Combat damage is not random — it is a deterministic function of attacker stats
 
 ### Step 2 — Fractional Armor Mitigation
 
+The two numbers that go in depend on the sort of the blow. A physical blow takes the attacker's stored attack (times a skill's power) and the defender's stored defence, as below. A magical blow takes the attacker's magic attack times the skill's power and the defender's magic defence (Mechanics Bible 01, derived combat stats); the multipliers and the formula are the same.
+
 ```python
 atk_eff = float(attacker.combat.atk) * atk_mult
 dfn_eff = float(defender.combat.def_stat) * def_mult
@@ -89,7 +91,7 @@ damage = max(1, raw_damage)
 
 ### Step 3 — Durability Decay
 
-`_get_durability_decay()` — applied to both attacker and defender on every resolved hit:
+`_get_durability_decay()` — applied to both attacker and defender on every resolved physical hit. A magical blow wears neither the weapon nor the armour (divergence 2.340).
 
 | Entity | Slot | Delta |
 |---|---|---|
@@ -142,7 +144,7 @@ Every number is data (`data/content/progression/progression_settings.yaml`); a f
 
 **Gold**: no kill creates coin, an AoE kill included (EXCH-02, decision 38; owner #1093 8025134361); the dead body's own coin is looted.
 
-Outcome: a lethal attack (`is_lethal=True`) is `KILL`; a non-lethal attack (e.g. an opportunity attack) that
+Outcome: a lethal attack (`is_lethal=True`) is `KILL`; a non-lethal attack that
 reaches 0 HP is terminal `DEFEAT`. No role is exempt: hero `REBIRTH`/`PERMADEATH` and the `generation`
 counter were retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`).
 
@@ -152,7 +154,7 @@ counter were retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`
 
 `resolve_aoe_attack()`:
 - **Primary target:** full formula damage (Steps 1–5 above)
-- **Splash victims** (enemy faction, within radius, with LOS from target_pos): `splash_damage = attacker.combat.atk // 2` struck against the victim's defence (ch02 section 6), minimum 1
+- **Splash victims** (enemy faction, within radius, with LOS from target_pos): `splash_damage = attacker.combat.atk / 2` (not rounded) struck against the victim's defence (ch02 section 6), minimum 1
 - **Friendly fire:** faction-matched entities are skipped entirely
 - **Rewards:** each kill pays the same kill XP as any other kill (`kill_xp`) and no coin
 

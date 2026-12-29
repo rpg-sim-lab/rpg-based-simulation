@@ -4,7 +4,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
 
-from src.core.cognition_write import read_through_cognition
 from src.core.lodging_rules import is_lodged, outside_entity
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import walk_is_orphaned
@@ -21,6 +20,7 @@ from src.engine.killed_this_tick import applied_this_tick, killed_this_tick, lef
 from src.engine.movement import MovementSystem, SlidingTick
 from src.engine.mover_checks import verify_mover
 from src.engine.policy import GovernorPolicy
+from src.engine.walking_clock import claim_order_key
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -57,7 +57,7 @@ def _already_settled_this_tick(ent_upd: EntityUpdate | None) -> bool:
     A tracked combat move that reaches its target ends in ``MovementCandidateSelector.tracked_move_completion_update``,
     which clears the navigation target. This phase reads the tick-start ``entity.navigation.target``, so without this
     check the entity still took one more step toward a target it had just reached: a pursuer that arrived orthogonally
-    adjacent sidestepped off adjacency on the completion tick, took an opportunity attack, and idled to the next brain
+    adjacent sidestepped off adjacency on the completion tick and idled to the next brain
     cadence (TCK-20261006-HELD-ATTACK-TASK-AGAINST-AN-OUT-OF-RANGE-TARGET-IS-NEVER-RE-DECIDED)."""
     if ent_upd is None:
         return False
@@ -73,15 +73,18 @@ def _count_rejection(new_rejections_delta: dict[str, int], u_upd: EntityUpdate) 
 
 
 def _dead_this_tick_seed(state: Any, refined_entity_updates: dict[int, EntityUpdate]) -> set[int]:
-    """The bodies this tick's merged updates already leave dead. An opportunity attack never comes from one of them. The movement loop adds to the set as
-    steps resolve (LIVE), so a mover killed by its own step earlier in the pass does not strike a later mover that was adjacent to it."""
+    """The bodies this tick's merged updates already leave dead. A closing move does not go after one of them (``quarry_of``)."""
     return {u_id for u_id, u_upd in refined_entity_updates.items() if (u_body := state.entities.get(u_id)) is not None and killed_this_tick(u_body, u_upd)}
 
 
-def _note_step_deaths(dead_this_tick: set[int], u_id: int, u_upd: EntityUpdate) -> None:
-    """A step whose own group resolved on the applied hp ended the body (`alive_set` False is its answer, `resolve_multi_attack`) strikes nobody later in this pass; no apply is needed."""
-    if u_upd.combat is not None and u_upd.combat.alive_set is False:
-        dead_this_tick.add(u_id)
+def _in_claim_order(state: AuthoritativeState, body_ids: tuple[int, ...]) -> list[int]:
+    """The bodies in the order a contested tile is given away (``claim_order_key``)."""
+    return sorted(body_ids, key=lambda body_id: claim_order_key(state.entities[body_id], state.tick))
+
+
+def _in_given_order(refined: dict[int, EntityUpdate], given: dict[int, EntityUpdate]) -> dict[int, EntityUpdate]:
+    """``refined`` with no trace of the routing order: the bodies that came with an update keep their place, the new ones follow by id."""
+    return {body_id: refined[body_id] for body_id in (*given, *sorted(refined.keys() - given.keys()))}
 
 
 class MovementPhase:
@@ -250,17 +253,17 @@ class MovementPhase:
         metric_counters = dict(update.metric_counters) if getattr(update, "metric_counters", None) is not None else {}
         metric_counters["movement_candidates"] = len(selected_ids)
         
-        dead_this_tick = _dead_this_tick_seed(state, refined_entity_updates)  # LIVE: steps add to it below
+        dead_this_tick = _dead_this_tick_seed(state, refined_entity_updates)
         movement_codes: dict[int, tuple[Any, Any]] = {}  # per body: the code THIS phase last wrote, and the code it carried before the phase's first write
-        # Unified Pass over selected candidate IDs
-        for e_id in selected_ids:
+        # Unified Pass over selected candidate IDs, in the order a contested tile is given away (who started first)
+        for e_id in _in_claim_order(state, selected_ids):
             ent_upd = refined_entity_updates.get(e_id)
             entity = state.entities.get(e_id)
             if not entity or not entity.lifecycle.active:
                 continue
             applied = applied_this_tick(entity, ent_upd)
             if left_dead(entity, applied):
-                continue  # killed earlier this tick: no move, so no second opportunity-attack kill and no second reward
+                continue  # killed earlier this tick: no move
             
             # Already moved by a prior phase or position swap, or its walk ends this tick?
             if _already_settled_this_tick(ent_upd):
@@ -277,27 +280,7 @@ class MovementPhase:
 
             mode = ent_upd.navigation.movement_mode_set if (ent_upd and ent_upd.navigation and ent_upd.navigation.movement_mode_set is not None) else entity.navigation.movement_mode
 
-            # TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER: `entity` above is `state.entities.get
-            # (e_id)` -- the tick-START snapshot, unlike ActionRoutingPhase's own sliding-state
-            # working copy (src/engine/pipeline_phases/actions.py), which materializes every prior-
-            # this-tick EntityUpdate onto its working entities before dispatching action handlers.
-            # MovementSystem.resolve_move() has no such materialization and no access to `update`
-            # at all, so its own real FLED-learning write (apply_fled_learning() in
-            # src/engine/movement.py, reading/writing `entity.cognition`) would silently discard
-            # whatever an EARLIER same-tick phase (e.g. memory_update, which runs before
-            # movement_routing) already staged in `cognition_bundle_set` for this entity --
-            # `EntityUpdate.merge()`'s own cognition_bundle_set field is a whole-object replace,
-            # not a per-subfield merge (src/core/updates.py), and `existing.merge(u_upd)` below
-            # would apply that replace with the newer, cognition-stale write. Patch only the
-            # `.cognition` field here (not a full ApplyPath._apply_entity_update() merge, which
-            # would prematurely apply movement-specific fields this loop itself still needs to
-            # compute) so resolve_move() builds its own real correction on top of the actual
-            # current-tick cognition rather than the stale snapshot.
-            base_cognition = read_through_cognition(entity.cognition, ent_upd)
-            if base_cognition is not entity.cognition:
-                entity = replace(entity, cognition=base_cognition)
-
-            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=SlidingTick(None if applied is entity else applied, frozenset(dead_this_tick), quarry_of(entity, mode, state.entities, refined_entity_updates, dead_this_tick)))
+            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=SlidingTick(quarry_of(entity, mode, state.entities, refined_entity_updates, dead_this_tick)))
             for u_id, u_upd in move_updates.items():
                 existing = refined_entity_updates.get(u_id)
                 if existing is not None and existing.new_position is not None and u_upd.new_position is not None:
@@ -310,7 +293,6 @@ class MovementPhase:
                             live_claims.discard(prev_new_pos)
 
                 refined_entity_updates[u_id] = _merge_move_update(existing, u_upd, movement_codes)
-                _note_step_deaths(dead_this_tick, u_id, u_upd)
 
                 if u_upd.new_position is not None:
                     u_ent = state.entities.get(u_id)
@@ -330,7 +312,7 @@ class MovementPhase:
         except AttributeError:
             pass
             
-        return replace(update, entity_updates=refined_entity_updates, rejections_delta=new_rejections_delta, sub_phase_costs=sub_costs, metric_counters=metric_counters)
+        return replace(update, entity_updates=_in_given_order(refined_entity_updates, update.entity_updates), rejections_delta=new_rejections_delta, sub_phase_costs=sub_costs, metric_counters=metric_counters)
 
     # --- Helpers ---
 
@@ -369,14 +351,7 @@ class MovementPhase:
         a_pos = a.navigation.position
         b_pos = b.navigation.position
         dist = abs(a_pos[0] - b_pos[0]) + abs(a_pos[1] - b_pos[1])
-        return dist == 1 and MovementPhase._may_swap(state, update, a) and MovementPhase._may_swap(state, update, b)
-
-    @staticmethod
-    def _may_swap(state: AuthoritativeState, update: StateUpdate, entity: EntityState) -> bool:
-        """A swap is a step of both bodies: each must pass its own mover check, at the speed of the mode it moves in this tick."""
-        ent_upd = update.entity_updates.get(entity.id)
-        mode = ent_upd.navigation.movement_mode_set if ent_upd and ent_upd.navigation else None
-        return verify_mover(entity, MovementSystem._move_speed_mult(entity, mode or entity.navigation.movement_mode, state))[0]
+        return dist == 1 and verify_mover(a)[0] and verify_mover(b)[0]  # a swap is a step of both bodies
 
     @staticmethod
     def _desired_next_step_for_swap(
@@ -518,6 +493,7 @@ class MovementPhase:
                 last_position_set=entity.navigation.position,
                 clear_path=True,
                 step_ready_tick_set=step_ready_tick,
+                step_stamina_paid=entity.stamina.MOVE_COST,
             ),
             stamina_update=StaminaUpdate(
                 current_delta=-entity.stamina.MOVE_COST,

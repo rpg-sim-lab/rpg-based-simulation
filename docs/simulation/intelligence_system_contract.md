@@ -76,14 +76,13 @@ Resumes a previously paused project after a detour or interruption. Restores the
 Reads the entity's class and state to derive a `CognitionProfile` (from `src/core/strategic.py`). Profile fields cap strategic behavior:
 - `interruption_resistance`: how hard it is to switch projects mid-execution
 - `detour_breadth`: max detour suggestions considered
-- `detour_depth`: max nesting level of detour-within-detour
 - `lead_capacity`: max concurrent leads tracked
 
 ---
 
 ## Inputs
 
-- `entity.strategic`: leads, blockers, hypotheses, beliefs, projects, objectives, concerns, profile
+- `entity.strategic`: leads, blockers, beliefs, projects, objectives, concerns, profile
 - `entity.identity`: class_id, level, attributes
 - `state`: full `AuthoritativeState` (read-only view)
 - Recent outcomes: last_task, last_payload, navigation_failure (from tick event log)
@@ -92,7 +91,7 @@ Reads the entity's class and state to derive a `CognitionProfile` (from `src/cor
 
 ## Outputs
 
-Returns `StrategicUpdate` carrying: leads_add_or_update, blockers_add_or_update, hypotheses_add_or_update, beliefs_add_or_update, projects_add_or_update, objectives_add_or_update, current_project_id_set.
+Returns `StrategicUpdate` carrying: leads_add_or_update, blockers_add_or_update, beliefs_add_or_update, projects_add_or_update, objectives_add_or_update, current_project_id_set.
 
 Does NOT mutate state directly (Logic ID: STRAT-002).
 

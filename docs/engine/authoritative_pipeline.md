@@ -29,7 +29,6 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | :--- | :--- | :--- |
 | 1 | `trust_boundary` | Strips raw world-side effects from untrusted worker proposals (`RPG-AUTH-001`). |
 | 2 | `actor_validity` | Rejects intents from dead, stunned, or incapacitated actors (`TOWN-001`). |
-| 3 | `memory_update` | Enhanced RPG: updates causal/temporal/spatial memory from prior-tick trigger events (`ENABLE_MEMORY_UPDATE`). |
 | 4 | `self_model` | Enhanced RPG: updates cognitive self-model (`ENABLE_SELF_MODEL_COGNITION`). |
 | 5 | `information_belief` | Enhanced RPG: assimilates new information into entity belief state (`ENABLE_BELIEF_ASSIMILATION`). |
 | 6 | `information_intent_execution` | Enhanced RPG: executes self-model query-routing intents via `ActionIntentAdapter.execute()` (`ENABLE_INFORMATION_INTENT_EXECUTION`). |
@@ -98,7 +97,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 **File**: `src/engine/pipeline_phases/movement.py`  
 **Responsibility**: Resolves physical movement steps, terrain traversal costs, and dynamic collision avoidance.
 - **Spatial Locomotion Indexing**: To prevent O(N) entity collection scans during collision and proximity checks, this stage queries the spatial grid (`grid.get_entities_in_radius`) to evaluate local obstacles and adjacent entity interactions in O(K) time where K is local density.
-- **Killed This Tick**: A body whose update merged earlier this tick kills it (not alive or not active once applied) takes no move, so no second opportunity-attack kill and no second kill reward (divergence 2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). The other later phases still read the tick-start snapshot.
+- **Killed This Tick**: A body whose update merged earlier this tick kills it (not alive or not active once applied) takes no move, and no second kill reward (divergence 2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). The other later phases still read the tick-start snapshot.
 
 ## 🗺️ Ecological Dynamics
 **Logic ID**: `INFRA-001`, `LEG-RPG-139`  

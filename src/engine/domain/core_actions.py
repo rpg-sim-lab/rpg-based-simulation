@@ -543,8 +543,7 @@ class CoreActions:
                 id=f"marriage_{entity.id}_{target_id}_{current_tick}",
                 proposer_entity_id=entity.id,
                 target_entity_id=target_id,
-                status=MarriageStatus.ACCEPTED,
-                married_tick=current_tick
+                status=MarriageStatus.ACCEPTED
             )
             proposer_up = EntityUpdate(
                 entity_id=entity.id,

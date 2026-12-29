@@ -193,32 +193,13 @@ class LegalityServiceV2:
         return True, ReasonCode.LEGAL
 
     @staticmethod
-    def verify_movement_legality(
-        entity: EntityState,
-        target_pos: Tuple[float, float],
-        state_or_context: Any,
-        move_speed_mult: float = 1.0
-    ) -> Tuple[bool, ReasonCode]:
-        """
-        V2 Authoritative Movement Law:
-        Validates if entity has enough readiness for the specific terrain cost of the target tile.
-        VERIFIED v2: movement_readiness_gating
-        """
-        # 0. The mover's own checks: status refuses before occupancy, readiness after it
-        mover_ok, mover_reason = verify_mover(entity, move_speed_mult)
-        if mover_reason == ReasonCode.ATTACKER_STATUS_BLOCKED:
-            return False, mover_reason
-        # 1. Occupancy Check
-        ok, reason = LegalityServiceV2.verify_occupancy(target_pos, state_or_context, ignore_entity_id=entity.id)
-        if not ok:
-            return False, reason
-
-        # 2. Readiness cost. The terrain's cost is NOT here (D75): it is time, not a readiness charge. A step onto a tile of cost N takes
-        # N ticks (MovementSystem.resolve_move, NavigationComponent.step_ready_tick).
+    def verify_movement_legality(entity: EntityState, target_pos: Tuple[float, float], state_or_context: Any) -> Tuple[bool, ReasonCode]:
+        """V2 Authoritative Movement Law: a frozen or stunned body does not step, and nobody steps onto a taken or blocked tile. How long the step takes
+        is time (the walking clock, NavigationComponent.step_ready_tick), never a charge on readiness."""
+        mover_ok, mover_reason = verify_mover(entity)
         if not mover_ok:
             return False, mover_reason
-            
-        return True, ReasonCode.LEGAL
+        return LegalityServiceV2.verify_occupancy(target_pos, state_or_context, ignore_entity_id=entity.id)
 
     @staticmethod
     def _declares(repo: Any, source: str, target: str) -> bool:
@@ -261,7 +242,7 @@ class LegalityServiceV2:
         attacker: EntityState,
         target: EntityState,
         state_or_context: Any,
-        is_opportunity_attack: bool = False, reach: Optional[float] = None,
+        ignore_readiness: bool = False, reach: Optional[float] = None,
     ) -> Tuple[bool, ReasonCode]:
         """
         Authoritative validation for a combat interaction. ``reach`` is the blow's own range (a skill's); None is the attacker's.
@@ -283,8 +264,8 @@ class LegalityServiceV2:
             return False, ReasonCode.SELF_ATTACK_ILLEGAL
 
         # 2. Readiness / Status Law
-        # Opportunity Attacks bypass readiness (Milestone 8 P0)
-        if not is_opportunity_attack and attacker.combat.readiness < 100.0:
+        # ``ignore_readiness`` judges the pair apart from the bar (which body to strike, whether to keep holding); no blow is struck with it.
+        if not ignore_readiness and attacker.combat.readiness < 100.0:
             return False, ReasonCode.INSUFFICIENT_READINESS
         
         if any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
@@ -524,8 +505,8 @@ class LegalityServiceV2:
     @staticmethod
     def _is_engagement_hostile(entity: EntityState, other: EntityState) -> bool:
         """
-        Real, catalog-driven hostility test for melee-engagement purposes (opportunity-attack
-        triggering, escape-tag observability, and sidestep-avoidance pathing -- the only 3 real
+        Real, catalog-driven hostility test for melee-engagement purposes (who counts as engaged,
+        and sidestep-avoidance pathing -- the
         consumers of get_engaged_hostiles_at_pos, all of which want the same answer per
         TCK-20260919-COMBAT-HOSTILITY-SOURCE-DIVERGENCE-UNIFICATION).
 

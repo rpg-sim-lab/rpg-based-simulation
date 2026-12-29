@@ -141,7 +141,7 @@ Each of these needs a design decision before any code change; none is made here.
 | #3 `REGIONAL-SOVEREIGNTY-SERVICE-ORPHAN` | keep `TownResolutionSystem` as authoritative and delete the orphan, or reconcile the two | wiring the orphan on top of the live path would double-tax |
 | #7, #8 `CAPABILITY-CONTEXT` / `NO-MECHANISM-RECORDS` | build combat-outcome learning for per-kind danger, or document the hardcoded table as accepted; and for `region_data`, build `SCOUT_LOCATION` generation or remove the scaffolding | #7's `enemy_data` half is #8's symptom, not a second question |
 | #11 `COGNITION-CAPACITY-ENFORCEMENT` | accept PERF-007's consequence, or make enforcement unconditional | measured impact in the sampled run: none |
-| #14 `PERCEPTION-UPDATE-PHASE` | which perception is canonical; five questions written into the covered ticket | needs the user or the roadmap owner; the "Bible wins" rule was deliberately not applied |
+| #14 `PERCEPTION-UPDATE-PHASE` | which perception is canonical; five questions written into the covered ticket | needs the user or the roadmap owner; the "Bible wins" rule was deliberately not applied. Closed since: the designed model is cut (TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR) |
 
 ## Follow-ups this epic found and deliberately did not do
 

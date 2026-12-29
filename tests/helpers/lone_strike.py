@@ -11,6 +11,7 @@ from src.core.state import AuthoritativeState, EntityState, RegionState, TaskCom
 from src.core.strategic import StrategicComponent
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import run_scenario
 
 BODY_ID, FOE_ID = 9001, 9002  # above every id a world compiles
@@ -31,12 +32,12 @@ def _fighting(body: EntityState, quarry: int) -> EntityState:
 
 
 def _facing(body: EntityState, species: str, faction: str, distance: int) -> AuthoritativeState:
-    """``body``, as dressed, facing a foe ``distance`` tiles off that takes no turn."""
+    """``body``, as dressed, facing a foe ``distance`` tiles off that neither strikes nor steps."""
     bucket = get_faction_semantics_service().get_legacy_faction_bucket(faction)
     foe = (V2EntityBuilder(FOE_ID).kind(species).location(HERE[0] + distance, HERE[1])
            .identity(faction=bucket, properties={"species_id": species, "faction_id": faction})
            .lifecycle(active=True).inventory(gold=0).combat(hp=FOE_HP, max_hp=FOE_HP, atk=1, attack_range=1, alive=True, readiness=0.0).build())
-    foe = replace(foe, combat=replace(foe.combat, readiness_speed=0.0))
+    foe = neither_steps_nor_strikes(foe)
     striker = _fighting(_placed(replace(body, id=BODY_ID), HERE), FOE_ID)
     striker = replace(striker, combat=replace(striker.combat, readiness=100.0))
     land = RegionState(id="land", name="Land", bounds=(0, 0, 40, 40))

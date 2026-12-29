@@ -31,7 +31,7 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     # ATK: 10 + 10*0.5 = 15
     # DEF: 5 + 10*0.3 = 8
     # Evasion: 0.05 + 10*0.001 = 0.06
-    # Move Cost: 10 + 0 - 1 = 9
+    # Move Cost: the plain 10, whatever the agility or the gear (load slows a step on the walking clock)
     
     attrs = AttributeComponent(strength=10, vitality=10, agility=10, endurance=10)
     
@@ -41,8 +41,8 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     assert stats["atk"] == 15
     assert stats["def_stat"] == 8
     assert stats["evasion"] == pytest.approx(0.06)
-    assert stats["move_cost"] == 9.0
-    
+    assert stats["move_cost"] == 10.0
+
     # 2. With Gear (the content's Iron Sword + an invented Iron Plate)
     # Iron Sword: Atk +10, Weight 3.0
     # Iron Plate: Def +15, Weight 12.0
@@ -50,7 +50,7 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     # HP: 125
     # ATK: 15 + 10 = 25
     # DEF: 8 + 15 = 23
-    # Move Cost (docs/mechanics/01_entity_anatomy.md, Movement): 10 + (15/5) - 1 = 10 + 3.0 - 1 = 12.0
+    # Move Cost: unchanged by the weight, see above
     
     equip = EquipmentComponent(slots={
         EquipSlot.MAIN_HAND: "iron_sword",
@@ -60,7 +60,7 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     stats_gear = LevelingService.recalculate_combat_stats(attrs, equipment=equip)
     assert stats_gear["atk"] == 25
     assert stats_gear["def_stat"] == 23
-    assert stats_gear["move_cost"] == 12.0
+    assert stats_gear["move_cost"] == 10.0
     
     print("\nSuccessfully verified Stat Recalculation (Attributes + Gear).")
 
@@ -98,12 +98,9 @@ def test_combat_stats_stay_within_bounds_after_normal_recalculation():
 
     print("\nSuccessfully verified CombatComponent/derived-stat invariants (SUB-051).")
 
-def test_encumbrance_scaling():
-    attrs = AttributeComponent(agility=10) # -1.0 cost
-    
-    # 50kg weight -> +10.0 cost
-    # Base 10.0 + 10.0 - 1.0 = 19.0
-    
+def test_neither_weight_nor_agility_moves_the_gate():
+    attrs = AttributeComponent(agility=10)
+
     # We need to mock ItemRegistry or use real items
     from src.core.items import ItemRegistry, ItemDefinition, ItemKind
     # Create a heavy item
@@ -113,8 +110,7 @@ def test_encumbrance_scaling():
     equip = EquipmentComponent(slots={EquipSlot.OFF_HAND: "heavy_anvil"})
     stats = LevelingService.recalculate_combat_stats(attrs, equipment=equip)
     
-    assert stats["move_cost"] == 19.0
-    print("\nSuccessfully verified Encumbrance scaling.")
+    assert stats["move_cost"] == 10.0
 
 def test_stamina_and_wounds():
     stamina = StaminaComponent(current=100.0, max_stamina=100.0)

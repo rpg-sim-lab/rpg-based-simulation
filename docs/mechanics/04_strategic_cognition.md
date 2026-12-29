@@ -46,7 +46,7 @@ Night is the night half of the time of day (`calendar.is_night`: ticks 1800-2399
 
 **A step that walks keeps no sleep (SURV-07, every kind).** It is the other half of the rule above: a step that rests keeps no walk, and a sleeper does not walk. A woken body walks to any known place its current goal prefers to sleep; a search is not one. When its objective step walks off its own tile (one tile counts) and decides no task of its own, the held sleep or rest ends in the same update and the body goes, on the tick after the wake, once the next goal is chosen: a lodger leaves its bed, and each live rest project's objective is active again. Until then, and for a sleeper nothing wakes, the sleep stands and the body stays. A SEARCH leg has no known food at its end, so the body sleeps on to rested where it lies and searches after. A body whose sleep debt is at or above the collapse line still sleeps (the collapse is decided before any objective step); a step with no way (a suppressed destination) walks nowhere and the rest goes on. A body lying in a bed does not start a rest where it stands, so the rest its bed was granted for stands; nor does a later decision start that rest again while it holds it, so a bed is charged once per rest. Whether a lodger that got up goes back to that rest is decided by the next goal choice (TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST). Limit: "woken on the last tick" is read as one tick of hunger gain, so with a biological cadence above 1 (the performance profiles) a get-up may come late or without a wake.
 
-Perception is by the body's own senses (PERC-02): the perception gate reads the sense profile of the observer's species, scores it against what the observed body gives off (`emitted_signals`: visibility by size band; noise and vibration medium while moving (a move within the last `MOVING_WINDOW` = 3 ticks: any position change by the movement apply path, i.e. a step, a swap or a yield displacement, read from `navigation.last_moved_tick`), low while still, very_low while asleep or lodged; scent and life for a living body, none of life for undead and spirit bodies), and at night counts the observer's vision two levels lower unless its profile declares `night_vision`. A gate error is not perception. Every path that puts a body into a world refuses a body whose species has no usable sense profile with a typed `SenseProfileError`, before any tick: compile, spawn and archetype build, and checkpoint restore (`RestoredBodySenseProfileError`, with the `SenseProfileError` as its cause; it refuses an unknown species too, which at restore means content drift). The campaign episode and scenario-runner sites refuse a species in content with no usable profile; an unknown kind perceives with the baseline (2.210 item 3); the mid-run spawners (`EntityGenerator.spawn_*`) follow the same rule. Unknown kinds are not only test fixtures: `world_boss` (`src/world/boss.py` and `CalamityService._spawn_world_boss` in `src/world/calamity.py`; flag `ENABLE_WORLD_BOSS_SPAWN`) and `magical_demonic_entity` (`src/world/calamity.py`; flag `ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH`) are production kinds not in content; both flags are OFF by default. The world compile refuses any content species whose profile does not resolve, before any tick. (divergence 2.210.)
+Perception is by the body's own senses (PERC-02): the perception gate reads the sense profile of the observer's species, scores it against what the observed body gives off (`emitted_signals`: visibility by size band; noise and vibration medium while moving (a move within the last `MOVING_WINDOW` = 3 ticks: any position change by the movement apply path, i.e. a step, a swap or a yield displacement, read from `navigation.last_moved_tick`, or while the time of that step is still running), low while still, very_low while asleep or lodged; scent and life for a living body, none of life for undead and spirit bodies), and at night counts the observer's vision two levels lower unless its profile declares `night_vision`. A gate error is not perception. Every path that puts a body into a world refuses a body whose species has no usable sense profile with a typed `SenseProfileError`, before any tick: compile, spawn and archetype build, and checkpoint restore (`RestoredBodySenseProfileError`, with the `SenseProfileError` as its cause; it refuses an unknown species too, which at restore means content drift). The campaign episode and scenario-runner sites refuse a species in content with no usable profile; an unknown kind perceives with the baseline (2.210 item 3); the mid-run spawners (`EntityGenerator.spawn_*`) follow the same rule. Unknown kinds are not only test fixtures: `world_boss` (`src/world/boss.py` and `CalamityService._spawn_world_boss` in `src/world/calamity.py`; flag `ENABLE_WORLD_BOSS_SPAWN`) and `magical_demonic_entity` (`src/world/calamity.py`; flag `ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH`) are production kinds not in content; both flags are OFF by default. The world compile refuses any content species whose profile does not resolve, before any tick. (divergence 2.210.)
 
 - Touch: every bodily kind feels a body that is next to it (distance 1 or less). This needs no light, no movement and no keen sense, and it is a sense and a signal like the others, not an exception to the gate.
 
@@ -57,13 +57,13 @@ The gate's calibration is data (`data/content/perception/perception_settings.yam
 ---
 
 ### Standing Needs Escalate (TCK-20261007-BIOLOGICAL-NEEDS-ESCALATE-ABOVE-ORDINARY-GOALS-BEFORE-THE-CONSEQUENCE-LINE-SURV-07)
-World rule SURV-07 restates the tier order above (Survival, then Biological, then Social, then Economic): a standing biological need's pull on a subject's choice grows steeply as its consequence line approaches, so that well before the line it outranks ordinary goals (work, trade, social errands, clearing a blocker), early enough to reach a way to meet it. The goal's utility is the raw need plus a smoothstep from **0.6 to 0.85 of the consequence line** (sleep: 0.85 to 1.0, data, divergence 2.267) worth up to **+60** (`src/engine/need_pull.py`: `need_pull`, `hunger_pull`, `sleep_pull`), where the fraction is taken at the level the subject will have **on arrival**: `(need + the kind's own per-tick rate x walking tiles to the inn) / line` (`need_rates`, SURV-05). The consequence lines are hunger 95 and sleep deprivation 98 (`ApplyPath`). `EatScorer` and `SleepScorer` apply it, and `CombatRetreatScorer` applies it to a wound under an acting hostile (below); no other goal's magnitude changes.
+World rule SURV-07 restates the tier order above (Survival, then Biological, then Social, then Economic): a standing biological need's pull on a subject's choice grows steeply as its consequence line approaches, so that well before the line it outranks ordinary goals (work, trade, social errands, clearing a blocker), early enough to reach a way to meet it. The goal's utility is the raw need plus a smoothstep from **0.6 to 0.85 of the consequence line** (sleep: 0.85 to 1.0, data, divergence 2.267) worth up to **+60** (`src/engine/need_pull.py`: `need_pull`, `hunger_pull`, `sleep_pull`), where the fraction is taken at the level the subject will have **on arrival**: `(need + the kind's own per-tick rate x walking ticks to the inn at the body's own pace) / line` (`need_rates`, SURV-05). The consequence lines are hunger 95 and sleep deprivation 98 (`ApplyPath`). `EatScorer` and `SleepScorer` apply it, and `CombatRetreatScorer` applies it to a wound under an acting hostile (below); no other goal's magnitude changes.
 
 **A born body makes its first decision on the first tick it exists; from then on it decides on its cadence (TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS, designer ruling 2026-11-30, divergence 2.251, parity STRAT-361).** A body that holds no action decides only on its cadence turn, (tick + id) % 10 == 0, so an idle newborn waited up to nine ticks for its first decision, with a hostile in sight. A birth is stamped tick T and the body first exists in state T + 1; the scheduler treats a body as woken, so never throttled by cadence or level of detail, when state.tick == birth_tick + 1 and it has a parent (`lifecycle.parent_a_entity_id`; a world-generated body has birth_tick 0 and no parent). Readiness is not asked (thinking is free), and a body holding an action is not interrupted. This changes WHEN the first decision runs, never WHAT it decides: AGENCY-07 stands (no flee on sight; no life-stage, species or person test), so a newborn flees at its first decision only when a present-threat term holds. Limit: a body that decided on its first tick may still wait up to nine ticks for a threat that arrives later (the wider wake is TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET), and risen, raid and spawned bodies have the same first-decision wait (no typed birth tick on the body; TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION).
 
 **A pressing need wakes a held move (decision 32 applied to hunger and sleep, TCK-20261009-HEROES-ON-A-LEASH-NEVER-SEEK-FOOD-AND-STARVE-WITHOUT-ONE-EAT-ATTEMPT).** An entity that holds a move runs no brain until the move ends, so a move that cannot complete (a destination another entity occupies, a retreat whose threat is gone) held its owner until it starved, though the hunger goal already ranked first and its project was current. `DeterministicScheduler._is_need_woken` wakes the brain of a holder of `ENTITY_MOVE` on the strategic cadence (every 10 ticks, staggered by id) while either need is **pressing**: `need_pull.need_is_pressing`, hunger at or past 0.6 of 95 or sleep debt at or past 0.6 of 98 (`ESCALATION_ONSET`, no new number). The trigger is the raw need while the pull it starts is arrival-adjusted, as above. A wake is a re-decision only: a present threat to life (tier 1) is seen again by that decision and re-issues the flight, so it still outranks the need; a flight whose threat is gone is released. A range-bound subject (a leash above 0; no spawner sets a leash, divergence 2.276) judges its ways to eat and to sleep inside its range (`LeashService.way_in_range`, the Manhattan distance of home within the leash radius, used by the hunger and fatigue goals and the opening steps), and one with none stays honestly hungry (SURV-06); each goblin camp therefore has its own land's wild food within its range (`goblin_camp_forage`, D57), and a camp whose kind cannot eat it (a wolf nest) is a reported gap, not filled with berries. A pressing need takes a party member away; the group does not yet wait for or follow it.
 
-**A held pursuit goes back to the brain, and an approach that does not close may be answered by waiting (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, divergence 2.270, parity COMB-368).** A held entity-tracking move (pursuit, intercept, bracketing, kiting, the two guard moves) ran no brain until it ended, so two bodies pursuing each other from a diagonal traded diagonals for the whole run. `DeterministicScheduler._is_pursuit_woken` now wakes its holder every `redecide_cadence_ticks` (10, staggered by id; `data/content/movement/pursuit_settings.yaml`), an event like the need wake, so level of detail does not apply; the task is kept, so the brain sees what it was doing. A release alone is not enough: the brain re-issues the same step. Each closing move therefore records `TaskComponent.approach` (quarry, tile distance, quarry position; kept only while the task is still a move toward that quarry). At a later decision, when the distance has not dropped, the attack is not yet in reach, and the subject perceives the quarry in motion (it stepped within `quarry_motion_window_ticks`, or stands elsewhere than remembered) without carrying itself farther away, the subject weighs pressing on against holding its ground (`tactical_approach.await_quarry_update`): the chance to press on is `press_on_base` + `press_on_bravery_weight` x (bravery - 0.5), bounded by `press_on_min` and `press_on_max`, settled by a seeded draw per entity and tick. Waiting is a typed `HOLD` (`AWAIT_QUARRY`) one decision long. No order between bodies and no geometry case; a fleeing quarry is still chased and a standing one is still approached. Because it is a weighted draw, the time to break a lock is bounded in probability, not by a fixed number of ticks.
+**A held pursuit goes back to the brain, and an approach that does not close may be answered by waiting (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, divergence 2.270, parity COMB-368).** A held entity-tracking move (pursuit, intercept, bracketing, kiting, the two guard moves) ran no brain until it ended, so two bodies pursuing each other from a diagonal traded diagonals for the whole run. `DeterministicScheduler._is_pursuit_woken` now wakes its holder every `redecide_cadence_ticks` (10, staggered by id; `data/content/movement/pursuit_settings.yaml`), an event like the need wake, so level of detail does not apply; the task is kept, so the brain sees what it was doing. A release alone is not enough: the brain re-issues the same step. Each closing move therefore records `TaskComponent.approach` (quarry, tile distance, quarry position; kept only while the task is still a move toward that quarry). At a later decision, when the distance has not dropped, the attack is not yet in reach, and the subject perceives the quarry in motion (it stepped within `quarry_motion_window_ticks`, or the time of its step is still running, or it stands elsewhere than remembered) without carrying itself farther away, the subject weighs pressing on against holding its ground (`tactical_approach.await_quarry_update`): the chance to press on is `press_on_base` + `press_on_bravery_weight` x (bravery - 0.5), bounded by `press_on_min` and `press_on_max`, settled by a seeded draw per entity and tick. Waiting is a typed `HOLD` (`AWAIT_QUARRY`) one decision long. No order between bodies and no geometry case; a fleeing quarry is still chased and a standing one is still approached. Because it is a weighted draw, the time to break a lock is bounded in probability, not by a fixed number of ticks.
 
 **A move ends on arriving in the area it was issued for (TCK-20261011-A-HELD-MOVE-STANDS-FROZEN-AFTER-ARRIVING-IN-ITS-AREA).** A held `ENTITY_MOVE` runs no brain, so a move that reached its area but never its exact tile (a return home onto a crowded tile, a regroup anchor, a step away whose point is a clamped coordinate) stood frozen for hundreds of ticks (measured: REGROUP 4235 to 10119 ticks a run, AVOID_HOSTILE 1923 to 2720, LEASH_RETURN 5825 on the frontier). `MovementCandidateSelector.arrived_in_area`, asked by `move_ends_here` on both dispatchers, hands the entity back to the brain when: a step away (`KEEP_DISTANCE`, `FLEE_THREAT`) is within one tile of its point (`ARRIVAL_ENDS_MOVE_REASONS`); a `LEASH_RETURN` is inside its home area (`LeashService.in_home_area`, the leash radius, the same edge `is_beyond_leash` uses, no new constant); a `REGROUP` is within the cohesion radius it was issued with of its anchor (`arrival_radius` in the move's payload, living only as long as the move). No spawner sets a leash (divergence 2.276); a monster that holds one and strays is therefore called back each time it crosses the edge and ends at the edge, so it hovers there (re-issues within 20 ticks of a completion 12 to 1644 a run on the frontier); a dead band inside the edge is a designer knob not taken. A move with no arrival rule of its own that names no entity (`STALEMATE_BREAK`, or a reasonless or radius-less move) ends within one tile of its point (divergence 2.274); a move naming a live entity gets no arrival end. A walk that never gets within a tile of its point is not bounded.
 
@@ -71,7 +71,7 @@ World rule SURV-07 restates the tier order above (Survival, then Biological, the
 
 **Where a flight goes (TCK-20261225-A-BODY-PINNED-AT-ITS-REGIONS-EDGE-COUNTS-AS-CORNERED-THOUGH-OPEN-LAND-LIES-BEYOND).** Every body flees inside the world (the extent of the regions), not inside its region: directly away from the threats by one step, or the nearest open tile to that point (up to 3 tiles) that is still farther from the threats, or the half step. Then the centre of its home region, when it has one; otherwise it stays. Two tests hold for every one of these points: it lies inside the body's home range when it has one (refused, not clamped), and the way there does not start toward a nearest threat (with threats on opposite sides the body may hold). The wander of a stalemate-breaking body is likewise clamped into the world and refused outside its range.
 
-**A fleeing body decides again on the tick after its flight leg ends (TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS).** A held move with a flight reason (the panic, safety, avoid and flee retreats, and a leash return) that has arrived where it was issued to go, on a step taken the tick before, or without a step when its target is not the body's own tile (a blocked last step), wakes the brain on the next tick, whatever the body's readiness and throttle. A decision that gives no new task ends the leg. A cornered flight, whose point is the body's own tile, has taken no step and keeps its cadence.
+**A fleeing body decides again on the tick after its flight leg ends (TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS).** A held move with a flight reason (the panic, safety, avoid and flee retreats, and a leash return), or a walk to keep away from a threat, that has arrived where it was issued to go, on a step taken the tick before, or without a step when its target is not the body's own tile (a blocked last step), wakes the brain on the next tick, whatever the body's readiness and throttle. A decision that gives no new task ends the leg. A cornered flight, whose point is the body's own tile, has taken no step and keeps its cadence.
 
 **Hunger wakes a held gatherer that carries food it can eat (TCK-20261012-A-HELD-GATHERER-ON-A-REGROWING-PATCH-IS-NEVER-RELEASED-TO-EAT, SURV-06 x SURV-07).** A held `INTERACT` on a node that still has charges runs no brain and ends only when the node is gone or empty, so a grazer on a regrowing patch gathered grass while its hunger climbed (traced: hunger 70 to 100, seven grass carried, no meal). From the SURV-07 onset (hunger at 0.6 of its line) a held gatherer that carries food its diet can eat is woken for the brain on the strategic cadence (staggered by id); the decision then eats. With nothing edible carried it keeps gathering (the gathering is the way to food), and a sated gatherer is never woken. No new constant.
 
@@ -139,7 +139,7 @@ Entities maintain a mental map of the world through two primary data structures.
 A `Lead` is a stored piece of information about a resource or location.
 *   **Subject**: What the lead is about (e.g., "Iron Ore").
 *   **Detail**: Where it is located (e.g., `(45, 12)`). Only a PRECISE or EXHAUSTED lead may hold a coordinate (an EXHAUSTED one keeps the coordinate it failed on). A VAGUE or APPROXIMATE lead names a region (`area_region_id`) and no coordinate, on every writer and every demotion (KNOW-05). Until the area band lands (TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION), APPROXIMATE carries the same information as VAGUE. A coarse location lead with no place name and no region drives no detour. Limits: a region-only lead feeds the material route (`told_area.material_destination` -> `region_walk_target`); an access or danger blocker gets no detour from a region-only lead (S3).
-*   **A region lead for a material the subject is blocked on**: outside the region it walks to the open tile nearest the region's centre; inside, it looks from cell to unswept cell of that region only. A node it then knows becomes the destination. A tick counts only while the body is inside the region and its navigation target is where this search sends it; walking there from outside, eating, resting or fleeing counts nothing. `lead_search_ticks` (200) counted ticks mark (intent kind, subject, region) searched in its spatial memory. A region that has been the destination for `lead_search_give_up_ticks` (800) without that is given up: it is **not** marked searched, and the next told region becomes the destination. Only the selected region is timed. The selection stays with it until it is searched or given up (a region that reopens does not take it back), its time starts afresh each time it becomes selected, and the next one is the first eligible region in lead order. Either way no lead for that pair is taken up for `lead_search_recheck_ticks` (600). All three numbers are unmeasured guesses (data: `perception_settings.yaml`). A region lead gives no detour suggestion.
+*   **A region lead for a material the subject is blocked on**: outside the region it walks to the open tile nearest the region's centre; inside, it looks from cell to unswept cell of that region only. Once its look there has begun, a way round that leaves the region for a few tiles keeps the cell it was going to; it is not sent back to the centre. A node it then knows becomes the destination. A tick counts only while the body is inside the region and its navigation target is where this search sends it; walking there from outside, eating, resting or fleeing counts nothing. `lead_search_ticks` (200) counted ticks mark (intent kind, subject, region) searched in its spatial memory. A region that has been the destination for `lead_search_give_up_ticks` (800) without that is given up: it is **not** marked searched, and the next told region becomes the destination. Only the selected region is timed. The selection stays with it until it is searched or given up (a region that reopens does not take it back), its time starts afresh each time it becomes selected, and the next one is the first eligible region in lead order. Either way no lead for that pair is taken up for `lead_search_recheck_ticks` (600). All three numbers are unmeasured guesses (data: `perception_settings.yaml`). A region lead gives no detour suggestion.
 *   **The search does not know why the body searches**: walking, looking, counting, giving up, the searched mark and the recheck are one lifecycle. A policy per intent kind supplies only which (subject, region) searches are wanted, whether one is found (from what the subject knows or perceives, never the true map) and which one is selected. `material` is the only intent kind. An area search is for **fixed things only** (a vein, a food source, a building kind), never a moving subject. Records are keyed (intent kind, subject, region). The cells a body marks as looked at are not split by intent; sharing those marks across intents is a later option.
 *   **Guild visit**: tells of veins anywhere in the world, as VAGUE leads naming the vein's region and never its tile. Limit: the guild reads the true map (stopgap, owner #1093 7791882043) until guild records written from member observations replace it (TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS). A vein outside every region is not told of.
 *   **Certainty**: High, Medium, or Low. Certainty decays over time if the information is not refreshed.
@@ -371,56 +371,22 @@ again on its next cooperation pass.
 
 ---
 
-### Role-Model Watching & Imitation Fidelity (TCK-20260831-ROLE-MODEL-IMITATION)
-Entities periodically watch nearby entities and, from among them, admire one as a role model —
-minimal durable state answering "who does this entity look up to," feeding a scaling hook for
-future imitation-driven behavior.
-
-- **State**: `CognitionModel.role_model` (`RoleModelBundle`, `src/core/cognition.py`) — 4 scalar
-  fields: `admired_entity_id` (the currently-admired entity, or `None`), `admired_since_tick` (when
-  the current choice started), `last_reconsidered_tick` (the last tick the choice was
-  re-evaluated, even if unchanged), and `imitation_fidelity` (a `0.0`–`1.0` multiplier, default
-  `0.5`). A single *current* role model at a time — no history log.
-- **Cadence**: `RoleModelSelectionPhase` re-evaluates each entity's choice on the existing
-  `SystemCadence.social_memory` tier (10 ticks), staggered per-entity via `should_run(tick,
-  entity_id, cadence)` — no new `SystemCadence` field was added.
-- **Selection rule**: proximity via `SpatialQueryService.nearby_entities(state, position,
-  radius=10.0)` (the same radius used elsewhere for perception, §5) combined with
-  `identity.evolution_level` — the nearest-by-radius neighbor with the strictly highest
-  `evolution_level` above the watcher's own becomes the admired entity. Deterministic tie-break:
-  candidates are iterated in `sorted(entity_id)` order, so ties resolve to the lowest id. Every
-  cadence tick recomputes fresh — there is no "keep current unless a strictly-better candidate
-  exists" carve-out, so a previously-admired entity that leaves the world or radius, or is
-  overtaken by a better candidate, is implicitly replaced (or cleared to `None`) on the next
-  reconsideration.
-- **Imitation fidelity**: `RoleModelImitationService.compute_imitation_fidelity()`
-  (`src/strategy/role_model_imitation.py`) reads the entity's species with `species_of(entity)` (= `kind`; the `properties["species_id"]` mirror was removed in M1 step 5) →
-  `SpeciesDefinition.intelligence_tier` (landed by `TCK-20260831-SPECIES-INTELLIGENCE-TIER`) and maps
-  `"high"` → `1.0`, `"low"` (or an unresolved species/tier) → `0.5`. Deliberately kept as a separate
-  service rather than folded into `CapacityService.derive_profile` — see the Anti-Drift Notes in
-  `staging_artifacts`/`agent-working/stored_artifacts/TCK-20260831-ROLE-MODEL-IMITATION/plan.md` for the fork
-  rationale; `CognitionProfile`'s existing 11 fields are untouched.
-- **Rollout**: gated off by default behind `ENABLE_ROLE_MODEL_IMITATION`
-  (`src/domains/optimization/feature_flags.py`), per the DEV-002 default-OFF policy for brand-new
-  mechanics with no corpus profile or SHADOW-validation history yet.
-- **Scope note**: `imitation_fidelity` is the minimal real hook point for intelligence-tier-scaled
-  behavior — this ticket does not build any actual behavior-copying/imitation-learning mechanism on
-  top of it.
-
 ### One comparison: what a body does about danger, food at hand and its current project (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
 
 Before this, the tactical turn ran a fixed order of rules and the first that fired set the action. Now the legality guard, collapse at sleep debt 98 and, with no danger, the walk back inside a leash range come first, and then one comparison weighs bids. The highest bid wins. It runs when the danger is above zero or a body the subject chose to fight is in view; with neither, the body carries on.
 
-**Danger** is one number from 0 to 200, read from the threats the body perceives. A threat is a living perceived body that the faction law calls hostile, or that the subject regards as hostile, prey, threatening or one to be wary of, or that hit it within the engagement hold (21 ticks) and is still within 4 tiles (or within its own longer range), or that a held flight is running from. Each threat is one of:
+**Danger** is one number from 0 to 200, read from the threats the body perceives. A threat is a living perceived body that the faction law calls hostile, or that the subject regards as hostile, prey, threatening or one to be wary of, or that hit it within the engagement hold (21 ticks) and is still within 4 tiles (or within its own longer range), or that a held flight is running from, or that the subject is keeping away from and that still follows it. Each threat is one of:
 *   **engaged**: it hit the subject and is in that reach;
 *   **closing**: its last step came closer;
 *   **near**: adjacent, coming for the subject, stronger and within 4 tiles, or in view of a subject below 70% of its health;
 *   **in view**: none of these; it adds no danger.
 
+A body the subject is keeping away from is read as at least near while that body's own last step came closer and is recent, at any distance it is perceived at, so arriving at the spot aimed for does not make the subject forget a follower. The subject's own step does not count. This does not turn keeping away into flight; once the other stops coming or is no longer perceived, the list above applies at once.
+
 The harm of a threat is set by its power band against the subject's own (weaker 0.15, equal 0.75, one stronger 0.9, two or more stronger 1.0), plus half the share of health the subject has lost, at most 1. An engaged threat adds 200 x harm and never less than 180; a closing one adds 200 x harm; of the near threats only the worst counts, at 50 x harm. The total is the larger of the engaged-and-closing sum and the near figure, capped at 200.
 
 **Flight** (called keeping away when nothing is engaged or closing) and **strike** answer the same danger. Each has a weight; the larger weight bids the whole danger and the other its share of it.
-*   Flight weight = caution x chance to get away. Caution is 0.8, plus 0.4 x the safety pressure (the average of the need and drive profile's safety), plus at most 0.1 from regional dread. The chance to get away falls by 0.2 for each blow that hit home since the body began fleeing (counted only while it could strike back), and is zero with no tile to flee to, with no way out, or beside a blow it knows would kill it.
+*   Flight weight = caution x chance to get away. Caution is 0.8, plus 0.4 x the safety pressure (the average of the need and drive profile's safety), plus at most 0.1 from regional dread. The chance to get away falls by 0.2 for each blow that hit home since the body began fleeing (counted only while it could strike back), and is zero with no tile to flee to or with no way out.
 *   Strike weight = resolve x chance to win. Resolve is (0.6 + 0.8 x bravery) x (0.7 + 0.3 x stamina share). The chance to win is 2.2 against a weaker body, 0.55 against an equal one, 0.3 one band stronger, 0.15 two bands stronger, and the last of these when the body is one blow from death.
 *   A strike on the body it chose to fight also adds its motive (40 + 40 x bravery + 20 x stamina share; for a hunt, the hunger project's score) times the chance to win, at most 1. A strike on an engaged or closing body adds a grudge from before this fight, at most 40.
 *   The motive is then multiplied by a factor for the body's life stage: 0.2 for a child, 1 for an adult, 0.5 for an elder (`engage_motive_life_stage_factor`). The engage goal's score is the same number, so a child and an elder start fewer fights. A fight whose only reason is an attack on the body's side takes the smaller of this and the scaled motive ("Defending one's own side"). The factor also applies to a fight the body chose and is already in, so a child or an elder breaks off such a fight earlier. The danger a threat bids and fleeing are not multiplied: a body hit by one it did not choose weighs flight and strike as before, and a walled-in body still strikes. A hunt bids the hunger project's score, which the factor does not touch. Limits: a child still strikes a clearly weaker chosen enemy close by, because its share of that enemy's danger (about 7.5) and the motive (16 at bravery 0.5 and full stamina) can pass the floor of 20. A very brave child also still starts a fight with an equal (from about bravery 0.9 at safety 0.5, about 0.6 at safety 0).
@@ -435,7 +401,7 @@ A won flight or strike suspends the current project (never a retreat project, no
 
 **The other bids.** Eating food at hand (carried, or a carcass beside the body, from hunger 40; or the meal the hunger project has arrived at) bids the hunger pull. Carrying on bids the current project's score on the goal scale, at most 160, and is not offered beside a chosen fight in view or, for a retreat project, under danger.
 
-**Holding and choosing.** The action the body already holds gets 15 more while its own bid is at least 20; an action bidding under 20 starts nothing, though carrying on may. A tie keeps the held action. What won is held as a typed intent (flee, keep away, strike, eat here) with what it is about, and the action router refuses an attack the held intent does not permit. A held skill is chosen again after each swing. The goal layer asks the same comparison: the retreat goal bids what flight bids, a new fight is scored only if striking that body would win, a running engagement ends when it no longer would, and an engagement is not started against a body that has already landed a blow on the subject unless it was chosen before. A body chosen to fight, or one the goal layer asks about, is read as near whenever it is in view, for the danger and the strike alike, so starting a fight and going on with one are the same question and distance alone changes neither answer. A body neither chosen nor asked about is read as it is: only seen, it is no danger. The defence strike is not aimed at a body the attack law refuses for want of line of sight.
+**Holding and choosing.** The action the body already holds gets 15 more while its own bid is at least 20; an action bidding under 20 starts nothing, though carrying on may. A tie keeps the held action. What won is held as a typed intent (flee, keep away, strike, eat here) with what it is about, and the action router refuses an attack the held intent does not permit. A held skill is chosen again after each swing. The goal layer asks the same comparison: the retreat goal bids what flight bids, a new fight is scored only if striking that body would win, a running engagement ends when it no longer would, and an engagement is not started against a body that has already landed a blow on the subject unless it was chosen before. A body chosen to fight, or one the goal layer asks about, is read as near whenever it is in view, for the danger and the strike alike, so starting a fight and going on with one are the same question and distance alone changes neither answer. A body neither chosen nor asked about is read as it is: only seen, it is no danger, unless it is kept away from and still follows. The defence strike is not aimed at a body the attack law refuses for want of line of sight.
 
 **When the brain is asked.** Besides its ordinary turn and the need and pursuit wakes: on the tick after a hit that took health (unless it already holds a strike on the attacker), when a swing has resolved, on the tick after a fight was chosen, on its turns during a walk that won the comparison, and when it holds a strike it can act on.
 
@@ -447,9 +413,7 @@ A won flight or strike suspends the current project (never a retreat project, no
 *   An adventure project bids its score from when it was made, and a goal score can be older than one pass.
 *   A first strike on a weaker wild predator that is not hunting the subject stays unlawful.
 *   A body choosing to rest in place near a threat stands still without resting.
-*   With two attackers taking turns, only the attackers of the last hit count for the blow that would kill.
 *   A body hit by an attacker it does not see knows it for 10 ticks, though the danger lasts 21 (TCK-20261224-A-BODY-HIT-BY-AN-UNSEEN-ATTACKER-FORGETS-IT-BETWEEN-BLOWS).
-*   The movement guard against a killing free swing reads faction hostiles only.
 *   After danger is out of sight a retreating body walks to town even if the foe was last seen on that side; it remembers no place of danger.
 *   A chase at equal speed has no other end than the falling motive.
 *   The other rules that set an action without a bid (collapse, leash, rest in place, the contract guard, regrouping, the ways of carrying out a strike) are traced under `OBS_REFLEX_TRACE`, and each comparison writes one record of its own (threats, every proposal with its terms, head start and bid, and the winner).
@@ -480,7 +444,7 @@ The adventure decision pipeline (enabled via `ENABLE_ADVENTURE_ROUTING`) scores 
 ### 6.1 Scoring Formula
 
 ```
-score = urgency + benefit + personality_bias + memory_adjustment + confidence_bonus − risk_penalty − blocker_penalty
+score = urgency + benefit + personality_bias + confidence_bonus − risk_penalty − blocker_penalty
 score = max(0.0, score)   # clamped to non-negative; rounded to 4 decimal places
 ```
 
@@ -491,7 +455,6 @@ score = max(0.0, score)   # clamped to non-negative; rounded to 4 decimal places
 | `urgency` | `max(need.urgency for matched needs)` | Depends on active need pressures | ~2.0 |
 | `benefit` | `route.expected_benefit × depletion_fraction` (GATHER_RESOURCE); `route.expected_benefit` (all others) | World-defined per opportunity; see §6.2.1 | — |
 | `personality_bias` | `trait × weight` (family-matched; see §6.4) | **Weight varies by trait** (greed: 0.50, sociability: 0.40, others: 0.25) | 0.50 |
-| `memory_adjustment` | `±1.0 when a matching CausalMemoryEntry.future_advice is present` (see §6.11) | **Fixed: ±1.0** | 1.0 |
 | `confidence_bonus` | `route.confidence × 0.15` (flat); for GATHER_RESOURCE/CRAFT_UPGRADE with a resolvable capability key: `CapabilityEstimate.estimate × 0.15` (see §6.12) | **Weight: 0.15** | 0.15 |
 | `risk_penalty` | `route.expected_risk × risk_multiplier × 0.5` | **Risk weight: 0.5**; multiplier below | — |
 | `blocker_penalty` | `2.0 if route.blockers else 0.0` | **Fixed: 2.0** (see §6.3) | 2.0 |
@@ -563,39 +526,12 @@ in `compiler.py` — a designer can retune magnitudes without a code change.
 (`aggressive_at_or_above: 0.65`, `evasive_at_or_below: 0.35`). Until this ticket every entity kept
 `ActionStyle`'s own class default (`BALANCED`) regardless of personality or species, leaving 2 real,
 already-wired code hooks entirely dormant: kiting distance for `SKIRMISHER`-role entities
-(`src/engine/tactical.py` — `AGGRESSIVE` kites less, `EVASIVE` kites more) and opportunity-attack
-suppression on a deliberate `EVASIVE` retreat (`src/engine/movement.py`). Two further sub-branches
+(`AGGRESSIVE` kites less, `EVASIVE` kites more) and a second one for leaving a fight, removed with
+the free blow (divergence 2.343). Two further sub-branches
 of `ActionStyle`'s own consumption in `tactical.py` (an `AGGRESSIVE` effective-range bonus and an
 `EVASIVE` "reposition instead of attacking" stub) were traced and found to be genuinely dead code
 independent of this fix — a local variable computed but never read by the function's own
 downstream branches — disclosed, not fixed here (out of this ticket's own scope).
-
-**Live habit-biased re-derivation** (`TCK-20260831-HABIT-BIAS-WIRING`): both of the above dormant-
-but-wired consumers can now optionally re-derive `ActionStyle` at decision-time from
-*habit-biased* bravery instead of only the frozen construction-time value, gated behind
-`ENABLE_HABIT_BIAS_ACTION_STYLE` (default OFF — bit-identical to the construction-time value
-above while off). When the flag is ON, **both** `TacticalDecisionSystem.evaluate_entity_intent()`
-(`src/engine/tactical.py`, feeding the SKIRMISHER kiting-distance branch) **and**
-`MovementSystem.resolve_move()` (`src/engine/movement.py`, feeding the EVASIVE opportunity-attack
-suppression check) independently call `HabitBiasService.apply_habit_bias(entity.cognition.memory.habit,
-["combat_engagement"], entity.identity.personality.bravery)`, clamp the result to `[0.0, 1.0]`,
-and re-run it through the same `get_action_style_for_bravery()` thresholds documented above. Both
-sites were wired together in the same change deliberately — wiring only one would create a
-flag-ON inconsistency between the two real `ActionStyle` consumers named above, which otherwise
-read the identical frozen construction-time field.
-
-The `combat_engagement` habit pattern that feeds this re-derivation is written by a new
-`HabitBiasUpdatePhase` (`src/domains/emotion/habit_phase.py`), placed in the authoritative
-mutation pipeline strictly after `memory_update` and before `self_model`, which calls
-`HabitBiasService.record_outcome(habit, "combat_engagement", success=False)` for every
-`combat_loss`-kind trigger event on the entity's tick. **No win/victory `WorldEventCategory`
-exists yet**, so `record_outcome` can currently only ever be invoked with `success=False` — the
-`combat_engagement` pattern is therefore a **one-way monotonic decay from its 0.5 neutral baseline
-toward the 0.0 floor** as an entity accumulates combat losses, with no code path that can
-currently raise it back up. This is not a bug; it is the accurate current behavior and must be
-revisited if a win/victory trigger is ever added. See
-`docs/simulation/domains/emotion_contract.md` for the full `HabitBiasService` contract and event
-wiring table.
 
 ### 6.4 Personality Bias by Route Family
 
@@ -847,59 +783,6 @@ Adventure route scoring takes no faction directive. The one boost (`+3.0` on a h
 
 ---
 
-### 6.11 Memory-Informed Advice Adjustment
-
-Applied in `AdventureRouteScorer.score()` block §4c. Reads `entity.cognition.memory.causal.entries`
-(a `Tuple[CausalMemoryEntry, ...]`, populated by `CausalAttributionService.attribute()`) and applies
-a fixed ±1.0 adjustment for exactly 2 of the 10 real, reachable `future_advice` values a
-`CausalMemoryEntry` can carry across the memory system's 4 supported `event_kind`s.
-
-| `event_kind` | `future_advice` value | Mapped `RouteFamily` | Direction | Magnitude |
-|---|---|---|---|---|
-| `combat_loss` (fallback branch — fires only when none of `hp_pct < 0.3` / `stamina < 20` / `weapon_dur < 0.2` triggered) | `avoid_enemy` | `HUNT_WEAK_ENEMY` | Suppress | `−1.0` |
-| `party_abandoned` (unconditional) | `boost_party_trust` | `FORM_PARTY` | Promote | `+1.0` |
-
-The read is boolean-gated per matching advice string via `any(...)` over the full entries tuple, not
-accumulated per matching entry — a full 30-entry causal-memory buffer with many matching entries
-still produces exactly one ±1.0 adjustment per mapped family, never a growing stack.
-
-**Magnitude rationale:** ±1.0 sits below `blocker_penalty` (2.0, §6.5) so a blocked route is never
-rescued by a favorable memory adjustment, and above `confidence_bonus` (max 0.15, §6.2) and
-`personality_bias` (max 0.50, §6.4) so the effect is unambiguously measurable. This constant remains **undertuned** — as of
-`TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING`, `MemoryUpdatePhase` is wired into the pipeline (see
-"Pipeline wiring status" below) but the gating `ENABLE_MEMORY_UPDATE` flag defaults to OFF, so no
-live-run measurement has occurred yet — the same honest disclosure pattern §6.5 already uses for
-`blocker_penalty`. Symmetric magnitude (not asymmetric suppress-vs-promote weighting) is chosen
-because there is no empirical basis yet to justify asymmetry.
-
-**Deliberately left unmapped in this pass:** `heal_first` / `rest_often` / `repair_weapon`
-(`combat_loss`, non-fallback branches), `seek_trusted_guide` / `verify_intel` (`failed_search`),
-`acquire_mats` / `train_blacksmith` (`failed_craft`), `realign_directive` (`party_abandoned`) — all
-real, reachable advice strings, deferred to a future ticket with product/design input on the
-correct `RouteFamily` target, not guessed at here.
-
-**Pipeline wiring status:** This term is real, reachable code in `AdventureRouteScorer.score()`.
-As of `TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING`, `MemoryUpdatePhase` (`src/domains/memory/phase.py`),
-the only code that populates `entity.cognition.memory.causal.entries`, is now registered as the
-`memory_update` phase in `AuthoritativeApplyPipeline.refine()` (between `actor_validity` and
-`self_model`; see `docs/engine/authoritative_pipeline.md`), wired to a real `WorldEventCategory.COMBAT_LOSS`
-trigger producer built in `ActionRoutingPhase.route()` (fires when a defender survives a plain or a
-skill blow and takes damage). This call site is gated by the `ENABLE_MEMORY_UPDATE` feature flag, which
-**defaults to OFF** — so the term is wired but not yet enabled by default, not "always active in
-production." Until a rollout decision turns the flag on for a corpus/production profile, this term
-is exercised live only in tests that explicitly enable `ENABLE_MEMORY_UPDATE` (plus the existing
-unit tests using manually-constructed `CausalMemoryEntry` fixtures).
-
-**Dead-code caveat:** `AdventureRouteGenerator.generate()` never emits a `HUNT_WEAK_ENEMY` candidate
-(confirmed zero emission sites) — the `avoid_enemy` suppression is provably correct at the
-`AdventureRouteScorer.score()` unit level but has zero observable effect via a live
-`generate()` → `score()` call chain today.
-
-**Source:** `src/domains/adventure/scoring.py` §4c, `src/domains/adventure/schema.py`
-(`memory_adjustment` field), `src/core/cognition.py` (`CausalMemoryEntry`), `src/domains/memory/
-attribution.py` (`CausalAttributionService.attribute()`) (TCK-20260811-MEMORY-INFORMED-ROUTE-SCORING,
-2026-08-11)
-
 ### 6.12 Capability-Driven Confidence Bonus
 
 Applied in `AdventureRouteScorer.score()` block §5. For `GATHER_RESOURCE` and `CRAFT_UPGRADE` routes
@@ -925,7 +808,7 @@ This is a scorer-local, ad-hoc `CapabilityEstimateService.estimate()` call — `
 capabilities.estimates` itself remains empty in every real tick, because `SelfModelUpdatePhase.
 apply()` never passes a `capability_context` to `run()` (confirmed `src/cognition/
 self_model_phase.py:57-62`). This term is fully live and observable via a real `generate() →
-score()` chain today (unlike `memory_adjustment`, §6.11) because both `GATHER_RESOURCE` and
+score()` chain today because both `GATHER_RESOURCE` and
 `CRAFT_UPGRADE` are live-generated route families.
 
 **Source:** `src/domains/adventure/scoring.py` §5, `src/cognition/capability_estimate.py`
@@ -1075,7 +958,6 @@ class MarriageState:
     proposer_entity_id: int
     target_entity_id: int
     status: MarriageStatus  # PROPOSED | ACCEPTED | REJECTED
-    married_tick: Optional[int] = None
 ```
 
 `MarriageState.status` is its own three-value `MarriageStatus` enum, distinct from
@@ -1088,8 +970,8 @@ records without collision.
 **Out of scope (deliberate).** No bigamy/duplicate-marriage precondition is enforced -- nothing
 prevents an entity from accumulating multiple `marriages` entries; this is a documented, deliberate
 scope boundary, not an oversight, deferred to a future ticket. No fantasy-year aging or
-lifecycle-duration threshold is introduced -- `married_tick` is a plain tick timestamp with no
-derived-duration/expiry logic, blocked on the unmigrated `TCK-20260829-TEMPORAL-CALENDAR-AUTHORITY`.
+lifecycle-duration threshold is introduced -- a marriage has no duration or expiry logic, blocked
+on the unmigrated `TCK-20260829-TEMPORAL-CALENDAR-AUTHORITY`.
 No household/family/dependents state is added to `MarriageState` -- that belongs to a separate
 ticket (idea 31, Personal Dependents). `ContractService.get_project_mapping()` returns `None` for
 `MARRIAGE` by construction, so a marriage proposal never materializes a tier-5 strategic project.
@@ -1527,8 +1409,7 @@ auto-executes anything.
 
 **Same-tick cognition-write safety.** `EntityUpdate.cognition_bundle_set` is a whole-object-replace
 field (`CognitionPatch.apply()`), not a per-field merge -- so `_seed_dying_wish()` follows this
-codebase's established read-through-then-replace convention (mirrors `src/strategy/
-role_model_phase.py`, `src/domains/emotion/habit_phase.py`, `src/engine/quests.py`'s reputation
+codebase's established read-through-then-replace convention (mirrors `src/engine/quests.py`'s reputation
 write): it reads whatever `cognition_bundle_set` an earlier same-tick phase already staged on the
 heir's `EntityUpdate` (falling back to `heir.cognition` if none), and replaces only the
 `motivation.named_intention` sub-field on top of that base, before writing back. A same-tick
@@ -1626,8 +1507,8 @@ true power  →  apparent power  →  observation error (power-gap driven)  → 
   - **`evolution_level` is deliberately excluded, not merely unweighted.** Levelling grants
     attribute points (`docs/mechanics/01_entity_anatomy.md` § "Level Up Rewards", attribute growth), and
     those points feed the same `Attack`/`Defense`/`Max_HP` derived-stat formulas this term already
-    reads (§`01_entity_anatomy.md` § "Derived Combat Stats": `Attack = base_atk + int(strength *
-    0.5) + gear_atk`, similarly for `Defense`/`Max_HP`). A leveled-up entity's greater strength is
+    reads (§`01_entity_anatomy.md` § "Derived Combat Stats": `Attack = base_atk + strength *
+    0.5 + gear_atk`, similarly for `Defense`/`Max_HP`). A leveled-up entity's greater strength is
     therefore already fully present in `atk`/`def_stat`/`max_hp` — adding `evolution_level` again
     would credit the same progression twice. This is a correctness exclusion, not a tuning choice.
   - **`atk + def_stat * 0.5` reuses `CapabilityEstimateService`'s own existing sub-expression**
@@ -1791,9 +1672,9 @@ implicit in the resolver:
     Manufacturing confidence from a fight that resolved nothing yet (both still standing, still
     fighting) would corrupt the estimate with a non-event.
   - **`REJECTED`**: no learning for either participant — nothing happened.
-  - **`FLED`** (a real disengagement, not a `CombatUpdate.outcome_kind` value — its own real
-    producer is `src/engine/movement.py`'s `combat_escape="EVASIVE_SUCCESS"` property update, a
-    separate real call site from `src/engine/combat.py`'s resolver): a weak signal, a small
+  - **`FLED`** (a flight that ended well, ch02 §7, not a `CombatUpdate.outcome_kind` value: the
+    brain writes it, with the `combat_escape` record (the tick and the fled ids), when a choice no longer
+    names a fled body that is not on it or coming for it): a weak signal, a small
     correction only. Disengaging tells an observer something (the target chose to leave rather than
     finish the fight) but far less than a resolved outcome does. **Signed deliberately: magnitude
     (`estimated_power`) is left untouched; only `confidence` rises and `uncertainty` falls, both by
@@ -1805,13 +1686,11 @@ implicit in the resolver:
     while only firming up confidence captures "I got a closer look and survived" without that
     self-confirming loop — the combat-resolution branches above remain the only thing that moves
     magnitude meaningfully. **Wired one-sided, deliberately**:
-    the fleeing entity learns a `"FLED"` correction about each real hostile it evaded
-    (`apply_fled_learning()` in `src/domains/combat_engagement/learning_outcome.py`), but the
-    reciprocal (each evaded hostile learning about the fleeing entity) is not written. Unlike the
-    attacker/defender case below, an evaded opportunity attack produces no `CombatUpdate` at all
-    (`skip_oa` is true precisely because it never resolved) — there is no real outcome for a
-    hostile's own post-exchange HP ratio to classify, so a hostile-side write here would have no
-    real signal backing it.
+    the fleeing entity learns a `"FLED"` correction about each body it got away from
+    (`apply_fled_learning()`), but the reciprocal (each of those learning about the fleeing
+    entity) is not written. Unlike the attacker/defender case below, getting away produces no
+    `CombatUpdate` at all — there is no outcome for the other's HP ratio to classify, so a write on
+    that side would have no real signal backing it.
 - **Both participants learn from the same real exchange — never survivor-only, never attacker-only —
   for every outcome that has a real, resolved `CombatUpdate` backing both sides (`FLED`'s own
   one-sided exception above is the one case with no such event to read from).** Combat is mutual
@@ -1830,7 +1709,7 @@ implicit in the resolver:
   blow run the same learning, `with_fight_learning`, not `src/engine/combat.py` itself**: that module's resolver returns a single
   `CombatUpdate` for the defender only and never has both real `EntityState` objects in scope together, so it structurally cannot write
   both sides' `OpponentModel` at once; the two action handlers build both `EntityUpdate`s from that same `CombatUpdate`. Limit:
-  opportunity, group and area blows teach nothing.
+  area blows teach nothing.
 - **Gated on `ENABLE_COMBAT_ENGAGEMENT`, same as the passive-observation writes in
   `CombatEngagementPhase.apply()`** — deliberate, not an oversight: the flag stays the single real
   on/off switch for the whole feature. Without this gate, opponent memory would start accumulating
@@ -1842,14 +1721,12 @@ implicit in the resolver:
 ### 13.6 Memory: a third declared type, its own home, and a load-bearing eviction policy
 
 **`OpponentModel` (`src/domains/combat_engagement/schema.py`) is the durable record — "this thing
-is strong" — and it is neither Memory-domain state nor a `KnowledgeFact`.**
-`docs/simulation/domains/memory_contract.md`'s own disambiguation table routes "what does this
-entity know about facts" to the cognition-layer knowledge model, and causal memory is scoped
-specifically to lessons from failure events (`CausalMemoryEntry`, a narrow, categorical
-vocabulary) — a continuously-graded power estimate learned from passive observation fits neither.
-`OpponentModel` already exists as its own third, purpose-built type for exactly this — forcing it
-into either existing layer to satisfy a doc's taxonomy would misattribute where this state lives
-worse than declaring it a third kind. This is the answer, recorded with its reasoning so the next
+is strong" — and it is not a `KnowledgeFact`.**
+The cognition-layer knowledge model holds what an entity knows about facts — a continuously-graded
+power estimate learned from passive observation does not fit it.
+`OpponentModel` already exists as its own purpose-built type for exactly this — forcing it
+into that layer to satisfy a doc's taxonomy would misattribute where this state lives
+worse than declaring it its own kind. This is the answer, recorded with its reasoning so the next
 reader sees why, not just what.
 
 **The critical architectural point, from the mechanism's own worked scenario: store the estimate,
@@ -1875,9 +1752,8 @@ uses the per-individual form (`entity.<id>`) today; generalizing an individual's
 whole kind is a declared future refinement, not built in this pass, and requires no rework of the
 schema when it lands — only a new write rule for which `subject_key` a given observation updates.
 
-**Eviction must be by salience, not age — copying causal memory's own policy here would be wrong
-and would break the mechanism's own acceptance scenario.** `MemoryUpdatePhase` (`src/domains/
-memory/phase.py`) evicts causal memory oldest-first (`entries.pop(0)`). Under that policy, and
+**Eviction must be by salience, not age — an oldest-first policy here would be wrong
+and would break the mechanism's own acceptance scenario.** Under such a policy, and
 especially per-individual, an observer that meets a dozen other creatures after its one
 frightening encounter would forget the frightening one before it ever grew strong enough to
 matter — the three-phase acceptance scenario above would fail, not because the estimation logic is
@@ -1971,8 +1847,7 @@ No test yet covers §13.6's engage, withdraw, engage-again sequence.
 `schema.py` — `OpponentModel`/`PerceivedOpponentEstimate`/`CombatPosture`, `self_estimate.py` —
 `SelfCombatEstimateService`, the declared future home for fallible self-assessment),
 `docs/simulation/domains/combat_engagement_contract.md` (the existing technical contract for this
-domain), `src/domains/memory/phase.py` (causal memory's own oldest-first eviction, the precedent
-this section deliberately does not copy), `src/worldassembly/resolver.py:947`
+domain), `src/worldassembly/resolver.py:947`
 (`hash_point_in_bounds()`, the deterministic-hash precedent), `docs/mechanics/01_entity_anatomy.md`
 §1 (`Perception (PER)`), `docs/core/attributes_and_classes.md` (`INT`, the declared future
 consideration-weighting driver) (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`,

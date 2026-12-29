@@ -71,7 +71,7 @@ class AdventureRouteScorer:
         """
         Calculate subjective score for the route option and return updated option.
         Formula:
-            score = urgency + benefit + personality_bias + memory_adjustment + confidence_bonus - risk_penalty - blocker_penalty
+            score = urgency + benefit + personality_bias + confidence_bonus - risk_penalty - blocker_penalty
 
         culture_state (TCK-20260907-ROUTE-BIAS-SCORING-INFRASTRUCTURE, optional): the entity's
         real current region's CultureState, bridged from CampaignState.region_cultures by
@@ -292,25 +292,6 @@ class AdventureRouteScorer:
             )
             personality_bias += strongest * 0.30
 
-        # ── 4c. Memory-Informed Advice Adjustment (TCK-20260811-MEMORY-INFORMED-ROUTE-SCORING) ──
-        # Reads only the entity's own subjective causal-memory beliefs (never state/world truth).
-        # Fixed ±1.0 magnitude, boolean-gated per advice string (not accumulated per matching
-        # entry) so a full 30-entry causal-memory buffer with many matching entries still produces
-        # exactly one adjustment per mapped family, never a growing stack.
-        memory_adjustment = 0.0
-        causal_entries = entity.cognition.memory.causal.entries
-        if causal_entries:
-            has_avoid_enemy = any(
-                "avoid_enemy" in e.future_advice for e in causal_entries
-            )
-            has_boost_party_trust = any(
-                "boost_party_trust" in e.future_advice for e in causal_entries
-            )
-            if has_avoid_enemy and route.family == RouteFamily.HUNT_WEAK_ENEMY:
-                memory_adjustment -= 1.0
-            if has_boost_party_trust and route.family == RouteFamily.FORM_PARTY:
-                memory_adjustment += 1.0
-
         # ── 5. Confidence Bonus (TCK-20260811-CAPABILITY-CONFIDENCE-ADVENTURE-SCORING) ──────
         # For GATHER_RESOURCE/CRAFT_UPGRADE routes with a resolvable capability key,
         # confidence_bonus is fed by an ad-hoc CapabilityEstimateService.estimate() call
@@ -389,7 +370,7 @@ class AdventureRouteScorer:
             blocker_penalty = 2.0  # massive penalty for blocked routes
 
         # ── 7. Calculate Final Score ─────────────────────────────────────────
-        final_score = urgency + benefit + personality_bias + memory_adjustment + confidence_bonus - risk_penalty - blocker_penalty
+        final_score = urgency + benefit + personality_bias + confidence_bonus - risk_penalty - blocker_penalty
         final_score = round(max(0.0, final_score), 4)
 
         # ── 8. Class-Synergy Multipliers (SOC-229) ───────────────────────────
@@ -445,7 +426,6 @@ class AdventureRouteScorer:
             urgency=round(urgency, 4),
             benefit_score=round(benefit, 4),
             personality_bias=round(personality_bias, 4),
-            memory_adjustment=round(memory_adjustment, 4),
             confidence_bonus=round(confidence_bonus, 4),
             risk_penalty=round(risk_penalty, 4),
             blocker_penalty=round(blocker_penalty, 4),

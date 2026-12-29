@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Dict, Iterator, Any, Optional
+from typing import Dict, Iterator, Any, Mapping, Optional
 from src.core.state import ItemKind, EquipSlot
 
 @dataclass(frozen=True, slots=True)
@@ -27,9 +27,14 @@ class ItemRegistry:
         """Every item definition, in item-id order."""
         return (cls._items[item_id] for item_id in sorted(cls._items))
 
+    _sort_weights: Mapping[str, float] = {}  # the weight of an item that declares none, by sort; content's numbers, handed in by src/core/registries.py
+
     @classmethod
-    def bootstrap(cls, data: Dict[str, Any]) -> None:
-        """Replaces the whole table with ``data`` (direct mappings or catalog-backed objects); an empty ``data`` leaves an empty table."""
+    def bootstrap(cls, data: Dict[str, Any], sort_weights: Optional[Mapping[str, float]] = None) -> None:
+        """Replaces the whole table with ``data`` (direct mappings or catalog-backed objects); an empty ``data`` leaves an empty table.
+        ``sort_weights`` is the content record's numbers (``world/item_sort_weights.yaml``); not given, the ones handed in last stay."""
+        if sort_weights is not None:
+            cls._sort_weights = dict(sort_weights)
         cls._items = {}
         for k, v in data.items():
             if hasattr(v, "categories") or (isinstance(v, dict) and "categories" in v):
@@ -48,17 +53,8 @@ class ItemRegistry:
                 metadata = getattr(v, "metadata", {}) or (v.get("metadata", {}) if isinstance(v, dict) else {})
                 weight = metadata.get("weight")
                 if weight is None:
-                    if kind == ItemKind.ARMOR:
-                        weight = 8.0
-                    elif kind == ItemKind.WEAPON:
-                        weight = 3.0
-                    elif kind == ItemKind.CONSUMABLE:
-                        weight = 0.2
-                    elif kind == ItemKind.CURRENCY:
-                        weight = 0.001
-                    else:
-                        weight = 1.0
-                
+                    weight = _sort_weight(cls._sort_weights, kind, item_id)
+
                 stack_size = metadata.get("stack_size")
                 if stack_size is None:
                     if kind in (ItemKind.WEAPON, ItemKind.ARMOR):
@@ -139,6 +135,17 @@ class ItemRegistry:
             else:
                 # Native ItemDefinition
                 cls._items[k] = v
+
+
+_WEIGHT_SORT = {ItemKind.ARMOR: "armor", ItemKind.WEAPON: "weapon", ItemKind.CONSUMABLE: "consumable", ItemKind.CURRENCY: "currency"}
+
+
+def _sort_weight(sort_weights: Mapping[str, float], kind: ItemKind, item_id: str) -> float:
+    """The weight content declares for the item's sort; with no numbers handed in the item cannot be built."""
+    sort = _WEIGHT_SORT.get(kind, "other")
+    if sort not in sort_weights:
+        raise ValueError(f"item {item_id!r} declares no weight and data/content/world/item_sort_weights.yaml gives none for its sort {sort!r}")
+    return sort_weights[sort]
 
 
 def _kind_of(categories: Any) -> ItemKind:

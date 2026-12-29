@@ -27,7 +27,7 @@ Entities are constrained by physical limits. Inventory management is a core surv
 | :--- | :--- | :--- |
 | **Slot Limit** | Default: **16 slots**. Each unique item type occupies 1 slot. | `INVENTORY_FULL` (Action Aborted) |
 | **Weight Limit** | Default: **50.0 kg**. Sum of all item weights. | `INVENTORY_FULL` (Action Aborted) |
-| **Mobility** | Movement Cost scales with total inventory weight. | Increased Stamina drain per move. |
+| **Mobility** | Walking time grows with the weight carried above a quarter of capacity (ch02 section 8, the walking clock). | Up to 1.4 times as long a step; stamina per step is unchanged. |
 
 ---
 

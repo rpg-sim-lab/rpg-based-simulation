@@ -49,8 +49,8 @@ BESIDE = (11.0, 10.0)  # one tile from the body: the leg has arrived, and its ta
 
 
 @pytest.mark.parametrize("body", [_body(), _body("LEASH_RETURN", home=AT), _body("FLEE_THREAT", target=BESIDE, moved=None),
-                                  _body("FLEE_THREAT", target=BESIDE, moved=TICK - 2)],
-                         ids=["panic_retreat", "leash_return", "ended_without_a_step", "ended_after_an_earlier_step"])
+                                  _body("FLEE_THREAT", target=BESIDE, moved=TICK - 2), _body("KEEP_DISTANCE")],
+                         ids=["panic_retreat", "leash_return", "ended_without_a_step", "ended_after_an_earlier_step", "keeping_away"])
 def test_a_finished_flight_leg_is_brain_work_on_the_next_tick_at_no_readiness(body):
     assert _work_kinds(body) == ["ENTITY_BRAIN"]
 

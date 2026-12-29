@@ -5,6 +5,7 @@ from src.core.state import CombatComponent, AttributeComponent, EquipmentCompone
 from src.core.updates import IdentityUpdate
 from src.core.enums import EntityRole
 from src.core.combat_constants import DEFAULT_READINESS_SPEED
+from src.content.attribute_uses import attribute_uses
 from src.content.progression_settings import ProgressionSettings, progression_settings
 from src.content.skills import skill_row
 from src.core.skills import SkillEffect
@@ -50,25 +51,26 @@ class LevelingService:
         traits: Optional[Set[str]] = None,
         current_role: str = "VANGUARD",
         base_hp: int = 100,
-        base_atk: int = 10,
-        base_def: int = 5,
+        base_atk: float = 10.0,
+        base_def: float = 5.0,
         base_evasion: float = 0.05,
         permanent_max_hp_bonus: int = 0, base_range: int = 1
     ) -> Dict[str, Any]:
         """
         Derive combat stats from attributes, equipment, and passive skills.
         VERIFIED v2: stat_recalculation_parity
-        HP: base_hp + (vitality * 2) + (endurance * 0.5) + gear_hp + permanent_max_hp_bonus
-        ATK: base_atk + (strength * 0.5) + gear_atk
-        DEF: base_def + (vitality * 0.3) + gear_def
-        Evasion: base_evasion + (agility * 0.001) + gear_evasion + skill_passive
+        HP: base_hp + attribute term + gear_hp + permanent_max_hp_bonus
+        ATK: base_atk + attribute term + gear_atk
+        DEF: base_def + attribute term + gear_def
+        Evasion: base_evasion + attribute term + gear_evasion + skill_passive
+        The attribute terms are the rows of data/content/progression/attribute_uses.yaml.
         """
         from src.core.items import ItemRegistry
         from src.core.state import EquipSlot
         
         # 1. Base from Attributes
-        from src.core.derived_stats import attribute_stat_terms
-        hp_term, atk_term, def_term, evasion_term = attribute_stat_terms(attributes)
+        from src.core.derived_stats import attribute_stat_terms, without_float_noise
+        hp_term, atk_term, def_term, evasion_term = attribute_stat_terms(attributes, attribute_uses())
         max_hp = base_hp + hp_term + permanent_max_hp_bonus
         atk = base_atk + atk_term
         def_stat = base_def + def_term
@@ -78,7 +80,6 @@ class LevelingService:
         
         # 2. Add Equipment Bonuses
         # VERIFIED v2: equipment_bonus_application
-        total_weight = 0.0
         if equipment:
             for slot, item_id in equipment.slots.items():
                 if not item_id: continue
@@ -98,8 +99,6 @@ class LevelingService:
                     # Main hand range overrides base range if it's a weapon
                     if slot == EquipSlot.MAIN_HAND and "range" in defn.properties:
                         atk_range = defn.properties["range"]
-                
-                total_weight += defn.weight
 
         # 3. Add Passive Skill Bonuses
         # VERIFIED v2: passive_skill_bonus_application
@@ -118,11 +117,6 @@ class LevelingService:
                 evasion += 0.02
             if "Strong" in traits:
                 atk += 3
-        
-        # 4. Movement Cost Scaling (PH8)
-        # VERIFIED v2: encumbrance_movement_scaling
-        move_cost = 10.0 + (total_weight / 5.0) - (attributes.agility * 0.1)
-        move_cost = max(5.0, move_cost) # Minimum cost 5.0
         
         # 5. Tactical Role Derivation (Task 6.4)
         # Logic: Highest primary attribute defines role
@@ -145,11 +139,12 @@ class LevelingService:
             
         return {
             "max_hp": max_hp,
-            "atk": atk,
-            "def_stat": def_stat,
+            "atk": without_float_noise(atk),
+            "def_stat": without_float_noise(def_stat),
             "evasion": evasion,
             "range": atk_range,
-            "move_cost": move_cost,
+            # the gate a body that has just struck waits at; load and kind slow a step on the walking clock (src/engine/walking_clock.py), not here. Written because a saved body may hold another value.
+            "move_cost": 10.0,
             "tactical_role": derived_role,
             "readiness_speed": readiness_speed
         }

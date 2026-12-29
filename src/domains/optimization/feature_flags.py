@@ -27,11 +27,6 @@ class FeatureFlagManager:
             # no SHADOW-validation history exists. Follow-up:
             # TCK-20260826-SELF-MODEL-COGNITION-FLAG-VALIDATION.
             "ENABLE_SELF_MODEL_COGNITION": FeatureMode.OFF,
-            # New gameplay behavior (TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING): wires
-            # MemoryUpdatePhase into refine() for the first time (previously zero call sites).
-            # DEV-002 default-OFF policy applies -- no corpus profile turns this on yet and no
-            # SHADOW-validation history exists.
-            "ENABLE_MEMORY_UPDATE": FeatureMode.OFF,
             "ENABLE_ADVENTURE_ROUTING": FeatureMode.OFF,
             # Default ON (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER): the deferred
             # TCK-20260826-COMBAT-ENGAGEMENT-FLAG-VALIDATION follow-up is superseded by this
@@ -131,13 +126,6 @@ class FeatureFlagManager:
             # first time. DEV-002 default-OFF policy applies -- brand-new mechanic, no corpus
             # profile turns this on and no SHADOW-validation history exists.
             "ENABLE_CREATURE_TERRITORY_LIFECYCLE": FeatureMode.OFF,
-            # New gameplay behavior (TCK-20260831-HABIT-BIAS-WIRING): wires HabitBiasService's
-            # record_outcome/apply_habit_bias into a real per-tick writer (HabitBiasUpdatePhase)
-            # and both live ActionStyle read sites (tactical.py kiting distance, movement.py
-            # opportunity-attack suppression on EVASIVE retreat) for the first time. DEV-002
-            # default-OFF policy applies -- brand-new mechanic, no corpus profile turns this on
-            # and no SHADOW-validation history exists.
-            "ENABLE_HABIT_BIAS_ACTION_STYLE": FeatureMode.OFF,
             # New gameplay behavior (TCK-20260831-ITEM-INSTANCE-HISTORY): registers the
             # ItemInstance ownership-history scaffolding (ItemInstanceService.maybe_create_instance,
             # src/core/inventory.py). DEV-002 default-OFF policy applies -- brand-new mechanic, no
@@ -145,12 +133,6 @@ class FeatureFlagManager:
             # explicit open design decision, not invented by this ticket -- see ticket AC #5), no corpus
             # profile turns this on and no SHADOW-validation history exists.
             "ENABLE_ITEM_INSTANCE_HISTORY": FeatureMode.OFF,
-            # New gameplay behavior (TCK-20260831-ROLE-MODEL-IMITATION): wires
-            # RoleModelSelectionPhase into refine() for the first time -- per-entity
-            # proximity-based role-model watching/choosing plus intelligence_tier-modulated
-            # imitation fidelity. DEV-002 default-OFF policy applies -- brand-new mechanic, no
-            # corpus profile turns this on and no SHADOW-validation history exists.
-            "ENABLE_ROLE_MODEL_IMITATION": FeatureMode.OFF,
             # New gameplay behavior (TCK-20260902-REPRODUCTION-MAGICAL-DEMONIC-PATH): adds a new
             # parentless, full-ADULT magical/demonic entity spawn branch inside
             # CalamityService.process_world_dynamics() (src/world/calamity.py), additive to the

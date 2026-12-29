@@ -182,7 +182,7 @@ For agents implementing or investigating level-up behaviour, the authoritative m
 | AP granted per level | +5 unspent AP per level-up |
 | Skill unlock thresholds | Levels 2, 5, 10 |
 | Stat recalc order | 6-phase recalculation sequence inside `recalculate_combat_stats()` |
-| DEF formula | `base_def + int(vitality × 0.3) + gear_def` |
+| DEF formula | `base_def + vitality × 0.3 + gear_def` (holds fractions) |
 
 `ProgressionConversionPhase` does NOT call `LevelingService` — it reads `entity.identity.level` as a reference value only. The authoritative level-up apply path is separate from domain phase execution.
 

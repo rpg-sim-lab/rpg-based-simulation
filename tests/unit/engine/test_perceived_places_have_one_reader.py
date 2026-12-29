@@ -17,7 +17,7 @@ STORE_ACCESS_ALLOWED = {
     "src/core/cognition.py": "the typed memory (SpatialMemory.known_places and its canonical dict)",
     "src/engine/known_places.py": "the writer and its readers (known_place, known_places_of, known_place_of, known_nodes_view)",
 }
-PERCEPTION_READERS = ("src/domains/perception/phase.py", "src/engine/perceived_neighbours.py", "src/engine/appraisal.py", "src/engine/body_verdicts.py", "src/ai/goals/perceived_view.py")
+PERCEPTION_READERS = ("src/engine/perceived_neighbours.py", "src/engine/appraisal.py", "src/engine/body_verdicts.py", "src/ai/goals/perceived_view.py")
 
 
 def _store_accesses(path: Path):
@@ -38,7 +38,7 @@ def test_only_the_writer_mentions_perceived_places():
     assert found == set(PERCEIVED_ALLOWED), f"files mentioning PerceivedPlaces: new {sorted(found - set(PERCEIVED_ALLOWED))}, gone {sorted(set(PERCEIVED_ALLOWED) - found)}"
 
 
-def test_perceived_places_never_enter_the_perception_model_or_the_neighbour_query():
+def test_perceived_places_never_enter_the_perception_readers_or_the_neighbour_query():
     for rel in PERCEPTION_READERS:
         text = Path(rel).read_text(encoding="utf-8")
         assert not PERCEIVED.search(text) and not _store_accesses(Path(rel)), rel

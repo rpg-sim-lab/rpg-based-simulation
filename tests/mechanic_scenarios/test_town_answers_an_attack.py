@@ -150,7 +150,7 @@ def _run_region(state, ticks: int = 80):
 
 def test_in_a_real_town_region_the_guards_hear():
     """Hearing only. Nothing is asserted about walking: these guards walk toward the shopkeeper's side of town on their own routine, with or without the attack."""
-    reported, _answering, hit_by_attacker, first_report = _run_region(_region_world())
+    reported, _answering, hit_by_attacker, first_report = _run_region(_region_world(), ticks=20)  # before the far guard, 35 tiles off, can walk into earshot on its own routine
 
     assert hit_by_attacker, "the attacker must really hit the shopkeeper, or this scenario shows nothing"
     assert {NEAR, MID} <= set(first_report), "no report at all: a guard within earshot never learnt of any danger"
