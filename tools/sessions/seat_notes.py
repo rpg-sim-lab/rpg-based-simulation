@@ -5,11 +5,12 @@
     python3 tools/sessions/seat_notes.py rules [--fetch]  # format of the rules page; exit 1 on a bad row
 
 A handover note is stale when it has no `Reconciled against:` line naming a `rules_in_force <sha|date>`, when that
-version is older than the last change to the page, or when it cites a superseded rule's comment id, outside its Lessons
-and History sections, on a line that does not say it is superseded. The page is read from `origin/main` as last fetched, so a stale worktree hides no change.
+version is older than the last change to a rules page the seat reads, or when it cites a superseded rule's comment id, outside its Lessons
+and History sections, on a line that does not say it is superseded. The pages are read from `origin/main` as last fetched, so a stale worktree hides no change.
+There are two pages: every seat reads the common one, seats of a `GAME_RULE_DOMAINS` domain also the game one (`rule_pages`).
 `precompact_state` and `precompact_text` are what `seat_hook.py` runs before a pilot seat's compaction, minutes to hours
 early; `compacted_note_line` is the same check at the SessionStart after it, and
-`compact_rules_text` is what it prints after any compaction: the rules in force, joined from both copies of the page.
+`compact_rules_text` is what it prints after any compaction: the rules in force, joined from both copies of the seat's pages.
 `--fetch` asks GitHub for each comment id; it is run by hand, never by a test or a hook.
 """
 from __future__ import annotations
@@ -36,10 +37,14 @@ from tools.sessions.context_size import COMPACTION_PILOT_SEATS, append_row  # no
 from tools.sessions.roster import Roster, handover_rel, load_roster  # noqa: E402
 
 RULES_REL = AGENT_WORKING_ROOT / "lead" / "rules_in_force.md"
+GAME_RULES_REL = AGENT_WORKING_ROOT / "lead" / "rules_in_force_game.md"
+GAME_RULE_DOMAINS = ("rpg", "testing", "lead")
 GUIDE_REL = Path("docs/guidelines/session_roles/handover_notes.md")
 _HEADER = ["id", "rule", "date", "status"]
 _ID = re.compile(r"^#(\d+) (\d+)$")
 _SUPERSEDED = re.compile(r"^SUPERSEDED BY (#\d+ \d+)$")
+_REPLACED_HEADING = "## Replaced rules"
+_REPLACED = re.compile(r"^- (#\d+ \d+(?:, #\d+ \d+)*) -> (#\d+ \d+)$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _RECONCILED = re.compile(r"^[\s>*_-]*reconciled against\b(.*)$", re.IGNORECASE | re.MULTILINE)
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -57,13 +62,13 @@ PRECOMPACT_ROWS_KIND = "precompact"
 PRECOMPACT_TEXT_CAP = 2000
 # Claude Code saves a hook output over 10,000 characters to a file and shows the session only a preview of it
 RULES_TEXT_CAP = 9500
-# The hook entry is stopped after 5 seconds, and it runs three of these commands after finding the main checkout
-RULES_GIT_TIMEOUT_SECONDS = 1.0
+# The hook entry is stopped after 5 seconds, and it runs five of these commands after finding the main checkout
+RULES_GIT_TIMEOUT_SECONDS = 0.7
 
 
 @dataclass(frozen=True)
 class Rule:
-    """One row of the rules page."""
+    """One row of a rules page, or one id of its list of replaced rules (no text and no date)."""
 
     ref: str  # `#<issue> <comment id>`
     text: str
@@ -78,7 +83,7 @@ class Rule:
 
 @dataclass(frozen=True)
 class Page:
-    """The rules page and its last change on the ref it was read from."""
+    """The rules pages of a seat and their last change on the ref they were read from."""
 
     rules: tuple[Rule, ...]
     change_sha: str | None
@@ -97,8 +102,40 @@ def _row_errors(rule: Rule, earlier: list[Rule]) -> list[str]:
     return [why for bad, why in checks if bad]
 
 
+def rule_pages(seat: str | None, roster: Roster | None = None) -> tuple[Path, ...]:
+    """The rules pages this seat reads: the common one, and the game one for a game domain or an unknown seat."""
+    from tools.sessions.stop_advisory import role_of  # noqa: PLC0415 - that module imports the guard
+
+    role = role_of(seat, roster or load_roster()) if seat else None
+    return (RULES_REL, GAME_RULES_REL) if role is None or role.domain in GAME_RULE_DOMAINS else (RULES_REL,)
+
+
+def _names(pages: tuple[Path, ...]) -> str:
+    return " and ".join(page.as_posix() for page in pages)
+
+
+def _replaced_rules(text: str, earlier: list[Rule]) -> tuple[list[Rule], list[str]]:
+    """(old ids, format errors) of the list `- <old id>, <old id> -> <id that holds now>` under `_REPLACED_HEADING`."""
+    found: list[Rule] = []
+    errors: list[str] = []
+    inside = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if line.startswith("#"):
+            inside = line.strip() == _REPLACED_HEADING
+        elif inside and line.startswith("- "):
+            match = _REPLACED.match(line.strip())
+            if not match:
+                errors.append(f"line {number}: not `- #<issue> <id>, ... -> #<issue> <id>`")
+                continue
+            for ref in match.group(1).split(", "):
+                if any(ref == other.ref for other in (*earlier, *found)):
+                    errors.append(f"line {number}: id {ref!r} appears twice")
+                found.append(Rule(ref, "", "", f"SUPERSEDED BY {match.group(2)}"))
+    return found, errors
+
+
 def parse_rules(text: str) -> tuple[list[Rule], list[str]]:
-    """(rows, format errors) of the page's `| id | rule | date | status |` table."""
+    """(rows, format errors) of the page's `| id | rule | date | status |` table and its list of replaced rules."""
     rules: list[Rule] = []
     errors: list[str] = []
     in_table = False
@@ -118,6 +155,9 @@ def parse_rules(text: str) -> tuple[list[Rule], list[str]]:
         rule = Rule(*cells)
         errors += [f"line {number}: {why}" for why in _row_errors(rule, rules)]
         rules.append(rule)
+    replaced, replaced_errors = _replaced_rules(text, rules)
+    rules += replaced
+    errors += replaced_errors
     refs = {rule.ref for rule in rules}
     for rule in rules:
         match = _SUPERSEDED.match(rule.status)
@@ -134,19 +174,19 @@ def _git(root: Path, *args: str, timeout: float = 10) -> str | None:
     return out.stdout if out.returncode == 0 else None
 
 
-def load_page(root: Path) -> Page | None:
-    """The page on `origin/main`; the working file when `origin/main` has none; None when neither exists."""
-    path = RULES_REL.as_posix()
-    text = _git(root, "show", f"origin/main:{path}")
+def load_page(root: Path, pages: tuple[Path, ...] = (RULES_REL,)) -> Page | None:
+    """The pages on `origin/main`; the working files when `origin/main` has no common page; None when neither exists."""
+    paths = [page.as_posix() for page in pages]
     ref = "origin/main"
-    if text is None:
-        file = Path(root) / RULES_REL
-        if not file.is_file():
+    texts = [_git(root, "show", f"{ref}:{path}") for path in paths]
+    if texts[0] is None:
+        ref = "HEAD"
+        texts = [_file_text(Path(root) / page) for page in pages]
+        if texts[0] is None:
             return None
-        text, ref = file.read_text(encoding="utf-8"), "HEAD"
-    last = (_git(root, "log", "-1", "--format=%H %cs", ref, "--", path) or "").split()
+    last = (_git(root, "log", "-1", "--format=%H %cs", ref, "--", *paths) or "").split()
     sha, date = (last[0], last[1]) if len(last) == 2 else (None, None)
-    return Page(tuple(parse_rules(text)[0]), sha, date)
+    return Page(tuple(rule for text in texts for rule in parse_rules(text or "")[0]), sha, date)
 
 
 def _current_rows(note: str) -> list[str]:
@@ -206,13 +246,13 @@ def seat_notes(root: Path, roster: Roster | None = None) -> list[tuple[str, Path
     return found
 
 
-def start_lines(rel_note: str, root: Path) -> str:
-    """What SessionStart adds for a seat that has a note: reread both, then this note's flags; "" when it has none."""
+def start_lines(rel_note: str, root: Path, pages: tuple[Path, ...] = (RULES_REL,)) -> str:
+    """What SessionStart adds for a seat that has a note: reread it and the seat's rules pages, then this note's flags; "" when it has none."""
     path = handover_base(root) / rel_note
     if not path.is_file():
         return ""
-    lines = [f"seat-notes: reread {rel_note} and {RULES_REL.as_posix()} before your next step (template: {GUIDE_REL.as_posix()})."]
-    for flag in note_flags(path.read_text(encoding="utf-8", errors="replace"), load_page(root), root):
+    lines = [f"seat-notes: reread {rel_note} and {_names(pages)} before your next step (template: {GUIDE_REL.as_posix()})."]
+    for flag in note_flags(path.read_text(encoding="utf-8", errors="replace"), load_page(root, pages), root):
         lines.append(f"seat-notes: your note is stale: {flag}")
     return "\n".join(lines)
 
@@ -298,10 +338,10 @@ def precompact_state(note_path: Path, page: Page | None, root: Path,
     return ("stale" if reasons else "current"), reasons
 
 
-def _checked_state(note_path: Path, root: Path, transcript: str | None) -> tuple[str, list[str]]:
+def _checked_state(note_path: Path, root: Path, transcript: str | None, seat: str) -> tuple[str, list[str]]:
     """`precompact_state` from the live page and activity; `unknown` when the check fails."""
     try:
-        return precompact_state(note_path, load_page(root), root, last_activity(root, transcript))
+        return precompact_state(note_path, load_page(root, rule_pages(seat)), root, last_activity(root, transcript))
     except Exception:  # noqa: BLE001 - a broken check costs neither the summary nor the card
         return "unknown", []
 
@@ -309,7 +349,7 @@ def _checked_state(note_path: Path, root: Path, transcript: str | None) -> tuple
 def compacted_note_line(payload: dict, root: Path, seat: str, rel_note: str) -> str | None:
     """The note check after a pilot seat's compaction: one line when the note is stale or missing, else None. Writes the
     `precompact` row with `check: after`."""
-    state, reasons = _checked_state(handover_base(root) / rel_note, root, payload.get("transcript_path"))
+    state, reasons = _checked_state(handover_base(root) / rel_note, root, payload.get("transcript_path"), seat)
     append_row(PRECOMPACT_ROWS_KIND, {"session_id": str(payload.get("session_id") or ""), "seat": seat, "check": "after",
                                       "state": state, "reasons": reasons}, payload.get("cwd") or str(root))
     if state not in ("stale", "missing"):
@@ -335,7 +375,7 @@ def precompact_text(payload: dict) -> str | None:
     state, reasons = "unknown", []
     try:
         root = Path((_git(Path(cwd), "rev-parse", "--show-toplevel") or cwd).strip())
-        state, reasons = _checked_state(handover_base(root) / rel, root, payload.get("transcript_path"))
+        state, reasons = _checked_state(handover_base(root) / rel, root, payload.get("transcript_path"), seat)
     except Exception:  # noqa: BLE001 - a broken lookup still steers the summary
         pass
     if state in ("stale", "missing"):
@@ -375,36 +415,59 @@ def _newer_row(checkout: Rule, fetched: Rule, old: Rule | None) -> Rule:
     return replace(checkout, text=f"{checkout.text} [`origin/main` words this rule differently: {fetched.text}]")
 
 
-def rules_in_force(root: Path) -> tuple[list[Rule], list[str]]:
-    """(rules in force oldest first, one line per problem), joined by id from the main checkout's page and
+def rules_in_force(root: Path, pages: tuple[Path, ...] = (RULES_REL,)) -> tuple[list[Rule], list[str]]:
+    """(rules in force oldest first, one line per problem), joined by id from the main checkout's pages and
     `origin/main` as last fetched.
 
-    The lead edits the page in one checkout and the rows reach main later, so either copy can be the newer one. A rule
+    The lead edits a page in one checkout and the rows reach main later, so either copy can be the newer one. A rule
     counts when a copy has it `IN FORCE` and neither has it superseded. Where the two word a row differently, see
-    `_newer_row`."""
+    `_newer_row`. Both pages are always read: a row that is on the game page in either copy is left out for a seat that
+    does not read that page, also when the other copy still has it on the common page."""
     base = handover_base(root)
-    page = RULES_REL.as_posix()
-    checkout, checkout_errors = _copy_rows(_file_text(base / RULES_REL))
-    fetched, fetched_errors = _copy_rows(_rules_git(base, "show", f"origin/main:{page}"))
-    if not checkout and not fetched:
-        return [], [f"The owner rules in force could not be read from the main checkout's {page} or from `origin/main`: "
-                    "find and read the page before your next step."]
+    checkout: list[Rule] = []
+    fetched: list[Rule] = []
+    game: set[str] = set()
     notes = []
-    for name, rows, errors, other in (("the main checkout", checkout, checkout_errors, "`origin/main`"),
-                                      ("`origin/main`", fetched, fetched_errors, "the main checkout")):
-        if not rows:
-            notes.append(f"The rules page could not be read from {name}; the rules below are from {other} only.")
-        elif errors:
-            notes.append(f"The rules page in {name} has {errors} format error(s), so a rule may be missing below: read {page} there.")
+    for rel in (RULES_REL, GAME_RULES_REL):
+        path = rel.as_posix()
+        mine, mine_errors = _copy_rows(_file_text(base / rel))
+        theirs, their_errors = _copy_rows(_rules_git(base, "show", f"origin/main:{path}"))
+        checkout += mine
+        fetched += theirs
+        if rel == GAME_RULES_REL:
+            game = {rule.ref for rule in (*mine, *theirs)}
+        if rel not in pages:
+            continue
+        if not mine and not theirs:
+            notes.append(f"The owner rules in force could not be read from the main checkout's {path} or from `origin/main`: "
+                         "find and read the page before your next step.")
+            continue
+        for name, rows, errors, other in (("the main checkout", mine, mine_errors, "`origin/main`"),
+                                          ("`origin/main`", theirs, their_errors, "the main checkout")):
+            if not rows:
+                notes.append(f"The rules page {path} could not be read from {name}; its rules below are from {other} only.")
+            elif errors:
+                notes.append(f"The rules page in {name} has {errors} format error(s), so a rule may be missing below: read {path} there.")
     fork = (_rules_git(base, "merge-base", "HEAD", "origin/main") or "").strip()
-    old = {rule.ref: rule for rule in _copy_rows(_rules_git(base, "show", f"{fork}:{page}"))[0]} if fork else {}
+    old = {rule.ref: rule for rel in (RULES_REL, GAME_RULES_REL)
+           for rule in _copy_rows(_rules_git(base, "show", f"{fork}:{rel.as_posix()}"))[0]} if fork else {}
     joined = {rule.ref: rule for rule in checkout}
     for rule in fetched:
-        mine = joined.get(rule.ref)
-        joined[rule.ref] = _newer_row(mine, rule, old.get(rule.ref)) if mine else rule
-    superseded = {rule.ref for rule in (*checkout, *fetched) if rule.superseded}
-    in_force = [r for r in joined.values() if r.status == "IN FORCE" and r.ref not in superseded]
+        own = joined.get(rule.ref)
+        joined[rule.ref] = _newer_row(own, rule, old.get(rule.ref)) if own else rule
+    left_out = {rule.ref for rule in (*checkout, *fetched) if rule.superseded} | (set() if GAME_RULES_REL in pages else game)
+    in_force = [r for r in joined.values() if r.status == "IN FORCE" and r.ref not in left_out]
     return sorted(in_force, key=lambda r: r.date), notes
+
+
+def _pages_of_session(payload: dict) -> tuple[Path, ...]:
+    """The rules pages of the seat that holds this session; both pages when it cannot be told."""
+    try:
+        from tools.sessions.guard import find_session_instance  # noqa: PLC0415 - fail-open
+
+        return rule_pages(find_session_instance(st.state_root(payload.get("cwd") or "."), str(payload.get("session_id") or "")))
+    except Exception:  # noqa: BLE001 - a broken lookup must not hide a rule
+        return RULES_REL, GAME_RULES_REL
 
 
 def _fit(rules: list[Rule], head: Callable[[int], str]) -> tuple[str, int] | None:
@@ -426,15 +489,16 @@ def compact_rules_text(payload: dict, part: int = 1) -> str | None:
     Part 2 is None when part 1 holds them all."""
     if payload.get("source") != "compact":
         return None
-    rules, notes = rules_in_force(Path(payload.get("cwd") or "."))
+    pages = _pages_of_session(payload)
+    rules, notes = rules_in_force(Path(payload.get("cwd") or "."), pages)
     if not rules:
         return "\n".join(notes) if notes and part == 1 else None
-    page = RULES_REL.as_posix()
+    names = _names(pages)
     total = len(rules)
 
     def newest(skip: int) -> str:
         older = f" The {skip} older rules are in a separate hook output." if skip else ""
-        return "\n".join((f"Owner rules in force ({total - skip} of {total}, from {page}), printed because this session "
+        return "\n".join((f"Owner rules in force ({total - skip} of {total}, from {names}), printed because this session "
                           f"was compacted.{older}", *notes))
 
     first = _fit(rules, newest)
@@ -448,11 +512,11 @@ def compact_rules_text(payload: dict, part: int = 1) -> str | None:
         if not skip:
             return f"Owner rules in force, the {skipped} older ones:"
         return (f"Owner rules in force, {skipped - skip} older ones. INCOMPLETE LIST: before your next step read the other {skip} "
-                f"in the main checkout's {page} (or `git show origin/main:{page}`): "
+                f"in the main checkout's {names} (or `git show origin/main:<page>`): "
                 f"{', '.join(rule.ref for rule in rules[:skip])}")
 
     second = _fit(rules[:skipped], older)
-    return second[0] if second else f"{skipped} older owner rules are too many to name: read {page} before your next step."
+    return second[0] if second else f"{skipped} older owner rules are too many to name: read {names} before your next step."
 
 
 def _missing_comments(rules: list[Rule]) -> list[str]:
@@ -472,6 +536,20 @@ def _missing_comments(rules: list[Rule]) -> list[str]:
     return errors
 
 
+def _check_page(file: Path, rel: Path, fetch: bool) -> int:
+    """Print the format errors of one rules page, or its counts; 1 when it is missing or has an error."""
+    if not file.is_file():
+        print(f"{rel.as_posix()}: missing")
+        return 1
+    rules, errors = parse_rules(file.read_text(encoding="utf-8"))
+    if fetch:
+        errors += _missing_comments(rules)
+    old = sum(rule.superseded for rule in rules)
+    print("\n".join(f"{rel.as_posix()}: {e}" for e in errors) if errors
+          else f"{rel.as_posix()}: OK, {len(rules) - old} rule(s) in force, {old} replaced")
+    return 1 if errors else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """The CLI: `check` reports and exits 0; `rules` exits 1 on a bad page."""
     ap = argparse.ArgumentParser(description="Rules-in-force page format and stale seat notes.")
@@ -481,19 +559,12 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     root = _REPO_ROOT
     if a.cmd == "rules":
-        file = root / RULES_REL
-        if not file.is_file():
-            print(f"{RULES_REL.as_posix()}: missing")
-            return 1
-        rules, errors = parse_rules(file.read_text(encoding="utf-8"))
-        if a.fetch:
-            errors += _missing_comments(rules)
-        print("\n".join(errors) if errors else f"OK: {len(rules)} rule(s)")
-        return 1 if errors else 0
+        return max([_check_page(root / rel, rel, a.fetch) for rel in (RULES_REL, GAME_RULES_REL)])
     try:
-        page = load_page(root)
-        for seat, path in seat_notes(root):
-            flags = note_flags(path.read_text(encoding="utf-8", errors="replace"), page, root)
+        roster = load_roster()
+        pages = {seen: load_page(root, seen) for seen in ((RULES_REL,), (RULES_REL, GAME_RULES_REL))}
+        for seat, path in seat_notes(root, roster):
+            flags = note_flags(path.read_text(encoding="utf-8", errors="replace"), pages[rule_pages(seat, roster)], root)
             print(f"{seat}: {'; '.join(flags) if flags else 'ok'}")
     except Exception as exc:  # noqa: BLE001 - report only
         print(f"seat-notes: could not check ({type(exc).__name__}: {exc})", file=sys.stderr)

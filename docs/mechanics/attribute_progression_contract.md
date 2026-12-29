@@ -133,8 +133,8 @@ Step 1 below reads whatever `attributes` it is given.
 **Step 1 — Base Attributes:**
 ```python
 max_hp          = base_hp + (vitality * 2) + int(endurance * 0.5)
-atk             = base_atk + int(strength * 0.5)
-def_stat        = base_def + int(vitality * 0.3)
+atk             = base_atk + strength * 0.5     # holds fractions
+def_stat        = base_def + vitality * 0.3     # holds fractions
 evasion         = base_evasion + (agility * 0.001)
 readiness_speed = max(1.0, 10.0 + (agility - 5) * 1.0)
 atk_range       = 1  # default
@@ -187,9 +187,9 @@ What a skill's strength is before armour (the blow itself: `02_combat_laws.md` s
 | Skill Type | Strength before armour |
 |---|---|
 | `PHYSICAL` | `atk * skill.power` |
-| `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, cast to `int` |
-| `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, cast to `int` |
-| `HYBRID` | `atk + (strength * 0.4 + intelligence * 0.4) * skill.power`, cast to `int`; no registered skill is hybrid today |
+| `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, not rounded |
+| `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, not rounded |
+| `HYBRID` | `atk + (strength * 0.4 + intelligence * 0.4) * skill.power`, not rounded; no registered skill is hybrid today |
 | effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today |
 
 A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`.
@@ -309,8 +309,8 @@ AttributeUpdate(strength_delta=5, vitality_delta=5, endurance_delta=2)   # aptit
 ```
 Step 1 (base attributes):
   max_hp = 80 + (15*2) + int(8*0.5) = 80 + 30 + 4 = 114
-  atk = 10 + int(20*0.5) = 10 + 10 = 20
-  def_stat = 5 + int(15*0.3) = 5 + 4 = 9
+  atk = 10 + 20*0.5 = 10 + 10.0 = 20.0
+  def_stat = 5 + 15*0.3 = 5 + 4.5 = 9.5
   evasion = 0.05 + (10*0.001) = 0.06
   atk_range = 1
 

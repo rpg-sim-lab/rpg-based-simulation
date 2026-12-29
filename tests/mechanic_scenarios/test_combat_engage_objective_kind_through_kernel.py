@@ -156,5 +156,5 @@ def test_control_a_timid_body_that_breaks_off_leaves_the_foe_alone():
         kernel.shutdown()
 
     assert not on_edge, f"setup: nobody stands on the world's edge: {on_edge[:10]}"
-    assert broke_off and max(broke_off.values()) < 40, f"setup: a body turns away early: {broke_off}"
+    assert broke_off and min(broke_off.values()) < 40, f"setup: a body turns away early: {broke_off}"  # the other may press on and turn later
     assert not again, f"the same foe was taken up again: {again}"

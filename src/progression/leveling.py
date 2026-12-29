@@ -50,8 +50,8 @@ class LevelingService:
         traits: Optional[Set[str]] = None,
         current_role: str = "VANGUARD",
         base_hp: int = 100,
-        base_atk: int = 10,
-        base_def: int = 5,
+        base_atk: float = 10.0,
+        base_def: float = 5.0,
         base_evasion: float = 0.05,
         permanent_max_hp_bonus: int = 0, base_range: int = 1
     ) -> Dict[str, Any]:
@@ -67,7 +67,7 @@ class LevelingService:
         from src.core.state import EquipSlot
         
         # 1. Base from Attributes
-        from src.core.derived_stats import attribute_stat_terms
+        from src.core.derived_stats import attribute_stat_terms, without_float_noise
         hp_term, atk_term, def_term, evasion_term = attribute_stat_terms(attributes)
         max_hp = base_hp + hp_term + permanent_max_hp_bonus
         atk = base_atk + atk_term
@@ -137,8 +137,8 @@ class LevelingService:
             
         return {
             "max_hp": max_hp,
-            "atk": atk,
-            "def_stat": def_stat,
+            "atk": without_float_noise(atk),
+            "def_stat": without_float_noise(def_stat),
             "evasion": evasion,
             "range": atk_range,
             # the gate a body that has just struck waits at; load and kind slow a step on the walking clock (src/engine/walking_clock.py), not here. Written because a saved body may hold another value.

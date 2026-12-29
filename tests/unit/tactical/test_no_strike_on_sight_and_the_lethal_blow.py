@@ -101,8 +101,9 @@ def test_row_1_one_blow_from_death_a_body_with_a_way_out_flees_the_weaker_attack
 
 
 def test_a_hit_merchant_strikes_back_at_the_wild_attacker_that_just_hit_it():
-    """CONFLICT-03: the wolf hit the merchant this tick, so the pair is permitted both ways (a recent hit): at full readiness and adjacent it answers with an ATTACK."""
-    state, m = _scene(hp=15, damage=17, hostile=WOLF)
+    """CONFLICT-03: the wolf hit the merchant this tick, so the pair is permitted both ways (a recent hit): at full readiness and adjacent it answers with an ATTACK.
+    It has two thirds of its health: under half it runs from a wolf, one blow from death as well, since no free blow takes its way out any more."""
+    state, m = _scene(hp=200, damage=17, hostile=WOLF)
     record = FightRecord((FightOpponent(WOLF, m.identity.evolution_level, None, taken=17),), started_tick=state.tick, last_blow_tick=state.tick, own_level=m.identity.evolution_level, own_band=None)
     m = replace(m, combat=replace(m.combat, fight_record=record))
     _put(state, m)

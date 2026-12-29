@@ -20,7 +20,7 @@ class CombatIntent:
     damage: int
     is_lethal: bool = True
     splash_radius: int = 0
-    splash_damage: int = 0
+    splash_damage: float = 0.0
     impact_pos: Optional[tuple[float, float]] = None
 
 

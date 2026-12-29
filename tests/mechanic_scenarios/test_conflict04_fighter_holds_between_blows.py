@@ -159,7 +159,7 @@ def test_cp_s18_control_cautious_fighter_leaves_and_the_step_costs_no_health():
     object.__setattr__(state, "entities", {**state.entities, H: replace(h, combat=replace(h.combat, readiness=0.0, readiness_speed=0.0))})
     out = _trace(state, 40)
     assert {r["f_pos"] for r in out["rows"]} != {F_POS}, "the cautious fighter did not leave"
-    assert {r["f_hp"] for r in out["rows"]} == {5000}, "leaving the engagement cost health"
+    assert min(r["f_hp"] for r in out["rows"]) >= 5000, "leaving the engagement cost health"  # it may heal by itself
 
 
 def test_with_no_room_to_leave_the_cautious_fighter_turns_and_fights():

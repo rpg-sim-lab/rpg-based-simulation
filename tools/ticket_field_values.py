@@ -77,7 +77,7 @@ _NA_PREFIX_RE = re.compile(r"^N/A\s*:\s*(.*)$", re.IGNORECASE | re.DOTALL)
 # TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE: `## Problem`, `## Approach` and `## Revert Path` feed the PR body
 # (tools/delivery/templates/pr_body.md). Tickets dated before PR_FIELDS_REQUIRED_FROM and epic tickets are grandfathered.
 # The date must fall after the PR that adds it merges, so tickets open meanwhile are not flagged; the same date is in
-# CLAUDE.md's Ticket Format sentence ("required from <date>") and a test pins the two together.
+# The Ticket Format sentence in .claude/rules/tickets.md ("required from <date>") and a test pins the two together.
 PR_FIELDS = ("Problem", "Approach", "Revert Path")
 PR_FIELDS_REQUIRED_FROM = "2026-12-07"
 

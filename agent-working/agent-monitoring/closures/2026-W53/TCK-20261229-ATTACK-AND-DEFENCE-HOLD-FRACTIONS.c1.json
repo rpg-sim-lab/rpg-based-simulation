@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6c3db1a6e8499cd3ae49c3e22e16d3959e839804",
+  "close_ts": "2026-12-29T09:44:40Z",
+  "closure_id": "TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS",
+    "claude-TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS-1798537474888"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS",
+  "tier": "standard",
+  "writer": "hand"
+}

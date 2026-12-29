@@ -72,7 +72,7 @@ per module. §6 says how the scan was checked and what it cannot see.
 
 <!-- BEGIN GENERATED: tools/perf/wall_clock_inventory.py -->
 
-Generated from commit `f84d795e1edd3b4001a2efffa4e832dbf61150cc` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
+Generated from commit `03be6396e16e140f3abf02c1929cc1f2291b63cf` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/wall_clock_inventory.py --update-doc docs/performance/wall_clock_inventory.md
@@ -80,14 +80,14 @@ python3 tools/perf/wall_clock_inventory.py --format json > docs/performance/wall
 python3 tools/perf/wall_clock_inventory.py --check docs/performance/wall_clock_inventory.json
 ```
 
-Reads found: 400 (169 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 631.
+Reads found: 400 (169 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 686.
 
 ### G1. Reads in modules reachable from the kernel (guards are the conditions inside the enclosing function, as written)
 
 | # | File | Line | Enclosing function | Source | Kind | Env var | Guards in the function |
 |---|---|---|---|---|---|---|---|
-| 50 | `src/domains/cooperation/phase.py` | 101 | `CooperationPhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 51 | `src/domains/cooperation/phase.py` | 267 | `CooperationPhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 50 | `src/domains/cooperation/phase.py` | 143 | `CooperationPhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 51 | `src/domains/cooperation/phase.py` | 282 | `CooperationPhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 52 | `src/domains/world_emergence/phase.py` | 35 | `WorldEmergencePhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 53 | `src/domains/world_emergence/phase.py` | 128 | `WorldEmergencePhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 54 | `src/engine/kernel.py` | 181 | `Kernel.__init__` | datetime.datetime.now | wall-clock | - | if obs_mode != ObservabilityMode.OFF |
@@ -111,62 +111,62 @@ Reads found: 400 (169 in modules reachable from `src.engine.kernel` through the 
 | 72 | `src/engine/observability.py` | 47 | `SignalCollector.__init__` | time.perf_counter | wall-clock | - | none in this function |
 | 73 | `src/engine/observability.py` | 68 | `SignalCollector.collect_platform_signals` | psutil.Process.memory_info | memory | - | try; if tick % interval == 0 |
 | 74 | `src/engine/observability.py` | 131 | `SignalCollector.get_snapshot` | time.perf_counter | wall-clock | - | none in this function |
-| 75 | `src/engine/pipeline.py` | 107 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 76 | `src/engine/pipeline.py` | 150 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 77 | `src/engine/pipeline.py` | 157 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 78 | `src/engine/pipeline.py` | 171 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 79 | `src/engine/pipeline.py` | 174 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 80 | `src/engine/pipeline.py` | 176 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 81 | `src/engine/pipeline.py` | 184 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 82 | `src/engine/pipeline.py` | 191 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 83 | `src/engine/pipeline.py` | 197 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 84 | `src/engine/pipeline.py` | 204 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 85 | `src/engine/pipeline.py` | 207 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 86 | `src/engine/pipeline.py` | 210 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 87 | `src/engine/pipeline.py` | 213 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 88 | `src/engine/pipeline.py` | 219 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 89 | `src/engine/pipeline.py` | 222 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 90 | `src/engine/pipeline.py` | 229 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 91 | `src/engine/pipeline.py` | 232 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 92 | `src/engine/pipeline.py` | 235 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 93 | `src/engine/pipeline.py` | 238 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 94 | `src/engine/pipeline.py` | 241 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 95 | `src/engine/pipeline.py` | 245 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 96 | `src/engine/pipeline.py` | 248 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 97 | `src/engine/pipeline.py` | 252 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 98 | `src/engine/pipeline.py` | 259 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 99 | `src/engine/pipeline.py` | 262 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 100 | `src/engine/pipeline.py` | 270 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 101 | `src/engine/pipeline.py` | 273 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 102 | `src/engine/pipeline.py` | 300 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 103 | `src/engine/pipeline.py` | 303 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 104 | `src/engine/pipeline.py` | 310 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 105 | `src/engine/pipeline.py` | 313 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 106 | `src/engine/pipeline.py` | 317 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 107 | `src/engine/pipeline.py` | 320 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 108 | `src/engine/pipeline.py` | 337 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 109 | `src/engine/pipeline.py` | 341 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 110 | `src/engine/pipeline.py` | 352 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 111 | `src/engine/pipeline.py` | 355 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 112 | `src/engine/pipeline.py` | 360 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 113 | `src/engine/pipeline.py` | 363 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 114 | `src/engine/pipeline.py` | 367 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 115 | `src/engine/pipeline.py` | 371 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 116 | `src/engine/pipeline.py` | 397 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 117 | `src/engine/pipeline.py` | 400 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 118 | `src/engine/pipeline.py` | 403 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 119 | `src/engine/pipeline.py` | 406 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 120 | `src/engine/pipeline.py` | 408 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 121 | `src/engine/pipeline.py` | 411 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 122 | `src/engine/pipeline.py` | 414 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 123 | `src/engine/pipeline.py` | 426 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 124 | `src/engine/pipeline.py` | 428 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 125 | `src/engine/pipeline.py` | 430 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 126 | `src/engine/pipeline.py` | 432 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 127 | `src/engine/pipeline.py` | 443 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 128 | `src/engine/pipeline.py` | 451 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 129 | `src/engine/pipeline.py` | 460 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 130 | `src/engine/pipeline.py` | 480 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 75 | `src/engine/pipeline.py` | 111 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 76 | `src/engine/pipeline.py` | 154 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 77 | `src/engine/pipeline.py` | 161 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 78 | `src/engine/pipeline.py` | 175 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 79 | `src/engine/pipeline.py` | 178 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 80 | `src/engine/pipeline.py` | 180 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 81 | `src/engine/pipeline.py` | 188 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 82 | `src/engine/pipeline.py` | 195 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 83 | `src/engine/pipeline.py` | 201 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 84 | `src/engine/pipeline.py` | 208 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 85 | `src/engine/pipeline.py` | 211 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 86 | `src/engine/pipeline.py` | 214 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 87 | `src/engine/pipeline.py` | 217 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 88 | `src/engine/pipeline.py` | 223 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 89 | `src/engine/pipeline.py` | 226 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 90 | `src/engine/pipeline.py` | 233 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 91 | `src/engine/pipeline.py` | 236 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 92 | `src/engine/pipeline.py` | 239 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 93 | `src/engine/pipeline.py` | 242 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 94 | `src/engine/pipeline.py` | 245 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 95 | `src/engine/pipeline.py` | 249 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 96 | `src/engine/pipeline.py` | 252 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 97 | `src/engine/pipeline.py` | 256 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 98 | `src/engine/pipeline.py` | 263 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 99 | `src/engine/pipeline.py` | 266 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 100 | `src/engine/pipeline.py` | 274 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 101 | `src/engine/pipeline.py` | 277 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 102 | `src/engine/pipeline.py` | 304 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 103 | `src/engine/pipeline.py` | 307 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 104 | `src/engine/pipeline.py` | 313 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 105 | `src/engine/pipeline.py` | 316 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 106 | `src/engine/pipeline.py` | 321 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 107 | `src/engine/pipeline.py` | 324 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 108 | `src/engine/pipeline.py` | 341 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 109 | `src/engine/pipeline.py` | 346 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 110 | `src/engine/pipeline.py` | 353 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 111 | `src/engine/pipeline.py` | 356 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 112 | `src/engine/pipeline.py` | 362 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 113 | `src/engine/pipeline.py` | 365 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 114 | `src/engine/pipeline.py` | 369 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 115 | `src/engine/pipeline.py` | 373 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 116 | `src/engine/pipeline.py` | 399 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 117 | `src/engine/pipeline.py` | 402 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 118 | `src/engine/pipeline.py` | 405 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 119 | `src/engine/pipeline.py` | 408 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 120 | `src/engine/pipeline.py` | 410 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 121 | `src/engine/pipeline.py` | 413 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 122 | `src/engine/pipeline.py` | 416 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 123 | `src/engine/pipeline.py` | 428 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 124 | `src/engine/pipeline.py` | 430 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 125 | `src/engine/pipeline.py` | 432 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 126 | `src/engine/pipeline.py` | 434 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 127 | `src/engine/pipeline.py` | 445 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 128 | `src/engine/pipeline.py` | 453 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 129 | `src/engine/pipeline.py` | 462 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 130 | `src/engine/pipeline.py` | 482 | `AuthoritativeApplyPipeline.refine` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 131 | `src/engine/replay_manager.py` | 71 | `ReplayManager.__init__` | time.time | wall-clock | - | none in this function |
 | 132 | `src/engine/replay_manager.py` | 167 | `ReplayManager.finalize` | time.perf_counter | wall-clock | - | none in this function |
 | 133 | `src/engine/replay_manager.py` | 180 | `ReplayManager.finalize` | time.perf_counter | wall-clock | - | try |
@@ -231,11 +231,11 @@ Reads found: 400 (169 in modules reachable from `src.engine.kernel` through the 
 | 244 | `src/observability/death_ledger.py` | 148 | `DeathLedger._event` | time.time | wall-clock | - | none in this function |
 | 245 | `src/observability/event_extractor.py` | 334 | `EventExtractor.extract` | time.time | wall-clock | - | none in this function |
 | 246 | `src/observability/events.py` | 58 | `SimulationEvent` | uuid.uuid4 | entropy | - | none in this function |
-| 281 | `src/observability/run_ledger.py` | 495 | `RunLedger._event` | time.time | wall-clock | - | none in this function |
+| 281 | `src/observability/run_ledger.py` | 497 | `RunLedger._event` | time.time | wall-clock | - | none in this function |
 | 282 | `src/observability/shapers/combat.py` | 45 | `CombatShaper.shape` | time.time | wall-clock | - | none in this function |
 | 283 | `src/observability/shapers/narrative.py` | 48 | `NarrativeShaper.shape` | time.time | wall-clock | - | none in this function |
-| 284 | `src/observability/sleep_ledger.py` | 192 | `SleepLedger.tally_event` | time.time | wall-clock | - | none in this function |
-| 285 | `src/observability/sleep_ledger.py` | 197 | `SleepLedger._event` | time.time | wall-clock | - | none in this function |
+| 284 | `src/observability/sleep_ledger.py` | 218 | `SleepLedger.tally_event` | time.time | wall-clock | - | none in this function |
+| 285 | `src/observability/sleep_ledger.py` | 223 | `SleepLedger._event` | time.time | wall-clock | - | none in this function |
 | 286 | `src/observability/starvation_record.py` | 269 | `StarvationRecorder._event` | time.time | wall-clock | - | none in this function |
 | 287 | `src/observability/stream/adapters.py` | 148 | `RedisStreamAdapter._connect` | datetime.datetime.now | wall-clock | - | try |
 | 288 | `src/observability/stream/adapters.py` | 200 | `RedisStreamAdapter._send_to_redis` | datetime.datetime.now | wall-clock | - | try |
@@ -250,8 +250,8 @@ Reads found: 400 (169 in modules reachable from `src.engine.kernel` through the 
 | 377 | `src/simulation_quality/quality_hub.py` | 117 | `QualityHub.__init__` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |
 | 378 | `src/simulation_quality/quality_report.py` | 175 | `QualityReportBuilder.build` | datetime.datetime.now | wall-clock | - | none in this function |
 | 379 | `src/simulation_quality/wiring.py` | 33 | `build_quality_wiring` | os.environ.get | environment | QUALITY_PROFILE | try |
-| 394 | `src/worldbuilding/compiler.py` | 515 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
-| 395 | `src/worldbuilding/compiler.py` | 972 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
+| 394 | `src/worldbuilding/compiler.py` | 510 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
+| 395 | `src/worldbuilding/compiler.py` | 967 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
 | 396 | `src/worldbuilding/repository.py` | 209 | `WorldRepository._update_index_entry` | datetime.datetime.now | wall-clock | - | none in this function |
 | 397 | `src/worldbuilding/repository.py` | 281 | `WorldRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | try; if yaml_file.is_file(); if path.is_dir(); if self.worlds_dir.is_dir() |
 | 398 | `src/worldbuilding/repository.py` | 297 | `WorldRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | if yaml_file.is_file(); if path.is_dir(); if self.worlds_dir.is_dir() |
@@ -488,7 +488,7 @@ Reads found: 400 (169 in modules reachable from `src.engine.kernel` through the 
 | 390 | `src/simulation_quality/worker.py` | 113 | `QualityWorker.run` | os.environ.get | environment | QUALITY_STALE_WARNING_SECONDS | none in this function |
 | 391 | `src/testing/scenario_runner.py` | 35 | `ScenarioRunner.execute` | time.perf_counter | wall-clock | - | none in this function |
 | 392 | `src/testing/scenario_runner.py` | 145 | `ScenarioRunner.execute` | time.perf_counter | wall-clock | - | none in this function |
-| 393 | `src/worldassembly/resolver.py` | 707 | `WorldAssemblyResolver.assemble` | datetime.datetime.now | wall-clock | - | none in this function |
+| 393 | `src/worldassembly/resolver.py` | 705 | `WorldAssemblyResolver.assemble` | datetime.datetime.now | wall-clock | - | none in this function |
 | 399 | `src/worldgeneration/generator.py` | 341 | `WorldProceduralGenerator.generate` | datetime.datetime.now | wall-clock | - | none in this function |
 | 400 | `src/worldgeneration/generator.py` | 608 | `ProceduralCompositionGenerator.generate` | datetime.datetime.now | wall-clock | - | none in this function |
 

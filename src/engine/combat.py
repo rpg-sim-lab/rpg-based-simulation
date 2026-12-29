@@ -335,7 +335,7 @@ class CombatResolutionSystem:
                 defender = None
 
         # 2. Splash Victims
-        splash_damage = attacker.combat.atk // 2
+        splash_damage = attacker.combat.atk / 2
         splash_intents = []
         
         victim_ids = sorted(list(state.entities.keys()))

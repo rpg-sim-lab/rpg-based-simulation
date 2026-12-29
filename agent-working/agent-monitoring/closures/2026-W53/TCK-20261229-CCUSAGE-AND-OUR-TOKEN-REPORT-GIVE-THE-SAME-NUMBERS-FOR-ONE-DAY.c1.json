@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "9b5c1da308f8521a8eeb70f8f1821ee8aa0b922d",
+  "close_ts": "2026-12-29T08:39:03Z",
+  "closure_id": "TCK-20261229-CCUSAGE-AND-OUR-TOKEN-REPORT-GIVE-THE-SAME-NUMBERS-FOR-ONE-DAY#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261229-CCUSAGE-AND-OUR-TOKEN-REPORT-GIVE-THE-SAME-NUMBERS-FOR-ONE-DAY",
+    "claude-TCK-20261229-CCUSAGE-AND-OUR-TOKEN-REPORT-GIVE-THE-SAME-NUMBERS-FOR-ONE-DAY-1798533541642"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261229-CCUSAGE-AND-OUR-TOKEN-REPORT-GIVE-THE-SAME-NUMBERS-FOR-ONE-DAY",
+  "tier": "hotfix",
+  "writer": "hand"
+}

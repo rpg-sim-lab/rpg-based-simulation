@@ -61,6 +61,9 @@ def _real_combat_upd(attacker_id: int | None = 99, outcome_kind: str = "SURVIVE"
 def _update(entity_updates: dict | None = None):
     u = MagicMock()
     u.entity_updates = entity_updates or {}
+    for upd in u.entity_updates.values():
+        if isinstance(upd.property_updates, MagicMock):  # not given: a real update carries an empty dict
+            upd.property_updates = {}
     return u
 
 

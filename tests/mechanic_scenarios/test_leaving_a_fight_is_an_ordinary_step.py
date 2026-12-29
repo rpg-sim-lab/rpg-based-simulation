@@ -1,11 +1,12 @@
 """TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP, through the real kernel: there is no free blow, and every flight that ends well is noted.
 
-Two pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf beside a human, and an orc beside a goblin. Only health
-is raised, so the body that leaves outlives the chase. No decision lands on either body (the tactical pass is stood in by a no-op), so only the movement
+Pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf beside a human, and an orc beside a goblin. Only health
+is raised, so the body that leaves outlives the chase, and the arena's harmful ground is made harmless (it hurts a human and not a goblin). No decision lands on either body (the tactical pass is stood in by a no-op), so only the movement
 phase walking a stored target moves them and only the staged swing strikes.
 
 - Leaving: the one that walks away from an adjacent enemy with a full bar loses no health by the step.
-- Chase: the pursuer follows the one that walks a few tiles and stops, and swings at a full bar; it lands at most one blow per filled readiness bar.
+- Chase: the pursuer follows the one that walks a few tiles and stops, stands beside it and swings at a full bar; no blow comes before the bar is full again. Its reason to strike is taken as given: it would lapse on the
+  way (21 ticks after the last hit), and it is not under test; the bar, the reach and the blow are the real ones.
 - Getting away (the real brain): one body gets away from one enemy and later from another, and each ending gives its memory and its ESCAPED event.
 """
 from __future__ import annotations
@@ -51,7 +52,7 @@ def _placed(world_id: str, species: str, entity_id: int, pos, region_id: str):
 def _arena(bodies, *, engagement: str):
     state = _compiled(ARENA)
     (region_id, region), = state.regions.items()
-    state = replace(state, regions={region_id: replace(region, bounds=(0, 0, 3, 60))}, _regions_global_bounds=None,
+    state = replace(state, regions={region_id: replace(region, bounds=(0, 0, 3, 60), hazard_level=0.0)}, _regions_global_bounds=None,
                     entities={eid: _placed(world_id, species, eid, pos, region_id) for eid, (world_id, species, pos) in bodies.items()})
     object.__setattr__(state, "feature_flags", {**(state.feature_flags or {}), "ENABLE_COMBAT_ENGAGEMENT": engagement})
     return state
@@ -61,8 +62,10 @@ def _pair(pair, *, leaver_target):
     world_id, leaver, pursuer = pair
     state = _arena({LEAVER: (world_id, leaver, START), PURSUER: (world_id, pursuer, BESIDE)}, engagement="OFF")
     body = state.entities[LEAVER]
-    state = replace(state, entities={**state.entities, LEAVER: replace(body, navigation=replace(body.navigation, target=leaver_target))})
+    just_hit = replace(body.combat, last_attacker_id=PURSUER, last_hit_tick=state.tick, last_hit_damage=1, last_hit_attackers=(PURSUER,), last_hit_damages=(1,))
+    state = replace(state, entities={**state.entities, LEAVER: replace(body, combat=just_hit, navigation=replace(body.navigation, target=leaver_target))})
     assert LegalityServiceV2.get_engaged_hostiles(state.entities[LEAVER], state) == [PURSUER], "setup: the pair is not hostile and engaged"
+    assert LegalityServiceV2.verify_attack_legality(state.entities[PURSUER], state.entities[LEAVER], state)[0], "setup: the pursuer may not strike at all"
     return state
 
 
@@ -90,21 +93,24 @@ def test_a_chase_gives_at_most_one_blow_per_filled_bar(monkeypatch, no_decisions
         if entity.id != PURSUER:
             return EntityUpdate(entity_id=entity.id)
         leaver = st.entities[LEAVER]
-        if entity.combat.readiness >= 100.0 and abs(leaver.navigation.position[1] - entity.navigation.position[1]) <= 1:
-            return EntityUpdate(entity_id=PURSUER, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "ATTACK", "target_id": LEAVER}))
+        if abs(leaver.navigation.position[1] - entity.navigation.position[1]) <= 1:  # beside it the brain stands and keeps its blow ready
+            waiting = {} if entity.combat.readiness >= 100.0 else {"reason": "HOLD_BETWEEN_BLOWS"}
+            return EntityUpdate(entity_id=PURSUER, navigation=NavigationUpdate(target_clear=True),
+                                task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "ATTACK", "target_id": LEAVER, **waiting}))
         return EntityUpdate(entity_id=PURSUER, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_id": LEAVER}),
                             navigation=NavigationUpdate(target_set=leaver.navigation.position, movement_mode_set=MovementMode.PURSUE))
 
     monkeypatch.setattr(TacticalDecisionSystem, "evaluate_entity_intent", staticmethod(chase))
+    monkeypatch.setattr("src.engine.legality.attack_allowed", lambda *a, **k: True)
     state = _pair(pair, leaver_target=NEAR)
     speed = state.entities[PURSUER].combat.readiness_speed
-    ticks = int(400 // speed) + 20  # time for four refills of the pursuer's own bar, and the chase
+    ticks = int(400 // speed) + 60  # the pursuer takes one step per turn, so the chase lasts about 50 ticks; then time for several refills of its bar
     run = run_scenario(state, ticks=ticks, observe=_row, trace=_row)
     hps = [5000] + [hp for _, hp, _ in run.trace]
-    blows = sum(1 for before, after in zip(hps, hps[1:]) if after < before)
+    blows = [tick for tick, (before, after) in enumerate(zip(hps, hps[1:]), start=1) if after < before]
     assert run.observed[0] != START, "setup: the body did not leave"
-    assert blows >= 2, f"control: the pursuer struck {blows} time(s) in {ticks} ticks"
-    assert blows <= 1 + int(ticks * speed // 100), f"{blows} blows in {ticks} ticks: more than one per filled bar"
+    assert len(blows) >= 2, f"control: the pursuer struck at {blows} in {ticks} ticks"
+    assert all(later - earlier >= 100 / speed for earlier, later in zip(blows, blows[1:])), f"blows at {blows}: one came before the bar was full again"
 
 
 ME, FIRST, SECOND = 1, 2, 3
