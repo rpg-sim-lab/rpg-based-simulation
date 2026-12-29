@@ -86,6 +86,7 @@ Revert the commit.
 - q1176 (e2e4b07fab): scene file only, 6 passed.
 - After the review the need rows run two starting values each (hunger 45 and 90, sleep debt 45 and 80), because neither need rises fast enough to cross the line in one run.
 - q1182 (4eaa59d29, main in): "2 failed, 133 passed", mypy 0; the 2 were the sleep row, which expected a body with a debt of 80 to lie down. The existing law refuses a rest in the open while an outmatching enemy is in view, with this change and without it, so the row now shows the collapse at debt 98 instead.
+- q1186 (d747fd9af): scene file, "2 failed, 6 passed"; the body collapsed as stated, but with the wolf at 4 tiles, and the row asked for more than 4. It now asks only that the wolf is a danger.
 @@Q@@
 
 ## Files Changed

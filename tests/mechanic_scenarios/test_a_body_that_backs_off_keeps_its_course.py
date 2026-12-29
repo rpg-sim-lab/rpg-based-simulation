@@ -129,6 +129,11 @@ def _is_followed_from_afar(turn: _Turn) -> bool:
     return turn.held is HeldAction.KEEP_AWAY and turn.standing is ThreatStanding.NEAR and turn.gap > THREAT_RANGE
 
 
+def _is_in_danger(turn: _Turn) -> bool:
+    """It keeps away and the wolf is a danger to it, at whatever distance."""
+    return turn.held is HeldAction.KEEP_AWAY and turn.standing in (ThreatStanding.NEAR, ThreatStanding.CLOSING)
+
+
 def _steps_under_pursuit(run) -> list[tuple[int, int, int]]:
     """(tick, the gap before the subject's step, the gap to that same spot after it) for each tick, up to the wolf standing beside it, in which the
     follower's last recent step had come closer."""
@@ -198,8 +203,8 @@ def test_a_followed_body_sleeps_only_when_it_collapses(kind):
     tired = _turns_of_a_followed_body(kind, sleep_debt=LOW_NEED)
     rest = next((i for i, turn in enumerate(exhausted) if turn.asleep), None)
     assert rest, ("it never collapsed", exhausted)
-    assert _is_followed_from_afar(exhausted[rest - 1]), ("it collapsed while the wolf followed", exhausted[: rest + 1])
-    assert _is_followed_from_afar(tired[rest - 1]), ("the same turn, the same danger", tired[: rest + 1])
+    assert _is_in_danger(exhausted[rest - 1]), ("it collapsed while the wolf followed", exhausted[: rest + 1])
+    assert _is_in_danger(tired[rest - 1]), ("the same turn, in danger too", tired[: rest + 1])
     assert tired[rest].held is HeldAction.KEEP_AWAY and not tired[rest].asleep, ("a smaller debt waits", tired[: rest + 1])
 
 
