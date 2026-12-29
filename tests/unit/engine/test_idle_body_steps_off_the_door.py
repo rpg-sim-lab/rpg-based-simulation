@@ -13,6 +13,7 @@ import pytest
 from src.content.perception_settings import perception_settings
 from src.core.active_goal_choice_trace import set_active_goal_choice_writer
 from src.core.builder import V2EntityBuilder
+from src.core.enums import Faction
 from src.core.group_record import GroupRecord
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import NO_PROJECT_KIND, OBJECTIVE_WALK_MODE, purpose_of
@@ -26,6 +27,7 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
 )
+from src.engine.decision.danger_reading import read_danger
 from src.engine.known_places import _building_place, with_known_places
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.tactical import TacticalDecisionSystem
@@ -159,6 +161,19 @@ def test_the_same_body_with_an_idle_leader_steps_aside():
     update = _decide(*_guard_world(False))
     assert _walk_of(update) == ASIDE
     assert update.navigation.movement_mode_set == MovementMode.WANDER
+
+
+def test_it_stands_while_it_weighs_a_danger_and_steps_aside_once_nothing_is_weighed():
+    """A badly hurt body beside a strong monster, with nowhere to flee to: it neither strikes nor flees, and the idle step does not overrule that."""
+    hurt = (V2EntityBuilder(1).kind("HERO").location(20.0, 19.0).identity(faction=Faction.HERO_GUILD)
+            .combat(hp=7, max_hp=85, atk=10, def_stat=5, alive=True, readiness=100.0).lifecycle(active=True).build())
+    monster = (V2EntityBuilder(2).kind("MONSTER").location(20.0, 18.0).identity(faction=Faction.MONSTER_HORDE)
+               .combat(hp=300, max_hp=300, atk=60, def_stat=5, alive=True, readiness=100.0).lifecycle(active=True).build())
+    state, body = _world(hurt, monster)
+    assert read_danger(body, state).total > 0
+    update = _decide(state, body)
+    assert _walk_of(update) is None and (update.task is None or not update.task.payload_set)
+    assert _walk_of(_decide(*_world(hurt))) == ASIDE
 
 
 @pytest.mark.parametrize("search, found", [(1, False), (SLEEP_DEBT.rest_search, True)], ids=["no_tile", "tile"])

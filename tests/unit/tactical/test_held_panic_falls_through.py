@@ -9,17 +9,11 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.movement_modes import MovementMode
-from src.core.state import RegionState
-from src.core.strategic import (
-    ObjectiveKind,
-    ObjectiveState,
-    ObjectiveStatus,
-    ProjectState,
-    ProjectStatus,
-)
-from src.engine.candidate_selector import CARRY_ON_DECIDED
 from src.engine.service_prices import EAT_PRICE_GOLD
+from src.core.movement_modes import MovementMode
+from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.candidate_selector import CARRY_ON_DECIDED
+from src.core.state import RegionState
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_destinations import containing_region
 from tests.helpers.scenario import compile_world
@@ -168,12 +162,12 @@ def test_with_no_way_out_an_idle_hostile_beside_it_is_neither_fought_nor_fled():
 
     hero = (V2EntityBuilder(1).kind("HERO").location(39.0, 31.0).identity(faction=Faction.HERO_GUILD)
             .combat(hp=7, max_hp=85, atk=10, def_stat=5, alive=True, readiness=100.0)
-            .navigation(movement_mode=MovementMode.WANDER, target=(INN[0] + 2, INN[1])).lifecycle(active=True).build())
+            .navigation(movement_mode=MovementMode.WANDER, target=INN).lifecycle(active=True).build())
     monster = (V2EntityBuilder(2).kind("MONSTER").location(39.0, 30.0).identity(faction=Faction.MONSTER_HORDE)
                .combat(hp=300, max_hp=300, atk=60, def_stat=5, alive=True, readiness=100.0)
                .navigation(movement_mode=MovementMode.WANDER).lifecycle(active=True).build())
-    inn = BuildingState(id=20003, kind="inn", position=(INN[0] + 2, INN[1]), functional=True)  # the hero stands on none of its door tiles
-    state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}, buildings={20003: inn}, blocked_tiles={(42, 31)}, building_tiles={}, terrain={})
+    inn = BuildingState(id=20003, kind="inn", position=INN, functional=True)
+    state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}, buildings={20003: inn}, blocked_tiles={(40, 31)}, building_tiles={}, terrain={})
     assert read_danger(hero, state).threats
     update = _decide(state, hero)
     assert _action(update) != "ATTACK"

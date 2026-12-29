@@ -197,9 +197,9 @@ def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Opt
     return others, meal
 
 
-def _idle(state: "AuthoritativeState", entity: "EntityState", on_post: bool) -> EntityUpdate:
-    """The decision to idle: a body on a door tile steps aside (a guard on its post does not), any other stays where it is."""
-    aside = None if on_post else step_aside_update(state, entity, _is_decided_task(entity.task))
+def _idle(state: "AuthoritativeState", entity: "EntityState", stands: bool) -> EntityUpdate:
+    """The decision to idle: a body on a door tile steps aside unless it ``stands`` (a guard on its post, a body that weighs a danger); any other stays where it is."""
+    aside = None if stands else step_aside_update(state, entity, _is_decided_task(entity.task))
     if aside is None:
         return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)
     return _leave(entity, note_reflex(state, entity, ReflexId.STEP_ASIDE, (ReflexInput("tile_found", aside.navigation is not None, None, None),), aside), state.tick)
@@ -362,7 +362,7 @@ class TacticalDecisionSystem:
                         )
                     )), state.tick)
 
-            return _idle(state, entity, on_post)
+            return _idle(state, entity, on_post or due)
 
         # 4. The strike's way of being carried out. Nothing below picks another body or another action.
         in_play = [t.body for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW and t.body.id != target.id]
