@@ -150,6 +150,11 @@ The writer of the sworn enemy mark is TCK-20261229-A-LONG-FEUD-MAKES-A-SWORN-ENE
 **Files (about 12):** `docs/mechanics/07` §1-§3 (field table, limit, ranking, sworn enemy), `04` (bond wording near :997-1029, :1357, :1510), `05` (:412, :515, :589), `01` (:254-262); `docs/simulation/social_systems_contract.md`; `docs/simulation/domains/{social_memory_contract,adventure_contract}.md`; the hash scheme docs the clean-up lists for v6; `docs/engine/architecture.md:122`; mechanism registry mapping; `docs/guidelines/intentional_divergences.md` **2.335** (limit 16, heir tie; class `Bounded`; check the number again at merge). The parity ledger waits for the milestone.
 **Verify:** `make knowledge-index-update`; frontmatter; mechanism registry check.
 
+### As built, step 9
+- `check_nemesis_promotion` reads through `cards_of` and is on the fence's walk list.
+- The old-checkpoint test writes the old shape with a stand-in `SocialBond` class and the old field list, instead of a fixture saved by the base commit (test plan, section 3): a worker run cannot run the base commit. The "16 after the next write" case comes with step 10.
+- The fence reports a keyword of an old name only on calls that write a social record, so another record's own `rejection_count` is not reported.
+
 ### As built, steps 1 and 2
 - The adapter's other direction is `records_from_cards` in `creature_cards.py`; `builder.social(cards=...)` refuses a card record named beside it, and a card with family, or with role or tick and no feeling.
 - `cards_of` yields the creatures with a bond first, in that record's order. `known_ids` still reads the trust record, so its order does not change.

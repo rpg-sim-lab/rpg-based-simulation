@@ -91,7 +91,8 @@ Revert the PR; its rows and its code go together.
 - Step 6 is built: the unit tests of `domains`, `strategic`, `ai`, `cognition` and `tactical` build and read cards; no old record name is set or read there.
 - Step 7 is built: the unit tests of `core`, `engine`, `combat`, `kernel`, `world`, `progression`, `observability` and `resource` build and read cards. Kept on the old names until step 9: the hash and checkpoint tests.
 - Step 8 is built: the integration, scene, perf and simulation quality tests build and read cards. Kept on the old names until step 9: `test_import_compatibility.py` (`SocialBond`) and the `check_nemesis_promotion` corpus test.
-- Left: steps 9, 10, 12 and 13.
+- Step 9 is written (b8ebc8b282): `SocialComponent.cards` is the stored record, proof digest v7, old checkpoints are converted. Open until check q1214 is read and the v7 fixture digest is pinned in `test_proof_digest_contract.py`.
+- Left: the rest of step 9 named above, the equality run, and steps 10, 12 and 13.
 
 ## Test Summary
 Not started.
