@@ -46,7 +46,7 @@ The held flight (its rule stays as it is). The fixed kiting distance. New number
 ## Acceptance Criteria
 - [ ] Real kernel, two kinds: a body that keeps away from a stronger one that hunts it does not walk back towards it while it comes, also beyond 4 tiles; with the rule switched off in the same scene it does.
 - [ ] Only the other's own step counts: the body's own step towards a standing one keeps nothing alive.
-- [ ] A followed worker still eats, and still sleeps, when the need is pressing; below that it keeps away. Going indoors has no scene of its own (it needs a town stage).
+- [ ] A followed worker still eats when its hunger is pressing, and falls asleep at the collapse line; below that it keeps away. Going indoors has no scene of its own (it needs a town stage).
 - [ ] Control: a neutral body walking the same way behind it, not avoided before, changes nothing.
 
 ## Related Tickets
@@ -85,6 +85,7 @@ Revert the commit.
 - q1166 (fd04779c6) and q1171 (b9099c6ae): scene file only, "2 failed, 4 passed", the follow scene again.
 - q1176 (e2e4b07fab): scene file only, 6 passed.
 - After the review the need rows run two starting values each (hunger 45 and 90, sleep debt 45 and 80), because neither need rises fast enough to cross the line in one run.
+- q1182 (4eaa59d29, main in): "2 failed, 133 passed", mypy 0; the 2 were the sleep row, which expected a body with a debt of 80 to lie down. The existing law refuses a rest in the open while an outmatching enemy is in view, with this change and without it, so the row now shows the collapse at debt 98 instead.
 @@Q@@
 
 ## Files Changed
