@@ -1,6 +1,6 @@
 """TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP, through the real kernel: there is no free blow, and every flight that ends well is noted.
 
-Two pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf beside a human, and an orc beside a goblin. Only health
+Pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf or a goblin beside a human, and an orc beside a goblin. Only health
 is raised, so the body that leaves outlives the chase, and the arena's harmful ground is made harmless (it hurts a human and not a goblin). No decision lands on either body (the tactical pass is stood in by a no-op), so only the movement
 phase walking a stored target moves them and only the staged swing strikes.
 
@@ -31,7 +31,9 @@ ARENA = "mechanic_scenario_combat_judgement_withdrawal"
 LEAVER, PURSUER = 2, 1
 START, BESIDE = (1.0, 2.0), (1.0, 1.0)
 FAR, NEAR = (1.0, 40.0), (1.0, 6.0)
-PAIRS = [pytest.param(("frontier_living_world", "human", "wolf"), id="wolf-after-human"), pytest.param((ARENA, "goblin", "orc"), id="orc-after-goblin")]
+ORC_AFTER_GOBLIN = pytest.param((ARENA, "goblin", "orc"), id="orc-after-goblin")
+STEP_PAIRS = [pytest.param(("frontier_living_world", "human", "wolf"), id="wolf-beside-human"), ORC_AFTER_GOBLIN]
+CHASE_PAIRS = [pytest.param(("frontier_living_world", "human", "goblin"), id="goblin-after-human"), ORC_AFTER_GOBLIN]  # a wolf's right to bite ends with its last hit
 
 
 @lru_cache(maxsize=None)
@@ -61,8 +63,10 @@ def _pair(pair, *, leaver_target):
     world_id, leaver, pursuer = pair
     state = _arena({LEAVER: (world_id, leaver, START), PURSUER: (world_id, pursuer, BESIDE)}, engagement="OFF")
     body = state.entities[LEAVER]
-    state = replace(state, entities={**state.entities, LEAVER: replace(body, navigation=replace(body.navigation, target=leaver_target))})
+    just_hit = replace(body.combat, last_attacker_id=PURSUER, last_hit_tick=state.tick, last_hit_damage=1, last_hit_attackers=(PURSUER,), last_hit_damages=(1,))
+    state = replace(state, entities={**state.entities, LEAVER: replace(body, combat=just_hit, navigation=replace(body.navigation, target=leaver_target))})
     assert LegalityServiceV2.get_engaged_hostiles(state.entities[LEAVER], state) == [PURSUER], "setup: the pair is not hostile and engaged"
+    assert LegalityServiceV2.verify_attack_legality(state.entities[PURSUER], state.entities[LEAVER], state)[0], "setup: the pursuer may not strike at all"
     return state
 
 
@@ -77,14 +81,14 @@ def _row(state):
     return tuple(leaver.navigation.position), leaver.combat.hp, pursuer.combat.readiness
 
 
-@pytest.mark.parametrize("pair", PAIRS)
+@pytest.mark.parametrize("pair", STEP_PAIRS)
 def test_a_step_away_from_an_adjacent_enemy_costs_no_health(no_decisions, pair):
     run = run_scenario(_pair(pair, leaver_target=FAR), ticks=12, observe=_row, trace=_row)
     assert run.observed[0] != START, "setup: the body did not leave"
     assert {hp for _, hp, _ in run.trace} == {5000}, "the step itself cost health"
 
 
-@pytest.mark.parametrize("pair", PAIRS)
+@pytest.mark.parametrize("pair", CHASE_PAIRS)
 def test_a_chase_gives_at_most_one_blow_per_filled_bar(monkeypatch, no_decisions, pair):
     def chase(st, entity, *a, **kw):
         if entity.id != PURSUER:
