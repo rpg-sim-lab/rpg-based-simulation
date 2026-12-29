@@ -28,9 +28,10 @@ def _across_seeds(code: str) -> dict[str, str]:
 
 _SKILL_PICK = """
 from src.content.skills import skill_row
+from src.core.skills import SkillCategory
 from src.engine.blow_choice import Blow, hardest_blow
 blows = [Blow(skill_row(i), 20, 1) for i in frozenset(["HEAVY_STRIKE", "fireball"])]
-print(hardest_blow(blows, 4).skill.id)
+print(hardest_blow(blows, dict.fromkeys(SkillCategory, 4)).skill.id)
 """
 
 
@@ -69,7 +70,7 @@ def test_more_damage_still_wins_over_a_lower_id():
 
     weaker = Blow(skill_row("HEAVY_STRIKE"), 10, 1)
     stronger = Blow(skill_row("fireball"), 30, 1)
-    assert hardest_blow([weaker, stronger], 4) is stronger
+    assert hardest_blow([weaker, stronger], dict.fromkeys((weaker.sort, stronger.sort), 4)) is stronger
 
 
 _CONCERN_MERGE = """

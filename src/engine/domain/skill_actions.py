@@ -9,6 +9,7 @@ from src.core.updates import (
     LifecycleUpdate, StaminaUpdate
 )
 from src.domains.combat_engagement.learning_outcome import with_fight_learning
+from src.engine.blow_numbers import attack_of
 from src.engine.domain.combat_actions import defender_update, hunt_step
 
 if TYPE_CHECKING:
@@ -32,7 +33,7 @@ class SkillActions:
         Handle the SKILL action.
         """
         from src.content.skills import skill_row
-        from src.engine.rpg_depth import StaminaService, SkillScalingService
+        from src.engine.rpg_depth import StaminaService
         from src.engine.combat import CombatResolutionSystem
         
         skill_id = payload.get("skill_id", "")
@@ -87,9 +88,7 @@ class SkillActions:
              )}
 
         # 5. Resolve
-        skill_atk = SkillScalingService.calculate_skill_damage(
-            skill.power, skill.category.name, entity.attributes, base_atk=entity.combat.atk
-        )
+        skill_atk = attack_of(entity, skill.category) * skill.power
         
         combat_up = CombatResolutionSystem.resolve_skill_usage(
             entity, target, context, skill_atk, skill_id=skill_id

@@ -34,6 +34,8 @@ from src.core.updates import (
     StateUpdate
 )
 from src.core.builder import V2EntityBuilder
+from src.core.skills import SkillCategory
+from src.engine.blow_numbers import attack_of
 from src.engine.rpg_depth import (
     StaminaService, WoundService, LeashService, TerrainCostService,
     TargetStickinessService, SkillScalingService, ATTRIBUTE_CAP,
@@ -418,30 +420,20 @@ class TestSkillScaling:
     def test_physical_scaling(self):
         """A physical skill is its power times attack; attack already holds strength, so strength is not added again."""
         # VERIFIED v2: skill_damage_scaling
-        attrs = AttributeComponent(strength=20, intelligence=5)
-        damage = SkillScalingService.calculate_skill_damage(1.5, "PHYSICAL", attrs)
-        # base_atk(10) * 1.5 = 15
-        assert damage == 15
+        body = V2EntityBuilder(1).kind("ACTOR").attributes(strength=20, intelligence=5).combat(atk=10, def_stat=0).build()
+        # atk(10) * 1.5 = 15
+        assert attack_of(body, SkillCategory.PHYSICAL) * 1.5 == 15
 
     def test_magical_scaling(self):
-        """Magical skills scale with intelligence."""
-        attrs = AttributeComponent(strength=5, intelligence=20)
-        damage = SkillScalingService.calculate_skill_damage(2.0, "MAGICAL", attrs)
-        # base_atk(10) + 20 * 0.9 * 2.0 = 10 + 36 = 46
-        assert damage == 46
-
-    def test_elemental_scaling(self):
-        """Elemental skills scale with spirit + intelligence."""
-        attrs = AttributeComponent(spirit=20, intelligence=10)
-        damage = SkillScalingService.calculate_skill_damage(1.5, "ELEMENTAL", attrs)
-        # base_atk(10) + (20*0.5 + 10*0.4) * 1.5 = 10 + 14*1.5 = 10 + 21 = 31
-        assert damage == 31
+        """Magical skills scale with intelligence, not with attack."""
+        body = V2EntityBuilder(1).kind("ACTOR").attributes(strength=5, intelligence=20).combat(atk=10, def_stat=0).build()
+        # (8 + 20 * 0.5) * 2.0 = 36
+        assert attack_of(body, SkillCategory.MAGICAL) * 2.0 == 36
 
     def test_minimum_damage(self):
         """A landed skill blow does at least 1, even from no attack: the minimum is on the final blow, where the armour is applied."""
-        attrs = AttributeComponent(strength=0, intelligence=0, spirit=0)
-        skill_atk = SkillScalingService.calculate_skill_damage(0.1, "PHYSICAL", attrs, base_atk=0)
         body = V2EntityBuilder(1).kind("ACTOR").combat(atk=0, def_stat=4).build()
+        skill_atk = attack_of(body, SkillCategory.PHYSICAL) * 0.1
         assert CombatResolutionSystem.calculate_damage(body, body, base_atk=skill_atk) == 1
 
 

@@ -72,7 +72,7 @@ per module. §6 says how the scan was checked and what it cannot see.
 
 <!-- BEGIN GENERATED: tools/perf/wall_clock_inventory.py -->
 
-Generated from commit `594c42f81f39c8f4ee5e990c33546605126482bd` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
+Generated from commit `8d4e42f18dc001f70d3fa2a22171665fbcbc2d75` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/wall_clock_inventory.py --update-doc docs/performance/wall_clock_inventory.md
@@ -80,7 +80,7 @@ python3 tools/perf/wall_clock_inventory.py --format json > docs/performance/wall
 python3 tools/perf/wall_clock_inventory.py --check docs/performance/wall_clock_inventory.json
 ```
 
-Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 675.
+Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 678.
 
 ### G1. Reads in modules reachable from the kernel (guards are the conditions inside the enclosing function, as written)
 
@@ -244,8 +244,8 @@ Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the 
 | 371 | `src/simulation_quality/quality_hub.py` | 117 | `QualityHub.__init__` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |
 | 372 | `src/simulation_quality/quality_report.py` | 175 | `QualityReportBuilder.build` | datetime.datetime.now | wall-clock | - | none in this function |
 | 373 | `src/simulation_quality/wiring.py` | 33 | `build_quality_wiring` | os.environ.get | environment | QUALITY_PROFILE | try |
-| 388 | `src/worldbuilding/compiler.py` | 510 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
-| 389 | `src/worldbuilding/compiler.py` | 967 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
+| 388 | `src/worldbuilding/compiler.py` | 511 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
+| 389 | `src/worldbuilding/compiler.py` | 968 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
 | 390 | `src/worldbuilding/repository.py` | 209 | `WorldRepository._update_index_entry` | datetime.datetime.now | wall-clock | - | none in this function |
 | 391 | `src/worldbuilding/repository.py` | 281 | `WorldRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | try; if yaml_file.is_file(); if path.is_dir(); if self.worlds_dir.is_dir() |
 | 392 | `src/worldbuilding/repository.py` | 297 | `WorldRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | if yaml_file.is_file(); if path.is_dir(); if self.worlds_dir.is_dir() |

@@ -1,19 +1,21 @@
 """The one way a body chooses a blow: the plain blow, or a blow skill it knows (TCK-20261229-A-BODY-PICKS-THE-BLOW-THAT-HURTS-THIS-ENEMY-MOST).
 
 Read-only. ``known_blows`` asks nothing about a target or a tick; ``blows_ready`` asks which of them can be struck at this target when the swing lands; ``hardest_blow`` takes
-a defence as a number, so a caller may ask with the defence it believes an enemy has, before any enemy is in reach.
+a defence per sort of blow as numbers, so a caller may ask with the defences it believes an enemy has, before any enemy is in reach.
 """
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from src.content.skills import SkillRow, active_skill
+from src.core.skills import SkillCategory
+from src.engine.blow_numbers import attack_of, defence_against
 from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
-from src.engine.rpg_depth import SkillScalingService, StaminaService
+from src.engine.rpg_depth import StaminaService
 from src.engine.sleep_debt import recovery_scale as sleep_recovery_scale
 from src.engine.starvation import recovery_scale
 from src.engine.tile_distance import manhattan_tile_distance
@@ -33,6 +35,11 @@ class Blow:
     attack: float
     reach: float
 
+    @property
+    def sort(self) -> SkillCategory:
+        """Physical or magical, by the skill's row; the plain blow is physical."""
+        return SkillCategory.PHYSICAL if self.skill is None else self.skill.category
+
     def order(self) -> dict[str, str]:
         """The task words that strike this blow."""
         return {"action": "ATTACK"} if self.skill is None else {"action": "SKILL", "skill_id": self.skill.id}
@@ -48,8 +55,7 @@ def known_blows(entity: EntityState) -> list[Blow]:
     for skill_id in sorted(entity.identity.learned_skills):
         row = active_skill(skill_id)
         if row is not None:
-            attack = SkillScalingService.calculate_skill_damage(row.power, row.category.name, entity.attributes, base_atk=entity.combat.atk)
-            blows.append(Blow(row, attack, row.range))
+            blows.append(Blow(row, attack_of(entity, row.category) * row.power, row.range))
     return blows
 
 
@@ -74,9 +80,9 @@ def blows_ready(blows: Sequence[Blow], state: AuthoritativeState, entity: Entity
     ]
 
 
-def hardest_blow(blows: Sequence[Blow], defence: float) -> Blow | None:
-    """The blow that does most damage against ``defence``; the plain blow wins a tie, then the lower skill id. None for no blow."""
-    return min(blows, key=lambda b: (-CombatResolutionSystem.damage_from(b.attack, defence), b.skill is not None, b.skill.id if b.skill else ""), default=None)
+def hardest_blow(blows: Sequence[Blow], defences: Mapping[SkillCategory, float]) -> Blow | None:
+    """The blow that does most damage, each against the defence its sort meets; the plain blow wins a tie, then the lower skill id. None for no blow."""
+    return min(blows, key=lambda b: (-CombatResolutionSystem.damage_from(b.attack, defences[b.sort]), b.skill is not None, b.skill.id if b.skill else ""), default=None)
 
 
 def choose_blow(state: AuthoritativeState, entity: EntityState, target: EntityState) -> Blow | None:
@@ -84,4 +90,5 @@ def choose_blow(state: AuthoritativeState, entity: EntityState, target: EntitySt
     the legality check asks the reach."""
     if not any(active_skill(skill_id) for skill_id in entity.identity.learned_skills):
         return _plain_blow(entity)
-    return hardest_blow(blows_ready(known_blows(entity), state, entity, target), target.combat.def_stat)
+    ready = blows_ready(known_blows(entity), state, entity, target)
+    return hardest_blow(ready, {blow.sort: defence_against(target, blow.sort) for blow in ready})

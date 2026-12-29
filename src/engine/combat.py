@@ -7,6 +7,8 @@ from dataclasses import dataclass, replace, field
 from src.cognition.common_knowledge import recognised_species
 from src.content.skills import skill_row
 from src.core.creature_cards import cards_of
+from src.core.skills import SkillCategory
+from src.engine.blow_numbers import defence_against
 from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent, SocialBondUpdate, SocialUpdate
 import logging
 
@@ -56,10 +58,12 @@ def _kill_transfer(killer: Any, victim: Any) -> Any:
 
 @dataclass(frozen=True, slots=True)
 class _Strike:
-    """How one blow at one body is struck: ``atk`` is a skill's strength before armour (ch02 section 1), None the attacker's own ATK; ``reach`` is a skill's range, None the attacker's own."""
+    """How one blow at one body is struck: ``atk`` is a skill's strength before the defence it meets (ch02 section 1), None the attacker's own ATK; ``reach`` is a skill's range, None the attacker's own;
+    ``sort`` decides the defence the blow meets and whether it wears gear."""
     atk: Optional[float] = None
     skill_id: Optional[str] = None
     reach: Optional[float] = None
+    sort: SkillCategory = SkillCategory.PHYSICAL
     is_lethal: bool = True
 
 
@@ -217,7 +221,8 @@ class CombatResolutionSystem:
         )
 
         # 3. Calculate Damage
-        damage = CombatResolutionSystem.calculate_damage(attacker, defender, atk_mult=atk_mult, def_mult=def_mult, base_atk=strike.atk)
+        blow_atk = float(attacker.combat.atk if strike.atk is None else strike.atk) * atk_mult
+        damage = CombatResolutionSystem.damage_from(blow_atk, float(defence_against(defender, strike.sort)) * def_mult)  # the defence this sort of blow meets
         trace["FINAL_ATK_MULT"] = atk_mult
         trace["FINAL_DEF_MULT"] = def_mult
         # Logic ID: COMB-278 (Combat result emits damage trace)
@@ -231,8 +236,9 @@ class CombatResolutionSystem:
             outcome = "KILL" if is_lethal else "DEFEAT"
             alive = False
 
-        # 5. Durability Decay (Phase 8)
-        attacker_equip_upd, defender_equip_upd = CombatResolutionSystem._get_durability_decay(attacker, defender)
+        # 5. Durability Decay (Phase 8): a magic blow wears neither the weapon nor the armour
+        attacker_equip_upd, defender_equip_upd = (CombatResolutionSystem._get_durability_decay(attacker, defender)
+                                                  if strike.sort is SkillCategory.PHYSICAL else (None, None))
 
         # 6. Wound Infliction
         wound_upd = CombatResolutionSystem._get_wound_infliction(attacker, defender, damage, state.tick, alive)
@@ -274,9 +280,10 @@ class CombatResolutionSystem:
         skill_atk: float,
         skill_id: Optional[str] = None,
     ) -> CombatUpdate:
-        """``skill_atk`` is the skill's strength before armour (ch02 section 1): the blow takes the plain blow's tactical modifiers, defence and consequences, and reaches as far as the skill's own range."""
+        """``skill_atk`` is the skill's strength before the defence it meets (ch02 section 1): the blow takes the plain blow's tactical modifiers, defence and consequences, and reaches as far as the skill's own range."""
         row = None if skill_id is None else skill_row(skill_id)
-        strike = _Strike(atk=skill_atk, skill_id=skill_id, reach=None if row is None else row.range)
+        strike = (_Strike(atk=skill_atk, skill_id=skill_id) if row is None
+                  else _Strike(atk=skill_atk, skill_id=skill_id, reach=row.range, sort=row.category))
         return CombatResolutionSystem._resolve_blow(attacker, defender, state, strike)
 
     @staticmethod

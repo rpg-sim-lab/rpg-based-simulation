@@ -1,0 +1,8 @@
+# data/content/combat/blow_settings.yaml
+# The numbers of a blow (catalog family `blow_settings`, schema BlowSettingsDefinition): a one-record family, so the values are part of the catalog
+# fingerprint (the run's identity), read through the warmed catalog by src/content/blow_settings.py. A missing or wrong number stops the load.
+#   first_magic_attack    magic attack before any attribute (what a point adds: progression/attribute_uses.yaml)
+#   first_magic_defence   magic defence before any attribute
+- id: "blow_settings"
+  first_magic_attack: 8.0
+  first_magic_defence: 2.0
