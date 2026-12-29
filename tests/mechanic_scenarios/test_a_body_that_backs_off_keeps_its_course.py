@@ -1,8 +1,8 @@
 """A body that keeps its distance goes on minding the one that follows it (chapter 04, "One comparison"; divergence 2.344).
 
-Real kernel, default flags, midday. A townsperson holds "keep away" from a stronger hungry wolf five tiles behind it (west) that has just stepped closer, and has a curiosity errand that
-lies west, past the wolf. It does not walk back towards the wolf while the wolf comes; with the rule switched off the errand walks it back. A pressing hunger with food carried still wins.
-A neutral body walking behind changes nothing.
+Real kernel, default flags, midday. A townsperson with no goal stands three tiles from a stronger hungry wolf that hunts it. Its own brain backs off, the wolf falls more than four tiles
+behind and keeps coming. Until the wolf is beside it the body does not step back towards it; with the rule switched off it forgets the wolf, takes up an errand and does.
+A pressing hunger with food carried still wins. A neutral body walking behind changes nothing.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from src.core.strategic import (
 )
 from src.engine.decision import danger_reading
 from src.engine.decision.danger_reading import read_danger
-from src.engine.observed_acts import closed_the_distance
+from src.engine.observed_acts import THREAT_RANGE, closed_the_distance
 from src.engine.tile_distance import manhattan_tile_distance
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state, stack
@@ -33,19 +33,25 @@ from tests.helpers.scenario import run_scenario
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
 
 TICKS = 60
-SUBJECT, FOLLOWER = 1, 2
+SUBJECT, FOLLOWER = 3, 1  # a body's turn comes when (tick + id) % 10 is 0: the subject decides at tick 7, before the wolf sets out at tick 9
 KINDS = ("human", "dwarf")
 HOME = (20.0, 0.0)
 GAP = 5
+NEAR_GAP = 3  # near enough to be a danger to a weaker body, not yet beside it
+LEG = 9  # a walk to keep away aims ten tiles off and ends within one of its point
 GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 10))  # without a region there is no tile to back off to
 
 
-def _wolf() -> EntityState:
-    wolf = make_entity(FOLLOWER, kind="wolf", pos=(HOME[0] - GAP, 0.0), hp=200, max_hp=200, atk=25, def_stat=8, readiness=100, attack_range=1,
+def _hunting_wolf(gap: int) -> EntityState:
+    wolf = make_entity(FOLLOWER, kind="wolf", pos=(HOME[0] - gap, 0.0), hp=200, max_hp=200, atk=25, def_stat=8, readiness=100, attack_range=1,
                        properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})
+    return replace(wolf, biological=replace(wolf.biological, hunger=85.0))
+
+
+def _wolf() -> EntityState:
+    wolf = _hunting_wolf(GAP)
     navigation = replace(wolf.navigation, last_position=(HOME[0] - GAP - 1, 0.0), last_moved_tick=1)  # it has just come a step closer
-    wolf = replace(wolf, biological=replace(wolf.biological, hunger=85.0), navigation=navigation)
-    return _errand(wolf, (60.0, 0.0))  # its way lies past the body, so it keeps coming from behind
+    return _errand(replace(wolf, navigation=navigation), (60.0, 0.0))  # its way lies past the body, so it keeps coming from behind
 
 
 def _errand(body: EntityState, target: tuple[float, float]) -> EntityState:
@@ -70,28 +76,38 @@ def _world(*bodies: EntityState) -> AuthoritativeState:
 
 
 def _row(state: AuthoritativeState) -> tuple:
-    """(tick, the subject's position, the follower's position, the follower's last step, the subject's food units)."""
+    """(tick, the subject's position, the follower's position, the follower's last step, the subject's food units, what it holds)."""
     subject, other = state.entities[SUBJECT], state.entities[FOLLOWER]
     return (state.tick, subject.navigation.position, other.navigation.position,
-            (other.navigation.last_position, other.navigation.last_moved_tick), sum(s.quantity for s in subject.inventory.items))
+            (other.navigation.last_position, other.navigation.last_moved_tick), sum(s.quantity for s in subject.inventory.items),
+            None if subject.task.held_intent is None else subject.task.held_intent.action)
 
 
 def _run(state: AuthoritativeState):
     return run_scenario(state, ticks=TICKS, observe=_row, trace=_row)
 
 
-def _walked_back(run) -> list[int]:
-    """Ticks in which the subject's own step brought it nearer a follower that had lately come closer to it."""
+def _steps_under_pursuit(run) -> list[tuple[int, int, int]]:
+    """(tick, the gap before the subject's step, the gap to that same spot after it) for each tick, up to the wolf standing beside it, in which the
+    follower's last recent step had come closer."""
     subject, other = run.initial_state.entities[SUBJECT], run.initial_state.entities[FOLLOWER]
     before, found = (run.initial_state.tick, subject.navigation.position, other.navigation.position), []
     last_step = (other.navigation.last_position, other.navigation.last_moved_tick)
-    for tick, pos, follower, step, _ in run.trace:
+    for tick, pos, follower, step, *_ in run.trace:
+        gap = manhattan_tile_distance(before[1], before[2])
+        if gap <= 1:
+            break
         seen = replace(other, navigation=replace(other.navigation, position=before[2], last_position=last_step[0], last_moved_tick=last_step[1]))
         me = replace(subject, navigation=replace(subject.navigation, position=before[1]))
-        if closed_the_distance(seen, me, before[0], within=math.inf) and manhattan_tile_distance(pos, before[2]) < manhattan_tile_distance(before[1], before[2]):
-            found.append(tick)
+        if closed_the_distance(seen, me, before[0], within=math.inf):
+            found.append((tick, gap, manhattan_tile_distance(pos, before[2])))
         before, last_step = (tick, pos, follower), step
     return found
+
+
+def _walked_back(run) -> list[int]:
+    """Ticks in which the subject's own step brought it nearer a follower that had lately come closer to it."""
+    return [tick for tick, before, after in _steps_under_pursuit(run) if after < before]
 
 
 @contextmanager
@@ -107,16 +123,19 @@ def _trail(run) -> list:
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_body_keeping_away_does_not_walk_back_towards_the_wolf_that_follows(kind):
-    subject = _keeping_away(_errand(_person(SUBJECT, kind, HOME), (0.0, 0.0)))
-    state = _world(subject, _wolf())
-    threats = read_danger(state.entities[SUBJECT], state).threats
-    assert [t.body.id for t in threats] == [FOLLOWER] and threats[0].band_gap < 0, "perceived, stronger and still coming"
+    state = _world(_person(SUBJECT, kind, HOME), _hunting_wolf(NEAR_GAP))
+    subject = state.entities[SUBJECT]
+    threats = read_danger(subject, state).threats
+    assert [t.body.id for t in threats] == [FOLLOWER] and threats[0].band_gap < 0, "perceived and stronger"
+    assert subject.task.held_intent is None and not subject.strategic.projects, "backing off is its own brain's choice"
     kept = _run(state)
-    assert max(other[0] for _, _, other, *_ in kept.trace) > HOME[0] - GAP, ("the wolf followed", _trail(kept))
+    assert any(held is HeldAction.KEEP_AWAY for *_, held in kept.trace), ("it kept away", _trail(kept))
+    assert max(pos[0] for _, pos, *_ in kept.trace) >= HOME[0] + LEG, ("it reached its spot", _trail(kept))
+    assert any(gap > THREAT_RANGE for _, gap, _ in _steps_under_pursuit(kept)), ("the wolf still came from beyond the threat range", _trail(kept))
     assert not _walked_back(kept), (_walked_back(kept), _trail(kept))
     with _the_follower_is_forgotten():
         rule_off = _run(state)
-    assert _walked_back(rule_off), ("with the rule off the errand walks it back, so the arm above can fail", _trail(rule_off))
+    assert _walked_back(rule_off), ("with the rule off it walks back, so the arm above can fail", _trail(rule_off))
 
 
 @pytest.mark.parametrize("kind", KINDS)
