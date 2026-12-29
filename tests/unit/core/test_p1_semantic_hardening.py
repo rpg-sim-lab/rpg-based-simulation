@@ -317,7 +317,7 @@ def test_contract_outcome_consequences():
     h1_active = replace(h1, strategic=replace(h1.strategic, contracts={"c1": contract}))
     
     # Resolve with success
-    strat_up, social_ups = ContractService.resolve_contract_outcome(h1_active, "c1", success=True)
+    strat_up, social_ups = ContractService.resolve_contract_outcome(h1_active, "c1", success=True, tick=100)
     
     assert strat_up.contracts_add_or_update[0].status == ContractStatus.FULFILLED
     # source_up is for entity 1, but resolve_contract_outcome returns [source_up, target_up]
@@ -326,7 +326,7 @@ def test_contract_outcome_consequences():
     assert social_ups[0].heroism_delta == 0.05
     
     # Resolve with betrayal
-    strat_up_b, social_ups_b = ContractService.resolve_contract_outcome(h1_active, "c1", success=False, betrayal=True, betrayer_id=1)
+    strat_up_b, social_ups_b = ContractService.resolve_contract_outcome(h1_active, "c1", success=False, betrayal=True, betrayer_id=1, tick=100)
     assert strat_up_b.contracts_add_or_update[0].status == ContractStatus.BETRAYED
     assert social_ups_b[0].notoriety_delta == 0.5
     assert social_ups_b[0].betrayal_increment == 1

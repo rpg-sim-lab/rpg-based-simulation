@@ -113,12 +113,12 @@ def test_contract_lifecycle_resolution():
     entity = V2EntityBuilder(1).kind("ACTOR").location(0, 0).strategic(contracts={contract.id: contract}).build()
     
     # Success
-    s_upd, b_upds = ContractService.resolve_contract_outcome(entity, contract.id, success=True)
+    s_upd, b_upds = ContractService.resolve_contract_outcome(entity, contract.id, success=True, tick=100)
     assert s_upd.contracts_add_or_update[0].status == ContractStatus.FULFILLED
     assert b_upds[0].bond_updates[0].sentiment_delta == 0.2
     
     # Betrayal
-    s_upd, b_upds = ContractService.resolve_contract_outcome(entity, contract.id, success=False, betrayal=True, betrayer_id=99)
+    s_upd, b_upds = ContractService.resolve_contract_outcome(entity, contract.id, success=False, betrayal=True, betrayer_id=99, tick=100)
     assert s_upd.contracts_add_or_update[0].status == ContractStatus.BETRAYED
     assert b_upds[0].bond_updates[0].sentiment_delta == -1.0
 
@@ -142,7 +142,7 @@ def test_contract_betrayal_produces_clan_reputation_clan_update():
 
     # Existing entity-level SocialUpdate behavior remains unchanged/additive.
     s_upd, b_upds = ContractService.resolve_contract_outcome(
-        entity, contract.id, success=False, betrayal=True, betrayer_id=99
+        entity, contract.id, success=False, betrayal=True, betrayer_id=99, tick=100
     )
     assert b_upds[1].notoriety_delta == 0.5
     assert b_upds[1].betrayal_increment == 1

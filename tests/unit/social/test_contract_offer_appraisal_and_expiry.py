@@ -171,7 +171,7 @@ def test_resolution_reputation_impact():
         .combat(alive=True)
         .build())
     
-    s_upd, b_upds = ContractService.resolve_contract_outcome(e1, "c_rep", success=True)
+    s_upd, b_upds = ContractService.resolve_contract_outcome(e1, "c_rep", success=True, tick=100)
     
     # Check for reputation or turning point in s_upd
     # Phase 7 requirement: success improves trust/reputation

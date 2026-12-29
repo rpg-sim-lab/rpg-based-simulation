@@ -183,7 +183,8 @@ class ContractService:
         success: bool,
         betrayal: bool = False,
         betrayer_id: Optional[int] = None,
-        tick: int = 0
+        *,
+        tick: int,
     ) -> Tuple[StrategicUpdate, List[SocialUpdate]]:
         """
         Resolve an ACTIVE contract and update social relationships.
