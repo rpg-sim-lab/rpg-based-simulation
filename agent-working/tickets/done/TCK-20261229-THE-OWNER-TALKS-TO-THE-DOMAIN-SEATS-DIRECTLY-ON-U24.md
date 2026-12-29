@@ -33,7 +33,7 @@ R0
 files 3; src 0; layers 0
 
 ## Request Summary
-Owner decision #1093 8177211410 (2026-12-29): on u24desktop designers ask the owner about their domain's logic and planners ask for their own merges, each in its own terminal. The guides still say that only the lead asks.
+Owner decision #1093 8177211410 (2026-12-29): on u24desktop designers ask the owner about their domain's logic and planners ask for their own merges, each in its own terminal. The guides still say that only the lead asks. Added the same day: the lead's four tasks in delivery on this host (#1093 8177692824).
 
 ## Scope
 The rule in one place in the cross-session guide; the design-review and merge passages and the monitoring README point to it.
@@ -85,4 +85,4 @@ Text only. Five test files of tests/tools that read these guides ran with the li
 - `docs/agent-monitoring/README.md`
 
 ## Completion Summary
-The guides match the owner's decision for u24desktop; ubuntu is unchanged.
+The guides match the owner's two decisions for u24desktop; ubuntu is unchanged.

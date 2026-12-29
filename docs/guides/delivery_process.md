@@ -148,6 +148,19 @@ lead as before. On u24desktop each planner asks the owner for its own merges and
 time ([cross-session messages](cross_session_messages.md), "Who asks the owner"); the review by a fresh reader and
 `merge_ready` stay.
 
+**What the lead does on u24desktop** (owner, #1093 8177692824):
+
+- **Risky changes, before the merge ask.** The planner sends the lead the PR number and the one point when a PR loosens a
+  test or check, touches another domain's files, adds a mechanism that several domains will use, or changes an earlier
+  owner decision. The lead looks only at that point. Every other PR goes straight to the owner.
+- **Conflicts and order.** When open changes of two domains edit the same files, or one should go first, the lead tells the
+  planners before they ask the owner.
+- **One spot check a day** on a merged change: did the review happen, are the tests real, was the owner's decision followed.
+- **After merges.** When main breaks or the daily world run gets worse, the lead finds the change that caused it and tells
+  its planner.
+
+The lead does not judge a domain's logic, reread every change or give a second approval.
+
 ### Closing a ticket with no implementation (`## Disposition`)
 
 A ticket of any tier can turn out to need nothing built (its premise was already false, it is a
