@@ -72,7 +72,7 @@ per module. §6 says how the scan was checked and what it cannot see.
 
 <!-- BEGIN GENERATED: tools/perf/wall_clock_inventory.py -->
 
-Generated from commit `399ddd76d5973039461d6904b6a035fa7bec591b` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
+Generated from commit `594c42f81f39c8f4ee5e990c33546605126482bd` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/wall_clock_inventory.py --update-doc docs/performance/wall_clock_inventory.md

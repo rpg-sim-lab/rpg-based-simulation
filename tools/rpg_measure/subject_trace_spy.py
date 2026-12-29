@@ -316,7 +316,7 @@ class SubjectSpy:
         self.legality_rows.append({
             "tick": tick, "tick_source": source, "world_time": safe(world_time), "in_window": True, "attacker_id": attacker.id, "target_id": getattr(target, "id", None), "legal": bool(legal),
             "reason": safe(getattr(reason, "name", reason)), "failure_text": None if legal else str(getattr(reason, "value", reason)),
-            "opportunity": bool(kwargs.get("is_opportunity_attack", args[0] if args else False)),
+            "ignore_readiness": bool(kwargs.get("ignore_readiness", args[0] if args else False)),
         })
 
     def report(self) -> Dict[str, Any]:

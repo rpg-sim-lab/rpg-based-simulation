@@ -127,23 +127,12 @@ def hit_events(prior_state: AuthoritativeState, eid: int, combat_upd: Any, tick:
             event_type="combat_initiated", event_category="combat", tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="", payload={"attacker_id": attacker_id},
         ))
-        # trigger_reason: a legal attack that is not an opportunity attack only comes from tactical.py's own ATTACK/SKILL emission branch.
+        # trigger_reason: a legal attack only comes from tactical.py's own ATTACK/SKILL emission branch.
         events.append(SimulationEvent(
             event_type="combat_engagement_started", event_category="combat", tick=tick, entity_id=eid, target_id=attacker_id,
             severity="INFO", source_system="event_shapers", message="",
             payload={
-                "trigger_reason": "OPPORTUNITY_ATTACK" if combat_upd.is_opportunity_attack else "GOAL_ENGAGE",
-                "defender_snapshot": combat_entity_snapshot(prior_ent),
-                "attacker_snapshot": combat_entity_snapshot(prior_state.entities.get(attacker_id)),
-            },
-        ))
-    # An opportunity attack only fires on a hostile's own disengagement movement (movement.py), so this is "caught while fleeing"; a kill has its own outcome.
-    if combat_upd.is_opportunity_attack and combat_upd.outcome_kind != "KILL":
-        events.append(SimulationEvent(
-            event_type="combat_engagement_ended", event_category="combat", tick=tick, entity_id=eid, target_id=attacker_id,
-            severity="INFO", source_system="event_shapers", message="",
-            payload={
-                "outcome": "CAUGHT_FLEEING",
+                "trigger_reason": "GOAL_ENGAGE",
                 "defender_snapshot": combat_entity_snapshot(prior_ent),
                 "attacker_snapshot": combat_entity_snapshot(prior_state.entities.get(attacker_id)),
             },

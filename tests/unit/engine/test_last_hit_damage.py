@@ -14,8 +14,6 @@ from src.core.state import AuthoritativeState
 from src.core.updates import CombatUpdate, EntityUpdate
 from src.engine.apply import ApplyPath
 from src.engine.checkpoint import CanonicalStateHasher
-from src.engine.movement import is_evasive_flight
-from src.core.movement_modes import MovementMode
 
 TICK = 500
 
@@ -54,6 +52,14 @@ def test_a_hazard_or_zero_damage_result_leaves_it_alone(update):
     assert _apply(base, update).combat.last_hit_damage == 17
 
 
+def test_a_hazard_leaves_the_last_attackers_alone_and_a_later_hit_replaces_the_list():
+    first = _apply(_subject(), CombatUpdate(damage_taken=17, hp_delta=-17, attacker_id=2, hit_tick_set=TICK, hit_damage_set=17))
+    drained = _apply(first, CombatUpdate(hp_delta=-3, hazard_damage=3))
+    assert (drained.combat.last_hit_attackers, drained.combat.last_hit_damages) == ((2,), (17,))
+    second = _apply(drained, CombatUpdate(damage_taken=4, hp_delta=-4, attacker_id=3, hit_tick_set=TICK + 3, hit_damage_set=4))
+    assert (second.combat.last_hit_attackers, second.combat.last_hit_damages) == ((3,), (4,))
+
+
 def test_merge_takes_the_damage_from_the_same_hit_as_the_attacker():
     a = CombatUpdate(damage_taken=5, hp_delta=-5, attacker_id=2, hit_tick_set=TICK, hit_damage_set=5)
     b = CombatUpdate(damage_taken=8, hp_delta=-8, attacker_id=3, hit_tick_set=TICK, hit_damage_set=8)
@@ -74,10 +80,3 @@ def test_it_is_in_the_proof_digest():
     s = AuthoritativeState(tick=TICK, seed=1, entities={1: _subject()})
     hurt = replace(s.entities[1], combat=replace(s.entities[1].combat, last_hit_damage=9))
     assert CanonicalStateHasher.get_hash(replace(s, entities={1: hurt})) != CanonicalStateHasher.get_hash(s)
-
-
-@pytest.mark.parametrize("mode,style,expected", [
-    (MovementMode.RETREAT, 2, True), (MovementMode.RETREAT, 1, False), (MovementMode.RETREAT, 0, False), (MovementMode.WANDER, 2, False),
-])
-def test_the_evasive_flight_predicate_is_the_one_movement_uses(mode, style, expected):
-    assert is_evasive_flight(mode, style) is expected

@@ -1,15 +1,14 @@
 """CONFLICT-04 kernel scenarios CP-S18 and CP-S19 (docs/world_rules/scenarios/capability-progression-batch-07.md).
 
 CP-S18: a non-cautious fighter beside an engaged hostile, readiness under 100, holds its tile (a queued ATTACK, reason
-HOLD_BETWEEN_BLOWS), takes no opportunity attack, and strikes at readiness 100. Control: a cautious fighter struck by a stronger
-hostile leaves and pays an opportunity attack.
+HOLD_BETWEEN_BLOWS), and strikes at readiness 100. Control: a cautious fighter struck by a stronger
+hostile leaves, and the step costs it no health.
 CP-S19: an adjacent pair starting past the stall threshold is never sent to a STALEMATE_BREAK wander. Control: the same pair two
 tiles apart is.
 
 World: the compiled `mechanic_scenario_combat_judgement_withdrawal` arena (a real hostile pair). The two arms differ only in the
 precondition under test. CP-S18's flight arms run with the arena's region enlarged, so there is room to leave (a way out leads out of the
-attacker's reach); one more row keeps the small arena. Per-tick facts are read from the real kernel, the opportunity attacks from the authoritative combat
-resolution call (`CombatResolutionSystem.resolve_multi_attack`), not from a log line.
+attacker's reach); one more row keeps the small arena. Per-tick facts are read from the real kernel.
 """
 from __future__ import annotations
 
@@ -25,7 +24,6 @@ from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, TaskComponent
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
-from src.engine.combat import CombatResolutionSystem
 from src.engine.decision.danger_reading import within_engaged_reach
 from src.engine.domain.combat_actions import CombatActions
 from src.engine.power_judgement import judge_power
@@ -89,16 +87,7 @@ def _stage(state: AuthoritativeState, *, h_pos, need_profile: str, readiness: fl
 
 
 def _trace(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
-    """Tick the real kernel; record F's position and task each tick, the opportunity attacks landed on F, and the swings on H."""
-    orig = CombatResolutionSystem.resolve_multi_attack
-    oa_on_f: List[int] = []
-
-    def wrapped(attackers, target, c, is_opportunity_attack=False, **kw):
-        r = orig(attackers, target, c, is_opportunity_attack=is_opportunity_attack, **kw)
-        if is_opportunity_attack and target.id == F and getattr(r, "hp_delta", 0) and r.hp_delta < 0:
-            oa_on_f.append(kw.get("tick", 0))
-        return r
-
+    """Tick the real kernel; record F's position and task each tick, and the swings on H."""
     orig_decide = TacticalDecisionSystem.evaluate_entity_intent
     orig_attack = CombatActions.execute_attack
     decisions: List[Dict[str, Any]] = []
@@ -116,7 +105,6 @@ def _trace(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
         swings.append(dict(eid=entity.id, tick=current_tick, failure=getattr(nav, "failure_reason", None)))
         return r
 
-    CombatResolutionSystem.resolve_multi_attack = staticmethod(wrapped)
     TacticalDecisionSystem.evaluate_entity_intent = staticmethod(decide)
     CombatActions.execute_attack = staticmethod(attack)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(DEFAULT_SEED),
@@ -129,10 +117,9 @@ def _trace(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
             f, h = st.entities[F], st.entities[H]
             rows.append(dict(f_pos=tuple(f.navigation.position), f_pos_h=tuple(h.navigation.position), f_hp=f.combat.hp, h_hp=h.combat.hp,
                              f_payload=dict(f.task.payload), h_payload=dict(h.task.payload), f_ready=f.combat.readiness))
-        return dict(rows=rows, oa_on_f=oa_on_f, decisions=decisions, swings=swings, final=kernel._state)
+        return dict(rows=rows, decisions=decisions, swings=swings, final=kernel._state)
     finally:
         kernel.shutdown()
-        CombatResolutionSystem.resolve_multi_attack = staticmethod(orig)
         TacticalDecisionSystem.evaluate_entity_intent = staticmethod(orig_decide)
         CombatActions.execute_attack = staticmethod(orig_attack)
 
@@ -143,7 +130,6 @@ def test_cp_s18_main_non_cautious_fighter_holds_between_blows():
     out = _trace(state, 70)  # readiness refills at 2 per tick from 0: 100 at tick 50
     rows = out["rows"]
     assert {r["f_pos"] for r in rows} == {F_POS}, "the fighter stepped between blows"
-    assert out["oa_on_f"] == [], "an opportunity attack landed on the holding fighter"
     held = [d for d in out["decisions"] if d["eid"] == F and d["reason"] == "HOLD_BETWEEN_BLOWS"]
     assert held and all(d["action"] == "ATTACK" and d["stale_ticks"] == 0 for d in held)
     assert not any(d["eid"] == F and d["action"] is None for d in out["decisions"]), "the fighter decided a step"
@@ -166,18 +152,19 @@ def _cautious_hit_by_a_stronger_one(*, roomy: bool) -> AuthoritativeState:
     return state
 
 
-def test_cp_s18_control_cautious_fighter_leaves_and_pays_the_opportunity_attack():
+def test_cp_s18_control_cautious_fighter_leaves_and_the_step_costs_no_health():
     state = _cautious_hit_by_a_stronger_one(roomy=True)
     assert_room_to_leave(state, F, H)
+    h = state.entities[H]  # H's bar is empty and never fills: any health F loses could only come from the step itself
+    object.__setattr__(state, "entities", {**state.entities, H: replace(h, combat=replace(h.combat, readiness=0.0, readiness_speed=0.0))})
     out = _trace(state, 40)
     assert {r["f_pos"] for r in out["rows"]} != {F_POS}, "the cautious fighter did not leave"
-    assert len(out["oa_on_f"]) >= 1, "leaving the engagement paid no opportunity attack"
+    assert min(r["f_hp"] for r in out["rows"]) >= 5000, "leaving the engagement cost health"  # it may heal by itself
 
 
 def test_with_no_room_to_leave_the_cautious_fighter_turns_and_fights():
     out = _trace(_cautious_hit_by_a_stronger_one(roomy=False), 70)  # readiness refills from 0: 100 at tick 50
     assert {r["f_pos"] for r in out["rows"]} == {F_POS}, "the fighter stepped with no way out"
-    assert out["oa_on_f"] == [], "a free swing landed on the fighter"
     assert any(d["eid"] == F and d["action"] == "ATTACK" for d in out["decisions"]), "the fighter never turned on the hitter"
     assert any(s["eid"] == F and s["failure"] is None for s in out["swings"]), "its swing never resolved"
     assert min(r["h_hp"] for r in out["rows"]) < 5000, "the swing did not lower the hitter's HP"

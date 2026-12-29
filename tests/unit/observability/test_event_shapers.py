@@ -47,20 +47,23 @@ def _prior_state(entities: dict, tick: int = 10):
 
 
 def _real_combat_upd(attacker_id: int | None = 99, outcome_kind: str = "SURVIVE", hp_delta: int = -20,
-                      alive_set=None, is_opportunity_attack: bool = False, trace: dict | None = None, hazard_damage: int = 0):
+                      alive_set=None, trace: dict | None = None, hazard_damage: int = 0):
     """A real CombatUpdate shaped like the writers': with an attacker, the health the hit takes is in ``damage_taken`` and in one ``FightBlow``;
     ``hazard_damage`` is the land's part of ``hp_delta``."""
     hit = max(0, -hp_delta - hazard_damage) if attacker_id is not None else 0
     blows = (FightBlow(attacker_id=attacker_id, defender_id=1, damage=hit, tick=10, attacker_level=1, attacker_band=None,
                        defender_level=1, defender_band=None),) if hit else ()
     return CombatUpdate(damage_taken=hit, hp_delta=hp_delta, attacker_id=attacker_id, outcome_kind=outcome_kind, alive_set=alive_set,
-                        is_opportunity_attack=is_opportunity_attack, hazard_damage=hazard_damage, fight_blows=blows,
+                        hazard_damage=hazard_damage, fight_blows=blows,
                         trace=trace if trace is not None else {})
 
 
 def _update(entity_updates: dict | None = None):
     u = MagicMock()
     u.entity_updates = entity_updates or {}
+    for upd in u.entity_updates.values():
+        if isinstance(upd.property_updates, MagicMock):  # not given: a real update carries an empty dict
+            upd.property_updates = {}
     return u
 
 
@@ -344,8 +347,7 @@ def test_combat_entity_snapshot_unmapped_role_falls_back_to_str():
 def test_combat_engagement_started_fires_alongside_combat_initiated_goal_engage():
     defender = _entity(eid=1, hp=100, max_hp=100)
     attacker = _entity(eid=42, hp=100, max_hp=100)
-    upd = _update({1: MagicMock(combat=_real_combat_upd(attacker_id=42, hp_delta=-20,
-                                                          is_opportunity_attack=False))})
+    upd = _update({1: MagicMock(combat=_real_combat_upd(attacker_id=42, hp_delta=-20))})
     events = CombatShaper().shape(_prior_state({1: defender, 42: attacker}), upd, tick=10,
                                    mode=ObservabilityMode.NORMAL)
     types = _types(events)
@@ -355,19 +357,8 @@ def test_combat_engagement_started_fires_alongside_combat_initiated_goal_engage(
     assert started.payload["defender_snapshot"] is not None
     assert started.payload["attacker_snapshot"] is not None
     assert started.target_id == 42
-    # A deliberate (non-OA) engage is not also a CAUGHT_FLEEING end this tick.
+    # An engage does not end the engagement the same tick.
     assert "combat_engagement_ended" not in types
-
-
-def test_combat_engagement_started_trigger_reason_opportunity_attack():
-    defender = _entity(eid=1, hp=100, max_hp=100)
-    attacker = _entity(eid=42, hp=100, max_hp=100)
-    upd = _update({1: MagicMock(combat=_real_combat_upd(attacker_id=42, hp_delta=-20,
-                                                          is_opportunity_attack=True))})
-    events = CombatShaper().shape(_prior_state({1: defender, 42: attacker}), upd, tick=10,
-                                   mode=ObservabilityMode.NORMAL)
-    started = next(e for e in events if e.event_type == "combat_engagement_started")
-    assert started.payload["trigger_reason"] == "OPPORTUNITY_ATTACK"
 
 
 def test_combat_engagement_started_not_emitted_when_already_damaged():
@@ -411,45 +402,6 @@ def test_combat_resolved_fires_alongside_kill():
     assert resolved[0].target_id == 7
 
 
-# ── combat_engagement_ended: CAUGHT_FLEEING ─────────────────────────────────
-
-def test_combat_engagement_ended_caught_fleeing_for_non_lethal_opportunity_attack():
-    defender = _entity(eid=1, hp=100, max_hp=100)
-    attacker = _entity(eid=42, hp=100, max_hp=100)
-    upd = _update({1: MagicMock(combat=_real_combat_upd(attacker_id=42, hp_delta=-20,
-                                                          is_opportunity_attack=True,
-                                                          outcome_kind="SURVIVE"))})
-    events = CombatShaper().shape(_prior_state({1: defender, 42: attacker}), upd, tick=10,
-                                   mode=ObservabilityMode.NORMAL)
-    ended = [e for e in events if e.event_type == "combat_engagement_ended"]
-    assert len(ended) == 1
-    assert ended[0].payload["outcome"] == "CAUGHT_FLEEING"
-    assert ended[0].target_id == 42
-
-
-def test_combat_engagement_ended_caught_fleeing_not_emitted_for_deliberate_attack():
-    defender = _entity(eid=1, hp=100, max_hp=100)
-    attacker = _entity(eid=42, hp=100, max_hp=100)
-    upd = _update({1: MagicMock(combat=_real_combat_upd(attacker_id=42, hp_delta=-20,
-                                                          is_opportunity_attack=False))})
-    events = CombatShaper().shape(_prior_state({1: defender, 42: attacker}), upd, tick=10,
-                                   mode=ObservabilityMode.NORMAL)
-    assert "combat_engagement_ended" not in _types(events)
-
-
-def test_combat_engagement_ended_caught_fleeing_not_emitted_when_also_a_kill():
-    """A lethal opportunity attack is reported as KILL, not double-counted as CAUGHT_FLEEING."""
-    defender = _entity(eid=1, hp=10, max_hp=100, active=True)
-    attacker = _entity(eid=42, hp=100, max_hp=100)
-    upd = _update({1: MagicMock(combat=_real_combat_upd(
-        attacker_id=42, hp_delta=-10, alive_set=False, outcome_kind="KILL",
-        is_opportunity_attack=True))})
-    events = CombatShaper().shape(_prior_state({1: defender, 42: attacker}), upd, tick=10)
-    ended = [e for e in events if e.event_type == "combat_engagement_ended"]
-    assert len(ended) == 1
-    assert ended[0].payload["outcome"] == "KILL"
-
-
 # ── combat_engagement_ended: PURSUIT_ABANDONED (task-only, no combat field) ─
 
 def test_combat_engagement_ended_pursuit_abandoned_leash_return():
@@ -485,15 +437,14 @@ def test_combat_engagement_ended_pursuit_abandoned_not_emitted_for_other_reasons
     assert "combat_engagement_ended" not in _types(events)
 
 
-# ── combat_engagement_ended: ESCAPED (movement.py's new combat_escape tag) ──
+# ── combat_engagement_ended: ESCAPED (the brain's combat_escape record) ──
 
-def test_combat_engagement_ended_escaped_reads_movement_escape_tag():
+def test_combat_engagement_ended_escaped_reads_the_escape_record():
     prior = _entity(eid=1)
     e_upd = MagicMock(combat=None, task=None,
-                       property_updates={"combat_escape": "EVASIVE_SUCCESS",
-                                         "combat_escape_evaded_ids": [7, 8]})
+                       property_updates={"combat_escape": {"tick": 10, "fled": [7, 8]}})
     events = CombatShaper().shape(_prior_state({1: prior}), _update({1: e_upd}), tick=10)
-    ended = [e for e in events if e.event_type == "combat_engagement_ended"]
+    ended =[e for e in events if e.event_type == "combat_engagement_ended"]
     assert len(ended) == 1
     assert ended[0].payload["outcome"] == "ESCAPED"
     assert ended[0].payload["evaded_ids"] == [7, 8]
@@ -512,19 +463,17 @@ def test_combat_engagement_ended_escaped_not_emitted_without_the_tag():
 def test_combat_resolved_fires_alongside_escaped():
     prior = _entity(eid=1)
     e_upd = MagicMock(combat=None, task=None,
-                       property_updates={"combat_escape": "EVASIVE_SUCCESS",
-                                         "combat_escape_evaded_ids": [7, 8]})
+                       property_updates={"combat_escape": {"tick": 10, "fled": [7, 8]}})
     events = CombatShaper().shape(_prior_state({1: prior}), _update({1: e_upd}), tick=10)
     resolved = [e for e in events if e.event_type == "combat_resolved"]
     assert len(resolved) == 1
     assert resolved[0].payload["outcome"] == "ESCAPED"
 
 
-def test_combat_resolved_not_emitted_for_caught_fleeing():
+def test_combat_resolved_not_emitted_for_a_survived_blow():
     defender = _entity(eid=1, hp=100, max_hp=100)
     attacker = _entity(eid=42, hp=100, max_hp=100)
     upd = _update({1: MagicMock(combat=_real_combat_upd(attacker_id=42, hp_delta=-20,
-                                                          is_opportunity_attack=True,
                                                           outcome_kind="SURVIVE"))})
     events = CombatShaper().shape(_prior_state({1: defender, 42: attacker}), upd, tick=10,
                                    mode=ObservabilityMode.NORMAL)
