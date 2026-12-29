@@ -15,15 +15,15 @@ from src.ai.goals import GoalRegistry
 from src.ai.goals.base import GoalScore
 from src.ai.goals.social_contract_scorer import SocialContractGoalScorer
 from src.core.builder import V2EntityBuilder
-from src.core.models.social import SocialBond
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.core.strategic import ContractState, ContractKind, ContractStatus, GoalKind, ProjectKind
 
 
-def _entity(eid: int = 1, pos: tuple = (0.0, 0.0), trust_history=None, bonds=None):
+def _entity(eid: int = 1, pos: tuple = (0.0, 0.0), cards=None):
     builder = V2EntityBuilder(eid).kind("hero").location(*pos)
-    if trust_history is not None or bonds is not None:
-        builder = builder.social(trust_history=trust_history or {}, bonds=bonds or {})
+    if cards is not None:
+        builder = builder.social(cards=cards)
     return builder.build()
 
 
@@ -53,13 +53,13 @@ def test_social_contract_kind_value_does_not_collide_with_project_kind_or_existi
 
 
 def test_social_contract_goal_scorer_implements_goal_scorer_protocol():
-    entity = _entity(trust_history={2: 0.8})
+    entity = _entity(cards=[CreatureCard(subject_id=2, trust=0.8)])
     contract = ContractState(
         id="c1", kind=ContractKind.LOAN, source_id=2, target_id=1,
         terms={"amount": 100, "duration": 100},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
-    ent = V2EntityBuilder(1).kind("hero").social(trust_history={2: 0.8}).strategic(
+    ent = V2EntityBuilder(1).kind("hero").social(cards=[CreatureCard(subject_id=2, trust=0.8)]).strategic(
         contracts={"c1": contract}
     ).build()
     state = _state(entities={1: ent})
@@ -82,7 +82,7 @@ def test_social_contract_goal_scorer_metadata_carries_raw_score_and_contract_ide
         terms={"amount": 100, "duration": 100},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
-    ent = V2EntityBuilder(1).kind("hero").social(trust_history={2: 0.6}).strategic(
+    ent = V2EntityBuilder(1).kind("hero").social(cards=[CreatureCard(subject_id=2, trust=0.6)]).strategic(
         contracts={"c1": contract}
     ).build()
     state = _state(entities={1: ent}, tick=0)
@@ -171,7 +171,7 @@ def test_social_contract_goal_scorer_reduces_multiple_active_contracts_to_one_ca
         status=ContractStatus.ACTIVE, expiry_tick=100,
     )
     ent = V2EntityBuilder(1).kind("hero").social(
-        trust_history={2: 0.6, 3: 0.8}
+        cards=[CreatureCard(subject_id=2, trust=0.6), CreatureCard(subject_id=3, trust=0.8)]
     ).strategic(contracts={"c_first": first, "c_loan": loan}).build()
     state = _state(entities={1: ent}, tick=0)
 
@@ -189,7 +189,7 @@ def test_social_contract_goal_scorer_raw_score_clamped_to_2_9_ceiling():
     """The 2.9 ceiling is reached by a LOAN with trust=1.0, urgency=1.0, value=1.0:
     1.0+1.0+0.9=2.9. Asserts the clamp function's boundary behavior directly."""
     ent = V2EntityBuilder(1).kind("hero").social(
-        bonds={2: SocialBond(target_id=2, sentiment=1.0)}
+        cards=[CreatureCard(subject_id=2, feeling=1.0)]
     ).build()
     contract = ContractState(
         id="c1", kind=ContractKind.LOAN, source_id=2, target_id=1,
@@ -213,7 +213,7 @@ def test_social_contract_goal_scorer_utility_stays_bounded_by_100_after_adventur
         status=ContractStatus.ACTIVE, expiry_tick=100,
     )
     ent = V2EntityBuilder(1).kind("hero").social(
-        bonds={2: SocialBond(target_id=2, sentiment=1.0)}
+        cards=[CreatureCard(subject_id=2, feeling=1.0)]
     ).strategic(contracts={"c1": contract}).build()
     state = _state(entities={1: ent, 2: _entity(eid=2)}, tick=100)
     score = SocialContractGoalScorer().score(ent, state)
@@ -230,7 +230,7 @@ def test_social_contract_target_pos_resolves_to_counterparty_entity_position():
         terms={"amount": 100, "duration": 100},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
-    ent = V2EntityBuilder(1).kind("hero").social(trust_history={2: 0.8}).strategic(
+    ent = V2EntityBuilder(1).kind("hero").social(cards=[CreatureCard(subject_id=2, trust=0.8)]).strategic(
         contracts={"c1": contract}
     ).build()
     state = _state(entities={1: ent, 2: counterparty}, tick=0)
