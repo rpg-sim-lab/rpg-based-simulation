@@ -354,6 +354,7 @@ def test_wider_scope_numbers_pinned():
     # 296 -> 295 (301 -> 300 on main, TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR): src/engine/coin_reserve.py is now bound by the gear rows; this change's new files are all bound.
     # 295 -> 296 (TCK-20261228-A-WORLD-CHECK-WARNS-BEFORE-A-RUN-WHEN-A-KIND-CANNOT-EAT-OR-BREED): +src/engine/walking_areas.py, read by an advisory report only: no mechanism of the world.
     # 295 -> 294 on 2026-12-29 (TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR): strategy/role_model_imitation.py, which no mechanism cited, is deleted.
+    # 294 -> 295 (TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE): +src/content/blow_settings.py, a settings loader, unbound like pursuit_settings; src/engine/blow_numbers.py is cited beside `CombatResolutionSystem`.
     assert wider["unbound_files"] == 295
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
