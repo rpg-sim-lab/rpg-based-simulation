@@ -87,7 +87,9 @@ Use the clock of 4b with one factor; no second movement path.
 Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
-Not started.
+Run 1 (state, penalty, largest stamina) is in. Two choices the plan did not state:
+- A body being made is given its largest stamina from its own endurance, through a rule handed to the builder: the world builders may not import `progression` (layer contract), and neither a spawn table's classes nor a newborn give a class or breakthrough bonus. A recompute and a rebuilt survivor count both.
+- Body states gained `is_out_of_breath` (a held state entered by stamina) beside `skills_barred`, for the vitals report.
 
 ## Test Summary
 Not started.
