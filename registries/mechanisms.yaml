@@ -625,6 +625,7 @@ mechanisms:
       - src/engine/rpg_depth.py::SkillScalingService::get_effective_stats
       - src/core/derived_stats.py::attribute_stat_terms
       - src/core/derived_stats.py::residual_base_terms
+      - src/content/attribute_uses.py::attribute_uses
     verified:
       instrument: scenario
       verdict: observed
