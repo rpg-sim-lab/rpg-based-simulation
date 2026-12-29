@@ -52,10 +52,11 @@ def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int, skill_id:
 
 
 def _stands_with(attacker: Any, ally: Any, defender: Any, tick: int) -> bool:
-    """True when ``ally`` can back the blow at ``defender``: alive, not the body being struck, on the striker's side and not one the striker fights now.
+    """True when ``ally`` can back the blow at ``defender``: alive, not the body being struck, of the striker's party or side, and not one the striker fights now.
 
     A fight is the striker's own target or a recent hit either way. A friend that only steps up is coming to help."""
-    if not ally.combat.alive or ally.id == defender.id or not on_own_side(attacker, ally) or is_engaged(attacker, ally):
+    same_party = attacker.identity.group_id is not None and attacker.identity.group_id == ally.identity.group_id
+    if not ally.combat.alive or ally.id == defender.id or not (same_party or on_own_side(attacker, ally)) or is_engaged(attacker, ally):
         return False
     hold = engagement_hold_ticks()
     return not (attacked_me_recently(ally, attacker, tick, hold) or attacked_me_recently(attacker, ally, tick, hold))

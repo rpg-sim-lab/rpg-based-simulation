@@ -75,9 +75,11 @@ See Scope.
 Revert the commit.
 
 ## Implementation Notes
-The bond part of the attack modifiers now asks `_stands_with` (`src/engine/combat.py`): alive, not the defender, `on_own_side`, and not `is_engaged` with the state's tick. The loop over the bonds is unchanged.
+The bond part of the attack modifiers now asks `_stands_with` in the combat system: alive, not the defender, of the striker's party or on its side (`on_own_side`), and not one the striker fights now. The loop over the bonds is unchanged.
 
-`is_engaged` also reads a body that just stepped closer to the striker as coming for it, friend or not. So a friend that walked up in the last `closing_recent_ticks` (10) ticks lends nothing until it has stood that long, as does one that hit the striker within `engagement_hold_ticks`. A friend that stands lends as before.
+"Fights now" is the striker's own target or a hit either way within the engagement hold. A friend that steps up beside the striker lends at once: the wider reading `is_engaged` with a tick would take its step for an attack.
+
+A shared party counts because parties may form across factions that have no tie in the data (found by the fresh reviewer); it is the same test that keeps party members from striking each other.
 
 ## Test Summary
 On the old code (commit 3b268c56de, job q1211): 9 failed, 4 passed. In the duel the human's plain blow was 12 for 11 blows and 14 after, the goblin's 12 for 10 blows and 14 after; the friend controls passed. The result on the fixed code is in the worker report.

@@ -16,7 +16,7 @@ A blow gets a tenth more attack when a familiar body stands beside the striker. 
 
 ## Steps
 ### Step 1 - The condition
-**File:** `src/engine/combat.py`, the bond part of the attack modifiers. The body beside the striker lends the bonus when all hold: familiar, alive and adjacent (as today); not the body being struck; on the striker's own side (`on_own_side`); not one the striker fights now (`is_engaged` with the state's tick). One small helper if code health asks for it. The loop over the bonds stays: the card branch changes it.
+**File:** `src/engine/combat.py`, the bond part of the attack modifiers. The body beside the striker lends the bonus when all hold: familiar, alive and adjacent (as today); not the body being struck; of the striker's party or on its own side (`on_own_side`); not one the striker fights now (its own target, or a hit either way within the engagement hold; a friend that steps up lends at once). One small helper if code health asks for it. The loop over the bonds stays: the card branch changes it.
 **Do NOT touch:** the size of the bonus, the 0.5, how familiarity grows, other readings of sides.
 **Verify:** unit rows: a friend lends; the struck body does not; a second familiar enemy does not; a familiar body of another side does not.
 
