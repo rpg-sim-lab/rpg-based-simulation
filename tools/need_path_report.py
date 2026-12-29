@@ -31,7 +31,11 @@ def main(argv: list[str]) -> int:
             out[world_id] = {"error": str(exc)[:200]}
             continue
         out[world_id] = need_path_report(state, catalog)
-    print(json.dumps(out, indent=1, default=str))
+    print(json.dumps(out, indent=1, default=str), flush=True)
+    for world_id, rows in out.items():
+        for row in rows if isinstance(rows, list) else []:
+            if row["advisory"]:
+                print(f"{world_id}: {row['kind']}: {row['advisory']}", file=sys.stderr)
     return 0
 
 

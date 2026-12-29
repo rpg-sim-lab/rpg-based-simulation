@@ -95,6 +95,7 @@ Revert the pull request; nothing is stored.
 - One joint check of the three stacked skill changes on f4f5b2dbbf: 10,341 passed, 2 failed, 4 skipped; 976 world scenes passed (5 expected failures). One failure was this change's own test row: it used gathering as the action that range does not end, but gathering does end there and always did. The row now uses eating. The other failure belongs to the change above.
 - That row and the type check again on 21d96e391a (`tests/unit/actions`, `tests/unit/combat`, `tests/architecture`): 717 passed, no new mypy error.
 - The scenes on the code before this change (3d2d6f564e): 16 fail and 20 pass. The 16 are exactly the skill rows, for both kinds of attacker: no hunt step, no defeat count or grudge, no event for a survived hit, no betrayal, the task not ended, no skill name in the review record. Every plain-blow control passes, and so do the rows where nothing should happen.
+- 2026-12-29: Joint host check on 57d902e695, the top of the three stacked skill changes after the lift onto main: 10,292 passed in units and integration, mypy 0 new errors; 1,628 passed in the world scenes, progression and simulation quality, 1 failed (the birth test that hangs on chance, already listed as known on main). Main 765faba3fc was merged in after it.
 
 ## Files Changed
 - `src/engine/combat.py`, `src/engine/domain/combat_actions.py`, `src/engine/domain/skill_actions.py`, `src/engine/pipeline_phases/actions.py`

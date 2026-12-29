@@ -173,7 +173,7 @@ def test_need_path_report_flags_a_hungry_kind_in_a_world_with_no_inn(catalog):
     state = AuthoritativeState(tick=0, seed=1, entities={1: ent})
     (row,) = need_path_report(state, catalog)
     assert row["kind"] == "human" and row["hunger_path"] is False
-    assert row["advisory"] == "hungers but the world has no inn and no food node"
+    assert row["advisory"] == "hungers but the world has no inn, no food node and no prey; no pair that could have young"
 
 
 @pytest.mark.parametrize("species", ["undead", "spirit", "elemental"])
@@ -280,5 +280,5 @@ def test_need_path_report_counts_a_reachable_food_node_as_a_hunger_path(catalog)
     (row,) = need_path_report(AuthoritativeState(tick=0, seed=1, entities={1: ent}, resource_nodes={2: herb}), catalog)
     assert row["hunger_path"] is False and row["food_nodes_in_world"] == 0  # an inedible node is no path
     (row,) = need_path_report(AuthoritativeState(tick=0, seed=1, entities={1: ent}, resource_nodes={1: node, 2: herb}), catalog)
-    assert row["hunger_path"] is True and row["food_nodes_in_world"] == 1 and row["advisory"] == ""
+    assert row["hunger_path"] is True and row["food_nodes_in_world"] == 1 and row["advisory"] == "no pair that could have young"  # one human
     assert row["max_food_node_distance"] == abs(12.0 - ent.navigation.position[0]) + abs(10.0 - ent.navigation.position[1])

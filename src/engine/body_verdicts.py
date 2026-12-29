@@ -9,6 +9,7 @@ import weakref
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, FrozenSet, Optional, Set, Tuple
 
+from src.content.danger_settings import danger_settings
 from src.content_semantics.faction import (
     get_faction_id_str,
     get_faction_semantics_service,
@@ -62,6 +63,19 @@ def source_identity(entity: "EntityState") -> Tuple[str, str]:
         return identity.faction_id, identity.source
     except IdentityResolutionError:
         return get_faction_id_str(entity), "legacy_fallback"
+
+
+def _defend_weight(entity: "EntityState") -> float:
+    archetype_id = entity.identity.properties.get("archetype_id")
+    archetype = get_catalog().get_entity_archetype(archetype_id) if archetype_id else None
+    return 0.0 if archetype is None else float(archetype.defend_weight)
+
+
+def own_side_help_weight(entity: "EntityState") -> float:
+    """How strongly the body stands for its side: its archetype's ``defend_weight`` (``entity_archetypes.yaml``) times its life stage's answer factor, 0 for a body with no archetype.
+    The one strength behind a report's factor, the motive against a body whose only offence is that it attacked the subject's side, and the tie
+    permission against that body (``appraisal.strong_enough_to_stand``)."""
+    return _defend_weight(entity) * danger_settings().life_stage_answer_factor[entity.identity.life_stage]
 
 
 class _TabooCache:
