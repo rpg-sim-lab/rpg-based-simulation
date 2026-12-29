@@ -23,3 +23,5 @@ One step, one run. Behaviour first, then the documents.
 8. **Documents.** Bible chapter 2 (attack legality, the free-swing paragraphs, group hits, the hold rule), chapter 4 (the chance to get away, fled learning), chapter 1's cause of death sentence, the damage, combat and tactical contracts, kernel.md, world rules and their scenarios, glossary, mechanism registry and rule edges; divergence 2.343 (class Intentional Gameplay Change), notes in 2.202 and 2.204 that these parts are superseded. Durable prose names no file paths. The parity ledger waits for the milestone.
 
 Design review: not needed; the change removes a mechanism and adds no record, shared mechanism or seam.
+
+Changed in the repair after review: the escape record of item 3 is one property holding the tick and the fled ids (a property equal to the stored one is dropped, so a fixed value was recorded only once per body); the two group-hit fields of the combat update are removed, as nothing wrote them.

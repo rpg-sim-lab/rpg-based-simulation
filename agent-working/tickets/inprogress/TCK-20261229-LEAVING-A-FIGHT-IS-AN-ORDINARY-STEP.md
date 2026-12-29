@@ -87,24 +87,32 @@ Revert the commit; no saved form changes.
 
 - The free blow, its update flag, its entry points and the felt-lethal hold are removed. `resolve_multi_attack` had no production caller left and is removed with them. The `felt_swing` module is gone.
 - The readiness bypass of the legality check keeps one name of its own, `ignore_readiness`, for the two readers that need it.
-- A flight that ended well is written by the brain (`decision/flight_end.py`, attached by a decorator so the brain method does not grow). Only a held FLEE counts as a flight. A new KEEP_AWAY counts as not naming, and the danger reading decides per body. A STRIKE naming the body means fighting again. The escape value is renamed `GOT_AWAY`.
+- A flight that ended well is written by the brain (`decision/flight_end.py`, attached by a decorator so the brain method does not grow). Only a held FLEE counts as a flight. A new KEEP_AWAY counts as not naming, and the danger reading decides per body. A STRIKE naming the body means fighting again.
 - The movement phase writes neither the learning nor the escape record.
 - The parity ledger is not edited (milestone rule). Four of its entries name deleted test files.
+- Repair after review: the escape record is one property, `combat_escape`, holding the tick and the fled ids, so it is never equal to the stored one and compaction cannot drop a later escape (`combat_escape_evaded_ids` is gone). `hit_attackers_set` / `hit_damages_set` are removed with their readers: nobody wrote them.
+- The two kinds of the chase and leaving scene are compiled bodies with their own values; only health is raised. The chased body walks a few tiles and stops, so at least two blows do not depend on which kind is faster.
+- Already stated by other tests, so not rewritten: a fighter below a full bar holds between blows (`test_anti_stalemate.py`, `test_blow_choice.py`, the CONFLICT-04 holding scene); an equal hostile it does not feel gives keeping its distance (`test_pressure_perception_consumers.py`, row "equal").
 
 ## Test Summary
 
-Queued check q1144 on 488f8352eb (source and tests); see the run record. Registry and document checks on the last commit: 198 passed.
+One queued check on the final head (see the run record); `tests/tools` registry and document files passed on it, code health and import contracts are clean.
 
-Tests dropped or retargeted because they state the free blow itself:
+Deleted tests, each with why its subject is gone or where it is tested now:
 
-- felt-lethal step unit file: its subject, the held step, is gone; that the step is taken is covered by the movement tests.
-- opportunity-hit sliding hp unit file: replaced by the mid-tick hits file, which keeps the helpers and the rules that stay.
-- group-hit record unit file: there is no group blow (its felt-swing tests went with it).
-- flight-weighs-free-swing unit file and kernel scene, and the engaged-subject stored-target scene: they state the withheld flight and held step.
-- no-strike-on-sight file, "no chance to get away" row: states the free blow.
-- combat matrix multi-kill, kill XP multi-attack and last-hit predicate tests: their entry points are gone.
-- movement, spatial regression, combat-target-legality, direct-outcome, legality matrix, bracketing and death-cause tests: retargeted to "no blow by the step" or to the plain attack.
-- event shaper tests: the opportunity trigger and caught-fleeing outcome are gone.
+- `test_flight_weighs_free_swing_through_kernel.py` and `test_a_body_does_not_walk_a_stored_target_through_kernel.py` (whole files): the withheld flight and the held step are gone.
+- `test_felt_lethal_free_swing_step.py` (whole file): the held step is gone; that the step is taken is in the ticket's scene and the movement tests.
+- `test_opportunity_hit_resolves_on_the_sliding_hp.py` (whole file): the blow by the step is gone. Kept in `test_mid_tick_hits_and_the_step.py`: two hits lethal only together (one death, one corpse, one reward), never zero hp alive, a lethal hit takes no step. The dead-striker rows were about the blow by the step.
+- `test_group_hit_records_every_attacker.py` (whole file): there is no group blow and no felt swing. The hazard leaving the last attackers alone and a later hit replacing them are in `test_last_hit_damage.py`.
+- `test_flight_weighs_free_swing.py` (whole file): the withheld flight is gone. The hit merchant striking back moved to `test_no_strike_on_sight_and_the_lethal_blow.py`; holding between blows and keeping distance are in the tests named above.
+- `test_a_body_that_may_not_step_holds_its_tile.py`, `test_a_body_that_takes_no_step_is_not_struck_for_stepping`: its control was hurt only by the free blow. That a blocked body stays on its tile is asserted in the gives-up row.
+- `test_no_strike_on_sight_and_the_lethal_blow.py`, "with no chance to get away it strikes" row: its premise was the free blow.
+- `test_movement_spatial_regression.py`: `test_retreat_evasion_skips_oa`, `test_normal_move_triggers_oa` (now one row per mode and style: no blow, no escape); the three `test_evasive_retreat_*` learning tests (now `test_a_flight_that_ended_well.py`: record with the flag off, learning, another cognition write in the same tick).
+- `test_tactical_movement.py`: the opportunity-attack egress, lethal-reward, hero-defeat, evasive-skip and two habit-bias movement tests: the step strikes nobody and the movement code no longer reads the action style.
+- `test_event_shapers.py`: the opportunity trigger reason and the three caught-fleeing tests: both are removed.
+- `test_combat_matrix.py` multi-attacker kill reward and `test_kill_xp_sites.py` multi-attack kill: the multi-attack entry point is gone; kill rewards stay tested on the single attack.
+- `test_last_hit_damage.py`, evasive-flight predicate rows: the predicate is gone.
+- `test_combat_target_legality.py` multi-attack filtering and `test_direct_combat_outcomes.py` opportunity outcome: their entry points are gone; replaced by plain-attack refusals (too far, below a full bar).
 
 ## Files Changed
 
