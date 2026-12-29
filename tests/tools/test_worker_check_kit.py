@@ -70,6 +70,8 @@ def job(tmp_path):
     files = {
         "tests/unit/test_good.py": "def test_good():\n    pass\n",
         "tests/unit/test_empty.py": "",
+        "tests/unit/test_tmp.py": "def test_tmp(tmp_path):\n    (tmp_path / 'big').write_text('x')\n",
+        "keeps.py": "import pathlib\n\npathlib.Path('/tmp/result.txt').write_text('measured')\n",
         "tests/unit/test_bad.py": "def test_bad():\n    assert False\n",
         "tests/unit/test_writes.py": (
             "import pathlib\n\nimport pytest\n\n\ndef test_writes():\n"
@@ -145,6 +147,16 @@ def test_all_passing_parts_give_rc_zero_and_one_verdict_line_and_the_tree_is_rem
     assert done.stdout.splitlines()[-1].startswith('VERDICT: ruff=- mypy=- tests=0 measure=0 counts="1 passed')
     assert done.stdout.count("VERDICT") == 1 and "measured" in done.stdout
     assert not (folder / "work" / "tree").exists() and (folder / "tests.log").is_file()
+
+
+@needs_bwrap
+@pytest.mark.parametrize("bad,rc", [("", 0), (":tests/unit/test_bad.py", 1)])
+def test_only_the_logs_and_what_a_measurement_wrote_stay_after_the_job(job, bad, rc):
+    run, folder = job
+    done = run(TESTS_WANT="tests/unit/test_tmp.py" + bad, MYPY_WANT="tools/pkg/clean.py", MEASURE_WANT="keeps.py")
+    assert done.returncode == rc and done.stdout.splitlines()[-1].startswith("VERDICT: "), done.stdout + done.stderr
+    assert sorted(p.relative_to(folder / "work").as_posix() for p in (folder / "work").rglob("*")) == ["tmp", "tmp/result.txt"]
+    assert (folder / "tests.log").is_file() and (folder / "mypy.log").is_file()
 
 
 @needs_bwrap
