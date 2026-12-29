@@ -292,7 +292,10 @@ and the tickets: warnings, how tickets moved, the numbers beside the average of 
 - **Written:** one `claude` run without tools gets the numbers, warnings and closed ticket titles and writes the
   summary and short lines. If it fails, or its text has a link or a number it was not given, the report goes out
   without that text.
-- **Rules:** limits, prices, seat groups and domains are in `tools/agent-monitoring/daily_report_rules.json`.
+- **Rules:** limits, prices, seat groups and domains are in `tools/agent-monitoring/daily_report_rules.json`. A host
+  under `switched_off` there (with the day) gets a plain line and no warning; take it out when the host is back.
+- **Worker runs:** a run that ended while its test waited in the host queue is done by design. It is a number of its
+  own and does not count as stopped early.
 - **Host files,** in `<git common dir>/session-roles/daily-agent-report/`: one day file per day (a cache that can be
   made again), `last-run.json` (outcome of the last `--post`) and `target.json`, written by hand:
   `{"repo": "<owner>/<private repository>", "issue": <number>}`, optionally with `quota_history`.

@@ -31,13 +31,13 @@ HEADINGS = ["## Agent work, 10 March 2026", "### Errors and warnings", "### How 
 @pytest.fixture(name="rules")
 def _rules() -> dict:
     loaded = numbers.load_rules()
-    loaded["hosts"] = [HOST]
+    loaded["hosts"], loaded["switched_off"] = [HOST], {}
     return loaded
 
 
 def _run(ticket: str = "TCK-A", status: str = "ok", *, denials: int = 0, ticket_runs: int = 1) -> dict:
     return {"ticket": ticket, "status": status, "phase": "build", "seat": "a-implementer-slot", "planner": "a-planner",
-            "cost_usd": 1.0, "denials": denials, "stopped_early": status != "ok", "ticket_runs": ticket_runs}
+            "cost_usd": 1.0, "denials": denials, "stopped_early": status not in ("ok", "waiting_host"), "ticket_runs": ticket_runs}
 
 
 def _ticket(ticket: str, *, tier: str = "standard", layer: str = "ai", age: int = 0, days: int = 0) -> dict:
@@ -177,6 +177,15 @@ def test_a_host_without_numbers_is_named(rules: dict) -> None:
     assert "**No numbers from ubuntu**" in render.render(_record(), _usual(rules), rules)
 
 
+@pytest.mark.parametrize(("since", "off"), [("2026-03-10", True), ("2026-03-11", False)])
+def test_a_host_switched_off_on_purpose_is_no_warning(rules: dict, since: str, off: bool) -> None:
+    """From the day it was switched off, one plain line under the numbers."""
+    rules["hosts"], rules["switched_off"] = [HOST, "ubuntu"], {"ubuntu": since}
+    report = render.render(_record(), _usual(rules), rules)
+    assert ("No numbers from ubuntu" not in report) is off
+    assert (f"The computer ubuntu is switched off since {since}." in report) is off
+
+
 def _warned(rules: dict, change: Callable[[dict, dict], object]) -> str:
     record = copy.deepcopy(_record())
     change(record["hosts"][HOST], record["project"])
@@ -218,11 +227,20 @@ def test_stopped_runs_and_failed_checks_are_warned(rules: dict) -> None:
         closed_failed=["TCK-B"], unresolved=[{"id": "1", "ticket": "TCK-B", "old": False},
                                              {"id": "2", "ticket": "TCK-OLD", "old": True}])
     report = render.render(record, _usual(rules), rules)
-    assert ("**3 of 4 worker runs stopped early:** 1 waited for a test, 1 had a question, 1 had a refused command"
-            in report)
+    assert ("**2 of 4 worker runs stopped early:** 1 had a question, 1 had a refused command" in report)
+    assert _line(report, "| Worker runs that ended while").startswith("| Worker runs that ended while a test waited | 1 | 0 | ⚪")
     assert "**2 failed closing checks have no note on what was done**: TCK-B; 1 more are older" in report
     assert "| 🔴 | **1 tickets were closed with a failed last check:** TCK-B |" in report
     assert "Serious problems: none" not in report
+
+
+def test_a_waiting_run_is_no_stopped_run_in_an_old_day_file_too(rules: dict) -> None:
+    """Old day files mark it as stopped; the count and the usual leave it out."""
+    record = _record()
+    record["hosts"][HOST]["worker_runs"] = [{**_run(status="waiting_host"), "stopped_early": True}, _run()]
+    found = numbers.metrics(record, HOST)
+    assert (found["stopped_runs"], found["waited_runs"]) == (0, 1)
+    assert "stopped early:" not in render.render(record, _usual(rules), rules)
 
 
 def test_written_text_fills_the_empty_cells_and_titles_are_escaped(rules: dict) -> None:

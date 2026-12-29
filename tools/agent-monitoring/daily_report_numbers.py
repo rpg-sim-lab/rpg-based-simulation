@@ -244,15 +244,25 @@ def count_transcripts(root: Path, days: list[dt.date], rules: Rules, runs: dict)
 # ---- worker runs -------------------------------------------------------------------------------
 
 
+def waited(run: dict) -> bool:
+    """The run ended by design: its step is done and a test it asked for waits in the host queue."""
+    return run["status"] == "waiting_host"
+
+
+def stopped_early(run: dict) -> bool:
+    """The run ended before its step was done. Day files made before 2026-12-29 mark a waiting run as stopped too."""
+    return run["stopped_early"] and not waited(run)
+
+
 def worker_runs(state_root: Path, day: dt.date, rules: Rules) -> list[dict]:
-    """The runs started that day. A run stopped early when it ended with a status other than ok.
+    """The runs started that day. A run stopped early when it ended with a status other than ok or waiting_host.
     `ticket_runs` is how many runs its ticket had needed up to the end of the day."""
     bounds = day_bounds(day, rules)
     every = headless_runs.all_runs(state_root)
     so_far = Counter(r.ticket_id for r in every if (_moment(r.started_at) or bounds[1]) < bounds[1])
     return [
         {"ticket": r.ticket_id, "status": r.status, "phase": r.phase, "seat": r.seat, "planner": r.planner,
-         "cost_usd": r.cost_usd, "denials": len(r.denials), "stopped_early": bool(r.ended_at) and r.status != "ok",
+         "cost_usd": r.cost_usd, "denials": len(r.denials), "stopped_early": bool(r.ended_at) and r.status not in ("ok", "waiting_host"),
          "ticket_runs": so_far[r.ticket_id]}
         for r in every if _within(r.started_at, bounds)]
 
@@ -516,7 +526,8 @@ def metrics(record: dict, host: str) -> dict[str, float | None]:
         "failed_check_prs": prs.get("failed_check"),
         "wait_minutes_middle": prs.get("wait_minutes_middle"),
         "tickets_closed": len(tickets["closed"]) if tickets else None,
-        "stopped_runs": sum(r["stopped_early"] for r in runs) if runs is not None else None,
+        "stopped_runs": sum(stopped_early(r) for r in runs) if runs is not None else None,
+        "waited_runs": sum(waited(r) for r in runs) if runs is not None else None,
         "cost_usd": None, "cost_per_pr": None, "planning_usd": None, "helpers_usd": None, "building_usd": None,
         "workers_usd": None, "messages_per_pr": None, "compactions": None, "peer_messages": None,
     }
