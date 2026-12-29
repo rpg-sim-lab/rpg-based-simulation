@@ -13,7 +13,7 @@ from src.core.items import ItemRegistry
 from src.core.species import species_of
 from src.core.state import EntityState
 from src.engine.body_states import held_pace
-from src.progression.class_tiers import effective_attributes
+from src.progression.class_tiers import attributes_in_effect
 
 # A body whose kind no species row describes (a test body; no body of a compiled world) walks one tick a tile and counts as a medium body.
 NO_KIND_WALK_TICKS = 1.0
@@ -78,7 +78,7 @@ def carry_capacity(entity: EntityState, settings: Optional[WalkingSettings] = No
     """What the body can carry: grown by its effective strength above the floor, times the factor of its kind's body size."""
     numbers = walking_settings() if settings is None else settings
     identity = entity.identity
-    strength = effective_attributes(entity.attributes, identity.active_breakthroughs, identity.class_id).strength
+    strength = attributes_in_effect(entity.attributes, identity.active_breakthroughs, identity.class_id).strength
     capacity = numbers.capacity_base + numbers.capacity_per_strength * max(0, strength - numbers.capacity_strength_floor)
     return capacity * numbers.size_factor[_kind(entity)[1]]
 

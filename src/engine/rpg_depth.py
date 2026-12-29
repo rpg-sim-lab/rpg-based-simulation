@@ -383,9 +383,10 @@ class SkillScalingService:
         # VERIFIED v2: stat_recalculation_parity
         # VERIFIED v2: scar_detection_logic
         from src.progression.leveling import LevelingService
-        from src.progression.class_tiers import effective_attributes
+        from src.progression.class_tiers import attributes_in_effect
+        effective_attributes = attributes_in_effect(attributes, active_breakthroughs, class_id)
         base_stats = LevelingService.recalculate_combat_stats(
-            effective_attributes(attributes, active_breakthroughs, class_id), equipment, learned_skills, traits,
+            effective_attributes, equipment, learned_skills, traits,
             current_role=current_role,
             base_hp=base_hp, base_atk=base_atk, base_def=base_def,
             base_evasion=base_evasion,

@@ -5,9 +5,11 @@ from src.core.state import AttributeComponent
 from src.core.classes import CLASS_TIER_REGISTRY
 from src.progression.breakthroughs import BreakthroughService
 
-def effective_attributes(attributes: AttributeComponent, breakthrough_ids: Optional[Set[str]], class_id: Optional[str]) -> AttributeComponent:
-    """The attributes a body fights and carries with: its own, with its breakthroughs' and its class tier's bonuses (never stored)."""
-    return ClassTierService.apply_bonuses(class_id, BreakthroughService.apply_bonuses(breakthrough_ids or set(), attributes))
+
+def attributes_in_effect(attributes: AttributeComponent, active_breakthroughs: Optional[Set[str]], class_id: Optional[str]) -> AttributeComponent:
+    """The attributes a body acts with: its own plus what its breakthroughs and its class give (never stored). The one place the two gifts are added."""
+    with_breakthroughs = BreakthroughService.apply_bonuses(active_breakthroughs or set(), attributes)
+    return ClassTierService.apply_bonuses(class_id, with_breakthroughs)
 
 
 class ClassTierService:
