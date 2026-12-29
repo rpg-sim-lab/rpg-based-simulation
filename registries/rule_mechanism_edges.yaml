@@ -195,14 +195,14 @@ edges:
       mechanism covers -- confirmed MISSING directly by that file's own text, not merely unlooked-at.
     date: "2026-09-24"
   - rule_id: LIFE-01
-    mechanism_id: movement
+    mechanism_id: tactical_decision
     edge_type: PARTIALLY_REALIZES
     evidence: >-
-      src/engine/movement.py:216-219, "combat_escape": "EVASIVE_SUCCESS" -- the seventh, withdrawal
-      outcome conflict-combat.md:124-126 explicitly adds beyond Batch 05's own six.
-      PARTIALLY_REALIZES for the same confirmed-missing-clause reason as the LIFE-01 /
-      combat_resolution edge above.
-    date: "2026-09-24"
+      src/engine/decision/flight_end.py, "combat_escape": "GOT_AWAY" -- the seventh, withdrawal
+      outcome conflict-combat.md:124-126 explicitly adds beyond Batch 05's own six, noted by the
+      decision when a flight ends well. PARTIALLY_REALIZES for the same confirmed-missing-clause
+      reason as the LIFE-01 / combat_resolution edge above.
+    date: "2026-12-29"
   - rule_id: LIFE-02
     mechanism_id: combat_resolution
     edge_type: PARTIALLY_REALIZES

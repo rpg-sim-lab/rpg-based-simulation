@@ -257,26 +257,24 @@ relations by id; no decision guesses an allegiance from a name's spelling.
 
 ---
 
-## CONFLICT-04 — A fighter stands its ground between blows; leaving an engagement is a decision, and it has a cost
+## CONFLICT-04 — A fighter stands its ground between blows; leaving an engagement is a decision, and an ordinary step
 
 > A subject fighting an adjacent opponent, and meaning to keep fighting, stays where it is
 > between its blows. Being unable to strike yet is a reason to wait, not to move. Stepping away
 > from an adjacent hostile is a decision to leave the engagement: flight under AGENCY-07, or a
-> goal that outranks the fight. It pays the disengagement cost. Nothing mechanical, such as a
+> goal that outranks the fight. Nothing mechanical, such as a
 > timer or the lack of a "wait" action, may turn into a step.
 >
-> Corollary (owner, #715 6735931881): the cost of leaving is weighed when it is known to be fatal. A subject does not flee into a free swing that the blows it has felt say will zero it; it holds and fights instead.
+> Amendment (owner, #1093 8178325408): leaving costs no free blow. A step away from an adjacent
+> enemy is an ordinary step for every creature; one that stays or is caught up with is struck by
+> normal blows. This replaces the earlier cost of leaving and its corollary about a fatal one.
 
 **Disposition: ACCEPT — decided by rpg-designer, direction confirmed by the owner, 2026-10-08**
 (row 28 of `docs/plans/systemic_world/owner_decision_memo.md`). Applies AGENCY-01/02 to melee:
 a step is an action the subject chooses, so it needs a reason the subject holds. Passes the
-admission test: no earlier Rule said what a fighter does while it cannot strike, and the
-disengagement cost (an opportunity attack, `docs/combat/combat_movement_overhaul_spec.md`)
-was declared without any Rule on when a fighter accepts it.
-- **No free repositioning:** adjacency is orthogonal (MOV-07), so every step from a tile
-  beside a hostile leaves its reach. A "repositioning step that does not provoke" does not
-  exist; a step away is always a disengagement. A fighter that can withdraw without the cost
-  needs a declared ability for it (the EVASIVE retreat that skips the attack today is one).
+admission test: no earlier Rule said what a fighter does while it cannot strike.
+- **Every step away leaves:** adjacency is orthogonal (MOV-07), so every step from a tile
+  beside a hostile leaves its reach; a step away is always a disengagement.
 - **What still moves a fighter:** flight from a present threat (AGENCY-07, which already counts
   an adjacent hostile for a cautious subject), the panic retreat at low health, pursuit of a
   target that is not adjacent, or a goal that genuinely outranks the fight. A pressing need does

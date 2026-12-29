@@ -417,7 +417,7 @@ Before this, the tactical turn ran a fixed order of rules and the first that fir
 The harm of a threat is set by its power band against the subject's own (weaker 0.15, equal 0.75, one stronger 0.9, two or more stronger 1.0), plus half the share of health the subject has lost, at most 1. An engaged threat adds 200 x harm and never less than 180; a closing one adds 200 x harm; of the near threats only the worst counts, at 50 x harm. The total is the larger of the engaged-and-closing sum and the near figure, capped at 200.
 
 **Flight** (called keeping away when nothing is engaged or closing) and **strike** answer the same danger. Each has a weight; the larger weight bids the whole danger and the other its share of it.
-*   Flight weight = caution x chance to get away. Caution is 0.8, plus 0.4 x the safety pressure (the average of the need and drive profile's safety), plus at most 0.1 from regional dread. The chance to get away falls by 0.2 for each blow that hit home since the body began fleeing (counted only while it could strike back), and is zero with no tile to flee to, with no way out, or beside a blow it knows would kill it.
+*   Flight weight = caution x chance to get away. Caution is 0.8, plus 0.4 x the safety pressure (the average of the need and drive profile's safety), plus at most 0.1 from regional dread. The chance to get away falls by 0.2 for each blow that hit home since the body began fleeing (counted only while it could strike back), and is zero with no tile to flee to or with no way out.
 *   Strike weight = resolve x chance to win. Resolve is (0.6 + 0.8 x bravery) x (0.7 + 0.3 x stamina share). The chance to win is 2.2 against a weaker body, 0.55 against an equal one, 0.3 one band stronger, 0.15 two bands stronger, and the last of these when the body is one blow from death.
 *   A strike on the body it chose to fight also adds its motive (40 + 40 x bravery + 20 x stamina share; for a hunt, the hunger project's score) times the chance to win, at most 1. A strike on an engaged or closing body adds a grudge from before this fight, at most 40.
 *   The motive is then multiplied by a factor for the body's life stage: 0.2 for a child, 1 for an adult, 0.5 for an elder (`engage_motive_life_stage_factor`). The engage goal's score is the same number, so a child and an elder start fewer fights. A fight whose only reason is an attack on the body's side takes the smaller of this and the scaled motive ("Defending one's own side"). The factor also applies to a fight the body chose and is already in, so a child or an elder breaks off such a fight earlier. The danger a threat bids and fleeing are not multiplied: a body hit by one it did not choose weighs flight and strike as before, and a walled-in body still strikes. A hunt bids the hunger project's score, which the factor does not touch. Limits: a child still strikes a clearly weaker chosen enemy close by, because its share of that enemy's danger (about 7.5) and the motive (16 at bravery 0.5 and full stamina) can pass the floor of 20. A very brave child also still starts a fight with an equal (from about bravery 0.9 at safety 0.5, about 0.6 at safety 0).
@@ -444,9 +444,7 @@ A won flight or strike suspends the current project (never a retreat project, no
 *   An adventure project bids its score from when it was made, and a goal score can be older than one pass.
 *   A first strike on a weaker wild predator that is not hunting the subject stays unlawful.
 *   A body choosing to rest in place near a threat stands still without resting.
-*   With two attackers taking turns, only the attackers of the last hit count for the blow that would kill.
 *   A body hit by an attacker it does not see knows it for 10 ticks, though the danger lasts 21 (TCK-20261224-A-BODY-HIT-BY-AN-UNSEEN-ATTACKER-FORGETS-IT-BETWEEN-BLOWS).
-*   The movement guard against a killing free swing reads faction hostiles only.
 *   After danger is out of sight a retreating body walks to town even if the foe was last seen on that side; it remembers no place of danger.
 *   A chase at equal speed has no other end than the falling motive.
 *   The other rules that set an action without a bid (collapse, leash, rest in place, the contract guard, regrouping, the ways of carrying out a strike) are traced under `OBS_REFLEX_TRACE`, and each comparison writes one record of its own (threats, every proposal with its terms, head start and bid, and the winner).
@@ -560,8 +558,8 @@ in `compiler.py` — a designer can retune magnitudes without a code change.
 (`aggressive_at_or_above: 0.65`, `evasive_at_or_below: 0.35`). Until this ticket every entity kept
 `ActionStyle`'s own class default (`BALANCED`) regardless of personality or species, leaving 2 real,
 already-wired code hooks entirely dormant: kiting distance for `SKIRMISHER`-role entities
-(`src/engine/tactical.py` — `AGGRESSIVE` kites less, `EVASIVE` kites more) and opportunity-attack
-suppression on a deliberate `EVASIVE` retreat (`src/engine/movement.py`). Two further sub-branches
+(`AGGRESSIVE` kites less, `EVASIVE` kites more) and a second one for leaving a fight, removed with
+the free blow (divergence 2.343). Two further sub-branches
 of `ActionStyle`'s own consumption in `tactical.py` (an `AGGRESSIVE` effective-range bonus and an
 `EVASIVE` "reposition instead of attacking" stub) were traced and found to be genuinely dead code
 independent of this fix — a local variable computed but never read by the function's own
@@ -571,15 +569,10 @@ downstream branches — disclosed, not fixed here (out of this ticket's own scop
 but-wired consumers can now optionally re-derive `ActionStyle` at decision-time from
 *habit-biased* bravery instead of only the frozen construction-time value, gated behind
 `ENABLE_HABIT_BIAS_ACTION_STYLE` (default OFF — bit-identical to the construction-time value
-above while off). When the flag is ON, **both** `TacticalDecisionSystem.evaluate_entity_intent()`
-(`src/engine/tactical.py`, feeding the SKIRMISHER kiting-distance branch) **and**
-`MovementSystem.resolve_move()` (`src/engine/movement.py`, feeding the EVASIVE opportunity-attack
-suppression check) independently call `HabitBiasService.apply_habit_bias(entity.cognition.memory.habit,
-["combat_engagement"], entity.identity.personality.bravery)`, clamp the result to `[0.0, 1.0]`,
-and re-run it through the same `get_action_style_for_bravery()` thresholds documented above. Both
-sites were wired together in the same change deliberately — wiring only one would create a
-flag-ON inconsistency between the two real `ActionStyle` consumers named above, which otherwise
-read the identical frozen construction-time field.
+above while off). When the flag is ON, the tactical pass (feeding the SKIRMISHER kiting-distance
+branch) calls `HabitBiasService.apply_habit_bias(entity.cognition.memory.habit,
+["combat_engagement"], entity.identity.personality.bravery)`, clamps the result to `[0.0, 1.0]`,
+and re-runs it through the same `get_action_style_for_bravery()` thresholds documented above.
 
 The `combat_engagement` habit pattern that feeds this re-derivation is written by a new
 `HabitBiasUpdatePhase` (`src/domains/emotion/habit_phase.py`), placed in the authoritative
@@ -1788,9 +1781,9 @@ implicit in the resolver:
     Manufacturing confidence from a fight that resolved nothing yet (both still standing, still
     fighting) would corrupt the estimate with a non-event.
   - **`REJECTED`**: no learning for either participant — nothing happened.
-  - **`FLED`** (a real disengagement, not a `CombatUpdate.outcome_kind` value — its own real
-    producer is `src/engine/movement.py`'s `combat_escape="EVASIVE_SUCCESS"` property update, a
-    separate real call site from `src/engine/combat.py`'s resolver): a weak signal, a small
+  - **`FLED`** (a flight that ended well, ch02 §7, not a `CombatUpdate.outcome_kind` value: the
+    brain writes it, with the `combat_escape="GOT_AWAY"` property update, when a choice no longer
+    names a fled body that is not on it or coming for it): a weak signal, a small
     correction only. Disengaging tells an observer something (the target chose to leave rather than
     finish the fight) but far less than a resolved outcome does. **Signed deliberately: magnitude
     (`estimated_power`) is left untouched; only `confidence` rises and `uncertainty` falls, both by
@@ -1802,13 +1795,11 @@ implicit in the resolver:
     while only firming up confidence captures "I got a closer look and survived" without that
     self-confirming loop — the combat-resolution branches above remain the only thing that moves
     magnitude meaningfully. **Wired one-sided, deliberately**:
-    the fleeing entity learns a `"FLED"` correction about each real hostile it evaded
-    (`apply_fled_learning()` in `src/domains/combat_engagement/learning_outcome.py`), but the
-    reciprocal (each evaded hostile learning about the fleeing entity) is not written. Unlike the
-    attacker/defender case below, an evaded opportunity attack produces no `CombatUpdate` at all
-    (`skip_oa` is true precisely because it never resolved) — there is no real outcome for a
-    hostile's own post-exchange HP ratio to classify, so a hostile-side write here would have no
-    real signal backing it.
+    the fleeing entity learns a `"FLED"` correction about each body it got away from
+    (`apply_fled_learning()`), but the reciprocal (each of those learning about the fleeing
+    entity) is not written. Unlike the attacker/defender case below, getting away produces no
+    `CombatUpdate` at all — there is no outcome for the other's HP ratio to classify, so a write on
+    that side would have no real signal backing it.
 - **Both participants learn from the same real exchange — never survivor-only, never attacker-only —
   for every outcome that has a real, resolved `CombatUpdate` backing both sides (`FLED`'s own
   one-sided exception above is the one case with no such event to read from).** Combat is mutual
@@ -1827,7 +1818,7 @@ implicit in the resolver:
   blow run the same learning, `with_fight_learning`, not `src/engine/combat.py` itself**: that module's resolver returns a single
   `CombatUpdate` for the defender only and never has both real `EntityState` objects in scope together, so it structurally cannot write
   both sides' `OpponentModel` at once; the two action handlers build both `EntityUpdate`s from that same `CombatUpdate`. Limit:
-  opportunity, group and area blows teach nothing.
+  area blows teach nothing.
 - **Gated on `ENABLE_COMBAT_ENGAGEMENT`, same as the passive-observation writes in
   `CombatEngagementPhase.apply()`** — deliberate, not an oversight: the flag stays the single real
   on/off switch for the whole feature. Without this gate, opponent memory would start accumulating
