@@ -10,17 +10,23 @@ from __future__ import annotations
 from typing import Tuple
 
 
-def attribute_stat_terms(attributes) -> Tuple[int, int, int, float]:
-    """Return the (max_hp, atk, def, evasion) contributions of `attributes`."""
+def without_float_noise(value: float) -> float:
+    """``value`` as a float rounded to six decimals: the one rounding of attack and defence, so that 0.3 sums stay exact and a
+    spawned value comes back from the derivation bit for bit."""
+    return round(float(value), 6)
+
+
+def attribute_stat_terms(attributes) -> Tuple[int, float, float, float]:
+    """Return the (max_hp, atk, def, evasion) contributions of `attributes`. Health stays whole; attack and defence hold fractions."""
     return (
         attributes.vitality * 2 + int(attributes.endurance * 0.5),
-        int(attributes.strength * 0.5),
-        int(attributes.vitality * 0.3),
+        attributes.strength * 0.5,
+        attributes.vitality * 0.3,
         attributes.agility * 0.001,
     )
 
 
-def residual_base_terms(combat, attributes) -> Tuple[int, int, int, float]:
+def residual_base_terms(combat, attributes) -> Tuple[int, float, float, float]:
     """
     Return the (base_hp, base_atk, base_def, base_evasion) such that
     ``base + attribute_stat_terms(attributes) == the spawned stat`` for this entity.
@@ -34,7 +40,7 @@ def residual_base_terms(combat, attributes) -> Tuple[int, int, int, float]:
     hp_t, atk_t, def_t, eva_t = attribute_stat_terms(attributes)
     return (
         combat.max_hp - hp_t,
-        combat.atk - atk_t,
-        combat.def_stat - def_t,
+        without_float_noise(combat.atk - atk_t),
+        without_float_noise(combat.def_stat - def_t),
         combat.evasion - eva_t,
     )
