@@ -2,7 +2,7 @@
 # What an attribute point gives (catalog family `attribute_uses`, schema AttributeUsesDefinition): one row per use. The amounts are part of the catalog
 # fingerprint (the run's identity) and are read through the warmed catalog by src/content/attribute_uses.py. A wrong name or number stops the load.
 #   attribute     an attribute of the body
-#   changes       what the point changes: largest_health | physical_attack | physical_defence | graze_chance
+#   changes       what the point changes: largest_health | physical_attack | physical_defence | graze_chance | magic_attack | magic_defence
 #   how           adds: per_point times the points above counted_from, at most `most`
 #   per_point     the amount one point adds
 #   counted_from  0 or 5: the points up to here add nothing
@@ -15,3 +15,5 @@
     - {attribute: strength, changes: physical_attack, how: adds, per_point: 0.5, counted_from: 0}
     - {attribute: vitality, changes: physical_defence, how: adds, per_point: 0.3, counted_from: 0}
     - {attribute: agility, changes: graze_chance, how: adds, per_point: 0.001, counted_from: 0}
+    - {attribute: intelligence, changes: magic_attack, how: adds, per_point: 0.5, counted_from: 0}
+    - {attribute: spirit, changes: magic_defence, how: adds, per_point: 0.3, counted_from: 0}

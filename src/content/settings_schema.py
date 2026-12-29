@@ -118,6 +118,35 @@ def attribute_uses_error_text(item: Mapping[str, Any], err: Exception) -> str:
     return f"{ATTRIBUTE_USES_FILE}: " + "; ".join(faults)
 
 
+BLOW_SETTINGS_FILE = "data/content/combat/blow_settings.yaml"
+
+
+class BlowSettingsError(ValueError):
+    """The numbers of a blow are missing or wrong; the message names the file."""
+
+
+class BlowSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the numbers of a blow: a one-record family, so the values are part of the catalog fingerprint."""
+    first_magic_attack: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="magic attack before any attribute")
+    first_magic_defence: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="magic defence before any attribute")
+
+
+class SkillElementError(ValueError):
+    """A skill row names an element it may not have; the message names the file and the row."""
+
+
+def check_skill_elements(skills: Mapping[str, Any], elements: Mapping[str, Any]) -> None:
+    """An element stands on a magical row only, and is one the content file of elements declares."""
+    for skill_id, row in skills.items():
+        if row.element is None:
+            continue
+        where = f"data/content/progression/skills.yaml: row {skill_id!r}"
+        if row.category is not SkillCategory.MAGICAL:
+            raise SkillElementError(f"{where}: element {row.element!r} stands on a magical row only")
+        if row.element not in elements:
+            raise SkillElementError(f"{where}: unknown element {row.element!r}; data/content/foundation/elements.yaml declares {sorted(elements)}")
+
+
 class UpkeepSettingsDefinition(CatalogBaseDefinition):
     """Schema for the period of a town's debts and building upkeep: a one-record family, so the value is part of the catalog fingerprint."""
     period_ticks: int = Field(..., ge=1, strict=True, description="Ticks of game time between two upkeep passes")
@@ -145,7 +174,8 @@ class SkillDefinition(CatalogBaseDefinition):
     display_name: str = Field(..., min_length=1, description="Shown name")
     description: str = Field(..., min_length=1, description="Shown text, without numbers")
     effect: SkillEffect = Field(..., description="What the skill does")
-    category: SkillCategory = Field(..., description="Physical, magical or elemental")
+    category: SkillCategory = Field(..., description="Physical or magical")
+    element: Optional[str] = Field(None, min_length=1, description="An element of the content file of elements, on a magical row only")
     power: float = Field(..., gt=0.0, description="Factor of a blow, or the evasion added")
     cost: int = Field(..., ge=0, strict=True, description="Stamina one use takes")
     cooldown: int = Field(..., ge=0, strict=True, description="Ticks before the next use")

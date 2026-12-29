@@ -29,6 +29,7 @@ class SkillRow:
     cost: int
     cooldown: int
     range: int
+    element: Optional[str] = None
 
 
 _FIELDS = tuple(field.name for field in fields(SkillRow))

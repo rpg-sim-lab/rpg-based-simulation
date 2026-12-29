@@ -4571,6 +4571,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: a body from an older save may gain up to 0.9 attack or defence at its first derivation. Bodies at odd heights grow a little stronger, never weaker. Numbers written in content stay whole.
 - **Verification**: `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py`, `tests/unit/progression/test_attack_and_defence_hold_fractions.py`.
 
+### 2.340 Magic Has Its Own Attack and Defence (ch01 §2, ch02 §1 and §3; TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE)
+- **Legacy Behavior**: one attack number. A magical or elemental skill added an attribute part to it and met the body's defence, so strength and a sword made a fireball stronger, armour stopped it, and it wore weapon and armour.
+- **New Behavior**: a blow is physical or magical. Magic attack is 8 + 0.5 per point of intelligence, times the skill's power; magic defence is 2 + 0.3 per point of spirit. Strength, weapons, vitality and armour do not enter either. A magic blow wears neither weapon nor armour. A body weighs each blow against the defence it meets. The elemental and hybrid sums are gone; an element is a mark on a magical row without effect. Physical blows and skills are unchanged.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: wounds and scars do not weaken magic; no weakness against an element; a body that judges a fight does not count magic yet.
+- **Verification**: `tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py`, `tests/unit/combat/test_magic_attack_and_defence.py`.
+
 ### 2.342 Cognition And Social Records Nothing Reads Are Removed, And The Proof Digest Is `flat-sha256-v6` (TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR)
 - **Legacy Behavior**: bodies carried dormant cognition and social records (memory update and its records, role model, habit bias, perception model, stored guesses and search zones, five social histories and more), most of them behind flags that were off; they sat in the checkpoint and the digest.
 - **New Behavior**: the records, their phases and flags are gone; a checkpoint that holds them still loads and their values are dropped; the digest scheme is v6, v5 without their keys. A default world behaves the same.

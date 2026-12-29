@@ -24,13 +24,14 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 *   **Rounding**: Damage is always cast to an integer (`int`) after calculations. Atk and Def may hold fractions (ch01 section 2); this is the only cut (3.9 becomes 3).
 
 ### Skill Blows
-A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). A blow is physical or magical, by the skill's row; a plain blow, a free swing, a group blow and a splash are physical. The sort decides which Atk goes in and which Def it meets. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
 
 *   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
 *   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).
-*   **Magical, elemental and hybrid skills** keep their attribute formulas (`Atk + attribute part * skill power`) and then take the same Def.
+*   **Magical skills**: `magic attack * skill power`, not rounded before the formula, against magic defence (both: chapter 01, derived combat stats). Strength, the weapon, armour and vitality do not enter it. High ground, flanking, cover, hunger and exhaustion count as for a physical blow. With 5 in every attribute a Fireball does 15.
+*   **An element** is a mark on a magical skill's row and has no effect yet.
 
-Limits (interim): magic has no defence of its own yet, so Def reduces it like any blow. Those formulas start from Atk, so a strong body throws a stronger fireball.
+Limits: wounds and scars lower the stored Atk and Def only, so they do not weaken magic yet. No body has a weakness against an element.
 
 ---
 
@@ -56,6 +57,7 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 
 *   **Attacker**: `-1.0` durability to the `MAIN_HAND` item.
 *   **Defender**: `-0.5` durability to `HEAD`, `TORSO`, and `LEGS` items.
+*   **A magic blow** wears neither the weapon nor the armour (divergence 2.340).
 *   **Once per swing** (divergence 2.257): the attacker's `MAIN_HAND` wear is applied **once** for each landed swing, and a HUNT quest step once for each credited kill. The worker's proposal of an act (ENTITY_ACT) is reduced to its task, navigation and an interaction without progress, so the action routing alone makes the act's effects. Before, a landed swing wore the weapon -2.0 and a HUNT kill advanced the quest by 2.
 
 ---
@@ -128,7 +130,7 @@ is_wound = damage > (defender.max_hp * 0.25) and defender.alive
 ### 5.5 Which Blow (COMB-264, COMB-265; divergences 2.144, 2.330)
 Before every blow, the first and each one after it, a body picks the one that hurts this enemy most: the plain blow, or a blow skill it knows (`src/engine/blow_choice.py`). A passive skill is never a blow, and a body that knows no blow skill strikes plainly.
 
-A skill is weighed when the target stands in the skill's own reach (its `range`, longer or shorter than the body's, with the same weather rule as a body's reach), the body can pay its stamina cost now, and it will have rested by the tick the swing lands (this tick when readiness is 100, else when readiness is back at the rate hunger and lost sleep allow). The body compares the damage each would do by the formula of section 1 against the target's defence, not the skill's power number. The plain blow wins a tie, then the lower skill id.
+A skill is weighed when the target stands in the skill's own reach (its `range`, longer or shorter than the body's, with the same weather rule as a body's reach), the body can pay its stamina cost now, and it will have rested by the tick the swing lands (this tick when readiness is 100, else when readiness is back at the rate hunger and lost sleep allow). The body compares the damage each would do by the formula of section 1 against the defence that blow meets (the target's defence, or its magic defence for a magical skill), not the skill's power number. The plain blow wins a tie, then the lower skill id.
 
 A blow skill rests 60 ticks, about six blows at ordinary speed (`data/content/progression/skills.yaml`). Stamina lost while a swing is held costs one refused skill; the next choice sees the truth.
 
