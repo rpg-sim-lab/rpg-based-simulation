@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ba74d3e42e4feb6ac6691f18c5d98e5533b8cae4",
+  "close_ts": "2026-12-25T16:02:40Z",
+  "closure_id": "TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-e84fdb487fb54a83",
+      "outcome": null,
+      "verdict": "PASS"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE",
+    "claude-TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE-1798214558905"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE",
+  "tier": "standard",
+  "writer": "hand"
+}

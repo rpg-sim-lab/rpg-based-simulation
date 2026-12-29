@@ -35,6 +35,7 @@ from tools.test_architecture import (
     cause_tally,
     nightly_batch_land_towns,
     nightly_batch_logic,
+    nightly_batch_quests,
     nightly_batch_repeat,
     nightly_batch_state,
 )
@@ -196,6 +197,7 @@ def compute(run_artifacts: Any) -> List[Dict[str, Any]]:
     cell["hash_seed"] = os.environ.get("PYTHONHASHSEED", "")
     cell["hard_rules"] = hard_rules(run_artifacts)
     cell["repeated_moves"] = nightly_batch_repeat.repeated_moves(run_artifacts)
+    cell["quests"] = nightly_batch_quests.quests(run_artifacts)
     cell["land_towns"] = nightly_batch_land_towns.land_towns(run_artifacts)
     cell["ticks"] = run_artifacts.ticks
     cell["inheritances"] = inheritances(run_artifacts)
