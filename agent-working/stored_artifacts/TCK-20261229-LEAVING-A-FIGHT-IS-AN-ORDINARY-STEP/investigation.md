@@ -3,6 +3,7 @@ status: active
 layer: combat
 authority: P1
 audience: agent
+artifact_type: investigation
 ticket_id: TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP
 date: 2026-12-29
 tags: []

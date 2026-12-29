@@ -3,6 +3,7 @@ status: active
 layer: combat
 authority: P1
 audience: agent
+artifact_type: plan
 ticket_id: TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP
 date: 2026-12-29
 tags: []
@@ -14,7 +15,7 @@ One step, one run. Behaviour first, then the documents.
 
 1. **Movement.** Remove the strike of a step (the group resolver, its call, the evasive exception, the felt-lethal hold and its helper module). The list of engaged hostiles at the step stays only for item 3. The step plan may be stored where it is computed again. Do not touch how long a step takes.
 2. **Combat and legality.** Remove the free blow's entry point and the flag on the combat update, its merge, and the parameters that only carry it. Two readers use the flag as "judge this pair without the readiness bar" (the strike candidates and the tactical hold): give that parameter an honest name, `ignore_readiness`, on the legality check only. `resolve_multi_attack` stays if a normal group blow uses it; if nobody is left, remove it and say so.
-3. **Getting away.** A body in the RETREAT mode whose step takes it out of the reach of an engaged hostile has left the fight. It writes the FLED memory and the escape record that observability turns into the ESCAPED end of an engagement, for every action style. Once per flight: only on the step that begins it, so not when the body's last step was already a retreat. Find the field that tells this without adding one; if none does, stop and report.
+3. **Getting away (rpg-designer, 2026-12-29).** The memory is written when the flight has ended WELL, not when it starts: a caught body must not learn that running works. The end already exists: the brain's held flight names the bodies it runs from. When the brain's new choice no longer names one of them (the flight ended, or goes on from fewer), and the deciding body is alive and does not perceive that one as on it or coming for it (the standing the danger reading gives, no second judgement), it got away from that one: write the FLED memory about it and the escape record that observability turns into the ESCAPED end, both in the brain's own typed update. If that body died, or the held flight ends because the two are fighting again, nothing is written. For every body and action style. No new stored field. The step in movement writes neither any more; the merge note in the movement phase that exists for that write goes if nothing else needs it.
 4. **Brain.** Remove `lethal_free_swing` from the body's inputs, its computation and its effect. A closed way out still makes the chance zero, hits since fleeing still lower it. `one_blow_from_death` of the strike side stays.
 5. **Observability.** Remove the trigger reason OPPORTUNITY_ATTACK and the outcome CAUGHT_FLEEING with their catalogue rows; keep GOAL_ENGAGE.
 6. **Action style.** The evasive predicate loses its readers: remove it. The style's kiting distance is not touched.

@@ -38,7 +38,7 @@ Owner decision #1093 8178325408: the free blow (an extra blow at an enemy that w
 ## Scope
 1. A step away from an adjacent enemy draws no blow, for every kind, mode and action style. The strike path, its flag on updates and its entry points are removed.
 2. The two rules built on it go: the hold of a step into a felt killing swing (2.204), and "no chance to get away" because of such a swing (2.202).
-3. "I got away from X" is remembered and recorded for any body that leaves by a flight, once per flight; today only an evasive body's dodged free blow writes it.
+3. "I got away from X" is remembered and recorded for any body whose flight ended well (alive, and X no longer on it or coming for it), once per flight; today only an evasive body's dodged free blow writes it.
 4. Bible chapters 2 and 4, the combat and tactical contracts, world rules, glossary, mechanism registry, one divergence.
 
 ## Out of Scope
@@ -51,7 +51,7 @@ Owner decision #1093 8178325408: the free blow (an extra blow at an enemy that w
 - [ ] A body that stays or is caught is still struck by normal blows at full readiness, and no faster than one blow per filled bar over a chase.
 - [ ] Readiness never goes below zero and a blow with less than a full bar stays illegal for everybody.
 - [ ] No code, flag or reason code of the free blow is left; the readiness bypass that the target choice needs keeps a name of its own.
-- [ ] A flight that leaves an enemy's reach writes one memory and one event, not one per step.
+- [ ] A flight that ended well writes one memory and one event about each body it fled; a body that was caught writes none.
 
 ## Related Tickets
 - TCK-20261225-A-BODY-THAT-NEVER-LEFT-ITS-TILE-PAYS-FREE-SWINGS (its defect disappears with the free blow; closes with this one)
