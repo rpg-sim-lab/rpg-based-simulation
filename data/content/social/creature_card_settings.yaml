@@ -1,0 +1,12 @@
+# The limit on the cards a body keeps about other creatures (TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS). One record; no code default; the same for every kind.
+# First values, not measured (#1093 8138663775, 8142474941).
+# cards_max: the cards one body keeps; the weakest goes first.
+# protected_max: at most this many of them are held for family and sworn enemies, the strongest first; the rest of those rank as ordinary cards. Never above cards_max.
+# fresh_ticks: a card changed within this many ticks goes after the older ones; the time a blow counts as recent in a fight.
+- id: "creature_card_settings"
+  display_name: "Creature card settings"
+  description: "How many creatures a body keeps a card about, and which cards go last"
+  schema_version: "creaturecardsettings.v1"
+  cards_max: 16
+  protected_max: 12
+  fresh_ticks: 300
