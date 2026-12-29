@@ -67,6 +67,8 @@ agent-working/stored_artifacts/TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GR
 src/core/cognition.py; the social and strategic records and their readers (list at the plan)
 
 ## Assumptions / Open Questions
+
+- The choice of a partner takes the higher of trust and feeling, so a body with a bad feeling toward another still counts it as neutral there (seen by lead-planner-u24 at the merge check of the trust change, 2026-12-29). With both on one card, that choice reads the card once and a bad feeling must lower it; one test row for it.
 The decisions are at the end of the plan: how the weakest is ranked, and that "how sure and from whom" waits for the telling step.
 The later "told beliefs" acceptance value 0.3 must say which scale it is on: a stranger passes on the share (0.5) and fails on the stored scale (0).
 
