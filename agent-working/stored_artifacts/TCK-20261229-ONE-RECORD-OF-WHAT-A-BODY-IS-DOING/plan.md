@@ -52,7 +52,7 @@ Two bodies that talk each have a record that names the other. They share one len
 - the **task** is a request for one tick: which row, with whom, what. Starting the action empties it;
 - the **record** is the only answer to "busy". Who acts and who walks ask it first, so an empty task no longer means "idle" for a body at work;
 - what the brain **chose**, and why (its project), stay where they are. Nobody reads them as busy, and the record never changes them.
-Not in the record: a **step** (its own clock), a **blow** (the bar), a skill's rest, and **sleep and rest**, which give something every tick and have no fixed end. An action starts only when the last step's time is over. (Open, 2026-12-29: whether a blow becomes an entry of this record, with its swing and its damage at the end. The owner decides; settle before step 1.)
+Not in the record: a **step** (its own clock), a **blow** (the bar), a skill's rest, and **sleep and rest**, which give something every tick and have no fixed end. An action starts only when the last step's time is over. The first change leaves the blow out; the next one makes it an entry too (TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING, #1093 8178806107).
 
 ## 3. Inside one tick
 1. **Who acts.** A busy body gets no other act and no step. It thinks only when something wakes it (section 5).

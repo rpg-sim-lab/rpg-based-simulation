@@ -44,7 +44,7 @@ Also (rpg-designer, 2026-12-25): a body closed in by its own friends, who would 
 
 Also (rpg-designer, 2026-12-25): a body with its back to the edge of the world counts as cornered although the tiles beside it are free, because the flight point is looked for only straight away from the foe (executed: a four by four test world, a timid body on the last row struck its foe). One question for map edge, wall, water and friends: is there a free step that brings the body farther from the foe, or at least not nearer with open ground behind it? Until then this is a disclosed limit of scored brain PR 2.
 
-Decided (rpg-designer, 2026-12-29, after the owner removed the free blow, #1093 8178325408): first version. Compare the body's pace now (wounds, load, breath) with the pace of the one after it; if that one is not slower, expect one normal blow for every filled bar (about 11 ticks) plus what the striker loses by standing for its swing (4 ticks, #1093 8178674240; on paper a blow about every 20 ticks) on the way, against the health left. The chance to get away must not be always 1. Built on the walking clock's own pace, right behind it.
+Decided (rpg-designer, 2026-12-29, after the owner removed the free blow, #1093 8178325408): first version. Compare the body's pace now (wounds, load, breath) with the pace of the one after it; if that one is not slower, expect one normal blow for every filled bar (about 11 ticks) on the way, against the health left. The chance to get away must not be always 1. Built on the walking clock's own pace, right behind it.
 
 ## Out of Scope
 - The injured state itself: TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS.

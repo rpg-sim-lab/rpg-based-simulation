@@ -11,8 +11,10 @@ tags: []
 
 # Test plan
 
-- Unit: the later clock counts (blow in a long step, step then blow, both merge orders); refused blow = no swing; a skill's own swing; the load check of the numbers; "is walking" false in a swing and true in a long step.
-- Scene, real kernel: wolf after a human, goblin after an orc; ticks of blows and steps, control with swing 0. A standing pair: same blow ticks as with swing 0.
-- Slow scenes of combat and movement; mypy over changed files.
-- A striker that is the target of a push-aside, and of a swap, in the tick of its blow: it stays. A striker that has not walked for long does not read as walking after its blow. Save and load in the middle of a swing.
-- Load check: a skill swing longer than the quickest body's time between blows is refused.
+Unit: length from share (11 and 6 ticks, hungry body, at least 1); load checks (share 0, 1, unknown column); price at the start and not at the end; refused start costs what it costs today; each reason of a lost blow; a hit, a wish to flee and a new enemy do not end a swing; a push-aside and a swap refused; save and load in the middle.
+Scenes, real kernel, each with a control (the old code or a share near 0):
+1. Two fighters standing still, two kinds: as many blows as today over 200 ticks.
+2. A wolf after a walking person, a goblin after a walking orc: clearly fewer hits than today, more than one, some land with the target out of reach.
+3. A body killed in its swing lands nothing.
+4. A target that enters a building in the swing is not hit.
+Slow scenes of combat and movement. mypy over changed files.
