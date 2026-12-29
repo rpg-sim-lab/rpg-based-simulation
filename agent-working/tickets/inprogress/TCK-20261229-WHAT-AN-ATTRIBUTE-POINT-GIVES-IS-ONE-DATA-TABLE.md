@@ -88,6 +88,8 @@ Revert the PR; no save is touched.
 - `registries/mechanisms.yaml`: the new reader is bound under `derived_stats`, so the unbound-file count does not move.
 - Bible 01 and the attribute progression contract no longer show attack and defence cut to whole numbers in the formula blocks edited here (the rule changed in the fractions ticket).
 
+Planner's reviews, 2026-12-29: the design check of the finished code fits, with notes for the next changes (the first new way of counting brings its own row class and a branch that refuses an unknown word; the stamina change removes the old five a point from code). A fresh review found nothing that must change; taken in: a lost space and the empty start of a message about the whole table. Left as it is: a missing table stops at the first body made, not at the load, like its sibling settings. Seen, older: an unused action that spends a point gives other amounts written in code.
+
 ## Test Summary
 - Same hash before and after (two worlds, two seeds): the planner's run; no test here.
 - A changed amount changes the body, every field: `test_each_field_of_a_row_changes_the_derived_body` (`how` has one word, so another one is covered by the load test), `test_most_is_the_most_a_row_adds`, `test_points_below_the_start_add_nothing`.

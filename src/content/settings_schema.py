@@ -114,7 +114,7 @@ def attribute_uses_error_text(item: Mapping[str, Any], err: Exception) -> str:
             row = row if isinstance(row, Mapping) else {}
             field = ".".join(str(part) for part in loc[2:]) or "the row"
             where = f"{_row_name(loc[1], row.get('attribute'), row.get('changes'))}, {field}"
-        faults.append(f"{where}: {fault['msg']}")
+        faults.append(f"{where}: {fault['msg']}" if where else fault["msg"])
     return f"{ATTRIBUTE_USES_FILE}: " + "; ".join(faults)
 
 
