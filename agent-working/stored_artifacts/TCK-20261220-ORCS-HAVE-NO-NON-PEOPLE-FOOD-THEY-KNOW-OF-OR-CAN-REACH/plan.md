@@ -250,6 +250,12 @@ rpg-designer, 2026-12-29: both readings are right.
 1. Designer: "4 in the goblin camp" is read as 4 in all, with the existing one. If 4 new ones are meant, step 5 gets one more row.
 2. Designer: "ground without hazard" is read as harmless to the camp's own side, since both camps are hazard 3.0 throughout.
 
+## Changed while building (run A)
+
+- Steps 1-2: the written-tile checks and the tile draws are in the new `src/worldbuilding/node_placement.py` (`draw_tile_owned_by`, `draw_free_tile`, the placement constants), and the compiler's resource step is its own function, `_compile_resources`. Left where they were, the module, class and function length limits of the code health check were passed. `test_wild_food_node.py` changes its import only.
+- Parity ledger rows in `town_resource.yaml` still name `_draw_tile_owned_by` in `compiler.py`; the ledger is updated once per milestone.
+- Step 4: the known places section of Bible 04 is written in run A; step 8 keeps the scene, KNOW-05, SURV-06 and the divergence row.
+
 ## Design check
 2026-12-29, architecture-reviewer: FIT_WITH_NOTES, no new durable record. Its notes are in the steps: ordering in the compiler, no neutral holder, one caller of the declared side, a check that every camp region has a declared side.
 

@@ -24,6 +24,10 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from src.content.home_range import keeps_a_home
 from src.content.perception_settings import PerceptionSettings, perception_settings
+from src.content_semantics.faction import (
+    get_faction_id_str,
+    get_faction_semantics_service,
+)
 from src.core.arrival import has_arrived
 from src.core.calendar import is_night
 from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.cognition; re-exported here)
@@ -42,6 +46,7 @@ from src.core.cognition_write import read_through_cognition
 from src.core.guild_state import is_guild_hall
 from src.core.items import food_class, food_hunger_recovery
 from src.core.species import species_of
+from src.core.state import PlaceKind
 from src.core.updates import EntityUpdate
 from src.engine.appraisal import (
     can_eat_item,
@@ -496,18 +501,54 @@ def is_settlement(region: Any, settings: PerceptionSettings) -> bool:
     return bool(settings.settlement_region_types.get(str(region.kind).upper(), False))
 
 
-def _person_places(state: Any, entity: Any, settings: PerceptionSettings, tick: int) -> List[KnownPlace]:
-    """A subject that keeps coin and trades, placed in a settlement-type region, knows every building of that region, however far."""
-    if not keeps_coin(entity):
-        return []
+def _food_node_place(entity: Any, node: Any, settings: PerceptionSettings, tick: int) -> Optional[KnownPlace]:
+    """``node`` as a known place when it shows food THIS subject can eat, else None."""
+    sign = node_sign(node, settings)
+    if not (sign.food_visible and can_eat_item(entity, node.yields_item)):
+        return None
+    return KnownPlace(f"node:{node.id}", node.kind, (float(node.position[0]), float(node.position[1])), tick, sign)
+
+
+def _own_peoples_region(state: Any, entity: Any, settings: PerceptionSettings) -> Optional[Any]:
+    """The region where the subject's own people live and in which it starts, or None. A town: the settlement-type region that owns its tile, for a subject that keeps coin. A camp: a region
+    whose bounds hold its tile, that holds a CAMP place and whose declared holder is the subject's side; a side of ``neutral`` is nobody's."""
     region = SpatialQueryService.get_region_at(state, entity.navigation.position)
-    if region is None or not is_settlement(region, settings):
+    if region is not None and is_settlement(region, settings) and keeps_coin(entity):
+        return region
+    side = get_faction_id_str(entity)
+    if side == "neutral":
+        return None
+    x, y = entity.navigation.position
+    for camp in state.regions.values():
+        x_min, y_min, x_max, y_max = camp.bounds
+        if not (x_min <= x <= x_max and y_min <= y <= y_max):
+            continue
+        if any(state.places[pid].kind == PlaceKind.CAMP for pid in camp.places) and get_faction_semantics_service().declared_holder(camp.id) == side:
+            return camp
+    return None
+
+
+def _own_peoples_places(state: Any, entity: Any, settings: PerceptionSettings, tick: int) -> List[KnownPlace]:
+    """A subject that starts where its own people have a settlement or a camp knows that place, however far: every building of the region (a subject that keeps coin) and every food
+    node inside the region's bounds that it can eat from.
+
+    Gap: in a town the test is coin, not the side, so "own people" is not asked there; a typed owner of regions can close it.
+    Limit: a camp's side is the one declared in content, so a camp that changes hands keeps its declared side until regions hold a typed owner."""
+    region = _own_peoples_region(state, entity, settings)
+    if region is None:
         return []
     found: List[KnownPlace] = []
-    for bid in sorted(state.buildings):
-        building_region = SpatialQueryService.get_building_region(state, bid)
-        if building_region is not None and building_region.id == region.id:
-            found.append(_building_place(state, state.buildings[bid], tick, settings))
+    if keeps_coin(entity):
+        for bid in sorted(state.buildings):
+            building_region = SpatialQueryService.get_building_region(state, bid)
+            if building_region is not None and building_region.id == region.id:
+                found.append(_building_place(state, state.buildings[bid], tick, settings))
+    x_min, y_min, x_max, y_max = region.bounds
+    for _, node in sorted(state.resource_nodes.items()):
+        if x_min <= node.position[0] <= x_max and y_min <= node.position[1] <= y_max:
+            place = _food_node_place(entity, node, settings, tick)
+            if place is not None:
+                found.append(place)
     return found
 
 
@@ -526,21 +567,21 @@ def _homed_places(state: Any, entity: Any, settings: PerceptionSettings, tick: i
             if abs(b.position[0] - hx) <= reach and abs(b.position[1] - hy) <= reach and building_sign(state, b, settings).food_visible:
                 found.append(_building_place(state, b, tick, settings))
     for nid in sorted(SpatialQueryService.get_nodes_near(state, (hx, hy), reach)):
-        n = state.resource_nodes[nid]
-        sign = node_sign(n, settings)
-        if sign.food_visible and can_eat_item(entity, n.yields_item):
-            found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, sign))
+        place = _food_node_place(entity, state.resource_nodes[nid], settings, tick)
+        if place is not None:
+            found.append(place)
     return found
 
 
 def starting_places(state: Any, entity: Any, settings: Optional[PerceptionSettings] = None) -> Tuple[KnownPlace, ...]:
-    """What a subject knows at the start (spec 5, owner Q3(a)), and nothing else: as seen at ``state.tick``. Two rules, each its own function: ``_person_places`` (a trading body in a region whose
-    type is declared a settlement, ``settlement_region_types``: rpg-designer ruling (c), the designer's reading of Q3(a)) and ``_homed_places`` (a homed creature's usable food within
+    """What a subject knows at the start (spec 5, owner Q3(a)), and nothing else: as seen at ``state.tick``, each place once. Two rules, each its own function: ``_own_peoples_places`` (the town or
+    camp of the subject's own people in which it starts; which region types are settlements is data, ``settlement_region_types``) and ``_homed_places`` (a homed creature's usable food within
     ``home_food_radius_tiles`` of its home, data, default 10: S1 has no home-range radius, the tiles table is item 6 R1). The same function serves t0 bodies (the compiler) and newborns (births, at
     the birth tick). Read-only, no RNG."""
     settings = settings or perception_settings()
     tick = int(state.tick)
-    return tuple(_person_places(state, entity, settings, tick) + _homed_places(state, entity, settings, tick))
+    places = _own_peoples_places(state, entity, settings, tick) + _homed_places(state, entity, settings, tick)
+    return tuple({p.place_id: p for p in places}.values())
 
 
 def every_standing_place(state: Any, settings: Optional[PerceptionSettings] = None) -> Tuple[KnownPlace, ...]:
