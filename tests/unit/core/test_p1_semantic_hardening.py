@@ -27,6 +27,8 @@ from src.systems.strategic import StrategicIntelligenceSystem
 from src.core.builder import V2EntityBuilder
 from tests.helpers.chosen_fight import struck_by
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.entities import with_social
+from src.core.models.social import CreatureCard
 
 def create_mock_entity(id, pos=(0.0, 0.0), hp=100, faction="HERO_FACTION"):
     from src.core.enums import Faction
@@ -76,7 +78,7 @@ def test_party_agency_trust_bias():
     
     # Hero 2 is member, hates Hero 1
     h2 = create_mock_entity(2, pos=(2,2))
-    h2 = replace(h2, social=replace(h2.social, trust_history={1: -1.0}))
+    h2 = with_social(h2, cards=[CreatureCard(subject_id=1, trust=-1.0)])
     
     # Two potential targets
     m99 = create_mock_entity(99, pos=(0,1), faction="MONSTER_FACTION") # Shared target

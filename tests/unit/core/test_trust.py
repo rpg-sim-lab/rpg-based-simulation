@@ -1,18 +1,18 @@
 """The trust scale's one home, ``src/core/trust.py``."""
-import dataclasses
 import inspect
 
 import pytest
 
 from src.core import trust
-from src.core.models.social import SocialBond
+from src.core.models.social import CreatureCard
 from src.core.state import EntityState
+from tests.helpers.entities import with_social
 
 
-def _holder(trust_history, bonds=None):
-    base = EntityState(id=1, kind="entity")
-    social = dataclasses.replace(base.social, trust_history=trust_history, bonds=bonds or {})
-    return dataclasses.replace(base, social=social)
+def _holder(trusts, feelings=None):
+    feelings = feelings or {}
+    cards = [CreatureCard(subject_id=i, trust=trusts.get(i), feeling=feelings.get(i)) for i in dict.fromkeys([*trusts, *feelings])]
+    return with_social(EntityState(id=1, kind="entity"), cards=cards)
 
 
 def test_a_stranger_is_zero_stored_and_one_half_as_a_share():
@@ -37,7 +37,7 @@ def test_the_share_of_a_stored_value(stored, share):
 
 @pytest.mark.parametrize("sentiment", [0.6, -0.6])
 def test_the_regard_is_the_bond_when_there_is_one_else_the_trust(sentiment):
-    holder = _holder({2: 0.2, 3: 0.2}, bonds={2: SocialBond(target_id=2, sentiment=sentiment)})
+    holder = _holder({2: 0.2, 3: 0.2}, feelings={2: sentiment})
 
     assert trust.regard_in(holder, 2) == sentiment
     assert trust.regard_share_in(holder, 2) == pytest.approx((sentiment + 1.0) / 2.0)
