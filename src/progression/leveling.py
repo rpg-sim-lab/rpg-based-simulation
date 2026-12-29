@@ -77,7 +77,6 @@ class LevelingService:
         
         # 2. Add Equipment Bonuses
         # VERIFIED v2: equipment_bonus_application
-        total_weight = 0.0
         if equipment:
             for slot, item_id in equipment.slots.items():
                 if not item_id: continue
@@ -97,8 +96,6 @@ class LevelingService:
                     # Main hand range overrides base range if it's a weapon
                     if slot == EquipSlot.MAIN_HAND and "range" in defn.properties:
                         atk_range = defn.properties["range"]
-                
-                total_weight += defn.weight
 
         # 3. Add Passive Skill Bonuses
         # VERIFIED v2: passive_skill_bonus_application
@@ -120,11 +117,6 @@ class LevelingService:
                 evasion += 0.02
             if "Strong" in traits:
                 atk += 3
-        
-        # 4. Movement Cost Scaling (PH8)
-        # VERIFIED v2: encumbrance_movement_scaling
-        move_cost = 10.0 + (total_weight / 5.0) - (attributes.agility * 0.1)
-        move_cost = max(5.0, move_cost) # Minimum cost 5.0
         
         # 5. Tactical Role Derivation (Task 6.4)
         # Logic: Highest primary attribute defines role
@@ -151,7 +143,8 @@ class LevelingService:
             "def_stat": def_stat,
             "evasion": evasion,
             "range": atk_range,
-            "move_cost": move_cost,
+            # the gate a body that has just struck waits at; load and kind slow a step on the walking clock (src/engine/walking_clock.py), not here. Written because a saved body may hold another value.
+            "move_cost": 10.0,
             "tactical_role": derived_role,
             "readiness_speed": readiness_speed
         }

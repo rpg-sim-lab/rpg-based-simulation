@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
 import yaml
 import pytest
@@ -55,6 +56,7 @@ def _build_repo(tmp_dir: str, items=(), services=(), resources=()):
     os.makedirs(os.path.join(tmp_dir, "entities"), exist_ok=True)
     with open(os.path.join(tmp_dir, "world", "items.yaml"), "w") as f:
         yaml.dump(list(items), f)
+    shutil.copy("data/content/world/item_sort_weights.yaml", os.path.join(tmp_dir, "world"))
     with open(os.path.join(tmp_dir, "world", "services.yaml"), "w") as f:
         yaml.dump(list(services), f)
     with open(os.path.join(tmp_dir, "world", "resources.yaml"), "w") as f:
