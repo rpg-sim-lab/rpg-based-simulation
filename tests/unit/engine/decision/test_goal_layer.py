@@ -10,7 +10,7 @@ import pytest
 from src.ai.goals.base import GoalRegistry, GoalScore
 from src.ai.goals.present_threat import (
     Weighing,
-    nearest_worth_engaging,
+    most_wanted_worth_engaging,
     sights_a_fight,
     still_beats_keeping_away,
     still_worth_engaging,
@@ -235,7 +235,7 @@ def test_a_bitten_body_that_chose_nothing_starts_no_engagement(world, templates,
     _assert_may_fight(me, foe, state)
     assert still_beats_keeping_away(me, foe, state) is True
     assert still_worth_engaging(me, foe, state) is False
-    assert nearest_worth_engaging(me, [foe], state) is None
+    assert most_wanted_worth_engaging(me, [foe], state) is None
 
 
 @pytest.mark.parametrize("tick, sighted", [(DUE_TICK - 1, True), (DUE_TICK, False)])
