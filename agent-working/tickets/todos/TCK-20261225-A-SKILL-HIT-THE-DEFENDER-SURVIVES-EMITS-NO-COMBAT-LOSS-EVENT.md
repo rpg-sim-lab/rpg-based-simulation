@@ -36,7 +36,8 @@ files 4; src small; layers 1
 Found by the independent review of the skill-blow learning change; older than that change.
 
 ## Scope
-Emit the event for every blow that damages a surviving defender, whatever action carried it (plain, skill, area, opportunity).
+Emit the event for every blow that damages a surviving defender, whatever action carried it. The single-target skill blow has it since TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT; area, group and opportunity blows are left.
+The same blows also lose the victim's grudge, bond and defeat count: they put them on a field of the combat update that no apply step reads (seen in the code on 2026-12-29). They should use the shared victim update of the single-target blow, and the area blow its shared hunt step.
 
 ## Out of Scope
 No code in this filing.

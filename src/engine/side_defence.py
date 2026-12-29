@@ -9,11 +9,18 @@ from typing import TYPE_CHECKING, Mapping
 
 from src.content_semantics.faction import get_faction_semantics_service
 from src.content_semantics.relation import RelationContext
+from src.core.calendar import is_night
 from src.core.species import species_of
-from src.engine.body_verdicts import is_engaged, is_wild_creature, source_identity
+from src.engine.body_verdicts import (
+    is_engaged,
+    is_wild_creature,
+    perceives,
+    source_identity,
+)
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
+    from src.engine.judgement_context import JudgementContext
 
 
 def _same_group(holder: "EntityState", other: "EntityState") -> bool:
@@ -35,13 +42,25 @@ def on_own_side(holder: "EntityState", victim: "EntityState") -> bool:
     return row is not None and row.axes.get("hostility") == "none" and row.axes.get("trust") not in (None, "none")
 
 
-def attacked_my_side(holder: "EntityState", other: "EntityState", bodies: Mapping[int, "EntityState"]) -> bool:
-    """True when ``holder`` holds a report that names ``other`` as the attacker of a body on its own side, and one of the two is a wild creature.
+def struck_my_side(holder: "EntityState", other: "EntityState", bodies: Mapping[int, "EntityState"]) -> bool:
+    """True when ``holder`` holds a report that names ``other``, not of its own group, as the attacker of a body on its own side. Wild or not.
 
-    Fights between people are the factions' matter and get no reason here. A victim gone from ``bodies`` is on nobody's side."""
-    if not (is_wild_creature(holder) or is_wild_creature(other)) or _same_group(holder, other):
-        return False
-    return _named_on_own_side(holder, other, bodies)
+    A victim gone from ``bodies`` is on nobody's side."""
+    return _named_on_own_side(holder, other, bodies) and not _same_group(holder, other)  # the reports first: most bodies hold none
+
+
+def attacked_my_side(holder: "EntityState", other: "EntityState", bodies: Mapping[int, "EntityState"]) -> bool:
+    """``struck_my_side`` when one of the two is a wild creature: the reason to fight that the report itself gives.
+
+    Fights between people are the factions' matter and get no reason here."""
+    return struck_my_side(holder, other, bodies) and (is_wild_creature(holder) or is_wild_creature(other))
+
+
+def perceives_attacker_of_my_side(holder: "EntityState", other: "EntityState", state: "JudgementContext", *, wild_only: bool) -> bool:
+    """True when ``holder`` perceives ``other`` and holds a report that it struck its side: ``attacked_my_side`` when ``wild_only``, else ``struck_my_side``.
+    The reason only: strength is not asked."""
+    reason = attacked_my_side if wild_only else struck_my_side
+    return reason(holder, other, state.entities) and perceives(holder, other, night=is_night(state.world_time), tick=state.tick)
 
 
 def _named_on_own_side(holder: "EntityState", other: "EntityState", bodies: Mapping[int, "EntityState"]) -> bool:

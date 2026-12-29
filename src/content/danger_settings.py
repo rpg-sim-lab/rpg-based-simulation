@@ -32,7 +32,7 @@ class DangerSettings:
     other_factor: float
     hostile_factor: float
     cannot_win_factor: float
-    life_stage_answer_factor: Mapping[str, float]
+    life_stage_answer_factor: Mapping[str, float]  # on the answer to a report and on the motive against a body whose only offence is an attack on one's side
 
 
 _BOUND: Optional[Tuple[object, DangerSettings]] = None

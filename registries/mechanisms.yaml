@@ -217,6 +217,7 @@ mechanisms:
       - src/engine/engagement_hold.py::engagement_hold_ticks
       - src/engine/engagement_hold.py::longest_default_attack_interval
       - src/engine/engagement_hold.py::closing_recent_ticks
+      - src/engine/blow_choice.py::choose_blow
       - src/engine/tactical_hold.py::held_swing_update
       - src/engine/tactical_hold.py::stalemate_break_update
       - src/engine/tactical_approach.py::await_quarry_update
@@ -1038,6 +1039,7 @@ mechanisms:
     state: partial
     implemented_by:
       - src/progression/leveling.py::LevelingService::get_unlocked_skills
+      - src/content/skills.py::skill_row
     verified:
       instrument: code_trace
       verdict: observed
@@ -1697,6 +1699,7 @@ mechanisms:
       - src/engine/decision/danger_reading.py::read_danger
       - src/engine/decision/strike_candidates.py::may_start_on
       - src/engine/decision/motive.py::engage_motive
+      - src/engine/decision/motive.py::engage_motive_against
       - src/engine/decision/decide.py::decide
 
   - id: goal_hierarchy

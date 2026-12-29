@@ -18,7 +18,7 @@ Score tolerance rule (independent of the letter band):
   S-graded pillar's score cut in half but still >2.0, still graded S).
 
 Fast tests (200t / 500t runs) run in the standard suite.
-Slow tests (1000t runs) require ``pytest -m slow`` or omit ``-m "not slow"``.
+The long-run keys (``SLOW_ANCHOR_KEYS``, 1000t / 2000t) have no test here: the SimQ nightly score run reads their anchors and checks them.
 
 To update anchors after an intentional scoring change:
   0. Anchors are MEASURED UNDER ``audit_mode`` (``evaluate_simq`` and ``calibrate_simq --audit-mode``), so a value does not depend on host speed. Never
@@ -332,32 +332,6 @@ def test_grade_within_anchor_band(run_key: str, grade_anchors: dict) -> None:
 
     Reads the current calibration report from data/calibration/{run_key}/quality_report.json.
     Skips if the calibration file is not present (calibration not yet run for this key).
-    """
-    if run_key not in grade_anchors:
-        pytest.skip(f"No anchor entry for {run_key!r} in grade_anchors.json")
-
-    report = _load_calibration_report(run_key)
-    if report is None:
-        pytest.skip(f"Calibration report not found: data/calibration/{run_key}/quality_report.json")
-
-    _assert_pillars(run_key, grade_anchors[run_key], report, _load_calibration_manifest(run_key))
-
-
-# ---------------------------------------------------------------------------
-# Slow anchor tests — 1000t long runs
-# ---------------------------------------------------------------------------
-
-@pytest.mark.slow
-@pytest.mark.parametrize("run_key", SLOW_ANCHOR_KEYS)
-def test_grade_within_anchor_band_long_run(run_key: str, grade_anchors: dict) -> None:
-    """Long-run anchor check (1000t). Marked slow — excluded from fast CI.
-
-    Each pillar grade must be within ±1 letter of the committed anchor, and its
-    normalized_score must stay within the documented score tolerance — two
-    independent checks (see module docstring).
-
-    Reads data/calibration/{run_key}/quality_report.json.
-    Skips if the calibration file is not present.
     """
     if run_key not in grade_anchors:
         pytest.skip(f"No anchor entry for {run_key!r} in grade_anchors.json")
