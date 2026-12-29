@@ -70,10 +70,20 @@ Counted: every tick in which a body whose goal is food stands near an inn; the h
 
 Most of the idle holders have no goal at all and have stood there for more than 200 ticks. The mixed frontier (seed 44) has no such crowd: 23 walker ticks, 2 with all tiles held.
 
+### The rule (rpg-designer, 2026-12-29, AC2)
+"A body whose present aim does not need this door does not stay on its door tiles. With nothing to do, it steps aside to the nearest allowed tile." It holds for every place with a door and every kind; nobody reads who waits.
+1. The test is the aim. Using the service, working a shift there and walking through are allowed; once served, the aim is gone.
+2. The tile comes from the search the resting rule has (free, walkable, no draining ground, at least 2 from every service door). With no allowed tile in reach the body stays, and that is counted.
+3. Stepping aside is what a body does when its decision is to idle, not a reflex between two decisions. An aim that does not need the door (company, rest) does not end on a door tile when another tile serves it as well. The rule never blocks an aim.
+4. AC3 gets a second scene: four idle holders ringed in by waiting hungry bodies, with no free tile beside the holders. If they are stuck, the scene goes to the designer, and changing places becomes part of this ticket.
+5. Collapsed holders stay where they fall; decided after the recount of AC4.
+
+The plan goes to the designer before the build. Order: after the walking clock.
+
 ## Acceptance Criteria
 - AC1: the table of blocked ticks and spells per class of holder stands here, with worlds, seeds and the commit.
 - AC2: the designer's choice of the rule stands here before the plan.
-- AC3: one real-kernel scene: an inn whose door tiles are all held by that class, a starving person and an animal the inn serves two tiles away; both eat within a bounded time. With the rule off, neither eats.
+- AC3: one real-kernel scene: an inn whose door tiles are all held by that class, a starving person and an animal the inn serves two tiles away; both eat within a bounded time. With the rule off, neither eats. A second scene: four idle holders ringed in by waiting hungry bodies; they get out and everyone eats within a bounded time.
 - AC4: the collapses are counted again after the change. If the loop remains, the question about the collapse goes to the owner with numbers.
 
 ## Related Tickets
