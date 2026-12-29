@@ -4390,7 +4390,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: with no bed, the goal's target was the tile the body stood on. On an inn's door tile a body that could not pay was refused there, took the same goal again, and held the door until it collapsed.
 - **New Behavior**: a body never rests on a door tile or where its REST is refused. It also leaves a tile closer than `sleep.door_clearance_tiles` to a door when a tile with that clearance exists within the search, and only if none exists is one step from a door enough. The goals and the REST act read one refusal test.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved. The adventure recover route walks to such a tile but, as every adventure walk, stops within one step of it; it does not REST there.
+- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved (one that decides to idle steps off it: 2.346). The adventure recover route walks to such a tile but, as every adventure walk, stops within one step of it; it does not REST there.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`.
 
 ### 2.322 A Paused Goal Comes Back Only When It Beats The Running One (ch04 §4; TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE; amends 2.143)
@@ -4604,3 +4604,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: a follower that stops longer than the recent-step bound, or is no longer perceived, is read by the ordinary rules at once. A pressing need can still outbid the near danger. No event records the rule, so SimQ cannot see it.
 - **Verification**: `tests/unit/engine/decision/test_keep_away_follower.py`, `tests/mechanic_scenarios/test_a_body_that_backs_off_keeps_its_course.py`.
+
+### 2.346 An Idle Body Does Not Stay On A Door Tile (ch04, "An idle body does not stay on a door tile"; TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS; adds to 2.319)
+
+- **Behavior**: Old: a body whose decision was to idle stayed on whatever tile it stood on. On a door tile it could stand there for a long time and keep hungry bodies from being served. New: on a door tile it walks to the nearest allowed tile with the data clearance from every door, by the resting rule's tile search, with no one-step fallback. A sleeper, a lodger, a body holding an act and a guard on its post stay. The reflex trace records the decision and whether there was a tile.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: an aim that does not need the door (company) may still end on one. With no allowed tile in reach the body stays. A collapsed body lies where it fell. A holder that keeps a goal of its own is not moved. No queue and no reservation.
+- **Verification**: `tests/unit/engine/test_rest_tile.py`, `tests/unit/engine/test_idle_body_steps_off_the_door.py`, `tests/mechanic_scenarios/test_an_idle_body_leaves_the_door.py`.

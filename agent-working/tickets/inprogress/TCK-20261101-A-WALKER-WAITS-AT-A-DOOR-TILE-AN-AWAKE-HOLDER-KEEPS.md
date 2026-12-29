@@ -114,6 +114,19 @@ Order: after F3 closes and N14 is re-measured on F3 (owner order #715 6543553366
 - "Nobody was pushed" is read as: no body moves more than one tile in a tick.
 - The old-code arm: `test_four_idle_holders_leave_the_doors_and_two_starving_bodies_eat` must fail without the rule, because the four holders keep the doors and neither waiter eats.
 
+**Documents (plan step 6).** Chapter 4 and divergence 2.346, with a pointer in 2.319. The parity ledger is left to the milestone update. The tests behind each sentence of the law text ("unit" is `test_idle_body_steps_off_the_door.py`, "tile" is `test_rest_tile.py`, "scene" is `test_an_idle_body_leaves_the_door.py`):
+
+| Law sentence | Test |
+|---|---|
+| every kind walks off; off a door it stays; no waiter is needed | unit `test_with_no_aim_on_a_door_it_walks_to_the_allowed_tile`, `test_with_no_aim_off_the_door_it_stays` |
+| any building | tile `test_a_door_tile_is_one_step_from_a_building_of_any_kind`; scene `test_idle_holders_leave_the_doors_of_a_guild_too` |
+| the resting search, the full clearance, no one-step fallback | tile `test_from_a_door_it_steps_to_the_nearest_tile_two_from_every_door`, `test_with_only_tiles_one_step_from_a_door_there_is_none`; unit `test_the_trace_says_whether_there_was_a_tile` (no tile: empty update) |
+| sleeper (also the collapsed), lodger, act | unit `test_a_sleeper_and_a_lodger_start_no_walk`, `test_a_body_that_holds_an_act_starts_no_walk` |
+| own step, own walk, guard on post | unit `test_a_hungry_body_with_a_live_project_takes_its_own_step`, `test_the_stored_walk_of_a_live_project_is_left_alone`, `test_a_guard_on_its_post_on_a_door_stays` |
+| a finished meal | unit `test_after_a_finished_meal_it_gets_the_idle_task_and_the_walk_together` |
+
+The company limit has no test: no goal names a place for company today.
+
 ## Test Summary
 - q1223 (commit 8c7d4c05e0): 35 passed, 2 failed, mypy 1 error. The failures were the ring scene's control arm (a meal late in a 400-tick run) and the served scene (a third meal, a new hunger aim, past tick 100). In the ring arm with the rule, all eight waiters ate.
 - The changes for those two failures and the mypy error are NOT yet checked. The ring scene's holder and push assertions have not run.
@@ -121,6 +134,7 @@ Order: after F3 closes and N14 is re-measured on F3 (owner order #715 6543553366
 ## Files Changed
 - `src/engine/rest_tile.py`, `src/engine/tactical_objective.py`, `src/engine/tactical.py`, `src/core/reflex_id.py`
 - `registries/mechanisms.yaml`, `docs/observability/goal_choice_trace_contract.md`
+- `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md`
 - `tests/unit/engine/test_rest_tile.py`, `tests/unit/engine/test_idle_body_steps_off_the_door.py`, `tests/unit/tactical/test_held_panic_falls_through.py`
 - `tests/mechanic_scenarios/test_an_idle_body_leaves_the_door.py`
 
