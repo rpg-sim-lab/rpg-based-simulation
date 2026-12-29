@@ -121,7 +121,7 @@ Run 1:
 - Data: species `walk_ticks` (replaces `speed`), `movement/walking_settings.yaml`, `world/item_sort_weights.yaml`.
 - `move_cost` is derived as the plain 10. The field stays in the saved form and is to be removed with the next change of that form (nothing filed; the planner files it).
 - Changed test expectations, each by plan decision 5 (the gate is 10 whatever agility or gear): `test_rpg_math` 9.0, 12.0, 19.0 to 10.0; `test_rpg_advancement` 9.5, 11.9 to 10.0. No walk-tick count was changed.
-- Unbound-files pin 295 to 296 (`src/content/walking_settings.py`).
+- Unbound-files pin 294 to 295 (after main came in) (`src/content/walking_settings.py`).
 - Temp catalogs in three tests gained the sort-weight record.
 - Content fingerprint moves (two new records, species rows); no hash was re-pinned.
 
@@ -136,7 +136,11 @@ Every one was read tick by tick on the old and the new code.
 - **Three finds of the recheck (2026-12-29).** (1) A walk to keep away that ended between two turns left the body idle until its next one, because every walk used to end on a turn: it now decides again at once, as a flight already did. (2) A step still asked for 10 on the readiness bar; the owner gave movement its own clock and the bar to blows and skills only (#1093 8171370268), so a step no longer asks. The mode and weather factors only divided that 10 and are gone with it. (3) A slower body that fled a faster one gave a free blow at nearly every step. The owner removed the free blow for everybody (#1093 8178325408; divergence 2.343); that change is under this one.
 
 ## Test Summary
-The queued check on the last commit is not read yet. By acceptance criterion:
+q1193 (5cb38cf4c, main and the keeping-away change in): every changed test file, 562 passed, 1 xfailed, mypy 0.
+
+The keeping-away change (TCK-20261229-A-BODY-THAT-BACKS-OFF-KEEPS-ITS-COURSE) is on this branch and lands with it: alone it made prey uncatchable while everybody walked equally fast (400 ticks without a strike). Start for all: a starving hunter beside a small plant eater. Before both: the wolf strikes at tick 16 and never kills, the spider 20 and 230. With both: wolf 66 and 160, spider 262 and 283. So `test_surv07_hunt_project_grid.py` runs its two kernel rows for 300 ticks instead of 40; what they ask is unchanged.
+
+By acceptance criterion:
 | Criterion | Test |
 |---|---|
 | a wolf, a troll and two people, one carrying 40, walk one road | `mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py` (plain and road rows, empty-bag control) |
@@ -161,4 +165,4 @@ Run 3 adds: `core/updates.py`, `engine/pipeline_phases/occupancy.py`, `engine/pi
 Run 4 adds: new `mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py`; `docs/mechanics/` chapters 01 to 04 and `attribute_progression_contract.md`; `docs/guidelines/intentional_divergences.md`; `registries/mechanisms.yaml`.
 
 ## Completion Summary
-Not started.
+Kind, ground, load and wounds give one number, the ticks for one tile, in one function with its values in data. A step no longer uses the readiness bar, a contested tile goes to the first started, and a refused step costs nothing.
