@@ -48,7 +48,7 @@ class FakeLegality:
     result = (False, SimpleNamespace(name="OUT_OF_RANGE", value="target out of range"))
 
     @staticmethod
-    def verify_attack_legality(attacker, target, state_or_context, is_opportunity_attack=False, *, night=None):
+    def verify_attack_legality(attacker, target, state_or_context, ignore_readiness=False, *, night=None):
         return FakeLegality.result
 
 
@@ -114,7 +114,7 @@ def test_a_context_without_a_tick_gets_world_time_plus_the_offset_and_an_out_of_
 def test_a_call_with_neither_tick_nor_world_time_raises_in_the_original_and_passes_through_or_is_a_spy_exception() -> None:     # NEW (S1)
     class NeedsTheClock:
         @staticmethod
-        def verify_attack_legality(attacker, target, state_or_context, is_opportunity_attack=False, *, night=None):
+        def verify_attack_legality(attacker, target, state_or_context, ignore_readiness=False, *, night=None):
             raise TypeError("verify_attack_legality: the state or context has no world_time")      # what the real engine does (legality.py:39)
 
     spy = spy_module.SubjectSpy([subject(7, [[0, 10]])]).install(FakeApply, NeedsTheClock)
@@ -329,7 +329,7 @@ def test_the_legality_wrap_passes_true_and_false_through_unchanged(result: Any) 
 def test_the_legality_wrap_passes_an_exception_of_the_original_through_unchanged_and_it_is_not_a_spy_exception() -> None:
     class Exploding:
         @staticmethod
-        def verify_attack_legality(attacker, target, state_or_context, is_opportunity_attack=False, *, night=None):
+        def verify_attack_legality(attacker, target, state_or_context, ignore_readiness=False, *, night=None):
             raise KeyError("the engine's own error")
 
     spy = spy_module.SubjectSpy([subject(7, [[0, 10]])]).install(FakeApply, Exploding)

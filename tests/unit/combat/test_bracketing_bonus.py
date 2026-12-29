@@ -70,8 +70,8 @@ def test_bracketing_bonus_requires_active_attackers():
     Current latest-src behavior:
         - `LegalityServiceV2.check_flanking(defender_id, state)` detects the
           opposite-side geometry.
-        - `CombatResolutionSystem.resolve_multi_attack(...)` validates active
-          legal attackers and aggregates their damage.
+        - `CombatResolutionSystem.resolve_attack(...)` resolves each legal
+          attacker's own blow with the flanking bonus.
         - There is no public `_route_combat_intent(...)` pipeline method in the
           latest source.
 
@@ -143,32 +143,14 @@ def test_bracketing_bonus_requires_active_attackers():
 
     assert is_flanked is True
 
-    combat_upd = CombatResolutionSystem.resolve_multi_attack(
-        attackers=[attacker_a, attacker_b],
-        defender=target,
-        state=state,
-    )
+    for attacker in (attacker_a, attacker_b):
+        combat_upd = CombatResolutionSystem.resolve_attack(attacker, target, state)
 
-    assert combat_upd.outcome_kind != "REJECTED", combat_upd.failure_reason
-    assert combat_upd.damage_taken > 0
-    assert combat_upd.simultaneous_intents is not None
-    assert len(combat_upd.simultaneous_intents) == 2
-
-    attacker_ids = {
-        intent.attacker_id
-        for intent in combat_upd.simultaneous_intents
-    }
-
-    assert attacker_ids == {2, 3}
-
-    # With atk=10 and def=0, one attacker does 9 damage.
-    # Two attackers with flanking (atk_mult=1.15) should do 10 damage each.
-    # Formula: 11.5 * (11.5 / 12.5) = 10.58 -> 10.
-    assert combat_upd.damage_taken == 20
-    
-    # Verify trace markers are present for both attackers in multi-attack
-    assert combat_upd.trace.get("2_FLANKING") == 0.15
-    assert combat_upd.trace.get("3_FLANKING") == 0.15
+        assert combat_upd.outcome_kind != "REJECTED", combat_upd.failure_reason
+        # With atk=10 and def=0, one attacker does 9 damage.
+        # With flanking (atk_mult=1.15) each does 10: 11.5 * (11.5 / 12.5) = 10.58 -> 10.
+        assert combat_upd.damage_taken == 10
+        assert combat_upd.trace.get("FLANKING") == 0.15
 
 
 def test_bracketing_bonus_ignores_inactive_entities():
@@ -195,17 +177,8 @@ def test_bracketing_bonus_ignores_inactive_entities():
     is_flanked, _ = LegalityServiceV2.check_flanking(target.id, state)
     assert is_flanked is False
 
-    # Multi-attack with both (one is inactive)
-    combat_upd = CombatResolutionSystem.resolve_multi_attack(
-        attackers=[attacker_a, attacker_b],
-        defender=target,
-        state=state,
-    )
-
-    # Only attacker_a should be valid
-    assert len(combat_upd.simultaneous_intents) == 1
-    assert combat_upd.simultaneous_intents[0].attacker_id == 2
-    
-    # Damage should be 9 (no flanking bonus)
+    # Only attacker_a's blow is legal, and it gets no flanking bonus (damage 9)
+    assert CombatResolutionSystem.resolve_attack(attacker_b, target, state).outcome_kind == "REJECTED"
+    combat_upd = CombatResolutionSystem.resolve_attack(attacker_a, target, state)
     assert combat_upd.damage_taken == 9
-    assert "2_FLANKING" not in combat_upd.trace
+    assert "FLANKING" not in combat_upd.trace

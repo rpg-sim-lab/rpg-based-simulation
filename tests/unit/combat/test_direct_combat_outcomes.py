@@ -6,7 +6,8 @@ import pytest
 from src.core.state import AuthoritativeState
 from src.engine.combat import CombatResolutionSystem
 from src.core.builder import V2EntityBuilder
-from src.core.enums import EntityRole, Faction
+from src.core.enums import EntityRole, Faction, ReasonCode
+from dataclasses import replace
 
 def create_mock_entity(eid, faction=Faction.HERO_GUILD, atk=10, dfn=5, hp=100, role=EntityRole.HERO):
     return (V2EntityBuilder(eid)
@@ -60,15 +61,15 @@ def test_kill_outcome():
     assert update.outcome_kind == "KILL"
     assert update.alive_set is False
 
-def test_opportunity_attack_outcome():
+def test_a_blow_below_a_full_readiness_bar_is_refused():
     attacker = create_mock_entity(1, faction=1)
+    attacker = replace(attacker, combat=replace(attacker.combat, readiness=99.0))
     defender = create_mock_entity(2, faction=2)
 
     state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: defender})
-    update = CombatResolutionSystem.resolve_opportunity_attack(attacker, defender, state=state)
-    assert update.is_opportunity_attack is True
-    assert update.is_lethal is False # OAs are usually non-lethal in this engine's tactical rules
-    assert update.outcome_kind in ["SURVIVE", "DEFEAT"]
+    update = CombatResolutionSystem.resolve_attack(attacker, defender, state=state)
+    assert update.outcome_kind == "REJECTED"
+    assert update.failure_reason == ReasonCode.INSUFFICIENT_READINESS
 
 
 def test_wound_penalties_scale_with_severity_through_live_combat_path():

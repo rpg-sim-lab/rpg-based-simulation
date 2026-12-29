@@ -70,7 +70,7 @@ class FakeLegality:
     result = (False, SimpleNamespace(name=FF, value="friendly fire"))
 
     @staticmethod
-    def verify_attack_legality(attacker, target, state_or_context, is_opportunity_attack=False, *, night=None):
+    def verify_attack_legality(attacker, target, state_or_context, ignore_readiness=False, *, night=None):
         return FakeLegality.result
 
 

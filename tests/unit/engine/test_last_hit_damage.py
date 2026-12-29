@@ -14,8 +14,6 @@ from src.core.state import AuthoritativeState
 from src.core.updates import CombatUpdate, EntityUpdate
 from src.engine.apply import ApplyPath
 from src.engine.checkpoint import CanonicalStateHasher
-from src.engine.movement import is_evasive_flight
-from src.core.movement_modes import MovementMode
 
 TICK = 500
 
@@ -74,10 +72,3 @@ def test_it_is_in_the_proof_digest():
     s = AuthoritativeState(tick=TICK, seed=1, entities={1: _subject()})
     hurt = replace(s.entities[1], combat=replace(s.entities[1].combat, last_hit_damage=9))
     assert CanonicalStateHasher.get_hash(replace(s, entities={1: hurt})) != CanonicalStateHasher.get_hash(s)
-
-
-@pytest.mark.parametrize("mode,style,expected", [
-    (MovementMode.RETREAT, 2, True), (MovementMode.RETREAT, 1, False), (MovementMode.RETREAT, 0, False), (MovementMode.WANDER, 2, False),
-])
-def test_the_evasive_flight_predicate_is_the_one_movement_uses(mode, style, expected):
-    assert is_evasive_flight(mode, style) is expected

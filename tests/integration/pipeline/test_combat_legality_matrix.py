@@ -191,7 +191,7 @@ def test_state_invariants(base_state):
     assert reason == "INSUFFICIENT_READINESS"
     
     # S4: Opportunity Attack bypass
-    is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker_tired, target, state, is_opportunity_attack=True)
+    is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker_tired, target, state, ignore_readiness=True)
     assert is_legal, f"OA should bypass readiness, but failed with: {reason}"
     
     # S5: Self attack
