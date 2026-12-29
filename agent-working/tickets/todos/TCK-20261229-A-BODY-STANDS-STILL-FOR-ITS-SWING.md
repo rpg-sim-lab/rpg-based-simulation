@@ -56,6 +56,7 @@ It counts for melee blows, arrows and direct spells.
 - [ ] A wolf after a walking person strikes clearly less often than today, but more than once.
 - [ ] A body killed in its swing lands nothing; a target that enters a building is not hit.
 - [ ] A target that walked away is hit.
+- [ ] A target that perceives the swing decides at its start; of two equal fighters the second blow lands at most 2 ticks after the first.
 - [ ] The share changed in data only changes the swing.
 
 ## Related Tickets

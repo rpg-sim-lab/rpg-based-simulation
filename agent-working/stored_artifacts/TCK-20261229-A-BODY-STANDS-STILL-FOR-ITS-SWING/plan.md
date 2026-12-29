@@ -11,7 +11,7 @@ tags: []
 
 # Plan: the swing of a blow, on the action record
 
-Version 4, for the owner's final rule (#1093 8178806107), after the design check (FIT_WITH_NOTES, 2026-12-29; all its points are taken in). Versions 1 and 2 (hit at once, a field of its own) are dropped. Built as its own change directly after the first change of the common action record.
+Version 5, for the owner's final rule (#1093 8178806107), after the design check (FIT_WITH_NOTES, 2026-12-29; all its points are taken in) and with the seen swing (rpg-designer, the same day). Versions 1 and 2 (hit at once, a field of its own) are dropped. Built as its own change directly after the first change of the common action record.
 
 **In one sentence:** a blow, a shot or a direct spell is one more row and one more entry of the action record; the record keeps the time, combat lands the hit.
 
@@ -35,15 +35,21 @@ A skill's row may name its own `swing_share`, above 0 and below 1, checked at lo
 - **Lost blow.** The striker died or collapsed: the record is cleared, nothing lands, the price stays paid. The target is dead, inside or no longer allowed: the swing goes on to its end and lands on nobody.
 - Two last ticks at the same time: today's order decides, and a body killed by the earlier one lands nothing.
 
-## 3. What stays as it is
+## 3. A swing at me that I see
+The owner agreed to the swing after being told that the one attacked can start its own blow while the first swing is still coming. So a swing is an act others can see, a new threat in the sense of #1093 8171585807.
+- **Wake.** On the tick after a swing starts, its target decides at once when it perceives the striker with its ordinary senses. Asleep or not noticing: it learns of it at the hit. One list of the swings begun in the last tick is made once per tick from the records and asked by target, so nobody searches the bodies around it. For a busy body it is one line in the list of events that wake it, and can be switched off there.
+- **Weigh.** "This body is acting against me" (a hit, a recent step closer) gains a third sign: an open swing at me that I perceive. So the striker counts as a present threat, and may be struck back, before its first hit lands, also when it was no enemy until then. The body then strikes back, flees or goes on, by the same worths as always.
+- **What today's wake already covers:** a body that does nothing else, with an enemy it counts as hostile within its own reach, every second tick. **What remains and is added here:** a striker it did not count as hostile; a busy body; a striker outside the target's own reach (an archer, a caster, a longer reach).
+- A body in its own swing is not woken; it weighs this too when its swing is over.
+
+## 4. What stays as it is
 - The time between two blows, and so the rate of a fight on the spot. The first damage of a fight comes half a time later for both.
 - The blow at everybody around a body stays instant and has no swing. An area spell lands on its chosen place at the end of its own cast time; built with the first one.
 - Who began a fight, memory, wounds, experience: written at the landing, as today at the blow.
 
 - **Whom a body fights** is read from its task in six places (is it engaged, the attack check, danger reports, the group's shared target, bracketing, positioning). In a swing the task is empty: one question answers it for all, the record first, then the task.
-- **Limit:** the target does not see the first swing coming; it learns of it at the hit.
 
-## 4. Other work it touches
+## 5. Other work it touches
 - The hold beside an enemy lasts 21 ticks, the longest time between two blows today. Two landings with different shares lie further apart (0.5 then 0.9 on a weak body: 29), so its load check adds the spread of the shares in the data.
 - The first change of the action record needs nothing of this: its new columns come with their defaults here.
 - The graze and agility change needs nothing: a quicker bar gives a shorter swing.
@@ -51,7 +57,8 @@ A skill's row may name its own `swing_share`, above 0 and below 1, checked at lo
 - No new saved field and no change of the saved form: a new row and the record's own fields. A save in the middle of a swing goes on from there.
 - **Event:** a swing that landed on nobody, with its reason (striker dead, striker collapsed, target dead, target inside, not allowed any more). A landed hit is recorded already. SimQ does not see the standing.
 
-## 5. Steps
+## 6. Steps
 1. Row, columns, `swing_share`, load checks; the one question for a body's target; "may start" apart from "land", with no change in play.
 2. Start and landing in the blow part, its trigger, the decision after the swing, lost blows, the event.
-3. Scenes, the existing scenes that count blow ticks, Bible chapter 2, divergence.
+3. The seen swing: its list, the wake, the third sign.
+4. Scenes, the existing scenes that count blow ticks, Bible chapter 2, divergence.

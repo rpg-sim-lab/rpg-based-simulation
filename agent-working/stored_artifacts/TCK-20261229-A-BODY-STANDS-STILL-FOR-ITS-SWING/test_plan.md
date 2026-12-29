@@ -20,5 +20,7 @@ Scenes, real kernel, each with a control (the old code or a share near 0):
 5. A target that steps away in the tick the swing starts is hit at the end.
 6. A landing in a tick in which nobody else acts.
 7. A striker hit in the middle of its swing weighs that hit when the swing is over.
+8. Two equal fighters, one starts: the other sees it and its own blow lands at most 2 ticks after the first. Control: the target asleep answers only after the hit.
+9. An archer shoots at a body that works: the body decides before the arrow's hit lands; a striker of no hostile kind likewise.
 Unit: a plain blow, then a long skill, on a hungry body: the hold lasts.
 Slow scenes of combat and movement. mypy over changed files.
