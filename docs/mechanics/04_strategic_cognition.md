@@ -209,7 +209,7 @@ the same episode, through the authoritative pipeline rather than a direct `Entit
 
 1. **Detection reads state (decision 80, grief as state).** `pending_grief_triggers(state)` (`src/core/grief_triggers.py`) is a pure function of
    `AuthoritativeState`: every body with `lifecycle.active == False` whose `lifecycle.death_record.tick == state.tick - 1` (it died on the previous
-   tick, the lifecycle resolver wrote the record) is a death owed a grief, and every still-active entity whose `entity.social.trust_history` toward it
+   tick, the lifecycle resolver wrote the record) is a death owed a grief, and every still-active entity whose stored trust toward it
    meets `ALLY_TRUST_THRESHOLD` (`0.30`, `src/core/social_constants.py`) yields `(griever_id, dead_ally_id, urgency)` with
    `urgency = round(min(1.0, trust * 0.8), 6)`, the formula `CampaignOrchestrator._advance_grief_urgencies()` uses. Nothing depends on the
    observability mode.
@@ -880,8 +880,8 @@ When `PartyCompositionScorer.score(entities, actor=acting_entity)` is called wit
 score = clamp(base_score + TRUST_BONUS_WEIGHT(0.15) × score_trust_bonds(actor, entities), 0.0, 1.0)
 
 `score_trust_bonds` is the mean, across the candidate pool, of each candidate's directed trust value
-as seen from `actor`'s own `SocialComponent`: `SocialBond.sentiment` if a bond exists toward that
-candidate, else the stored trust, 0 for a stranger (`src/core/trust.py`) — bond takes priority (same rule as
+on `actor`'s card about that candidate (07 §2): the feeling if there is one,
+else the stored trust, 0 for a stranger (`src/core/trust.py`) — the feeling takes priority (same rule as
 `SocialAppraisalSystem.appraise_contract()`, §Social Systems Contract). Range −1.0 to 1.0; `0.0` for
 an unknown/never-met candidate. Omitting `actor` reproduces §7.1's base score exactly.
 
@@ -900,7 +900,7 @@ This is entirely generation-time (`AdventureRouteGenerator`), not scoring-time �
 
 ### 7.3 Role-Affinity Adjustment (TCK-20260824-RELATIONSHIP-ROLE-FIELD)
 
-`SocialBond` gains an additive `role: RelationshipRole` field (`NEUTRAL` default / `FRIEND` /
+A creature card (07 §2) holds a `role: RelationshipRole` (`NEUTRAL` default / `FRIEND` /
 `RIVAL`), settable only through the authoritative `SocialBondUpdate.role_set` →
 `RelationshipService.process_update()` path (`src/systems/social_systems/relationships.py`). When
 `PartyCompositionScorer.score(entities, actor=acting_entity)` is called with `actor` supplied, this
@@ -909,11 +909,10 @@ role tag contributes a second additive term alongside §7.2's trust/bonds term:
 score = clamp(base_score + TRUST_BONUS_WEIGHT(0.15) × score_trust_bonds(actor, entities) + ROLE_AFFINITY_WEIGHT(0.10) × score_role_affinity(actor, entities), 0.0, 1.0)
 
 `score_role_affinity` is the mean, across the candidate pool, of each candidate's directed
-`RelationshipRole` value as seen from `actor`'s own `SocialComponent`: `FRIEND` → `+1.0`, `RIVAL` →
-`−1.0`, `NEUTRAL` or no bond → `0.0`. Range −1.0 to 1.0; `0.0` for an unknown/never-met candidate or
-when `actor` is omitted. `RelationshipRole.RIVAL` is fully independent of `nemesis_ids`/
-`grudge_history`-driven nemesis promotion (§Social Systems Contract, "Nemesis promotion") — it never
-reads or writes either field.
+`RelationshipRole` value on `actor`'s cards: `FRIEND` → `+1.0`, `RIVAL` →
+`−1.0`, `NEUTRAL` or a stranger → `0.0`. Range −1.0 to 1.0; `0.0` for an unknown/never-met candidate or
+when `actor` is omitted. `RelationshipRole.RIVAL` is fully independent of the sworn enemy mark and the
+grudge (07 §3) — it never reads or writes either.
 
 This term is purely additive: §7.1's `ROLE_DIVERSITY_WEIGHT`/`OCEAN_COMPAT_WEIGHT` base-score weights
 and §7.2's `TRUST_BONUS_WEIGHT` term stay bit-identical. Omitting `actor` reproduces §7.1's base score
@@ -936,7 +935,7 @@ Marriage is a propose/accept relationship contract following the same `ContractK
 **Gate.** `ContractKind.MARRIAGE` routes through `SocialAppraisalSystem.appraise_contract()`'s
 shared trust prelude exactly like every other contract kind, with no marriage-specific
 threshold: hard-cancel to `CANCELLED`/`TOTAL_DISTRUST` when `trust_score < 0.2` or
-`bond.sentiment < -0.8`; hard-cancel to `CANCELLED`/`BETRAYAL_HISTORY` when
+`feeling < -0.8`; hard-cancel to `CANCELLED`/`BETRAYAL_HISTORY` when
 `betrayal_count > 0 and trust_score < 0.4`. Once the prelude passes, `_appraise_marriage()`
 always accepts (`ACCEPTED`, `ReasonCode.MARRIAGE_ACCEPTED`) -- the prelude alone is the entire
 gate, with no additional utility/risk model and no `eligibility_gate` field.
@@ -1099,7 +1098,7 @@ transitions, never scoring functions and never a new tier-5 project kind.
 
 **Gate.** `ContractKind.CLAN` routes through `SocialAppraisalSystem.appraise_contract()`'s shared
 trust prelude exactly like every other contract kind, with no Clan-specific threshold: hard-cancel
-to `CANCELLED`/`TOTAL_DISTRUST` when `trust_score < 0.2` or `bond.sentiment < -0.8`; hard-cancel to
+to `CANCELLED`/`TOTAL_DISTRUST` when `trust_score < 0.2` or `feeling < -0.8`; hard-cancel to
 `CANCELLED`/`BETRAYAL_HISTORY` when `betrayal_count > 0 and trust_score < 0.4`. Once the prelude
 passes, `_appraise_clan()` always accepts (`ACCEPTED`, `ReasonCode.CLAN_JOIN_ACCEPTED`) -- the
 prelude alone is the entire gate, with no additional utility/risk model and no `tension_level`
@@ -1239,7 +1238,7 @@ Clan counts large enough to warrant one (unit fixtures build 2-6 clans directly;
 and the apply.py clan-merge block's own sorting convention.
 
 **Read path -- stranger-judgment blend.** `SocialAppraisalSystem.appraise_contract()`'s
-no-`SocialBond` ("stranger") branch (`src/systems/social_systems/appraisal.py:51-70`) gains
+no-feeling ("stranger") branch (`src/systems/social_systems/appraisal.py:51-70`) gains
 one additive term:
 
 ```
@@ -1264,7 +1263,7 @@ pre-existing pinned formula (`public_trust * 0.7 + history_trust * 0.3`) that
 **SOC-134** (P0, `docs/parity_ledger/social_narrative.yaml`) certifies. SOC-134's `status`
 and `test_path` are unchanged by this law -- only its `v2_evidence` text was extended to
 describe the new formula shape, since the no-clan case it tests remains bit-identical.
-The `if bond:` branch (private-history judgment) is untouched and deliberately stays
+The private-feeling branch (private-history judgment) is untouched and deliberately stays
 clan-blind: a member with direct history is judged on that history, never diluted by their
 counterpart's clan standing. `_appraise_clan()` (the `ContractKind.CLAN` join-offer
 appraisal) is a separate code path and is not affected by this blend.
@@ -1392,7 +1391,7 @@ typed `StrategicUpdate.blockers_add_or_update`: `severity * INHERITED_NEMESIS_SE
 (0.5), with a distinct `inherited_nemesis_{antagonist}` id so it never silently overwrites a heir's
 own, independently-formed nemesis blocker against the same antagonist. This is explicitly scoped to
 the Campaign-mode blocker representation only -- it does not touch the always-live legacy
-`SocialComponent.nemesis_ids`/`grudge_history` mechanism (tracked separately by
+sworn enemy mark and grudge of the creature cards (07 §3; tracked separately by
 `TCK-20260824-NEMESIS-MEMORY-UNIT-TESTS`). Most default single-episode Kernel runs never populate
 the Campaign-mode signal, so this handler is frequently a no-op -- a disclosed scope limit, not a
 bug.
@@ -1943,7 +1942,7 @@ An errand is a walk to a place a body remembers, or to a body in sight, to do on
 
 A body that agreed to help holds the task it was told (chapter 07 section 12). The goal `agreed_task` is the walk to that task's told place: an ordinary project with one `REACH_LOCATION` objective that names the agreement and no body.
 
-- **The bid.** `help_bid_base + help_bid_per_trust x trust`, where trust in the asker is the bond's sentiment mapped to 0..1, else the trust history mapped the same way; a stranger is one half. Both numbers are data: the ask settings record. It is weighed like any other goal and follows the time of day like other social errands.
+- **The bid.** `help_bid_base + help_bid_per_trust x trust`, where trust in the asker is the feeling on the card about it mapped to 0..1, else the stored trust mapped the same way; a stranger is one half. Both numbers are data: the ask settings record. It is weighed like any other goal and follows the time of day like other social errands.
 - **No bid.** With no task held, a task whose time is up, the body already there, or a walk to that place the body has given up on.
 - **The ends.** The project completes when the body no longer holds the task. A new told place moves the same project.
 

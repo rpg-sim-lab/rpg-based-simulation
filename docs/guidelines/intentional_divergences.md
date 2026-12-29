@@ -4604,3 +4604,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: a follower that stops longer than the recent-step bound, or is no longer perceived, is read by the ordinary rules at once. A pressing need can still outbid the near danger. No event records the rule, so SimQ cannot see it.
 - **Verification**: `tests/unit/engine/decision/test_keep_away_follower.py`, `tests/mechanic_scenarios/test_a_body_that_backs_off_keeps_its_course.py`.
+
+### 2.335 A Body Keeps One Card Per Creature And At Most 16, And The Proof Digest Is `flat-sha256-v7` (ch07 §2; TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS)
+
+- **Behavior**: Old: trust, familiarity, grudge, defeats, bonds, sworn enemies and refusals stood in separate records, most without a limit. New: one card per known creature, at most 16 (data), with up to 12 places (data) for family and sworn enemies, the strongest first; the others are forgotten by: not changed lately, then weaker, then changed longer ago, then higher id. The cut happens at the next write that names a creature. The campaign import is cut the same way. Of two heirs with exactly equal scores, the one whose card changed later wins, and every write now counts as a change. The digest scheme is v7: v6 with the seven per-creature keys replaced by `cards`. A checkpoint with the old records loads with what it held.
+- **Rationale**: **Bounded**.
+- **Limits**: family beyond the protected places ranks like anyone else, so a child or parent there can be forgotten. A checkpoint saved with cards does not load in older code. The sworn enemy mark has no live writer yet.
+- **Verification**: `tests/unit/core/test_creature_cards.py`, `tests/mechanic_scenarios/test_a_body_keeps_one_card_per_creature.py`, `tests/unit/engine/test_checkpoint_creature_cards.py`, `tests/unit/engine/test_proof_digest_contract.py::test_v7_is_v6_with_the_card_records_folded_into_cards`.
