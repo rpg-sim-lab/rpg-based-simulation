@@ -578,8 +578,6 @@ class StrategicPatch(ComponentPatch):
             np = merge_dict(new_strat.projects, u_strat.projects_add_or_update, u_strat.projects_remove)
             np = with_project_scores(np, u_strat.project_scores_set, replace)
             nc = merge_dict(new_strat.concerns, u_strat.concerns_add_or_update, u_strat.concerns_remove)
-            ncz = merge_dict(new_strat.candidate_zones, u_strat.candidate_zones_add_or_update, u_strat.candidate_zones_remove)
-            nh = merge_dict(new_strat.hypotheses, u_strat.hypotheses_add_or_update, u_strat.hypotheses_remove)
             ncon = merge_dict(new_strat.contracts, u_strat.contracts_add_or_update, u_strat.contracts_remove)
             nmar = merge_dict(new_strat.marriages, u_strat.marriages_add_or_update, u_strat.marriages_remove)
             nbel = merge_dict(new_strat.beliefs, u_strat.beliefs_add_or_update, u_strat.beliefs_remove)
@@ -607,8 +605,8 @@ class StrategicPatch(ComponentPatch):
 
             new_strat = replace(new_strat,
                 blockers=shallow_freeze(nb), leads=shallow_freeze(nl), directives=shallow_freeze(nd),
-                projects=shallow_freeze(np), concerns=shallow_freeze(nc), candidate_zones=shallow_freeze(ncz),
-                hypotheses=shallow_freeze(nh), contracts=shallow_freeze(ncon), marriages=shallow_freeze(nmar), turning_points=tuple(ntp),
+                projects=shallow_freeze(np), concerns=shallow_freeze(nc),
+                contracts=shallow_freeze(ncon), marriages=shallow_freeze(nmar), turning_points=tuple(ntp),
                 boredom=shallow_freeze(nbor), source_trust=shallow_freeze(ntrust), beliefs=shallow_freeze(nbel),
                 committed_intentions=nci,
                 ask_again_at=shallow_freeze(nask),

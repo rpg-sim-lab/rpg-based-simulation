@@ -48,8 +48,6 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
             "blockers": {k: v.canonical_dict() for k, v in sorted(self.strategic.blockers.items())},
             "leads": {k: asdict(v) for k, v in sorted(self.strategic.leads.items())},
             "concerns": {k: asdict(v) for k, v in sorted(self.strategic.concerns.items())},
-            "candidate_zones": {k: asdict(v) for k, v in sorted(self.strategic.candidate_zones.items())},
-            "hypotheses": {k: asdict(v) for k, v in sorted(self.strategic.hypotheses.items())},
             "source_trust": {str(k): asdict(v) for k, v in sorted(self.strategic.source_trust.items())},
             "contracts": {k: {**asdict(v), "kind": str(v.kind), "status": str(v.status),
                               **({} if v.task is None or v.task.place is not None else {"task": {"kind": v.task.kind, "target": v.task.target}})}

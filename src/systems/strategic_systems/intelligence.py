@@ -509,7 +509,7 @@ class StrategicIntelligenceSystem:
                 strat_up = strat_up.merge(behind_suspension(entity, strat_up, without_repeat(entity, strat_up, temp_entity, intent_up)))
 
             # --- 4. Capacity Enforcement (every slow-path evaluation; a fast-path hit skips this block) ---
-            # Enforces profile limits on leads, concerns, hypotheses, and projects.
+            # Enforces profile limits on leads, concerns and projects.
             # Runs after all cognition items are accumulated so final removals are
             # applied before navigation decisions read from strat_up.
             # Logic ID: STRAT-006, STRAT-007 (leads and concerns are retained under profile limits); enforce_bandwidth also caps hypotheses and projects, which have no ledger row

@@ -54,8 +54,6 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
         "blockers": {k: v.canonical_dict() for k, v in sorted(strategic.blockers.items())},
         "leads": {k: v.canonical_dict() for k, v in sorted(strategic.leads.items())},
         "concerns": {k: asdict(v) for k, v in sorted(strategic.concerns.items())},
-        "candidate_zones": {k: asdict(v) for k, v in sorted(strategic.candidate_zones.items())},
-        "hypotheses": {k: asdict(v) for k, v in sorted(strategic.hypotheses.items())},
         "source_trust": {str(k): asdict(v) for k, v in sorted(strategic.source_trust.items())},
         "contracts": {k: _contract_dict(v) for k, v in sorted(strategic.contracts.items())},
         "turning_points": [{**asdict(tp), "kind": str(tp.kind)} for tp in strategic.turning_points],

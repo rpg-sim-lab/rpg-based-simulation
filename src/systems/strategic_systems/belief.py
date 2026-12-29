@@ -222,13 +222,6 @@ class BeliefCycleSystem:
 
         updated_lead = without_coordinates(replace(lead, certainty=new_certainty), state)
 
-        # Also degrade supporting hypotheses
-        hypotheses_to_update = []
-        for hyp in entity.strategic.hypotheses.values():
-            if lead_id in hyp.supporting_lead_ids:
-                new_confidence = max(0.0, hyp.confidence - 0.2)
-                hypotheses_to_update.append(replace(hyp, confidence=new_confidence))
-
         # Degrade associated BeliefEntry
         beliefs_to_update = []
         matching_belief = next((b for b in entity.strategic.beliefs.values() if b.subject == lead.subject), None)
@@ -239,7 +232,6 @@ class BeliefCycleSystem:
 
         return StrategicUpdate(
             leads_add_or_update=[updated_lead],
-            hypotheses_add_or_update=hypotheses_to_update,
             beliefs_add_or_update=beliefs_to_update
         )
 

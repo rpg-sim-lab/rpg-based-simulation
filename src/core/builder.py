@@ -38,8 +38,6 @@ from src.core.strategic import (
     LeadState,
     DirectiveState,
     ConcernState,
-    CandidateZone,
-    HypothesisState,
     SourceTrustEntry,
     TurningPointState,
     ContractState,
@@ -451,11 +449,8 @@ class V2EntityBuilder:
         max_active_projects: Optional[int] = None,
         max_leads: Optional[int] = None,
         max_concerns: Optional[int] = None,
-        max_candidate_zones: Optional[int] = None,
-        max_hypotheses: Optional[int] = None,
         interruption_resistance: Optional[float] = None,
         detour_breadth: Optional[int] = None,
-        reserved_detour_depth: Optional[int] = None,
     ) -> V2EntityBuilder:
         current = self._cognition_to_dict(self._strategic.profile)
 
@@ -463,11 +458,8 @@ class V2EntityBuilder:
             "max_active_projects": max_active_projects,
             "max_leads": max_leads,
             "max_concerns": max_concerns,
-            "max_candidate_zones": max_candidate_zones,
-            "max_hypotheses": max_hypotheses,
             "interruption_resistance": interruption_resistance,
             "detour_breadth": detour_breadth,
-            "reserved_detour_depth": reserved_detour_depth,
         }
 
         for key, value in updates.items():
@@ -494,8 +486,6 @@ class V2EntityBuilder:
         directives: Optional[Dict[str, DirectiveState]] = None,
         projects: Optional[Dict[str, ProjectState]] = None,
         concerns: Optional[Dict[str, ConcernState]] = None,
-        candidate_zones: Optional[Dict[str, CandidateZone]] = None,
-        hypotheses: Optional[Dict[str, HypothesisState]] = None,
         source_trust: Optional[Dict[int, SourceTrustEntry]] = None,
         contracts: Optional[Dict[str, ContractState]] = None,
         turning_points: Optional[List[TurningPointState]] = None,
@@ -515,8 +505,6 @@ class V2EntityBuilder:
             "directives": _copy_dict(directives) if directives is not None else None,
             "projects": _copy_dict(projects) if projects is not None else None,
             "concerns": _copy_dict(concerns) if concerns is not None else None,
-            "candidate_zones": _copy_dict(candidate_zones) if candidate_zones is not None else None,
-            "hypotheses": _copy_dict(hypotheses) if hypotheses is not None else None,
             "source_trust": _copy_dict(source_trust) if source_trust is not None else None,
             "contracts": _copy_dict(contracts) if contracts is not None else None,
             "turning_points": _copy_list(turning_points) if turning_points is not None else None,

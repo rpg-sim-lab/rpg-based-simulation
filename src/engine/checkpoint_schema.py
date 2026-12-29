@@ -29,12 +29,17 @@ REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.cognition.MotivationModel": ("ambition", "moral"),
     "src.core.cognition.RelationshipModel": ("private_trust", "known_partners", "betrayal_records"),
     "src.domains.adventure.schema.AdventureRouteOption": ("memory_adjustment",),
+    "src.core.strategic.StrategicComponent": ("candidate_zones", "hypotheses"),
+    "src.core.strategic.CognitionProfile": ("max_candidate_zones", "max_hypotheses", "reserved_detour_depth"),
+    "src.core.strategic.MarriageState": ("married_tick",),
+    "src.core.strategic.SourceTrustEntry": ("last_outcome",),
+    "src.core.update_models.strategic.StrategicUpdate": ("candidate_zones_add_or_update", "candidate_zones_remove", "hypotheses_add_or_update", "hypotheses_remove"),
 }
 REMOVED_CLASSES: FrozenSet[str] = frozenset({f"src.core.cognition.{name}" for name in (
     "CausalMemory", "CausalMemoryEntry", "CooldownEntry", "DeadlineEntry", "DelayRiskEntry", "RegionVisitMemory", "ResourceSiteMemory", "RoleModelBundle", "StalenessEntry", "TemporalModel",
     "AmbitionProfile", "ExperienceMemory", "FailedSearchMemory", "MoralPreferenceProfile", "PartnerMemory", "RiskModel", "RouteMemory", "SocialMemory", "TrustEntry",
     "IgnoredSignal", "PerceivedEntity", "PerceivedOpportunity", "PerceivedResource", "PerceivedService", "PerceivedThreat", "PerceptionModel",
-)})
+)} | {"src.core.strategic.CandidateZone", "src.core.strategic.HypothesisState"})
 
 
 class CheckpointSchemaError(ValueError):

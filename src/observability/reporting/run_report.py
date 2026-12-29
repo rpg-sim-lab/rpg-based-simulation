@@ -566,7 +566,6 @@ class RunReportGenerator:
                         blockers = [n for n in nodes if n.get("kind") == "blocker"]
                         leads = [n for n in nodes if n.get("kind") == "lead"]
                         concerns = [n for n in nodes if n.get("kind") == "concern"]
-                        hypotheses = [n for n in nodes if n.get("kind") == "hypothesis"]
 
                         # Blockers
                         f.write("#### Active Blockers\n")
@@ -601,17 +600,6 @@ class RunReportGenerator:
                             meta = c.get("metadata", {})
                             urg = meta.get("urgency", 0)
                             f.write(f"- `{c['node_id']}`: {label} (Urgency: `{urg}`)\n")
-                        f.write("\n")
-
-                        # Hypotheses
-                        f.write("#### Hypotheses\n")
-                        if not hypotheses:
-                            f.write("- *None*\n")
-                        for h in hypotheses:
-                            label = h.get("label", "")
-                            meta = h.get("metadata", {})
-                            conf = meta.get("confidence", 0.0)
-                            f.write(f"- `{h['node_id']}`: {label} (Confidence: `{conf}`)\n")
                         f.write("\n")
 
                 # Recent cognition changes

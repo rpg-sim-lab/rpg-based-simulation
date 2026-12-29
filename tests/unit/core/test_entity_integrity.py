@@ -177,7 +177,7 @@ def test_strategic_source_trust_participates_in_canonical_hash():
         base,
         strategic=dataclass_replace(
             base.strategic,
-            source_trust={5: SourceTrustEntry(entity_id=5, trust=0.9, interactions=3, last_outcome="SUCCESS")},
+            source_trust={5: SourceTrustEntry(entity_id=5, trust=0.9, interactions=3)},
         ),
     )
 
@@ -191,16 +191,16 @@ def test_strategic_source_trust_participates_in_canonical_hash():
 
 def test_strategic_all_nine_newly_covered_fields_participate_in_canonical_hash():
     """
-    TCK-20260902-KNOWLEDGE-CANONICAL-HASH-GAP: the remaining 8 fields (source_trust is
+    TCK-20260902-KNOWLEDGE-CANONICAL-HASH-GAP: the fields below (source_trust is
     covered by its own dedicated test above given its P0 live-behavior significance) --
-    home_region_id, candidate_zones, hypotheses, contracts, turning_points,
-    committed_intentions, primary_overload_source, last_overload_tick -- were also
-    previously excluded from the canonical hash with no comment explaining why. Confirms
+    home_region_id, leads, concerns, contracts, turning_points,
+    committed_intentions, primary_overload_source, last_overload_tick -- must be hashed;
+    most were previously excluded from the canonical hash with no comment explaining why. Confirms
     each one independently changes to_canonical_dict() output when it diverges.
     """
     from dataclasses import replace as dataclass_replace
     from src.core.strategic import (
-        CandidateZone, HypothesisState, ContractState, ContractKind, ContractStatus,
+        LeadState, ConcernState, ConcernKind, ContractState, ContractKind, ContractStatus,
         TurningPointState, TurningPointKind, CommittedIntention,
     )
 
@@ -209,11 +209,11 @@ def test_strategic_all_nine_newly_covered_fields_participate_in_canonical_hash()
 
     variants = {
         "home_region_id": dataclass_replace(base.strategic, home_region_id="region_1"),
-        "candidate_zones": dataclass_replace(
-            base.strategic, candidate_zones={"z1": CandidateZone(id="z1", region_id="region_1")}
+        "leads": dataclass_replace(
+            base.strategic, leads={"l1": LeadState(id="l1", kind="location", subject="s")}
         ),
-        "hypotheses": dataclass_replace(
-            base.strategic, hypotheses={"h1": HypothesisState(id="h1", subject="s", claim="c")}
+        "concerns": dataclass_replace(
+            base.strategic, concerns={"c1": ConcernState(id="c1", kind=ConcernKind.DANGER)}
         ),
         "contracts": dataclass_replace(
             base.strategic,

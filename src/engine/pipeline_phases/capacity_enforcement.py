@@ -93,37 +93,7 @@ class CapacityEnforcementPhase:
                     lambda p: p.score
                 )
             
-            # 5. Enforce Hypotheses
-            hypo_removals = []
-            if len(entity.strategic.hypotheses) + len(strat_upd.hypotheses_add_or_update) > profile.max_hypotheses:
-                all_hypotheses = dict(entity.strategic.hypotheses)
-                for hypo in strat_upd.hypotheses_add_or_update:
-                    all_hypotheses[hypo.id] = hypo
-                for h_id in strat_upd.hypotheses_remove:
-                    all_hypotheses.pop(h_id, None)
-                    
-                hypo_removals = CapacityService.trim_dict(
-                    all_hypotheses,
-                    profile.max_hypotheses,
-                    lambda h: h.confidence
-                )
-            
-            # 6. Enforce Candidate Zones
-            zone_removals = []
-            if len(entity.strategic.candidate_zones) + len(strat_upd.candidate_zones_add_or_update) > profile.max_candidate_zones:
-                all_zones = dict(entity.strategic.candidate_zones)
-                for zone in strat_upd.candidate_zones_add_or_update:
-                    all_zones[zone.id] = zone
-                for z_id in strat_upd.candidate_zones_remove:
-                    all_zones.pop(z_id, None)
-                    
-                zone_removals = CapacityService.trim_dict(
-                    all_zones,
-                    profile.max_candidate_zones,
-                    lambda z: z.score
-                )
-
-            # 7. Enforce Committed Intentions (ordered by sequence_index -- NOT score-based, unlike 1-6 above)
+            # 5. Enforce Committed Intentions (ordered by sequence_index -- NOT score-based, unlike 1-4 above)
             ci_removals = []
             if len(entity.strategic.committed_intentions) + len(strat_upd.committed_intentions_add_or_update) > profile.max_committed_intentions:
                 by_id = {ci.intention_id: ci for ci in entity.strategic.committed_intentions}
@@ -137,7 +107,7 @@ class CapacityEnforcementPhase:
                 ci_removals = [ci.intention_id for ci in combined if ci.intention_id not in survivor_ids]
 
             # If nothing changed, continue
-            any_removals = lead_removals or concern_removals or project_removals or hypo_removals or zone_removals or ci_removals
+            any_removals = lead_removals or concern_removals or project_removals or ci_removals
             if not any_removals and len(trimmed_tps) == len(all_tps):
                 continue
 
@@ -145,8 +115,6 @@ class CapacityEnforcementPhase:
             new_leads_remove = sorted(set(strat_upd.leads_remove) | set(lead_removals))
             new_concerns_remove = sorted(set(strat_upd.concerns_remove) | set(concern_removals))
             new_projects_remove = sorted(set(strat_upd.projects_remove) | set(project_removals))
-            new_hypotheses_remove = sorted(set(strat_upd.hypotheses_remove) | set(hypo_removals))
-            new_zones_remove = sorted(set(strat_upd.candidate_zones_remove) | set(zone_removals))
             new_committed_intentions_remove = sorted(set(strat_upd.committed_intentions_remove) | set(ci_removals))
 
             refined_entity_updates[e_id] = replace(
@@ -156,13 +124,11 @@ class CapacityEnforcementPhase:
                     leads_remove=new_leads_remove,
                     concerns_remove=new_concerns_remove,
                     projects_remove=new_projects_remove,
-                    hypotheses_remove=new_hypotheses_remove,
-                    candidate_zones_remove=new_zones_remove,
                     committed_intentions_remove=new_committed_intentions_remove
                 )
             )
 
-            if lead_removals or concern_removals or project_removals or hypo_removals or zone_removals or ci_removals:
+            if lead_removals or concern_removals or project_removals or ci_removals:
                 # Audit rejections due to capacity
                 reason = "STRATEGIC_CAPACITY_TRIM"
                 new_rejections_delta = dict(update.rejections_delta)

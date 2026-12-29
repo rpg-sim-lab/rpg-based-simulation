@@ -124,7 +124,14 @@ Run 3 (plan step 5).
 - Break-once: covered by run 1's rows.
 - Text in `registries/mechanisms.yaml` (`sense_gated_detection`) and the docs that still name perception waits for step 9.
 
+Run 4 (plan step 6).
+- Stored guesses, search zones, the three profile limits (`max_hypotheses`, `max_candidate_zones`, `reserved_detour_depth`), `MarriageState.married_tick`, `SourceTrustEntry.last_outcome`, the four `StrategicUpdate` lists and the observability hypothesis columns and report section are gone. All are declared; `V6_REMOVED` puts the two empty strategic dicts back for the v5 form. `FIXTURE_DIGEST_V6` is not re-pinned.
+- `test_imitation_service.py` held only the capacity field-set test, so the file is deleted and the test is now `test_capacity_profile_field_names` in `test_cognition_capacity.py`. The entity-integrity hash test uses leads and concerns in place of zones and guesses. The graph export test expects one node and one edge fewer (the guess and its `supports` edge).
+- Break-once: covered by run 1's rows.
+
 ## Test Summary
+Run 4: code health (0 new, 0 worse) and import contracts (17 kept) pass. No test under `tests/tools` or `tests/static` changed, so no light run. The queued check over steps 1 to 6 is submitted, result not recorded here.
+
 Run 1: `test_checkpoint_schema.py` and `test_proof_digest_contract.py` ran queued (q1038: `1 failed, 21 passed` for the proof digest file alone, the one failure being the unrecorded v6 pin that the last commit sets). The shared-runner test ran light and passed (5). The full check line on the last code commit was withdrawn by rpg-planner and replaced by the planner's own job, so it has no result here. `test_live_signal_golden.py` is expected red until the golden is re-recorded (the worker rules allow no form that sets `GOLDEN_RECORD`). Code health and import contracts pass.
 
 Run 2: code health, import contracts and the phase inventory check pass; the shared-runner test ran light and passed (5). The v6 pin test is expected red until re-pinned, and `test_live_signal_golden.py` until re-recorded. The queued check's result is not recorded here.
@@ -137,6 +144,7 @@ Step 2: deleted `src/domains/{memory,time}/` and their tests; `src/engine/{check
 Step 3: deleted `src/strategy/role_model_{phase,imitation}.py` and two test files; `src/engine/{checkpoint_schema,pipeline}.py`, `engine/access_audit/`, `core/{cognition,cognition_write}.py`, `domains/optimization/feature_flags.py`, comments in `lifecycle.py` and `combat_engagement/phase.py`; `codebase/{baselines,structure}/`, `registries/mechanisms.yaml`, `tests/`, the flag guide and phase inventory.
 Step 4: `src/core/cognition.py`, `src/engine/checkpoint_schema.py`, the two card mappings, `registries/mechanisms.yaml`, `tests/`.
 Step 5: deleted `src/domains/perception/` and its tests; `src/core/cognition.py`, `src/engine/{checkpoint_schema,known_places}.py`, `src/domains/fame/legend.py`; `tools/mechanism_registry/` mappings and completeness check, `registries/mechanisms.yaml`, `docs/engine/capability_registry.yaml`, `codebase/baselines/code_health_exceptions.jsonl`, `tests/`.
+Step 6: `src/core/{strategic,canonical_strata,builder}.py`, `core/update_models/strategic.py`, `engine/{checkpoint_schema,patches}.py`, `engine/pipeline_phases/capacity_enforcement.py`, `engine/domain/core_actions.py`, `systems/strategic_systems/{belief,detour,cognition_export,intelligence}.py`, `systems/social_systems/appraisal.py`, `domains/information/trust.py`, `strategy/cognition_capacity.py`, `observability/cognition/{schema,diff_builder,feature_extractor}.py`, `observability/reporting/run_report.py`; `tests/`.
 
 ## Completion Summary
 
