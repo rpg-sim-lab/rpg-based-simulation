@@ -3,8 +3,8 @@
 Real kernel, default flags, midday. A townsperson with an errand that lies west, past a stronger hungry wolf that hunts it, stands three tiles from that wolf. Its own
 brain backs off east, the wolf falls more than four tiles behind and keeps coming. The body goes on keeping away; with the rule switched off it forgets the wolf and its
 errand walks it back, straight past the wolf.
-A pressing need still wins while the wolf follows. Hunger and sleep debt rise too slowly for one run to cross the line, so each need row runs two starting
-values of the same scene: at the lower the body keeps away, at the higher it eats or sleeps. A neutral body walking behind changes nothing.
+Pressing hunger still wins while the wolf follows, and a worn-out body collapses where it stands. Each need row runs two starting values of the same scene: at
+the lower the body keeps away, at the higher it eats or collapses. A neutral body walking behind changes nothing.
 """
 from __future__ import annotations
 
@@ -46,8 +46,9 @@ NEED_GAP = 6  # beyond the threat range with a tile to spare, and still in sight
 NEAR_GAP = 3  # near enough to be a danger to a weaker body, not yet beside it
 MEALS = 3
 # A held keeping-away from a stronger body bids 60 or 65 (a near danger of 45 or 50, and the head start of 15). Food at hand is offered from hunger 40 and
-# bids the hunger; the sleep project bids the sleep debt. So 45 loses and the higher values win.
-LOW_NEED, HIGH_HUNGER, HIGH_SLEEP_DEBT = 45.0, 90.0, 80.0
+# bids the hunger, so 45 loses and 90 wins. Sleep is no bid here: with a stronger enemy in view no rest in the open starts, so a tired body goes on until its
+# debt reaches the collapse line (98) and it falls asleep where it stands. 97.9 crosses that line after the first turn.
+LOW_NEED, HIGH_HUNGER, NEARLY_COLLAPSING = 45.0, 90.0, 97.9
 LEG = 9  # a walk to keep away aims ten tiles off and ends within one of its point
 GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 10))  # without a region there is no tile to back off to
 
@@ -128,6 +129,11 @@ def _is_followed_from_afar(turn: _Turn) -> bool:
     return turn.held is HeldAction.KEEP_AWAY and turn.standing is ThreatStanding.NEAR and turn.gap > THREAT_RANGE
 
 
+def _is_in_danger(turn: _Turn) -> bool:
+    """It keeps away and the wolf is a danger to it, at whatever distance."""
+    return turn.held is HeldAction.KEEP_AWAY and turn.standing in (ThreatStanding.NEAR, ThreatStanding.CLOSING)
+
+
 def _steps_under_pursuit(run) -> list[tuple[int, int, int]]:
     """(tick, the gap before the subject's step, the gap to that same spot after it) for each tick, up to the wolf standing beside it, in which the
     follower's last recent step had come closer."""
@@ -192,14 +198,14 @@ def test_a_followed_body_eats_only_when_its_hunger_presses(kind):
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_followed_body_sleeps_only_when_its_sleep_debt_presses(kind):
-    exhausted = _turns_of_a_followed_body(kind, sleep_debt=HIGH_SLEEP_DEBT)
+def test_a_followed_body_sleeps_only_when_it_collapses(kind):
+    exhausted = _turns_of_a_followed_body(kind, sleep_debt=NEARLY_COLLAPSING)
     tired = _turns_of_a_followed_body(kind, sleep_debt=LOW_NEED)
     rest = next((i for i, turn in enumerate(exhausted) if turn.asleep), None)
-    assert rest, ("it never lay down", exhausted)
-    assert _is_followed_from_afar(exhausted[rest - 1]), ("it lay down while the wolf followed", exhausted[: rest + 1])
-    assert _is_followed_from_afar(tired[rest - 1]), ("the same turn, the same danger", tired[: rest + 1])
-    assert tired[rest].held is HeldAction.KEEP_AWAY and not tired[rest].asleep, ("a debt that does not press waits", tired[: rest + 1])
+    assert rest, ("it never collapsed", exhausted)
+    assert _is_in_danger(exhausted[rest - 1]), ("it collapsed while the wolf followed", exhausted[: rest + 1])
+    assert _is_in_danger(tired[rest - 1]), ("the same turn, in danger too", tired[: rest + 1])
+    assert tired[rest].held is HeldAction.KEEP_AWAY and not tired[rest].asleep, ("a smaller debt waits", tired[: rest + 1])
 
 
 @pytest.mark.parametrize("kind", KINDS)
