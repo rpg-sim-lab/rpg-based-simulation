@@ -4604,3 +4604,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: a follower that stops longer than the recent-step bound, or is no longer perceived, is read by the ordinary rules at once. A pressing need can still outbid the near danger. No event records the rule, so SimQ cannot see it.
 - **Verification**: `tests/unit/engine/decision/test_keep_away_follower.py`, `tests/mechanic_scenarios/test_a_body_that_backs_off_keeps_its_course.py`.
+
+### 2.347 A Flight Weighs The Blows It Expects On The Way Out, By The Body's Own Pace (ch04, "One comparison"; AGENCY-07; TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN)
+
+- **Behavior**: Old: the chance to get away started at 1 and fell by 0.2 for each blow that had hit home since the body began fleeing; no pace was in it, so a slowed body weighed flight at full chance until it was hit again. New: the chance is health left against health left plus the blows expected while getting 20 tiles away, one bar apart, from a pursuer that can catch the body by its pace now; each blow is guessed from the foe's band alone. It is certain with no blow expected and zero only with no way out. `flight_chance_lost_per_hit` is replaced by `flight_way_tiles` and `flight_blow_share`. A healthy body facing an injured foe of its kind weighs flight as against an unhurt one.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a grudge may hold a brave body against a foe one band stronger, because flight looks bad; a body does not see that a limping foe cannot catch it; a small plant eater turns only in its last moment; several pursuers count as the worst one. The saved count of blows since fleeing has no reader.
+- **Verification**: `tests/mechanic_scenarios/test_a_slowed_body_turns_to_fight_sooner.py`, `tests/unit/engine/decision/test_flight_loss.py`, `tests/unit/core/test_decision_bids.py`.

@@ -86,7 +86,10 @@ Run 1 (plan steps 1 to 3): the two pace readings, `attack_interval`, the flight 
 
 Run 2 (plan step 4): restaged, claims unchanged. Where a flight is claimed and the foe was as fast or faster, the foe got a slower kind (unit rows: troll; region-edge wolf arm: slime; between-regions scene: slime under a full load, and the human there is timid). The placed-body scene uses bravery 0.4. Two unit rows added that state the new answer against a foe that is not slower: the badly hurt body strikes.
 
+Run 3 (plan step 5): the scene `test_a_slowed_body_turns_to_fight_sooner.py`, the law text (Bible 04 "One comparison"), an engineering note under AGENCY-07's "fight back" amendment (the owner-approved wording is untouched), `docs/core/state.md` and divergence 2.347. Two stagings differ from test_plan.md, claims unchanged: attack is 10, not 30, because at 30 a body that knows nothing of the foe's kind reads an equal as one band stronger (the felt blow of 30 is staged as written); the two-bands-stronger row stages the foe as believed highly dangerous. No parity row names the replaced value.
+
 ## Test Summary
+Step 4 check (q1224, 07367f6ee0): 766 passed, 3 xfailed; mypy named lines of `test_walking_clock.py` (21, 23, 94) and of the region-edge scene (55), none of them a line this ticket changed.
 
 ## Files Changed
 
