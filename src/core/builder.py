@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import fields, is_dataclass, replace
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
+from src.core.derived_stats import AttributeUse
 from src.core.state import (
     EntityState,
     IdentityComponent,
@@ -105,14 +106,14 @@ def _with_float_attack_and_defence(combat: CombatComponent) -> CombatComponent:
     )
 
 
-def _with_residual_base_terms(combat: CombatComponent, attributes: AttributeComponent) -> CombatComponent:
-    """``combat`` with the base terms that, with ``attributes``, give its combat values back.
+def _with_residual_base_terms(combat: CombatComponent, attributes: AttributeComponent, uses: Sequence[AttributeUse]) -> CombatComponent:
+    """``combat`` with the base terms that, with ``attributes`` and the rows of what a point gives, give its combat values back.
 
     Profile-driven spawn is the sole writer of the combat-stat base terms. A stat profile declares FINAL spawned values (not base terms), so when the
     spawn path opted in via .spawn_combat_stats_are_final() the residual against the entity's own attributes is recorded. Without the opt-in (tests,
     scenarios, generators) the combat values are base terms and the CombatComponent's generic baseline stays."""
     from src.core.derived_stats import residual_base_terms
-    b_hp, b_atk, b_def, b_eva = residual_base_terms(combat, attributes)
+    b_hp, b_atk, b_def, b_eva = residual_base_terms(combat, attributes, uses)
     return replace(combat, base_hp=b_hp, base_atk=b_atk, base_def=b_def, base_evasion=b_eva, base_range=combat.range)
 
 
@@ -136,7 +137,7 @@ class V2EntityBuilder:
         self._identity = IdentityComponent()
         self._inventory = InventoryComponent()
         self._combat = CombatComponent()
-        self._spawn_combat_stats_are_final = False
+        self._final_stat_uses: Optional[Sequence[AttributeUse]] = None
         self._navigation = NavigationComponent()
         self._strategic = StrategicComponent()
         self._social = SocialComponent()
@@ -171,17 +172,17 @@ class V2EntityBuilder:
         self._cognition = component
         return self
 
-    def spawn_combat_stats_are_final(self) -> V2EntityBuilder:
-        """Mark the combat stats as FINAL spawned values from a stat profile (see build())."""
-        self._spawn_combat_stats_are_final = True
+    def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse]) -> V2EntityBuilder:
+        """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives."""
+        self._final_stat_uses = uses
         return self
 
     def build(self) -> EntityState:
         # Done here, not in .combat(), so it is independent of call order.
         # Attack and defence are floats whatever the caller handed, so a body spawned with 10 and one derived to 10.0 hash alike.
         self._combat = _with_float_attack_and_defence(self._combat)
-        if self._spawn_combat_stats_are_final:
-            self._combat = _with_residual_base_terms(self._combat, self._attributes)
+        if self._final_stat_uses is not None:
+            self._combat = _with_residual_base_terms(self._combat, self._attributes, self._final_stat_uses)
         navigation = _component(
             NavigationComponent,
             **{
