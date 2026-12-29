@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE
-phase: inprogress
+phase: done
 date: 2026-12-26
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 The help value scales the wish to fight when the only reason is that the body struck one's own side
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -56,10 +56,10 @@ rpg-planner's design-fit reply (FIT, against main 19770e06f) sets the conditions
 - Changing any defend_weight value. Spawn paths (see Related Tickets).
 
 ## Acceptance Criteria
-- [ ] A help value of 0 does not stand for its side when stronger; the same body struck itself weighs as before. (A tie of strength belongs to the next ticket.)
-- [ ] An attacker that is also an enemy, prey, or has hit the holder is not scaled.
-- [ ] The design-fit conditions above hold.
-- [ ] The Bible sentence that archetypes at 0 fight a nearby attacker of their own side is corrected.
+- [x] A help value of 0 does not stand for its side when stronger; the same body struck itself weighs as before. (A tie of strength belongs to the next ticket.)
+- [x] An attacker that is also an enemy, prey, or has hit the holder is not scaled.
+- [x] The design-fit conditions above hold.
+- [x] The Bible sentence that archetypes at 0 fight a nearby attacker of their own side is corrected.
 
 ## Related Tickets
 - TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK (the values; done)
@@ -105,7 +105,11 @@ Revert the PR.
 - Declined: handing the worked-out motive on with the picked body (small cost); the faction question inside the reason (asked for by the design check, cannot be true for a wild pair today); a body of weight 0 still wakes for a fight it will not choose (no wrong choice).
 
 ## Test Summary
-Result: none; no code.
+Full checks on the measuring host (unit, architecture and scene folders, mypy on the changed files):
+- 871f4faa96 (q1022): 9,234 passed, 6 failed: the bid row's staging, the return scene's spider pair, the pinned list of faction verdict sites, the one-reader check of danger reports, a time-out in the live-repo row of the core RPG report (it passed in q1028), and `test_bravery_quartile_combat_rate_2x`, a listed known red of main.
+- c96f3571e5 (q1028): 5,220 passed, 3 failed, all from the staging of two scenes and the same pinned list; repaired in c90b87af0d.
+- c90b87af0d (q1039): 5,164 passed, 1 failed: the return scene's lizardfolk pair had no wild creature in it, so the scene had no reason to fight; mypy clean.
+- 0bed95e0a1 (q1062): that file alone, 6 passed. The commit changes this one test file and this ticket.
 
 ## Files Changed
 - `src/engine/hostility.py`, `src/engine/danger_reports.py`, `src/engine/decision/motive.py`, `src/engine/decision/decide.py`, `src/engine/decision/strike_candidates.py`, `src/core/fight.py`, `src/ai/goals/scorers.py`, `src/ai/goals/present_threat.py`
@@ -114,4 +118,4 @@ Result: none; no code.
 - `tests/unit/engine/test_side_is_only_reason.py`, `tests/unit/engine/decision/test_strike_candidates.py`, `tests/unit/engine/decision/test_goal_layer.py`, `tests/mechanic_scenarios/test_a_body_stands_for_its_side_as_strongly_as_its_kind_helps.py`
 
 ## Completion Summary
-- Open.
+A body stands up for its side as strongly as its kind helps. One function says whether that is the only reason, one gives the motive, and the goal and the choice to strike read the same number. Workers, merchants and spiders no longer attack a wild creature only because it attacked a neighbour; guards and wolves do. Divergence 2.327. Not covered: why a fight started is not recorded yet (TCK-20261228-A-FIGHT-RECORDS-WHY-IT-STARTED-AND-HOW-IT-ENDED).
