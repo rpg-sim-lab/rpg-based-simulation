@@ -83,7 +83,19 @@ One calculated number with one reader per use; no second speed field.
 Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
-Runs 1 (the clock, decisions 1 to 5), 2 (what reads it, decisions 6 and 7) and 3 (the tile, decisions 8 and 9) of 4 are committed; run 4 is not started. Deviations: plan.md, "Changes while building run 1", "run 2" and "run 3".
+All four runs are committed: the clock (decisions 1 to 5), what reads it (6 and 7), the tile (8 and 9), then the scene and words. Deviations: plan.md, "Changes while building run 1", "run 2" and "run 3".
+
+Run 4:
+- Scene: every walker holds its walk as the hurt-body scene does (an `ENTITY_MOVE` task with a stored, gated `WANDER` target far past the line it is timed at), on its own row 40 tiles from the next.
+- The contested-tile row has no kind-neutral control; each way round of the ids is the control.
+- Written without a run: the scene's expected ticks are worked out from the plan's rows.
+- Existing scenes read for walk counts. Expected to move, not changed (no row explains a new number without a run):
+  - `test_entity_target_navigation_tracks_live_position_through_kernel.py`, the undead chasing the human: the undead takes 1.75 and the human 1.25, so the gap limit of 3 tiles is likely broken. Its docstring line "all bodies move one tile a tick" is no longer true.
+  - `test_fleeing_body_decides_again_when_its_leg_ends.py`: the human takes 1.25 a tile, so fewer legs may fit 80 ticks; the wolf now outpaces the plant eater, so it may be caught before 3 legs.
+  - Read and expected to hold: the hurt-body pace scene, the hunter whose quarry walks off, the chaser stepping round a body.
+  - Not read line by line; the queued job runs them all.
+- Bible chapters 01 to 04, the attribute contract and divergence 2.336 are written. `mechanisms.yaml`: the `movement` note names the scene; no summary of `movement`, `action_pacing_readiness` or `readiness_speed_scaling` was untrue, and no verdict or date changed. No pin moved.
+- Not changed, outside this run's folders: `docs/combat/combat_movement_overhaul_spec.md` ("Claiming an empty tile") still says movers are routed in ascending id.
 
 Run 3:
 - A refused step (`occupancy._without_the_step`) keeps position, step time, move stamps, region, last position and the back-and-forth count, gets its own stamina charge back and has waited one tick more.
@@ -115,7 +127,16 @@ Run 1:
 - Content fingerprint moves (two new records, species rows); no hash was re-pinned.
 
 ## Test Summary
-Not started.
+The queued check on the last commit is not read yet. By acceptance criterion:
+| Criterion | Test |
+|---|---|
+| a wolf, a troll and two people, one carrying 40, walk one road | `mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py` (plain and road rows, empty-bag control) |
+| travel, hunger and finished work before and after | none; the planner's measurement |
+| a kind with no row fails at load | `unit/content/test_walking_settings.py`, the schema tests of run 1 |
+| real kernel, default flags, two kinds or more, a result and a control | the same scene, and its contested-tile row |
+| values and conditions in data | `unit/content/test_walking_settings.py`, `unit/content/test_item_sort_weights.py` |
+| content covers every kind of the daily worlds | all 14 species rows carry `walk_ticks`; `unit/engine/test_walking_clock.py` reads five |
+| PR body lines | none; the planner writes the PR body |
 
 ## Files Changed
 - data: `content/living/species.yaml`, `content/movement/walking_settings.yaml`, `content/world/item_sort_weights.yaml`
@@ -127,6 +148,8 @@ Not started.
 Run 2 adds: `core/navigation_component.py`, `engine/perception_signals.py`, `engine/tactical_approach.py`, `engine/need_pull.py`, `ai/goals/scorers.py`, `engine/work_shift.py`, `engine/tactical_rest.py`; the two tuning literal files; new `unit/core/test_is_walking.py`, `unit/engine/test_estimates_at_own_pace.py`; updated `unit/engine/test_earn_shift.py`.
 
 Run 3 adds: `core/updates.py`, `engine/pipeline_phases/occupancy.py`, `engine/pipeline_phases/movement.py`, `engine/access_audit/declarations.py`, `engine/walking_clock.py`, `engine/movement.py`, `content/settings_schema.py`, `content/walking_settings.py`, `content/movement/walking_settings.yaml`; new `unit/movement/test_refused_step_costs_nothing.py`, `unit/movement/test_contested_tile_goes_to_the_first_started.py`; updated `unit/content/test_walking_settings.py`.
+
+Run 4 adds: new `mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py`; `docs/mechanics/` chapters 01 to 04 and `attribute_progression_contract.md`; `docs/guidelines/intentional_divergences.md`; `registries/mechanisms.yaml`.
 
 ## Completion Summary
 Not started.

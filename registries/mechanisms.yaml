@@ -422,6 +422,8 @@ mechanisms:
         also used by the spawn search and lodging; the entry's verdict and state are unchanged.
         `resolve_move` takes `defender` and `dead_this_tick` from the phase (as one `SlidingTick`; TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP), tick-start defaults for every other caller.
         2026-12-01 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT): `species.home_range` and a home position at placement exist (item 4 slice 0); no reader until Item 6 stage R1, `leash_radius` stays 0.
+        2026-12-29 (TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS, divergence 2.336): the ticks a tile takes come from the walking clock (kind, ground, load, wounds);
+        its evidence is the scene tests/mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py.
   # SPLIT 2026-09-17 (TCK-20260917-MECHANISM-IDENTITY-RULES-AND-CHANGE-TAXONOMY, the falsification
   # test for the identity rule -- "if the rule doesn't split this, the rule is wrong"): this entry
   # used to be action_pacing_readiness covering both the readiness gate and the agility-scaling
