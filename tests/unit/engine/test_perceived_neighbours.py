@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.core.models.social import SocialComponent
 from src.engine import perceived_neighbours as pn
 
 
@@ -14,7 +15,7 @@ def _body(eid, x, *, alive=True):
         id=eid,
         combat=SimpleNamespace(alive=alive, last_hit_tick=None, last_hit_attackers=()),
         navigation=SimpleNamespace(position=(float(x), 0.0), lodged_in=None),
-        social=SimpleNamespace(nemesis_ids=(), grudge_history={}),
+        social=SocialComponent(),
         task=SimpleNamespace(payload={}),
     )
 
