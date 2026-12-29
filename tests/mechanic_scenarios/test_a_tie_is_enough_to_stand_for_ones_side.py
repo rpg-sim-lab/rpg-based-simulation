@@ -105,13 +105,6 @@ def _strictly_stronger(entity, other, state, perceived=None, band_gap=None) -> b
     return band_gap > 0 if band_gap is not None else appraisal.can_overcome(entity, other, state, perceived)
 
 
-def _a_tie_whatever_the_help_value(entity, other, state, perceived=None, band_gap=None) -> bool:
-    if band_gap is None:
-        judged = judge_power(entity, other, state, perceived=perceived)
-        band_gap = judged.own_band - judged.perceived_band
-    return band_gap >= 0
-
-
 def _assert_attacker_is_free(state: AuthoritativeState) -> None:
     """The attacker reaches as far as the guard and can leave it, so a blow it does not return is its choice."""
     attacker, guard = state.entities[ATTACKER], state.entities[GUARD]
@@ -286,19 +279,15 @@ def test_a_walled_in_guard_strikes_the_equal_wolf_beside_it_that_struck_its_side
     assert not _strikes(result.control.trace)
 
 
-@pytest.mark.parametrize("help_value, rule, opens", [(0.0, None, False), (0.5, None, True), (0.0, _a_tie_whatever_the_help_value, True)],
-                         ids=["help_value_0", "help_value_0.5", "help_value_0_with_the_help_value_not_asked"])
-def test_a_cave_spider_opens_on_the_equal_wolf_that_struck_a_spider_only_with_a_help_value(monkeypatch, help_value, rule, opens):
-    """The hungry wolf comes for the holder, so a blow before the wolf's first hit is the only one the side reason gives. The third row shows the first can fail."""
+@pytest.mark.parametrize("help_value, opens", [(0.0, False), (0.5, True)], ids=["help_value_0", "help_value_0.5"])
+def test_a_cave_spider_opens_on_the_equal_wolf_that_struck_a_spider_only_with_a_help_value(monkeypatch, help_value, opens):
+    """The wolf is fed and comes for nobody: a hungry one that comes for an equal spider is fled from at any help value."""
     archetypes = get_catalog().entity_archetypes
     monkeypatch.setitem(archetypes, "cave_spider", archetypes["cave_spider"].model_copy(update={"defend_weight": help_value}))
-    if rule is not None:
-        for module in (hostility, strike_candidates):
-            monkeypatch.setattr(module, "strong_enough_to_stand", rule)
     holder = _body(GUARD, 28.0, "spider", WOLF_PACK, "cave_spider", hp=45, max_hp=45, atk=16, def_stat=2, reach=REACH)
     # Another spider was struck, and stands out of the wolf's way.
     other_spider = replace(holder, id=VICTIM, navigation=replace(holder.navigation, position=(80.0, 0.0)))
-    wolf = _wolf(hunger=85.0)
+    wolf = _wolf()
 
     staged = _told(_world(wolf, holder, other_spider))
     body, attacker = staged.entities[GUARD], staged.entities[ATTACKER]

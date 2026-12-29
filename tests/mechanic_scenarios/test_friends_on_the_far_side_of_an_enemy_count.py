@@ -14,7 +14,7 @@ import pytest
 
 from src.content.power_settings import power_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
-from src.core.state import AuthoritativeState, EntityState
+from src.core.state import AuthoritativeState, EntityState, PersonalityComponent
 from src.engine import power_judgement
 from src.engine.power_judgement import judge_power
 from src.engine.tile_distance import manhattan_tile_distance
@@ -40,9 +40,10 @@ SCENES = {"guards against a wolf": (PEOPLE, WOLF), "wolves against a person": (W
 
 
 def _body(body_id: int, x: float, y: float, kind: tuple, atk: int = 18) -> EntityState:
+    """Of ordinary bravery: the most careful wolf (0) wants a fight for its side too little to start one at a tie."""
     species, faction, archetype = kind
     return make_entity(body_id, kind=species, pos=(x, y), hp=60, max_hp=60, atk=atk, def_stat=0, readiness=100, attack_range=1,
-                       properties={"faction_id": faction, "archetype_id": archetype})
+                       personality=PersonalityComponent(bravery=0.5), properties={"faction_id": faction, "archetype_id": archetype})
 
 
 def _world(holder_kind: tuple, attacker_kind: tuple) -> AuthoritativeState:
