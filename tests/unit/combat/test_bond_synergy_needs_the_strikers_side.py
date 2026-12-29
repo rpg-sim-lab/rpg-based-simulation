@@ -59,3 +59,19 @@ def test_a_body_of_its_own_side_that_the_striker_fights_lends_nothing(name):
     striker = _body(STRIKER, 10, 10, mine)
     striker = dataclasses.replace(striker, task=dataclasses.replace(striker.task, payload={"action": "ATTACK", "target_id": OTHER}))
     assert not _lends(striker, _body(STRUCK, 11, 10, theirs), OTHER, _body(OTHER, 10, 11, mine))
+
+
+@pytest.mark.parametrize("name", sorted(DUELS))
+def test_a_friend_that_has_just_stepped_up_lends(name):
+    mine, theirs = DUELS[name]
+    friend = _body(OTHER, 10, 11, mine)
+    friend = dataclasses.replace(friend, navigation=dataclasses.replace(friend.navigation, last_position=(10.0, 12.0), last_moved_tick=99))
+    assert _lends(_body(STRIKER, 10, 10, mine), _body(STRUCK, 11, 10, theirs), OTHER, friend)
+
+
+@pytest.mark.parametrize("name", sorted(DUELS))
+def test_a_body_of_its_own_side_that_struck_the_striker_a_moment_ago_lends_nothing(name):
+    mine, theirs = DUELS[name]
+    striker = _body(STRIKER, 10, 10, mine)
+    striker = dataclasses.replace(striker, combat=dataclasses.replace(striker.combat, last_hit_tick=95, last_hit_attackers=(OTHER,)))
+    assert not _lends(striker, _body(STRUCK, 11, 10, theirs), OTHER, _body(OTHER, 10, 11, mine))

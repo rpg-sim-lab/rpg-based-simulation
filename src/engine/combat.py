@@ -9,6 +9,8 @@ from src.content.skills import skill_row
 from src.core.skills import SkillCategory
 from src.engine.blow_numbers import defence_against
 from src.engine.body_verdicts import is_engaged
+from src.engine.engagement_hold import engagement_hold_ticks
+from src.engine.observed_acts import attacked_me_recently
 from src.engine.side_defence import on_own_side
 from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent, SocialBondUpdate, SocialUpdate
 import logging
@@ -50,9 +52,13 @@ def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int, skill_id:
 
 
 def _stands_with(attacker: Any, ally: Any, defender: Any, tick: int) -> bool:
-    """True when ``ally`` can back the blow at ``defender``: alive, not the body being struck, on the striker's side and not one the striker fights now."""
-    return (ally.combat.alive and ally.id != defender.id
-            and on_own_side(attacker, ally) and not is_engaged(attacker, ally, tick))
+    """True when ``ally`` can back the blow at ``defender``: alive, not the body being struck, on the striker's side and not one the striker fights now.
+
+    A fight is the striker's own target or a recent hit either way. A friend that only steps up is coming to help."""
+    if not ally.combat.alive or ally.id == defender.id or not on_own_side(attacker, ally) or is_engaged(attacker, ally):
+        return False
+    hold = engagement_hold_ticks()
+    return not (attacked_me_recently(ally, attacker, tick, hold) or attacked_me_recently(attacker, ally, tick, hold))
 
 
 def _kill_transfer(killer: Any, victim: Any) -> Any:
