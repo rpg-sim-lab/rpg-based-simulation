@@ -12,8 +12,8 @@ from typing import Tuple
 
 def without_float_noise(value: float) -> float:
     """``value`` as a float rounded to six decimals: the one rounding of attack and defence, so that 0.3 sums stay exact and a
-    spawned value comes back from the derivation bit for bit."""
-    return round(float(value), 6)
+    spawned value comes back from the derivation bit for bit. Adding 0.0 turns a negative zero into a plain one: the saved text of the two differs."""
+    return round(float(value), 6) + 0.0
 
 
 def attribute_stat_terms(attributes) -> Tuple[int, float, float, float]:

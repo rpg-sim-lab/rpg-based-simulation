@@ -52,7 +52,7 @@ Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 
 Attack, Defense and their two base terms hold fractions: nothing on the way from the attributes to the damage sum cuts them, so a point of strength is
 always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
-with one rounding to six decimals against computer noise. Health stays whole. Pages and exports show one decimal at most.
+with one rounding to six decimals against computer noise. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
 
 `base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
 profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a

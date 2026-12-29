@@ -81,7 +81,7 @@ def test_every_profile_comes_back_exactly_after_a_derivation_at_every_height() -
         for point in range(1, 100):
             body = _spawned(atk, defence, strength=point, vitality=point)
             out = _derived(body.combat, body.attributes)
-            if (out["atk"], out["def_stat"]) != (body.combat.atk, body.combat.def_stat) or (body.combat.atk, body.combat.def_stat) != (atk, defence):
+            if repr((out["atk"], out["def_stat"])) != repr((body.combat.atk, body.combat.def_stat)) or (body.combat.atk, body.combat.def_stat) != (atk, defence):
                 missed.append((atk, defence, point, out["atk"], out["def_stat"]))
     assert missed == []
 

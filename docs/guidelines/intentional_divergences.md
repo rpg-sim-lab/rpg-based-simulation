@@ -4537,7 +4537,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.339 Attack And Defence Hold Fractions (ch01 section 2, ch02 section 1; owner #1093 8171585807; TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS)
 - **Legacy Behavior**: the strength and vitality terms were cut to whole numbers (four of ten points of strength and two of three of vitality showed nothing), as were a spawned body's attack and defence, half the attack of a splash and a magic skill's attack.
-- **New Behavior**: attack, defence and their base terms hold fractions: a point of strength is 0.5 attack and a point of vitality 0.3 defence, at every height. Only the final damage is cut to a whole number, at least 1. Health stays whole. Pages and exports show one decimal at most.
+- **New Behavior**: attack, defence and their base terms hold fractions: a point of strength is 0.5 attack and a point of vitality 0.3 defence, at every height. Only the final damage is cut to a whole number, at least 1. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body from an older save may gain up to 0.9 attack or defence at its first derivation. Bodies at odd heights grow a little stronger, never weaker. Numbers written in content stay whole.
 - **Verification**: `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py`, `tests/unit/progression/test_attack_and_defence_hold_fractions.py`.

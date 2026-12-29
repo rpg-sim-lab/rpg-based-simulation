@@ -92,6 +92,8 @@ Run 1 (code) of the plan.
 
 - Run 2: the kernel scene and the words. No `src/` change.
 
+Fresh review, 2026-12-29 (planner took these in): a derived 0 could come out as a negative zero, whose saved text differs from a plain 0, for a body with defence 0 at some heights of vitality; the one rounding now ends in a plain zero and the round-trip test compares the written form. Two more old expectations of cut numbers (tier 5 guardian 17.5 defence, level 3 body 17.5 attack), one type, one doc table and the words about where one decimal is shown. The scene's blow counts were worked out again by hand and hold.
+
 ## Test Summary
 New file `tests/unit/progression/test_attack_and_defence_hold_fractions.py`, by acceptance criterion:
 - 0.5 attack per strength and 0.3 defence per vitality: the two `test_a_point_of_...` tests.

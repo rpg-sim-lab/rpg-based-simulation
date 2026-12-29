@@ -919,8 +919,8 @@ def test_reconstructed_survivor_combat_stats_reflect_both_earned_attributes_and_
 
     Expected, from recalculate_combat_stats()'s own documented formula:
       max_hp   = 100 + (vitality=50 * 2) + int(endurance=20 * 0.5) + hp_bonus(0)   = 210
-      atk      = 10  + int(strength=50 * 0.5) + atk_bonus(iron_sword=10)           = 45
-      def_stat = 5   + int(vitality=50 * 0.3) + def_bonus(invented iron_plate=15) = 35
+      atk      = 10  + (strength=50 * 0.5) + atk_bonus(iron_sword=10)           = 45
+      def_stat = 5   + (vitality=50 * 0.3) + def_bonus(invented iron_plate=15) = 35
     """
     orch = CampaignOrchestrator(_make_manifest(n_episodes=2))
     orch.state.persistent_entities[42] = EntityCarryForward(

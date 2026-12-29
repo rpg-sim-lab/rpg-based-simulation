@@ -187,9 +187,9 @@ What a skill's strength is before armour (the blow itself: `02_combat_laws.md` s
 | Skill Type | Strength before armour |
 |---|---|
 | `PHYSICAL` | `atk * skill.power` |
-| `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, cast to `int` |
-| `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, cast to `int` |
-| `HYBRID` | `atk + (strength * 0.4 + intelligence * 0.4) * skill.power`, cast to `int`; no registered skill is hybrid today |
+| `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, not rounded |
+| `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, not rounded |
+| `HYBRID` | `atk + (strength * 0.4 + intelligence * 0.4) * skill.power`, not rounded; no registered skill is hybrid today |
 | effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today |
 
 A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`.
