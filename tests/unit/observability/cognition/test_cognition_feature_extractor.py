@@ -125,7 +125,6 @@ class TestCognitionFeatureExtractor:
                 "blocker_delta_count": 1,
                 "lead_delta_count": 1,
                 "concern_delta_count": 1,
-                "hypothesis_delta_count": 0,
                 "project_delta_count": 1,
                 "overload_changed": True
             },
@@ -148,7 +147,6 @@ class TestCognitionFeatureExtractor:
                 "blocker_delta_count": 0,
                 "lead_delta_count": 1,
                 "concern_delta_count": 1,
-                "hypothesis_delta_count": 0,
                 "project_delta_count": 2,
                 "overload_changed": True
             }

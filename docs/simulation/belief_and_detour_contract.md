@@ -91,7 +91,7 @@ BeliefEntry:
     contradictions: int   # how many times contradicted
 ```
 
-Beliefs coexist with `LeadState` (typed strategic markers) and `HypothesisState` (multi-belief inferences). A belief is the raw claim; a lead is the actionable pointer derived from it.
+Beliefs coexist with `LeadState` (typed strategic markers). A belief is the raw claim; a lead is the actionable pointer derived from it.
 
 ### Belief formation
 
@@ -113,8 +113,6 @@ When contradicting evidence arrives, `apply_contradiction(lead_id, evidence)` de
 Lead certainty demotion: PRECISE → APPROXIMATE → VAGUE → EXHAUSTED
 
 Belief certainty: `certainty -= 0.3` per contradiction; `contradictions += 1`
-
-Supporting hypotheses lose confidence: `confidence -= 0.2` per contradiction.
 
 ### Staleness decay (LEG-RPG-150)
 
@@ -143,7 +141,7 @@ Beliefs affect routing indirectly: `BeliefCycleSystem.estimate_threat(region_id)
 ### Design spec vs current implementation
 
 The design spec (`docs/archive/specs/2026-05-27-belief-integration-design.md`) proposed:
-- Belief clustering (grouping related beliefs into compound hypotheses) — **partially implemented** via `HypothesisState`, but automatic clustering logic is not wired
+- Belief clustering (grouping related beliefs into compound inferences) — **not implemented**
 - Social belief sharing (entities broadcast beliefs to nearby allies) — **not implemented**; only `process_rumor()` supports incoming rumors
 - Belief-driven quest generation — **not implemented**; current implementation feeds threat estimation only
 
@@ -187,8 +185,6 @@ When a detour is accepted:
 ### Duration and suppression
 
 Leads that are tested and fail get `failure_count += 1`. After 3 failures, the lead is no longer usable for detours. `suppress_exhausted_leads()` marks leads with `suppression_until_tick` to prevent immediate retry.
-
-`enforce_bandwidth()` prevents detour nesting beyond `CognitionProfile.detour_depth`.
 
 ### Resumption
 

@@ -58,7 +58,7 @@ class WorldEventCategory(str, Enum):
     BETRAYAL = "BETRAYAL"
     # E52G: Sovereignty boundary shift (ownership change via influence threshold)
     SOVEREIGNTY_SHIFT = "SOVEREIGNTY_SHIFT"
-    # TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING: real combat_loss trigger for MemoryUpdatePhase
+    # TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING: a body lost a fight
     COMBAT_LOSS = "COMBAT_LOSS"
     # TCK-20260903-ECONOMIC-VACANCY-SIGNAL: sole production-relevant occupant died, region left
     # with zero living holders of that role.

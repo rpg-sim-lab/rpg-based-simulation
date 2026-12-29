@@ -219,7 +219,7 @@ prioritized, or required for implementation during the World Rule Catalog phase.
   **Possible implementation direction:** a minimal declared-rule/violation-record mechanism,
   potentially reusing the existing `ReasonCode`/legality-check machinery's own shape (Batch
   02's AUTH family) as a structural starting point for the "detection/judgment" half, combined
-  with a typed record analogous to `BetrayalRecord` (Batch 09) for the "violation occurred"
+  with a typed record for the "violation occurred"
   half.
   **Implementation decision:** DEFERRED — no commitment in Rule Catalog phase.
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Dict, List, Set, Optional
+from typing import Dict, Set, Optional
 
 
 class RelationshipRole(str, Enum):
@@ -20,35 +20,21 @@ class SocialBond:
     role: RelationshipRole = RelationshipRole.NEUTRAL
 
 @dataclass(frozen=True, slots=True)
-class BetrayalRecord:
-    """A record of a specific betrayal event."""
-    contract_id: str
-    betrayer_id: int
-    victim_id: int
-    severity: float = 1.0
-    tick: int = 0
-
-@dataclass(frozen=True, slots=True)
 class SocialComponent:
-    """State for reputation, trust, and betrayal history."""
+    """State for reputation, trust, and betrayal count."""
     trust_history: Dict[int, float] = field(default_factory=dict)       # EntityID -> Trust Score (VERIFIED v2: SocialComponent.trust)
     familiarity_history: Dict[int, float] = field(default_factory=dict) # EntityID -> Familiarity
-    debt_history: Dict[int, float] = field(default_factory=dict)        # EntityID -> Debt (Social/Gold)
-    fear_history: Dict[int, float] = field(default_factory=dict)        # EntityID -> Fear Score
     grudge_history: Dict[int, float] = field(default_factory=dict)      # EntityID -> Grudge Score (Nemesis)
     combat_loss_counts: Dict[int, int] = field(default_factory=dict)    # EntityID -> discrete defeat count (run-scoped)
-    salience_history: Dict[int, float] = field(default_factory=dict)    # EntityID -> Interaction Salience
-    
+
     # PH15 Recovery: First-class bonds
     bonds: Dict[int, SocialBond] = field(default_factory=dict)         # EntityID -> Bond
     
-    # Domain 4 Hardening: Nemesis & Place Memory
+    # Domain 4 Hardening: Nemesis
     nemesis_ids: Set[int] = field(default_factory=set) # Promoted from grudge_history
-    place_attachment: Dict[str, float] = field(default_factory=dict) # RegionID -> Attachment Score
     regional_reputation: Dict[str, float] = field(default_factory=dict) # RegionID -> Local Reputation Score (0.0 to 2.0)
 
     betrayal_count: int = 0
-    betrayal_records: List[BetrayalRecord] = field(default_factory=list)
     public_reputation: float = 1.0   # Unified reputation score (0.0 to 2.0)
     heroism_score: float = 0.0       # Cumulative good deeds
     notoriety_score: float = 0.0     # Cumulative bad deeds

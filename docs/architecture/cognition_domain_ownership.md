@@ -11,14 +11,10 @@ This document establishes the official ownership mapping between core `Cognition
 
 | Cognition Sub-Model | Stored Path | Domain Service Owner Package |
 | :--- | :--- | :--- |
-| **`PerceptionModel`** | `cognition.subjective.perception` | `src/domains/perception/` |
-| **`TemporalModel`** | `cognition.subjective.time` | `src/domains/time/` |
-| **`CausalMemory`** | `cognition.memory.causal` | `src/domains/memory/` |
-| **`SpatialMemory`** | `cognition.memory.spatial` | `src/domains/memory/` |
+| **`SpatialMemory`** | `cognition.memory.spatial` | `src/engine/` (known-places phase) |
 | **`MotivationModel`** | `cognition.motivation` | `src/domains/motivation/` |
 | **`CommitmentModel`** | `cognition.commitment` | `src/domains/commitment/` |
 | **`RelationshipModel`** | `cognition.relationships` | `src/domains/cooperation/` |
-| **`RoleModelBundle`** | `cognition.role_model` | `src/strategy/` (`role_model_phase.py`, `role_model_imitation.py`; TCK-20260831-ROLE-MODEL-IMITATION) |
 | **`DerivedViews`** | *N/A (Computed transiently)* | `src/views/` |
 | **`DecisionTrace`** | *N/A (Observability pipeline)* | `src/observability/` |
 

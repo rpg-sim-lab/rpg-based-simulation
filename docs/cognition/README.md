@@ -22,7 +22,7 @@ last_verified: 2026-06-13
 ## What the cognition subsystem is NOT
 
 - **Not strategy** — `src/strategy/` (bounded cognition capacity management) reads the self-model produced here but does not live here
-- **Not domain decision logic** — `src/domains/motivation/` and `src/domains/perception/` consume cognition output but are separate systems
+- **Not domain decision logic** — `src/domains/motivation/` consumes cognition output but is a separate system
 - **Not AI personality** — `src/ai/` (goal scoring, personality traits) is a separate subsystem
 - **Not social or intelligence** — `src/systems/strategic_systems/intelligence.py` is the strategic decision engine; this subsystem produces the self-model that intelligence reads
 
@@ -69,7 +69,6 @@ Output: `SelfModelBundle` written to `entity.self_model` via `EntityUpdate(self_
 | Consumer | What it reads from cognition |
 |---|---|
 | `src/domains/motivation/` | `entity.self_model.needs.dominant_need` → route bias |
-| `src/domains/perception/` | `entity.self_model.needs` → attention focus for salience scoring |
 | `src/domains/adventure/` | Ad-hoc `CapabilityEstimateService.estimate()` call from `AdventureRouteScorer.score()` (GATHER_RESOURCE/CRAFT_UPGRADE only) → `confidence_bonus`; NOT via `entity.self_model.capabilities`, which remains empty in production (TCK-20260811-CAPABILITY-CONFIDENCE-ADVENTURE-SCORING) |
 | `src/engine/tactical.py` | Ad-hoc `CapabilityEstimateService.estimate()` call from `TacticalDecisionSystem.target_score()` (combat domain only, via hostile `kind`) → target-selection sort priority; NOT via `entity.self_model.capabilities`, which remains empty in production (TCK-20260831-CAPABILITY-DRIVEN-TARGETING) |
 | `src/systems/strategic_systems/intelligence.py` | `entity.self_model` (full bundle) → blocker inference, project evaluation |

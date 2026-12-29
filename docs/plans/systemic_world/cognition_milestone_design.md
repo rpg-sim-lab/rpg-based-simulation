@@ -731,7 +731,7 @@ All of these go in data. "A2/A3" marks a value to be re-set from measured eviden
 - **The rule** (checkpoint_fields.py): the checkpoint is a pickle. A new field is **appended LAST** to its frozen slots record and gets a FieldRule row: a fill that is a pure function of the loaded state, or a typed refusal.
   - `fill_missing_fields` runs on **every** restore (scenario_checkpoint.py:91, checkpoint_fields.py:157-167), whatever the flags. So **no row may depend on a flag** (v7 removes v6's "refuse unless C1 is off").
   - A new field's canonical entry is omitted while it holds its fill value, so a restored state and a flag-off run hash exactly as on main.
-- **Removed fields keep their canonical entries EXACTLY (v7, (c)):** `committed_intentions` stays emitted as today (state.py:862, `[asdict(ci) ...]`, i.e. `[]`), and so does `MotivationModel.ambition` (cognition.py:450). They are deprecated, always-empty slots with no writer and no reader. Omitting them would move every hash, so v6's "omitted while empty" is withdrawn for these two.
+- **Removed fields keep their canonical entries EXACTLY (v7, (c)):** `committed_intentions` stays emitted as today (state.py:862, `[asdict(ci) ...]`, i.e. `[]`). It is a deprecated, always-empty slot with no writer and no reader. Omitting it would move every hash, so v6's "omitted while empty" is withdrawn for it. `MotivationModel.ambition` is cut (TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR).
 - **LeadState (v7, (a) and (d)):**
   - LeadState already has `kind: LeadKind` (strategic.py:388), so v7 **extends the LeadKind enum** (str values: bounty, prey_herd, lair, work_offered, good_price; existing values unchanged) instead of adding a field. It keeps its class name and the "leads" canonical key.
   - The appended fields are only `value_seen: Optional[float]` and `expires_tick: Optional[int]`.
@@ -750,7 +750,7 @@ All of these go in data. "A2/A3" marks a value to be re-set from measured eviden
 | curiosity, drive, loyalty | PersonalityComponent | **None, "not drawn"** (v7, (b)) | omitted while None | unchanged |
 | physique_band | the visible appearance field | **None, "not drawn"** | omitted while None | unchanged |
 | built_tick | SelfModelBundle | −1 | omitted while −1 | unchanged |
-| committed_intentions, MotivationModel.ambition | existing | existing | **emitted exactly as today** | unchanged |
+| committed_intentions | existing | existing | **emitted exactly as today** | unchanged |
 
 - **Meaning of "not drawn" (None):** every reader treats it as neutral.
   - curiosity, drive or loyalty None → the effect formulas in 15.10 use no adjustment (margin ×1, intensity ×1, trust gate 0.3, tell_max unchanged).
@@ -892,6 +892,6 @@ concrete [0, 0.45), middle [0.45, 0.6), abstract [0.6, 1.0], on the data level s
 | RNG (b) | 15.1 the AST scan covers positional sub_ids (get_float 4th, get_int 6th, choice 5th; e.g. tactical_destinations.py:93-94). Registered: SPAWN_COLLISION_REROLL 100-123 with the computed +1 (compiler.py:122-123, 241-258); PARAM_DRAW p_idx < 10 asserted (generator.py:568-581); NODE_PLACEMENT 0-127 (64 attempts, compiler.py:128). Known overlaps are on a frozen allow-list, and C0 adds a disjoint-id check |
 | Checkpoint (a) | extend LeadKind; no new kind field |
 | Checkpoint (b) | curiosity, drive, loyalty and physique_band fill None = "not drawn", read as neutral; no flag-dependent refusal |
-| Checkpoint (c) | committed_intentions and MotivationModel.ambition are emitted exactly as today |
+| Checkpoint (c) | committed_intentions is emitted exactly as today; MotivationModel.ambition is cut |
 | Checkpoint (d) | leads serializer → LeadState.canonical_dict() omitting value_seen and expires_tick while None; hashes unchanged until C4 sets them; golden test |
 | Checkpoint (e) | tp_watermark fill −1, omitted while −1; the first service run initialises it to tick − 1 without replaying; never emitted with the flag off |

@@ -9,7 +9,6 @@ import importlib
 import importlib.util
 import json
 import os
-import pickle
 import struct
 import subprocess
 import sys
@@ -84,13 +83,13 @@ def own_moment(path: str, folder: str) -> Path:
 def load_moment(path: Path) -> tuple[Any, str]:
     """(state, world), with the checks ``ScenarioCheckpointer.restore`` makes."""
     from src.engine.checkpoint_fields import check_group_counter, fill_missing_fields
-    from src.engine.checkpoint_schema import check_schema, read_header
+    from src.engine.checkpoint_schema import check_schema, load_payload, read_header
     from src.engine.checkpoint_senses import check_restored_body_senses
 
     with path.open("rb") as f:
         header = read_header(f)
         check_schema(header.get("schema"))
-        state = pickle.loads(f.read())
+        state = load_payload(f.read(), header["schema"])
     fill_missing_fields(state)
     check_group_counter(state)
     check_restored_body_senses(state, path)

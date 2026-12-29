@@ -182,6 +182,8 @@ In `check_schema`, before `_resolve`: skip a key in `REMOVED_CLASSES`. In `_chan
 
 **Verify:** rows of step 5. `SubjectiveModel` is left with `knowledge` and `emotion`.
 
+**Found in the build:** the completeness check's pinned counts also fall with the deleted code (`total_targets` 61 to 60, `bound` 58 to 57, wider `candidates` 67 to 66, `wired` 19 to 18, exclusions 18 to 17). The plan had not named them.
+
 ### Step 6 — Stored guesses, search zones, marriage tick, last outcome, detour depth (item 6, P28, P29, P30), after the trust ticket is merged
 **Files:** the run 3 list, strategic half: `strategic.py`, `canonical_strata.py`, `builder.py`, `update_models/strategic.py`, `patches.py`, `capacity_enforcement.py`, `core_actions.py`, `strategic_systems/*`, `social_systems/appraisal.py`, `information/trust.py`, `cognition_capacity.py`, observability.
 
@@ -232,6 +234,8 @@ In `check_schema`, before `_resolve`: skip a key in `REMOVED_CLASSES`. In `_chan
 **Do NOT touch:** the other emotion services; `get_action_style_for_bravery`; `is_evasive_flight`.
 
 **Verify:** rows of step 8.
+
+**Found in the build:** `test_emotion_recovery_habit_scenarios.py` holds no test of the habit bias (the test at :17 is about frustration), so all three tests stay and only the two unused habit imports go.
 
 ### Step 9 — Docs, registry rows, equality proof
 **Files:** docs of the section below; `registries/mechanisms.yaml`; `equality_arm.py` in this folder.

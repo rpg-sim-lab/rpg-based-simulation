@@ -371,42 +371,6 @@ again on its next cooperation pass.
 
 ---
 
-### Role-Model Watching & Imitation Fidelity (TCK-20260831-ROLE-MODEL-IMITATION)
-Entities periodically watch nearby entities and, from among them, admire one as a role model —
-minimal durable state answering "who does this entity look up to," feeding a scaling hook for
-future imitation-driven behavior.
-
-- **State**: `CognitionModel.role_model` (`RoleModelBundle`, `src/core/cognition.py`) — 4 scalar
-  fields: `admired_entity_id` (the currently-admired entity, or `None`), `admired_since_tick` (when
-  the current choice started), `last_reconsidered_tick` (the last tick the choice was
-  re-evaluated, even if unchanged), and `imitation_fidelity` (a `0.0`–`1.0` multiplier, default
-  `0.5`). A single *current* role model at a time — no history log.
-- **Cadence**: `RoleModelSelectionPhase` re-evaluates each entity's choice on the existing
-  `SystemCadence.social_memory` tier (10 ticks), staggered per-entity via `should_run(tick,
-  entity_id, cadence)` — no new `SystemCadence` field was added.
-- **Selection rule**: proximity via `SpatialQueryService.nearby_entities(state, position,
-  radius=10.0)` (the same radius used elsewhere for perception, §5) combined with
-  `identity.evolution_level` — the nearest-by-radius neighbor with the strictly highest
-  `evolution_level` above the watcher's own becomes the admired entity. Deterministic tie-break:
-  candidates are iterated in `sorted(entity_id)` order, so ties resolve to the lowest id. Every
-  cadence tick recomputes fresh — there is no "keep current unless a strictly-better candidate
-  exists" carve-out, so a previously-admired entity that leaves the world or radius, or is
-  overtaken by a better candidate, is implicitly replaced (or cleared to `None`) on the next
-  reconsideration.
-- **Imitation fidelity**: `RoleModelImitationService.compute_imitation_fidelity()`
-  (`src/strategy/role_model_imitation.py`) reads the entity's species with `species_of(entity)` (= `kind`; the `properties["species_id"]` mirror was removed in M1 step 5) →
-  `SpeciesDefinition.intelligence_tier` (landed by `TCK-20260831-SPECIES-INTELLIGENCE-TIER`) and maps
-  `"high"` → `1.0`, `"low"` (or an unresolved species/tier) → `0.5`. Deliberately kept as a separate
-  service rather than folded into `CapacityService.derive_profile` — see the Anti-Drift Notes in
-  `staging_artifacts`/`agent-working/stored_artifacts/TCK-20260831-ROLE-MODEL-IMITATION/plan.md` for the fork
-  rationale; `CognitionProfile`'s existing 11 fields are untouched.
-- **Rollout**: gated off by default behind `ENABLE_ROLE_MODEL_IMITATION`
-  (`src/domains/optimization/feature_flags.py`), per the DEV-002 default-OFF policy for brand-new
-  mechanics with no corpus profile or SHADOW-validation history yet.
-- **Scope note**: `imitation_fidelity` is the minimal real hook point for intelligence-tier-scaled
-  behavior — this ticket does not build any actual behavior-copying/imitation-learning mechanism on
-  top of it.
-
 ### One comparison: what a body does about danger, food at hand and its current project (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
 
 Before this, the tactical turn ran a fixed order of rules and the first that fired set the action. Now the legality guard, collapse at sleep debt 98 and, with no danger, the walk back inside a leash range come first, and then one comparison weighs bids. The highest bid wins. It runs when the danger is above zero or a body the subject chose to fight is in view; with neither, the body carries on.
@@ -478,7 +442,7 @@ The adventure decision pipeline (enabled via `ENABLE_ADVENTURE_ROUTING`) scores 
 ### 6.1 Scoring Formula
 
 ```
-score = urgency + benefit + personality_bias + memory_adjustment + confidence_bonus − risk_penalty − blocker_penalty
+score = urgency + benefit + personality_bias + confidence_bonus − risk_penalty − blocker_penalty
 score = max(0.0, score)   # clamped to non-negative; rounded to 4 decimal places
 ```
 
@@ -489,7 +453,6 @@ score = max(0.0, score)   # clamped to non-negative; rounded to 4 decimal places
 | `urgency` | `max(need.urgency for matched needs)` | Depends on active need pressures | ~2.0 |
 | `benefit` | `route.expected_benefit × depletion_fraction` (GATHER_RESOURCE); `route.expected_benefit` (all others) | World-defined per opportunity; see §6.2.1 | — |
 | `personality_bias` | `trait × weight` (family-matched; see §6.4) | **Weight varies by trait** (greed: 0.50, sociability: 0.40, others: 0.25) | 0.50 |
-| `memory_adjustment` | `±1.0 when a matching CausalMemoryEntry.future_advice is present` (see §6.11) | **Fixed: ±1.0** | 1.0 |
 | `confidence_bonus` | `route.confidence × 0.15` (flat); for GATHER_RESOURCE/CRAFT_UPGRADE with a resolvable capability key: `CapabilityEstimate.estimate × 0.15` (see §6.12) | **Weight: 0.15** | 0.15 |
 | `risk_penalty` | `route.expected_risk × risk_multiplier × 0.5` | **Risk weight: 0.5**; multiplier below | — |
 | `blocker_penalty` | `2.0 if route.blockers else 0.0` | **Fixed: 2.0** (see §6.3) | 2.0 |
@@ -567,28 +530,6 @@ of `ActionStyle`'s own consumption in `tactical.py` (an `AGGRESSIVE` effective-r
 `EVASIVE` "reposition instead of attacking" stub) were traced and found to be genuinely dead code
 independent of this fix — a local variable computed but never read by the function's own
 downstream branches — disclosed, not fixed here (out of this ticket's own scope).
-
-**Live habit-biased re-derivation** (`TCK-20260831-HABIT-BIAS-WIRING`): both of the above dormant-
-but-wired consumers can now optionally re-derive `ActionStyle` at decision-time from
-*habit-biased* bravery instead of only the frozen construction-time value, gated behind
-`ENABLE_HABIT_BIAS_ACTION_STYLE` (default OFF — bit-identical to the construction-time value
-above while off). When the flag is ON, the tactical pass (feeding the SKIRMISHER kiting-distance
-branch) calls `HabitBiasService.apply_habit_bias(entity.cognition.memory.habit,
-["combat_engagement"], entity.identity.personality.bravery)`, clamps the result to `[0.0, 1.0]`,
-and re-runs it through the same `get_action_style_for_bravery()` thresholds documented above.
-
-The `combat_engagement` habit pattern that feeds this re-derivation is written by a new
-`HabitBiasUpdatePhase` (`src/domains/emotion/habit_phase.py`), placed in the authoritative
-mutation pipeline strictly after `memory_update` and before `self_model`, which calls
-`HabitBiasService.record_outcome(habit, "combat_engagement", success=False)` for every
-`combat_loss`-kind trigger event on the entity's tick. **No win/victory `WorldEventCategory`
-exists yet**, so `record_outcome` can currently only ever be invoked with `success=False` — the
-`combat_engagement` pattern is therefore a **one-way monotonic decay from its 0.5 neutral baseline
-toward the 0.0 floor** as an entity accumulates combat losses, with no code path that can
-currently raise it back up. This is not a bug; it is the accurate current behavior and must be
-revisited if a win/victory trigger is ever added. See
-`docs/simulation/domains/emotion_contract.md` for the full `HabitBiasService` contract and event
-wiring table.
 
 ### 6.4 Personality Bias by Route Family
 
@@ -840,59 +781,6 @@ Adventure route scoring takes no faction directive. The one boost (`+3.0` on a h
 
 ---
 
-### 6.11 Memory-Informed Advice Adjustment
-
-Applied in `AdventureRouteScorer.score()` block §4c. Reads `entity.cognition.memory.causal.entries`
-(a `Tuple[CausalMemoryEntry, ...]`, populated by `CausalAttributionService.attribute()`) and applies
-a fixed ±1.0 adjustment for exactly 2 of the 10 real, reachable `future_advice` values a
-`CausalMemoryEntry` can carry across the memory system's 4 supported `event_kind`s.
-
-| `event_kind` | `future_advice` value | Mapped `RouteFamily` | Direction | Magnitude |
-|---|---|---|---|---|
-| `combat_loss` (fallback branch — fires only when none of `hp_pct < 0.3` / `stamina < 20` / `weapon_dur < 0.2` triggered) | `avoid_enemy` | `HUNT_WEAK_ENEMY` | Suppress | `−1.0` |
-| `party_abandoned` (unconditional) | `boost_party_trust` | `FORM_PARTY` | Promote | `+1.0` |
-
-The read is boolean-gated per matching advice string via `any(...)` over the full entries tuple, not
-accumulated per matching entry — a full 30-entry causal-memory buffer with many matching entries
-still produces exactly one ±1.0 adjustment per mapped family, never a growing stack.
-
-**Magnitude rationale:** ±1.0 sits below `blocker_penalty` (2.0, §6.5) so a blocked route is never
-rescued by a favorable memory adjustment, and above `confidence_bonus` (max 0.15, §6.2) and
-`personality_bias` (max 0.50, §6.4) so the effect is unambiguously measurable. This constant remains **undertuned** — as of
-`TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING`, `MemoryUpdatePhase` is wired into the pipeline (see
-"Pipeline wiring status" below) but the gating `ENABLE_MEMORY_UPDATE` flag defaults to OFF, so no
-live-run measurement has occurred yet — the same honest disclosure pattern §6.5 already uses for
-`blocker_penalty`. Symmetric magnitude (not asymmetric suppress-vs-promote weighting) is chosen
-because there is no empirical basis yet to justify asymmetry.
-
-**Deliberately left unmapped in this pass:** `heal_first` / `rest_often` / `repair_weapon`
-(`combat_loss`, non-fallback branches), `seek_trusted_guide` / `verify_intel` (`failed_search`),
-`acquire_mats` / `train_blacksmith` (`failed_craft`), `realign_directive` (`party_abandoned`) — all
-real, reachable advice strings, deferred to a future ticket with product/design input on the
-correct `RouteFamily` target, not guessed at here.
-
-**Pipeline wiring status:** This term is real, reachable code in `AdventureRouteScorer.score()`.
-As of `TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING`, `MemoryUpdatePhase` (`src/domains/memory/phase.py`),
-the only code that populates `entity.cognition.memory.causal.entries`, is now registered as the
-`memory_update` phase in `AuthoritativeApplyPipeline.refine()` (between `actor_validity` and
-`self_model`; see `docs/engine/authoritative_pipeline.md`), wired to a real `WorldEventCategory.COMBAT_LOSS`
-trigger producer built in `ActionRoutingPhase.route()` (fires when a defender survives a plain or a
-skill blow and takes damage). This call site is gated by the `ENABLE_MEMORY_UPDATE` feature flag, which
-**defaults to OFF** — so the term is wired but not yet enabled by default, not "always active in
-production." Until a rollout decision turns the flag on for a corpus/production profile, this term
-is exercised live only in tests that explicitly enable `ENABLE_MEMORY_UPDATE` (plus the existing
-unit tests using manually-constructed `CausalMemoryEntry` fixtures).
-
-**Dead-code caveat:** `AdventureRouteGenerator.generate()` never emits a `HUNT_WEAK_ENEMY` candidate
-(confirmed zero emission sites) — the `avoid_enemy` suppression is provably correct at the
-`AdventureRouteScorer.score()` unit level but has zero observable effect via a live
-`generate()` → `score()` call chain today.
-
-**Source:** `src/domains/adventure/scoring.py` §4c, `src/domains/adventure/schema.py`
-(`memory_adjustment` field), `src/core/cognition.py` (`CausalMemoryEntry`), `src/domains/memory/
-attribution.py` (`CausalAttributionService.attribute()`) (TCK-20260811-MEMORY-INFORMED-ROUTE-SCORING,
-2026-08-11)
-
 ### 6.12 Capability-Driven Confidence Bonus
 
 Applied in `AdventureRouteScorer.score()` block §5. For `GATHER_RESOURCE` and `CRAFT_UPGRADE` routes
@@ -918,7 +806,7 @@ This is a scorer-local, ad-hoc `CapabilityEstimateService.estimate()` call — `
 capabilities.estimates` itself remains empty in every real tick, because `SelfModelUpdatePhase.
 apply()` never passes a `capability_context` to `run()` (confirmed `src/cognition/
 self_model_phase.py:57-62`). This term is fully live and observable via a real `generate() →
-score()` chain today (unlike `memory_adjustment`, §6.11) because both `GATHER_RESOURCE` and
+score()` chain today because both `GATHER_RESOURCE` and
 `CRAFT_UPGRADE` are live-generated route families.
 
 **Source:** `src/domains/adventure/scoring.py` §5, `src/cognition/capability_estimate.py`
@@ -1068,7 +956,6 @@ class MarriageState:
     proposer_entity_id: int
     target_entity_id: int
     status: MarriageStatus  # PROPOSED | ACCEPTED | REJECTED
-    married_tick: Optional[int] = None
 ```
 
 `MarriageState.status` is its own three-value `MarriageStatus` enum, distinct from
@@ -1081,8 +968,8 @@ records without collision.
 **Out of scope (deliberate).** No bigamy/duplicate-marriage precondition is enforced -- nothing
 prevents an entity from accumulating multiple `marriages` entries; this is a documented, deliberate
 scope boundary, not an oversight, deferred to a future ticket. No fantasy-year aging or
-lifecycle-duration threshold is introduced -- `married_tick` is a plain tick timestamp with no
-derived-duration/expiry logic, blocked on the unmigrated `TCK-20260829-TEMPORAL-CALENDAR-AUTHORITY`.
+lifecycle-duration threshold is introduced -- a marriage has no duration or expiry logic, blocked
+on the unmigrated `TCK-20260829-TEMPORAL-CALENDAR-AUTHORITY`.
 No household/family/dependents state is added to `MarriageState` -- that belongs to a separate
 ticket (idea 31, Personal Dependents). `ContractService.get_project_mapping()` returns `None` for
 `MARRIAGE` by construction, so a marriage proposal never materializes a tier-5 strategic project.
@@ -1520,8 +1407,7 @@ auto-executes anything.
 
 **Same-tick cognition-write safety.** `EntityUpdate.cognition_bundle_set` is a whole-object-replace
 field (`CognitionPatch.apply()`), not a per-field merge -- so `_seed_dying_wish()` follows this
-codebase's established read-through-then-replace convention (mirrors `src/strategy/
-role_model_phase.py`, `src/domains/emotion/habit_phase.py`, `src/engine/quests.py`'s reputation
+codebase's established read-through-then-replace convention (mirrors `src/engine/quests.py`'s reputation
 write): it reads whatever `cognition_bundle_set` an earlier same-tick phase already staged on the
 heir's `EntityUpdate` (falling back to `heir.cognition` if none), and replaces only the
 `motivation.named_intention` sub-field on top of that base, before writing back. A same-tick
@@ -1833,14 +1719,12 @@ implicit in the resolver:
 ### 13.6 Memory: a third declared type, its own home, and a load-bearing eviction policy
 
 **`OpponentModel` (`src/domains/combat_engagement/schema.py`) is the durable record — "this thing
-is strong" — and it is neither Memory-domain state nor a `KnowledgeFact`.**
-`docs/simulation/domains/memory_contract.md`'s own disambiguation table routes "what does this
-entity know about facts" to the cognition-layer knowledge model, and causal memory is scoped
-specifically to lessons from failure events (`CausalMemoryEntry`, a narrow, categorical
-vocabulary) — a continuously-graded power estimate learned from passive observation fits neither.
-`OpponentModel` already exists as its own third, purpose-built type for exactly this — forcing it
-into either existing layer to satisfy a doc's taxonomy would misattribute where this state lives
-worse than declaring it a third kind. This is the answer, recorded with its reasoning so the next
+is strong" — and it is not a `KnowledgeFact`.**
+The cognition-layer knowledge model holds what an entity knows about facts — a continuously-graded
+power estimate learned from passive observation does not fit it.
+`OpponentModel` already exists as its own purpose-built type for exactly this — forcing it
+into that layer to satisfy a doc's taxonomy would misattribute where this state lives
+worse than declaring it its own kind. This is the answer, recorded with its reasoning so the next
 reader sees why, not just what.
 
 **The critical architectural point, from the mechanism's own worked scenario: store the estimate,
@@ -1866,9 +1750,8 @@ uses the per-individual form (`entity.<id>`) today; generalizing an individual's
 whole kind is a declared future refinement, not built in this pass, and requires no rework of the
 schema when it lands — only a new write rule for which `subject_key` a given observation updates.
 
-**Eviction must be by salience, not age — copying causal memory's own policy here would be wrong
-and would break the mechanism's own acceptance scenario.** `MemoryUpdatePhase` (`src/domains/
-memory/phase.py`) evicts causal memory oldest-first (`entries.pop(0)`). Under that policy, and
+**Eviction must be by salience, not age — an oldest-first policy here would be wrong
+and would break the mechanism's own acceptance scenario.** Under such a policy, and
 especially per-individual, an observer that meets a dozen other creatures after its one
 frightening encounter would forget the frightening one before it ever grew strong enough to
 matter — the three-phase acceptance scenario above would fail, not because the estimation logic is
@@ -1962,8 +1845,7 @@ No test yet covers §13.6's engage, withdraw, engage-again sequence.
 `schema.py` — `OpponentModel`/`PerceivedOpponentEstimate`/`CombatPosture`, `self_estimate.py` —
 `SelfCombatEstimateService`, the declared future home for fallible self-assessment),
 `docs/simulation/domains/combat_engagement_contract.md` (the existing technical contract for this
-domain), `src/domains/memory/phase.py` (causal memory's own oldest-first eviction, the precedent
-this section deliberately does not copy), `src/worldassembly/resolver.py:947`
+domain), `src/worldassembly/resolver.py:947`
 (`hash_point_in_bounds()`, the deterministic-hash precedent), `docs/mechanics/01_entity_anatomy.md`
 §1 (`Perception (PER)`), `docs/core/attributes_and_classes.md` (`INT`, the declared future
 consideration-weighting driver) (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`,

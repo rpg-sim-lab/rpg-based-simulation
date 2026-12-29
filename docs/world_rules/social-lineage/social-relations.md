@@ -189,10 +189,8 @@ objective ever targets the other's position.
 **Disposition: INHERITED — direct reuse of CAUSE-01. No new claim: this is CAUSE-01's own
 real-causal-path requirement applied to relationship state specifically.**
 
-**Repository evidence: SUPPORTED.** `BetrayalRecord` (`src/core/models/social.py`) is a real,
-typed causal record (`contract_id`, `betrayer_id`, `victim_id`, `severity`, `tick`) — a
-relationship change traces to a specific, real, recorded event, never a bare value edit.
-`RelationshipService.process_update()` only ever accepts explicit, caller-supplied deltas —
+**Repository evidence: PARTIAL.** A betrayal is counted (`SocialComponent.betrayal_count`), but
+no record names the event behind it. `RelationshipService.process_update()` only ever accepts explicit, caller-supplied deltas —
 checked directly, no code path mutates `bonds`/`trust_history`/`sentiment` without a real
 `SocialUpdate` produced by some other, real event.
 
@@ -393,8 +391,8 @@ this repository's own current implementation does or does not realize them.
 - **A real duplication risk, not a duplicate-truth violation — worth naming.**
   `SocialComponent` carries at least three parallel per-target-entity tracking structures for
   overlapping hostility/trust concepts: the older per-dict fields (`trust_history`,
-  `familiarity_history`, `debt_history`, `fear_history`, `grudge_history`,
-  `combat_loss_counts`, `salience_history`), the newer first-class `bonds: Dict[int,
+  `familiarity_history`, `grudge_history`,
+  `combat_loss_counts`), the newer first-class `bonds: Dict[int,
   SocialBond]` (with its own `RelationshipRole` classification, explicitly documented as
   "Independent of nemesis_ids/grudge_history"), and `nemesis_ids` (a promoted subset of
   `grudge_history`). `src/systems/social_systems/party_composition.py` documents a real,

@@ -209,8 +209,7 @@ they are collected here together, each with its own cross-reference:
    derived-kinship entry — no `sibling`/`grandparent`/lineage-traversal function exists
    anywhere in `src/`, confirmed by broad search.
 4. **Several social-history fields are inert.** `social-relations.md`'s own Repository
-   Findings and [SL-S18](../scenarios/social-lineage-batch-09.md#sl-s18) — `debt_history`,
-   `fear_history`, `salience_history`, `place_attachment` have zero consumers;
+   Findings and [SL-S18](../scenarios/social-lineage-batch-09.md#sl-s18) —
    `PublicReputationProfile.labels` is write-only; `combat_loss_counts` is gated behind
    Batch 07's confirmed-OFF `combat_engagement` domain.
 5. **Default heir selection is bond-based, not kinship-based.** See the Inherited
