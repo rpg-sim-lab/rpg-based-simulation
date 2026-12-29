@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from src.core.state import AttributeComponent
 
 #: What a row may change. A new name comes with the code that asks for it. ``graze_chance`` is the dodge number.
-ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance")
+ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance", "magic_attack", "magic_defence")
 
 
 @dataclass(frozen=True, slots=True)
