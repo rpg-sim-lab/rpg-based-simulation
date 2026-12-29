@@ -45,9 +45,9 @@ def test_the_shipped_rows_carry_todays_numbers():
     blow, physical, magical = SkillEffect.BLOW, SkillCategory.PHYSICAL, SkillCategory.MAGICAL
     numbers = {key: (row.effect, row.category, row.power, row.cost, row.cooldown, row.range) for key, row in ((key, skill_row(key, repo)) for key in repo.skills)}
     assert numbers == {
-        "power_strike": (blow, physical, 1.5, 10, 3, 1),
-        "HEAVY_STRIKE": (blow, physical, 2.0, 15, 4, 1),
-        "fireball": (blow, magical, 2.0, 25, 5, 1),
+        "power_strike": (blow, physical, 1.5, 10, 60, 1),
+        "HEAVY_STRIKE": (blow, physical, 2.0, 15, 60, 1),
+        "fireball": (blow, magical, 2.0, 25, 60, 1),
         "swift_reflexes": (SkillEffect.EVASION, physical, 0.1, 0, 0, 1),
     }
 

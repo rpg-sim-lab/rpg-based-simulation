@@ -65,7 +65,7 @@ def test_the_same_skill_does_less_to_the_armoured_body_and_more_than_a_plain_blo
     plain_bare, _ = _blows(name, 0, set())  # control: the same scene with no skill learned
     plain_armour, _ = _blows(name, 4, set())
 
-    assert (_damages(skill_bare, True), _damages(skill_armour, True)) == ({unarmoured}, {armoured})  # every skill blow, not only the first
+    assert (_damages(skill_bare, True), _damages(skill_armour, True)) == ({unarmoured}, {armoured})
     assert plain_bare and plain_armour and not any(skill for _d, skill in plain_bare + plain_armour)
     assert len(_damages(plain_bare, False)) == len(_damages(plain_armour, False)) == 1
     assert armoured > plain_armour[0][0] and unarmoured > plain_bare[0][0]

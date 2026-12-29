@@ -44,13 +44,13 @@ def _legacy_get_candidates(entity, state, budget):
         dx = my_pos[0] - c_pos[0]
         dy = my_pos[1] - c_pos[1]
         if abs(dx) > budget.spatial_radius or abs(dy) > budget.spatial_radius:
-            trust = entity.social.trust_history.get(cand_id, 0.5)
+            trust = (entity.social.trust_history.get(cand_id, 0.0) + 1.0) / 2.0
             if trust <= 0.7:
                 continue
             dist = (dx**2 + dy**2)**0.5
         else:
             dist = (dx**2 + dy**2)**0.5
-        trust = entity.social.trust_history.get(cand_id, 0.5)
+        trust = (entity.social.trust_history.get(cand_id, 0.0) + 1.0) / 2.0
         familiarity = entity.social.familiarity_history.get(cand_id, 0.0)
         if dist <= budget.spatial_radius or trust > 0.7:
             availability = 1.0 - (dist / budget.spatial_radius) if dist > 0.0 else 1.0
@@ -94,7 +94,7 @@ def _make_state(rng, n, span):
         ents.append(e)
     for e in ents:
         for other in rng.sample(ents, min(8, len(ents))):
-            e.social.trust_history[other.id] = rng.choice([0.2, 0.5, 0.7, 0.71, 0.9])
+            e.social.trust_history[other.id] = rng.choice([-0.6, 0.0, 0.4, 0.42, 0.8])
             e.social.familiarity_history[other.id] = rng.random()
             if rng.random() < 0.3:
                 e.social.grudge_history[other.id] = rng.random()

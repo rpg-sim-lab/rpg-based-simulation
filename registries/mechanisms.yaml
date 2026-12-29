@@ -217,6 +217,7 @@ mechanisms:
       - src/engine/engagement_hold.py::engagement_hold_ticks
       - src/engine/engagement_hold.py::longest_default_attack_interval
       - src/engine/engagement_hold.py::closing_recent_ticks
+      - src/engine/blow_choice.py::choose_blow
       - src/engine/tactical_hold.py::held_swing_update
       - src/engine/tactical_hold.py::stalemate_break_update
       - src/engine/tactical_approach.py::await_quarry_update
@@ -1473,7 +1474,7 @@ mechanisms:
     systems: [social]
     depends_on: []
     state: done
-    implemented_by: [src/systems/social_systems/relationships.py::RelationshipService]
+    implemented_by: [src/systems/social_systems/relationships.py::RelationshipService, src/core/trust.py::moved]
     verified:
       instrument: corpus_run
       verdict: observed

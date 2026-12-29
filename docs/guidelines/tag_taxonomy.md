@@ -77,7 +77,7 @@ names above.
 ### Quality-attribute
 
 Cross-cutting characterizations of a change's *nature*, not tied to a specific skill or process —
-e.g. `hardening`, `calibration`, `schema`, `audit`. This category models on `CLAUDE.md`'s
+e.g. `hardening`, `calibration`, `schema`, `audit`. This category models on the
 Intentional Divergences rationale classes (`Hardened`/`Enforced`/`Unified`/`Stabilized`/`Bounded`/
 `Bug Fix`/`Intentional Gameplay Change`).
 

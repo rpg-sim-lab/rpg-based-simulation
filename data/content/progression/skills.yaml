@@ -7,8 +7,8 @@
 #   category     physical | magical | elemental (means nothing on an evasion row)
 #   power        blow: the factor of the attack (physical), of the wits part (magical) or of the spirit and wits part (elemental); evasion: the evasion added
 #   cost         stamina one use takes (means nothing on an evasion row)
-#   cooldown     ticks before the next use (means nothing on an evasion row)
-#   range        tiles the blow reaches (means nothing on an evasion row); today it can only shorten a reach, because a skill is weighed only when a plain blow is legal
+#   cooldown     ticks before the next use (means nothing on an evasion row); 60 is about six blows at ordinary speed
+#   range        tiles the blow reaches (means nothing on an evasion row): the skill's own reach, longer or shorter than the body's
 - id: "power_strike"
   display_name: "Power Strike"
   description: "A heavy blow."
@@ -16,7 +16,7 @@
   category: "physical"
   power: 1.5
   cost: 10
-  cooldown: 3
+  cooldown: 60
   range: 1
 - id: "HEAVY_STRIKE"
   display_name: "Heavy Strike"
@@ -25,7 +25,7 @@
   category: "physical"
   power: 2.0
   cost: 15
-  cooldown: 4
+  cooldown: 60
   range: 1
 - id: "fireball"
   display_name: "Fireball"
@@ -34,7 +34,7 @@
   category: "magical"
   power: 2.0
   cost: 25
-  cooldown: 5
+  cooldown: 60
   range: 1
 - id: "swift_reflexes"
   display_name: "Swift Reflexes"

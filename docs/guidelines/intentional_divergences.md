@@ -4539,3 +4539,17 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: a skill blow still wears the victim's armour and a plain one does not. Area and opportunity blows are unchanged.
 - **Verification**: `tests/mechanic_scenarios/test_a_skill_blow_counts_like_a_plain_blow_through_the_real_tick.py`, `tests/unit/combat/test_skill_blow_shares_the_plain_blows_steps.py`.
+
+### 2.330 A Body Picks Its Blow Before Every Blow (ch02 §5.5; TCK-20261229-A-BODY-PICKS-THE-BLOW-THAT-HURTS-THIS-ENEMY-MOST)
+- **Legacy Behavior**: a skill was weighed only when a plain blow was legal, so only for the first blow of a fight (every later blow was queued as a plain one before the choice was asked); the choice took the largest power number; a skill's range could only shorten a reach.
+- **New Behavior**: one choice (`src/engine/blow_choice.py`) before every blow, held blows included: the most damage against this target's defence among the plain blow and the skills in their own reach, affordable now and rested when the swing lands; the plain blow wins a tie, then the lower skill id. A skill's own range counts both ways. The three blow skills rest 60 ticks.
+- **Rationale**: **Bug Fix**.
+- **Limits**: cost, finishing blows and combinations are not weighed; a body does not keep its distance to use a longer skill.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_picks_its_blow_before_every_blow.py`, `tests/unit/combat/test_blow_choice.py`.
+
+### 2.334 A Stranger Is Trusted The Same Everywhere, And A First Good Deed Is A Gain (ch07 §1; TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER)
+- **Legacy Behavior**: trust was stored from -1 to 1 with a stranger at 0, but most rules read a missing value as 0.5 and a stored value as if it ran from 0 to 1. A first good deed of +0.1 left the helper trusted less than a stranger.
+- **New Behavior**: `src/core/trust.py` is the one home of the scale. A rule that works from 0 to 1 reads `(trust + 1) / 2`, so a stranger is one half; grief and party composition read the stored value. A bond's sentiment is converted the same way in partner fit, and the campaign import is clamped to -1..1. No threshold changed, and stored values keep their meaning.
+- **Rationale**: **Bug Fix**.
+- **Limits**: nothing raises trust yet. The cuts did not move, but a bad deed is now read milder: one abandonment by a neutral body stores -0.25, was read as -0.25 and fell below every cut, and is now a share of 0.375 that passes the cuts at 0.2 and 0.35; the member stops following the leader's aim at the second hit and counts as leaving at the third. One abandonment still cuts every tick (S2 of the v1 disclosure). A body at -1 without a bond is no longer total distrust when its public name is neutral: S2 can bring trust to -1 without any betrayal, because repeated abandonment writes no bond, and that leader's offer can then pass the first gate, though a team-up still fails.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_asks_the_one_it_trusts_more.py`, `tests/unit/social/test_trust_scale_contract.py`, `tests/static/test_trust_is_read_in_one_place.py`.

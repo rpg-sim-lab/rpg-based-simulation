@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from src.ai.goals.base import GoalScorer, GoalScore
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import GoalKind, ContractState, ContractStatus
+from src.core.trust import regard_share_in
 
 
 class SocialContractGoalScorer(GoalScorer):
@@ -95,11 +96,7 @@ class SocialContractGoalScorer(GoalScorer):
         """
         from src.core.strategic import ContractKind
 
-        bond = entity.social.bonds.get(contract.source_id)
-        if bond:
-            trust = (bond.sentiment + 1.0) / 2.0
-        else:
-            trust = entity.social.trust_history.get(contract.source_id, 0.5)
+        trust = regard_share_in(entity, contract.source_id)
 
         duration = contract.terms.get("duration", 0)
         if contract.expiry_tick and contract.expiry_tick > 0 and duration > 0:

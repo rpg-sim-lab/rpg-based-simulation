@@ -24,10 +24,10 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
 
-def in_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "EntityState") -> bool:
-    """``target`` stands in attack reach: a blow or a held swing needs no step."""
+def in_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "EntityState", reach: Optional[float] = None) -> bool:
+    """``target`` stands in attack reach (``reach``: a skill's range, else the body's own): a blow or a held swing needs no step."""
     distance = manhattan_tile_distance(entity.navigation.position, target.navigation.position)
-    return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
+    return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state, reach))
 
 
 def just_left_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "EntityState") -> bool:
@@ -53,9 +53,7 @@ def swing_target_left(state: "AuthoritativeState", entity: "EntityState") -> boo
         return True
     skill_id = payload.get("skill_id")
     skill = skill_row(skill_id) if isinstance(skill_id, str) and payload.get("action") == "SKILL" else None
-    if skill is not None:
-        return manhattan_tile_distance(entity.navigation.position, target.navigation.position) > skill.range
-    return not in_swing_reach(state, entity, target)
+    return not in_swing_reach(state, entity, target, None if skill is None else skill.range)
 
 
 def held_swing_update(
@@ -65,23 +63,26 @@ def held_swing_update(
     strat_up: Any,
     carried: Dict[str, Any],
 ) -> Optional[EntityUpdate]:
-    """A queued ATTACK (reason ``HOLD_BETWEEN_BLOWS``) when the target is in attack reach and only readiness is missing, else None.
+    """A queued blow with reason ``HOLD_BETWEEN_BLOWS`` when the target is in its reach and only readiness is missing, else None. The blow is the plain ATTACK unless ``carried`` holds a
+    chosen skill's ``action`` and ``skill_id`` (``Blow.order``), whose own range then counts.
 
     The scheduler skips a non-brain entity under 100 readiness, so the swing lands when readiness is back and the entity never
     steps off adjacency (no opportunity attack). Legality is checked with the readiness bypass so any other illegality (permission, line of sight) still pursues.
     """
-    if not in_swing_reach(state, entity, target):
+    skill = skill_row(carried["skill_id"]) if "skill_id" in carried else None
+    reach = None if skill is None else skill.range
+    if not in_swing_reach(state, entity, target, reach):
         return None
     if entity.combat.readiness >= 100.0:
         return None
-    if not LegalityServiceV2.verify_attack_legality(entity, target, state, is_opportunity_attack=True)[0]:
+    if not LegalityServiceV2.verify_attack_legality(entity, target, state, is_opportunity_attack=True, reach=reach)[0]:
         return None
     payload: Dict[str, Any] = {
         "action": "ATTACK",
         "reason": "HOLD_BETWEEN_BLOWS",
         "target_id": target.id,
         **carried,
-        "stale_ticks": 0,  # the held swing is an ATTACK emission, an outcome (tactical contract section 5)
+        "stale_ticks": 0,  # the held swing is a blow emission, an outcome (tactical contract section 5)
     }
     return EntityUpdate(
         entity_id=entity.id,
