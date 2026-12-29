@@ -30,3 +30,5 @@ Not a trigger for the design-fit review: no durable record, no shared mechanism,
 
 - A slime has `diet: []` (body model `amorphous_body`), so `is_wild_creature` is False for it: the relation, the tactical layer and the attack law still read the faction verdict, and the goal still picks a near slime. The test plan's scene with a slime cannot hold without changing what counts as a wild creature, which moves tactics and the attack law too (out of this ticket's scope). The scene uses a fed wolf instead.
 - Point 5: the new function asks the scan for two rows in `hostility.py`; none was added.
+
+**Correction (2026-12-29, after the fresh review):** steps 1 and 5 changed. Between peoples the goal keeps the catalogue verdict as it was; only a pair with a wild creature asks the new reason test. The pinned list therefore keeps its length.

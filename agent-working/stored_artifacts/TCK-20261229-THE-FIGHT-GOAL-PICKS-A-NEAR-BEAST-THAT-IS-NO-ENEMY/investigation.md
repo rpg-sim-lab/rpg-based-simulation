@@ -14,3 +14,5 @@ artifact_type: investigation
 - `relation` already gives faction hostile, prey, attacker of the own side. The law adds two facts about the pair: a recent hit either way, and "the other hunts me".
 - A villager with a low help value who saw the wolf bite a neighbour has a weighed reason; one who saw nothing has the unweighed catalogue reason. That is why the first is less willing today.
 - `faction_hostile` asks the perception gate again; the neighbours handed in are already perceived, so the answer is the same and the cost is one gate call per neighbour. Mention it if a cheaper existing form fits.
+
+**Correction (2026-12-29, after the fresh review):** a body the attack law refuses gave no goal before either (the goal checks the pair's permission), so the old verdict showed mostly where the beast alone had a reason.

@@ -103,11 +103,15 @@ def test_the_others_report_against_the_body_is_no_reason_for_the_body():
     assert not has_reason_to_fight_wild(holder, wolf, state=state)
 
 
-@pytest.mark.parametrize("stats, can_stand", [({}, True), ({"atk": 1, "def_stat": 0, "hp": 10, "max_hp": 10}, False)], ids=["strong", "weak"])
-def test_seeing_the_attack_is_what_makes_a_body_that_can_stand_willing(stats, can_stand):
-    """A low help value (``village_worker``): no wish without the seen attack, some with it, and none for a body too weak to stand."""
-    saw_nothing = _holder("village_worker", **stats)
+@pytest.mark.parametrize("archetype, stats, willing", [
+    ("frontier_guard", {}, True),
+    ("frontier_guard", {"atk": 1, "def_stat": 0, "hp": 10, "max_hp": 10}, False),
+    ("village_worker", {}, False),
+], ids=["helpful_and_strong", "helpful_and_weak", "hardly_helps"])
+def test_only_a_seen_attack_makes_a_body_willing_and_never_less_willing(archetype, stats, willing):
+    """Nobody is willing without the seen attack. With it a body that can stand and whose kind helps is; one whose kind hardly helps stays as unwilling as one that saw nothing, not more."""
+    saw_nothing = _holder(archetype, **stats)
     saw = _reporting(saw_nothing)
     utility = {name: CombatEngageScorer().score(body, _state(body, _wolf())).utility for name, body in (("nothing", saw_nothing), ("saw", saw))}
     assert utility["nothing"] == 0.0
-    assert (utility["saw"] > 0.0) is can_stand
+    assert (utility["saw"] > 0.0) is willing
