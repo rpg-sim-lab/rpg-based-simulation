@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-THE-FIGHT-GOAL-PICKS-A-NEAR-BEAST-THAT-IS-NO-ENEMY
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The fight goal picks a near beast that is no enemy
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -45,9 +45,9 @@ The fight goal offers a wild creature within five tiles because the catalogue ca
 Fights between peoples; the noticing of dangers (keep-away, saliency); help values.
 
 ## Acceptance Criteria
-1. Real-kernel scene, at least two kinds of townsman and a slime: with no report and no hit, no fight goal and no blow; with a report, the fight.
-2. A body that saw the beast attack a neighbour is never less willing to fight it than one that saw nothing.
-3. The pinned faction-verdict list loses a row or a count, or the ticket says why not.
+- [x] 1. Real-kernel scene, at least two kinds of townsman and a slime (a fed wolf in its place, see the notes): with no report and no hit, no fight goal and no blow; with a report, the fight.
+- [x] 2. A body that saw the beast attack a neighbour is never less willing to fight it than one that saw nothing.
+- [x] 3. The pinned faction-verdict list loses a row or a count, or the ticket says why not.
 
 ## Related Tickets
 TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE; TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT
@@ -56,7 +56,7 @@ TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE; T
 docs/mechanics/04_strategic_cognition.md ("Whom a body goes to fight"); divergences 2.293 and 2.327
 
 ## Related Stored Artifacts
-plan, investigation and test plan of this ticket
+- agent-working/stored_artifacts/TCK-20261229-THE-FIGHT-GOAL-PICKS-A-NEAR-BEAST-THAT-IS-NO-ENEMY/ (investigation.md, plan.md, test_plan.md)
 
 ## Related Code Areas
 The combat-engage scorer; the relation and the attack law.
@@ -86,9 +86,10 @@ Revert the PR.
 - Held goal (plan 4): a fight goal already held on a beast is re-asked only for perception, death and keeping away, so it can outlive its last reason (report gone, last hit old, beast not hunting). The goal scorer no longer offers that beast, and a blow without a reason on either side is refused by the attack law. Adding the reason test to the engagement end would also change fights between peoples, so it is a limit, not a change.
 
 ## Test Summary
-- Nothing was run (tests and mypy). Ruff reports only findings of kinds the ratchet already holds; the code health check (0 new, 0 worse) and the import contracts (17 kept) passed.
+- Host job q1122 on f4acfe891f, main merged in: 4,334 passed, 3 skipped, 0 failed (units of engine and goals, architecture, the new scene and the three scenes on own-side fights); no new type error. The online checks run the full lanes on the pull request.
+- Written before that run: ruff reports only findings of kinds the ratchet already holds; the code health check (0 new, 0 worse) and the import contracts (17 kept) passed.
 - New: `tests/unit/engine/test_has_reason_to_fight.py` (reason rows and AC2), `tests/mechanic_scenarios/test_a_near_beast_that_did_nothing_starts_no_fight.py` (human and dwarf, fed wolf, rule-off arm).
-- Read, not run: existing tests that stage a fight goal with a wild creature. No restaging was made. Expected to hold: `test_side_is_only_reason.py` (report or hit), the own-side, tie and help-value scenes (report or hit), `test_a_finished_goal_is_followed_in_the_same_pass.py` (the watched-wolf row; one new appraisal read). Uncertain: `test_a_newborn_answers_for_its_own.py` (a body weaker than the reported attacker now gets the reported answer only, never the seen wolf). Other scenes that relied on a town body choosing a near wolf or spider would show in the queued run.
+- Read before the run: existing tests that stage a fight goal with a wild creature. No restaging was made. Expected to hold: `test_side_is_only_reason.py` (report or hit), the own-side, tie and help-value scenes (report or hit), `test_a_finished_goal_is_followed_in_the_same_pass.py` (the watched-wolf row; one new appraisal read). Uncertain: `test_a_newborn_answers_for_its_own.py` (a body weaker than the reported attacker now gets the reported answer only, never the seen wolf). Other scenes that relied on a town body choosing a near wolf or spider would show in the queued run.
 
 ## Files Changed
 - `src/engine/hostility.py`, `src/ai/goals/scorers.py`
@@ -96,4 +97,4 @@ Revert the PR.
 - `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md` (2.341)
 
 ## Completion Summary
-- Open.
+A beast that is only near gives nobody a goal to fight. The goal now asks for the same reasons as the attack law's own side of the pair: prey, an attacker of the body's side, a recent hit, or a beast that hunts the body. Fights between peoples are as before.
