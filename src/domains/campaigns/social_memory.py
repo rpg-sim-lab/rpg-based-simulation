@@ -491,7 +491,7 @@ class SocialMemoryImporter:
     """
 
     @staticmethod
-    def apply(entity: "EntityState", record: SocialMemoryRecord) -> "EntityState":
+    def apply(entity: "EntityState", record: SocialMemoryRecord, tick: int) -> "EntityState":
         """Merge social memory into the entity's social state for the new episode.
 
         Parameters
@@ -502,6 +502,8 @@ class SocialMemoryImporter:
         record : SocialMemoryRecord
             The social memory snapshot from the previous episode (possibly
             decayed by E43C before reaching this call).
+        tick : int
+            The tick of the new episode at which the memory is applied.
 
         Returns
         -------
@@ -522,7 +524,7 @@ class SocialMemoryImporter:
 
         # The carried scores are added to the trust the body already holds.
         new_social = RelationshipService.process_update(
-            entity.social, SocialUpdate(trust_delta=record.relationship_scores, reputation_set=reputation_set)
+            entity.social, SocialUpdate(trust_delta=record.relationship_scores, reputation_set=reputation_set, tick_set=tick)
         )
 
         return dc_replace(entity, social=new_social)

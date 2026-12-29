@@ -150,6 +150,12 @@ The writer of the sworn enemy mark is TCK-20261229-A-LONG-FEUD-MAKES-A-SWORN-ENE
 **Files (about 12):** `docs/mechanics/07` §1-§3 (field table, limit, ranking, sworn enemy), `04` (bond wording near :997-1029, :1357, :1510), `05` (:412, :515, :589), `01` (:254-262); `docs/simulation/social_systems_contract.md`; `docs/simulation/domains/{social_memory_contract,adventure_contract}.md`; the hash scheme docs the clean-up lists for v6; `docs/engine/architecture.md:122`; mechanism registry mapping; `docs/guidelines/intentional_divergences.md` **2.335** (limit 16, heir tie; class `Bounded`; check the number again at merge). The parity ledger waits for the milestone.
 **Verify:** `make knowledge-index-update`; frontmatter; mechanism registry check.
 
+### As built, step 10
+- The settings row has a fourth value, `grudge_max` (5.0): the writer's clamp and the ranking read it, so the bound is not a number in the code.
+- The writer reads the settings at each write. It cuts to the limit only on an update that names a creature, so a body loaded with more keeps them until then.
+- `tick_set` is stamped on each card as it is written. `recalibrate_trust` and `process_outcome` have no live caller and take an optional `current_tick`; `check_nemesis_promotion` brings no tick, so its update is refused until the feud ticket gives it one. `SocialMemoryImporter.apply` takes `tick`; the orchestrator passes 0.
+- With more family than `protected_max`, the weaker rest rank as ordinary cards and can go to a stranger. A child is safe only within the protected places.
+
 ### As built, step 9
 - `check_nemesis_promotion` reads through `cards_of` and is on the fence's walk list.
 - The old-checkpoint test writes the old shape with a stand-in `SocialBond` class and the old field list, instead of a fixture saved by the base commit (test plan, section 3): a worker run cannot run the base commit. The "16 after the next write" case comes with step 10.

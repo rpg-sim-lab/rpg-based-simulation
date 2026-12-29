@@ -1,4 +1,4 @@
-"""The limit on a body's creature cards: the one-record catalog family ``data/content/social/creature_card_settings.yaml`` (``CreatureCardSettingsDefinition``).
+"""The limits on a body's creature cards:the one-record catalog family ``data/content/social/creature_card_settings.yaml`` (``CreatureCardSettingsDefinition``).
 
 Read from the WARMED catalog, so there is no file read at tick time; the result is bound once per catalog object. A catalog with no such record raises
 ``CreatureCardSettingsError`` naming the file: there is no silent default."""
@@ -24,6 +24,7 @@ class CreatureCardSettings:
     cards_max: int
     protected_max: int
     fresh_ticks: int
+    grudge_max: float
 
 
 _BOUND: Optional[Tuple[object, CreatureCardSettings]] = None
@@ -39,5 +40,7 @@ def creature_card_settings(catalog: Optional[Any] = None) -> CreatureCardSetting
             raise CreatureCardSettingsError(
                 f"{CREATURE_CARD_SETTINGS_FILE}: no record with id {CREATURE_CARD_SETTINGS_ID!r}; the catalog did not load it or it failed its schema"
             )
-        _BOUND = (cat, CreatureCardSettings(cards_max=record.cards_max, protected_max=record.protected_max, fresh_ticks=record.fresh_ticks))
+        _BOUND = (cat, CreatureCardSettings(
+            cards_max=record.cards_max, protected_max=record.protected_max, fresh_ticks=record.fresh_ticks, grudge_max=record.grudge_max,
+        ))
     return _BOUND[1]

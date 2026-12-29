@@ -706,6 +706,7 @@ class V2EntityBuilder:
                     cards.get(parent_id, CreatureCard(subject_id=parent_id)),
                     familiarity=seed_familiarity,
                     feeling=seed_sentiment,
+                    family=True,
                     renewed_tick=birth_tick,
                 )
             self.social(cards=cards.values())
@@ -940,12 +941,12 @@ def build_parent_bond_updates_for_birth(
     return [
         EntityUpdate(
             entity_id=parent_id,
-            social=SocialUpdate(bond_updates=[
+            social=SocialUpdate(tick_set=birth_tick, bond_updates=[
                 SocialBondUpdate(
                     target_id=child_entity_id,
                     familiarity_delta=familiarity,
                     sentiment_delta=sentiment,
-                    last_interaction_tick_set=birth_tick,
+                    family_set=True,
                 )
             ]),
         )

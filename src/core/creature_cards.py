@@ -1,11 +1,59 @@
 """What a body holds about another creature, as one ``CreatureCard``.
 
-``card_of`` and ``cards_of`` read the store ``SocialComponent.cards``. ``cards_by_id`` builds that store, for the builder."""
+``card_of`` and ``cards_of`` read the store ``SocialComponent.cards``. ``cards_by_id`` builds that store, for the builder.
+``keep_strongest`` says which cards stay when a body knows more creatures than the limit."""
 from __future__ import annotations
 
-from typing import Dict, Iterable, Iterator
+from typing import Dict, Iterable, Iterator, Protocol, Tuple
 
 from src.core.models.social import CreatureCard, SocialComponent
+
+
+class CardLimits(Protocol):
+    """The numbers ``keep_strongest`` ranks by; the writer passes them in from data."""
+
+    @property
+    def cards_max(self) -> int:
+        """The cards one body keeps."""
+        ...
+
+    @property
+    def protected_max(self) -> int:
+        """The places held for family and sworn enemies."""
+        ...
+
+    @property
+    def fresh_ticks(self) -> int:
+        """A card changed within this many ticks goes after the older ones."""
+        ...
+
+    @property
+    def grudge_max(self) -> float:
+        """The largest grudge a card holds."""
+        ...
+
+
+def keep_strongest(cards: Iterable[CreatureCard], limits: CardLimits, tick: int) -> Dict[int, CreatureCard]:
+    """At most ``limits.cards_max`` of ``cards``, in the order given.
+
+    Family and sworn enemies go first, the strongest ``protected_max`` of them. All others, the rest of those among them, rank by: changed within
+    ``fresh_ticks``, then strength, then the later change, then the lower id."""
+
+    def strength(card: CreatureCard) -> float:
+        return max(abs(card.trust or 0.0), abs(card.feeling or 0.0), card.grudge / limits.grudge_max)
+
+    def protected_rank(card: CreatureCard) -> Tuple[float, int, int]:
+        return (strength(card), card.renewed_tick, -card.subject_id)
+
+    def rank(card: CreatureCard) -> Tuple[bool, float, int, int]:
+        return (tick - card.renewed_tick <= limits.fresh_ticks, *protected_rank(card))
+
+    held = list(cards)
+    close = sorted((card for card in held if card.family or card.sworn_enemy), key=protected_rank, reverse=True)
+    kept = {card.subject_id for card in close[:limits.protected_max]}
+    others = sorted((card for card in held if card.subject_id not in kept), key=rank, reverse=True)
+    kept.update(card.subject_id for card in others[:limits.cards_max - len(kept)])
+    return {card.subject_id: card for card in held if card.subject_id in kept}
 
 
 def card_of(social: SocialComponent, other_id: int) -> CreatureCard:

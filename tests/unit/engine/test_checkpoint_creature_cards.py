@@ -5,11 +5,13 @@ import dataclasses
 
 import pytest
 
+from src.content.creature_card_settings import creature_card_settings
 from src.core.builder import V2EntityBuilder
 from src.core.models import social as social_models
 from src.core.models.social import CreatureCard, RelationshipRole, SocialComponent
 from src.core.state import AuthoritativeState
 from src.core.trust import known_ids
+from src.core.updates import SocialUpdate
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.checkpoint_fields import (
     CheckpointFieldMissingError,
@@ -21,6 +23,7 @@ from src.engine.checkpoint_schema import (
     dump_with_schema,
     load_payload,
 )
+from src.systems.social_systems.relationships import RelationshipService
 
 SOCIAL = class_key(SocialComponent)
 BOND_FIELDS = [("target_id", int), ("familiarity", float), ("sentiment", float), ("last_interaction_tick", int), ("role", RelationshipRole)]
@@ -93,7 +96,10 @@ def test_a_body_with_more_creatures_than_a_new_one_would_hold_keeps_them_all(mon
 
     loaded = _load(*_old_dump(monkeypatch, OLD_FIELDS, records))
 
-    assert len(loaded.entities[1].social.cards) == 20
+    social = loaded.entities[1].social
+    assert len(social.cards) == 20
+    after = RelationshipService.process_update(social, SocialUpdate(tick_set=4, trust_delta={2: 0.1}))
+    assert len(after.cards) == creature_card_settings().cards_max
 
 
 def test_a_checkpoint_with_neither_the_records_nor_cards_is_refused_by_name(monkeypatch):

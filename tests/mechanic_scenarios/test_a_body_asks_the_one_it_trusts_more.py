@@ -55,7 +55,7 @@ def _rescued_by(other_id: int):
     def stage(state: AuthoritativeState) -> AuthoritativeState:
         outcome = CooperationOutcomeEvent(tick=0, partner_id=other_id, outcome_type="rescue", description="")
         gain = CooperationLearningService.learn(state.entities[ASKER], outcome, state).trust_delta
-        return _with_past(state, SocialUpdate(trust_delta={other_id: gain}))
+        return _with_past(state, SocialUpdate(tick_set=0, trust_delta={other_id: gain}))
 
     return stage
 

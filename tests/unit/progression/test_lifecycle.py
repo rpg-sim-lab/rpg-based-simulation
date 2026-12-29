@@ -818,6 +818,7 @@ def test_builder_birth_record_seeds_child_social_bonds_toward_parents():
         assert bond.feeling == 0.8
         assert bond.renewed_tick == 10
         assert bond.role == RelationshipRole.NEUTRAL
+        assert bond.family
 
 
 def test_birth_record_seeds_public_reputation_from_both_parents_average():

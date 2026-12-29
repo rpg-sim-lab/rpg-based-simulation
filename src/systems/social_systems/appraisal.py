@@ -2,7 +2,7 @@
 # Compliance IDs: SOC-044, SOC-141-DUP1, STRAT-071, STRAT-073, STRAT-080, STRAT-143, STRAT-144
 
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, Dict, Any
+from typing import TYPE_CHECKING, Tuple, Dict, Any, Optional
 from dataclasses import replace
 from src.core.strategic import ContractState, ContractKind, ContractStatus
 from src.core.enums import ReasonCode
@@ -191,7 +191,8 @@ class SocialAppraisalSystem:
         observer_social: SocialComponent,
         subject_id: int,
         outcome_quality: float = 0.0,
-        harm_ratio: float = 0.0
+        harm_ratio: float = 0.0,
+        current_tick: Optional[int] = None,
     ) -> SocialUpdate:
         """
         Recalculate trust based on a concrete interaction outcome.
@@ -204,6 +205,7 @@ class SocialAppraisalSystem:
             trust_delta -= harm_ratio * 0.5
             
         return SocialUpdate(
+            tick_set=current_tick,
             trust_delta={subject_id: trust_delta},
             bond_updates=[SocialBondUpdate(
                 target_id=subject_id,
@@ -416,11 +418,11 @@ class SocialAppraisalSystem:
         trust_delta = -0.3 - (salience * 0.4)
 
         social_update = SocialUpdate(
+            tick_set=current_tick,
             trust_delta={betrayer_id: trust_delta},
             bond_updates=[SocialBondUpdate(
                 target_id=betrayer_id,
                 sentiment_delta=trust_delta * 2.0,
-                last_interaction_tick_set=current_tick
             )],
             betrayal_increment=1
         )
@@ -497,11 +499,11 @@ class SocialAppraisalSystem:
         sentiment_shift = interaction_quality * 0.1
 
         return SocialUpdate(
+            tick_set=current_tick,
             bond_updates=[SocialBondUpdate(
                 target_id=subject_id,
                 familiarity_delta=familiarity_gain,
                 sentiment_delta=sentiment_shift,
-                last_interaction_tick_set=current_tick
             )]
         )
 

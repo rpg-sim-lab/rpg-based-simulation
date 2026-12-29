@@ -884,7 +884,8 @@ class StrategicIntelligenceSystem:
     def process_outcome(
         observer: EntityState,
         subject_id: int,
-        success: bool
+        success: bool,
+        current_tick: Optional[int] = None,
     ) -> SocialUpdate:
         """
         VERIFIED v2: StrategicIntelligenceSystem.process_outcome
@@ -892,7 +893,7 @@ class StrategicIntelligenceSystem:
         from src.systems.social_systems.appraisal import SocialAppraisalSystem
         outcome_quality = 1.0 if success else -1.0
         # recalibrate_trust in appraisal.py takes observer.social
-        return SocialAppraisalSystem.recalibrate_trust(observer.social, subject_id, outcome_quality)
+        return SocialAppraisalSystem.recalibrate_trust(observer.social, subject_id, outcome_quality, current_tick=current_tick)
 
     @staticmethod
     def _resolve_active_objective(state: AuthoritativeState, entity: EntityState) -> Optional[StrategicUpdate]:

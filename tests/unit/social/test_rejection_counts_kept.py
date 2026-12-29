@@ -6,6 +6,8 @@ Before the fix, RelationshipService.process_update rebuilt the counts from the u
 applied SocialUpdate (a trust-only one included) dropped every other offerer's count, and SocialUpdate.merge kept only the
 last writer's increment per key.
 """
+from dataclasses import replace
+
 from src.core.builder import V2EntityBuilder
 from src.core.creature_cards import cards_of
 from src.core.models.social import CreatureCard
@@ -17,6 +19,7 @@ from src.systems.social_systems.appraisal import SocialAppraisalSystem
 
 
 def _apply(state: AuthoritativeState, social: SocialUpdate) -> AuthoritativeState:
+    social = replace(social, tick_set=state.tick)
     update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, social=social)})
     return ApplyPath.apply_generation(state, update)
 

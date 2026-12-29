@@ -220,8 +220,8 @@ class ContractService:
         heroism_delta = 0.05 if success else 0.0
         notoriety_delta = 0.0 if success else 0.1
         
-        source_up = SocialUpdate(bond_updates=bond_updates_source, heroism_delta=heroism_delta, notoriety_delta=notoriety_delta)
-        target_up = SocialUpdate(bond_updates=bond_updates_target, heroism_delta=heroism_delta, notoriety_delta=notoriety_delta)
+        source_up = SocialUpdate(bond_updates=bond_updates_source, heroism_delta=heroism_delta, notoriety_delta=notoriety_delta, tick_set=tick)
+        target_up = SocialUpdate(bond_updates=bond_updates_target, heroism_delta=heroism_delta, notoriety_delta=notoriety_delta, tick_set=tick)
 
         if betrayal and betrayer_id:
              if betrayer_id == contract.source_id:

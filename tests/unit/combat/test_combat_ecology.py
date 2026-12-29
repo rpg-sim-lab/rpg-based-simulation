@@ -51,8 +51,8 @@ def test_combat_loss_increments_counter():
     """SocialUpdate.combat_loss_delta correctly increments a card's defeats via RelationshipService."""
     entity = _make_entity(1)
     # Simulate being defeated twice by entity 2
-    upd1 = SocialUpdate(combat_loss_delta={2: 1})
-    upd2 = SocialUpdate(combat_loss_delta={2: 1})
+    upd1 = SocialUpdate(tick_set=1, combat_loss_delta={2: 1})
+    upd2 = SocialUpdate(tick_set=2, combat_loss_delta={2: 1})
     social = RelationshipService.process_update(entity.social, upd1)
     social = RelationshipService.process_update(social, upd2)
     assert card_of(social, 2).defeats == 2

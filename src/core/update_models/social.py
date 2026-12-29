@@ -31,8 +31,8 @@ class SocialBondUpdate:
     target_id: int
     familiarity_delta: float = 0.0
     sentiment_delta: float = 0.0
-    last_interaction_tick_set: Optional[int] = None
     role_set: Optional[RelationshipRole] = None
+    family_set: bool = False  # marks the card as family; the mark is never taken away
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,7 +59,9 @@ class SocialUpdate:
     
     contracts_add: List[ContractState] = field(default_factory=list)
     contracts_remove: List[str] = field(default_factory=list) # IDs
-    
+    # The tick of the change; required when the update names a creature.
+    tick_set: Optional[int] = None
+
     def is_noop(self) -> bool:
         """True when no social field (bond, trust, grudge, reputation, rejection and so on) is staged."""
         return (not self.bond_updates and not self.trust_delta and
@@ -92,7 +94,10 @@ class SocialUpdate:
         for k, v in other.combat_loss_delta.items():
             new_combat_loss[k] = new_combat_loss.get(k, 0) + v
 
+        ticks = [t for t in (self.tick_set, other.tick_set) if t is not None]
+
         return SocialUpdate(
+            tick_set=max(ticks, default=None),
             bond_updates=self.bond_updates + other.bond_updates,
             trust_delta=new_trust,
             grudge_delta=new_grudge,

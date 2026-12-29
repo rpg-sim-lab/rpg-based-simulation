@@ -54,6 +54,7 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
         {"protected_max": -1},
         {"cards_max": 2, "protected_max": 3},
         {"fresh_ticks": -1},
+        {"grudge_max": 0},
     ],
 )
 def test_a_value_outside_the_schema_is_refused_and_there_is_no_silent_default(tmp_path, values):

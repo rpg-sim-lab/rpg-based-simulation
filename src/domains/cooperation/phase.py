@@ -275,7 +275,7 @@ class CooperationPhase:
 
                         mb_up = replace(
                             mb_up,
-                            social=replace(soc_up, trust_delta=new_trust, grudge_delta=new_grudge),
+                            social=replace(soc_up, trust_delta=new_trust, grudge_delta=new_grudge, tick_set=state.tick),
                         )
                         new_entity_updates[mb_id] = mb_up
                         

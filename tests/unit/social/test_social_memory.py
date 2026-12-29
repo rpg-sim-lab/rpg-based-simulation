@@ -338,7 +338,7 @@ def test_importer_applies_trust_history():
         entity_id=1,
         relationship_scores={5: 0.8, 10: -0.4},
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     assert card_of(result.social, 5).trust == pytest.approx(0.48)
     assert card_of(result.social, 10).trust == pytest.approx(-0.36)
@@ -356,7 +356,7 @@ def test_importer_applies_reputation():
         entity_id=1,
         faction_reputation={"default": 1.7},
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     assert result.social.public_reputation == pytest.approx(1.02)
 
@@ -369,7 +369,7 @@ def test_importer_no_default_reputation_leaves_original():
         entity_id=1,
         faction_reputation={"guild_a": 0.5},  # no "default" key
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     assert result.social.public_reputation == pytest.approx(1.3)
 
@@ -389,7 +389,7 @@ def test_importer_additive_merge_trust():
         entity_id=1,
         relationship_scores={5: 0.5},  # carried: +0.5 for entity 5, decays to 0.3
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     # 0.3 (existing) + 0.3 (decayed carried: 0.5×0.6) = 0.6
     assert card_of(result.social, 5).trust == pytest.approx(0.6)
@@ -401,7 +401,7 @@ def test_importer_stops_at_the_ends_of_the_trust_scale():
     entity = _make_entity_with_social(entity_id=1, trust={5: 0.9, 10: -0.9})
     record = SocialMemoryRecord(entity_id=1, relationship_scores={5: 0.8, 10: -0.8})
 
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     assert _stored_trust(result) == {5: 1.0, 10: -1.0}
 
@@ -420,7 +420,7 @@ def test_importer_returns_new_entity_state():
         relationship_scores={42: 0.9},
         faction_reputation={"default": 1.5},
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     # Original must be unchanged
     assert entity.social.public_reputation == pytest.approx(1.0)
@@ -543,7 +543,7 @@ def test_importer_applies_decay_before_merge():
         entity_id=1,
         relationship_scores={99: 1.0},
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
     # Decay applied: 1.0 × 0.6 = 0.6; no existing trust → final = 0.6
     assert card_of(result.social, 99).trust == pytest.approx(0.6)
 
