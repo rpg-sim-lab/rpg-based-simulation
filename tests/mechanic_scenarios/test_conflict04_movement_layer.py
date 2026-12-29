@@ -70,7 +70,7 @@ def _selector(walker: int, hostile: int, *, h_pos, blow: bool):
 
 def is_step_without_a_decision(entity, decided_this_tick, entities, when=(False, None)) -> bool:
     """True for a step the CONFLICT-04 movement rule forbids: an engaged hostile adjacent, no decision this tick, and not a decided flight.
-    A decided flight steps and pays the opportunity attack (CONFLICT-04, divergence 2.89): the same predicate the rule uses. ``when`` is (is_night, tick), the clock the rule reads
+    A decided flight steps (CONFLICT-04, divergence 2.89): the same predicate the rule uses. ``when`` is (is_night, tick), the clock the rule reads
     (PERC-02b, divergence 2.211: a hit the entity felt inside the window engages the pair; the default clock has no tick, so only the closing half of the engaged test reads)."""
     return (not decided_this_tick and not MovementCandidateSelector.is_decided_flight(entity)
             and MovementCandidateSelector._engaged_hostile_stops_walk(
@@ -104,7 +104,7 @@ def test_the_invariant_predicate_exempts_a_held_decided_flight_and_counts_every_
     try:
         for reason in ("PANIC_RETREAT", "SAFETY_PRESSURE_RETREAT", "LEASH_RETURN", "AVOID_HOSTILE"):
             e = held(reason)
-            assert is_step_without_a_decision(e, False, {1: e, 2: hostile}, (False, tick)) is False   # a decided flight steps and pays the opportunity attack
+            assert is_step_without_a_decision(e, False, {1: e, 2: hostile}, (False, tick)) is False   # a decided flight steps
         e = held("REGROUP")
         assert is_step_without_a_decision(e, False, {1: e, 2: hostile}, (False, tick)) is True        # any other undecided step beside an engaged hostile counts
         assert is_step_without_a_decision(e, True, {1: e, 2: hostile}, (False, tick)) is False        # a decision this tick is allowed

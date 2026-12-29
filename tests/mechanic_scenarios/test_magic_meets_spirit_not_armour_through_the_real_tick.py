@@ -8,6 +8,7 @@ import dataclasses
 import pytest
 
 from src.core.state import EquipSlot, PersonalityComponent
+from src.engine.combat import CombatResolutionSystem
 from src.engine.power_judgement import judge_power
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
@@ -66,7 +67,9 @@ def _fight(name, **kwargs):
 
 
 @pytest.mark.parametrize("name", sorted(MAGES))
-def test_a_fireball_takes_down_an_armoured_guard_and_only_spirit_resists_it(name):
+def test_a_fireball_takes_down_an_armoured_guard_and_only_spirit_resists_it(name, monkeypatch):
+    # Off, not under test: after a long duel the enemy itself counts as the familiar ally that lends a tenth more attack (TCK-20261229-THE-BODY-BEING-STRUCK-LENDS-NO-ALLY-BONUS).
+    monkeypatch.setattr(CombatResolutionSystem, "BOND_SYNERGY_BONUS", 0.0)
     casts, others, final = _fight(name)
     assert not final.entities[GUARD].combat.alive and final.entities[MAGE].combat.alive, "the guard goes down, the mage stands"
     assert set(casts) == {15} and len(casts) >= 3, casts  # 21 against 3.5: the armour does not count

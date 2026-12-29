@@ -23,8 +23,8 @@ def killed_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> bool:
 def applied_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> EntityState:
     """The body with the update merged for it earlier in the tick applied (by the one apply rule, ``apply_mid_tick``), or ``entity``
     itself when that update has no combat and no lifecycle part and so cannot change its health or liveness (the short-circuit that keeps the apply off
-    almost every body). Its ``combat.hp`` is the health the body has left after the hits already resolved this tick: the opportunity attack of the
-    body's own step is judged against it (TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-...)."""
+    almost every body). Its ``combat.hp`` is the health the body has left after the hits already resolved this tick
+    (TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-...)."""
     if ent_upd is None or (ent_upd.combat is None and ent_upd.lifecycle is None):
         return entity
     return apply_mid_tick(entity, ent_upd)

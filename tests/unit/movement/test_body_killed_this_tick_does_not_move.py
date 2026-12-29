@@ -1,10 +1,9 @@
 """TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.
 
 The movement phase skipped a body by the TICK-START snapshot (`state.entities`), so a body the actions phase had already
-killed this tick (its merged update takes hp to 0) still took its queued step. The opportunity attack of that step killed
-it a second time and the killer was paid a second KILL_REWARD. The phase now reads the body's merged update too: a body
-dead this tick takes no move and is not attacked again. A living body with the same move still steps and pays its
-opportunity attack (negative control). Turn order and the other phases are not changed.
+killed this tick (its merged update takes hp to 0) still took its queued step. The phase reads the body's merged update
+too: a body dead this tick takes no move. A living body with the same move still steps, and the step costs it no health
+(negative control). Turn order and the other phases are not changed.
 """
 from __future__ import annotations
 
@@ -49,11 +48,11 @@ def test_a_body_killed_earlier_this_tick_takes_no_move_and_is_not_attacked_again
     assert goblin is None or not goblin.resource_transfers, "the killer is not paid a second kill reward by this phase"
 
 
-def test_a_living_body_with_the_same_move_still_steps_and_pays_its_opportunity_attack():
+def test_a_living_body_with_the_same_move_still_steps_and_loses_nothing_by_it():
     refined = _route(orc_hp=100, merged_hit=0)
     orc = refined.entity_updates.get(ORC)
     assert orc is not None and orc.new_position is not None, "a living fleeing body still steps"
-    assert orc.combat is not None and orc.combat.hp_delta < 0, "and still pays the opportunity attack"
+    assert orc.combat is None, "the step itself draws no blow"
 
 
 def test_a_mover_whose_update_has_no_combat_part_skips_the_apply_and_still_steps(monkeypatch):

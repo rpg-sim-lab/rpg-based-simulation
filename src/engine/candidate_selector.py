@@ -58,8 +58,8 @@ class MovementCandidateSelector:
     EXACT_DIRTY_STARVED_CADENCE_MODULO = 20
 
     # The payload ``reason`` of a move the tactical pass issues to LEAVE (a panic retreat, a safety retreat, a return to the leash
-    # home). Leaving is a decision, so such a held move keeps stepping beside an engaged hostile and pays the opportunity attack
-    # knowingly (CONFLICT-04, divergence 2.89). Read from the payload the decision issued, which no later pass rewrites.
+    # home). Leaving is a decision, so such a held move keeps stepping beside an engaged hostile
+    # (CONFLICT-04, divergence 2.89). Read from the payload the decision issued, which no later pass rewrites.
     FLIGHT_REASONS = frozenset({"PANIC_RETREAT", "SAFETY_PRESSURE_RETREAT", "LEASH_RETURN", "AVOID_HOSTILE", "FLEE_THREAT"})
 
     @staticmethod
@@ -161,7 +161,7 @@ class MovementCandidateSelector:
         past: frozenset,
         context: "JudgementContext",
     ) -> bool:
-        """``engaged_adjacent_hostile``, not counting ``past``: the hostiles a decided walk was weighed against (it leaves them and takes the free swing)."""
+        """``engaged_adjacent_hostile``, not counting ``past``: the hostiles a decided walk was weighed against (it leaves them)."""
         if past:
             if index is None:
                 index = MovementCandidateSelector.position_index(entities)
@@ -236,7 +236,7 @@ class MovementCandidateSelector:
         CONFLICT-04: leaving an engagement is a decision. An entity with an engaged, perceived, hostile entity orthogonally adjacent
         steps only on a target a decision sets this tick (a target set together with an ``ENTITY_MOVE`` task update: flight, panic
         retreat, a declared ability), or on a held ``CARRY_ON_DECIDED`` walk past the hostiles that decision weighed. A stored target (a held move, an idle walk toward an objective) or a bare per-tick reaffirm of
-        a held move's target (the executor's, which carries no task update) takes no step, so no step provokes an opportunity attack."""
+        a held move's target (the executor's, which carries no task update) takes no step, so it never walks out of an engagement."""
         nav = ent_upd.navigation if ent_upd else None
         if nav and nav.target_set is not None and ent_upd and ent_upd.task is not None and ent_upd.task.work_kind_set == "ENTITY_MOVE":
             return nav.target_set  # a decision this tick
@@ -329,7 +329,7 @@ class MovementCandidateSelector:
 
         An entity under an action does not move because of a navigation target left behind by an earlier decision: it moves
         only on a tick that sets a target of its own. Without this an ATTACK holder kept walking onto its target's tile, and
-        sidestepped off adjacency (and took an opportunity attack) every time the step was refused
+        sidestepped off adjacency every time the step was refused
         (TCK-20261007-A-WALKER-BESIDE-A-PERCEIVED-HOSTILE-KEEPS-STEPPING-AND-EATS-AN-OPPORTUNITY-ATTACK-PER-STEP)."""
         return entity.task.work_kind == "ENTITY_ACT" and bool(entity.task.payload)
 

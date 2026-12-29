@@ -144,7 +144,7 @@ Every number is data (`data/content/progression/progression_settings.yaml`); a f
 
 **Gold**: no kill creates coin, an AoE kill included (EXCH-02, decision 38; owner #1093 8025134361); the dead body's own coin is looted.
 
-Outcome: a lethal attack (`is_lethal=True`) is `KILL`; a non-lethal attack (e.g. an opportunity attack) that
+Outcome: a lethal attack (`is_lethal=True`) is `KILL`; a non-lethal attack that
 reaches 0 HP is terminal `DEFEAT`. No role is exempt: hero `REBIRTH`/`PERMADEATH` and the `generation`
 counter were retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`).
 

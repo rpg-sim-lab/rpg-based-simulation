@@ -122,7 +122,7 @@ mechanisms:
 
   - id: combat_resolution
     layer: entity
-    summary: "Settles a fight when one creature strikes another: damage comes from the attacker's strength against the defender's toughness, and a heavy hit can leave a wound. In current play most fights come from the free swing a creature gets when someone walks away from it, not from a chosen attack."
+    summary: "Settles a fight when one creature strikes another: damage comes from the attacker's strength against the defender's toughness, and a heavy hit can leave a wound. Every blow is a chosen attack, paid from the attacker's readiness; walking away draws none."
     systems: [combat]
     depends_on: [movement, status_effects, entity_role]
     state: done
@@ -199,6 +199,8 @@ mechanisms:
 
         **Note, added 2026-11-30 (TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP):** an opportunity-attack group is resolved against the mover's health after the hits already taken that tick (the movement phase passes the applied body as `defender`) and drops a hostile already dead this tick; a death is a DEFEAT with one reward to the group's primary attacker. It changes when a body dies, not how a hit is computed.
 
+        **Note, added 2026-12-29 (TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP, divergence 2.343):** the free blow for stepping away is removed, with `resolve_multi_attack` (which had no other caller). The earlier notes about opportunity attacks and group hits above are history; every blow now comes through `resolve_attack` or an area or skill blow.
+
         **Note, added 2026-12-01 (TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE):** an ENTITY_ACT's worker proposal is reduced in `Kernel._phase_resolution` (`trust.strip_act_proposal`) to task, navigation and an interaction without progress, so the routing makes the act's effects once: one wear per landed swing, one HUNT step per kill, a learned ready skill lands, a service is delivered and charged once, and a killed actor's or a stunned actor's proposal leaves no wear, quest step, stamina, learning, attribute point or transfer (divergence 2.257). Executed red on main b7ae07560 and green on the branch, both executor routes.
 
   - id: tactical_decision
@@ -209,6 +211,7 @@ mechanisms:
     state: done
     implemented_by:
       - src/engine/tactical.py::TacticalDecisionSystem
+      - src/engine/decision/flight_end.py::with_flight_ended
       - src/engine/tactical_objective.py::pursue_objective
       - src/engine/decision/threat_reading.py::read_threats
       - src/engine/tactical_threat.py::hostile_acts_on
@@ -392,7 +395,7 @@ mechanisms:
         TCK-20261008-A-SUBJECT-NOTICES-AN-UNENGAGED-HOSTILE-COMING-ADJACENT-AND-DECIDES-DECISION-32.
   - id: movement
     layer: entity
-    summary: "Moves creatures across the map tile by tile. A creature standing next to an enemy cannot simply wander off: walking away gives that enemy a free swing. A step that fails records why; the next successful step clears that record, so strategy never acts on an old failure. A blocked creature may step aside, swap places or take another way; swapping places or being moved aside gives no free swing. A chaser that steps aside does not count its quarry as a body to keep away from. A walk ends with the goal it belongs to."
+    summary: "Moves creatures across the map tile by tile. A creature standing next to an enemy does not simply wander off: it leaves only by a decision, and the step costs it nothing. A step that fails records why; the next successful step clears that record, so strategy never acts on an old failure. A blocked creature may step aside, swap places or take another way; A chaser that steps aside does not count its quarry as a body to keep away from. A walk ends with the goal it belongs to."
     systems: [combat, world]
     depends_on: []
     state: done

@@ -2,7 +2,7 @@
 # Compliance IDs: COMB-118, COMB-119, COMB-120, COMB-122, COMB-200, COMB-278, COMB-279, COMB-280, COMB-281, PROG-064
 # Compliance IDs: COMB-118, COMB-119, COMB-120, COMB-122
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, List, Tuple, Dict, Any
+from typing import TYPE_CHECKING, Optional, Tuple, Dict, Any
 from dataclasses import dataclass, replace, field
 from src.cognition.common_knowledge import recognised_species
 from src.content.skills import skill_row
@@ -12,7 +12,7 @@ from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightB
 import logging
 
 logger = logging.getLogger(__name__)
-from src.core.enums import EntityRole, ReasonCode
+from src.core.enums import EntityRole
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.lodging_rules import is_lodged
@@ -34,13 +34,6 @@ def _biological_attack_modifiers(bio: Any) -> Dict[str, float]:
     if weak < 1.0:
         out["STARVATION_WEAKENED"] = weak
     return out
-
-
-def _hit_outcome(hp_after: int, is_lethal: bool) -> Tuple[str, bool]:
-    """The outcome label and the defender's alive flag for a resolved hit, from the hp it leaves."""
-    if hp_after <= 0:
-        return ("KILL" if is_lethal else "DEFEAT"), False
-    return "SURVIVE", True
 
 
 def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int, skill_id: Optional[str] = None) -> Tuple[Any, ...]:
@@ -70,7 +63,6 @@ class _Strike:
     skill_id: Optional[str] = None
     reach: Optional[float] = None
     sort: SkillCategory = SkillCategory.PHYSICAL
-    is_opportunity_attack: bool = False
     is_lethal: bool = True
 
 
@@ -123,7 +115,6 @@ class CombatResolutionSystem:
         attacker: EntityState,
         defender: EntityState,
         state: AuthoritativeState,
-        is_opportunity_attack: bool = False
     ) -> Tuple[float, float, Dict[str, float]]:
         """
         Calculates all tactical multipliers for an attack.
@@ -203,20 +194,19 @@ class CombatResolutionSystem:
         attacker: EntityState,
         defender: EntityState,
         state: AuthoritativeState,
-        is_opportunity_attack: bool = False,
         is_lethal: bool = True
     ) -> CombatUpdate:
         """A plain blow at one body, with Tactical Modifiers."""
-        return CombatResolutionSystem._resolve_blow(attacker, defender, state, _Strike(is_opportunity_attack=is_opportunity_attack, is_lethal=is_lethal))
+        return CombatResolutionSystem._resolve_blow(attacker, defender, state, _Strike(is_lethal=is_lethal))
 
     @staticmethod
     def _resolve_blow(attacker: EntityState, defender: EntityState, state: AuthoritativeState, strike: _Strike) -> CombatUpdate:
         """The one resolution of a blow at one body, plain or skill."""
         from src.engine.legality import LegalityServiceV2
-        is_opportunity_attack, is_lethal = strike.is_opportunity_attack, strike.is_lethal
+        is_lethal = strike.is_lethal
 
         # 0. Legality Check
-        is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker, defender, state, is_opportunity_attack=is_opportunity_attack, reach=strike.reach)
+        is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker, defender, state, reach=strike.reach)
         if not is_legal:
             return CombatUpdate(
                 attacker_id=attacker.id,
@@ -226,7 +216,7 @@ class CombatResolutionSystem:
 
         # 1. Evaluate Tactical Context
         atk_mult, def_mult, trace = CombatResolutionSystem._get_tactical_multipliers(
-            attacker, defender, state, is_opportunity_attack=is_opportunity_attack
+            attacker, defender, state
         )
 
         # 3. Calculate Damage
@@ -269,7 +259,6 @@ class CombatResolutionSystem:
             damage_taken=damage,
             hp_delta=-damage,
             attacker_id=attacker.id, hit_tick_set=state.tick, hit_damage_set=damage,
-            is_opportunity_attack=is_opportunity_attack,
             alive_set=alive,
             outcome_kind=outcome,
             is_lethal=is_lethal,
@@ -280,16 +269,6 @@ class CombatResolutionSystem:
             resource_transfers=resource_transfers,
             fight_blows=_fight_blows(attacker, defender, damage, state.tick, strike.skill_id),
             trace=trace
-        )
-
-    @staticmethod
-    def resolve_opportunity_attack(
-        attacker: EntityState,
-        defender: EntityState,
-        state: AuthoritativeState
-    ) -> CombatUpdate:
-        return CombatResolutionSystem.resolve_attack(
-            attacker, defender, state, is_opportunity_attack=True, is_lethal=False
         )
 
     @staticmethod
@@ -307,91 +286,6 @@ class CombatResolutionSystem:
         return CombatResolutionSystem._resolve_blow(attacker, defender, state, strike)
 
     @staticmethod
-    def resolve_multi_attack(
-        attackers: List[EntityState],
-        defender: EntityState,
-        state: AuthoritativeState,
-        is_opportunity_attack: bool = False,
-        is_lethal: bool = True
-    ) -> CombatUpdate:
-        """
-        Resolves multiple attackers hitting a single defender in the same tick.
-        Now correctly incorporates tactical bonuses for each attacker.
-        """
-        from src.engine.legality import LegalityServiceV2
-        
-        intents = []
-        total_damage = 0
-        valid_attackers = []
-        full_trace = {}
-        
-        for attacker in attackers:
-            # 0. Legality Check
-            is_legal, _ = LegalityServiceV2.verify_attack_legality(attacker, defender, state, is_opportunity_attack=is_opportunity_attack)
-            if not is_legal:
-                continue
-                
-            # 1. Tactical Multipliers
-            atk_mult, def_mult, trace = CombatResolutionSystem._get_tactical_multipliers(
-                attacker, defender, state, is_opportunity_attack=is_opportunity_attack
-            )
-            
-            # 2. Damage Calculation
-            damage = CombatResolutionSystem.calculate_damage(attacker, defender, atk_mult=atk_mult, def_mult=def_mult)
-            
-            intents.append(CombatIntent(
-                attacker_id=attacker.id,
-                damage=damage,
-                is_opportunity_attack=is_opportunity_attack,
-                is_lethal=is_lethal
-            ))
-            total_damage += damage
-            valid_attackers.append(attacker)
-            
-            # Aggregate traces
-            for k, v in trace.items():
-                full_trace[f"{attacker.id}_{k}"] = v
-
-        if not intents:
-            return CombatUpdate(
-                outcome_kind="REJECTED",
-                failure_reason=ReasonCode.TARGET_INVALID
-            )
-
-        outcome, alive = _hit_outcome(defender.combat.hp - total_damage, is_lethal)
-
-        resource_transfers = []
-        if not alive and defender.combat.alive:
-             # The XP goes to the first attacker (its call site lifts it there, movement.py), so kill_xp reads that body.
-             resource_transfers.append(_kill_transfer(valid_attackers[0], defender))
-
-        # Social Consequences (Multi-attacker)
-        from src.core.updates import SocialUpdate, SocialBondUpdate
-        bond_ups = []
-        grudges = {}
-        for attacker in valid_attackers:
-            bond_ups.append(SocialBondUpdate(target_id=attacker.id, sentiment_delta=-0.1, familiarity_delta=0.05))
-            grudges[attacker.id] = (total_damage / len(valid_attackers)) / defender.combat.max_hp
-            
-        social_upd = SocialUpdate(bond_updates=bond_ups, grudge_delta=grudges)
-
-        return CombatUpdate(
-            damage_taken=total_damage,
-            hp_delta=-total_damage,
-            attacker_id=valid_attackers[0].id, hit_tick_set=state.tick, hit_damage_set=total_damage,
-            hit_attackers_set=tuple(i.attacker_id for i in intents), hit_damages_set=tuple(i.damage for i in intents),
-            is_opportunity_attack=is_opportunity_attack,
-            alive_set=alive,
-            outcome_kind=outcome,
-            is_lethal=is_lethal,
-            simultaneous_intents=intents,
-            social_upd=social_upd,
-            resource_transfers=resource_transfers,
-            fight_blows=tuple(b for a, i in zip(valid_attackers, intents) for b in _fight_blows(a, defender, i.damage, state.tick)),  # one blow per attacker, its own share
-            trace=full_trace
-        )
-
-    @staticmethod
     def resolve_aoe_attack(
         attacker: EntityState,
         target_pos: Tuple[float, float],
@@ -400,9 +294,8 @@ class CombatResolutionSystem:
         defender: Optional[EntityState] = None,
         is_lethal: bool = True
     ) -> Dict[int, CombatUpdate]:
-        from src.core.updates import CombatIntent, SocialUpdate, SocialBondUpdate
         from src.engine.legality import LegalityServiceV2
-        
+
         is_legal, reason = LegalityServiceV2.verify_aoe_legality(attacker, target_pos, state)
         if not is_legal:
             return {attacker.id: CombatUpdate(

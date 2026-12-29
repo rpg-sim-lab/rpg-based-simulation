@@ -376,15 +376,11 @@ class NavigationPatch(ComponentPatch):
 
 
 def _hit_attackers_and_damages(u_com: Any) -> tuple:
-    """The attackers of a hit and the share each took, from a CombatUpdate: the group fields when set, else one attacker holding the whole damage (none when the update names no attacker)."""
-    attackers = u_com.hit_attackers_set
-    if attackers is None:
-        attackers = (u_com.attacker_id,) if u_com.attacker_id is not None else ()
-    damages = u_com.hit_damages_set
-    if damages is None:
-        whole = u_com.hit_damage_set if u_com.hit_damage_set is not None else u_com.damage_taken
-        damages = (whole,) if u_com.attacker_id is not None else ()
-    return attackers, damages
+    """The attacker of a hit and the damage it took, as the component's two tuples: the attacker holds the whole damage (both empty when the update names no attacker)."""
+    if u_com.attacker_id is None:
+        return (), ()
+    whole = u_com.hit_damage_set if u_com.hit_damage_set is not None else u_com.damage_taken
+    return (u_com.attacker_id,), (whole,)
 
 
 @dataclass(frozen=True, slots=True)

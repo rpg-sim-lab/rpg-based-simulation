@@ -115,21 +115,14 @@ def test_aoe_legality():
     assert updates[attacker.id].outcome_kind == "REJECTED"
     assert updates[attacker.id].failure_reason in [ReasonCode.ACTION_EXHAUSTION, ReasonCode.INSUFFICIENT_READINESS]
 
-def test_multi_attack_filtering():
+def test_a_blow_from_too_far_is_refused():
     a1 = create_mock_entity(1, pos=(0,0)) # Legal
     a2 = create_mock_entity(2, pos=(5,5)) # Illegal (Too far)
     target = create_mock_entity(3, pos=(1,0), faction="MONSTER_FACTION")
-    
+
     state = AuthoritativeState(entities={1: a1, 2: a2, 3: target}, tick=0, seed=1)
-    
-    # a2 should be filtered out, only a1 hits
-    update = CombatResolutionSystem.resolve_multi_attack([a1, a2], target, state)
-    assert update.outcome_kind != "REJECTED"
-    assert len(update.simultaneous_intents) == 1
-    assert update.simultaneous_intents[0].attacker_id == 1
-    
-    # Both illegal
-    a1_far = replace(a1, navigation=replace(a1.navigation, position=(5,5)))
-    update_none = CombatResolutionSystem.resolve_multi_attack([a1_far, a2], target, state)
-    assert update_none.outcome_kind == "REJECTED"
-    assert update_none.failure_reason in [ReasonCode.TARGET_INVALID, ReasonCode.OUT_OF_RANGE]
+
+    assert CombatResolutionSystem.resolve_attack(a1, target, state).outcome_kind != "REJECTED"
+    refused = CombatResolutionSystem.resolve_attack(a2, target, state)
+    assert refused.outcome_kind == "REJECTED"
+    assert refused.failure_reason == ReasonCode.OUT_OF_RANGE

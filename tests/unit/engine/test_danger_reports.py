@@ -210,7 +210,7 @@ def _two_hits(state, first, last):
     """The victim's update after two hits in one tick, merged as the pipeline merges them: the last one replaces the attacker set, the blows add up."""
     def hit(attacker):
         blow = FightBlow(attacker_id=attacker, defender_id=VICTIM, damage=5, tick=state.tick, attacker_level=1, attacker_band=None, defender_level=1, defender_band=None)
-        return CombatUpdate(attacker_id=attacker, hit_tick_set=state.tick, damage_taken=5, hit_attackers_set=(attacker,), hit_damages_set=(5,), fight_blows=(blow,))
+        return CombatUpdate(attacker_id=attacker, hit_tick_set=state.tick, damage_taken=5, fight_blows=(blow,))
     return StateUpdate(entity_updates={VICTIM: EntityUpdate(entity_id=VICTIM, combat=hit(first).merge(hit(last)))})
 
 

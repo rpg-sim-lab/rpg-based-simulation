@@ -21,7 +21,6 @@ from src.core.state import AuthoritativeState, TaskComponent
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
 from src.engine.candidate_selector import MovementCandidateSelector as MCS
-from src.engine.combat import CombatResolutionSystem
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.tactical import TacticalDecisionSystem
@@ -114,18 +113,9 @@ def test_an_attack_emission_clears_the_navigation_target_it_inherits():
     assert update.navigation is not None and update.navigation.target_clear
 
 
-def test_an_adjacent_attacker_holding_an_attack_task_stays_on_its_tile_and_takes_no_opportunity_attack(monkeypatch):
+def test_an_adjacent_attacker_holding_an_attack_task_stays_on_its_tile():
     """Kernel-level: the attacker inherits a navigation target; the target is pinned adjacent. Before the change the movement
     phase live-retargeted onto the target's tile and the sidestep ladder stepped the attacker off adjacency."""
-    swings = []
-    original = CombatResolutionSystem.resolve_multi_attack
-
-    def spy(attackers, target, ctx, is_opportunity_attack=False, **kw):
-        if is_opportunity_attack:
-            swings.append(getattr(ctx, "tick", None))
-        return original(attackers, target, ctx, is_opportunity_attack=is_opportunity_attack, **kw)
-
-    monkeypatch.setattr(CombatResolutionSystem, "resolve_multi_attack", staticmethod(spy))
     attacker = _holder("ENTITY_ACT", {"action": "ATTACK", "target_id": 2}, target=(11.0, 10.0))
     target = _fighter(2, (11.0, 10.0), Faction.MONSTER_HORDE, strong=False)
     state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: target})
@@ -146,7 +136,6 @@ def test_an_adjacent_attacker_holding_an_attack_task_stays_on_its_tile_and_takes
     finally:
         kernel.shutdown()
     assert set(positions) == {(10.0, 10.0)}, positions
-    assert swings == []
 
 
 def test_a_navigation_only_errand_walk_still_walks_and_a_pursuit_still_live_retargets():

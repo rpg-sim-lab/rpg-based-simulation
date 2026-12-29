@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "71521f4cd9a2b54ea93c1a6b1c415107215b4c90",
+  "close_ts": "2026-12-29T11:13:54Z",
+  "closure_id": "TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP",
+    "claude-TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP-1798542823476"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP",
+  "tier": "standard",
+  "writer": "hand"
+}
