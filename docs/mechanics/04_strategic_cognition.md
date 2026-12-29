@@ -411,11 +411,13 @@ future imitation-driven behavior.
 
 Before this, the tactical turn ran a fixed order of rules and the first that fired set the action. Now the legality guard, collapse at sleep debt 98 and, with no danger, the walk back inside a leash range come first, and then one comparison weighs bids. The highest bid wins. It runs when the danger is above zero or a body the subject chose to fight is in view; with neither, the body carries on.
 
-**Danger** is one number from 0 to 200, read from the threats the body perceives. A threat is a living perceived body that the faction law calls hostile, or that the subject regards as hostile, prey, threatening or one to be wary of, or that hit it within the engagement hold (21 ticks) and is still within 4 tiles (or within its own longer range), or that a held flight is running from. Each threat is one of:
+**Danger** is one number from 0 to 200, read from the threats the body perceives. A threat is a living perceived body that the faction law calls hostile, or that the subject regards as hostile, prey, threatening or one to be wary of, or that hit it within the engagement hold (21 ticks) and is still within 4 tiles (or within its own longer range), or that a held flight is running from, or that the subject is keeping away from and that still follows it. Each threat is one of:
 *   **engaged**: it hit the subject and is in that reach;
 *   **closing**: its last step came closer;
 *   **near**: adjacent, coming for the subject, stronger and within 4 tiles, or in view of a subject below 70% of its health;
 *   **in view**: none of these; it adds no danger.
+
+A body the subject is keeping away from is read as at least near while that body's own last step came closer and is recent, at any distance it is perceived at, so arriving at the spot aimed for does not make the subject forget a follower. The subject's own step does not count. This does not turn keeping away into flight; once the other stops coming or is no longer perceived, the list above applies at once.
 
 The harm of a threat is set by its power band against the subject's own (weaker 0.15, equal 0.75, one stronger 0.9, two or more stronger 1.0), plus half the share of health the subject has lost, at most 1. An engaged threat adds 200 x harm and never less than 180; a closing one adds 200 x harm; of the near threats only the worst counts, at 50 x harm. The total is the larger of the engaged-and-closing sum and the near figure, capped at 200.
 

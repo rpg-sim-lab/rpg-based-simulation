@@ -25,7 +25,7 @@ def closed_the_distance(other: EntityState, subject: EntityState, tick: Optional
     subject). Closing is an act only while recent: a body that closed and then stands still or sleeps stops acting (TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP;
     divergence 2.211 as amended). ``tick`` is required (no default, so a caller cannot forget it); None, or a body that never stepped (``last_moved_tick`` None, e.g. restored from a checkpoint
     that predates the field), reads not closing. It reads no task, target or mode of ``other``: a body's intent is not observable (PERC-02).
-    ``within`` is for the flight hold alone, which follows a pursuer past ``THREAT_RANGE``; every other reader keeps the default."""
+    ``within`` is for the flight hold and the keeping-away rule of ``danger_reading``, which follow a body past ``THREAT_RANGE``; every other reader keeps the default."""
     moved = other.navigation.last_moved_tick
     previous = other.navigation.last_position
     if tick is None or moved is None or previous is None:

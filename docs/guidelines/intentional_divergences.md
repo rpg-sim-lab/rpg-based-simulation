@@ -4560,3 +4560,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: Intentional Gameplay Change.
 - **Limits**: a fight goal already held on a beast is not ended when its last reason goes (report gone, last hit old, beast not hunting); it ends by the existing ends (dead, out of perception, keeping away wins).
 - **Verification**: `tests/unit/engine/test_has_reason_to_fight.py`, `tests/mechanic_scenarios/test_a_near_beast_that_did_nothing_starts_no_fight.py`.
+
+### 2.344 A Body That Keeps Away Goes On Minding A Follower (ch04, "One comparison"; TCK-20261229-A-BODY-THAT-BACKS-OFF-KEEPS-ITS-COURSE)
+
+- **Behavior**: Old: only a held flight followed its pursuer past 4 tiles. A body that kept away read its follower as merely in view from 5 tiles on, so it had no danger there and another goal could walk it back towards the follower that was still coming. New: a body named by a held keeping-away reads as near while its own last recent step came closer, at any distance it is perceived at.
+- **Rationale**: **Bug Fix**.
+- **Limits**: a follower that stops longer than the recent-step bound, or is no longer perceived, is read by the ordinary rules at once. A pressing need can still outbid the near danger. No event records the rule, so SimQ cannot see it.
+- **Verification**: `tests/unit/engine/decision/test_keep_away_follower.py`, `tests/mechanic_scenarios/test_a_body_that_backs_off_keeps_its_course.py`.
