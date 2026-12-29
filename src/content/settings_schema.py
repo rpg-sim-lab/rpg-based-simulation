@@ -184,15 +184,18 @@ class WalkingSettingsDefinition(CatalogBaseDefinition):
 
 class BodyStateDefinition(CatalogBaseDefinition):
     """Schema for one body state: entered and left by a measure of the body, with its effect on the pace. The rows are part of the catalog fingerprint."""
-    measure: Literal["health_share"] = Field(..., description="What is read on the body")
+    measure: Literal["health_share", "stamina_points"] = Field(..., description="What is read on the body")
     worse_when: Literal["below", "above"] = Field(..., description="Which side of the thresholds is worse")
-    enter: float = Field(..., ge=0.0, le=1.0, description="Held once the measure is strictly worse than this")
-    leave: float = Field(..., ge=0.0, le=1.0, description="Left once the measure is this good or better")
+    enter: float = Field(..., ge=0.0, description="Held once the measure is strictly worse than this")
+    leave: float = Field(..., ge=0.0, description="Left once the measure is this good or better")
     pace: float = Field(..., ge=1.0, description="A step takes this many times as long")
+    bars_skills: bool = Field(False, description="A body holding the state is offered no skill and may use none")
 
     @model_validator(mode="after")
     def validate_thresholds(self) -> "BodyStateDefinition":
-        """Reject a leave threshold on the worse side of the enter threshold."""
+        """Reject a share above 1, and a leave threshold on the worse side of the enter threshold."""
+        if self.measure == "health_share" and max(self.enter, self.leave) > 1.0:
+            raise ValueError("a share threshold must be at most 1")
         low, high = (self.enter, self.leave) if self.worse_when == "below" else (self.leave, self.enter)
         if low > high:
             raise ValueError("leave must not be worse than enter")

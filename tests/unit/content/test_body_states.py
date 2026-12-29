@@ -32,7 +32,8 @@ def _load(root):
 def test_the_shipped_row_loads_without_a_schema_error():
     repo, report = _load(REAL)
     assert FILE not in report.schema_errors
-    assert body_state_rows(repo) == (BodyStateRow("injured", "health_share", "below", 0.7, 0.8, 1.4),)
+    assert body_state_rows(repo) == (BodyStateRow("injured", "health_share", "below", 0.7, 0.8, 1.4, False),
+                                     BodyStateRow("out_of_breath", "stamina_points", "below", 10.0, 30.0, 1.4, True))
     assert wounded_health_share(repo) == 0.7
 
 
