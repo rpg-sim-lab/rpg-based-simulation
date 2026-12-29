@@ -26,7 +26,7 @@ def _replan(hero, target_pos, *others):
     ents = {1: hero, **{o.id: o for o in others}}
     state = AuthoritativeState(entities=ents, tick=TICK, seed=1)
     last = (float(hero.navigation.last_position[0]), float(hero.navigation.last_position[1]))
-    return MovementSystem._oscillation_replan(hero, StepQuery(last, target_pos, 1.0), state)
+    return MovementSystem._oscillation_replan(hero, StepQuery(last, target_pos), state)
 
 
 def _spent():
@@ -192,8 +192,8 @@ def test_walls_fail_and_bodies_wait_building_tiles_never_occupy_an_entity_beside
     hero = _hero_at(6, 5, (5, 5), 0, None, anchor=None)  # 3.5 tiles from the place (9,5): not arrived; its own ring: (5,5) is the tile just left, the other three are building tiles
     walled = replace(AuthoritativeState(entities={1: hero}, tick=TICK, seed=1), building_tiles={(6, 4): "house", (6, 6): "house", (7, 5): "house"})
     last = (float(hero.navigation.last_position[0]), float(hero.navigation.last_position[1]))
-    out = MovementSystem._oscillation_replan(hero, StepQuery(last, (9.5, 5.0), 1.0), walled)
+    out = MovementSystem._oscillation_replan(hero, StepQuery(last, (9.5, 5.0)), walled)
     assert out.arrived is False and out.gave_up is True and out.giveup_record.cause == NavCause.RING_BLOCKED and out.giveup_record.ring_evidence == (RingEvidence.STATIC,)
     crowded = replace(walled, entities={1: hero, 20: _body(10, 5, 20)})  # one entity beside the place
-    waiting = MovementSystem._oscillation_replan(hero, StepQuery(last, (9.5, 5.0), 1.0), crowded)
+    waiting = MovementSystem._oscillation_replan(hero, StepQuery(last, (9.5, 5.0)), crowded)
     assert waiting.giveup_record.cause == NavCause.OCCUPIED and waiting.giveup_record.ring_evidence == (RingEvidence.BODIES,)

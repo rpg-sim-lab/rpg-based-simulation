@@ -18,11 +18,11 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 | Attribute | Impact |
 | :--- | :--- |
 | **Strength (STR)** | Physical damage and carrying capacity. |
-| **Agility (AGI)** | Evasion, movement speed, and attack speed (readiness). |
+| **Agility (AGI)** | Evasion and attack speed (readiness). It does not change walking speed. |
 | **Vitality (VIT)** | Maximum Health (HP) and Physical Defense. |
 | **Endurance (END)** | Maximum Stamina and HP scaling. |
-| **Intelligence (INT)** | Magical damage and mana/skill efficiency. |
-| **Spirit (SPI)** | Elemental resistance and magical recovery. |
+| **Intelligence (INT)** | Magic attack; mana/skill efficiency. |
+| **Spirit (SPI)** | Magic defence and magical recovery. |
 | **Wisdom (WIS)** | Healing quality and tactical decision-making. |
 | **Perception (PER)** | Critical hit chance and world discovery. |
 | **Charisma (CHA)** | Social influence and trade prices. |
@@ -46,12 +46,21 @@ Attack = base_atk + (strength * 0.5) + gear_atk
 Defense = base_def + (vitality * 0.3) + gear_def
 Evasion = base_evasion + (agility * 0.001) + gear_evasion
 
-# Movement
-Move_Cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
+# Movement: nothing reads Move_Cost any more; it stays in the saved form until a later change of that form. Walking time is the walking clock (ch02 section 8).
+Move_Cost = 10.0
 
 # Reach
 Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
+
+**Magic attack and magic defence** are not stored: they are worked out when a blow is chosen and when it lands, from the attributes in effect (the body's own plus what its class and breakthroughs give).
+
+```python
+Magic_Attack = 8 + (intelligence * 0.5)     # no strength, no weapon
+Magic_Defense = 2 + (spirit * 0.3)          # no vitality, no armour
+```
+
+The amounts per point are rows of the attribute uses table. The two first numbers are one content record of the numbers of a blow; a missing or wrong number stops the load. Which blow uses which: chapter 02, section 1.
 
 Attack, Defense and their two base terms hold fractions: nothing on the way from the attributes to the damage sum cuts them, so a point of strength is
 always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
@@ -82,7 +91,7 @@ is currently unreachable in corpus play and must not be activated before spawn a
 `Move_Cost`, attack range, readiness speed and tactical role (see parity ledger `PROG-127`).
 
 Limits (TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH): attack range now agrees between spawn and recalculation.
-`Move_Cost` still does not: a spawned body carries the component default 10.0 until its first recalculation.
+`Move_Cost` agrees too, at 10.0; a saved body may hold an older derived value until its next recalculation.
 A campaign survivor is rebuilt from a carry-forward record that holds no reach, so it comes back with reach 1
 unless a weapon it wears states another.
 

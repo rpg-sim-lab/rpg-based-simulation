@@ -128,6 +128,8 @@ mechanisms:
     state: done
     implemented_by:
       - src/engine/combat.py::CombatResolutionSystem
+      - src/engine/blow_numbers.py::attack_of
+      - src/engine/blow_numbers.py::defence_against
       - src/engine/killed_this_tick.py::killed_this_tick
     verified:
       instrument: scenario
@@ -405,6 +407,7 @@ mechanisms:
       - src/core/standable_tile.py::static_obstruction
       - src/engine/closing_step.py::quarry_of
       - src/engine/walk_ownership.py::clear_orphaned_walks
+      - src/engine/walking_clock.py::step_ticks
     verified:
       instrument: code_trace
       verdict: observed
@@ -425,6 +428,8 @@ mechanisms:
         also used by the spawn search and lodging; the entry's verdict and state are unchanged.
         `resolve_move` takes `defender` and `dead_this_tick` from the phase (as one `SlidingTick`; TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP), tick-start defaults for every other caller.
         2026-12-01 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT): `species.home_range` and a home position at placement exist (item 4 slice 0); no reader until Item 6 stage R1, `leash_radius` stays 0.
+        2026-12-29 (TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS, divergence 2.336): the ticks a tile takes come from the walking clock (kind, ground, load, wounds);
+        its evidence is the scene tests/mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py.
   # SPLIT 2026-09-17 (TCK-20260917-MECHANISM-IDENTITY-RULES-AND-CHANGE-TAXONOMY, the falsification
   # test for the identity rule -- "if the rule doesn't split this, the rule is wrong"): this entry
   # used to be action_pacing_readiness covering both the readiness gate and the agility-scaling
@@ -635,9 +640,8 @@ mechanisms:
         `SkillScalingService.get_effective_stats()` orchestrates the full derived-stat pipeline
         (attribute base via `LevelingService.recalculate_combat_stats()` + breakthrough bonuses +
         class-tier bonuses + wound/scar penalties), called from `src/engine/apply.py:616` inside
-        the `stats_dirty` block -- a real, authoritative-apply-path caller. Method-level binding
-        used because `SkillScalingService` also defines `calculate_skill_damage()`, an unrelated
-        combat-damage-scaling concern, on the same class. `readiness_speed_scaling`'s own binding
+        the `stats_dirty` block -- a real, authoritative-apply-path caller. Method-level binding.
+        `readiness_speed_scaling`'s own binding
         (`LevelingService.recalculate_combat_stats`) computes one specific field within this same
         pipeline; kept as a separate, more specific citation there rather than merged into this
         entry's own binding.
@@ -765,6 +769,7 @@ mechanisms:
     state: partial
     implemented_by:
       - src/progression/class_tiers.py::ClassTierService
+      - src/progression/class_tiers.py::attributes_in_effect
     verified:
       instrument: code_trace
       verdict: observed
@@ -1202,7 +1207,7 @@ mechanisms:
     systems: [combat]
     depends_on: []
     state: partial
-    implemented_by: [src/core/updates.py::StatusEffectUpdate, src/engine/patches.py::StatusEffectPatch, src/content/body_states.py::with_body_states, src/engine/body_states.py::settle_body_states, src/engine/body_states.py::step_cost]
+    implemented_by: [src/core/updates.py::StatusEffectUpdate, src/engine/patches.py::StatusEffectPatch, src/content/body_states.py::with_body_states, src/engine/body_states.py::settle_body_states, src/engine/body_states.py::held_pace]
     verified:
       instrument: code_trace
       verdict: observed
@@ -1543,7 +1548,7 @@ mechanisms:
       - src/systems/strategic_systems/project_switch_rules.py::escalated_need_takes_switch
       - src/systems/strategic_systems/goal_end.py::choose_after_end
       - src/systems/strategic_systems/detour.py::interrupted_by_a_done_detour
-      - src/engine/need_pull.py::step_travel_tiles
+      - src/engine/need_pull.py::step_travel_ticks
       - src/ai/goals/live_record_route.py::route_live_record
       - src/ai/goals/live_record_route.py::orphan_switch_candidate
       - src/ai/goals/live_record_route.py::supersede_on_win

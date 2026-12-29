@@ -41,7 +41,7 @@ This document serves as the final, consolidated rulebook for the Combat and Move
 
 ### Intention-Driven Movement
 - **MovementIntention**: Every move must carry an intention (e.g., `RETREAT`, `PURSUIT`, `GUARD`).
-- **Claiming an empty tile**: movers are routed in ascending `entity_id`; the first claims the tile and a later one of equal priority is refused it for that tick. The movement intention gives no priority.
+- **Claiming an empty tile**: the mover that started towards it first claims the tile (earlier by the ticks it has waited, at most 5; between equals the lower `entity_id`; Mechanics Bible, Combat Laws, "Who gets a contested tile"), and a later one of equal priority is refused it for that tick at no cost. The movement intention gives no priority.
 - **Priority Yielding**: a blocked body never pushes an occupant of equal priority aside; it sidesteps, waits or reroutes. Only a body under 30% hp displaces a healthier one (owner, #1093 7891135926).
 
 ### Congestion Responses

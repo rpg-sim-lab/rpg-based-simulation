@@ -83,8 +83,8 @@ def test_a_held_tick_is_a_walk_not_a_failure():
 
 
 def test_the_pre_check_no_longer_reads_terrain():
-    # readiness 15 covers the plain move cost (10) but not a mountain's old 4.0 multiple (40)
-    entity = replace(_walker(), combat=replace(_walker().combat, readiness=15.0, move_cost=10.0))
+    # not even with an empty readiness bar
+    entity = replace(_walker(), combat=replace(_walker().combat, readiness=0.0))
     state = _state(entity, "mountain")
     ok, reason = LegalityServiceV2.verify_movement_legality(entity, (1.0, float(ROW)), state)
     assert ok, reason

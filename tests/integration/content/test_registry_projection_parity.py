@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 import yaml
 import pytest
@@ -138,6 +139,7 @@ def _build_strict_catalog(tmp_dir: str) -> CatalogRepository:
 
     with open(os.path.join(tmp_dir, "world", "items.yaml"), "w") as f:
         yaml.dump(items, f)
+    shutil.copy("data/content/world/item_sort_weights.yaml", os.path.join(tmp_dir, "world"))
     with open(os.path.join(tmp_dir, "world", "resources.yaml"), "w") as f:
         yaml.dump(resources, f)
     with open(os.path.join(tmp_dir, "world", "services.yaml"), "w") as f:

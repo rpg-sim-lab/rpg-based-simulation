@@ -20,6 +20,7 @@ from src.engine.killed_this_tick import applied_this_tick, killed_this_tick, lef
 from src.engine.movement import MovementSystem, SlidingTick
 from src.engine.mover_checks import verify_mover
 from src.engine.policy import GovernorPolicy
+from src.engine.walking_clock import claim_order_key
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -74,6 +75,16 @@ def _count_rejection(new_rejections_delta: dict[str, int], u_upd: EntityUpdate) 
 def _dead_this_tick_seed(state: Any, refined_entity_updates: dict[int, EntityUpdate]) -> set[int]:
     """The bodies this tick's merged updates already leave dead. A closing move does not go after one of them (``quarry_of``)."""
     return {u_id for u_id, u_upd in refined_entity_updates.items() if (u_body := state.entities.get(u_id)) is not None and killed_this_tick(u_body, u_upd)}
+
+
+def _in_claim_order(state: AuthoritativeState, body_ids: tuple[int, ...]) -> list[int]:
+    """The bodies in the order a contested tile is given away (``claim_order_key``)."""
+    return sorted(body_ids, key=lambda body_id: claim_order_key(state.entities[body_id], state.tick))
+
+
+def _in_given_order(refined: dict[int, EntityUpdate], given: dict[int, EntityUpdate]) -> dict[int, EntityUpdate]:
+    """``refined`` with no trace of the routing order: the bodies that came with an update keep their place, the new ones follow by id."""
+    return {body_id: refined[body_id] for body_id in (*given, *sorted(refined.keys() - given.keys()))}
 
 
 class MovementPhase:
@@ -244,8 +255,8 @@ class MovementPhase:
         
         dead_this_tick = _dead_this_tick_seed(state, refined_entity_updates)
         movement_codes: dict[int, tuple[Any, Any]] = {}  # per body: the code THIS phase last wrote, and the code it carried before the phase's first write
-        # Unified Pass over selected candidate IDs
-        for e_id in selected_ids:
+        # Unified Pass over selected candidate IDs, in the order a contested tile is given away (who started first)
+        for e_id in _in_claim_order(state, selected_ids):
             ent_upd = refined_entity_updates.get(e_id)
             entity = state.entities.get(e_id)
             if not entity or not entity.lifecycle.active:
@@ -301,7 +312,7 @@ class MovementPhase:
         except AttributeError:
             pass
             
-        return replace(update, entity_updates=refined_entity_updates, rejections_delta=new_rejections_delta, sub_phase_costs=sub_costs, metric_counters=metric_counters)
+        return replace(update, entity_updates=_in_given_order(refined_entity_updates, update.entity_updates), rejections_delta=new_rejections_delta, sub_phase_costs=sub_costs, metric_counters=metric_counters)
 
     # --- Helpers ---
 
@@ -340,14 +351,7 @@ class MovementPhase:
         a_pos = a.navigation.position
         b_pos = b.navigation.position
         dist = abs(a_pos[0] - b_pos[0]) + abs(a_pos[1] - b_pos[1])
-        return dist == 1 and MovementPhase._may_swap(state, update, a) and MovementPhase._may_swap(state, update, b)
-
-    @staticmethod
-    def _may_swap(state: AuthoritativeState, update: StateUpdate, entity: EntityState) -> bool:
-        """A swap is a step of both bodies: each must pass its own mover check, at the speed of the mode it moves in this tick."""
-        ent_upd = update.entity_updates.get(entity.id)
-        mode = ent_upd.navigation.movement_mode_set if ent_upd and ent_upd.navigation else None
-        return verify_mover(entity, MovementSystem._move_speed_mult(entity, mode or entity.navigation.movement_mode, state))[0]
+        return dist == 1 and verify_mover(a)[0] and verify_mover(b)[0]  # a swap is a step of both bodies
 
     @staticmethod
     def _desired_next_step_for_swap(
@@ -489,6 +493,7 @@ class MovementPhase:
                 last_position_set=entity.navigation.position,
                 clear_path=True,
                 step_ready_tick_set=step_ready_tick,
+                step_stamina_paid=entity.stamina.MOVE_COST,
             ),
             stamina_update=StaminaUpdate(
                 current_delta=-entity.stamina.MOVE_COST,

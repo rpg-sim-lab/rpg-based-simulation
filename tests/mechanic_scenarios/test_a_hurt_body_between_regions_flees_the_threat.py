@@ -8,12 +8,17 @@ from functools import lru_cache
 
 import pytest
 
+from src.core.held_intent import HeldAction
+from src.core.models.inventory import ItemStack
 from src.core.standable_tile import static_obstruction
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.tactical_destinations import containing_region
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
+from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import (
+    FULL_LOAD,
+)
 
 pytestmark = [pytest.mark.domain("tactical"), pytest.mark.level("mechanic_scenario")]
 
@@ -52,7 +57,9 @@ def _arrange(species: str, in_region: bool):
         body, foe = world.entities[body_id], world.entities[foe_id]
         hp, max_hp = max(1, body.combat.max_hp // 5), body.combat.max_hp
         if species == "wolf":  # more health than a blow, at the same low share
-            hp, max_hp = 100, 1000
+            hp, max_hp = 30, 150  # and no more than that: a wolf of 1000 health is a match for any human it meets, even hurt, and stays to fight
+            foe = replace(foe, combat=replace(foe.combat, hp=1000, max_hp=1000),  # strong enough to follow the wolf, and under a full load, so a hurt wolf is the quicker one
+                          inventory=replace(foe.inventory, items=[ItemStack("iron_ore", FULL_LOAD)]))
         body = replace(body, combat=replace(body.combat, hp=hp, max_hp=max_hp, last_attacker_id=foe_id, last_hit_attackers=(foe_id,),
                                             last_hit_tick=world.tick),
                        strategic=replace(body.strategic, home_region_id=None))
@@ -72,10 +79,12 @@ def test_a_hurt_body_gets_farther_from_the_foe_beside_it(species, in_region):
     def read(state: AuthoritativeState):
         body, foe = state.entities[body_id], state.entities[foe_id]
         here, there = body.navigation.position, foe.navigation.position
-        row = (state.tick, here, body.navigation.target, abs(here[0] - there[0]) + abs(here[1] - there[1]), body.combat.hp)
+        row = (state.tick, here, body.navigation.target, abs(here[0] - there[0]) + abs(here[1] - there[1]), body.combat.hp,
+               body.task.held_intent is not None and body.task.held_intent.action in (HeldAction.FLEE, HeldAction.KEEP_AWAY))
         print(species, "in_region" if in_region else "no_region", row)
         return row
 
     rows = run_scenario(world, ticks=TICKS, seed=SEED, observe=lambda s: None, trace=read).trace
 
+    assert any(row[5] for row in rows), "it never chose to leave"
     assert max(row[3] for row in rows) >= 5, f"it never got away: {rows[-1]}"

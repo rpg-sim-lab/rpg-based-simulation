@@ -15,6 +15,7 @@ from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, RegionState
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
@@ -27,12 +28,12 @@ WEST, NORTH, SOUTH = (19.0, 20.0), (20.0, 19.0), (20.0, 21.0)
 ORC, GOBLIN = ("orc", "orc_clan"), ("goblin", "goblin_warband")
 
 
-def _body(eid, who, pos, *, hp=100, atk=10, readiness=100.0):
+def _body(eid, who, pos, *, hp=100, atk=10):
     species, faction_id = who
     bucket = get_faction_semantics_service().get_legacy_faction_bucket(faction_id)
     body = (V2EntityBuilder(eid).kind(species).location(*pos).identity(faction=bucket, properties={"species_id": species, "faction_id": faction_id})
-            .lifecycle(active=True).inventory(gold=0).combat(hp=hp, max_hp=100, atk=atk, def_stat=0, attack_range=1, alive=True, readiness=readiness).build())
-    return replace(body, combat=replace(body.combat, readiness_speed=10.0 if readiness else 0.0))
+            .lifecycle(active=True).inventory(gold=0).combat(hp=hp, max_hp=100, atk=atk, def_stat=0, attack_range=1, alive=True, readiness=100.0).build())
+    return replace(body, combat=replace(body.combat, readiness_speed=10.0))
 
 
 def _run(people, walls):
@@ -40,7 +41,7 @@ def _run(people, walls):
     me = _body(SUBJECT, people, AT, hp=30)
     me = replace(me, combat=replace(me.combat, last_attacker_id=ENEMY, last_hit_tick=START - 1, last_hit_damage=5, last_hit_attackers=(ENEMY,),
                                     last_hit_damages=(5,)))
-    bodies = [me, _body(ENEMY, ("human", "town_council"), (21.0, 20.0), atk=12, readiness=0.0)]  # it stays where it stands
+    bodies = [me, neither_steps_nor_strikes(_body(ENEMY, ("human", "town_council"), (21.0, 20.0), atk=12))]  # it stays where it stands
     state = AuthoritativeState(tick=START, seed=42, entities={b.id: b for b in bodies}, world_time=DAY_WORLD_TIME,
                                terrain={(int(x), int(y)): "WALL" for x, y in walls},
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})

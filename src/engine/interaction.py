@@ -1,7 +1,7 @@
 # Compliance IDs: TOWN-005, TOWN-010, TOWN-020
 from __future__ import annotations
 from dataclasses import replace
-from typing import TYPE_CHECKING, Dict, List, Optional
+from typing import TYPE_CHECKING, List, Optional
 
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
@@ -70,20 +70,6 @@ class InteractionSystem:
     Proof: Verified by mb_test_matrix.md and test_milestone_b_closure.py.
     VERIFIED v2: InteractionSystem
     """
-
-    # V2 Engine Policy: Authoritative item weights for pressure enforcement
-    ITEM_WEIGHTS: Dict[str, float] = {
-        "WOOD": 2.0,
-        "ORE": 5.0,
-        "FISH": 1.0,
-        "GOLD": 0.01,
-        "__DEFAULT__": 1.0
-    }
-
-    @staticmethod
-    def get_weight(item_kind: str) -> float:
-        # VERIFIED v2: inventory_slots_and_weight
-        return InteractionSystem.ITEM_WEIGHTS.get(item_kind, InteractionSystem.ITEM_WEIGHTS["__DEFAULT__"])
 
     @staticmethod
     def _proposed_items(state: AuthoritativeState, entity: EntityState, node: Optional[ResourceNodeState], ground_item: Optional[GroundItemState],

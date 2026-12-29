@@ -24,13 +24,14 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 *   **Rounding**: Damage is always cast to an integer (`int`) after calculations. Atk and Def may hold fractions (ch01 section 2); this is the only cut (3.9 becomes 3).
 
 ### Skill Blows
-A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). A blow is physical or magical, by the skill's row; a plain blow, a free swing, a group blow and a splash are physical. The sort decides which Atk goes in and which Def it meets. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
 
 *   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
 *   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).
-*   **Magical, elemental and hybrid skills** keep their attribute formulas (`Atk + attribute part * skill power`) and then take the same Def.
+*   **Magical skills**: `magic attack * skill power`, not rounded before the formula, against magic defence (both: chapter 01, derived combat stats). Strength, the weapon, armour and vitality do not enter it. High ground, flanking, cover, hunger and exhaustion count as for a physical blow. With 5 in every attribute a Fireball does 15.
+*   **An element** is a mark on a magical skill's row and has no effect yet.
 
-Limits (interim): magic has no defence of its own yet, so Def reduces it like any blow. Those formulas start from Atk, so a strong body throws a stronger fireball.
+Limits: wounds and scars lower the stored Atk and Def only, so they do not weaken magic yet. No body has a weakness against an element.
 
 ---
 
@@ -56,6 +57,7 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 
 *   **Attacker**: `-1.0` durability to the `MAIN_HAND` item.
 *   **Defender**: `-0.5` durability to `HEAD`, `TORSO`, and `LEGS` items.
+*   **A magic blow** wears neither the weapon nor the armour (divergence 2.340).
 *   **Once per swing** (divergence 2.257): the attacker's `MAIN_HAND` wear is applied **once** for each landed swing, and a HUNT quest step once for each credited kill. The worker's proposal of an act (ENTITY_ACT) is reduced to its task, navigation and an interaction without progress, so the action routing alone makes the act's effects. Before, a landed swing wore the weapon -2.0 and a HUNT kill advanced the quest by 2.
 
 ---
@@ -128,7 +130,7 @@ is_wound = damage > (defender.max_hp * 0.25) and defender.alive
 ### 5.5 Which Blow (COMB-264, COMB-265; divergences 2.144, 2.330)
 Before every blow, the first and each one after it, a body picks the one that hurts this enemy most: the plain blow, or a blow skill it knows (`src/engine/blow_choice.py`). A passive skill is never a blow, and a body that knows no blow skill strikes plainly.
 
-A skill is weighed when the target stands in the skill's own reach (its `range`, longer or shorter than the body's, with the same weather rule as a body's reach), the body can pay its stamina cost now, and it will have rested by the tick the swing lands (this tick when readiness is 100, else when readiness is back at the rate hunger and lost sleep allow). The body compares the damage each would do by the formula of section 1 against the target's defence, not the skill's power number. The plain blow wins a tie, then the lower skill id.
+A skill is weighed when the target stands in the skill's own reach (its `range`, longer or shorter than the body's, with the same weather rule as a body's reach), the body can pay its stamina cost now, and it will have rested by the tick the swing lands (this tick when readiness is 100, else when readiness is back at the rate hunger and lost sleep allow). The body compares the damage each would do by the formula of section 1 against the defence that blow meets (the target's defence, or its magic defence for a magical skill), not the skill's power number. The plain blow wins a tie, then the lower skill id.
 
 A blow skill rests 60 ticks, about six blows at ordinary speed (`data/content/progression/skills.yaml`). Stamina lost while a swing is held costs one refused skill; the next choice sees the truth.
 
@@ -199,7 +201,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it
     costs `stamina` instead (`StaminaComponent.MOVE_COST`, a flat per-move cost, separately
     regenerated by `StaminaService.tick_regen()`). Readiness is a pure attack-eligibility/cooldown
-    gate, matching its own documented contract; movement previously also drained it, meaning any
+    gate: a step does not even ask how full the bar is. Movement previously also drained it, meaning any
     entity that had to travel to reach a hostile arrived readiness-depleted even with passive
     regeneration active — real corpus re-verification showed this capped the real attack-legal
     rate at ~1.3% even after the fixes below. Removing the double-cost raised it to a real,
@@ -295,7 +297,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     held move then ends by the completion rule. A target that only passes by is stepped after. The movement phase settles two moves of one tick: it reads the
     target's held move as the engine, and the body learns nothing from it. Second, *wait out a claim*: when the step is refused because another mover claimed the tile this tick, and that
     tile is orthogonally beside the target (so it touches both bodies), the body waits instead of sidestepping. The wait counts in `wait_count`, and from
-    wait count 2 the ladder runs unchanged. A body that may not step (frozen, stunned, or short of the readiness one step costs) does not step by any rung or by a position swap, is not struck for stepping, and its `wait_count` does not grow. A blocked body reroutes, onto a tile it could legally step to, from its second wait on, and a closing body waits out a same-tick claim
+    wait count 2 the ladder runs unchanged. A body that may not step (frozen or stunned) does not step by any rung or by a position swap, is not struck for stepping, and its `wait_count` does not grow. A blocked body reroutes, onto a tile it could legally step to, from its second wait on, and a closing body waits out a same-tick claim
     only below that count.
 *   **A Closing Body Steps Round Toward Its Target** (COMB-012; `MovementSystem._find_sidestep`): the sidestep takes the neighbor with the fewest hostiles beside it,
     then the one nearest the destination. In a move that closes on a body (pursuit, intercept, bracketing) that body is not counted: a tile beside it is where the
@@ -334,13 +336,15 @@ perceive it. When there is no attack target, a posture and posture target stored
 Each terrain declares its own movement cost in content: `move_cost_multiplier` on its entry in
 `data/content/world/terrain.yaml` (`TerrainDefinition`, required, greater than zero). A terrain with no
 declared cost is a compile-time content error, never a silent 1.0. The factor is TIME (D75): a step
-onto a tile of cost N holds the entity's next step back N ticks (`MovementSystem.resolve_move` sets
-`NavigationComponent.step_ready_tick` to the carried previous value, or the step's tick, plus N, and holds
-the entity, with no failure and no wait count, while the tick is earlier). A position swap and a yield
-displacement pay the cost of the tile they move the entity onto and respect the hold. Movement priority (COMB-374): a body under 30% hp has priority 100 and every other body 0; the entity role adds none. A yield displaces the occupant only when the mover's priority is strictly higher, so at equal priority nobody is pushed aside (owner, #1093 7891135926). An entity takes at most one
-step per tick, so a cost below 1.0 (road 0.5) is no faster than plain until route weighting or multi-step
-ticks exist; forest, cave and ruin (1.5) alternate one and two ticks. The legality pre-check no longer
-reads the factor: it stays the plain `move_cost / speed` readiness check. The cost is looked up by exact catalog id through
+onto a tile holds the entity's next step back by the ticks the walking clock gives for that body and that
+tile (below), counted from the carried previous value, or from the step's tick. The unused part of a tick is
+kept, so 1.25 ticks a tile is really 1.25. While the tick is earlier the entity is held, with no failure and
+no wait count. A position swap and a yield displacement pay the time of the tile they move the entity onto
+and respect the hold. Movement priority (COMB-374): a body under 30% hp has priority 100 and every other body 0; the entity role adds none. A yield displaces the occupant only when the mover's priority is strictly higher, so at equal priority nobody is pushed aside (owner, #1093 7891135926). An entity takes at most one
+step per tick, so a body that takes one tick a tile is no faster on a road (0.5) than on plain, while a
+slower kind does gain from a road; on forest, cave and ruin (1.5) a one-tick body alternates one and two
+ticks. A step asks nothing of the readiness bar, which is for blows and skills only: a body that has just
+struck may walk at once. The movement mode and the weather do not change how fast a body walks. The cost is looked up by exact catalog id through
 `src/content/terrain_cost.py` (`terrain_cost`); there is no name table in code and no case folding
 (D56). `WorldCompiler` refuses a world whose terrain holds an id the catalog does not declare
 (`InvalidWorldSpecError`, naming each one), and its base fill is the catalog id `plain`.
@@ -355,9 +359,39 @@ A river stays walkable (3.0). Cave, ruin and river are D33 placeholders. Per-bod
 are a later change (M1). The numbers `terrain.yaml` declared before D72 were read by nothing; they
 are replaced by the ruled values above.
 
+**The walking clock (divergence 2.336).** One number says how long a tile takes a body:
+`max(tile cost x kind, 1.0) x load x wounds`. With neither load nor a slowing state it is `tile cost x kind`
+as it stands, so the part of a tick a road saves counts, up to the one step a tick movement allows. The
+numbers are content.
+
+- **Kind** is the walking ticks a tile of the body's species. A species without the value is a content error at load.
+
+| Ticks a tile | Kinds |
+|---|---|
+| 1 | wolf, dragonkin |
+| 1.25 | human, elf, goblin, lizardfolk, spider, spirit, small plant eater |
+| 1.5 | orc, dwarf |
+| 1.75 | undead, troll |
+| 2 | slime |
+
+- **Load** is the weight of everything in the bag, plus any worn or held item that is not in the bag, against the body's
+  capacity: `(50 + 3 per point of effective strength above 5, never less than 50) x size`, size 0.7 for a small body, 1 for a
+  medium and 1.6 for a large one. Up to a quarter of capacity costs nothing; from there the factor rises evenly to 1.4 at full
+  capacity and no further.
+- **Wounds** are the pace of the slowing state the body holds (below).
+
+**Who gets a contested tile.** The body that started towards it first: the start of its step, earlier by the ticks it has
+waited since its last step ahead (at most 5; a step back or a push aside leaves the count), smaller first; between equals the lower id.
+
+**A refused step costs nothing.** A step refused because the tile was taken leaves position, step time, move record,
+region, last position and the back-and-forth count as they were, gives the step's own stamina back and adds one tick of
+waiting.
+
+Running, and weather as a factor of the walking clock, do not exist.
+
 **A badly hurt body is slower (TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS).** A body whose health share (`hp / max_hp`) drops strictly below 0.70 holds the state `injured`, a status
 effect, until the share is 0.80 or more, or it dies. It is entered and left where health is committed (hits, hazard and starving losses, natural healing, the rise a level-up gives, a change of `max_hp`) and
-at world compile (`src/engine/body_states.py`, rule in `src/content/body_states.py`). A step of such a body takes `max(tile cost, 1.0) x 1.4` ticks: a road and plain ground both cost 1.4. With several
+at world compile (`src/engine/body_states.py`, rule in `src/content/body_states.py`). A step of such a body takes `max(tile cost x kind, 1.0) x load x 1.4` ticks: an unloaded body of a one-tick kind pays 1.4 on a road and on plain ground alike. With several
 slowing states the slowest pace counts; they do not multiply. A blow slows the next step, not the one being taken. The thresholds and the pace are provisional values in
 `data/content/combat/body_states.yaml`; the same 0.70 is what the brain's wounded term and near rule, how strong a body looks, and
 the `wounded` sign of an opponent estimate read. Two other places keep their own share: the guard-a-wounded-ally branch (an ally below 0.7,

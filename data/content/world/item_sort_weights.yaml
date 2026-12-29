@@ -1,0 +1,14 @@
+# data/content/world/item_sort_weights.yaml
+# The weight of one unit of an item by its sort, read by the item table (src/core/items.py, handed in by src/core/registries.py) for every item that declares no weight of its own in
+# `metadata.weight`. Bags, shops and walking all read the resulting weight. A one-record catalog family, so the values are part of the catalog fingerprint. Tuning settings.
+#
+# armor / weapon / consumable / currency: the weight of an item whose categories name that sort. other: every other item (materials among them).
+- id: "item_sort_weights"
+  display_name: "Item weights by sort"
+  description: "The weight of one unit of an item that declares none, by its sort"
+  schema_version: "itemsortweights.v1"
+  armor: 8.0
+  weapon: 3.0
+  consumable: 0.2
+  currency: 0.001
+  other: 1.0

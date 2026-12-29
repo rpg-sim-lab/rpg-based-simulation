@@ -11,7 +11,6 @@ class SkillEffect(Enum):
 
 
 class SkillCategory(Enum):
-    """``category`` of a skill's row."""
+    """``category`` of a skill's row: the sort of its blow, which decides the attack it starts from and the defence it meets."""
     PHYSICAL = "physical"
     MAGICAL = "magical"
-    ELEMENTAL = "elemental"

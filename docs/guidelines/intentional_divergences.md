@@ -4571,6 +4571,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: a body from an older save may gain up to 0.9 attack or defence at its first derivation. Bodies at odd heights grow a little stronger, never weaker. Numbers written in content stay whole.
 - **Verification**: `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py`, `tests/unit/progression/test_attack_and_defence_hold_fractions.py`.
 
+### 2.340 Magic Has Its Own Attack and Defence (ch01 §2, ch02 §1 and §3; TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE)
+- **Legacy Behavior**: one attack number. A magical or elemental skill added an attribute part to it and met the body's defence, so strength and a sword made a fireball stronger, armour stopped it, and it wore weapon and armour.
+- **New Behavior**: a blow is physical or magical. Magic attack is 8 + 0.5 per point of intelligence, times the skill's power; magic defence is 2 + 0.3 per point of spirit. Strength, weapons, vitality and armour do not enter either. A magic blow wears neither weapon nor armour. A body weighs each blow against the defence it meets. The elemental and hybrid sums are gone; an element is a mark on a magical row without effect. Physical blows and skills are unchanged.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: wounds and scars do not weaken magic; no weakness against an element; a body that judges a fight does not count magic yet.
+- **Verification**: `tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py`, `tests/unit/combat/test_magic_attack_and_defence.py`.
+
 ### 2.342 Cognition And Social Records Nothing Reads Are Removed, And The Proof Digest Is `flat-sha256-v6` (TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR)
 - **Legacy Behavior**: bodies carried dormant cognition and social records (memory update and its records, role model, habit bias, perception model, stored guesses and search zones, five social histories and more), most of them behind flags that were off; they sat in the checkpoint and the digest.
 - **New Behavior**: the records, their phases and flags are gone; a checkpoint that holds them still loads and their values are dropped; the digest scheme is v6, v5 without their keys. A default world behaves the same.
@@ -4583,3 +4590,17 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8178325408). No replacement cost.
 - **Limits**: an area or skill blow teaches nothing, as before; a flight that ends because the body chose to strike the fled one is not an escape. Supersedes the free-swing parts of 2.202 and 2.204.
 - **Verification**: `tests/mechanic_scenarios/test_leaving_a_fight_is_an_ordinary_step.py`, `tests/unit/movement/test_a_flight_that_ended_well.py`.
+
+### 2.336 One Walking Clock: Kind, Ground, Load And Wounds; The Earlier Starter Gets The Tile; A Refused Step Costs Nothing (ch02 §8; TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS)
+- **Legacy Behavior**: every body walked one tick a tile of plain ground whatever its kind, and what it carried had no effect on its walking time (worn weight and agility fed only the readiness a step asks for). A tile two bodies wanted went to the lower id. A step refused because the tile was taken still charged stamina and the step time, and reset the waiting count.
+- **New Behavior**: one walking clock gives the ticks a tile takes a body from its kind, the tile, its load and its wounds (the table and formulas are in ch02 §8). A step asks nothing of the readiness bar, which is for blows and skills only (it asked for 10, divided by the weather and movement-mode factor), so a body that has just struck may walk one tick sooner. A contested tile goes to the body that started towards it first, counting up to 5 ticks of waiting, then the lower id. A refused step costs no time and no stamina and adds one tick of waiting; this changes every crowded place, also without load or kind.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: running, the movement mode and weather do not change the walking clock; weather, which only touched the bar's part, now has no effect on walking. A small plant eater walks 1.25 and is easier prey until running exists. Every ordinary journey of a person takes about a quarter longer. A door held by another body is not solved. A refused step still leaves its way-round count; a step longer than 10 ticks reads as standing still to others (TCK-20261229-A-LONG-STEP-READS-AS-STANDING).
+- **Verification**: `tests/mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py`, `tests/unit/engine/test_walking_clock.py`, `tests/unit/engine/test_estimates_at_own_pace.py`, `tests/unit/core/test_is_walking.py`, `tests/unit/movement/test_contested_tile_goes_to_the_first_started.py`, `tests/unit/movement/test_refused_step_costs_nothing.py`.
+
+### 2.344 A Body That Keeps Away Goes On Minding A Follower (ch04, "One comparison"; TCK-20261229-A-BODY-THAT-BACKS-OFF-KEEPS-ITS-COURSE)
+
+- **Behavior**: Old: only a held flight followed its pursuer past 4 tiles. A body that kept away read its follower as merely in view from 5 tiles on, so it had no danger there and another goal could walk it back towards the follower that was still coming. New: a body named by a held keeping-away reads as near while its own last recent step came closer, at any distance it is perceived at.
+- **Rationale**: **Bug Fix**.
+- **Limits**: a follower that stops longer than the recent-step bound, or is no longer perceived, is read by the ordinary rules at once. A pressing need can still outbid the near danger. No event records the rule, so SimQ cannot see it.
+- **Verification**: `tests/unit/engine/decision/test_keep_away_follower.py`, `tests/mechanic_scenarios/test_a_body_that_backs_off_keeps_its_course.py`.

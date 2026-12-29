@@ -5,7 +5,7 @@
     "source_root": "src",
     "unparsed_files": [],
     "kernel_module": "src.engine.kernel",
-    "modules_reachable_from_kernel": 675
+    "modules_reachable_from_kernel": 680
   },
   "reads": [
     {
@@ -6098,7 +6098,7 @@
     },
     {
       "file": "src/worldbuilding/compiler.py",
-      "line": 510,
+      "line": 511,
       "enclosing_function": "WorldCompiler.compile",
       "source": "time.perf_counter",
       "kind": "wall-clock",
@@ -6113,7 +6113,7 @@
     },
     {
       "file": "src/worldbuilding/compiler.py",
-      "line": 967,
+      "line": 968,
       "enclosing_function": "WorldCompiler.compile",
       "source": "time.perf_counter",
       "kind": "wall-clock",
