@@ -17,4 +17,8 @@ Scenes, real kernel, each with a control (the old code or a share near 0):
 2. A wolf after a walking person, a goblin after a walking orc: clearly fewer hits than today, more than one, some land with the target out of reach.
 3. A body killed in its swing lands nothing.
 4. A target that enters a building in the swing is not hit.
+5. A target that steps away in the tick the swing starts is hit at the end.
+6. A landing in a tick in which nobody else acts.
+7. A striker hit in the middle of its swing weighs that hit when the swing is over.
+Unit: a plain blow, then a long skill, on a hungry body: the hold lasts.
 Slow scenes of combat and movement. mypy over changed files.
