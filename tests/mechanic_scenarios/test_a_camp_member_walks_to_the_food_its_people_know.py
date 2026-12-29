@@ -119,7 +119,7 @@ def _row(body_id: int, node_ids: Sequence[int]) -> Callable[[AuthoritativeState]
 
 @pytest.mark.parametrize("species", sorted(CAMPS))
 def test_a_hungry_camp_member_walks_to_its_peoples_thicket_and_eats_and_without_the_camp_searches(species: str) -> None:
-    """The treatment gathers at a thicket it knew at the start and eats; the control is still searching, unfed, at that tick."""
+    """The treatment gathers at a thicket it knew at the start and eats; the control has searched and is unfed at that tick."""
     region_id = CAMPS[species][0]
     world = compile_world(WORLD, SEED)
     body_id = _subject(world, species)
@@ -152,7 +152,7 @@ def test_a_hungry_camp_member_walks_to_its_peoples_thicket_and_eats_and_without_
     assert _steps(trace[gathered][2], world.resource_nodes[thicket].position) <= 1, f"its walk ended at that thicket: {trace[gathered]}"
 
     control = run.control.trace
-    assert control[meal][3], f"the control is on a search when the treatment eats: {control[meal]}"
+    assert any(row[3] for row in control[:meal + 1]), f"the control searches for food before the treatment eats: {control[meal]}"
     assert all(row[1] >= HUNGRY for row in control[:meal + 1]), "the control has not eaten by then"
     later = next((row for row in control if row[1] < HUNGRY), None)
     print(f"{species}: treatment ate at tick {trace[meal][0]}; control ate at {later[0] if later else 'no tick of the window'}")

@@ -149,7 +149,8 @@ def test_every_recipe_node_lands_on_a_tile_its_declared_region_owns_and_only_a_m
     identically); a node whose first draw was owned by another region is redrawn onto a tile its own region owns."""
     spec, on = _compile(world, seed, True)
     _, off = _compile(world, seed, False)
-    declared = [r.region for r in spec.resources if r.region in on.regions]
+    # the nodes on written tiles are numbered after all others
+    declared = [r.region for r in sorted(spec.resources, key=lambda r: r.position is not None) if r.region in on.regions]
     assert len(declared) == len(on.resource_nodes) == len(off.resource_nodes)
     for region_id, (nid, node_on), node_off in zip(declared, sorted(on.resource_nodes.items()), [n for _, n in sorted(off.resource_nodes.items())]):
         assert LegalityServiceV2.get_region_for_position(node_on.position, on).id == region_id
