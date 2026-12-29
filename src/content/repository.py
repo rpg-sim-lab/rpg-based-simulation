@@ -28,6 +28,10 @@ class DefendWeightError(ValueError):
     """An entity archetype declares no ``defend_weight``: a content error, never a dropped record or a silent 0."""
 
 
+class WalkTicksError(ValueError):
+    """A species declares no ``walk_ticks``: a content error, never a dropped record or a guessed pace."""
+
+
 class ContentHotPathViolation(RuntimeError):
     """Raised when CatalogRepository.load_all() is called while a kernel tick is active.
 
@@ -226,10 +230,13 @@ from src.core.species import SenseProfileError
 
 
 def _schema_error_text(family: str, item: dict, err: Exception) -> str:
-    """The schema error to record for a rejected record. Two omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
-    (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``) and an entity archetype with no ``defend_weight`` (``DefendWeightError``)."""
+    """The schema error to record for a rejected record. Three omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
+    (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``), a species with no ``walk_ticks`` (``WalkTicksError``) and an entity archetype with no ``defend_weight``
+    (``DefendWeightError``)."""
     if family == "living.species" and "sense_profile" in item and item["sense_profile"] is None:
         raise SenseProfileError(f"species {item.get('id')!r} declares no sense profile (sense_profile: null)") from err
+    if family == "living.species" and item.get("walk_ticks") is None:
+        raise WalkTicksError(f"species {item.get('id')!r} declares no walk_ticks (ticks it takes to walk one plain tile)") from err
     if family == "entities.entity_archetypes" and item.get("defend_weight") is None:
         raise DefendWeightError(f"entity archetype {item.get('id')!r} declares no defend_weight (write 0.0 for one that never answers)") from err
     return str(err)

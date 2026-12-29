@@ -75,7 +75,6 @@ COMMON_KNOWLEDGE_DANGER_LEVELS = ("low", "medium", "high", "extreme")
 # Decisions 46 and 50: a kind declares PROPERTIES in coarse bands, never a label (no predator/prey/grazer/hunter flag).
 PROPERTY_BANDS = ("small", "medium", "large")
 DANGER_BANDS = PROPERTY_BANDS + ("extreme",)  # the four-step power and danger scale; the index is the step
-SPEED_BANDS = PROPERTY_BANDS
 TEMPERAMENTS = ("timid", "steady", "aggressive")
 GROUP_HABITS = ("solitary", "group", "pack")
 HOME_RANGE_BANDS = ("none",) + PROPERTY_BANDS  # a kind's home range: none keeps no home, else the coarse band (the tiles table is Item 6 stage R1)
@@ -276,15 +275,15 @@ class SpeciesDefinition(CatalogBaseDefinition):
     home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
 
     danger: Optional[str] = Field(None, description="How dangerous the kind is in truth: small, medium, large or extreme (absent = its power band); no reader yet")
-    speed: Optional[str] = Field(None, description="Coarse speed band of the kind: small, medium or large (absent = undeclared); no reader yet")
+    walk_ticks: float = Field(..., gt=0.0, description="Ticks a body of this kind takes to walk one plain tile (read by src.engine.walking_clock); required, so a kind without it fails at load")
     temperament: Optional[str] = Field(None, description="timid, steady or aggressive (absent = undeclared); no reader yet")
     group_habit: Optional[str] = Field(None, description="solitary, group or pack (absent = undeclared); no reader yet")
 
-    @field_validator("danger", "speed", "temperament", "group_habit")
+    @field_validator("danger", "temperament", "group_habit")
     @classmethod
     def validate_kind_word(cls, v: Optional[str], info: ValidationInfo) -> Optional[str]:
         """Reject a kind property outside its closed vocabulary."""
-        words = {"danger": DANGER_BANDS, "speed": SPEED_BANDS, "temperament": TEMPERAMENTS, "group_habit": GROUP_HABITS}[str(info.field_name)]
+        words = {"danger": DANGER_BANDS, "temperament": TEMPERAMENTS, "group_habit": GROUP_HABITS}[str(info.field_name)]
         if v is not None and v not in words:
             raise ValueError(f"{info.field_name} must be one of {words}")
         return v
