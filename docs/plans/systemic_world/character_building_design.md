@@ -333,10 +333,10 @@ After the open work on hunger and collapsing. **Order decided by the owner (#109
 | 3c | **Known paths** from daily life and parents (**after the memory page**) | a craft town keeps its craft | its trade |
 | 3c-2 | The goal for grown bodies without a trade reads known paths | a grown body takes up a trade it knows | whether and when |
 | 3d | **The admired one** | three of the young become guards after seeing the strongest guard | - |
-| 9a | The way of fighting is grown into: warrior, and pack hunter for a pack animal | a farmhand becomes a warrior and stays a farmhand | to take a way of fighting, or not |
+| 9a | The way of fighting is grown into: warrior, and pack hunter for a pack animal; its row names the one special normal attack, which replaces the one before (#1093 8190733119) | a farmhand becomes a warrior and stays a farmhand | to take a way of fighting, or not |
 | 9b | Ranger, mage and rogue, as rows; **the archetype name** | different fighters in one town | the same |
 | 9c | **Found by doing** | a spider that lived by ambush becomes an ambusher | - |
-| 10 | Breakthrough, first for ways of fighting | Champion or Guardian | which stage |
+| 10 | Breakthrough, first for ways of fighting; a stage improves or changes the special normal attack, never adds a second; magic warrior is such a stage | Champion or Guardian | which stage |
 | 3 | Learning from another | styles spread through a camp | to seek a teacher |
 | 3e | **Asking an elder, or a passing stranger** | "Told by old Mara of the great smith; went to learn" | to ask, and whether to follow |
 | 8c | **Wound or loss** loosens the path it hits | "Badly wounded as a guard; now he is a smith" | whether to change |
