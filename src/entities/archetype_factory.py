@@ -14,6 +14,7 @@ from src.core.state import (
 )
 from src.core.models.inventory import InventoryComponent, ItemStack
 from src.core.builder import V2EntityBuilder
+from src.content.attribute_uses import attribute_uses
 from src.content.home_range import default_leash, keeps_a_home
 from src.core.navigation_component import with_home_given
 from src.content_semantics.personality import build_personality_for_entity, get_action_style_for_bravery
@@ -180,7 +181,7 @@ class ArchetypeEntityFactory:
                 alive=spawn.initial_alive,
                 action_style=get_action_style_for_bravery(personality.bravery),
             )
-            .spawn_combat_stats_are_final().replace_self_model(default_self_model())
+            .spawn_combat_stats_are_final(attribute_uses()).replace_self_model(default_self_model())
             .life(start_of(contract.kind, origin, f"spawn of entity {entity_id}"))
         )
 
@@ -237,7 +238,7 @@ class ArchetypeEntityFactory:
                 parent_a_genetic_profile=birth.mother_genetics, parent_b_genetic_profile=birth.mate_genetics,
                 world_seed=birth.seed,
             )
-            .spawn_combat_stats_are_final()
+            .spawn_combat_stats_are_final(attribute_uses())
             .replace_self_model(default_self_model())
             .life(start_of(contract.kind, LifeOrigin.NEWBORN, f"birth of entity {entity_id}"))
             .build()

@@ -6,6 +6,7 @@ from dataclasses import fields
 
 import pytest
 
+from src.content.attribute_uses import attribute_uses
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
 from src.core.models.inventory import EquipSlot
@@ -25,7 +26,7 @@ OWN, SWORD, BOW = 3, "rusted_sword", "basic_bow"  # the sword states reach 1, th
 
 def _body(reach: int, *, spawned: bool = True) -> EntityState:
     builder = V2EntityBuilder(BODY).kind("goblin").combat(hp=40, max_hp=40, atk=10, attack_range=reach)
-    return (builder.spawn_combat_stats_are_final() if spawned else builder).build()
+    return (builder.spawn_combat_stats_are_final(attribute_uses()) if spawned else builder).build()
 
 
 def _apply(body: EntityState, **parts: object) -> EntityState:
