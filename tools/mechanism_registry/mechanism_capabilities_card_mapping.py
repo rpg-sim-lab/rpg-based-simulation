@@ -186,7 +186,6 @@ CARD_TO_MECHANISM_ID: Dict[Tuple[str, int], str] = {
     ("mind", 4): "emotion",
     ("mind", 5): "affection_relationship_bonds",
     ("mind", 7): "motivation_doctrine",
-    ("mind", 8): "commitment_betrayal",
     ("mind", 10): "goal_hierarchy",
     ("mind", 11): "belief_cycle",
     ("mind", 12): "information_trust_deception",  # Judgment Call 1

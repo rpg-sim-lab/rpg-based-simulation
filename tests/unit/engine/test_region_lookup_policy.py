@@ -25,7 +25,6 @@ from src.engine.cadence import SystemCadence
 from src.engine.domain.view import DomainView
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.world_dynamics import WorldDynamicsSystem
-from src.systems.social_systems.memory import SocialMemoryService
 from src.systems.world_systems.generator import EntityGenerator
 
 
@@ -199,13 +198,6 @@ def test_a_moved_entitys_region_id_clears_when_it_leaves_every_region():
         list(state.regions.values()), state,
     )
     assert changes["navigation"].region_id is None
-
-
-def test_place_attachment_falls_back_to_the_same_lookup():
-    state = _overlapping_layout()
-    update = SocialMemoryService.tick_place_attachment(_entity(7, 75, 45), state)
-    assert update is not None and set(update.place_attachment_delta) == {"bandit_road"}
-    assert SocialMemoryService.tick_place_attachment(_entity(8, 2, 2), state) is None
 
 
 # ---- the rule itself, over a plain candidate list ----------------------------------------

@@ -1525,29 +1525,6 @@ mechanisms:
         `RoleFitEvaluator` in `__all__`, and `evaluator.py` imports `RoleFitPreference` for its own
         type annotations. That is the checker's known name-match shape, not a contradiction of
         `orphan`. Whether to Wire it or Retire it is feature work, frozen by memo row 7.
-  - id: commitment_betrayal
-    layer: entity
-    summary: "A record of a creature breaking a promise. The record type exists, but nothing in the world creates one."
-    systems: [social]
-    depends_on: []
-    state: orphan
-    implemented_by:
-      - src/core/models/social.py::BetrayalRecord
-    verified:
-      instrument: corpus_run
-      verdict: observed
-      date: "2026-09-30"
-      note: >-
-        Runtime (corpus_run, all 21 corpus worlds x 1000 ticks, seed 42, TCK-20260930-MECHANISM-
-        ABSENCE-VERDICTS-NEED-RUNTIME-EVIDENCE): BetrayalRecord (src/core/models/social.py) was
-        constructed 0 times -- confirms orphan: a real, purpose-built dataclass that nothing
-        populates. Supersedes the 2026-09-20 code_trace/contradicted verdict. Evidence:
-        agent-working/stored_artifacts/TCK-20260930-MECHANISM-ABSENCE-VERDICTS-NEED-RUNTIME-
-        EVIDENCE/runtime_probe_output_1000ticks.jsonl (probe: runtime_probe.py, same folder).
-        History: the `-> combat_resolution` edge was removed (TCK-20260918-MECHANISM-UNCLASSIFIABLE-
-        DEPENDS-ON-EDGES- RESOLUTION #7); the merge-with-commitment_pressure_consequences premise
-        was superseded 2026-09-20 when BetrayalRecord was found. The faction-level
-        Betrayal(FactionDirective) is a separate candidate, see betrayal_siege_war.
   - id: scored_decision
     layer: entity
     summary: "The one scored comparison a creature's tactical turn decides with (slice 1): danger from the threats it perceives, flight and strike as two answers to it, eating what is at hand, and carrying on with its project. The chosen action is held and gets a small head start. A near foe is struck only if the creature chose that fight. Guards defending others, and the other actions, are not scored yet."

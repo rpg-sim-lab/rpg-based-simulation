@@ -57,7 +57,6 @@ CARD_TO_MECHANISM_ID: Dict[Tuple[str, int], str] = {
     ("entity-cognition", 3): "emotion",
     ("entity-cognition", 4): "affection_relationship_bonds",
     ("entity-cognition", 5): "motivation_doctrine",
-    ("entity-cognition", 6): "commitment_betrayal",
     ("entity-cognition", 8): "goal_hierarchy",
     ("entity-cognition", 9): "belief_cycle",
     ("entity-cognition", 10): "information_trust_deception",

@@ -1,37 +1,13 @@
 from __future__ import annotations
 from typing import Dict, Any, List, Optional
-from src.core.state import EntityState, AuthoritativeState
+from src.core.state import EntityState
 from src.core.updates import SocialUpdate
-from src.core.region_resolution import resolve_region_among
 
 class SocialMemoryService:
     """
-    Handles updates to persistent social and environmental memory.
+    Handles updates to persistent social memory.
     Domain 4 Hardening.
     """
-
-    @staticmethod
-    def tick_place_attachment(
-        entity: EntityState, 
-        state: AuthoritativeState, 
-        region_id: Optional[str] = None
-    ) -> Optional[SocialUpdate]:
-        """
-        Increments attachment to the current region based on presence.
-        PH4 Law: Long-term presence creates 'Home' attachment.
-        """
-        # Optimized v2: Use pre-calculated region_id if available.
-        if not region_id:
-            ex, ey = entity.navigation.position
-            region = resolve_region_among(state.regions.values(), ex, ey)
-            if region is not None:
-                region_id = region.id
-        
-        if not region_id:
-            return None
-            
-        # Passive increment: 0.001 per tick while in region
-        return SocialUpdate(place_attachment_delta={region_id: 0.001})
 
     @staticmethod
     def check_nemesis_promotion(entity: EntityState) -> Optional[SocialUpdate]:

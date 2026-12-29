@@ -65,7 +65,6 @@ OPERATING_LOOP_NODE_TO_MECHANISM_ID: Dict[str, str] = {
     "REP": "reputation",
     "EMO": "emotion",
     "TRM": "trauma",
-    "COM": "commitment_betrayal",
 }
 
 # state -> the wiring map's own 4-class vocabulary (live/gated/bug/proposed). The registry's six

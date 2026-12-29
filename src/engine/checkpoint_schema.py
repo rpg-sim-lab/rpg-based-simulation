@@ -34,12 +34,14 @@ REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.strategic.MarriageState": ("married_tick",),
     "src.core.strategic.SourceTrustEntry": ("last_outcome",),
     "src.core.update_models.strategic.StrategicUpdate": ("candidate_zones_add_or_update", "candidate_zones_remove", "hypotheses_add_or_update", "hypotheses_remove"),
+    "src.core.models.social.SocialComponent": ("debt_history", "fear_history", "salience_history", "place_attachment", "betrayal_records"),
+    "src.core.update_models.social.SocialUpdate": ("debt_delta", "fear_delta", "salience_delta", "betrayal_records_add", "place_attachment_delta"),
 }
 REMOVED_CLASSES: FrozenSet[str] = frozenset({f"src.core.cognition.{name}" for name in (
     "CausalMemory", "CausalMemoryEntry", "CooldownEntry", "DeadlineEntry", "DelayRiskEntry", "RegionVisitMemory", "ResourceSiteMemory", "RoleModelBundle", "StalenessEntry", "TemporalModel",
     "AmbitionProfile", "ExperienceMemory", "FailedSearchMemory", "MoralPreferenceProfile", "PartnerMemory", "RiskModel", "RouteMemory", "SocialMemory", "TrustEntry",
     "IgnoredSignal", "PerceivedEntity", "PerceivedOpportunity", "PerceivedResource", "PerceivedService", "PerceivedThreat", "PerceptionModel",
-)} | {"src.core.strategic.CandidateZone", "src.core.strategic.HypothesisState"})
+)} | {"src.core.models.social.BetrayalRecord", "src.core.strategic.CandidateZone", "src.core.strategic.HypothesisState"})
 
 
 class CheckpointSchemaError(ValueError):

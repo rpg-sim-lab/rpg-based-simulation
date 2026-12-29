@@ -64,6 +64,11 @@ V6_REMOVED = (
                                                  "perceived_opportunities": {}, "ignored_signals_count": 0, "last_updated_tick": 0}),
     (("strategic",), "candidate_zones", {}),
     (("strategic",), "hypotheses", {}),
+    (("social",), "debt_history", {}),
+    (("social",), "fear_history", {}),
+    (("social",), "salience_history", {}),
+    (("social",), "place_attachment", {}),
+    (("social",), "betrayal_records", []),
 )
 V3_ADDED_KEYS = ("item_instances", "recent_world_events", "quest_registry", "factions", "clans", "information_providers")
 REMOVED_KEYS = ("periodic_due_ticks", "work_debt")

@@ -267,33 +267,21 @@ def test_strategic_profile_excluded_from_canonical_hash():
     assert base.to_canonical_dict() == changed.to_canonical_dict()
 
 
-def test_social_seven_newly_covered_fields_participate_in_canonical_hash():
+def test_social_later_covered_fields_participate_in_canonical_hash():
     """
     TCK-20260902-SOCIAL-CANONICAL-HASH-GAP: SocialComponent's canonical hash previously
-    covered only 10 of 17 real fields, omitting debt_history, salience_history,
-    nemesis_ids, place_attachment, betrayal_records, last_offer_tick, and rejection_count
-    -- all confirmed real, actively-consumed durable state (e.g. nemesis_ids gates
-    cognition target evaluation, rejection_count feeds contract appraisal). Notably
-    betrayal_records (the event list) was uncovered while betrayal_count (its own derived
-    count) was already covered -- an inconsistent partial gap, not a deliberate exclusion.
-    Confirms each of the 7 fields independently changes to_canonical_dict() output when it
-    diverges.
+    omitted nemesis_ids, last_offer_tick and rejection_count -- real, actively-consumed
+    durable state (e.g. nemesis_ids gates cognition target evaluation, rejection_count
+    feeds contract appraisal). Confirms each field independently changes
+    to_canonical_dict() output when it diverges.
     """
     from dataclasses import replace as dataclass_replace
-    from src.core.models.social import BetrayalRecord
 
     base = EntityState(id=1, kind="hero", combat=CombatComponent(hp=100, max_hp=100, alive=True))
     base_dict = base.to_canonical_dict()
 
     variants = {
-        "debt_history": dataclass_replace(base.social, debt_history={5: 3.0}),
-        "salience_history": dataclass_replace(base.social, salience_history={5: 0.8}),
         "nemesis_ids": dataclass_replace(base.social, nemesis_ids={5, 9}),
-        "place_attachment": dataclass_replace(base.social, place_attachment={"region_1": 0.5}),
-        "betrayal_records": dataclass_replace(
-            base.social,
-            betrayal_records=[BetrayalRecord(contract_id="c1", betrayer_id=1, victim_id=2)],
-        ),
         "last_offer_tick": dataclass_replace(base.social, last_offer_tick=42),
         "rejection_count": dataclass_replace(base.social, rejection_count={5: 3}),
     }
@@ -310,7 +298,7 @@ def test_social_public_reputation_locality_participates_in_canonical_hash():
     TCK-20260904-REPUTATION-LOCALITY-SCOPE (AC #3): SocialComponent.regional_reputation
     (the new region-scoped locality dimension, additive to the retained global
     public_reputation scalar) participates in to_canonical_dict()'s "social" sub-dict,
-    sorted by key like place_attachment, and diverging values change the canonical dict
+    sorted by key, and diverging values change the canonical dict
     and the CanonicalStateHasher hash it feeds.
     """
     from dataclasses import replace as dataclass_replace

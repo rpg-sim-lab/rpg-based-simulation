@@ -21,7 +21,7 @@ import pytest
 from src.core.protocol_validator import ProtocolViolationError
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.grief_triggers import pending_grief_triggers
-from src.core.models.social import BetrayalRecord, SocialBond
+from src.core.models.social import SocialBond
 from src.core.strategic import ProjectState
 from src.core.state import AuthoritativeState, strategic_canonical_dict, social_canonical_dict
 from src.engine.checkpoint_schema import _SchemaPickler, class_key
@@ -193,10 +193,9 @@ def _rich(state: AuthoritativeState) -> AuthoritativeState:
     ent = state.entities[eid]
     social = dataclasses.replace(
         ent.social,
-        trust_history={3: 0.5, 10: 0.25, 2: 1.0}, familiarity_history={1: 1e-05, 11: 1e16}, debt_history={4: -0.0}, fear_history={5: 0.1}, grudge_history={6: 0.3},
-        combat_loss_counts={7: 2}, salience_history={8: 0.75}, bonds={9: SocialBond(target_id=9, familiarity=0.5, sentiment=-0.25), 12: SocialBond(target_id=12)},
-        nemesis_ids={6, 2, 11}, place_attachment={"r_b": 0.5, "r_a": 1.0}, regional_reputation={"r_a": 1.5}, betrayal_count=1,
-        betrayal_records=[BetrayalRecord(contract_id="c1", betrayer_id=9, victim_id=eid, severity=0.5, tick=3)], public_reputation=0.5, heroism_score=1.5,
+        trust_history={3: 0.5, 10: 0.25, 2: 1.0}, familiarity_history={1: 1e-05, 11: 1e16, 4: -0.0}, grudge_history={6: 0.3},
+        combat_loss_counts={7: 2}, bonds={9: SocialBond(target_id=9, familiarity=0.5, sentiment=-0.25), 12: SocialBond(target_id=12)},
+        nemesis_ids={6, 2, 11}, regional_reputation={"r_b": 0.5, "r_a": 1.5}, betrayal_count=1, public_reputation=0.5, heroism_score=1.5,
         notoriety_score=2.5, last_offer_tick=4, rejection_count={13: 2, 2: 1},
     )
     strategic = dataclasses.replace(ent.strategic, boredom={"z_kind": 1e-05, "a_kind": 3.0}, home_region_id="ünïcode-région")
@@ -211,7 +210,7 @@ def test_a_component_with_every_container_filled_equals_the_old_inline_build(wor
     memo = CanonicalFragmentMemo()
     _assert_equals_reference(state, memo)
     ent = max(state.entities.values(), key=lambda e: len(e.social.nemesis_ids))
-    assert ent.social.nemesis_ids and ent.social.betrayal_records
+    assert ent.social.nemesis_ids and ent.social.regional_reputation
     assert strategic_canonical_dict(ent.strategic) == reference_canonical_data(state)["entities"][str(ent.id)]["strategic"]
     assert social_canonical_dict(ent.social) == reference_canonical_data(state)["entities"][str(ent.id)]["social"]
     assert "ü" not in CanonicalStateHasher.to_canonical_json(state)  # ensure_ascii: the escape, not the character

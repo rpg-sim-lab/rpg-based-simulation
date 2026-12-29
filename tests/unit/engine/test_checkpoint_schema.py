@@ -13,7 +13,8 @@ import pytest
 from src.core import cognition
 from src.core.cognition import PlaceSign
 from src.core.group_record import GroupRecord
-from src.core.state import AuthoritativeState, BuildingState, NavigationComponent
+from src.core.state import AuthoritativeState, BuildingState, NavigationComponent, SocialComponent
+from src.core.strategic import MarriageState, MarriageStatus, SourceTrustEntry
 from src.engine import checkpoint_schema, scenario_checkpoint
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
@@ -322,6 +323,54 @@ def test_a_removed_field_on_a_record_not_saved_as_a_list_is_refused(state, monke
     monkeypatch.setitem(checkpoint_schema.REMOVED_FIELDS, NAV, ("gone",))
     with pytest.raises(ValueError, match="zip"):
         load_payload(short, {**schema, NAV: [*schema[NAV], "gone"]})
+
+
+def _save_in_old_shape(monkeypatch, cls, names, removed):
+    """Make ``cls`` save the field list it had before the cut: the removed names hold ``removed``, the others the instance's values."""
+    def old_state(self):
+        return [removed[n] if n in removed else getattr(self, n) for n in names]
+    monkeypatch.setattr(cls, "__getstate__", old_state)
+
+
+# The field lists these records had before the cut, in their saved order.
+_BEFORE_THE_CUT = (
+    (MarriageState, ["id", "proposer_entity_id", "target_entity_id", "status", "married_tick"], {"married_tick": 12}),
+    (SourceTrustEntry, ["entity_id", "trust", "interactions", "last_outcome"], {"last_outcome": "SUCCESS"}),
+    (SocialComponent, ["trust_history", "familiarity_history", "debt_history", "fear_history", "grudge_history", "combat_loss_counts", "salience_history", "bonds", "nemesis_ids",
+                       "place_attachment", "regional_reputation", "betrayal_count", "betrayal_records", "public_reputation", "heroism_score", "notoriety_score", "last_offer_tick", "rejection_count"],
+     {"debt_history": {2: 0.5}, "fear_history": {2: 0.25}, "salience_history": {2: 1.0}, "place_attachment": {"r": 0.001}, "betrayal_records": []}),
+    (cognition.SpatialMemory, ["visited_regions", "safe_routes", "dangerous_routes", "known_resource_sites", "failed_search_locations", "home_base", "known_places", "swept_cells", "area_searches"],
+     {"visited_regions": {}, "safe_routes": {}, "dangerous_routes": {}, "known_resource_sites": {}, "failed_search_locations": {}, "home_base": "town"}),
+)
+
+
+def test_a_checkpoint_with_a_marriage_and_a_trusted_source_from_before_the_cut_loads(state, monkeypatch):
+    eid, body = next(iter(state.entities.items()))
+    marriage = MarriageState(id="m1", proposer_entity_id=eid, target_entity_id=9, status=next(iter(MarriageStatus)))
+    source = SourceTrustEntry(entity_id=9, trust=0.75, interactions=3)
+    memory = body.cognition.memory
+    body = dataclasses.replace(
+        body,
+        strategic=dataclasses.replace(body.strategic, marriages={"m1": marriage}, source_trust={9: source}),
+        social=dataclasses.replace(body.social, trust_history={9: 0.5}, betrayal_count=2, last_offer_tick=4),
+        cognition=dataclasses.replace(body.cognition, memory=dataclasses.replace(memory, spatial=dataclasses.replace(memory.spatial, swept_cells={(1, 2): 3}))),
+    )
+    married = dataclasses.replace(state, entities={**state.entities, eid: body})
+    with monkeypatch.context() as m:
+        for cls, names, removed in _BEFORE_THE_CUT:
+            _save_in_old_shape(m, cls, names, removed)
+        payload, schema = dump_with_schema(married)
+    for cls, names, _ in _BEFORE_THE_CUT:
+        schema[class_key(cls)] = list(names)
+
+    check_schema(schema)
+    loaded = load_payload(payload, schema)
+
+    after = loaded.entities[eid]
+    assert (after.strategic.marriages["m1"], after.strategic.source_trust[9]) == (marriage, source)
+    assert (after.social.trust_history, after.social.betrayal_count, after.social.last_offer_tick) == ({9: 0.5}, 2, 4)
+    assert after.cognition.memory.spatial.swept_cells == {(1, 2): 3}
+    assert CanonicalStateHasher.get_hash(loaded) == CanonicalStateHasher.get_hash(married)
 
 
 def test_every_declared_removal_is_really_gone():

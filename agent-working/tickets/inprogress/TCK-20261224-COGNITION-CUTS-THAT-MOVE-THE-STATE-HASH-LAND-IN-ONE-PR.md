@@ -129,7 +129,16 @@ Run 4 (plan step 6).
 - `test_imitation_service.py` held only the capacity field-set test, so the file is deleted and the test is now `test_capacity_profile_field_names` in `test_cognition_capacity.py`. The entity-integrity hash test uses leads and concerns in place of zones and guesses. The graph export test expects one node and one edge fewer (the guess and its `supports` edge).
 - Break-once: covered by run 1's rows.
 
+Run 5 (plan step 7).
+- `BetrayalRecord`, `SocialComponent`'s debt, fear, salience, place-attachment and betrayal-list fields, the five matching `SocialUpdate` fields, `prune_low_salience` (and its trust guard row) and `tick_place_attachment` are gone. All are declared; `V6_REMOVED` puts the five social keys back for the v5 form. `FIXTURE_DIGEST_V6` is not re-pinned. `betrayal_count` and its writers are unchanged.
+- The `commitment_betrayal` mechanism row and its three tool mappings are gone; the atlas mapped count is 68 and its pinned state-caller finding is removed. History text in the registry that names it waits for step 9.
+- Added `test_a_checkpoint_with_a_marriage_and_a_trusted_source_from_before_the_cut_loads` (test_plan section 3). The other old-shape and declaration tests are run 1's.
+- `test_canonical_digest_equals_reference.py` (not named in the plan) now fills `familiarity_history` and `regional_reputation` with the values that used removed fields. The place-attachment cases in `test_region_lookup_policy.py` and `test_social_memory_service.py` are deleted with the method.
+- Break-once: covered by run 1's rows.
+
 ## Test Summary
+Run 5: code health (0 new, 0 worse) and import contracts (17 kept) pass; `tests/static/test_trust_is_read_in_one_place.py` ran light (10 passed). The queued check over steps 1 to 7 is submitted, result not recorded here.
+
 Run 4: code health (0 new, 0 worse) and import contracts (17 kept) pass. No test under `tests/tools` or `tests/static` changed, so no light run. The queued check over steps 1 to 6 is submitted, result not recorded here.
 
 Run 1: `test_checkpoint_schema.py` and `test_proof_digest_contract.py` ran queued (q1038: `1 failed, 21 passed` for the proof digest file alone, the one failure being the unrecorded v6 pin that the last commit sets). The shared-runner test ran light and passed (5). The full check line on the last code commit was withdrawn by rpg-planner and replaced by the planner's own job, so it has no result here. `test_live_signal_golden.py` is expected red until the golden is re-recorded (the worker rules allow no form that sets `GOLDEN_RECORD`). Code health and import contracts pass.
@@ -145,6 +154,7 @@ Step 3: deleted `src/strategy/role_model_{phase,imitation}.py` and two test file
 Step 4: `src/core/cognition.py`, `src/engine/checkpoint_schema.py`, the two card mappings, `registries/mechanisms.yaml`, `tests/`.
 Step 5: deleted `src/domains/perception/` and its tests; `src/core/cognition.py`, `src/engine/{checkpoint_schema,known_places}.py`, `src/domains/fame/legend.py`; `tools/mechanism_registry/` mappings and completeness check, `registries/mechanisms.yaml`, `docs/engine/capability_registry.yaml`, `codebase/baselines/code_health_exceptions.jsonl`, `tests/`.
 Step 6: `src/core/{strategic,canonical_strata,builder}.py`, `core/update_models/strategic.py`, `engine/{checkpoint_schema,patches}.py`, `engine/pipeline_phases/capacity_enforcement.py`, `engine/domain/core_actions.py`, `systems/strategic_systems/{belief,detour,cognition_export,intelligence}.py`, `systems/social_systems/appraisal.py`, `domains/information/trust.py`, `strategy/cognition_capacity.py`, `observability/cognition/{schema,diff_builder,feature_extractor}.py`, `observability/reporting/run_report.py`; `tests/`.
+Step 7: `src/core/{builder,canonical_strata,state}.py`, `core/models/social.py`, `core/update_models/social.py`, `engine/checkpoint_schema.py`, `systems/social_systems/{relationships,memory}.py`; `registries/mechanisms.yaml`, `tools/mechanism_registry/` three mappings; `tests/`.
 
 ## Completion Summary
 
