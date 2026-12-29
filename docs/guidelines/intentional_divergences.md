@@ -4532,3 +4532,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: an unseen friend does not count; a mixed-faction party is still not company.
 - **Verification**: `tests/mechanic_scenarios/test_friends_on_the_far_side_of_an_enemy_count.py`, `tests/unit/engine/test_power_judgement_own_company.py`, `tests/unit/engine/test_power_judgement.py`.
+
+### 2.341 A Wild Creature That Is Only Near Is No Reason To Fight (ch04, "Whom a body goes to fight"; TCK-20261229-THE-FIGHT-GOAL-PICKS-A-NEAR-BEAST-THAT-IS-NO-ENEMY)
+
+- **Behavior**: Old: the fight goal also took the catalogue's faction verdict for a pair with a wild creature, so a body could hold a goal to fight a beast that had only come within 5 tiles, while the tactical layer and the attack law read no faction verdict for it (decision 47). New: the goal offers a wild creature only as prey, as the attacker of the body's side (seen or reported), after a hit either way lately, or when it hunts the body. Fights between peoples are unchanged (2.293). The motive against a side attacker is unchanged (2.327). A body with no diet (a slime, a spirit) is not a wild creature and keeps the faction verdict.
+- **Rationale**: Intentional Gameplay Change.
+- **Limits**: a fight goal already held on a beast is not ended when its last reason goes (report gone, last hit old, beast not hunting); it ends by the existing ends (dead, out of perception, keeping away wins).
+- **Verification**: `tests/unit/engine/test_has_reason_to_fight.py`, `tests/mechanic_scenarios/test_a_near_beast_that_did_nothing_starts_no_fight.py`.

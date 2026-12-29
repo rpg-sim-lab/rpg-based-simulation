@@ -23,8 +23,6 @@ from src.content.recover_settings import (
     recovery_starts,
     stamina_share,
 )
-from src.content_semantics.faction import are_entities_hostile
-from src.content_semantics.relation import RelationContext
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.cognition import KnownPlace
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
@@ -49,7 +47,7 @@ from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
 from src.engine.decision.motive import engage_motive_against, fight_wish
-from src.engine.hostility import Relation, is_engaged, relation
+from src.engine.hostility import has_reason_to_fight
 from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,
@@ -264,20 +262,9 @@ class CombatEngageScorer(GoalScorer):
 
 
 def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
-    """The living perceived bodies the engage goal weighs: the catalog hostiles, and a body ``relation`` calls SIDE_ATTACKER (it attacked the
-    subject's own side and the subject is strong enough to stand; the one reading tactics fights on)."""
-    # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
-    # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
-    # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
-    # The pair's REAL engagement, as tactics reads it: a contextual enemy is one in a fight or within 5 tiles,
-    # so nobody walks over to start a fight with it (divergence 2.293). Noticing danger stays wide on purpose.
-    ex, ey = entity.navigation.position
-    return [
-        n for n in neighbors
-        if n.combat.alive and (are_entities_hostile(entity, n, RelationContext(
-            distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
-            combat_engaged=is_engaged(entity, n, state.tick))) or relation(entity, n, state=state) is Relation.SIDE_ATTACKER)
-    ]
+    """The living perceived bodies the engage goal weighs: those the subject has a reason to fight (``has_reason_to_fight``). The relation reads the faction
+    verdict between peoples with the pair's real distance and engagement (divergence 2.293), and never for a wild creature (divergence 2.341). Noticing danger stays wide on purpose."""
+    return [n for n in neighbors if n.combat.alive and has_reason_to_fight(entity, n, state=state)]
 
 
 def _seen_engage(entity: EntityState, state: AuthoritativeState, target: Optional[EntityState]) -> GoalScore:

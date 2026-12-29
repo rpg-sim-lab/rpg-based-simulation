@@ -25,3 +25,8 @@ One question changes: which living, perceived bodies the fight goal may weigh. N
 Out: the noticing of dangers (keep away, saliency, flight), help values, fights between peoples, guarding a place.
 
 Not a trigger for the design-fit review: no durable record, no shared mechanism, no seam between domains.
+
+## Found in the build (open, for rpg-planner)
+
+- A slime has `diet: []` (body model `amorphous_body`), so `is_wild_creature` is False for it: the relation, the tactical layer and the attack law still read the faction verdict, and the goal still picks a near slime. The test plan's scene with a slime cannot hold without changing what counts as a wild creature, which moves tactics and the attack law too (out of this ticket's scope). The scene uses a fed wolf instead.
+- Point 5: the new function asks the scan for two rows in `hostility.py`; none was added.
