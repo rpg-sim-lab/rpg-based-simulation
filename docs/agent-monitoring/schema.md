@@ -714,7 +714,7 @@ One row each time a seat's context crosses the limit (`TCK-20261213-SEAT-CONTEXT
 `tools/sessions/context_size.py::context_warning()` through `writer.py::write_line()` into the checkout the session works
 in. A session warns once per crossing; a read below the limit re-arms it, so a compacted seat that climbs back writes a
 second row. Fields: `ts`, `session_id`, `session_role` (the bound instance, else null), `context` (input + cache write +
-cache read of the last request), `limit` (180000 for a seat of the smaller-window trial, #1093 8126228534),
+cache read of the last request), `limit` (180000 in rows of the smaller-window trial of 2026-12-28 and 12-29, #1093 8126228534),
 `event` (the hook event that saw it). No message content. No row is written
 until the hook is wired into `.claude/settings.json`. Covered by the `data/*/*.jsonl merge=union` glob, and the week close
 sweeps the main checkout's file like the other append-only kinds (above).
