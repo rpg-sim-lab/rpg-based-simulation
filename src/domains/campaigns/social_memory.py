@@ -23,6 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace as dc_replace
 from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
+from src.core.trust import moved, stored_trust
 from src.core.updates import SocialUpdate
 from src.systems.social_systems.relationships import RelationshipService
 
@@ -515,7 +516,7 @@ class SocialMemoryImporter:
         # Merge trust_history: additive — carry forward + existing (usually 0.0)
         new_trust: Dict[int, float] = dict(entity.social.trust_history)
         for eid, score in record.relationship_scores.items():
-            new_trust[eid] = new_trust.get(eid, 0.0) + score
+            new_trust[eid] = moved(stored_trust(new_trust, eid), score)
 
         # Reputation: only override if "default" key is present in the record.
         reputation_set = (

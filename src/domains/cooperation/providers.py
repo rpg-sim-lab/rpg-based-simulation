@@ -11,6 +11,7 @@ from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 from src.core.ask_memory import ask_key
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ContractKind, ContractStatus, ObjectiveState, contract_is_due, contract_is_live
+from src.core.trust import known_ids, trust_share_in
 from src.domains.cooperation.evaluators import HelpNeed
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -77,8 +78,8 @@ class PartnerCandidateIndex:
                 bucket = self.cells.get((gx, gy))
                 if bucket:
                     ids.update(bucket)
-        for cand_id, trust in entity.social.trust_history.items():
-            if trust > 0.7 and cand_id in self.rank:
+        for cand_id in known_ids(entity):
+            if trust_share_in(entity, cand_id) > 0.7 and cand_id in self.rank:
                 ids.add(cand_id)
         ids.discard(entity.id)
         return sorted(ids, key=self.rank.__getitem__)
@@ -143,7 +144,7 @@ class PartnerCandidateProvider:
             dx = my_pos[0] - c_pos[0]
             dy = my_pos[1] - c_pos[1]
             dist = (dx**2 + dy**2)**0.5
-            trust = entity.social.trust_history.get(cand_id, 0.5)
+            trust = trust_share_in(entity, cand_id)
             if not (dist <= budget.spatial_radius or trust > 0.7):
                 continue
             familiarity = entity.social.familiarity_history.get(cand_id, 0.0)

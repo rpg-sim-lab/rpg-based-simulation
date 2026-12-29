@@ -77,7 +77,7 @@ def test_recruitment_appraisal_low_trust(base_entity):
     offerer = replace(offerer, social=replace(offerer.social, public_reputation=0.1))
     
     social = base_entity.social
-    social = replace(social, trust_history={offerer_id: 0.1})
+    social = replace(social, trust_history={offerer_id: -0.8})
     entity = replace(base_entity, social=social)
     
     state = AuthoritativeState(entities={1: entity, offerer_id: offerer}, tick=0, seed=42)

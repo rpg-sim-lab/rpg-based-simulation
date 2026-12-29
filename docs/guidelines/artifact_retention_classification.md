@@ -61,7 +61,7 @@ recommendation, not a still-pending question:
   skip-if-missing pattern as a deliberate, already-shipped fix for this relationship.
 
 **Recommendation:** keep `graphify-out/` gitignored build output as-is. Rebuild via `graphify update .`
-(incremental, AST-only, per `CLAUDE.md`'s Graphify Integration section) or a full `/graphify` rebuild.
+(incremental, AST-only, per `docs/guidelines/agent_working_environment.md`, "Using the graphify graph") or a full `/graphify` rebuild.
 No further action needed.
 
 ### `agent-working/.index/knowledge-index/` resolution

@@ -123,6 +123,7 @@ def test_after_side_counts_one_request_when_nothing_reads_the_note(tmp_path):
     (f"cat {NOTE}", True),
     (f"cd /x && head -40 {NOTE}", True),
     ("sed -n 1,9p agent-working/lead/rules_in_force.md", True),
+    ("cat agent-working/lead/rules_in_force_game.md", True),
     (f"cat <<'EOF' > {NOTE}\ntext\nEOF", False),
     (f"sed -i s/a/b/ {NOTE}", False),
     (f"echo done >> {NOTE}", False),

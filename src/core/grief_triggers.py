@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List, Tuple
 
 from src.core.social_constants import ALLY_TRUST_THRESHOLD
+from src.core.trust import trust_in
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
@@ -31,7 +32,7 @@ def pending_grief_triggers(state: "AuthoritativeState") -> List[GriefTrigger]:
         for other_id, other in state.entities.items():
             if other_id == eid or not other.lifecycle.active:
                 continue
-            trust = getattr(other.social, "trust_history", {}).get(eid, 0.0)
+            trust = trust_in(other, eid)
             if trust >= ALLY_TRUST_THRESHOLD:
                 triggers.append((other_id, eid, round(min(1.0, trust * 0.8), 6)))
     return triggers
