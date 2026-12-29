@@ -13,13 +13,13 @@ from src.core.conservation import ResourceTransactionResolver
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
 from src.core.update_models.resources import ResourceTransferIntent
+from src.core.updates import StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import behavior_consumers
 from src.engine.appraisal import kind_can_eat_item
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_paths import need_path_report
 from src.engine.pipeline import AuthoritativeApplyPipeline
-from src.core.updates import StateUpdate
 from src.world.ecology import ResourceEcologyService
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.node_placement import (
@@ -49,8 +49,9 @@ def _food_nodes(state):
 
 
 def _forest_food_nodes(state):
-    """The wild-land nodes; the berries at the edge of a goblin camp (D57, module goblin_camp_forage) are counted apart."""
-    return [n for n in _food_nodes(state) if LegalityServiceV2.get_region_for_position(n.position, state).id != "goblin_camp_edge"]
+    """The wild-land nodes; the berries of a goblin camp and at its edge (module goblin_camp_forage) are counted apart."""
+    camp = ("goblin_camp", "goblin_camp_edge")
+    return [n for n in _food_nodes(state) if LegalityServiceV2.get_region_for_position(n.position, state).id not in camp]
 
 
 def test_a_forest_region_compiles_exactly_one_food_node_with_the_high_fertility_charges():
@@ -84,7 +85,7 @@ def test_the_need_path_report_counts_the_wild_food_node():
     state = _state(WILD_WORLD)
     rows = need_path_report(state, behavior_consumers._catalog)
     everything = [n for n in state.resource_nodes.values() if food_hunger_recovery(n.yields_item) > 0.0]
-    assert len(_food_nodes(state)) == 2  # the forest's patch and the goblin camp's (D57): what a person can eat
+    assert len(_food_nodes(state)) == 5  # the forest's patch and the goblin camp's four: what a person can eat
     assert len(everything) > 2  # the plant cover (owner row 59) is food too, for a grazing diet
     assert rows and all(row["food_nodes_in_world"] == len(everything) for row in rows)  # the report counts every food node in the world
     person = next(row for row in rows if row["kind"] in ("human", "person"))
@@ -117,8 +118,8 @@ def test_a_stripped_node_regrows_and_reports_recovery_through_the_ecology_proces
 
 WORLDS_WITH_RESOLVED_SPEC = sorted(p.parent.name for p in __import__("pathlib").Path("data/worlds").glob("*/resolved"))
 SETTLEMENT_KINDS = {"TOWN"}
-WILD_FOOD_REGIONS = {"near_forest", "sacred_grove", "swamp_border_territory", "forest_edge", "goblin_camp_edge", "calibration_camp_edge"}  # HIGH, HIGH, LOWER, HIGH (Decision 35); the frontier village biome holds none
-CHARGES_BY_REGION = {"near_forest": 10, "sacred_grove": 10, "swamp_border_territory": 8, "forest_edge": 10, "goblin_camp_edge": 10, "calibration_camp_edge": 10}
+WILD_FOOD_REGIONS = {"near_forest", "sacred_grove", "swamp_border_territory", "forest_edge", "goblin_camp_edge", "calibration_camp_edge", "goblin_camp", "orc_stronghold"}  # HIGH, HIGH, LOWER, HIGH (Decision 35); the frontier village biome holds none
+CHARGES_BY_REGION = {"near_forest": 10, "sacred_grove": 10, "swamp_border_territory": 8, "forest_edge": 10, "goblin_camp_edge": 10, "calibration_camp_edge": 10, "goblin_camp": 10, "orc_stronghold": 10}
 
 
 @pytest.mark.parametrize("world", WORLDS_WITH_RESOLVED_SPEC)

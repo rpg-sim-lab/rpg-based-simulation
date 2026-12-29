@@ -32,16 +32,16 @@ import pytest
 from src.config.profiles import PROD_SMALL
 from src.core.enums import EntityRole
 from src.core.items import food_hunger_recovery
-from src.engine.appraisal import kind_can_eat_item
+from src.core.species import species_of
 from src.core.state import AuthoritativeState
 from src.domains.world_emergence.schema import WorldEventCategory
+from src.engine.appraisal import kind_can_eat_item
 from src.engine.kernel import Kernel
 from src.engine.known_places import known_nodes_view
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
-from src.core.species import species_of
 
 pytestmark = [pytest.mark.domain("economy"), pytest.mark.level("scenario")]
 
@@ -73,8 +73,8 @@ def _stage(state: AuthoritativeState, *, wild_food: bool) -> Tuple[Authoritative
                      inventory=replace(worker.inventory, gold=0, items=[]),
                      navigation=replace(worker.navigation, position=WORKER_START))  # the edge of the near forest (S2a restage; was (38, 30) in the hometown)
     nodes = {i: n for i, n in state.resource_nodes.items() if n.kind != FOOD_KIND}
-    # The scenario is the forest's patch; the berries at the edge of the goblin camp (D57, module goblin_camp_forage) are another patch.
-    forest_patches = {i: n for i, n in state.resource_nodes.items() if n.kind == FOOD_KIND and not (106 <= n.position[0] <= 114 and 34 <= n.position[1] <= 42)}
+    # The scenario is the forest's patch; the berries in the goblin camp's box (module goblin_camp_forage) are other patches.
+    forest_patches = {i: n for i, n in state.resource_nodes.items() if n.kind == FOOD_KIND and not (95 <= n.position[0] <= 125 and 20 <= n.position[1] <= 55)}
     if wild_food:
         nodes.update({i: replace(n, remaining_charges=STAGED_CHARGES) for i, n in forest_patches.items()})
     # No inn, and no building offering paid work either: since ruling 66 every building with a maintenance need offers a shift, and a broke worker
