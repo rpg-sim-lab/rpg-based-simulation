@@ -11,7 +11,15 @@ from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectK
 from src.engine.decision import danger_reading
 from src.engine.decision.danger_reading import read_danger
 from src.engine.engagement_hold import closing_recent_ticks
-from tests.unit.engine.decision.helpers import DAY, FOE, ME, OTHER, fighter, scene
+from tests.unit.engine.decision.helpers import (
+    DAY,
+    FOE,
+    ME,
+    OTHER,
+    fighter,
+    scene,
+    struck,
+)
 from tests.unit.engine.test_power_judgement import RULES, templates, world  # noqa: F401 (fixtures)
 
 
@@ -26,8 +34,8 @@ def listed(monkeypatch):
     monkeypatch.setattr(danger_reading, "_listed_ids", lambda *a: frozenset({FOE}))
 
 
-def _holding(me, action=HeldAction.KEEP_AWAY, ident=FOE):
-    return replace(me, task=replace(me.task, held_intent=HeldIntent(action, IntentSubject(SubjectKind.BODY, (ident,)), DAY - 5)))
+def _holding(me, action=HeldAction.KEEP_AWAY, idents=(FOE,)):
+    return replace(me, task=replace(me.task, held_intent=HeldIntent(action, IntentSubject(SubjectKind.BODY, idents), DAY - 5)))
 
 
 def _stepped(body, *, from_dx, ago=0):
@@ -68,7 +76,7 @@ def test_the_subjects_own_step_towards_a_standing_body_counts_for_nothing(world,
 
 
 def test_a_body_the_hold_does_not_name_is_only_in_view(world, templates, listed):
-    me = _holding(fighter(templates, ME, 10), ident=OTHER)
+    me = _holding(fighter(templates, ME, 10), idents=(OTHER,))
     assert _standings(world, me, _stepped(fighter(templates, FOE, 15), from_dx=1.0)) == [(FOE, ThreatStanding.IN_VIEW)]
 
 
@@ -80,3 +88,22 @@ def test_a_follower_within_the_threat_range_stays_closing(world, templates, list
 def test_a_held_flight_keeps_its_pursuer_engaged(world, templates, listed):
     me = _holding(fighter(templates, ME, 10), HeldAction.FLEE)
     assert _standings(world, me, _stepped(fighter(templates, FOE, 15), from_dx=1.0)) == [(FOE, ThreatStanding.ENGAGED)]
+
+
+def test_of_two_bodies_kept_away_from_only_the_one_that_follows_is_near(world, templates, monkeypatch):
+    monkeypatch.setattr(danger_reading, "_listed_ids", lambda *a: frozenset({FOE, OTHER}))
+    me = _holding(fighter(templates, ME, 10), idents=(FOE, OTHER))
+    follower, standing = _stepped(fighter(templates, FOE, 15), from_dx=1.0), fighter(templates, OTHER, 4)
+    assert _standings(world, me, follower, standing) == [(FOE, ThreatStanding.NEAR), (OTHER, ThreatStanding.IN_VIEW)]
+
+
+def test_a_follower_that_struck_stays_engaged(world, templates, listed):
+    me = _holding(struck(fighter(templates, ME, 10), FOE, ago=1))
+    assert _standings(world, me, _stepped(fighter(templates, FOE, 13), from_dx=1.0)) == [(FOE, ThreatStanding.ENGAGED)]
+
+
+def test_a_dead_body_kept_away_from_is_no_threat(world, templates, listed):
+    me = _holding(fighter(templates, ME, 10))
+    fallen = _stepped(fighter(templates, FOE, 15), from_dx=1.0)
+    assert _standings(world, me, fallen) == [(FOE, ThreatStanding.NEAR)]
+    assert _standings(world, me, replace(fallen, combat=replace(fallen.combat, alive=False, hp=0))) == []

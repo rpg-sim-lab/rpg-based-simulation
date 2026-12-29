@@ -3,16 +3,19 @@
 Real kernel, default flags, midday. A townsperson with an errand that lies west, past a stronger hungry wolf that hunts it, stands three tiles from that wolf. Its own
 brain backs off east, the wolf falls more than four tiles behind and keeps coming. The body goes on keeping away; with the rule switched off it forgets the wolf and its
 errand walks it back, straight past the wolf.
-A pressing hunger with food carried still wins. A neutral body walking behind changes nothing.
+A pressing need still wins while the wolf follows. Hunger and sleep debt rise too slowly for one run to cross the line, so each need row runs two starting
+values of the same scene: at the lower the body keeps away, at the higher it eats or sleeps. A neutral body walking behind changes nothing.
 """
 from __future__ import annotations
 
 import math
 from contextlib import contextmanager
 from dataclasses import replace
+from typing import NamedTuple, Optional
 
 import pytest
 
+from src.core.decision_bids import ThreatStanding
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.core.strategic import (
@@ -26,6 +29,7 @@ from src.core.strategic import (
 from src.engine.decision import danger_reading
 from src.engine.decision.danger_reading import read_danger
 from src.engine.observed_acts import THREAT_RANGE, closed_the_distance
+from src.engine.sleep_debt import is_asleep
 from src.engine.tile_distance import manhattan_tile_distance
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state, stack
@@ -38,7 +42,12 @@ SUBJECT, FOLLOWER = 9, 1  # a body's turn comes when (tick + id) % 10 is 0: the 
 KINDS = ("human", "dwarf")
 HOME = (20.0, 0.0)
 GAP = 5
+NEED_GAP = 6  # beyond the threat range with a tile to spare, and still in sight
 NEAR_GAP = 3  # near enough to be a danger to a weaker body, not yet beside it
+MEALS = 3
+# A held keeping-away from a stronger body bids 60 or 65 (a near danger of 45 or 50, and the head start of 15). Food at hand is offered from hunger 40 and
+# bids the hunger; the sleep project bids the sleep debt. So 45 loses and the higher values win.
+LOW_NEED, HIGH_HUNGER, HIGH_SLEEP_DEBT = 45.0, 90.0, 80.0
 LEG = 9  # a walk to keep away aims ten tiles off and ends within one of its point
 GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 10))  # without a region there is no tile to back off to
 
@@ -49,9 +58,9 @@ def _hunting_wolf(gap: int) -> EntityState:
     return replace(wolf, biological=replace(wolf.biological, hunger=85.0))
 
 
-def _wolf() -> EntityState:
-    wolf = _hunting_wolf(GAP)
-    navigation = replace(wolf.navigation, last_position=(HOME[0] - GAP - 1, 0.0), last_moved_tick=1)  # it has just come a step closer
+def _wolf(gap: int = GAP) -> EntityState:
+    wolf = _hunting_wolf(gap)
+    navigation = replace(wolf.navigation, last_position=(HOME[0] - gap - 1, 0.0), last_moved_tick=1)  # it has just come a step closer
     return _errand(replace(wolf, navigation=navigation), (60.0, 0.0))  # its way lies past the body, so it keeps coming from behind
 
 
@@ -86,6 +95,37 @@ def _row(state: AuthoritativeState) -> tuple:
 
 def _run(state: AuthoritativeState):
     return run_scenario(state, ticks=TICKS, observe=_row, trace=_row)
+
+
+class _Turn(NamedTuple):
+    """The state one tick leaves, which is what the next decision reads."""
+
+    tick: int
+    gap: int
+    standing: Optional[ThreatStanding]  # how the subject reads the follower
+    held: Optional[HeldAction]
+    food: int
+    asleep: bool
+
+
+def _turn(state: AuthoritativeState) -> _Turn:
+    subject, other = state.entities[SUBJECT], state.entities[FOLLOWER]
+    held = subject.task.held_intent
+    return _Turn(state.tick, manhattan_tile_distance(subject.navigation.position, other.navigation.position),
+                 next((t.standing for t in read_danger(subject, state).threats if t.body.id == FOLLOWER), None),
+                 None if held is None else held.action, sum(s.quantity for s in subject.inventory.items), is_asleep(subject))
+
+
+def _turns_of_a_followed_body(kind: str, **needs) -> list[_Turn]:
+    """The initial state and every tick after it, for a body with an errand that already keeps away from the wolf coming behind it."""
+    state = _world(_keeping_away(_errand(_person(SUBJECT, kind, HOME, **needs), (0.0, 0.0))), _wolf(NEED_GAP))
+    run = run_scenario(state, ticks=TICKS, observe=_turn, trace=_turn)
+    return [_turn(run.initial_state), *run.trace]
+
+
+def _is_followed_from_afar(turn: _Turn) -> bool:
+    """The wolf is a near threat from beyond the threat range, which for an unhurt body only the rule makes it."""
+    return turn.held is HeldAction.KEEP_AWAY and turn.standing is ThreatStanding.NEAR and turn.gap > THREAT_RANGE
 
 
 def _steps_under_pursuit(run) -> list[tuple[int, int, int]]:
@@ -140,10 +180,26 @@ def test_a_body_keeping_away_does_not_walk_back_towards_the_wolf_that_follows(ki
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_followed_body_with_a_pressing_hunger_still_eats(kind):
-    body = _person(SUBJECT, kind, HOME, hunger=90.0, items=[stack("travel_ration", 3)])
-    run = _run(_world(_keeping_away(_errand(body, (0.0, 0.0))), _wolf()))
-    assert run.trace[-1][4] < 3, ("it never ate", _trail(run))
+def test_a_followed_body_eats_only_when_its_hunger_presses(kind):
+    hungry = _turns_of_a_followed_body(kind, hunger=HIGH_HUNGER, items=[stack("travel_ration", MEALS)])
+    peckish = _turns_of_a_followed_body(kind, hunger=LOW_NEED, items=[stack("travel_ration", MEALS)])
+    meal = next((i for i, turn in enumerate(hungry) if turn.held is HeldAction.EAT_HERE), None)
+    assert meal, ("it never chose to eat", hungry)
+    assert _is_followed_from_afar(hungry[meal - 1]), ("it chose the meal while the wolf followed", hungry[: meal + 1])
+    assert hungry[-1].food < MEALS, ("it never ate", hungry)
+    assert _is_followed_from_afar(peckish[meal - 1]), ("the same turn, the same danger", peckish[: meal + 1])
+    assert peckish[meal].held is HeldAction.KEEP_AWAY and peckish[meal].food == MEALS, ("a hunger that does not press waits", peckish[: meal + 1])
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_followed_body_sleeps_only_when_its_sleep_debt_presses(kind):
+    exhausted = _turns_of_a_followed_body(kind, sleep_debt=HIGH_SLEEP_DEBT)
+    tired = _turns_of_a_followed_body(kind, sleep_debt=LOW_NEED)
+    rest = next((i for i, turn in enumerate(exhausted) if turn.asleep), None)
+    assert rest, ("it never lay down", exhausted)
+    assert _is_followed_from_afar(exhausted[rest - 1]), ("it lay down while the wolf followed", exhausted[: rest + 1])
+    assert _is_followed_from_afar(tired[rest - 1]), ("the same turn, the same danger", tired[: rest + 1])
+    assert tired[rest].held is HeldAction.KEEP_AWAY and not tired[rest].asleep, ("a debt that does not press waits", tired[: rest + 1])
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -151,8 +207,10 @@ def test_a_neutral_body_walking_behind_changes_nothing(kind):
     subject = _errand(_person(SUBJECT, kind, HOME), (40.0, 0.0))
     behind = _errand(_person(FOLLOWER, "human" if kind == "dwarf" else "dwarf", (HOME[0] - GAP, 0.0)), (40.0, 0.0))
     state = _world(subject, behind)
+    assert read_danger(state.entities[SUBJECT], state).threats == (), "it is on no threat list"
     kept = _run(state)
     with _the_follower_is_forgotten():
         rule_off = _run(state)
     assert max(other[0] for _, _, other, *_ in kept.trace) > HOME[0] - GAP, "it walked behind"
+    assert all(held is not HeldAction.KEEP_AWAY for *_, held in kept.trace), ("it was never kept away from", _trail(kept))
     assert kept.trace == rule_off.trace

@@ -46,7 +46,7 @@ The held flight (its rule stays as it is). The fixed kiting distance. New number
 ## Acceptance Criteria
 - [ ] Real kernel, two kinds: a body that keeps away from a stronger one that hunts it does not walk back towards it while it comes, also beyond 4 tiles; with the rule switched off in the same scene it does.
 - [ ] Only the other's own step counts: the body's own step towards a standing one keeps nothing alive.
-- [ ] A worker followed for a long time still goes to eat, or indoors, when the need is pressing.
+- [ ] A followed worker still eats, and still sleeps, when the need is pressing; below that it keeps away. Going indoors has no scene of its own (it needs a town stage).
 - [ ] Control: a neutral body walking the same way behind it, not avoided before, changes nothing.
 
 ## Related Tickets
@@ -81,10 +81,11 @@ Revert the commit.
 `read_danger` now reads the bodies a held KEEP_AWAY names (`_held_against`, shared with the held flight). `_still_follows` reads one as NEAR while its own last recent step came closer, at any distance; it raises only an in-view threat (or one the lists no longer name) and never lowers a higher standing. No new record, setting or event, so SimQ cannot see the rule. `search_docs` was unavailable (read-only lock path).
 
 ## Test Summary
-NOT green: the main scene fails. Three check rounds used.
-- q1162 (d106e99be): unit engine, architecture and the listed scenes, "2 failed, 4148 passed, 3 skipped, 2 xfailed", mypy 0; the 2 failures were this scene (the wolf never followed).
-- q1166 (fd04779c6) and q1171 (b9099c6ae): new scene file only, "2 failed, 4 passed". The follow scene (human, dwarf) still fails: the body steps west, towards the coming wolf, in ticks 3 to 5 with the rule on. The rule-off arm was never reached. The hunger and neutral scenes pass.
-- Untested hypothesis (source read only): the errand's walk starts before the body's first brain turn, so no comparison has yet run when it steps back.
+- q1162 (d106e99be): unit engine, architecture and the listed scenes, "2 failed, 4148 passed, 3 skipped, 2 xfailed", mypy 0; the 2 failures were the follow scene (the wolf never followed).
+- q1166 (fd04779c6) and q1171 (b9099c6ae): scene file only, "2 failed, 4 passed", the follow scene again.
+- q1176 (e2e4b07fab): scene file only, 6 passed.
+- After the review the need rows run two starting values each (hunger 45 and 90, sleep debt 45 and 80), because neither need rises fast enough to cross the line in one run.
+@@Q@@
 
 ## Files Changed
 - src/engine/decision/danger_reading.py, src/engine/observed_acts.py
