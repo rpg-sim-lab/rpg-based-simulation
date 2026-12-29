@@ -110,7 +110,7 @@ def _with_residual_base_terms(combat: CombatComponent, attributes: AttributeComp
     """``combat`` with the base terms that, with ``attributes`` and the rows of what a point gives, give its combat values back.
 
     Profile-driven spawn is the sole writer of the combat-stat base terms. A stat profile declares FINAL spawned values (not base terms), so when the
-    spawn path opted in via .spawn_combat_stats_are_final() the residual against the entity's own attributes is recorded. Without the opt-in (tests,
+    spawn path opted in via .spawn_combat_stats_are_final(uses) the residual against the entity's own attributes is recorded. Without the opt-in (tests,
     scenarios, generators) the combat values are base terms and the CombatComponent's generic baseline stays."""
     from src.core.derived_stats import residual_base_terms
     b_hp, b_atk, b_def, b_eva = residual_base_terms(combat, attributes, uses)

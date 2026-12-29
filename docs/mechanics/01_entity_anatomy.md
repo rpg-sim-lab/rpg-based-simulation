@@ -33,14 +33,17 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 Combat stats are recalculated whenever attributes or equipment change.
 
 ### Primary Formulas
+
+**Source of the amounts:** what an attribute point gives in health, attack, defence and dodge is a row in the attribute uses table, one content file read through the warmed catalog with no amount in code. A row names the attribute, what it changes and how. The one way today, "adds", gives the amount per point for the points above where counting starts (0 or 5), and at most the row's limit if it has one. A wrong name or number stops the load. Health is cut to a whole number once, after its rows are summed; attack and defence hold fractions. The amounts below are the table's values.
+
 ```python
 # Health & Stamina
 Max_HP = base_hp + (vitality * 2) + int(endurance * 0.5) + gear_hp
 Max_Stamina = 50.0 + (endurance * 5.0)
 
 # Offense & Defense
-Attack = base_atk + int(strength * 0.5) + gear_atk
-Defense = base_def + int(vitality * 0.3) + gear_def
+Attack = base_atk + (strength * 0.5) + gear_atk
+Defense = base_def + (vitality * 0.3) + gear_def
 Evasion = base_evasion + (agility * 0.001) + gear_evasion
 
 # Movement

@@ -80,9 +80,30 @@ One content family; the one home of attribute terms reads it.
 Revert the PR; no save is touched.
 
 ## Implementation Notes
+- The table is `data/content/progression/attribute_uses.yaml`, one record of rows. Amounts are today's; all count from 0, none has a limit.
+- A wrong row raises `AttributeUsesError` (file, row number and pair) in every load, strict or not, as the two other typed content refusals do. A missing table raises it at first read.
+- "Two ways for one target" cannot come through a load while only `adds` has a word (another word stops the load as unknown); the check is tested by itself.
+- Health is rounded to six decimals before it is cut to a whole number, so a later amount such as 0.1 cannot lose a point to float noise. Today's values are exact either way.
+- `spawn_combat_stats_are_final` takes the rows as a required argument; the eight makers pass the warmed catalog's.
+- `registries/mechanisms.yaml`: the new reader is bound under `derived_stats`, so the unbound-file count does not move.
+- Bible 01 and the attribute progression contract no longer show attack and defence cut to whole numbers in the formula blocks edited here (the rule changed in the fractions ticket).
 
 ## Test Summary
+- Same hash before and after (two worlds, two seeds): the planner's run; no test here.
+- A changed amount changes the body, every field: `test_each_field_of_a_row_changes_the_derived_body` (`how` has one word, so another one is covered by the load test), `test_most_is_the_most_a_row_adds`, `test_points_below_the_start_add_nothing`.
+- Wrong rows stop the load: `test_a_wrong_row_stops_the_load_naming_file_and_row`, `test_two_ways_for_one_target_are_refused_naming_the_row`, `test_a_catalog_without_the_table_names_the_file`.
+- No amount per point left in code: `test_the_shipped_rows_give_todays_formulas_at_every_height` (1 to 99), `test_every_stat_profile_comes_back_after_a_derivation`.
+- The PR body sentence: the planner's.
+
+All in `tests/unit/content/test_attribute_uses.py`; run by the queued check.
 
 ## Files Changed
+- `data/content/progression/attribute_uses.yaml` (new)
+- `src/content/attribute_uses.py` (new), `settings_schema.py`, `repository.py`, `matrix_settings.py`
+- `src/core/derived_stats.py`, `builder.py`; `src/progression/leveling.py`
+- `src/systems/world_systems/generator.py`, `src/worldassembly/entity_spawner.py`, `src/entities/archetype_factory.py`, `src/worldbuilding/compiler.py`
+- `tests/unit/content/test_attribute_uses.py` (new); `tests/unit/progression/` (three files), `tests/unit/engine/test_wear.py`
+- `docs/mechanics/01_entity_anatomy.md`, `attribute_progression_contract.md`, `content_usage_matrix.md`
+- `registries/mechanisms.yaml`
 
 ## Completion Summary

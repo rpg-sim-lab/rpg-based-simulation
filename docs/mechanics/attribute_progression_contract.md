@@ -131,10 +131,13 @@ first and passes the result in. `recalculate_combat_stats()` itself has no break
 Step 1 below reads whatever `attributes` it is given.
 
 **Step 1 — Base Attributes:**
+
+The amounts per point for health, attack, defence and dodge are rows in the attribute uses table (Mechanics Bible 01, derived combat stats); the values below are that table's values. Health is cut to a whole number once; attack and defence hold fractions.
+
 ```python
-max_hp          = base_hp + (vitality * 2) + int(endurance * 0.5)
-atk             = base_atk + int(strength * 0.5)
-def_stat        = base_def + int(vitality * 0.3)
+max_hp          = base_hp + int((vitality * 2) + (endurance * 0.5))
+atk             = base_atk + (strength * 0.5)
+def_stat        = base_def + (vitality * 0.3)
 evasion         = base_evasion + (agility * 0.001)
 readiness_speed = max(1.0, 10.0 + (agility - 5) * 1.0)
 atk_range       = 1  # default
