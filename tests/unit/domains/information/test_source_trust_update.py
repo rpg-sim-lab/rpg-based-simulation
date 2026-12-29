@@ -25,7 +25,6 @@ def test_confirmed_increases_trust_slightly():
     
     assert entry.trust == 0.58
     assert entry.interactions == 1
-    assert entry.last_outcome == "CONFIRMED"
 
 
 def test_contradiction_decreases_trust_slightly():
@@ -37,7 +36,6 @@ def test_contradiction_decreases_trust_slightly():
     
     assert entry.trust == 0.58  # 0.7 - 0.12 = 0.58
     assert entry.interactions == 6
-    assert entry.last_outcome == "CONTRADICTED"
 
 
 def test_trust_clamps_at_boundaries():

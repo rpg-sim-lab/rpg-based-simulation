@@ -129,7 +129,7 @@ The codebase already uses metrics for health, errors, world state, and gameplay 
 
 ### 9.1 Name by domain meaning, not by implementation accident
 
-Use names like `ConcernRecord`, `DirectiveMutationService`, `ProjectSuspensionReason`, `CandidateZoneRecord`, `ContractConsequenceService`. Avoid vague names like `manager2`, `state_helper`, `info_cache`, or `temp_goal_logic`. The design vocabulary is already strong. Reuse it consistently.
+Use names like `ConcernRecord`, `DirectiveMutationService`, `ProjectSuspensionReason`, `ContractConsequenceService`. Avoid vague names like `manager2`, `state_helper`, `info_cache`, or `temp_goal_logic`. The design vocabulary is already strong. Reuse it consistently.
 
 ### 9.1a File and module names say what they do
 

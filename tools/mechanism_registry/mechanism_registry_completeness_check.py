@@ -172,10 +172,6 @@ WIDER_EXCLUSIONS.update({
         "Role family / legacy-role mapping / profile lookup over the catalog. Catalog lookup, not a "
         "mechanism."
     ),
-    "src/core/cognition.py::PerceivedService": (
-        "A frozen dataclass value record (service_id, position, salience) produced by the perception "
-        "filter, not a service in the behavioural sense; the name suffix is a false positive."
-    ),
     "src/engine/metrics.py::MetricsService": (
         "Extracts metrics for certification reports and the engine manager. Observability plumbing."
     ),

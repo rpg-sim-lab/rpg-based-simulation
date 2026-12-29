@@ -13,8 +13,8 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-from types import SimpleNamespace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Dict, List, Tuple
 
 import pytest
@@ -25,7 +25,11 @@ from src.core.builder import V2EntityBuilder
 from src.core.models.inventory import AcquiredMethod, ItemInstance
 from src.core.models.quests import QuestOpportunity
 from src.core.state import AuthoritativeState, ClanState, FactionState
-from src.domains.information.providers import InformationProviderArchetype, InformationProviderState
+from src.core.strategic import MarriageState, MarriageStatus, SourceTrustEntry
+from src.domains.information.providers import (
+    InformationProviderArchetype,
+    InformationProviderState,
+)
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.checkpoint import PROOF_DIGEST_SCHEME, CanonicalStateHasher
 from src.engine.kernel import Kernel
@@ -45,6 +49,33 @@ FIXTURE_DIGEST_V4 = "b7dd6509b1f0069ad3ed53ed1c15de6f40cd832562e47e4816dff7a8a35
 # v5 (`flat-sha256-v5`) `get_hash` of `_carried_state()`: v4 plus `CombatComponent.last_hit_attackers` and `last_hit_damages` (both empty in the fixture). It must never change without a new scheme version.
 # Its value moved once with the scheme as it is: attack and defence hold fractions (divergence 2.339), so the fixture's 10 is written 10.0. The older forms write them whole.
 FIXTURE_DIGEST_V5 = "dfe420482673fcfaffc191383ab58ed1e2cf05b38129e71c787e10e5df78b68e"
+# v6 (`flat-sha256-v6`) `get_hash` of `_carried_state()`: v5 without the dormant cognition and social fields. It must never change without a new scheme version.
+FIXTURE_DIGEST_V6 = "dc9181eecd1a1435c033fdf2bc27d52c4023acbae43b127404f07e9a4f3ca0b5"
+# The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
+V6_REMOVED = (
+    (("cognition", "subjective"), "time", {"deadlines": {}, "cooldowns": {}, "stale_facts": {}, "urgency": {}}),
+    (("cognition", "memory"), "causal", {"entries_count": 0, "capacity": 30}),
+    (("cognition", "memory", "spatial"), "visited_regions_count", 0),
+    (("cognition", "subjective"), "risk", {"risks": {}}),
+    (("cognition", "memory"), "experience", {"capacity": 50}),
+    (("cognition", "memory"), "social", {"coop_records_count": 0}),
+    (("cognition", "memory", "spatial"), "home_base", None),
+    (("cognition", "motivation"), "ambition", {"strategic_value_targets": []}),
+    (("cognition", "motivation"), "moral", {"altruism": 0.5}),
+    (("cognition", "relationships"), "private_trust_count", 0),
+    (("cognition", "relationships"), "betrayal_records_count", 0),
+    (("cognition",), "role_model", {"admired_entity_id": None, "admired_since_tick": None, "last_reconsidered_tick": None, "imitation_fidelity": 0.5}),
+    (("cognition", "subjective"), "perception", {"attention_focus": [], "perceived_entities": {}, "perceived_resources": {}, "perceived_services": {}, "perceived_threats": {},
+                                                 "perceived_opportunities": {}, "ignored_signals_count": 0, "last_updated_tick": 0}),
+    (("strategic",), "candidate_zones", {}),
+    (("strategic",), "hypotheses", {}),
+    (("social",), "debt_history", {}),
+    (("social",), "fear_history", {}),
+    (("social",), "salience_history", {}),
+    (("social",), "place_attachment", {}),
+    (("social",), "betrayal_records", []),
+    (("cognition", "memory"), "habit", {"patterns": {}}),
+)
 V3_ADDED_KEYS = ("item_instances", "recent_world_events", "quest_registry", "factions", "clans", "information_providers")
 WHOLE_BEFORE_FRACTIONS = ("atk", "def_stat", "base_atk", "base_def")
 REMOVED_KEYS = ("periodic_due_ticks", "work_debt")
@@ -105,9 +136,39 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v5():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v5"
-    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V5
+def test_flat_hash_of_carried_fixture_is_pinned_under_v6():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v6"
+    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V6
+
+
+def test_v6_is_v5_without_the_removed_fields():
+    """Migration proof: put the removed keys back with their default values and the v5 digest is reproduced exactly, so only the named keys moved."""
+    assert _digest_of(_v5_form(_carried_state())) == FIXTURE_DIGEST_V5
+    assert CanonicalStateHasher.get_hash(_carried_state()) != FIXTURE_DIGEST_V5
+
+
+def test_v6_hashes_a_marriage_and_a_trusted_source_without_their_removed_field():
+    """The fixture has neither, so the two removed fields that could hold a real value are checked by the keys that are left."""
+    state = _carried_state()
+    hero = state.entities[1]
+    strategic = dataclasses.replace(hero.strategic, marriages={"m1": MarriageState("m1", 1, 2, MarriageStatus.ACCEPTED)}, source_trust={2: SourceTrustEntry(2, 0.7, 3)})
+    state = dataclasses.replace(state, entities={**state.entities, 1: dataclasses.replace(hero, strategic=strategic)})
+    hashed = CanonicalStateHasher.to_canonical_data(state)["entities"]["1"]["strategic"]
+    assert set(hashed["marriages"]["m1"]) == {"id", "proposer_entity_id", "target_entity_id", "status"}
+    assert hashed["source_trust"]["2"] == {"entity_id": 2, "trust": 0.7, "interactions": 3}
+
+
+def _v5_form(state: AuthoritativeState) -> Dict[str, Any]:
+    """The v5 canonical data of a state: v6 data plus every removed key at its default."""
+    data = json.loads(json.dumps(CanonicalStateHasher.to_canonical_data(state)))  # a copy: never edit the entities' cached dicts
+    for entity in data["entities"].values():
+        for path, key, value in V6_REMOVED:
+            at = entity
+            for step in path:
+                at = at[step]
+            assert key not in at, f"{key} is still hashed"
+            at[key] = value
+    return data
 
 
 def test_v5_is_v4_plus_the_last_hit_attackers_and_their_shares():
@@ -130,7 +191,7 @@ def _older_combat(combat: Dict[str, Any], dropped: Tuple[str, ...]) -> Dict[str,
 
 def _v2_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v2 canonical data of a state: v4 data minus the six added keys and the entities' `last_hit_tick` and `last_hit_damage`."""
-    data = CanonicalStateHasher.to_canonical_data(state)
+    data = _v5_form(state)
     assert set(V3_ADDED_KEYS) <= set(data)
     for key in V3_ADDED_KEYS:
         del data[key]
@@ -141,7 +202,7 @@ def _v2_form(state: AuthoritativeState) -> Dict[str, Any]:
 
 def _v4_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v4 canonical data of a state: v5 data minus the entities' `last_hit_attackers` and `last_hit_damages`."""
-    data = CanonicalStateHasher.to_canonical_data(state)
+    data = _v5_form(state)
     for entity in data["entities"].values():
         entity["combat"] = _older_combat(entity["combat"], ("last_hit_attackers", "last_hit_damages"))
     return data
@@ -149,7 +210,7 @@ def _v4_form(state: AuthoritativeState) -> Dict[str, Any]:
 
 def _v3_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v3 canonical data of a state: v4 data minus the entities' `last_hit_damage`."""
-    data = CanonicalStateHasher.to_canonical_data(state)
+    data = _v5_form(state)
     for entity in data["entities"].values():
         entity["combat"] = _older_combat(entity["combat"], ("last_hit_damage", "last_hit_attackers", "last_hit_damages"))
     return data

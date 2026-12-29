@@ -53,7 +53,7 @@ def test_both_directed_sentiments_at_the_line_pass_and_one_below_or_missing_fail
 
 def test_an_accepted_marriage_held_by_either_party_passes_and_a_proposed_one_or_a_stranger_does_not():
     a, b = _body(1), _body(2)
-    accepted = {"m": MarriageState(id="m", proposer_entity_id=2, target_entity_id=1, status=MarriageStatus.ACCEPTED, married_tick=5)}
+    accepted = {"m": MarriageState(id="m", proposer_entity_id=2, target_entity_id=1, status=MarriageStatus.ACCEPTED)}
     assert passes_mate_gate(_with(a, marriages=accepted), b, _BOND) and passes_mate_gate(a, _with(b, marriages=accepted), _BOND)
     proposed = {"m": dataclasses.replace(accepted["m"], status=MarriageStatus.PROPOSED)}
     assert not passes_mate_gate(_with(a, marriages=proposed), b, _BOND)

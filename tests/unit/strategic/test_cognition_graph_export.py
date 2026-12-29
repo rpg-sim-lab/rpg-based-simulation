@@ -11,7 +11,6 @@ from src.core.strategic import (
     StrategicComponent, DirectiveState, DirectivePriority,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
     BlockerState, LeadState, LeadCertainty, ConcernState,
-    HypothesisState
 )
 from src.systems.cognition_export import CognitionGraphExporter
 
@@ -65,14 +64,6 @@ def _make_rich_entity():
         urgency=0.6,
     )
 
-    hypothesis = HypothesisState(
-        id="h1",
-        subject="iron_mine",
-        claim="iron mine in cave",
-        confidence=0.7,
-        supporting_lead_ids=["l1"],
-    )
-
     return (
         V2EntityBuilder(1)
         .kind("hero")
@@ -83,7 +74,6 @@ def _make_rich_entity():
             blockers={"b1": blocker},
             leads={"l1": lead},
             concerns={"c1": concern},
-            hypotheses={"h1": hypothesis},
             current_project_id="p1",
             current_objective_id="o1",
         )
@@ -106,10 +96,10 @@ class TestCognitionGraphExport:
     def test_export_rich_strategy(self):
         entity = _make_rich_entity()
         graph = CognitionGraphExporter.export(entity)
-        # Should have: 1 directive + 1 project + 1 objective + 1 blocker + 1 lead + 1 concern + 1 hypothesis = 7 nodes
-        assert len(graph.nodes) == 7
-        # Edges: project→objective, blocker→objective, lead→hypothesis = 3
-        assert len(graph.edges) == 3
+        # Should have: 1 directive + 1 project + 1 objective + 1 blocker + 1 lead + 1 concern = 6 nodes
+        assert len(graph.nodes) == 6
+        # Edges: project→objective, blocker→objective = 2
+        assert len(graph.edges) == 2
 
     # Logic ID: STRAT-058
 
@@ -139,4 +129,3 @@ class TestCognitionGraphExport:
         assert "blocker" in kinds
         assert "lead" in kinds
         assert "concern" in kinds
-        assert "hypothesis" in kinds

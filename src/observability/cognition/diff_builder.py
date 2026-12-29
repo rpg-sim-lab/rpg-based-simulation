@@ -70,11 +70,10 @@ class CognitionGraphDiffBuilder:
         removed_nodes: List[str] = []
         changed_nodes: List[str] = []
 
-        # Track kind deltas for blockers, leads, concerns, hypotheses, projects
+        # Track kind deltas for blockers, leads, concerns, projects
         blocker_delta = 0
         lead_delta = 0
         concern_delta = 0
-        hypothesis_delta = 0
         project_delta = 0
 
         # Added nodes
@@ -88,8 +87,6 @@ class CognitionGraphDiffBuilder:
                     lead_delta += 1
                 elif kind == "concern":
                     concern_delta += 1
-                elif kind == "hypothesis":
-                    hypothesis_delta += 1
                 elif kind == "project":
                     project_delta += 1
 
@@ -104,8 +101,6 @@ class CognitionGraphDiffBuilder:
                     lead_delta += 1
                 elif kind == "concern":
                     concern_delta += 1
-                elif kind == "hypothesis":
-                    hypothesis_delta += 1
                 elif kind == "project":
                     project_delta += 1
 
@@ -128,8 +123,6 @@ class CognitionGraphDiffBuilder:
                         lead_delta += 1
                     elif kind == "concern":
                         concern_delta += 1
-                    elif kind == "hypothesis":
-                        hypothesis_delta += 1
                     elif kind == "project":
                         project_delta += 1
 
@@ -169,7 +162,6 @@ class CognitionGraphDiffBuilder:
             blocker_delta_count=blocker_delta,
             lead_delta_count=lead_delta,
             concern_delta_count=concern_delta,
-            hypothesis_delta_count=hypothesis_delta,
             project_delta_count=project_delta,
             overload_changed=overload_changed,
         )

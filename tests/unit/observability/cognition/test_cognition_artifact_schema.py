@@ -274,7 +274,6 @@ class TestCognitionArtifactSchema:
             "blocker_delta_count": 0,
             "lead_delta_count": 0,
             "concern_delta_count": 0,
-            "hypothesis_delta_count": 0,
             "project_delta_count": 1,
             "overload_changed": False,
         }

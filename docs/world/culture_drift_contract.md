@@ -195,7 +195,7 @@ path (which never populates `region_loyalty_pressure` at all — Campaign-mode o
 `SOC-276` for the bridge mechanism itself, and `SOC-274` for this amendment's own cross-reference.
 
 Idea 57 (`FameDeriver`/`LegendFact`, the Dormant Mechanism Closure epic's other shared-blocker idea)
-remains unaddressed — its real consumer chain (`PerceptionUpdatePhase`, `MotivationBiasService`) has
+remains unaddressed — a perception consumer does not exist and `MotivationBiasService` has
 zero real production callers anywhere in `src/` today, a materially larger, separate gap than a
 CampaignState-to-AuthoritativeState data bridge; not fixed by this ticket, tracked separately.
 

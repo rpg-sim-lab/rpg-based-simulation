@@ -60,11 +60,7 @@ crosses into the capability side from a non-XP experience.** `CombatLearning.lea
 (`src/domains/combat_engagement/`, declared law per `docs/mechanics/04_strategic_cognition.md`
 §13, gated `ENABLE_COMBAT_ENGAGEMENT` OFF) refines an `OpponentModel`'s *estimate* of another
 entity's power — epistemic, never a combat-stat change for either participant.
-`CausalAttributionService.attribute()` (Batch 05/06 Memory-domain evidence) extracts a
-`CausalMemoryEntry` from a qualifying failure event — read back only as a route-scoring bias
-adjustment when `ENABLE_MEMORY_UPDATE` is on, never an attribute or stat change.
-`SpatialMemoryUpdateService.update_region_visit()` raises regional *familiarity* purely from
-repeated presence — again epistemic. This repository's own choice, checked directly, is to
+This repository's own choice, checked directly, is to
 declare only success (combat/quest) as a capability-affecting experience-type, and to route
 failure/repetition/exposure exclusively to the epistemic output — a specific, narrow instance
 of what this Rule permits generally, not the Rule's own requirement.

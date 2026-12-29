@@ -100,10 +100,7 @@ Compliance IDs: SOC-193–SOC-196, SOC-217
 |---|---|---|
 | trust_history | −1.0 to 1.0 | Per-entity trust accumulation |
 | familiarity_history | 0.0 to 1.0 | Interaction frequency |
-| debt_history | −1.0 to 1.0 | Social obligation balance |
-| fear_history | 0.0 to 1.0 | Fear from combat/intimidation |
 | grudge_history | 0.0 to 5.0 | Accumulated harm (5.0 cap) |
-| salience_history | 0.0 to 1.0 | How "top of mind" an entity is |
 
 ### Social bonds
 
@@ -111,7 +108,7 @@ Compliance IDs: SOC-193–SOC-196, SOC-217
 
 ### Regional reputation (SOC-266, TCK-20260904-REPUTATION-LOCALITY-SCOPE)
 
-`SocialComponent.regional_reputation: Dict[RegionID, float]` (0.0–2.0 clamp, same range as `public_reputation`) is a region-scoped reputation dimension, additive to — not a replacement of — the retained global `public_reputation` scalar. It mirrors `place_attachment`'s `Dict[str, float]` shape. Written via `SocialUpdate.regional_reputation_delta` (sum-by-key `merge()`, matching `place_attachment_delta`'s composition rule) through the same `RelationshipService.process_update()` authoritative path — no second write path was introduced.
+`SocialComponent.regional_reputation: Dict[RegionID, float]` (0.0–2.0 clamp, same range as `public_reputation`) is a region-scoped reputation dimension, additive to — not a replacement of — the retained global `public_reputation` scalar. Written via `SocialUpdate.regional_reputation_delta` (sum-by-key `merge()`) through the same `RelationshipService.process_update()` authoritative path — no second write path was introduced.
 
 **Disclosed follow-up gaps (not wired as of this ticket):** the Trust evaluation pipeline's step 1 above (`SocialAppraisalSystem.appraise_contract()`) and both live reputation-discount call sites (`src/engine/shop.py`, `src/town/shop.py`, see `docs/mechanics/03_economic_laws.md` §4.1) still read only the global `public_reputation` scalar, not `regional_reputation`. `regional_reputation` also does not carry across Campaign episode boundaries — see `docs/simulation/domains/social_memory_contract.md`. See SOC-266 in `docs/parity_ledger/social_narrative.yaml` for the authoritative evidence trail.
 
@@ -136,15 +133,12 @@ investigation and idea 67 (Living Relationship Decay) for the proposed fix.
 
 ## Social Memory — `memory.py`
 
-`SocialMemoryService` handles two persistent social memory types:
-
-**Place attachment:** Increments 0.001 per tick while entity is in a region. Long-term presence creates "home" attachment (`SocialUpdate(place_attachment_delta={region_id: 0.001})`).
+`SocialMemoryService` handles one persistent social memory type:
 
 **Nemesis promotion:** When `grudge_history[entity_id] >= 3.0`, the entity is promoted to `nemesis_ids`. Threshold: 3 kills or equivalent repeated harm. Nemesis relationship affects routing (the adventure domain avoids nemesis regions) and cooperation (never cooperates with a nemesis).
 
 **Distinction from other memory types:**
-- Social memory (this layer): place attachment + nemesis tracking
-- Domain memory (`src/domains/memory/`): causal/spatial/temporal memory updated per tick
+- Social memory (this layer): nemesis tracking
 - Cognition knowledge model (`src/cognition/knowledge_model.py`): factual world knowledge with freshness
 
 ---

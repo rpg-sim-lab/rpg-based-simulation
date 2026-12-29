@@ -1,4 +1,7 @@
+import dataclasses
+
 import pytest
+from src.core.strategic import CognitionProfile
 from src.core.state import EntityState, AttributeComponent, BiologicalComponent, IdentityComponent, PersonalityComponent
 from src.strategy.cognition_capacity import CapacityService
 
@@ -27,9 +30,21 @@ def test_high_intelligence_scaling():
     entity = create_mock_entity(intelligence=20, wisdom=5, perception=5)
     profile = CapacityService.derive_profile(entity)
     
-    # Detour breadth/depth should scale
+    # Detour breadth should scale
     assert profile.detour_breadth >= 3
-    assert profile.reserved_detour_depth >= 2
+
+def test_capacity_profile_field_names():
+    field_names = {f.name for f in dataclasses.fields(CognitionProfile)}
+    assert field_names == {
+        "max_active_projects",
+        "max_leads",
+        "max_concerns",
+        "max_turning_points",
+        "interruption_resistance",
+        "resistance_multiplier",
+        "detour_breadth",
+        "max_committed_intentions",
+    }
 
 def test_fatigue_penalty():
     # Fresh entity

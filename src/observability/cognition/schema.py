@@ -154,7 +154,6 @@ def build_diff_record(
     blocker_delta_count: int = 0,
     lead_delta_count: int = 0,
     concern_delta_count: int = 0,
-    hypothesis_delta_count: int = 0,
     project_delta_count: int = 0,
     overload_changed: bool = False,
 ) -> Dict[str, Any]:
@@ -204,7 +203,6 @@ def build_diff_record(
         "blocker_delta_count": blocker_delta_count,
         "lead_delta_count": lead_delta_count,
         "concern_delta_count": concern_delta_count,
-        "hypothesis_delta_count": hypothesis_delta_count,
         "project_delta_count": project_delta_count,
         "overload_changed": overload_changed,
     }

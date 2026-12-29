@@ -11,9 +11,6 @@ from src.engine.access_audit.declarations import DECLARATIONS, StepDeclaration
 
 # Why a declared step can be unobserved on the gate worlds: read from a probe of the flag modes (the cell JSONs carry no skip counters).
 FLAG_OFF_STEPS: Dict[str, str] = {
-    "memory_update": "ENABLE_MEMORY_UPDATE",
-    "habit_bias_action_style": "ENABLE_HABIT_BIAS_ACTION_STYLE",
-    "role_model_selection": "ENABLE_ROLE_MODEL_IMITATION",
     "self_model": "ENABLE_SELF_MODEL_COGNITION",
     "information_intent_execution": "ENABLE_INFORMATION_INTENT_EXECUTION",
     "information_propagation": "ENABLE_INFORMATION_HUB_ACCUMULATION",

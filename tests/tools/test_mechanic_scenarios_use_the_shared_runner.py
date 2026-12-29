@@ -26,7 +26,6 @@ KNOWN_SELF_BUILT = {
     "tests/mechanic_scenarios/test_an_answered_cry_is_kept_when_the_report_list_is_full.py": OLDER,
     "tests/mechanic_scenarios/test_belief_cycle_lead_staleness.py": OLDER,
     "tests/mechanic_scenarios/test_camp_respawn_has_a_personality_through_the_real_tick.py": OLDER,
-    "tests/mechanic_scenarios/test_causal_spatial_memory_gated_visit_tracking.py": OLDER,
     "tests/mechanic_scenarios/test_cognition_capacity_fatigue_lead_trim.py": OLDER,
     "tests/mechanic_scenarios/test_combat_attributes_real_fight_outcome_value_differential.py": OLDER,
     "tests/mechanic_scenarios/test_combat_death_trace_encounterability.py": OLDER,
@@ -52,7 +51,6 @@ KNOWN_SELF_BUILT = {
     "tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py": OLDER,
     "tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py": OLDER,
     "tests/mechanic_scenarios/test_passive_death_cause_and_rebirth_defeat_lifecycle.py": OLDER,
-    "tests/mechanic_scenarios/test_perception_pipeline_wiring.py": OLDER,
     "tests/mechanic_scenarios/test_plant_eater_graze_and_avoid.py": OLDER,
     "tests/mechanic_scenarios/test_quest_generation_sourcing_orphan_calibration.py": OLDER,
     "tests/mechanic_scenarios/test_region_lead_is_walked_and_searched_through_kernel.py": OLDER,
@@ -63,7 +61,6 @@ KNOWN_SELF_BUILT = {
     "tests/mechanic_scenarios/test_starvation_over_days.py": OLDER,
     "tests/mechanic_scenarios/test_strategic_intelligence_detour_resolution.py": OLDER,
     "tests/mechanic_scenarios/test_succession_heir_selection_value_differential.py": OLDER,
-    "tests/mechanic_scenarios/test_temporal_pressure_gated_dormancy.py": OLDER,
     "tests/mechanic_scenarios/test_town_answers_an_attack.py": OLDER,
     "tests/mechanic_scenarios/test_treasury_upkeep_pays_a_town_wage.py": OLDER,
 }

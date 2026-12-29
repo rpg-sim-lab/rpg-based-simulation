@@ -9,13 +9,12 @@ Covers:
 - Part 1 §Strategic: Knowledge remains uncertain until resolved
 """
 from __future__ import annotations
-from dataclasses import replace, dataclass, field
-from typing import Dict, List, Optional, TYPE_CHECKING
+
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from src.core.state import EntityState
-from src.core.strategic import (
-    LeadState, LeadCertainty, HypothesisState, SourceTrustEntry
-)
+from src.core.strategic import LeadCertainty, LeadState, SourceTrustEntry
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
 from src.domains.information.lead_location import without_coordinates
 
@@ -222,13 +221,6 @@ class BeliefCycleSystem:
 
         updated_lead = without_coordinates(replace(lead, certainty=new_certainty), state)
 
-        # Also degrade supporting hypotheses
-        hypotheses_to_update = []
-        for hyp in entity.strategic.hypotheses.values():
-            if lead_id in hyp.supporting_lead_ids:
-                new_confidence = max(0.0, hyp.confidence - 0.2)
-                hypotheses_to_update.append(replace(hyp, confidence=new_confidence))
-
         # Degrade associated BeliefEntry
         beliefs_to_update = []
         matching_belief = next((b for b in entity.strategic.beliefs.values() if b.subject == lead.subject), None)
@@ -239,7 +231,6 @@ class BeliefCycleSystem:
 
         return StrategicUpdate(
             leads_add_or_update=[updated_lead],
-            hypotheses_add_or_update=hypotheses_to_update,
             beliefs_add_or_update=beliefs_to_update
         )
 

@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import json
 import os
-import pickle
 import struct
 import uuid
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from src.engine.checkpoint_fields import check_group_counter, fill_missing_fields
-from src.engine.checkpoint_schema import check_schema, dump_with_schema, read_header
+from src.engine.checkpoint_schema import (
+    check_schema,
+    dump_with_schema,
+    load_payload,
+    read_header,
+)
 from src.engine.checkpoint_senses import check_restored_body_senses
 
 if TYPE_CHECKING:
@@ -86,7 +90,7 @@ class ScenarioCheckpointer:
                     f"supplied spec id {spec.id!r}."
                 )
             check_schema(header.get("schema"))
-            state = pickle.loads(f.read())
+            state = load_payload(f.read(), header["schema"])
 
         fill_missing_fields(state)  # the one post-unpickle step: fill a field the checkpoint predates (only where a ruling derives it) or refuse with a typed error
         check_group_counter(state)  # after the fill: the counter must be above every non-squad stored group id (GroupCounterBehindStoreError)

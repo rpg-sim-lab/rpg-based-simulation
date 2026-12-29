@@ -9,17 +9,16 @@ import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.state import EntityState
 from src.core.strategic import (
-    StrategicComponent, LeadState, LeadCertainty, HypothesisState, ConcernState
+    StrategicComponent, LeadState, LeadCertainty, ConcernState
 )
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 
 
-def _make_entity_with_leads(leads=None, hypotheses=None, concerns=None):
+def _make_entity_with_leads(leads=None, concerns=None):
     return (V2EntityBuilder(1)
         .kind("hero")
         .location(5.0, 5.0)
         .strategic(leads=leads or {},      
-                        hypotheses=hypotheses or {},
                         concerns=concerns or {}
         )
         .build())
@@ -106,18 +105,6 @@ class TestContradiction:
         entity = _make_entity_with_leads(leads=leads)
         result = BeliefCycleSystem.apply_contradiction(entity, "l1", "no gold found")
         assert result.leads_add_or_update[0].certainty == LeadCertainty.EXHAUSTED
-
-    def test_contradiction_degrades_supporting_hypotheses(self):
-        leads = {"l1": LeadState(id="l1", kind="location", subject="gold",
-                                  certainty=LeadCertainty.APPROXIMATE)}
-        hyps = {"h1": HypothesisState(
-            id="h1", subject="gold_mine", claim="gold mine exists north",
-            confidence=0.7, supporting_lead_ids=["l1"]
-        )}
-        entity = _make_entity_with_leads(leads=leads, hypotheses=hyps)
-        result = BeliefCycleSystem.apply_contradiction(entity, "l1", "area empty")
-        assert len(result.hypotheses_add_or_update) == 1
-        assert result.hypotheses_add_or_update[0].confidence < 0.7
 
     def test_nonexistent_lead_returns_empty(self):
         entity = _make_entity_with_leads()

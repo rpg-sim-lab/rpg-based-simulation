@@ -93,7 +93,7 @@ Opportunities that fail requirements are filtered out before reaching the advent
 
 ## Perception Gate — `src/world/perception/gate.py`
 
-The perception gate runs **before** the perception domain's own attention/salience step. It is a catalog-driven binary sense-channel filter.
+The perception gate is a catalog-driven binary sense-channel filter.
 
 ### Sense channels
 
@@ -108,7 +108,7 @@ score = sense_strength × signal_intensity × (1 / (1 + distance)) × terrain_mo
 
 Signals with `score < 0.2` are gated out — the entity cannot perceive them regardless of salience. Entities without a `sense_profile_id` in the catalog use a baseline humanoid profile (vision + hearing only).
 
-This gate determines WHICH signals reach an entity. The perception domain then determines WHICH of the reachable signals the entity actually attends to (salience filtering).
+This gate determines WHICH signals reach an entity.
 
 ---
 
@@ -135,7 +135,7 @@ World state read →
 
 - `tests/unit/resource/test_resource_intelligence_contract.py` — node-to-opportunity mapping, depletion flags, blocker reward scaling
 - `tests/unit/world/test_interaction_system.py` — affordance dispatch, faction lock filtering
-- `tests/unit/domains/perception/test_signal_salience_evaluator.py` — sense channel formula, threshold 0.2, baseline profile fallback
+- `tests/unit/world/test_sense_perception_gate.py` — sense channel scoring, profile fallback, threshold gating
 - `tests/unit/engine/decision/test_caution_safety.py` — the average of the two profiles' safety levels
 
 ---
