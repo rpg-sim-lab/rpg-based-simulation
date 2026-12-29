@@ -1038,6 +1038,7 @@ mechanisms:
     state: partial
     implemented_by:
       - src/progression/leveling.py::LevelingService::get_unlocked_skills
+      - src/content/skills.py::skill_row
     verified:
       instrument: code_trace
       verdict: observed

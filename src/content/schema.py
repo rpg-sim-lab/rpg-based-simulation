@@ -220,8 +220,7 @@ class InventoryProfileDefinition(CatalogBaseDefinition):
 
 
 class SkillProfileDefinition(CatalogBaseDefinition):
-    """Schema for skill levels and cooldown triggers."""
-    skills: List[str] = Field(default_factory=list)
+    """A skill profile is the id an archetype names; a body keeps it in its saved properties. It lists no skills (the skills are ``SkillDefinition`` rows)."""
 
 
 class CommonKnowledgeDefinition(BaseModel):

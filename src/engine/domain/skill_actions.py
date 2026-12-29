@@ -29,13 +29,13 @@ class SkillActions:
         """
         Handle the SKILL action.
         """
-        from src.core.skills import SKILL_REGISTRY
+        from src.content.skills import skill_row
         from src.engine.rpg_depth import StaminaService, SkillScalingService
         from src.engine.combat import CombatResolutionSystem
         
-        skill_id = payload.get("skill_id")
+        skill_id = payload.get("skill_id", "")
         target_id = payload.get("target_id")
-        skill = SKILL_REGISTRY.get(skill_id)
+        skill = skill_row(skill_id)
         
         # 1. Skill Exists and Known?
         if not skill or skill_id not in entity.identity.learned_skills:

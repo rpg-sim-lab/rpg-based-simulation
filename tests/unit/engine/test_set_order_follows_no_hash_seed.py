@@ -27,9 +27,9 @@ def _across_seeds(code: str) -> dict[str, str]:
 
 
 _SKILL_PICK = """
-from src.core.skills import SKILL_REGISTRY
+from src.content.skills import skill_row
 from src.engine.tactical import pick_highest_power_skill
-skills = [SKILL_REGISTRY[i] for i in frozenset(["HEAVY_STRIKE", "fireball"])]
+skills = [skill_row(i) for i in frozenset(["HEAVY_STRIKE", "fireball"])]
 print(pick_highest_power_skill(skills).id)
 """
 
@@ -42,8 +42,8 @@ def test_equal_power_skills_pick_the_lowest_skill_id_at_every_seed():
 def test_positive_control_the_unkeyed_sort_flips_with_the_seed():
     """The old shape (sort on power alone, stable over set order) picks differently across seeds."""
     code = """
-from src.core.skills import SKILL_REGISTRY
-skills = [SKILL_REGISTRY[i] for i in frozenset(["HEAVY_STRIKE", "fireball"])]
+from src.content.skills import skill_row
+skills = [skill_row(i) for i in frozenset(["HEAVY_STRIKE", "fireball"])]
 skills.sort(key=lambda s: s.power, reverse=True)
 print(skills[0].id)
 """
@@ -51,11 +51,11 @@ print(skills[0].id)
 
 
 def test_higher_power_still_wins_over_a_lower_id():
-    from src.core.skills import SKILL_REGISTRY
+    from src.content.skills import skill_row
     from src.engine.tactical import pick_highest_power_skill
 
-    weaker = SKILL_REGISTRY["swift_reflexes"]
-    stronger = SKILL_REGISTRY["fireball"]
+    weaker = skill_row("swift_reflexes")
+    stronger = skill_row("fireball")
     assert stronger.power > weaker.power
     assert pick_highest_power_skill([weaker, stronger]) is stronger
 
