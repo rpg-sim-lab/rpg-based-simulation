@@ -1474,7 +1474,7 @@ mechanisms:
     systems: [social]
     depends_on: []
     state: done
-    implemented_by: [src/systems/social_systems/relationships.py::RelationshipService]
+    implemented_by: [src/systems/social_systems/relationships.py::RelationshipService, src/core/trust.py::moved]
     verified:
       instrument: corpus_run
       verdict: observed

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, List, Optional
 
 from src.core.models.social import RelationshipRole
 from src.core.species import occupation_of
+from src.core.trust import regard_in
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -112,19 +113,8 @@ class PartyCompositionScorer:
 
     @staticmethod
     def _candidate_trust_value(actor: "EntityState", candidate: "EntityState") -> float:
-        """
-        Directed trust/bond value the acting entity holds toward one specific candidate,
-        on trust_history/SocialBond.sentiment's shared native -1.0..1.0 scale. Bond
-        sentiment takes priority over trust_history when both exist (established
-        precedent: appraisal.py's SocialAppraisalSystem.appraise_contract(), "Private
-        sentiment takes priority"; docs/simulation/social_systems_contract.md's
-        "Bond sentiment takes priority over trust_history in appraisal"). Neutral
-        default 0.0 for a candidate with no prior relationship record.
-        """
-        bond = actor.social.bonds.get(candidate.id)
-        if bond is not None:
-            return bond.sentiment
-        return actor.social.trust_history.get(candidate.id, 0.0)
+        """Bond sentiment, else trust, toward one candidate on the stored -1.0..1.0 scale; a stranger is 0."""
+        return regard_in(actor, candidate.id)
 
     @staticmethod
     def score_trust_bonds(actor: "EntityState", entities: "List[EntityState]") -> float:

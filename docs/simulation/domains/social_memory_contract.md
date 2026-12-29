@@ -77,7 +77,7 @@ Collective faction-level hostility record. Frozen dataclass. Persists regardless
 
 ### `SocialMemoryImporter.apply(entity, record, episode_index)`
 
-- Merges `record.relationship_scores` into `entity.social.trust_history` (additive)
+- Merges `record.relationship_scores` into `entity.social.trust_history` (additive, the sum clamped to -1..1)
 - Seeds `entity.social.public_reputation` from `record.faction_reputation["default"]`
 - Applies `SocialMemoryDecay` before merging (see E43C below)
 - Called at episode start by `CampaignOrchestrator._build_initial_state()`

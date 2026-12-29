@@ -48,7 +48,8 @@ Compliance IDs: SOC-001, SOC-002, SOC-004, SOC-008, STRAT-071, STRAT-073
    × 0.7 + history_trust × 0.3 + (clan_trust − 0.5) × 0.2` — the third term (idea 54's clan-reputation
    guilt-by-association blend) is exactly `0.0` at the no-clan/neutral default, so it extends rather
    than replaces the older two-term formula. See `docs/mechanics/07_social_political_dynamics.md` §1
-   for the full derivation.
+   for the full derivation. `history_trust` is `(trust + 1) / 2`: trust is stored -1..1, a stranger 0,
+   so 0.5 (`src/core/trust.py`).
 4. **Hard reject gates (corrected 2026-09-07 — an OR-condition was missing):** `trust_score < 0.2 OR
    bond.sentiment < -0.8` → TOTAL_DISTRUST; `betrayal_count > 0 AND trust_score < 0.4` → BETRAYAL_HISTORY
 
