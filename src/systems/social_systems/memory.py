@@ -1,8 +1,11 @@
 from __future__ import annotations
-from typing import Dict, Any, List, Optional
+
+from typing import Any, Dict, List, Optional
+
 from src.core.creature_cards import cards_of
 from src.core.state import EntityState
 from src.core.updates import SocialUpdate
+
 
 class SocialMemoryService:
     """

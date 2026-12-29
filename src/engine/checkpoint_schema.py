@@ -15,12 +15,13 @@ import io
 import json
 import pickle
 import struct
-from typing import Any, BinaryIO, Dict, FrozenSet, List, Optional, Tuple
+from typing import Any, BinaryIO, Callable, Dict, FrozenSet, List, Optional, Tuple
 
+from src.core.models.social import CreatureCard, RelationshipRole
 from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
 
 # Fields and classes that no longer exist. A checkpoint that holds them still loads: their values are dropped. Anything not named here stays refused.
-# Pure removals only: a removed field whose value must live on in another field (the per-person card) needs a converter in ``set_state``, added with that change.
+# A removed field whose value must live on in another field is also read by its class's row in ``CONVERTERS``.
 REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.cognition.CognitionModel": ("role_model",),
     "src.core.cognition.SubjectiveModel": ("time", "risk", "perception"),
@@ -34,14 +35,62 @@ REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.strategic.MarriageState": ("married_tick",),
     "src.core.strategic.SourceTrustEntry": ("last_outcome",),
     "src.core.update_models.strategic.StrategicUpdate": ("candidate_zones_add_or_update", "candidate_zones_remove", "hypotheses_add_or_update", "hypotheses_remove"),
-    "src.core.models.social.SocialComponent": ("debt_history", "fear_history", "salience_history", "place_attachment", "betrayal_records"),
-    "src.core.update_models.social.SocialUpdate": ("debt_delta", "fear_delta", "salience_delta", "betrayal_records_add", "place_attachment_delta"),
+    "src.core.models.social.SocialComponent": ("debt_history", "fear_history", "salience_history", "place_attachment", "betrayal_records",
+                                               "trust_history", "familiarity_history", "grudge_history", "combat_loss_counts", "bonds", "nemesis_ids", "rejection_count"),
+    "src.core.update_models.social.SocialUpdate": ("debt_delta", "fear_delta", "salience_delta", "betrayal_records_add", "place_attachment_delta", "familiarity_delta"),
 }
 REMOVED_CLASSES: FrozenSet[str] = frozenset({f"src.core.cognition.{name}" for name in (
     "CausalMemory", "CausalMemoryEntry", "CooldownEntry", "DeadlineEntry", "DelayRiskEntry", "RegionVisitMemory", "ResourceSiteMemory", "RoleModelBundle", "StalenessEntry", "TemporalModel",
     "AmbitionProfile", "ExperienceMemory", "FailedSearchMemory", "MoralPreferenceProfile", "PartnerMemory", "RiskModel", "RouteMemory", "SocialMemory", "TrustEntry",
     "HabitMemory", "IgnoredSignal", "PerceivedEntity", "PerceivedOpportunity", "PerceivedResource", "PerceivedService", "PerceivedThreat", "PerceptionModel",
-)} | {"src.core.models.social.BetrayalRecord", "src.core.strategic.CandidateZone", "src.core.strategic.HypothesisState"})
+)} | {"src.core.models.social.BetrayalRecord", "src.core.models.social.SocialBond", "src.core.strategic.CandidateZone", "src.core.strategic.HypothesisState"})
+
+_SOCIAL_BOND = "src.core.models.social.SocialBond"
+# The seven records of ``SocialComponent`` that one ``CreatureCard`` per creature replaces.
+_CARD_RECORDS = ("trust_history", "familiarity_history", "grudge_history", "combat_loss_counts", "bonds", "nemesis_ids", "rejection_count")
+
+
+def _saved_bond(bond: Any, schema: Dict[str, List[str]]) -> Dict[str, Any]:
+    """An old bond's values by name, read in the field order the checkpoint saved."""
+    if _SOCIAL_BOND not in schema or not isinstance(getattr(bond, "saved", None), list):
+        raise CheckpointSchemaError("checkpoint refused: it holds a bond whose saved field list cannot be read")
+    return dict(zip(schema[_SOCIAL_BOND], bond.saved, strict=True))
+
+
+def _card_from_records(other_id: int, records: Dict[str, Any], schema: Dict[str, List[str]]) -> CreatureCard:
+    """The card for one creature, from the old records."""
+    held = {
+        "trust": records.get("trust_history", {}).get(other_id),
+        "grudge": records.get("grudge_history", {}).get(other_id, 0.0),
+        "defeats": records.get("combat_loss_counts", {}).get(other_id, 0),
+        "refusals": records.get("rejection_count", {}).get(other_id, 0),
+        "sworn_enemy": other_id in records.get("nemesis_ids", ()),
+    }
+    bond = records.get("bonds", {}).get(other_id)
+    if bond is not None:
+        saved = _saved_bond(bond, schema)
+        held.update(
+            feeling=saved["sentiment"], familiarity=saved["familiarity"], renewed_tick=saved["last_interaction_tick"],
+            role=saved.get("role", RelationshipRole.NEUTRAL),
+        )
+    return CreatureCard(subject_id=other_id, **held)
+
+
+def _cards_from_records(removed: Dict[str, Any], schema: Dict[str, List[str]]) -> Dict[str, Any]:
+    """``cards`` for every creature named in any of the seven records; nothing when the checkpoint saved none of them, so the restore step refuses it."""
+    if not any(name in removed for name in _CARD_RECORDS):
+        return {}
+    ids: Dict[int, None] = {}
+    for name in _CARD_RECORDS:  # trust first, so the known ids keep the order the trust record had
+        held = removed.get(name, ())
+        ids.update(dict.fromkeys(sorted(held) if isinstance(held, set) else held))
+    return {"cards": {other_id: _card_from_records(other_id, removed, schema) for other_id in ids}}
+
+
+# For a class that lost fields whose values live on: (the removed values by name, the saved schema) -> the current fields to set.
+CONVERTERS: Dict[str, Callable[[Dict[str, Any], Dict[str, List[str]]], Dict[str, Any]]] = {
+    "src.core.models.social.SocialComponent": _cards_from_records,
+}
 
 
 class CheckpointSchemaError(ValueError):
@@ -85,24 +134,32 @@ class _SchemaPickler(pickle.Pickler):
 
 
 class _Discarded:
-    """Stands in for a removed class while an old checkpoint is read; the field that held it is dropped."""
+    """Stands in for a removed class while an old checkpoint is read; the field that held it is dropped. It keeps its saved values, for a converter."""
 
     def __new__(cls, *args: Any, **kwargs: Any) -> "_Discarded":
         return object.__new__(cls)
 
     def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
-    def __setstate__(self, state: Any) -> None: ...
+    def __setstate__(self, state: Any) -> None:
+        self.saved = state
 
 
-def _reader_of(cls: type, saved: List[str], removed: Tuple[str, ...]) -> type:
-    """A subclass that fills ``cls`` by the SAVED field order without the removed names, then becomes a plain ``cls``."""
+def _reader_of(cls: type, saved: List[str], removed: Tuple[str, ...], schema: Dict[str, List[str]]) -> type:
+    """A subclass that fills ``cls`` by the SAVED field order without the removed names, converts what lives on, then becomes a plain ``cls``."""
+    convert = CONVERTERS.get(class_key(cls))
+
     def set_state(self: Any, values: Any) -> None:
         if not isinstance(values, list):  # only a frozen, slotted dataclass saves its fields as a plain list
             raise CheckpointSchemaError(f"checkpoint refused: {cls.__qualname__} lost fields, but its saved values are not a field list")
+        dropped: Dict[str, Any] = {}
         for name, value in zip(saved, values, strict=True):
-            if name not in removed:
+            if name in removed:
+                dropped[name] = value
+            else:
                 object.__setattr__(self, name, value)
+        for name, value in (convert(dropped, schema) if convert is not None else {}).items():
+            object.__setattr__(self, name, value)
         object.__setattr__(self, "__class__", cls)
 
     return type(cls.__name__, (cls,), {"__slots__": (), "__setstate__": set_state})
@@ -126,7 +183,7 @@ class _Unpickler(pickle.Unpickler):
         if not set(removed) & set(saved):
             return cls
         if key not in self._readers:
-            self._readers[key] = _reader_of(cls, saved, removed)
+            self._readers[key] = _reader_of(cls, saved, removed, self._schema)
         return self._readers[key]
 
 

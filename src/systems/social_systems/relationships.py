@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Dict, TYPE_CHECKING
+from typing import TYPE_CHECKING, Dict
 
 from src.core.creature_cards import card_of
-from src.core.state import SocialComponent
 from src.core.models.social import CreatureCard, RelationshipRole
+from src.core.state import SocialComponent
 from src.core.trust import moved
 
 if TYPE_CHECKING:
