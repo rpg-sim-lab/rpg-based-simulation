@@ -72,7 +72,7 @@ def _escalated(raw_utility: float, fraction: float, onset: float, full: float) -
 
 def need_pull(raw_utility: float, need: float, rate: float, travel_ticks: float, line: float) -> float:
     """`raw_utility` (the need's utility today) plus the SURV-07 escalation for the need level on arrival."""
-    return _escalated(raw_utility, arrival_fraction(need, rate, travel_ticks, line),ESCALATION_ONSET, ESCALATION_FULL)
+    return _escalated(raw_utility, arrival_fraction(need, rate, travel_ticks, line), ESCALATION_ONSET, ESCALATION_FULL)
 
 
 def need_is_pressing(hunger: float, sleep_debt: float) -> bool:
