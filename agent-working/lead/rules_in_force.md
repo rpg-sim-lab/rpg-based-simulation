@@ -74,6 +74,7 @@ Every seat reads this page. rpg, testing and lead seats, and whoever changes gam
 | #1093 8177633128 | Agent-working process: before a bigger choice, one page of outside research (3 to 5 sources, official docs and papers first), also for existing tools that could replace our own parts (8177738798). Copy what is well proven, try only what is still open; adopting a tool is the owner's choice. Small fixes skip it | 2026-12-29 | IN FORCE |
 | #1093 8177692824 | u24, the lead's part of a delivery: before a merge ask a planner sends the lead the PR and the one point, but only when it loosens a check, touches another domain's files, adds a mechanism several domains will use or changes an earlier owner decision. The lead also watches conflicts and order, checks one merged PR a day, and traces what broke main | 2026-12-29 | IN FORCE |
 | #1093 8177857682 | CLAUDE.md stays under 200 lines, and the owner rules are on two pages. A rule moved out of what every seat reads comes back when seats have missed it twice | 2026-12-29 | IN FORCE |
+| #1093 8189113021 | u24: rpg-designer reads the daily world report, agent-working-designer-u24 the daily agent report, once a day. Each asks the owner only when he must decide; other findings go to the domain's planner as a ticket; nothing found means no message | 2026-12-29 | IN FORCE |
 
 ## Replaced rules
 
