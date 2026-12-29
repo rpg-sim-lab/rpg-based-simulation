@@ -3,8 +3,8 @@
 Real kernel, default flags, midday. A townsperson with an errand that lies west, past a stronger hungry wolf that hunts it, stands three tiles from that wolf. Its own
 brain backs off east, the wolf falls more than four tiles behind and keeps coming. The body goes on keeping away; with the rule switched off it forgets the wolf and its
 errand walks it back, straight past the wolf.
-A pressing need still wins while the wolf follows. Hunger and sleep debt rise too slowly for one run to cross the line, so each need row runs two starting
-values of the same scene: at the lower the body keeps away, at the higher it eats or sleeps. A neutral body walking behind changes nothing.
+Pressing hunger still wins while the wolf follows, and a worn-out body collapses where it stands. Each need row runs two starting values of the same scene: at
+the lower the body keeps away, at the higher it eats or collapses. A neutral body walking behind changes nothing.
 """
 from __future__ import annotations
 
