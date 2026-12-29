@@ -9,13 +9,12 @@ Covers:
 - Part 1 §Strategic: Knowledge remains uncertain until resolved
 """
 from __future__ import annotations
-from dataclasses import replace, dataclass, field
-from typing import Dict, List, Optional, TYPE_CHECKING
+
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from src.core.state import EntityState
-from src.core.strategic import (
-    LeadState, LeadCertainty, HypothesisState, SourceTrustEntry
-)
+from src.core.strategic import LeadCertainty, LeadState, SourceTrustEntry
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
 from src.domains.information.lead_location import without_coordinates
 

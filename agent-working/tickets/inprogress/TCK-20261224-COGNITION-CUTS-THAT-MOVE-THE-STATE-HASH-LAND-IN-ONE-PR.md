@@ -151,6 +151,9 @@ Run 7 (plan step 9).
 - `equality_arm.py` is written as the plan prints it and has not been run; ruff reports style findings on it, left so the text matches the plan.
 - Parity rows for the milestone update, not edited: COMB-312, 354; INFRA-223, 395, 429; PROG-053, 054, 055; SOC-050, 231, 248, 252, 263, 270, 276; STRAT-001, 012, 105, 227, 261, 262, 264, 268, 270; SUB-381; WORLD-122. Rows whose `test_path` names a deleted file: `infrastructure.yaml:11796`, `strategic_cognition.yaml:2692-2693,4001,4033-4037,4075`, `substrate.yaml:5245`.
 
+- **After step 9 (planner, 2026-12-29).** The fresh review found that `belief.py` still imported the removed hypothesis record, so the engine could not start; fixed. It also found that the hash proof did not cover the two removed fields that can hold a real value (a marriage's tick, a source's last outcome): a test on their remaining keys is added, and the equality runs throw both away by name and list the values. Stale sentences in four documents corrected. The frozen tuning baseline, which steps 2 to 5 had shortened, is main's again.
+- Second design check on the finished code: FIT_WITH_NOTES, nothing to change in the design.
+
 ## Test Summary
 Run 6: code health (0 new, 0 worse) and import contracts (17 kept) pass. No test under `tests/tools` or `tests/static` changed, so no light run. The queued check over steps 1 to 8 is submitted, result not recorded here.
 

@@ -186,8 +186,6 @@ When a detour is accepted:
 
 Leads that are tested and fail get `failure_count += 1`. After 3 failures, the lead is no longer usable for detours. `suppress_exhausted_leads()` marks leads with `suppression_until_tick` to prevent immediate retry.
 
-`enforce_bandwidth()` prevents detour nesting beyond `CognitionProfile.detour_depth`.
-
 ### Resumption
 
 After a detour objective completes (FULFILLED or EXHAUSTED), `StrategicIntelligenceSystem.resume_project()` restores the primary project to ACTIVE status.

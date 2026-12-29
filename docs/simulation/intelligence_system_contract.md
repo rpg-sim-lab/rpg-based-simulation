@@ -76,7 +76,6 @@ Resumes a previously paused project after a detour or interruption. Restores the
 Reads the entity's class and state to derive a `CognitionProfile` (from `src/core/strategic.py`). Profile fields cap strategic behavior:
 - `interruption_resistance`: how hard it is to switch projects mid-execution
 - `detour_breadth`: max detour suggestions considered
-- `detour_depth`: max nesting level of detour-within-detour
 - `lead_capacity`: max concurrent leads tracked
 
 ---

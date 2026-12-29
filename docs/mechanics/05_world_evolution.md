@@ -796,10 +796,6 @@ noticed." Concretely: a single `quest_completed` entry (raw `0.7/3.0≈0.233`) o
 (raw `0.5/3.0≈0.167`, no fame today) never crosses `0.5` alone; becoming a "living legend" requires
 roughly 2-3 `quest_completed` entries.
 
-`LegendFactService.to_world_signal(fact, position=(0.0, 0.0))` wraps a `LegendFact` as a
-`WorldSignal(kind="legend_fact", base_relevance=fact.fame, ...)` for perception discoverability.
-`position` defaults to `(0.0, 0.0)` since fame has no location concept of its own.
-
 ### Distinctness from `LEGENDARY_ARRIVAL`
 
 `LegendFact` must never be confused with the pre-existing, unrelated `LegendaryArrivalEvent`/

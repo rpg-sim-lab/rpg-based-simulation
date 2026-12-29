@@ -13,8 +13,8 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-from types import SimpleNamespace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
@@ -25,7 +25,11 @@ from src.core.builder import V2EntityBuilder
 from src.core.models.inventory import AcquiredMethod, ItemInstance
 from src.core.models.quests import QuestOpportunity
 from src.core.state import AuthoritativeState, ClanState, FactionState
-from src.domains.information.providers import InformationProviderArchetype, InformationProviderState
+from src.core.strategic import MarriageState, MarriageStatus, SourceTrustEntry
+from src.domains.information.providers import (
+    InformationProviderArchetype,
+    InformationProviderState,
+)
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.checkpoint import PROOF_DIGEST_SCHEME, CanonicalStateHasher
 from src.engine.kernel import Kernel
@@ -139,6 +143,17 @@ def test_v6_is_v5_without_the_removed_fields():
     """Migration proof: put the removed keys back with their default values and the v5 digest is reproduced exactly, so only the named keys moved."""
     assert _digest_of(_v5_form(_carried_state())) == FIXTURE_DIGEST_V5
     assert CanonicalStateHasher.get_hash(_carried_state()) != FIXTURE_DIGEST_V5
+
+
+def test_v6_hashes_a_marriage_and_a_trusted_source_without_their_removed_field():
+    """The fixture has neither, so the two removed fields that could hold a real value are checked by the keys that are left."""
+    state = _carried_state()
+    hero = state.entities[1]
+    strategic = dataclasses.replace(hero.strategic, marriages={"m1": MarriageState("m1", 1, 2, MarriageStatus.ACCEPTED)}, source_trust={2: SourceTrustEntry(2, 0.7, 3)})
+    state = dataclasses.replace(state, entities={**state.entities, 1: dataclasses.replace(hero, strategic=strategic)})
+    hashed = CanonicalStateHasher.to_canonical_data(state)["entities"]["1"]["strategic"]
+    assert set(hashed["marriages"]["m1"]) == {"id", "proposer_entity_id", "target_entity_id", "status"}
+    assert hashed["source_trust"]["2"] == {"entity_id": 2, "trust": 0.7, "interactions": 3}
 
 
 def _v5_form(state: AuthoritativeState) -> Dict[str, Any]:
