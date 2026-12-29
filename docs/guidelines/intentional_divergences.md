@@ -4534,3 +4534,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: cost, finishing blows and combinations are not weighed; a body does not keep its distance to use a longer skill.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_picks_its_blow_before_every_blow.py`, `tests/unit/combat/test_blow_choice.py`.
+
+### 2.340 Magic Has Its Own Attack and Defence (ch01 §2, ch02 §1 and §3; TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE)
+- **Legacy Behavior**: one attack number. A magical or elemental skill added an attribute part to it and met the body's defence, so strength and a sword made a fireball stronger, armour stopped it, and it wore weapon and armour.
+- **New Behavior**: a blow is physical or magical. Magic attack is 8 + 0.5 per point of intelligence, times the skill's power; magic defence is 2 + 0.3 per point of spirit. Strength, weapons, vitality and armour do not enter either. A magic blow wears neither weapon nor armour. A body weighs each blow against the defence it meets. The elemental and hybrid sums are gone; an element is a mark on a magical row without effect. Physical blows and skills are unchanged.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: wounds and scars do not weaken magic; no weakness against an element; a body that judges a fight does not count magic yet.
+- **Verification**: `tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py`, `tests/unit/combat/test_magic_attack_and_defence.py`.

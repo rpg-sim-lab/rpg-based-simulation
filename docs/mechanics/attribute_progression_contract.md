@@ -185,17 +185,15 @@ if scores[new_role] > scores[current_role] + 5:
 
 ## Skill Advancement Scaling
 
-What a skill's strength is before armour (the blow itself: `02_combat_laws.md` section 1, "Skill Blows"):
+What a skill's strength is before the defence it meets (the blow itself: `02_combat_laws.md` section 1, "Skill Blows"):
 
-| Skill Type | Strength before armour |
-|---|---|
-| `PHYSICAL` | `atk * skill.power` |
-| `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, cast to `int` |
-| `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, cast to `int` |
-| `HYBRID` | `atk + (strength * 0.4 + intelligence * 0.4) * skill.power`, cast to `int`; no registered skill is hybrid today |
-| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today |
+| Skill Type | Strength before defence | Defence it meets |
+|---|---|---|
+| `PHYSICAL` | `atk * skill.power` | `def_stat` |
+| `MAGICAL` | `magic attack * skill.power` | magic defence |
+| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today | none |
 
-A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`.
+A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is 8 plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
 
 ---
 

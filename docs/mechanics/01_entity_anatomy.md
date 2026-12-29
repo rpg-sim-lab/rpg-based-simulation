@@ -21,8 +21,8 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 | **Agility (AGI)** | Evasion, movement speed, and attack speed (readiness). |
 | **Vitality (VIT)** | Maximum Health (HP) and Physical Defense. |
 | **Endurance (END)** | Maximum Stamina and HP scaling. |
-| **Intelligence (INT)** | Magical damage and mana/skill efficiency. |
-| **Spirit (SPI)** | Elemental resistance and magical recovery. |
+| **Intelligence (INT)** | Magic attack; mana/skill efficiency. |
+| **Spirit (SPI)** | Magic defence and magical recovery. |
 | **Wisdom (WIS)** | Healing quality and tactical decision-making. |
 | **Perception (PER)** | Critical hit chance and world discovery. |
 | **Charisma (CHA)** | Social influence and trade prices. |
@@ -52,6 +52,15 @@ Move_Cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
 # Reach
 Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
+
+**Magic attack and magic defence** are not stored: they are worked out when a blow is chosen and when it lands, from the attributes in effect (the body's own plus what its class and breakthroughs give).
+
+```python
+Magic_Attack = 8 + (intelligence * 0.5)     # no strength, no weapon
+Magic_Defense = 2 + (spirit * 0.3)          # no vitality, no armour
+```
+
+The amounts per point are rows of the attribute uses table. The two first numbers are one content record of the numbers of a blow; a missing or wrong number stops the load. Which blow uses which: chapter 02, section 1.
 
 `base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
 profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a
