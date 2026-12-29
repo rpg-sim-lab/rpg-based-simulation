@@ -83,13 +83,24 @@ One calculated number with one reader per use; no second speed field.
 Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
-Not started.
+Run 1 of 3 (the clock, plan decisions 1 to 5) is committed; runs 2 and 3 are not started. Deviations: plan.md, "Changes while building run 1".
+- `src/engine/walking_clock.py`: `step_ticks` / `own_pace` / `load_factor`; `body_states.step_cost` is gone, `held_pace` replaces it.
+- Data: species `walk_ticks` (replaces `speed`), `movement/walking_settings.yaml`, `world/item_sort_weights.yaml`.
+- `move_cost` is derived as the plain 10. The field stays in the saved form and is to be removed with the next change of that form (nothing filed; the planner files it).
+- Changed test expectations, each by plan decision 5 (the gate is 10 whatever agility or gear): `test_rpg_math` 9.0, 12.0, 19.0 to 10.0; `test_rpg_advancement` 9.5, 11.9 to 10.0. No walk-tick count was changed.
+- Unbound-files pin 295 to 296 (`src/content/walking_settings.py`).
+- Temp catalogs in three tests gained the sort-weight record.
+- Content fingerprint moves (two new records, species rows); no hash was re-pinned.
 
 ## Test Summary
 Not started.
 
 ## Files Changed
-None yet.
+- data: `content/living/species.yaml`, `content/movement/walking_settings.yaml`, `content/world/item_sort_weights.yaml`
+- src/content: `schema.py`, `settings_schema.py`, `repository.py`, `validator.py`, `matrix_settings.py`, `walking_settings.py`
+- src: `core/items.py`, `core/registries.py`, `engine/walking_clock.py`, `engine/body_states.py`, `engine/movement.py`, `engine/rpg_depth.py`, `engine/interaction.py`, `progression/class_tiers.py`, `progression/leveling.py`, `domains/campaigns/survivor_rebuild.py`
+- `docs/mechanics/content_usage_matrix.md`, `registries/mechanisms.yaml`
+- tests: new `unit/engine/test_walking_clock.py`, `unit/content/test_walking_settings.py`, `unit/content/test_item_sort_weights.py`; updated unit core, content, engine, progression, strategic, tools and integration content tests
 
 ## Completion Summary
 Not started.

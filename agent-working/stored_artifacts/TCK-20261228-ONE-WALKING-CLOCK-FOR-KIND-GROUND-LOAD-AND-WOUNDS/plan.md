@@ -66,5 +66,11 @@ Existing tests that state "one tile a tick" for a body of a kind: change the exp
 ## Revert path
 Revert the PR. A save made with it loads in the older code: the same fields.
 
+## Changes while building run 1
+- A species row without `walk_ticks` raises `WalkTicksError` naming the kind, like a null sense profile: without it a non-strict load drops the species silently.
+- The item table keeps the sort weights it was last handed (`ItemRegistry.bootstrap(data, sort_weights)`), so a direct caller of the table needs no second argument. A catalog without the record hands in none, and an item that needs one then fails to build. The path without a catalog reads the shipped record through `CatalogRepository`.
+- A body model that declares no size counts as medium (every shipped model declares one). A body whose kind no species row describes walks 1.0 and counts as medium.
+- The `movement` and body-state citations in `registries/mechanisms.yaml` moved in run 1 (`held_pace`, `walking_clock.py::step_ticks`); run 2 still owns the mechanism rows' wording.
+
 ## Design-fit review
 architecture-reviewer, 2026-12-29: FIT_WITH_NOTES. "Kind, ground, load and wounds become one number in one function, with no new stored field, and no kind, goal or role is named in the code." Its six changes (module of `is_walking`, ticks converted once, when waiting counts, what a refusal takes back, worn items outside the bag, the saved `move_cost`) are taken in above. Disclosed: a small goblin in a guard's gear (11 of 35) walks about 3% slower.
