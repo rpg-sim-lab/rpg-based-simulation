@@ -123,8 +123,8 @@ class ResourceRecipeSpec(BaseModel):
     resource_type: str = Field(..., min_length=1, description="Type of resource node")
     count: Union[int, str] = Field(..., description="Charges (stock) of the node; may be a parameter template expression")
     region: str = Field(..., min_length=1, description="Target region placement")
-    id: Optional[str] = Field(None, min_length=1, description="Node identifier within the module; the assembler numbers it when unset")
-    position: Optional[tuple[int, int]] = Field(None, description="Tile the node stands on; the compiler draws one when unset")
+    id: Optional[str] = Field(default=None, min_length=1, description="Node identifier within the module; the assembler numbers it when unset")
+    position: Optional[tuple[int, int]] = Field(default=None, description="Tile the node stands on; the compiler draws one when unset")
 
     @model_validator(mode="after")
     def _validate_count(self) -> "ResourceRecipeSpec":

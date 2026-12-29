@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from src.content.repository import CatalogRepository
-from src.worldassembly.region_precedence import first_region_at
+from src.engine.legality import LegalityServiceV2
 from src.worldassembly.resolve_io import render_resolved_world_yaml
 from src.worldassembly.resolver import WorldAssemblyResolver
 from src.worldassembly.schema import ModuleRefSpec, WorldCompositionSpec
@@ -105,7 +105,7 @@ def _owned_free_tile(spec, state, region_id):
     bounds = next(r.bounds for r in spec.regions if r.id == region_id)
     used = {(int(n.position[0]), int(n.position[1])) for n in state.resource_nodes.values()}
     return next((x, y) for x in range(bounds[0], bounds[2] + 1) for y in range(bounds[1], bounds[3] + 1)
-                if (x, y) not in used and first_region_at(spec.regions, x, y).id == region_id)
+                if (x, y) not in used and LegalityServiceV2.get_region_for_position((float(x), float(y)), state).id == region_id)
 
 
 def test_a_written_node_stands_on_its_tile_with_its_charges_and_leaves_the_others_where_they_were():
