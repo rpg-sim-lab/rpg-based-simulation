@@ -39,6 +39,9 @@ The owner approved the milestone page on 2026-12-28 (#1093 8142743587): "I appro
 5. The three small fight fixes before 4a, not counted in the 15: friends near the enemy count (TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO), own side alone is no reason to fight, ties. Then 4a TCK-20261228-A-CAREFUL-STEP-OUT-OF-REACH-FOR-ANY-BODY; 4b TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS; 4c TCK-20261228-RUNNING-COSTS-BREATH; 4d TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE.
 6. 5a TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND; 5b TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR. The scene of 5b carries the finish line.
 7. Right after the milestone, as its own change: TCK-20261228-A-KINDS-BLUEPRINT-LISTS-WHO-IT-IS-HOSTILE-TO.
+8. What an attribute gives (the owner's page of 2026-12-29, #1093 8171585807), before 2a merges (#1093 8170315719): TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS; TCK-20261229-WHAT-AN-ATTRIBUTE-POINT-GIVES-IS-ONE-DATA-TABLE; TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE; then 4c and 4d of point 5.
+9. After 2a merges, one small change each: TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS first; TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES; TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS; TCK-20261229-INTELLIGENCE-AND-WISDOM-TAKE-POINTS-FROM-A-BODY-WITH-MAGIC last, after bodies judge a fight with magic in it. Charisma waits for a feature that uses it.
+10. Beside the milestone: TCK-20261229-A-FINISHED-QUEST-IS-PAID-AT-THE-HALL.
 
 ## Out of Scope
 Gear, bows, practice, ambitions, life paths, the levelling pace, one SimQ rebalance. "No broader scope expansion is needed."
