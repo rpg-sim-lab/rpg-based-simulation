@@ -69,7 +69,7 @@ None.
 The death reason on the lifecycle record loses one possible value.
 
 ## Problem
-The test's own world and kernel, up to 800 ticks a seed, on the walking-clock branch (2026-12-29): seeds 44, 42, 43, 45, 46 give no DEFEAT and 16, 14, 11, 12, 10 deaths by a blow. On main (e5e814bcb) seed 44 gives none either, with 17 deaths by a blow.
+The test's own world and kernel, up to 800 ticks a seed, on the walking-clock branch (2026-12-29): seeds 44, 42, 43, 45, 46 give no DEFEAT and 16, 14, 11, 12, 10 deaths by a blow. On main (e5e814bcb) the same five seeds give none either, with 17, 15, 11, 15, 14 deaths by a blow.
 
 ## Approach
 Remove what nothing reaches; ask the test's question of real deaths.
