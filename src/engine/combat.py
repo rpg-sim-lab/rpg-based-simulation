@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, List, Tuple, Dict, Any
 from dataclasses import dataclass, replace, field
 from src.cognition.common_knowledge import recognised_species
+from src.content.skills import skill_row
 from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent, SocialBondUpdate, SocialUpdate
 import logging
 
@@ -61,9 +62,10 @@ def _kill_transfer(killer: Any, victim: Any) -> Any:
 
 @dataclass(frozen=True, slots=True)
 class _Strike:
-    """How one blow at one body is struck: ``atk`` is a skill's strength before armour (ch02 section 1), None the attacker's own ATK."""
+    """How one blow at one body is struck: ``atk`` is a skill's strength before armour (ch02 section 1), None the attacker's own ATK; ``reach`` is a skill's range, None the attacker's own."""
     atk: Optional[float] = None
     skill_id: Optional[str] = None
+    reach: Optional[float] = None
     is_opportunity_attack: bool = False
     is_lethal: bool = True
 
@@ -105,9 +107,12 @@ class CombatResolutionSystem:
         Logic ID: COMB-200 (Damage calculation math is consistent with legacy rules)
         """
         atk = float(attacker.combat.atk if base_atk is None else base_atk) * atk_mult  # base_atk: a blow that does not strike with the attacker's own ATK (a skill, a splash)
-        dfn = float(defender.combat.def_stat) * def_mult
-        raw_damage = int(atk * (atk / (atk + dfn * 2.0 + 1.0)))
-        return max(1, raw_damage)
+        return CombatResolutionSystem.damage_from(atk, float(defender.combat.def_stat) * def_mult)
+
+    @staticmethod
+    def damage_from(atk: float, dfn: float) -> int:
+        """The damage sum of two numbers, the one home of the formula: a blow of attack ``atk`` against defence ``dfn``, at least 1."""
+        return max(1, int(atk * (atk / (atk + dfn * 2.0 + 1.0))))
 
     @staticmethod
     def _get_tactical_multipliers(
@@ -207,7 +212,7 @@ class CombatResolutionSystem:
         is_opportunity_attack, is_lethal = strike.is_opportunity_attack, strike.is_lethal
 
         # 0. Legality Check
-        is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker, defender, state, is_opportunity_attack=is_opportunity_attack)
+        is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker, defender, state, is_opportunity_attack=is_opportunity_attack, reach=strike.reach)
         if not is_legal:
             return CombatUpdate(
                 attacker_id=attacker.id,
@@ -289,8 +294,10 @@ class CombatResolutionSystem:
         skill_atk: float,
         skill_id: Optional[str] = None,
     ) -> CombatUpdate:
-        """``skill_atk`` is the skill's strength before armour (ch02 section 1): the blow takes the plain blow's tactical modifiers, defence and consequences."""
-        return CombatResolutionSystem._resolve_blow(attacker, defender, state, _Strike(atk=skill_atk, skill_id=skill_id))
+        """``skill_atk`` is the skill's strength before armour (ch02 section 1): the blow takes the plain blow's tactical modifiers, defence and consequences, and reaches as far as the skill's own range."""
+        row = None if skill_id is None else skill_row(skill_id)
+        strike = _Strike(atk=skill_atk, skill_id=skill_id, reach=None if row is None else row.range)
+        return CombatResolutionSystem._resolve_blow(attacker, defender, state, strike)
 
     @staticmethod
     def resolve_multi_attack(
