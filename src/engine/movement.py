@@ -632,6 +632,7 @@ class MovementSystem:
 
         nav_upd = NavigationUpdate(
             step_ready_tick_set=MovementSystem._step_ready_tick(entity, success, effective_target, current_tick, state_or_context),
+            step_stamina_paid=entity.stamina.MOVE_COST if success else None,
             moved_recently_set=True,
             last_moved_tick_set=current_tick if success and effective_target != entity.navigation.position else None,  # PERC-02: a move = any position change by the movement apply path: this step, a position swap, a yield displacement (not lodge entry/exit)
             failure_reason=None if success else reason_code,

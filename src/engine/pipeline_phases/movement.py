@@ -518,6 +518,7 @@ class MovementPhase:
                 last_position_set=entity.navigation.position,
                 clear_path=True,
                 step_ready_tick_set=step_ready_tick,
+                step_stamina_paid=entity.stamina.MOVE_COST,
             ),
             stamina_update=StaminaUpdate(
                 current_delta=-entity.stamina.MOVE_COST,

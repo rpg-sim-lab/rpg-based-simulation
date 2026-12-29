@@ -10,12 +10,42 @@ from src.core.updates import (
     EntityUpdate,
     NavigationUpdate,
     RejectionEvent,
+    StaminaUpdate,
 )
 from src.engine.lodging import proposes_move, stays_lodged_on_refusal
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
     from src.core.updates import StateUpdate
+
+
+def _without_the_step(entity_update: EntityUpdate, reason: str) -> EntityUpdate:
+    """The update of a body whose step is refused: the step never happened, so it costs nothing. The position, the step time, the move stamps, the region and the last position stay as they were,
+    and so does the count of back-and-forth steps. A body that paid for a step of its own (``step_stamina_paid``) gets exactly that stamina back and has waited one tick more; a body that was
+    pushed aside or lodges out paid nothing. A blow's or a skill's stamina cost on the same update stays."""
+    nav = stays_lodged_on_refusal(entity_update.navigation or NavigationUpdate())  # (F3: a refused leaver stays lodged)
+    paid = nav.step_stamina_paid
+    stamina = entity_update.stamina_update
+    if paid is not None:
+        stamina = replace(stamina or StaminaUpdate(), current_delta=(stamina.current_delta if stamina else 0.0) + paid)
+    return replace(
+        entity_update,
+        new_position=None,
+        moved_this_tick=False,
+        stamina_update=stamina,
+        navigation=replace(
+            nav,
+            failure_reason=reason,
+            step_ready_tick_set=None,
+            step_stamina_paid=None,
+            moved_recently_set=None,
+            last_moved_tick_set=None,
+            region_id_set=None,
+            last_position_set=None,
+            oscillation_count_delta=0,
+            wait_count_delta=nav.wait_count_delta if paid is None else 1,
+        ),
+    )
 
 
 class OccupancyPhase:
@@ -137,7 +167,6 @@ class OccupancyPhase:
                 EntityUpdate(entity_id=entity_id),
             )
 
-            current_navigation_update = stays_lodged_on_refusal(entity_update.navigation or NavigationUpdate())  # (F3: a refused leaver stays lodged)
             reason = ReasonCode.OCCUPANCY_CONFLICT.value
             
             new_rejections_delta[reason] = new_rejections_delta.get(reason, 0) + 1
@@ -149,15 +178,7 @@ class OccupancyPhase:
                     reason=reason
                 ))
 
-            refined_entity_updates[entity_id] = replace(
-                entity_update,
-                new_position=None,
-                moved_this_tick=False,
-                navigation=replace(
-                    current_navigation_update,
-                    failure_reason=reason,
-                ),
-            )
+            refined_entity_updates[entity_id] = _without_the_step(entity_update, reason)
 
         return replace(
             update,
