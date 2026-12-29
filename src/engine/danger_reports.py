@@ -33,7 +33,7 @@ from src.core.updates import EntityUpdate, TaskUpdate
 from src.domains.combat_engagement.real_combat import real_combat_pairs
 from src.engine.behavior_consumers import get_kind_properties, get_perception_gate
 from src.engine.body_verdicts import (
-    answer_weight,
+    own_side_help_weight,
     is_wild_creature,
     perceives,
     source_identity,
@@ -338,7 +338,7 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
 
     A report whose known attacker the subject may not fight gets no answer (``_against_attacker``)."""
     reports = entity.cognition.memory.dangers
-    weight = answer_weight(entity) if reports else 0.0
+    weight = own_side_help_weight(entity) if reports else 0.0
     if weight <= 0.0:
         return ()
     settings = danger_settings()

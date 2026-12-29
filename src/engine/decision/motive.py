@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from src.content.decision_settings import decision_settings
 from src.core.decision_bids import motive_for_engaging
-from src.engine.body_verdicts import answer_weight
+from src.engine.body_verdicts import own_side_help_weight
 from src.engine.hostility import side_is_only_reason
 
 if TYPE_CHECKING:
@@ -29,8 +29,9 @@ def engage_motive(entity: "EntityState") -> float:
 
 def engage_motive_against(entity: "EntityState", other: "EntityState", state: "AuthoritativeState") -> float:
     """The motive of engaging ``other``. When its only offence is that it attacked the body's own side, it is the smaller of ``engage_motive`` and the
-    wish scaled by how strongly the body stands for its side (``answer_weight``): the rule only turns the wish down, so no body is keener on such a
+    wish scaled by how strongly the body stands for its side (``own_side_help_weight``: the ``defend_weight`` of its archetype, a row of
+    ``data/content/entities/entity_archetypes.yaml``, times its life stage's answer factor): the rule only turns the wish down, so no body is keener on such a
     fight than on any other. Any other body keeps ``engage_motive``."""
     if side_is_only_reason(entity, other, state):
-        return min(engage_motive(entity), fight_wish(entity) * answer_weight(entity))
+        return min(engage_motive(entity), fight_wish(entity) * own_side_help_weight(entity))
     return engage_motive(entity)

@@ -71,8 +71,8 @@ def _defend_weight(entity: "EntityState") -> float:
     return 0.0 if archetype is None else float(archetype.defend_weight)
 
 
-def answer_weight(entity: "EntityState") -> float:
-    """How strongly the body stands for its side: its archetype's ``defend_weight`` times its life stage's answer factor, 0 for a body with no archetype.
+def own_side_help_weight(entity: "EntityState") -> float:
+    """How strongly the body stands for its side: its archetype's ``defend_weight`` (``entity_archetypes.yaml``) times its life stage's answer factor, 0 for a body with no archetype.
     The one strength behind a report's factor, the motive against a body whose only offence is that it attacked the subject's side, and the tie
     permission against that body (``appraisal.strong_enough_to_stand``)."""
     return _defend_weight(entity) * danger_settings().life_stage_answer_factor[entity.identity.life_stage]

@@ -17,7 +17,7 @@ from src.engine.behavior_consumers import get_kind_properties
 # The pair verdicts live in the leaf module ``body_verdicts``; they are imported back so existing imports from here keep working.
 from src.engine.body_verdicts import (  # noqa: F401
     PERSON_TRAIT,
-    answer_weight,
+    own_side_help_weight,
     body_taboos,
     can_eat,
     culture_taboos_of,
@@ -104,13 +104,13 @@ def strong_enough_to_stand(
     entity: "EntityState", other: "EntityState", state: "JudgementContext", perceived: Optional["UncappedPerceived"] = None, band_gap: Optional[int] = None,
 ) -> bool:
     """The threshold for standing for one's own side against the body that attacked it (AGENCY-07), and for nothing else: ``entity``'s band is not below the band it
-    can read for ``other``, a tie included. A body that never stands for its side (``answer_weight`` 0) must rank strictly above, as ``can_overcome`` asks.
+    can read for ``other``, a tie included. A body that never stands for its side (``own_side_help_weight`` 0) must rank strictly above, as ``can_overcome`` asks.
 
     The same judgement as ``can_overcome``. ``band_gap`` is my band minus the other's, from a caller that already judged the pair."""
     if band_gap is None:
         judged = judge_power(entity, other, state, perceived=perceived)
         band_gap = judged.own_band - judged.perceived_band
-    return band_gap > 0 or (band_gap == 0 and answer_weight(entity) > 0.0)
+    return band_gap > 0 or (band_gap == 0 and own_side_help_weight(entity) > 0.0)
 
 
 def _distance(entity: "EntityState", other: "EntityState") -> float:

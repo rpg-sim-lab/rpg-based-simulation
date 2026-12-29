@@ -19,7 +19,7 @@ from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, EntityState, PersonalityComponent, RegionState
 from src.engine import appraisal, hostility
 from src.engine.behavior_consumers import get_catalog
-from src.engine.body_verdicts import answer_weight, can_eat, faction_hostile
+from src.engine.body_verdicts import own_side_help_weight, can_eat, faction_hostile
 from src.engine.decision import strike_candidates
 from src.engine.decision.decide import _can_step
 from src.engine.power_judgement import judge_power
@@ -297,7 +297,7 @@ def test_a_cave_spider_opens_on_the_equal_wolf_that_struck_a_spider_only_with_a_
 
     staged = _told(_world(wolf, holder, other_spider))
     body, attacker = staged.entities[GUARD], staged.entities[ATTACKER]
-    assert answer_weight(body) == help_value and _gap(staged) == 0 and can_eat(attacker, body)
+    assert own_side_help_weight(body) == help_value and _gap(staged) == 0 and can_eat(attacker, body)
     assert attacked_my_side(body, attacker, staged.entities)
 
     result = run_scenario(staged, ticks=TICKS, observe=_hits, trace=_hits)
