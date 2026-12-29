@@ -213,6 +213,7 @@ mechanisms:
       - src/engine/tactical.py::TacticalDecisionSystem
       - src/engine/decision/flight_end.py::with_flight_ended
       - src/engine/tactical_objective.py::pursue_objective
+      - src/engine/tactical_objective.py::step_aside_update
       - src/engine/decision/threat_reading.py::read_threats
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
@@ -569,6 +570,8 @@ mechanisms:
     implemented_by:
       - src/engine/rest_tile.py::rest_tile_for
       - src/engine/rest_tile.py::may_rest_at
+      - src/engine/rest_tile.py::on_a_door
+      - src/engine/rest_tile.py::tile_off_the_doors
       - src/engine/apply.py::ApplyPath::_compute_entity_changes
       - src/engine/biological_needs.py::need_rates
       - src/engine/starvation.py::hp_loss
