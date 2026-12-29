@@ -61,7 +61,7 @@ docs/simulation/quest_contract.md; docs/mechanics/04_strategic_cognition.md
 None yet.
 
 ## Related Code Areas
-src/engine/pipeline_phases/quests.py; src/domains/quest/
+src/engine/pipeline_phases/quests.py; the quest systems under src/systems/
 
 ## Assumptions / Open Questions
 Quests give about a third of all experience today, so slower pay slows growth: measured on one daily world before and after, told in the PR body.
