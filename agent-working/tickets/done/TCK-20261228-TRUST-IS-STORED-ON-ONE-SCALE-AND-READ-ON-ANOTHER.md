@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER
-phase: inprogress
+phase: done
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Trust in another body is stored from -1 to 1 starting at 0, but most rules read a missing value as 0.5 on a scale of 0 to 1
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -48,9 +48,9 @@ Today only the two negative writers run (a companion who abandons the group, a b
 - S2, the cut repeated every tick of one abandonment.
 
 ## Acceptance Criteria
-- A first good deed never leaves a body trusted less than a stranger, and a first bad deed never leaves it trusted more: red before, green after, for every reader.
-- Real-kernel scene with two kinds: a body betrayed by one and unknown to another treats them differently. Control: no betrayal, no difference.
-- A test fails when a reader takes its own default.
+- [x] A first good deed never leaves a body trusted less than a stranger, and a first bad deed never leaves it trusted more: red before, green after, for every reader.
+- [x] Real-kernel scene with two kinds: a body betrayed by one and unknown to another treats them differently. Control: no betrayal, no difference.
+- [x] A test fails when a reader takes its own default.
 
 ## Related Tickets
 - TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR (removes other social fields, not trust)
@@ -61,7 +61,7 @@ Today only the two negative writers run (a companion who abandons the group, a b
 - docs/mechanics/07_social_political_dynamics.md
 
 ## Related Stored Artifacts
-None yet.
+- agent-working/stored_artifacts/TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER/ (investigation.md, plan.md, test_plan.md)
 
 ## Related Code Areas
 - Writer: the relationships update (`process_update`).
@@ -80,10 +80,10 @@ Existing: the trust history in the social component. No new field.
 Two scales for one number; the first kind act counts as a loss.
 
 ## Approach
-Decided at the plan.
+One small module holds the stored scale and the conversion to a share; every writer and reader asks it, and a static test refuses any other reader.
 
 ## Revert Path
-Revert the PR; the stored numbers keep their meaning if the writer's scale is the one kept. The plan must say so.
+Revert the PR; the stored scale is the one that was already written, so saved numbers keep their meaning.
 
 ## Implementation Notes
 - Run 1 (plan steps 1 and 2): `src/core/trust.py` is the one home of the scale; both writers and every reader that decides from 0 to 1 ask it. No threshold, weight or data value changed.
@@ -96,6 +96,8 @@ Revert the PR; the stored numbers keep their meaning if the writer's scale is th
 
 ## Test Summary
 - The scene on the old code (host job q1081, new tests laid over the base commit): `test_the_rescued_body_asks_its_rescuer` is red for both kinds, hero and wolf, because the body asks the stranger with the lower id; the betrayal rows are green there, so they guard and do not prove. 4 passed, 2 failed.
+- Unit, static and simulation-quality tests on the finished code (host job q1082): 16,978 passed, 90 skipped, 0 failed. It found one new type error (a group member looked up as if it could be missing), repaired by a direct lookup.
+- The scenes, architecture and integration tests run on the head with main merged in (host job and the online checks); the pull request names the result.
 
 ## Files Changed
 - New: `src/core/trust.py`, `tests/unit/core/test_trust.py`, `tests/unit/social/test_trust_scale_contract.py`.
@@ -108,3 +110,4 @@ Revert the PR; the stored numbers keep their meaning if the writer's scale is th
 - Docs: `docs/mechanics/{04_strategic_cognition,07_social_political_dynamics}.md`, `docs/simulation/social_systems_contract.md`, `docs/simulation/domains/social_memory_contract.md`, `docs/guidelines/intentional_divergences.md`, `docs/plans/systemic_world/v1_disclosure.md`.
 
 ## Completion Summary
+Trust in another body has one scale (-1 to 1, a stranger at 0) and one home. Every rule that works from 0 to 1 converts it there, so a stranger reads the same everywhere and a first good deed is a gain. A bad deed is read a little milder than before (one abandonment by a stranger was read as -0.25, now as a share of 0.375: divergence 2.334). Nothing raises trust in a normal world yet.
