@@ -100,13 +100,33 @@ def _assert_waiters_eat_only_with_the_rule(run: ControlledRun, waiters: list[int
 def test_four_idle_holders_leave_the_doors_and_two_starving_bodies_eat() -> None:
     def build() -> AuthoritativeState:
         waiters = [_body(5, RING[0], "human", hunger=STARVING, gold=COIN, told=True), _body(6, RING[1], "goblin", hunger=STARVING, gold=COIN, told=True)]
-        return _world(*_holders(), *waiters)
+        return _world(*_holders(), *waiters, walled=True)
 
     run = _run(build, 200, _holders_on_the_doors)
 
     _assert_waiters_eat_only_with_the_rule(run, [5, 6])
     _assert_holders_left(run.treatment.trace)
     assert all(run.control.trace[-1][i + 1]["tile"] == at for i, at in enumerate(DOORS)), f"control: the holders keep the doors: {run.control.trace[-1]}"
+
+
+def test_holders_ringed_in_by_waiting_hungry_bodies_get_out_and_everyone_eats() -> None:
+    waiters = list(range(len(DOORS) + 1, len(DOORS) + len(RING) + 1))
+
+    def build() -> AuthoritativeState:
+        ring = [_body(eid, at, ("human", "goblin")[eid % 2], hunger=STARVING, gold=COIN, told=True) for eid, at in zip(waiters, RING)]
+        return _world(*_holders(), *ring, walled=True)
+
+    run = _run(build, 400, _holders_on_the_doors)
+
+    trace = run.treatment.trace
+    stuck = {i: (row["tile"], row["target"], row["wait_count"]) for i, row in trace[-1].items()}  # (tile, wanted tile, wait_count)
+    assert all(_meals(trace, eid) for eid in waiters), f"never ate: {[eid for eid in waiters if not _meals(trace, eid)]}; at the end: {stuck}"
+    _assert_waiters_eat_only_with_the_rule(run, waiters)
+    for eid in range(1, len(DOORS) + 1):
+        assert trace[-1][eid]["alive"] and any(row[eid]["tile"] not in DOORS for row in trace), f"holder {eid} never got out: {stuck}"
+    for before, after in zip(trace, trace[1:]):
+        for eid, row in after.items():
+            assert abs(row["tile"][0] - before[eid]["tile"][0]) + abs(row["tile"][1] - before[eid]["tile"][1]) <= 1.0, f"body {eid} was pushed: {before[eid]} {row}"
 
 
 def test_idle_holders_leave_the_doors_of_a_guild_too() -> None:
