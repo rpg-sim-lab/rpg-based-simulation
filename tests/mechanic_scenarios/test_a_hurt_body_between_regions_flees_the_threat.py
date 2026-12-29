@@ -1,4 +1,5 @@
-"""TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: a hurt body on ground in no region still gets away from what hurts it.
+"""TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: a hurt body on ground in no region still gets away from what hurts it,
+when that foe is slower. From a foe as fast on its heels a body this badly hurt does not run: it strikes.
 
 frontier_living_world with the real kernel and default flags. Both arms print (-s) the tile, walk target and distance to the foe per tick. The control is the same body inside a region."""
 from __future__ import annotations

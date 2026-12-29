@@ -1,6 +1,6 @@
 """TCK-20261115-PAST-THE-STARVING-LINE-THE-TACTICAL-STEP-TURNS-AWAY-FROM-A-MEAL-WITHOUT-WEIGHING-HUNGER (traced shape A: crowded s45 e5, t2155).
 
-A hit keeps its hitter engaged only while the hitter can still reach the subject, on both sides of the starving line. A hitter that can reach is fled; one left behind is
+A hit keeps its hitter engaged only while the hitter can still reach the subject, on both sides of the starving line. A slower hitter that can reach is fled, one as fast is struck by a body this badly hurt; one left behind is
 a near threat (the subject's own wound), answered by the comparison of the bids. Real frontier_living_world seed-42 merchant 37 (wounded, gold 0) with raider 24 and a
 hunger project on inn 20003, as in test_held_panic_falls_through.py.
 """

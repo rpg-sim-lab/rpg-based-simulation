@@ -380,10 +380,11 @@ wording "Approve as worded" #715 7076096298 on the text in #715 7076083309):**
 - Kind-neutral: decided from properties, never from a kind.
 - **"Outpaced", as reckoned (engineering; Bible 04, "One comparison"):** the chance to get away is
   the body's health left against the blows it expects on the way out, each guessed from the foe's
-  strength band alone. It expects them from a pursuer that can catch it: its own pace against the
-  ordinary pace of the foe's kind. With no blow expected it is certain to get away; only having no
-  way out gives it no chance. It does not yet see that a limping foe cannot catch it. A subject
-  that has turned to fight may still leave when the picture changes.
+  strength band alone. It expects them from a pursuer that can catch it, or whose reach it is
+  still inside: its own pace against the ordinary pace of the foe's kind. With no blow expected
+  it is certain to get away; only having no way out gives it no chance. It does not yet see that
+  a limping foe cannot catch it. A subject that has turned to fight may still leave when the
+  picture changes.
 - **Repository evidence: NOT YET SUPPORTED.** The two amendments land as rules first. Their
   implementation is a separate step from the goblin-30 fix, owner order 2026-11-22: points 1-3
   first, and fighting back as its own measured step.
