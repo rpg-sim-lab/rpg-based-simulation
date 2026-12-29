@@ -33,9 +33,16 @@ A body already has a walking clock: `NavigationComponent.step_ready_tick`, a fra
 
 ## Steps
 **Run 1: the clock.** Decisions 1 to 5 with unit tests; tuning literal rows.
-**Run 2: what reads it.** Decisions 6 and 7 with unit tests; Bible chapter 02 section 8 and chapter 01's two lines, the attribute contract's two lines, chapter 03's inventory row (it states a stamina drain by weight the code never had); divergence 2.336; mechanisms rows (movement, readiness gate) and their pins.
-**Run 3: the tile.** Decisions 8 and 9 with unit tests and their docs; the scene; the existing scenes that count ticks of a walk.
+**Run 2: what reads it.** Decisions 6 and 7 with unit tests; the plant eater's number.
+**Run 3: the tile.** Decisions 8 and 9 with unit tests.
+**Run 4: scene and words.** The scene; the existing scenes that count ticks of a walk; Bible chapter 02 section 8 and chapter 01's two lines, the attribute contract's two lines, chapter 03's inventory row (it states a stamina drain by weight the code never had); divergence 2.336; mechanisms rows (movement, readiness gate) and their pins.
 Existing tests that state "one tile a tick" for a body of a kind: change the expected number only when the row explains it exactly, and list each in the ticket.
+
+## Changes while building run 1
+- A species row without `walk_ticks` raises `WalkTicksError` naming the kind, like a null sense profile: without it a non-strict load drops the species silently.
+- The item table keeps the sort weights it was last handed (`ItemRegistry.bootstrap(data, sort_weights)`), so a direct caller of the table needs no second argument. A catalog without the record hands in none, and an item that needs one then fails to build. The path without a catalog reads the shipped record through `CatalogRepository`.
+- A body model that declares no size counts as medium (every shipped model declares one). A body whose kind no species row describes walks 1.0 and counts as medium.
+- The `movement` and body-state citations in `registries/mechanisms.yaml` moved in run 1 (`held_pace`, `walking_clock.py::step_ticks`); run 2 still owns the mechanism rows' wording.
 
 ## Scope guards
 - No running, no stamina change, no graze, no carrying limit, no weight per item, no change to bows or readiness gain.
@@ -46,7 +53,7 @@ Existing tests that state "one tile a tick" for a body of a kind: change the exp
 ## Acceptance criteria map
 | Criterion | Where |
 |---|---|
-| a wolf, a troll and two people, one with 40 to carry, walk one road | scene in run 2: arrival tick of each on plain ground and on a road |
+| a wolf, a troll and two people, one with 40 to carry, walk one road | scene in run 4: arrival tick of each on plain ground and on a road |
 | a kind with no row fails at load | unit test of the schema |
 | data, conditions included | decisions 2 to 4 |
 | every kind of the daily worlds | all 14 rows filled |
