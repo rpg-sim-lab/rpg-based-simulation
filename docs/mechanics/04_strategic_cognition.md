@@ -883,8 +883,8 @@ As of `TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING`, `MemoryUpdatePhase` (`src/doma
 the only code that populates `entity.cognition.memory.causal.entries`, is now registered as the
 `memory_update` phase in `AuthoritativeApplyPipeline.refine()` (between `actor_validity` and
 `self_model`; see `docs/engine/authoritative_pipeline.md`), wired to a real `WorldEventCategory.COMBAT_LOSS`
-trigger producer built in `ActionRoutingPhase.route()` (fires when a defender survives an `ATTACK`
-and takes damage). This call site is gated by the `ENABLE_MEMORY_UPDATE` feature flag, which
+trigger producer built in `ActionRoutingPhase.route()` (fires when a defender survives a plain or a
+skill blow and takes damage). This call site is gated by the `ENABLE_MEMORY_UPDATE` feature flag, which
 **defaults to OFF** — so the term is wired but not yet enabled by default, not "always active in
 production." Until a rollout decision turns the flag on for a corpus/production profile, this term
 is exercised live only in tests that explicitly enable `ENABLE_MEMORY_UPDATE` (plus the existing

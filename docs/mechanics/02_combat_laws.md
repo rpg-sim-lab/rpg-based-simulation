@@ -24,7 +24,7 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 *   **Rounding**: Damage is always cast to an integer (`int`) after calculations.
 
 ### Skill Blows
-A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
 
 *   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
 *   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).
@@ -125,8 +125,12 @@ is_wound = damage > (defender.max_hp * 0.25) and defender.alive
     distress `>= 5.0` (equivalent to a single wound at `severity >= 0.4`) becomes an additional
     guard-priority qualifier, alongside the existing `hp_ratio < 0.8`/`< 0.7` checks.
 
-### 5.5 Skill Selection Tie-Break (COMB-264, COMB-265; divergence 2.144)
-Only active skills are picked: a passive skill is never a blow, and a body that knows only passives attacks plainly. Among the ready, in-range, affordable active skills the entity picks the highest power. Deterministic tie-break: power, then skill id.
+### 5.5 Which Blow (COMB-264, COMB-265; divergences 2.144, 2.330)
+Before every blow, the first and each one after it, a body picks the one that hurts this enemy most: the plain blow, or a blow skill it knows (`src/engine/blow_choice.py`). A passive skill is never a blow, and a body that knows no blow skill strikes plainly.
+
+A skill is weighed when the target stands in the skill's own reach (its `range`, longer or shorter than the body's, with the same weather rule as a body's reach), the body can pay its stamina cost now, and it will have rested by the tick the swing lands (this tick when readiness is 100, else when readiness is back at the rate hunger and lost sleep allow). The body compares the damage each would do by the formula of section 1 against the target's defence, not the skill's power number. The plain blow wins a tie, then the lower skill id.
+
+A blow skill rests 60 ticks, about six blows at ordinary speed (`data/content/progression/skills.yaml`). Stamina lost while a swing is held costs one refused skill; the next choice sees the truth.
 
 ---
 
@@ -150,7 +154,7 @@ disengaging while adjacent to a hostile) bypass this specific check.
 
 **Between blows the fighter holds (CONFLICT-04).** A fighter adjacent to an engaged hostile whose
 attack is not yet legal only because its readiness is under 100 does not step: it queues the swing
-(a held `ATTACK`, reason `HOLD_BETWEEN_BLOWS`) and strikes when readiness reaches 100, so it
+(a held `ATTACK`, or a held `SKILL` when section 5.5 picks one; reason `HOLD_BETWEEN_BLOWS`) and strikes when readiness reaches 100, so it
 provokes no opportunity attack. It leaves only by a decision (flight, keeping away, a declared
 ability, a walk that wins the comparison), and that decision pays the opportunity attack.
 A fighter does not flee into a blow it knows will finish it. When an engaged hostile's free swing (COMB-009), as the subject has felt it from that hostile, is at least its remaining health, the decision counts its chance to get away as zero: flight bids nothing and the subject may strike that hostile under the hold between blows. It knows only what it has felt. An engaged hostile that has not yet hit it is not assumed lethal, and a flight the free swing cannot reach (an evasive retreat) is unaffected (divergence 2.202, as amended by 2.295).

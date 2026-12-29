@@ -23,6 +23,9 @@ NEAR_DEATH_HP_RATIO: float = 0.2
 # `_DEFEATED_OUTCOME_KINDS` is this same set, derived from it so the two cannot drift.
 TERMINAL_COMBAT_OUTCOME_KINDS = ("KILL", "DEFEAT")
 
+# The actions that are a blow at one body. What follows such a blow (its world event, the end of a held swing, the end of the killer's task) asks this, not ``== "ATTACK"``.
+SINGLE_TARGET_BLOWS = ("ATTACK", "SKILL")
+
 # Perception radius an entity-targeted objective is held to: the radius CombatEngageScorer chooses its target within (get_neighbor_view radius) and the radius the
 # threat reads (`perceived_hostiles`) use. A foundation constant so the objective lifecycle (systems) and the goal scorers (ai) share it without importing each other.
 ENTITY_TARGET_PERCEPTION_RADIUS = 10.0

@@ -197,6 +197,8 @@ rows:
 - {file: src/engine/appraisal.py, symbol: WARY_DISTANCE, value: 5, count: 1, class: unruled}
 - {file: src/engine/biological_needs.py, symbol: BASE_HUNGER_RATE, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/biological_needs.py, symbol: BASE_SLEEP_DEBT_RATE, value: 0.05, count: 1, class: unruled}
+- {file: src/engine/blow_choice.py, symbol: _FLOAT_SLACK, value: 1.0e-09, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice"}
+- {file: src/engine/blow_choice.py, symbol: _FULL_READINESS, value: 100.0, count: 1, class: law, bible: "02_combat_laws, Action Legality & the Readiness Gate"}
 - {file: src/engine/building_arrival.py, symbol: HUNGER_NEED_FLOOR, value: 20.0, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.EXACT_DIRTY_STARVED_CADENCE_MODULO, value: 20, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.unengaged_adjacent_hostile, value: 1.5, count: 1, class: unruled}
