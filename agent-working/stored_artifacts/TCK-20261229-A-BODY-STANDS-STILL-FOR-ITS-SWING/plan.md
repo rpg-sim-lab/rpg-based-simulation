@@ -11,14 +11,13 @@ tags: []
 
 # Plan: the swing of a blow
 
-One step, on top of the walking clock.
+One step, on top of the walking clock. Version 2, after the design check (FIT_WITH_NOTES, 2026-12-29; all its points are taken in).
 
-1. **Data.** `swing_ticks: 4` beside the readiness bar's own settings (with them once they are in data, else in the combat settings row); an optional `swing_ticks` on a skill's row, checked at load: 0 or more, and shorter than the time the bar needs to fill at the common pace.
-2. **The blow.** Where a striker's update takes the 100 from its bar, it also names the tick its feet are free: tick of the blow + swing. One place, for a plain blow, a shot and a skill. A blow that is refused, and one that misses or is dodged: refused = no swing, dodged = swing.
-3. **The later one counts.** Merging two navigation updates and applying one onto the stored value takes the larger next-step tick; today the last writer wins. A blow during a longer step must not free the body earlier. A step never sets an earlier tick than the stored one because it cannot start before it.
-4. **The same tick.** A blow is resolved before the walking of the same tick reads the stored clock: read the value the tick's update already carries, so a body does not strike and step in one tick. Verify with the scene.
-5. **Not a walker.** "This body walks" reads the clock because a long step looks like standing. A swing is not a step: the reader must tell the two apart from what is stored (the clock lies past the last step's own end). If that needs a new field, stop and report.
-6. **Who else reads the clock:** the push-aside and the position swap refuse a body whose clock runs: right for a swinging body too. The order for a wanted tile: a body in its swing starts later, right.
-7. **Rounding.** A body steps on the first whole tick at or after the clock, and the part of a tick is kept for the next step; nothing to change for 3.4 later.
+1. **Data.** `swing_ticks: 4` in one row with the other common numbers of a blow; the graze change moves the bar's numbers beside it. An optional `swing_ticks` on a skill's row. Checked at load: 0 or more, and shorter than the time between two blows of the QUICKEST body, computed by the function that gives the bar's gain, not the common 11 ticks: else a quick body would stand as long as it keeps striking.
+2. **One new field, `feet_held_until`, on navigation.** The walking clock stays what it is, the end of the last step. A neutral name: a blow sets it today, anything that holds a body's feet may later. One helper, `feet_free_from(navigation)`, gives the larger of the two, and every gate asks it. Reason: with one shared number a swing cannot be told from a long step, and a refused step would wipe a swing out of the same update. The field needs its typed update (set, no-op check, merge that keeps the larger), its patch (the larger), the canonical form (present only once set, like the clock, so no new hash version), the list of fields a move copies, a checkpoint rule, and its line in the state document.
+3. **The two blow sites** (plain blow and shot; skill) call one helper that writes the swing. Never tied to "100 off the bar": eating, gear, repair and harvest take it too. A refused blow returns earlier and has no swing; a dodged one has. The present instant blow around a body has none until area skills get their cast time on the action record; say so in the Bible.
+4. **The same tick.** Blows come before walking. Three gates read the body as it was at the start of the tick and must also see this tick's update: the body's own step, the push-aside of a standing body (its update is not passed in today: pass it as the ids of the dead are passed), the swap of two bodies. The start of a step and the order for a wanted tile ask the helper too.
+5. **Not a walker.** "This body walks" keeps reading the walking clock alone, so a swing is no motion to the ears or to a pursuer.
+6. **Later plans.** The action record's start asks `feet_free_from`, this tick's update included; a body that struck this tick, or still swings, flees when its swing is over. The graze change divides the swing by its quickness; fractions work, the clock is a float.
 
 No event: a blow is recorded already. SimQ sees the blows, not the standing.

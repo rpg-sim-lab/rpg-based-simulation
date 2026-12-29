@@ -30,7 +30,7 @@ P1
 R3
 
 ## Estimate
-files 14; src 50-100; layers 3
+files 18; src 100-250; layers 3
 
 ## Request Summary
 Owner decision #1093 8178674240: after a blow the attacker stands still for its swing, first value 4 ticks at agility 5, inside the about 11 ticks between two blows; in data. The hit lands at once, the standing follows, so a fight on the spot does not change. A runner gains a little ground with every blow it takes.
@@ -71,13 +71,13 @@ src/engine/walking_clock.py, src/engine/combat.py, src/core/updates.py, src/core
 None open.
 
 ## Durable state, lifecycle and clocks
-No new field. The walking clock's next-step tick now means "the body's feet are free from this tick on", set by a step or by a blow; the later one counts.
+One new field on navigation, `feet_held_until` (typed update, present in the saved form only once set, checkpoint rule): the tick until which a blow holds the feet; the walking clock stays the end of the last step, the later of the two counts.
 
 ## Problem
 A pursuer strikes and steps in the same breath, so a body that walks away is hit as often as one that stands.
 
 ## Approach
-The blow moves the walking clock's next step to the end of the swing.
+The blow holds the body's feet until the end of the swing; every step asks for the later of that and the walking clock.
 
 ## Revert Path
 Swing 0 in data, or revert the commit.
