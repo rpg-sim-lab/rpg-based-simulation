@@ -126,7 +126,7 @@ def _rpg_session(root: Path, name: str, day: int, output: int, branch: str) -> N
     (root / PROJECT / f"{name}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in (
         {"type": "agent-name", "agentName": "rpg-planner"},
         {"type": "assistant", "timestamp": stamp, "gitBranch": branch,
-         "message": {"id": name, "usage": usage, "content": []}})))
+         "message": {"id": name, "model": "claude-sonnet-5-6", "usage": usage, "content": []}})))
 
 
 def _compare(tmp_path: Path, after_output: int) -> Dict[str, Any]:
@@ -138,13 +138,13 @@ def _compare(tmp_path: Path, after_output: int) -> Dict[str, Any]:
 
 
 def test_window_metrics_per_pr_per_line_and_per_day(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """AC2: hand sums for each metric; modelled cost of output is 5 per token."""
+    """AC2: hand sums for each metric; modelled cost of output is 10 USD per million tokens."""
     after = _compare(tmp_path, 1000)["windows"]["after"]["metrics"]
     assert (after["prs"], after["src_prs"], after["prs_per_day"], after["src_prs_per_day"]) == (2, 1, 0.5, 0.25)
-    assert (after["rpg_tokens"], after["rpg_cost"]) == (1000, 5000)
-    assert (after["rpg_tokens_per_src_pr"], after["rpg_cost_per_src_pr"]) == (1000, 5000)
-    assert (after["rpg_tokens_per_src_line"], after["rpg_cost_per_src_line"]) == (5, 25)
-    assert after["rpg_cost_per_line"] == 5
+    assert (after["rpg_tokens"], after["rpg_cost"]) == (1000, pytest.approx(0.01))
+    assert (after["rpg_tokens_per_src_pr"], after["rpg_cost_per_src_pr"]) == (1000, pytest.approx(0.01))
+    assert (after["rpg_tokens_per_src_line"], after["rpg_cost_per_src_line"]) == (5, pytest.approx(0.00005))
+    assert after["rpg_cost_per_line"] == pytest.approx(0.00001)
     out = capsys.readouterr().out
     assert "## Per merged PR: per changed line" in out
     assert "| #2 | 10 | 15 | 100 |" in out
@@ -154,7 +154,7 @@ def test_compare_says_no_change_inside_the_band(tmp_path: Path, capsys: pytest.C
     """AC7: 5% more is inside the 15% band."""
     _compare(tmp_path, 1050)
     out = capsys.readouterr().out
-    assert "| RPG cost (modelled) per src PR | 5,000 | 5,250 | +5% |" in out
+    assert "| RPG cost (modelled) per src PR | 0.0100 | 0.0105 | +5% |" in out
     assert "No cost-weighted change: cost per src PR +5% and cost per changed src+data line +5%" in out
 
 

@@ -1,13 +1,15 @@
 """The epic's cut metrics for one window, and before against after: tokens per changed line and per PR, PRs
 merged per day, start context, headless runs, and whether the cost-weighted figures moved.
 
-Pure functions over what `token_report` has already read; the one outside call is `git log` for changed lines.
+Pure functions over what `token_report` has already read; the only outside call is `git log`, for changed lines
+and for the files of the merged PRs.
 TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS, steps 3-5. Cost is the modelled cost of `token_report`
 (one data table); there is no billing source.
 """
 from __future__ import annotations
 
 import datetime as dt
+import re
 import statistics
 import subprocess
 from collections import defaultdict
@@ -15,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 SRC_DATA = ("src/", "data/")
+_SQUASH_NUMBER_RE = re.compile(r"\(#(\d+)\)$")
 START_KINDS = ("implementer", "coordination", "RPG seats", "all roster seats")
 JUDGED = (("cost per src PR", "rpg_cost_per_src_pr"), ("cost per changed src+data line", "rpg_cost_per_src_line"))
 
@@ -53,6 +56,27 @@ def changed_lines(since: float, until: float, repo: Path,
             done = None
         totals.append(_numstat_total(done.stdout) if done and done.returncode == 0 else None)
     return totals[0], totals[1]
+
+
+def merged_pr_files(since: float, repo: Path,
+                    run: Callable[..., Any] = subprocess.run) -> Optional[Dict[int, List[str]]]:
+    """{PR number: files added or changed} from the squash commits `... (#N)` on origin/main; None where git fails.
+    One local read for every PR: asking `gh` for the files of hundreds of PRs is one call each."""
+    command = ["git", "-C", str(repo), "log", "origin/main", f"--since={_iso(since)}", "--diff-filter=AMR",
+               "--name-only", "--format=%x01%s"]
+    try:
+        done = run(command, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    found: Dict[int, List[str]] = {}
+    for commit in done.stdout.split("\x01")[1:]:
+        subject, _, names = commit.partition("\n")
+        number = _SQUASH_NUMBER_RE.search(subject)
+        if number:
+            found[int(number.group(1))] = [name for name in names.splitlines() if name]
+    return found
 
 
 def _ratio(top: float, bottom: Optional[float]) -> Optional[float]:
@@ -132,6 +156,13 @@ def _show(value: Optional[float]) -> str:
     return f"{value:,.1f}" if isinstance(value, float) and value < 100 else f"{value:,.0f}"
 
 
+def money(value: Optional[float]) -> str:
+    """A USD amount: four decimals under 100, so a cost per line does not read as nothing."""
+    if value is None:
+        return "-"
+    return f"{value:,.4f}" if abs(value) < 100 else f"{value:,.2f}"
+
+
 def _change(before: Optional[float], after: Optional[float]) -> Optional[float]:
     return None if before is None or after is None or not before else after / before - 1
 
@@ -155,7 +186,8 @@ def _cut_rows(windows: Sequence[Dict[str, Any]]) -> List[Tuple[str, List[str], s
     for label, key in _ROWS:
         values = [w["metrics"][key] for w in windows]
         change = _change(values[0], values[-1]) if len(values) > 1 else None
-        rows.append((label, [_show(v) for v in values], "-" if change is None else f"{change:+.0%}"))
+        show = money if "_cost" in key else _show
+        rows.append((label, [show(v) for v in values], "-" if change is None else f"{change:+.0%}"))
     for kind in windows[0]["split"]["peer"]:
         for label, key in (("peer turn share", "turn_share"), ("peer cost-weighted share (modelled)", "cost_share"),
                            ("planner_dispatch turn share", "dispatch_share")):
@@ -200,7 +232,7 @@ def pr_line_sections(messages: Sequence[Any], prs: Sequence[Any],
     for pr in sorted(prs, key=lambda p: p.number):
         total, price = tokens[pr.number], modelled[pr.number]
         rows.append([f"#{pr.number}", _show(pr.src_lines), _show(pr.lines), _show(_ratio(total, pr.src_lines)),
-                     _show(_ratio(price, pr.src_lines)), _show(_ratio(total, pr.lines)), _show(_ratio(price, pr.lines))])
+                     money(_ratio(price, pr.src_lines)), _show(_ratio(total, pr.lines)), money(_ratio(price, pr.lines))])
     return table("Per merged PR: per changed line (heuristic)",
                  ["PR", "src+data lines", "lines", "tokens per src+data line", "cost (modelled) per src+data line",
                   "tokens per line", "cost (modelled) per line"], rows)
@@ -218,7 +250,7 @@ def run_sections(messages: Sequence[Any], runs: Dict[Tuple[str, str], Any], insi
         run, found = runs[key], grouped[key]
         total, price = _tokens(found, cost)
         rows.append([run.run_id, run.ticket_id, run.phase, run.role, run.seat, f"{len(found):,}",
-                     _show(total), _show(price)])
+                     _show(total), money(price)])
     if not rows:
         return ["", "## Headless runs", "", "No headless run record matches a transcript in the window."]
     return table("Headless runs",
