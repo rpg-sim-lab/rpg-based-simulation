@@ -1,12 +1,14 @@
 """Schemas of one-record settings families, beside ``src.content.schema`` (which is at its module length limit)."""
 from __future__ import annotations
 
-from typing import List, Literal, Optional, Tuple
+from dataclasses import fields
+from typing import Any, List, Literal, Mapping, Optional, Sequence, Tuple
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    ValidationError,
     ValidationInfo,
     field_validator,
     model_validator,
@@ -14,8 +16,106 @@ from pydantic import (
 
 from src.content.schema import CatalogBaseDefinition
 from src.core.cognition import CLASS_BUILDING, CLASS_NODE
+from src.core.derived_stats import ATTRIBUTE_USE_TARGETS
 from src.core.skills import SkillCategory, SkillEffect
+from src.core.state import AttributeComponent
 from src.core.strategic import ErrandAct
+
+ATTRIBUTE_USES_FILE = "data/content/progression/attribute_uses.yaml"
+#: The attributes a body has, from its record (the content file of attributes lacks some).
+_BODY_ATTRIBUTES = tuple(f.name for f in fields(AttributeComponent) if f.init)
+
+
+class AttributeUsesError(ValueError):
+    """The table of what an attribute point gives is missing or wrong; the message names the file and the row."""
+
+
+def _row_name(index: int, attribute: Any, changes: Any) -> str:
+    """How a message names a row of the table: its number from 1 and its pair."""
+    return f"row {index + 1} ({attribute} -> {changes})"
+
+
+class AttributeUseRow(BaseModel):
+    """One use of an attribute, of the way ``adds``. A way owns its fields and their checks."""
+    model_config = ConfigDict(extra="forbid")
+    attribute: str
+    changes: str
+    how: Literal["adds"]
+    per_point: float = Field(..., strict=True, allow_inf_nan=False, description="added per point above counted_from")
+    counted_from: int = Field(..., strict=True, description="points up to here add nothing: 0 or 5")
+    most: Optional[float] = Field(None, strict=True, allow_inf_nan=False, description="the most the row may add")
+
+    @field_validator("attribute")
+    @classmethod
+    def validate_attribute(cls, value: str) -> str:
+        """An attribute of the body."""
+        if value not in _BODY_ATTRIBUTES:
+            raise ValueError(f"unknown attribute {value!r}; a body has {list(_BODY_ATTRIBUTES)}")
+        return value
+
+    @field_validator("changes")
+    @classmethod
+    def validate_changes(cls, value: str) -> str:
+        """A target some code asks for."""
+        if value not in ATTRIBUTE_USE_TARGETS:
+            raise ValueError(f"unknown target {value!r}; code asks for {list(ATTRIBUTE_USE_TARGETS)}")
+        return value
+
+    @field_validator("counted_from")
+    @classmethod
+    def validate_counted_from(cls, value: int) -> int:
+        """From the first point, or from the start value of a body."""
+        if value not in (0, 5):
+            raise ValueError(f"counted_from is 0 or 5, not {value}")
+        return value
+
+    @model_validator(mode="after")
+    def validate_most(self) -> "AttributeUseRow":
+        """A limit goes the way the amount goes."""
+        if self.most is not None and self.most * self.per_point < 0:
+            raise ValueError(f"most {self.most} has the other sign than per_point {self.per_point}")
+        return self
+
+
+def check_attribute_use_rows(rows: Sequence[Any]) -> None:
+    """Across the rows: a pair of attribute and target stands once, and one target is changed one way only."""
+    pairs: set = set()
+    ways: dict = {}
+    for index, row in enumerate(rows):
+        name = _row_name(index, row.attribute, row.changes)
+        if (row.attribute, row.changes) in pairs:
+            raise ValueError(f"{name}: this pair of attribute and target stands twice")
+        pairs.add((row.attribute, row.changes))
+        if ways.setdefault(row.changes, row.how) != row.how:
+            raise ValueError(f"{name}: {row.changes} already has the way {ways[row.changes]!r}, not {row.how!r}")
+
+
+class AttributeUsesDefinition(CatalogBaseDefinition):
+    """Schema for what an attribute point gives: a one-record family, so the amounts are part of the catalog fingerprint."""
+    uses: List[AttributeUseRow] = Field(..., min_length=1)
+
+    @model_validator(mode="after")
+    def validate_rows(self) -> "AttributeUsesDefinition":
+        """The checks that need more than one row."""
+        check_attribute_use_rows(self.uses)
+        return self
+
+
+def attribute_uses_error_text(item: Mapping[str, Any], err: Exception) -> str:
+    """The file, and each fault with its row, of a rejected attribute uses record."""
+    if not isinstance(err, ValidationError):
+        return f"{ATTRIBUTE_USES_FILE}: {err}"
+    faults: List[str] = []
+    for fault in err.errors():
+        loc = fault["loc"]
+        where = ".".join(str(part) for part in loc)
+        if len(loc) >= 2 and loc[0] == "uses" and isinstance(loc[1], int):
+            row = item["uses"][loc[1]]
+            row = row if isinstance(row, Mapping) else {}
+            field = ".".join(str(part) for part in loc[2:]) or "the row"
+            where = f"{_row_name(loc[1], row.get('attribute'), row.get('changes'))}, {field}"
+        faults.append(f"{where}: {fault['msg']}")
+    return f"{ATTRIBUTE_USES_FILE}: " + "; ".join(faults)
 
 
 class UpkeepSettingsDefinition(CatalogBaseDefinition):
