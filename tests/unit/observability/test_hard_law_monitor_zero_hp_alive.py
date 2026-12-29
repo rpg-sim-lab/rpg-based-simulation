@@ -1,5 +1,5 @@
 """TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-...: LAW-ZERO-HP-NOT-ALIVE. A read-only flag on a body at hp <= 0 that still reads combat.alive (a death nobody classified).
-It fires on a hand-made state and, per the test_opportunity_hit_resolves_on_the_sliding_hp rows, never after the fix; it sees an inactive body too."""
+It fires on a hand-made state and, per the test_mid_tick_hits_and_the_step rows, never after the fix; it sees an inactive body too."""
 from __future__ import annotations
 
 from dataclasses import replace

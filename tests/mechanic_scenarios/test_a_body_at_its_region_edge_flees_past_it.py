@@ -70,7 +70,7 @@ def _arrange(species: str, place: str):
     def alone(world: AuthoritativeState) -> AuthoritativeState:
         body, foe = world.entities[body_id], world.entities[foe_id]
         hp, max_hp = max(1, body.combat.max_hp // 5), body.combat.max_hp
-        if species == "wolf":  # more health than a blow, at the same low share: a body that has felt a blow as big as its health does not run into the free swing (ch02, divergence 2.202)
+        if species == "wolf":  # more health than a blow, at the same low share
             hp, max_hp = 100, 1000
         body = replace(body, combat=replace(body.combat, hp=hp, max_hp=max_hp, last_attacker_id=foe_id, last_hit_attackers=(foe_id,),
                                             last_hit_tick=world.tick),

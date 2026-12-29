@@ -171,18 +171,17 @@ def apply_fled_learning(
     tick: int,
 ) -> Optional[CognitionModel]:
     """
-    Sec 13.5a FLED: the real producer is src/engine/movement.py's own
-    combat_escape="EVASIVE_SUCCESS" property update (a separate real call site from
+    Sec 13.5a FLED: the producer is the end of a held flight that went well
+    (``src/engine/decision/flight_end.py``, a separate call site from
     src/engine/combat.py's resolvers, so this is never reached via apply_combat_learning() above).
-    The fleeing entity learns a weak "FLED" correction about each real hostile it evaded this tick
+    The fleeing entity learns a weak "FLED" correction about each hostile it got away from
     -- Sec 13.5a's own worked scenario requires this: "the entity that flees a fight it is losing
     is precisely the one that must remember why it fled."
 
     Deliberately one-sided: the reciprocal (each evaded hostile learning about the fleeing entity)
-    is NOT written here. Unlike the attacker/defender case above, an evaded opportunity attack
-    produces no CombatUpdate at all (skip_oa is true precisely because it never resolved) -- there
-    is no real outcome for a hostile's own post-exchange HP ratio to classify, so a hostile-side
-    write here would have no real signal backing it.
+    is NOT written here. Unlike the attacker/defender case above, getting away
+    produces no CombatUpdate at all -- there is no outcome for a hostile's own post-exchange HP
+    ratio to classify, so a hostile-side write here would have no signal backing it.
     """
     if not evaded_hostile_ids:
         return None

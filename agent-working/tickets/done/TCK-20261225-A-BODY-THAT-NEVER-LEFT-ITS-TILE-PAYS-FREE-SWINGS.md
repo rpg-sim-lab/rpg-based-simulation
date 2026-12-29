@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BODY-THAT-NEVER-LEFT-ITS-TILE-PAYS-FREE-SWINGS
-phase: open
+phase: done
 date: 2026-12-25
 tags: [engine, combat]
 ---
@@ -15,10 +15,10 @@ tags: [engine, combat]
 A body whose step is blocked pays opportunity attacks although it never left its tile
 
 ## Status
-OPEN
+DONE
 
 ## Tier
-standard
+hotfix
 
 ## Type
 bug
@@ -50,8 +50,8 @@ A step that does not move the body draws no opportunity attack. The replan itsel
 - The felt-lethal hold and evasive flight rules.
 
 ## Acceptance Criteria
-- [ ] A blocked step with `wait_count >= 5` and an engaged hostile draws no opportunity attack, and still clears the target.
-- [ ] A step that leaves the hostile's reach still draws one.
+- [x] A blocked step with `wait_count >= 5` and an engaged hostile draws no opportunity attack, and still clears the target.
+- [x] Replaced by the owner's decision #1093 8178325408: no step draws one.
 
 ## Related Tickets
 - TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (where it was seen)
@@ -92,4 +92,4 @@ Revert the commit; no stored state changes.
 (not started)
 
 ## Completion Summary
-(filled during Finalize)
+Closed without code of its own: TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP removed the free blow, so a blocked step cannot draw one.

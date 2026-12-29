@@ -125,10 +125,9 @@ def _attacks(state: "AuthoritativeState", update: "StateUpdate") -> List[_Attack
 
 
 def _attackers(victim_id: int, combat: "CombatUpdate", attacker_id: int) -> Tuple[int, ...]:
-    """Everyone who struck the victim this tick, once each: the last hit's attackers first (a witness who could name one of them still names the same one), then those of the
-    tick's earlier hits in the order they landed. A merged update keeps only the last hit's set, and every blow in ``fight_blows``."""
-    last_hit = combat.hit_attackers_set or (attacker_id,)
-    return tuple(dict.fromkeys((*last_hit, *(blow.attacker_id for blow in combat.fight_blows if blow.defender_id == victim_id))))
+    """Everyone who struck the victim this tick, once each: the last hit's attacker first (a witness who could name it still names the same one), then those of the
+    tick's earlier hits in the order they landed. A merged update names only the last hit's attacker, and keeps every blow in ``fight_blows``."""
+    return tuple(dict.fromkeys((attacker_id, *(blow.attacker_id for blow in combat.fight_blows if blow.defender_id == victim_id))))
 
 
 def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tuple[DangerReport, ...], attacks: Sequence[_Attack], ends: Dict[str, int]) -> Tuple[DangerReport, ...]:

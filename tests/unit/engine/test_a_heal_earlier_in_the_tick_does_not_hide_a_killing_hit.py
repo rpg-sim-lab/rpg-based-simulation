@@ -11,7 +11,7 @@ from src.core.update_models.body import TaskUpdate
 from src.core.update_models.combat import CombatUpdate
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.killed_this_tick import applied_this_tick, killed_this_tick
-from tests.unit.movement.test_opportunity_hit_resolves_on_the_sliding_hp import attack, body, generation
+from tests.unit.movement.test_mid_tick_hits_and_the_step import attack, body, generation
 
 VICTIM, HITTER = 1, 9
 HEAL = CombatUpdate(max_hp_delta=10, hp_delta=10)
@@ -43,7 +43,7 @@ def test_control_a_body_the_hit_leaves_alive_gets_the_heal() -> None:
 
 
 def test_movement_pass_reads_the_health_the_losses_leave() -> None:
-    """The opportunity attack on a mover is judged on this body."""
+    """A mover hit this tick is judged alive or dead on this body."""
     mover = body(VICTIM, (10.0, 11.0), Faction.HERO_GUILD, 5)
     hit = CombatUpdate(damage_taken=2, hp_delta=-2, attacker_id=HITTER, alive_set=True)
     assert applied_this_tick(mover, EntityUpdate(VICTIM, combat=hit.merge(HEAL))).combat.hp == 3

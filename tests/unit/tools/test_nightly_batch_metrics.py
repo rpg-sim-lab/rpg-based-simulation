@@ -156,6 +156,9 @@ class _LiveCount:
         assert len({row for _, row in self.ticks}) > 2, "the slice of ticks has too few goals to show anything"
 
 
+SHORT_RUN_TICKS = 300  # long enough for a first quest to be taken, finished and paid
+
+
 def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell(tmp_path, monkeypatch):
     from src.observability.hard_law_monitor import HardLawMonitor, HardLawViolation
     from tools.test_architecture.rpg_gate_run import RunArtifacts, build_kernel
@@ -177,7 +180,7 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
         kernel = build_kernel("crowded_frontier", 42, run_id)
         try:
             live = _LiveCount(kernel.state)
-            for _ in range(150):
+            for _ in range(SHORT_RUN_TICKS):
                 kernel.tick_once()
                 live.tick(kernel.state)
         finally:
@@ -185,18 +188,18 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
         record_rows = [json.loads(line) for line in (run_dir / "review_record.jsonl").read_text(encoding="utf-8").splitlines()]
         live.assert_equals(activity.of_rows(record_rows))  # what each body did, counted a second way from the live state at every tick
         hash_before = CanonicalStateHasher.get_hash(kernel.state)
-        (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, 150, "sha", kernel.state, run_dir, (42,)))
+        (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, SHORT_RUN_TICKS, "sha", kernel.state, run_dir, (42,)))
         events = [json.loads(line) for line in (run_dir / "simulation_events.jsonl").read_text(encoding="utf-8").splitlines()]
         paid = {(e["entity_id"], e["payload"]["source_id"]) for e in events if e["event_type"] == "quest_reward_dispensed"}
         bodies = repeat.initial_bodies("crowded_frontier", 42)
-        repeat.walk(run_dir, bodies, 150)
+        repeat.walk(run_dir, bodies, SHORT_RUN_TICKS)
         # the land and towns values carried from the same replay are the final ones, and a replay that lost a place is refused
         records = list(land_towns.iter_updates(run_dir))
         start = land_towns.initial_land("crowded_frontier", 42)
         assert any(update.get("nodes_add") for _tick, update in records)
         with pytest.raises(land_towns.ReplayError, match="places"):
             land_towns.measure(start, [(tick, {**update, "nodes_add": []}) for tick, update in records],
-                               land_towns.land_of(kernel.state), 150, land_towns.settings())
+                               land_towns.land_of(kernel.state), SHORT_RUN_TICKS, land_towns.settings())
         # the walk rebuilt from the replay must agree with the run's own final state
         rebuilt = {eid: (b.position, b.mode, b.work_kind, b.payload.get("reason")) for eid, b in bodies.items() if b.active and b.alive}
         final = {eid: (tuple(e.navigation.position), e.navigation.movement_mode, e.task.work_kind, e.task.payload.get("reason"))
