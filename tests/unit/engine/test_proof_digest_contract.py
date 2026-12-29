@@ -69,6 +69,7 @@ V6_REMOVED = (
     (("social",), "salience_history", {}),
     (("social",), "place_attachment", {}),
     (("social",), "betrayal_records", []),
+    (("cognition", "memory"), "habit", {"patterns": {}}),
 )
 V3_ADDED_KEYS = ("item_instances", "recent_world_events", "quest_registry", "factions", "clans", "information_providers")
 REMOVED_KEYS = ("periodic_due_ticks", "work_debt")

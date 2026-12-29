@@ -153,36 +153,10 @@ class AuthoritativeApplyPipeline:
 
         costs["trust_validity"] = (time.perf_counter_ns() - t_start) / 1e6
 
-        # --- Combat-loss triggers for habit bias ---
-        # recent_world_events reflects last tick's window -- one-tick lag is inherent (state
-        # frozen), same as faction_awareness below: a COMBAT_LOSS event produced during this
-        # tick's action_routing (which runs later in this same tick) is only visible here
-        # starting next tick.
-        from src.domains.world_emergence.schema import WorldEventCategory
-        _recent_events_for_memory = getattr(state, "recent_world_events", [])
-        _memory_trigger_events = [
-            {"entity_id": int(e.subject), "kind": "combat_loss", "id": f"combat_loss_{e.tick}_{e.subject}", "region_id": e.region_id}
-            for e in _recent_events_for_memory
-            if e.category == WorldEventCategory.COMBAT_LOSS and e.subject is not None
-        ]
-
         # Known places (M1 item 4 S1): always on (no flag), before the later cognition writers so they read through it.
         t_start = time.perf_counter_ns()
         update = run_phase("known_places", update, lambda u: KnownPlacesPhase.apply(state, u))
         costs["known_places"] = (time.perf_counter_ns() - t_start) / 1e6
-
-        # --- Habit Bias Update (TCK-20260831-HABIT-BIAS-WIRING) ---
-        # Gated by its own flag. Reads the combat_loss trigger-event list built above, and reads
-        # entity_update.cognition_bundle_set through before replacing, so any earlier same-tick
-        # cognition write is preserved.
-        t_start = time.perf_counter_ns()
-        from src.domains.emotion.habit_phase import HabitBiasUpdatePhase
-        update = run_phase(
-            "habit_bias_action_style", update,
-            lambda u: HabitBiasUpdatePhase.apply(state, u, _memory_trigger_events),
-            "ENABLE_HABIT_BIAS_ACTION_STYLE",
-        )
-        costs["habit_bias_action_style"] = (time.perf_counter_ns() - t_start) / 1e6
 
         # --- Enhanced RPG Phase 2: Self Model Cognition ---
         t_start = time.perf_counter_ns()

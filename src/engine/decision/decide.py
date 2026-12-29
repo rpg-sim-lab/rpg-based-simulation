@@ -64,7 +64,7 @@ from src.engine.decision.strike_candidates import (
 from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.felt_swing import felt_lethal_attacker
 from src.engine.legality import LegalityServiceV2
-from src.engine.movement import is_evasive_flight, live_action_style
+from src.engine.movement import is_evasive_flight
 from src.engine.need_pull import hunger_pull
 from src.engine.observed_acts import distance_to
 from src.engine.power_judgement import judge_power
@@ -314,7 +314,7 @@ def _body_inputs(
     if fled and _can_step(entity, state):
         point = retreat_destination(state, entity, fled, purpose_of(entity, None, MovementMode.RETREAT))
     way_out = not fled or (point is not None and not any(within_engaged_reach(point, a, decision_settings()) for a in clear_of))
-    lethal = felt_lethal_attacker(state, entity) is not None and not is_evasive_flight(MovementMode.RETREAT, live_action_style(entity, state))
+    lethal = felt_lethal_attacker(state, entity) is not None and not is_evasive_flight(MovementMode.RETREAT, entity.combat.action_style)
     living = {body.id for body in reading.perceived if body.combat.alive}
     record = entity.combat.fight_record
     hits = 0 if record is None else sum(o.hits_since_fleeing for o in record.opponents if o.opponent_id in living)

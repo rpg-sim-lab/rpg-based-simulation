@@ -132,8 +132,7 @@ class LifecycleSystem:
         never auto-executes anything.
 
         Follows the codebase's established read-through-then-replace convention
-        for entity.cognition (src/domains/emotion/habit_phase.py,
-        src/engine/quests.py): reads whatever
+        for entity.cognition (src/engine/quests.py): reads whatever
         cognition_bundle_set an earlier same-tick phase already staged on this
         heir_upd (falling back to heir.cognition) before replacing, so a same-tick
         collision with another cognition_bundle_set writer never silently clobbers

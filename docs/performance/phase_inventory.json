@@ -42,17 +42,6 @@
       },
       {
         "ordinal": 4,
-        "name": "habit_bias_action_style",
-        "name_dynamic": false,
-        "name_expression": null,
-        "line": 180,
-        "feature_flag": "ENABLE_HABIT_BIAS_ACTION_STYLE",
-        "dispatch": "HabitBiasUpdatePhase.apply",
-        "conditional_or_loop": false,
-        "context": []
-      },
-      {
-        "ordinal": 5,
         "name": "self_model",
         "name_dynamic": false,
         "name_expression": null,
@@ -63,7 +52,7 @@
         "context": []
       },
       {
-        "ordinal": 6,
+        "ordinal": 5,
         "name": "information_belief",
         "name_dynamic": false,
         "name_expression": null,
@@ -74,7 +63,7 @@
         "context": []
       },
       {
-        "ordinal": 7,
+        "ordinal": 6,
         "name": "information_intent_execution",
         "name_dynamic": false,
         "name_expression": null,
@@ -85,7 +74,7 @@
         "context": []
       },
       {
-        "ordinal": 8,
+        "ordinal": 7,
         "name": "cooperation",
         "name_dynamic": false,
         "name_expression": null,
@@ -96,7 +85,7 @@
         "context": []
       },
       {
-        "ordinal": 9,
+        "ordinal": 8,
         "name": "contracts",
         "name_dynamic": false,
         "name_expression": null,
@@ -107,7 +96,7 @@
         "context": []
       },
       {
-        "ordinal": 10,
+        "ordinal": 9,
         "name": "blacksmith",
         "name_dynamic": false,
         "name_expression": null,
@@ -118,7 +107,7 @@
         "context": []
       },
       {
-        "ordinal": 11,
+        "ordinal": 10,
         "name": "faction_awareness",
         "name_dynamic": false,
         "name_expression": null,
@@ -129,7 +118,7 @@
         "context": []
       },
       {
-        "ordinal": 12,
+        "ordinal": 11,
         "name": "information_propagation",
         "name_dynamic": false,
         "name_expression": null,
@@ -140,7 +129,7 @@
         "context": []
       },
       {
-        "ordinal": 13,
+        "ordinal": 12,
         "name": "diplomatic_transitions",
         "name_dynamic": false,
         "name_expression": null,
@@ -151,7 +140,7 @@
         "context": []
       },
       {
-        "ordinal": 14,
+        "ordinal": 13,
         "name": "military_conflict",
         "name_dynamic": false,
         "name_expression": null,
@@ -162,7 +151,7 @@
         "context": []
       },
       {
-        "ordinal": 15,
+        "ordinal": 14,
         "name": "action_routing",
         "name_dynamic": false,
         "name_expression": null,
@@ -173,7 +162,7 @@
         "context": []
       },
       {
-        "ordinal": 16,
+        "ordinal": 15,
         "name": "walk_ownership",
         "name_dynamic": false,
         "name_expression": null,
@@ -184,7 +173,7 @@
         "context": []
       },
       {
-        "ordinal": 17,
+        "ordinal": 16,
         "name": "position_swaps",
         "name_dynamic": false,
         "name_expression": null,
@@ -195,7 +184,7 @@
         "context": []
       },
       {
-        "ordinal": 18,
+        "ordinal": 17,
         "name": "movement_routing",
         "name_dynamic": false,
         "name_expression": null,
@@ -206,7 +195,7 @@
         "context": []
       },
       {
-        "ordinal": 19,
+        "ordinal": 18,
         "name": "combat_engagement",
         "name_dynamic": false,
         "name_expression": null,
@@ -217,7 +206,7 @@
         "context": []
       },
       {
-        "ordinal": 20,
+        "ordinal": 19,
         "name": "danger_reports",
         "name_dynamic": false,
         "name_expression": null,
@@ -228,7 +217,7 @@
         "context": []
       },
       {
-        "ordinal": 21,
+        "ordinal": 20,
         "name": "agreed_tasks",
         "name_dynamic": false,
         "name_expression": null,
@@ -239,7 +228,7 @@
         "context": []
       },
       {
-        "ordinal": 22,
+        "ordinal": 21,
         "name": "interaction_routing",
         "name_dynamic": false,
         "name_expression": null,
@@ -250,7 +239,7 @@
         "context": []
       },
       {
-        "ordinal": 23,
+        "ordinal": 22,
         "name": "interaction_enforcement",
         "name_dynamic": false,
         "name_expression": null,
@@ -261,7 +250,7 @@
         "context": []
       },
       {
-        "ordinal": 24,
+        "ordinal": 23,
         "name": "building_sabotage",
         "name_dynamic": false,
         "name_expression": null,
@@ -272,7 +261,7 @@
         "context": []
       },
       {
-        "ordinal": 25,
+        "ordinal": 24,
         "name": "town_resolution",
         "name_dynamic": false,
         "name_expression": null,
@@ -283,7 +272,7 @@
         "context": []
       },
       {
-        "ordinal": 26,
+        "ordinal": 25,
         "name": "town_upkeep",
         "name_dynamic": false,
         "name_expression": null,
@@ -294,7 +283,7 @@
         "context": []
       },
       {
-        "ordinal": 27,
+        "ordinal": 26,
         "name": "world_dynamics",
         "name_dynamic": false,
         "name_expression": null,
@@ -305,7 +294,7 @@
         "context": []
       },
       {
-        "ordinal": 28,
+        "ordinal": 27,
         "name": "world_emergence",
         "name_dynamic": false,
         "name_expression": null,
@@ -316,7 +305,7 @@
         "context": []
       },
       {
-        "ordinal": 29,
+        "ordinal": 28,
         "name": "quest_rewards",
         "name_dynamic": false,
         "name_expression": null,
@@ -327,7 +316,7 @@
         "context": []
       },
       {
-        "ordinal": 30,
+        "ordinal": 29,
         "name": "guild_visit",
         "name_dynamic": false,
         "name_expression": null,
@@ -338,7 +327,7 @@
         "context": []
       },
       {
-        "ordinal": 31,
+        "ordinal": 30,
         "name": "guild_join",
         "name_dynamic": false,
         "name_expression": null,
@@ -349,7 +338,7 @@
         "context": []
       },
       {
-        "ordinal": 32,
+        "ordinal": 31,
         "name": "shop",
         "name_dynamic": false,
         "name_expression": null,
@@ -360,7 +349,7 @@
         "context": []
       },
       {
-        "ordinal": 33,
+        "ordinal": 32,
         "name": "paid_information",
         "name_dynamic": false,
         "name_expression": null,
@@ -371,7 +360,7 @@
         "context": []
       },
       {
-        "ordinal": 34,
+        "ordinal": 33,
         "name": "fight_record",
         "name_dynamic": false,
         "name_expression": null,
@@ -382,7 +371,7 @@
         "context": []
       },
       {
-        "ordinal": 35,
+        "ordinal": 34,
         "name": "resource_transactions",
         "name_dynamic": false,
         "name_expression": null,
@@ -393,7 +382,7 @@
         "context": []
       },
       {
-        "ordinal": 36,
+        "ordinal": 35,
         "name": "evolution",
         "name_dynamic": false,
         "name_expression": null,
@@ -404,7 +393,7 @@
         "context": []
       },
       {
-        "ordinal": 37,
+        "ordinal": 36,
         "name": "progression_conversion",
         "name_dynamic": false,
         "name_expression": null,
@@ -415,7 +404,7 @@
         "context": []
       },
       {
-        "ordinal": 38,
+        "ordinal": 37,
         "name": "strategic_intelligence",
         "name_dynamic": false,
         "name_expression": null,
@@ -426,7 +415,7 @@
         "context": []
       },
       {
-        "ordinal": 39,
+        "ordinal": 38,
         "name": "belief_staleness_decay",
         "name_dynamic": false,
         "name_expression": null,
@@ -437,7 +426,7 @@
         "context": []
       },
       {
-        "ordinal": 40,
+        "ordinal": 39,
         "name": "lead_contradiction",
         "name_dynamic": false,
         "name_expression": null,
@@ -448,7 +437,7 @@
         "context": []
       },
       {
-        "ordinal": 41,
+        "ordinal": 40,
         "name": "near_death_hardening",
         "name_dynamic": false,
         "name_expression": null,
@@ -459,7 +448,7 @@
         "context": []
       },
       {
-        "ordinal": 42,
+        "ordinal": 41,
         "name": "occupancy_resolution",
         "name_dynamic": false,
         "name_expression": null,
@@ -470,7 +459,7 @@
         "context": []
       },
       {
-        "ordinal": 43,
+        "ordinal": 42,
         "name": "lifecycle",
         "name_dynamic": false,
         "name_expression": null,
@@ -481,7 +470,7 @@
         "context": []
       },
       {
-        "ordinal": 44,
+        "ordinal": 43,
         "name": "groups",
         "name_dynamic": false,
         "name_expression": null,
@@ -492,7 +481,7 @@
         "context": []
       },
       {
-        "ordinal": 45,
+        "ordinal": 44,
         "name": "clan_lifecycle",
         "name_dynamic": false,
         "name_expression": null,
@@ -503,7 +492,7 @@
         "context": []
       },
       {
-        "ordinal": 46,
+        "ordinal": 45,
         "name": "expired_offers",
         "name_dynamic": false,
         "name_expression": null,
@@ -514,7 +503,7 @@
         "context": []
       },
       {
-        "ordinal": 47,
+        "ordinal": 46,
         "name": "capacity_enforcement",
         "name_dynamic": false,
         "name_expression": null,
@@ -525,7 +514,7 @@
         "context": []
       },
       {
-        "ordinal": 48,
+        "ordinal": 47,
         "name": "faction_sentiment",
         "name_dynamic": false,
         "name_expression": null,
@@ -684,7 +673,6 @@
       "duplicate_entries": [],
       "executable_phases_without_entry": [
         "known_places",
-        "habit_bias_action_style",
         "information_propagation",
         "danger_reports",
         "agreed_tasks",
@@ -710,7 +698,6 @@
       "duplicate_entries": [],
       "executable_phases_without_entry": [
         "known_places",
-        "habit_bias_action_style",
         "information_intent_execution",
         "information_propagation",
         "walk_ownership",
@@ -760,7 +747,6 @@
       "names": 31,
       "in_pipeline_not_in_graph": [
         "known_places",
-        "habit_bias_action_style",
         "faction_awareness",
         "information_propagation",
         "diplomatic_transitions",

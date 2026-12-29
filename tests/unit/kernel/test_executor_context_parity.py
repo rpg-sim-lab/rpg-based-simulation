@@ -59,7 +59,7 @@ def test_a_seeded_draw_is_the_same_through_a_packet_and_through_the_state():
 
 
 def test_the_packet_carries_the_state_feature_flags_by_value():
-    flags = {"ENABLE_COMBAT_ENGAGEMENT": "ON", "ENABLE_HABIT_BIAS_ACTION_STYLE": "OFF"}
+    flags = {"ENABLE_COMBAT_ENGAGEMENT": "ON", "ENABLE_SELF_MODEL_COGNITION": "OFF"}
     packet = _packet(_state(feature_flags=flags))
     assert dict(packet.feature_flags) == flags
     assert (getattr(packet, "feature_flags", None) or {}).get("ENABLE_COMBAT_ENGAGEMENT", "OFF") == "ON"

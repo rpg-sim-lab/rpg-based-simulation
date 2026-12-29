@@ -300,15 +300,6 @@ def known_places_of(subject: HasCognition, place_class: str, accept: Optional[Ca
 
 
 @dataclass(frozen=True, slots=True)
-class HabitMemory:
-    """Phase 16 Shell."""
-    patterns: Mapping[str, float] = field(default_factory=dict)
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {"patterns": dict(sorted(self.patterns.items()))}
-
-
-@dataclass(frozen=True, slots=True)
 class CombatMemory:
     """
     Durable per-observer opponent power memory (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER,
@@ -326,9 +317,8 @@ class CombatMemory:
 
 @dataclass(frozen=True, slots=True)
 class MemoryModel:
-    """Aggregates spatial, combat, and habit memory structures."""
+    """Aggregates spatial, combat, navigation and danger memory structures."""
     spatial: SpatialMemory = field(default_factory=SpatialMemory)
-    habit: HabitMemory = field(default_factory=HabitMemory)
     combat: CombatMemory = field(default_factory=CombatMemory)
     navigation: NavigationExperienceMemory = field(default_factory=NavigationExperienceMemory)  # the #996 rework (design section 2.2): the subject's own failed approaches, scoped to the purpose they were made for; written only by its strategic consume step
     dangers: Tuple[DangerReport, ...] = ()  # the dangers the subject learnt of, bounded by data; written only by DangerReportPhase; LAST
@@ -344,7 +334,6 @@ class MemoryModel:
     def to_canonical_dict(self) -> Dict[str, Any]:
         res: Dict[str, Any] = {
             "spatial": self.spatial.to_canonical_dict(),
-            "habit": self.habit.to_canonical_dict(),
             "combat": self.combat.to_canonical_dict()
         }
         if self.navigation.records:

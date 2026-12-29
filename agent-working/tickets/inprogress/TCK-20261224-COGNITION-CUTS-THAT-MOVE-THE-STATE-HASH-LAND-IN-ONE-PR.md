@@ -136,7 +136,16 @@ Run 5 (plan step 7).
 - `test_canonical_digest_equals_reference.py` (not named in the plan) now fills `familiarity_history` and `regional_reputation` with the values that used removed fields. The place-attachment cases in `test_region_lookup_policy.py` and `test_social_memory_service.py` are deleted with the method.
 - Break-once: covered by run 1's rows.
 
+Run 6 (plan step 8).
+- The habit bias is gone: `habit_phase.py`, `habit_service.py`, the flag, `live_action_style`, the combat-loss trigger list in the pipeline and `HabitMemory` with `MemoryModel.habit`. Both action-style reads and `decide.py` use `entity.combat.action_style`. `HabitMemory` and `habit` are declared; `V6_REMOVED` puts the key back for the v5 form. `FIXTURE_DIGEST_V6` is not re-pinned. `COMBAT_LOSS` events stay.
+- `test_emotion_recovery_habit_scenarios.py` keeps all three tests (none tests the habit bias); only its two unused habit imports are gone.
+- `live_signals_v1.json` is not re-recorded, so its test is expected red. The phase inventory JSON and md were edited by hand.
+- Text in `registries/mechanisms.yaml` (`known_places`) that names the habit bias waits for step 9.
+- Break-once: covered by run 1's rows.
+
 ## Test Summary
+Run 6: code health (0 new, 0 worse) and import contracts (17 kept) pass. No test under `tests/tools` or `tests/static` changed, so no light run. The queued check over steps 1 to 8 is submitted, result not recorded here.
+
 Run 5: code health (0 new, 0 worse) and import contracts (17 kept) pass; `tests/static/test_trust_is_read_in_one_place.py` ran light (10 passed). The queued check over steps 1 to 7 is submitted, result not recorded here.
 
 Run 4: code health (0 new, 0 worse) and import contracts (17 kept) pass. No test under `tests/tools` or `tests/static` changed, so no light run. The queued check over steps 1 to 6 is submitted, result not recorded here.
@@ -155,6 +164,7 @@ Step 4: `src/core/cognition.py`, `src/engine/checkpoint_schema.py`, the two card
 Step 5: deleted `src/domains/perception/` and its tests; `src/core/cognition.py`, `src/engine/{checkpoint_schema,known_places}.py`, `src/domains/fame/legend.py`; `tools/mechanism_registry/` mappings and completeness check, `registries/mechanisms.yaml`, `docs/engine/capability_registry.yaml`, `codebase/baselines/code_health_exceptions.jsonl`, `tests/`.
 Step 6: `src/core/{strategic,canonical_strata,builder}.py`, `core/update_models/strategic.py`, `engine/{checkpoint_schema,patches}.py`, `engine/pipeline_phases/capacity_enforcement.py`, `engine/domain/core_actions.py`, `systems/strategic_systems/{belief,detour,cognition_export,intelligence}.py`, `systems/social_systems/appraisal.py`, `domains/information/trust.py`, `strategy/cognition_capacity.py`, `observability/cognition/{schema,diff_builder,feature_extractor}.py`, `observability/reporting/run_report.py`; `tests/`.
 Step 7: `src/core/{builder,canonical_strata,state}.py`, `core/models/social.py`, `core/update_models/social.py`, `engine/checkpoint_schema.py`, `systems/social_systems/{relationships,memory}.py`; `registries/mechanisms.yaml`, `tools/mechanism_registry/` three mappings; `tests/`.
+Step 8: deleted `src/domains/emotion/habit_{phase,service}.py` and five test files; `src/engine/{checkpoint_schema,tactical,movement,pipeline}.py`, `engine/decision/decide.py`, `engine/access_audit/`, `core/{cognition,cognition_write}.py`, `domains/emotion/__init__.py`, `domains/optimization/feature_flags.py`, comments in `lifecycle.py` and `world_emergence/schema.py`; `codebase/baselines/code_health_exceptions.jsonl`, `tests/`, the flag guide and phase inventory.
 
 ## Completion Summary
 

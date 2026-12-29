@@ -24,7 +24,7 @@ from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
 REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.cognition.CognitionModel": ("role_model",),
     "src.core.cognition.SubjectiveModel": ("time", "risk", "perception"),
-    "src.core.cognition.MemoryModel": ("causal", "experience", "social"),
+    "src.core.cognition.MemoryModel": ("causal", "experience", "social", "habit"),
     "src.core.cognition.SpatialMemory": ("visited_regions", "known_resource_sites", "safe_routes", "dangerous_routes", "failed_search_locations", "home_base"),
     "src.core.cognition.MotivationModel": ("ambition", "moral"),
     "src.core.cognition.RelationshipModel": ("private_trust", "known_partners", "betrayal_records"),
@@ -40,7 +40,7 @@ REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
 REMOVED_CLASSES: FrozenSet[str] = frozenset({f"src.core.cognition.{name}" for name in (
     "CausalMemory", "CausalMemoryEntry", "CooldownEntry", "DeadlineEntry", "DelayRiskEntry", "RegionVisitMemory", "ResourceSiteMemory", "RoleModelBundle", "StalenessEntry", "TemporalModel",
     "AmbitionProfile", "ExperienceMemory", "FailedSearchMemory", "MoralPreferenceProfile", "PartnerMemory", "RiskModel", "RouteMemory", "SocialMemory", "TrustEntry",
-    "IgnoredSignal", "PerceivedEntity", "PerceivedOpportunity", "PerceivedResource", "PerceivedService", "PerceivedThreat", "PerceptionModel",
+    "HabitMemory", "IgnoredSignal", "PerceivedEntity", "PerceivedOpportunity", "PerceivedResource", "PerceivedService", "PerceivedThreat", "PerceptionModel",
 )} | {"src.core.models.social.BetrayalRecord", "src.core.strategic.CandidateZone", "src.core.strategic.HypothesisState"})
 
 

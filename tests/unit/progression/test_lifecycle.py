@@ -1062,7 +1062,7 @@ def test_dying_wish_does_not_clobber_earlier_same_tick_cognition_write():
     """A same-tick collision between this ticket's cognition write and an earlier
     cognition_bundle_set writer on the same heir does not silently clobber either
     write -- follows the codebase's established read-through-then-replace
-    convention (src/domains/emotion/habit_phase.py, src/engine/quests.py)."""
+    convention (src/engine/quests.py)."""
     parent = (V2EntityBuilder(1).location(0.0, 0.0).build())
     parent = replace(parent, lifecycle=replace(parent.lifecycle, age_ticks=100, max_age_ticks=100, heir_entity_id=2))
     heir = (V2EntityBuilder(2).location(1.0, 1.0).build())

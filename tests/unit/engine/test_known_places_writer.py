@@ -181,7 +181,7 @@ def test_the_phase_is_registered_among_the_first_cognition_writers_and_without_a
     text = Path("src/engine/pipeline.py").read_text()
     m = re.search(r'run_phase\("known_places", update, lambda u: KnownPlacesPhase\.apply\(state, u\)\)', text)
     assert m is not None   # no feature flag argument
-    assert text.index('"actor_validity"') < m.start() < text.index('"habit_bias_action_style"')
+    assert text.index('"actor_validity"') < m.start() < text.index('"self_model"')
 
 
 # --- starting knowledge, by region type -----------------------------------------------------------------------------------------------

@@ -235,6 +235,8 @@ In `check_schema`, before `_resolve`: skip a key in `REMOVED_CLASSES`. In `_chan
 
 **Verify:** rows of step 8.
 
+**Found in the build:** `test_emotion_recovery_habit_scenarios.py` holds no test of the habit bias (the test at :17 is about frustration), so all three tests stay and only the two unused habit imports go.
+
 ### Step 9 — Docs, registry rows, equality proof
 **Files:** docs of the section below; `registries/mechanisms.yaml`; `equality_arm.py` in this folder.
 

@@ -58,25 +58,6 @@ def is_evasive_flight(mode: MovementMode, style: int) -> bool:
     return mode == MovementMode.RETREAT and style == 2
 
 
-def live_action_style(entity: "EntityState", state_or_context: Any) -> int:
-    """The action style the entity fights in now: the frozen construction-time field, or, with ENABLE_HABIT_BIAS_ACTION_STYLE ON, the style re-derived
-    from habit-biased bravery (TCK-20260831-HABIT-BIAS-WIRING). Must stay synchronized with the identical re-derivation in tactical.py:evaluate_entity_intent
-    (SUB-381). `state_or_context` is typed Any, so the flag read falls back safely to OFF if feature_flags is absent."""
-    style = entity.combat.action_style
-    flags = getattr(state_or_context, "feature_flags", None) or {}
-    if flags.get("ENABLE_HABIT_BIAS_ACTION_STYLE", "OFF") == "ON":
-        from src.domains.emotion.habit_service import HabitBiasService, HABIT_PATTERN_COMBAT_ENGAGEMENT
-        from src.content_semantics.personality import get_action_style_for_bravery
-        effective_bravery = HabitBiasService.apply_habit_bias(
-            entity.cognition.memory.habit,
-            [HABIT_PATTERN_COMBAT_ENGAGEMENT],
-            entity.identity.personality.bravery,
-        )
-        effective_bravery = max(0.0, min(1.0, effective_bravery))
-        style = get_action_style_for_bravery(effective_bravery)
-    return style
-
-
 # 2.213 (COMB-356): the way-round law's two numbers live in data (data/content/movement/wayround_settings.yaml, a catalog family, so they are part of the run's identity): the step limit before the
 # oscillation replan is the real one (rpg-designer 2026-11-17, N = 2) and the quiet window, the longest gap between two events of one pursuit, past which the next event opens a fresh count (200 ticks).
 # They are read from the warmed catalog, never from the file at tick time, and bound per catalog: one provider call per way-round EVENT (never per entity per tick), the result cached against the catalog
@@ -595,7 +576,7 @@ class MovementSystem:
         
         # Disengagement Logic
         skip_oa = False
-        style = live_action_style(entity, state_or_context)
+        style = entity.combat.action_style
         flags = getattr(state_or_context, "feature_flags", None) or {}
         if is_evasive_flight(mode, style):
              skip_oa = True
