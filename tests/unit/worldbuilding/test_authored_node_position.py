@@ -67,7 +67,8 @@ def test_a_recipe_with_an_id_and_a_position_resolves_to_a_node_that_carries_both
 
 def test_a_recipe_without_them_keeps_its_numbered_id_and_renders_no_position():
     bundle = _assemble({"written_b": [_recipe("written_b")]})
-    assert [(n.id, n.position) for n in bundle.world_spec.resources] == [("res_0", None)]
+    written_here = [(n.id, n.position) for n in bundle.world_spec.resources if not n.id.startswith("cover__")]  # the region brings its own cover node
+    assert written_here == [("res_0", None)]
     rendered = yaml.safe_load(render_resolved_world_yaml(bundle))
     assert all("position" not in node for node in rendered["resources"])
 
