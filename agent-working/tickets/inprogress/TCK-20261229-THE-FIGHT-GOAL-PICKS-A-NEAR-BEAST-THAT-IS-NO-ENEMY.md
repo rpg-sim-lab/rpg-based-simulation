@@ -77,9 +77,11 @@ Settle the design question, then let the goal ask the relation for wild creature
 Revert the PR.
 
 ## Implementation Notes
-- New `has_reason_to_fight` in `src/engine/hostility.py`: `perceived_hostile`, or, with a wild creature on either side, a hit either way lately or the other appraising the body as prey (`appraise`). `_bodies_it_may_fight` calls only that; its catalogue and `relation` reads are gone.
+- New `has_reason_to_fight_wild` in `src/engine/hostility.py`: for a pair with a wild creature on either side, `perceived_hostile`, a hit either way lately, or the other appraising the body as prey (`appraise`). `_bodies_it_may_fight` asks it for such a pair and keeps the catalogue verdict, unchanged, between peoples.
 - AC1's slime (rpg-planner, 2026-12-29): a slime has `diet: []`, so the code does not call it a wild creature and the faction verdict still holds for it in the goal, the tactical layer and the attack law. No archetype places a slime, and a spirit's side is not a wild one, so no body in a world is left out; the scene uses a fed wolf. Whoever gives the slime an archetype decides what it eats.
-- Pinned faction-verdict list (AC3): the two `scorers.py` rows are gone and one row in `hostility.py` stands for them, so the list is one shorter. The beast's side of the question uses `appraise`, which reads no faction.
+- Pinned faction-verdict list (AC3): it keeps its length. The goal's catalogue row stays because fights between peoples must not change, and it is now never asked with a wild creature; its `relation` row became the wild test's row in `hostility.py`.
+- First version sent every pair through `relation`, which also reads the two species and the senses: some peoples would have started fights they did not start before (the fresh review found it). Whether that goal should read species like the attack law does is a question of its own.
+- What the change does in a world: a blow the law refuses gave no goal before either, so it shows only where the beast alone has a reason, as when it knows the body struck its packmate. The scene stages that.
 - "It hunts the body" is read as the attack law reads it, from the beast's own appraisal (its hunger included). A reading by its steps alone would give a goal whose blow the law refuses. Limit, shared with the law.
 - Held goal (plan 4): a fight goal already held on a beast is re-asked only for perception, death and keeping away, so it can outlive its last reason (report gone, last hit old, beast not hunting). The goal scorer no longer offers that beast, and a blow without a reason on either side is refused by the attack law. Adding the reason test to the engagement end would also change fights between peoples, so it is a limit, not a change.
 

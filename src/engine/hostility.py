@@ -90,15 +90,12 @@ def perceived_hostile(entity: "EntityState", other: "EntityState", source: Optio
     return relation(entity, other, source, state=state) in ATTACK_RELATIONS
 
 
-def has_reason_to_fight(entity: "EntityState", other: "EntityState", *, state: "JudgementContext") -> bool:
-    """True when ``entity`` has a reason of its own to go and fight ``other``: ``other`` is its perceived hostile, or, when a wild creature is on either side, either hit the other
-    lately (``recently_fought``) or ``other`` hunts ``entity``. A wild creature that is only near is no reason. ``attack_allowed`` is wider (it also permits a blow when only the
-    OTHER has a reason against ``entity``), so the goal layer does not read it."""
-    if perceived_hostile(entity, other, state=state):
-        return True
-    if not (is_wild_creature(entity) or is_wild_creature(other)):
-        return False
-    return recently_fought(entity, other, state.tick) or appraise(other, entity, state=state) is Relation.PREDATION
+def has_reason_to_fight_wild(entity: "EntityState", other: "EntityState", *, state: "JudgementContext") -> bool:
+    """True when ``entity`` has a reason of its own to go and fight ``other``, for a pair with a wild creature on either side: ``other`` is its perceived hostile (prey, or a known attacker
+    of its side it can stand against), either hit the other lately (``recently_fought``), or ``other`` hunts ``entity``. ``attack_allowed`` is wider (it also permits a blow when only the
+    OTHER has a reason against ``entity``), so the goal layer does not read it. No faction verdict enters: ``faction_hostile`` gives none for such a pair."""
+    return (perceived_hostile(entity, other, state=state) or recently_fought(entity, other, state.tick)
+            or appraise(other, entity, state=state) is Relation.PREDATION)
 
 
 def is_feeding_kill(state: "AuthoritativeState", attacker_id: Optional[int], victim: "EntityState") -> bool:

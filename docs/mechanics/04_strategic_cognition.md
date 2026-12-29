@@ -319,8 +319,8 @@ winner materializes is decided by its scorer, not by the consumer. A scorer may 
 scorer whose target is a node, building or fixed place (harvesting, hunger, fatigue, social, town return,
 retreat, recover, resolve-blocker, guild), which therefore need no change. `CombatEngageScorer` is the case
 that needs it: its `target_id` is an entity id, so it publishes `ObjectiveKind.DEFEAT_ENEMY` and selects its
-targets with the same content-catalog hostility test the tactical layer applies
-(`content_semantics.faction.are_entities_hostile`, real distance and the pair's real engagement, `is_engaged`),
+targets between peoples by content-catalog hostility
+(`content_semantics.faction.are_entities_hostile`, real distance and the pair's real engagement, `is_engaged`; with a wild creature on either side, by the reasons below),
 never the raw four-value `Faction` enum. The materialized `ProjectState.kind` stays the `GoalKind` and `score` stays the
 100-scale utility (see `_score_scale_max()`); only the objective's kind changes. Parity: `STRAT-274`.
 

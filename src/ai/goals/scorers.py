@@ -4,7 +4,12 @@ import contextlib
 from typing import Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
-from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
+from src.ai.goals.opening_steps import (
+    NO_SEARCHABLE_FOOD,
+    SEARCHED_OUT,
+    TOO_DARK,
+    opening_steps,
+)
 from src.ai.goals.present_threat import (
     acting_threat_to,
     most_wanted_worth_engaging,
@@ -23,11 +28,14 @@ from src.content.recover_settings import (
     recovery_starts,
     stamina_share,
 )
+from src.content_semantics.faction import are_entities_hostile
+from src.content_semantics.relation import RelationContext
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.cognition import KnownPlace
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
-from src.core.state import AuthoritativeState, EntityState
+from src.core.danger_report_objective import report_target_id
 from src.core.lodging_rules import active_recover_project
+from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
     REST_SPOT_TARGET_ID,
@@ -42,13 +50,17 @@ from src.core.strategic import (
 )
 from src.engine.appraisal import can_gather_item
 from src.engine.biological_needs import need_rates
-from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
 from src.engine.decision.motive import engage_motive_against, fight_wish
-from src.engine.hostility import has_reason_to_fight
-from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
+from src.engine.hostility import has_reason_to_fight_wild, is_engaged, is_wild_creature
+from src.engine.known_places import (
+    CLASS_NODE,
+    is_settlement,
+    known_place,
+    known_place_of,
+)
 from src.engine.need_pull import (
     hunger_pull,
     sleep_pull,
@@ -262,9 +274,18 @@ class CombatEngageScorer(GoalScorer):
 
 
 def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
-    """The living perceived bodies the engage goal weighs: those the subject has a reason to fight (``has_reason_to_fight``). The relation reads the faction
-    verdict between peoples with the pair's real distance and engagement (divergence 2.293), and never for a wild creature (divergence 2.341). Noticing danger stays wide on purpose."""
-    return [n for n in neighbors if n.combat.alive and has_reason_to_fight(entity, n, state=state)]
+    """The living perceived bodies the engage goal weighs: those the subject has a reason to fight. Noticing danger stays wide on purpose."""
+    return [n for n in neighbors if n.combat.alive and _has_reason_to_fight(entity, n, state)]
+
+
+def _has_reason_to_fight(entity: EntityState, other: EntityState, state: AuthoritativeState) -> bool:
+    """With a wild creature on either side the reason is what a body did or eats, never a faction verdict (divergence 2.341). Between peoples it is catalog hostility, with the pair's real
+    distance and engagement, not the raw 4-value Faction enum: a contextual enemy is one in a fight or within 5 tiles, so nobody walks over to start a fight with it (divergence 2.293)."""
+    if is_wild_creature(entity) or is_wild_creature(other):
+        return has_reason_to_fight_wild(entity, other, state=state)
+    ex, ey = entity.navigation.position
+    distance = abs(other.navigation.position[0] - ex) + abs(other.navigation.position[1] - ey)
+    return are_entities_hostile(entity, other, RelationContext(distance=distance, combat_engaged=is_engaged(entity, other, state.tick)))
 
 
 def _seen_engage(entity: EntityState, state: AuthoritativeState, target: Optional[EntityState]) -> GoalScore:
