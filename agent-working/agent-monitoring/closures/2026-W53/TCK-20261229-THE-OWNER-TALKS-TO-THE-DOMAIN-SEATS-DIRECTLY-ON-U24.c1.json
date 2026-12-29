@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "42ca39484400901c67606fd538433cf55b337a93",
+  "close_ts": "2026-12-29T06:52:10Z",
+  "closure_id": "TCK-20261229-THE-OWNER-TALKS-TO-THE-DOMAIN-SEATS-DIRECTLY-ON-U24#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261229-THE-OWNER-TALKS-TO-THE-DOMAIN-SEATS-DIRECTLY-ON-U24",
+    "claude-TCK-20261229-THE-OWNER-TALKS-TO-THE-DOMAIN-SEATS-DIRECTLY-ON-U24-1798527128258"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261229-THE-OWNER-TALKS-TO-THE-DOMAIN-SEATS-DIRECTLY-ON-U24",
+  "tier": "hotfix",
+  "writer": "hand"
+}

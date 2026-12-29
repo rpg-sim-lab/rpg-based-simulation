@@ -168,7 +168,8 @@ def main_checkout(cwd: Path | str = ".") -> Path:
 
 def _worktree_entries(cwd: Path) -> list[dict]:
     out = _run(["git", "worktree", "list", "--porcelain"], cwd)
-    entries, cur = [], {}
+    entries: list[dict] = []
+    cur: dict[str, str | bool] = {}
     for line in out.stdout.splitlines() + [""]:
         if not line.strip():
             if cur:

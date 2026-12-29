@@ -38,6 +38,11 @@ def _select_tactical_modifier(trace: Optional[Dict[str, Any]]) -> Optional[str]:
     return None
 
 
+def _one_decimal(value: Optional[float]) -> Optional[float]:
+    """Attack and defence are shown with at most one decimal; the review record keeps the full number."""
+    return None if value is None else round(value, 1)
+
+
 def combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
     """Real, honest snapshot of one combat participant's own state at the moment of a
     combat_engagement_started/ended event -- level, hp/max_hp, atk/def, role/faction/species,
@@ -61,8 +66,8 @@ def combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
         "level": getattr(identity, "evolution_level", None),
         "hp": getattr(combat, "hp", None),
         "max_hp": getattr(combat, "max_hp", None),
-        "atk": getattr(combat, "atk", None),
-        "def_stat": getattr(combat, "def_stat", None),
+        "atk": _one_decimal(getattr(combat, "atk", None)),
+        "def_stat": _one_decimal(getattr(combat, "def_stat", None)),
         "role": role_name,
         "faction_id": properties.get("faction_id"),
         "species_id": species_of(ent),

@@ -228,9 +228,10 @@ def test_worker_runs_of_the_day(tmp_path: Path, rules: dict) -> None:
 
 def test_prices_are_per_model_version(rules: dict) -> None:
     """A model version that is not listed has no price."""
-    assert numbers._price("claude-haiku-5-5-20260101", rules)["output"] == 0.5
-    assert numbers._price("claude-sonnet-5-5", rules)["output"] == 10.0
-    assert numbers._price("claude-sonnet-4-5", rules) is None
+    rows = rules["prices_usd_per_mtok"]
+    assert numbers.price_of("claude-haiku-5-5-20260101", rows)["output"] == 0.5
+    assert numbers.price_of("claude-sonnet-5-5", rows)["output"] == 10.0
+    assert numbers.price_of("claude-sonnet-4-5", rows) is None
 
 
 def test_one_disk_entry_per_file_system(tmp_path: Path) -> None:
