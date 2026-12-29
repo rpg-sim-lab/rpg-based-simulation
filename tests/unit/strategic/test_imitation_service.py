@@ -2,14 +2,14 @@ import dataclasses
 
 import pytest
 
+from src.core.builder import V2EntityBuilder
+from src.core.strategic import CognitionProfile
 from src.content.repository import CatalogRepository
 from src.content.schema import SpeciesDefinition
 from src.content_semantics.faction import (
     configure_faction_semantics_service,
     reset_faction_semantics_service,
 )
-from src.core.builder import V2EntityBuilder
-from src.core.strategic import CognitionProfile
 from src.strategy.role_model_imitation import RoleModelImitationService
 
 

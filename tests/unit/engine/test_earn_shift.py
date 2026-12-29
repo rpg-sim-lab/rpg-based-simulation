@@ -32,10 +32,7 @@ from tests.helpers.chosen_fight import struck_by
 @pytest.fixture(scope="module", autouse=True)
 def _consumers():
     from src.content.repository import CatalogRepository
-    from src.engine.behavior_consumers import (
-        configure_behavior_consumers,
-        reset_behavior_consumers,
-    )
+    from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
 
     repo = CatalogRepository("data/content")
     repo.load_all()
@@ -67,12 +64,7 @@ def _state(entity, *buildings, tick=500):
 # (the worker is a human of faction town_council: keeps_coin_and_trades, S1's _person_places gate property; the scene builds no region, so the helper itself cannot run). Nothing else about a scene or any assertion changes.
 def _knows_inns(entity, state, hand=False):
     from src.content.perception_settings import perception_settings
-    from src.engine.known_places import (
-        _building_place,
-        arrival_places,
-        perceive_places,
-        with_known_places,
-    )
+    from src.engine.known_places import _building_place, arrival_places, perceive_places, with_known_places
     if hand:
         places = [_building_place(state, b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"]
     else:

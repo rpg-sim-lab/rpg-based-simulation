@@ -4,19 +4,19 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
-
-import pytest
 import yaml
+import pytest
 
-from src.core.modes import AdapterHeuristicUsage, RuntimeContentMode
+from src.core.modes import RuntimeContentMode, AdapterHeuristicUsage
 from src.core.registries import (
     AdapterError,
     AdapterProjectionResult,
     CatalogToItemRegistryAdapter,
-    CatalogToResourceRegistryAdapter,
     CatalogToServiceRegistryAdapter,
+    CatalogToResourceRegistryAdapter,
     seed_phase1_content,
 )
+
 
 # ── minimal catalog repo helpers ────────────────────────────────────────────
 

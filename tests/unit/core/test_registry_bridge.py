@@ -1,25 +1,25 @@
-import dataclasses
 import os
 import shutil
 import tempfile
-
-import pytest
 import yaml
+import pytest
+import dataclasses
 
 from src.content.repository import CatalogRepository
-from src.core.items import EquipSlot, ItemKind
-from src.core.items import ItemRegistry as CoreItemRegistry
 from src.core.modes import RuntimeContentMode
 from src.core.registries import (
-    AdapterProjectionResult,
-    EnemyRegistry,
-    ItemRegistry,
-    RecipeRegistry,
-    RegionRegistry,
-    ResourceRegistry,
-    ServiceRegistry,
     seed_phase1_content,
+    AdapterProjectionResult,
+    ItemRegistry,
+    ResourceRegistry,
+    EnemyRegistry,
+    RecipeRegistry,
+    ServiceRegistry,
+    RegionRegistry,
+    runtime_content_source,
+    catalog_fingerprint
 )
+from src.core.items import ItemRegistry as CoreItemRegistry, ItemKind, EquipSlot
 
 
 @pytest.fixture(autouse=True)
@@ -416,8 +416,7 @@ def test_registry_bridge_seeding_catalog(mock_catalog_repo):
     assert hometown.danger_level == 0
 
     # 8. Check observability variables
-    from src.core.registries import catalog_fingerprint as active_fingerprint
-    from src.core.registries import runtime_content_source as active_source
+    from src.core.registries import runtime_content_source as active_source, catalog_fingerprint as active_fingerprint
     assert active_source == "catalog"
     assert active_fingerprint == mock_catalog_repo.fingerprint
 
@@ -448,8 +447,7 @@ def test_registry_bridge_fallback():
     assert RegionRegistry.contains("hometown")
 
     # 7. Check observability variables
-    from src.core.registries import catalog_fingerprint as active_fingerprint
-    from src.core.registries import runtime_content_source as active_source
+    from src.core.registries import runtime_content_source as active_source, catalog_fingerprint as active_fingerprint
     assert active_source == "legacy_hardcoded"
     assert active_fingerprint is None
 
@@ -547,11 +545,7 @@ def test_seed_with_compatibility_mode_returns_projection_result(mock_catalog_rep
 
 
 def test_seed_with_strict_mode_raises_if_unresolved_entities_exist():
-    import os
-    import shutil
-    import tempfile
-
-    import yaml
+    import tempfile, os, shutil, yaml
     with tempfile.TemporaryDirectory() as tmp_dir:
         os.makedirs(os.path.join(tmp_dir, "world"), exist_ok=True)
         os.makedirs(os.path.join(tmp_dir, "compatibility"), exist_ok=True)

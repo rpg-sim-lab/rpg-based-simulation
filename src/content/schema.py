@@ -2,23 +2,14 @@
 from __future__ import annotations
 
 import math
+from typing import Optional, Any, Dict, List, Literal, Tuple
 from enum import Enum
-from typing import Any, Dict, List, Literal, Optional
-
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    ValidationInfo,
-    field_validator,
-    model_validator,
-)
-
-from src.content.life_stage_factors import LifeStageFactors
-from src.content.wear_fields import WearFields
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator, ValidationInfo
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.enums import ReasonCode
 from src.core.food_taboos import validate_taboos
+from src.content.wear_fields import WearFields
+from src.content.life_stage_factors import LifeStageFactors
 
 
 class CatalogBaseDefinition(BaseModel):

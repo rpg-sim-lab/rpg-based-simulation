@@ -15,21 +15,10 @@ import pytest
 
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
-from src.core.state import (
-    AuthoritativeState,
-    InventoryComponent,
-    StatusEffectState,
-    TaskComponent,
-)
+from src.core.state import AuthoritativeState, InventoryComponent, StatusEffectState, TaskComponent
 from src.engine import body_states as engine_body_states
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.scenario import (
-    Arm,
-    Stage,
-    compile_world,
-    run_scenario,
-    run_with_control,
-)
+from tests.helpers.scenario import Arm, Stage, compile_world, run_scenario, run_with_control
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
 
 pytestmark = [pytest.mark.domain("movement"), pytest.mark.level("mechanic_scenario")]

@@ -1,21 +1,20 @@
 import os
 import shutil
 import tempfile
-
-import pytest
 import yaml
+import pytest
 
 from src.content.repository import CatalogRepository
-from src.core.modes import AdapterHeuristicUsage, RuntimeContentMode
+from src.core.modes import RuntimeContentMode, AdapterHeuristicUsage
 from src.core.registries import (
+    seed_phase1_content,
     AdapterProjectionResult,
-    EnemyRegistry,
     ItemRegistry,
     RecipeRegistry,
+    ServiceRegistry,
     RegionRegistry,
     ResourceRegistry,
-    ServiceRegistry,
-    seed_phase1_content,
+    EnemyRegistry,
 )
 
 

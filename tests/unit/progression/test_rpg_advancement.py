@@ -7,11 +7,12 @@ Covers:
 - RPG-0076: move_cost_stat_injection
 """
 
+import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, ItemStack
-from src.core.updates import EntityUpdate, RewardUpdate, StateUpdate
+from src.core.enums import EntityRole, Faction
+from src.core.updates import StateUpdate, EntityUpdate, RewardUpdate
 from src.engine.apply import ApplyPath
 from src.engine.domain_logic import SimulationDomainLogic
 from src.progression.leveling import LevelingService
@@ -268,9 +269,8 @@ def test_equipment_stat_injection_move_cost():
     )
     assert derived["move_cost"] == 10.0
 
-    from src.core.items import ItemDefinition, ItemKind
-    from src.core.items import ItemRegistry as CoreItemRegistry
     from src.core.state import EquipmentComponent, EquipSlot
+    from src.core.items import ItemRegistry as CoreItemRegistry, ItemDefinition, ItemKind
 
     # Ensure iron_plate is registered regardless of which seed order ran before this test.
     # The catalog bootstrap (triggered by test collection order) may omit iron_plate;

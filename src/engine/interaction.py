@@ -1,28 +1,20 @@
 # Compliance IDs: TOWN-005, TOWN-010, TOWN-020
 from __future__ import annotations
-
 from dataclasses import replace
 from typing import TYPE_CHECKING, List, Optional
 
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
-from src.core.updates import (
-    InteractionUpdate,
-    RejectionEvent,
-)
+from src.core.updates import InteractionUpdate, RejectionEvent, ResourceNodeUpdate, IdentityUpdate
 from src.engine.appraisal import can_gather_item
 from src.engine.carcass import corpse_offer, corpse_take
 from src.engine.killed_this_tick import killed_this_tick
 
+
 if TYPE_CHECKING:
     from src.core.models.world_records import CorpseState, GroundItemState
-    from src.core.state import (
-        AuthoritativeState,
-        EntityState,
-        ItemStack,
-        ResourceNodeState,
-    )
-    from src.core.updates import EntityUpdate, StateUpdate
+    from src.core.state import AuthoritativeState, EntityState, ItemStack, ResourceNodeState
+    from src.core.updates import StateUpdate, EntityUpdate
 
 
 # Key in `rejections_delta` / `AuthoritativeState.rejection_registry` counting interactions
@@ -194,8 +186,8 @@ class InteractionSystem:
                 if not intents and new_progress >= required_ticks:
                     # Logic ID: TOWN-006 (Completion triggers intent)
                     # Implicit completion: Create intent from current target
-                    from src.core.state import ItemStack
                     from src.core.updates import ResourceTransferIntent
+                    from src.core.state import ItemStack
                     items = []
                     source_kind = ""
                     if node:

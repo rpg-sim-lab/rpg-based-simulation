@@ -1,17 +1,13 @@
 from __future__ import annotations
-
-from typing import Any, Dict, Optional, Set
-
+import math
+from typing import Dict, Any, Optional, Set
+from src.core.state import CombatComponent, AttributeComponent, EquipmentComponent, IdentityComponent
+from src.core.updates import IdentityUpdate
+from src.core.enums import EntityRole
+from src.core.combat_constants import DEFAULT_READINESS_SPEED
 from src.content.progression_settings import ProgressionSettings, progression_settings
 from src.content.skills import skill_row
-from src.core.combat_constants import DEFAULT_READINESS_SPEED
 from src.core.skills import SkillEffect
-from src.core.state import (
-    AttributeComponent,
-    EquipmentComponent,
-    IdentityComponent,
-)
-from src.core.updates import IdentityUpdate
 
 
 def _settings(settings: Optional[ProgressionSettings]) -> ProgressionSettings:
@@ -67,10 +63,11 @@ class LevelingService:
         DEF: base_def + (vitality * 0.3) + gear_def
         Evasion: base_evasion + (agility * 0.001) + gear_evasion + skill_passive
         """
-        # 1. Base from Attributes
-        from src.core.derived_stats import attribute_stat_terms
         from src.core.items import ItemRegistry
         from src.core.state import EquipSlot
+        
+        # 1. Base from Attributes
+        from src.core.derived_stats import attribute_stat_terms
         hp_term, atk_term, def_term, evasion_term = attribute_stat_terms(attributes)
         max_hp = base_hp + hp_term + permanent_max_hp_bonus
         atk = base_atk + atk_term

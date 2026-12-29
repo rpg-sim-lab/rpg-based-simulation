@@ -2,48 +2,35 @@
 # Compliance IDs: COMB-009, COMB-010, COMB-011, COMB-012, COMB-188, COMB-189, COMB-190, COMB-199, COMB-201, COMB-202, COMB-203, COMB-204, COMB-205, COMB-206, COMB-207, COMB-208, COMB-211, COMB-212, COMB-213, COMB-214, COMB-219, COMB-220, COMB-221, COMB-222, COMB-223, COMB-224, COMB-225, COMB-226, COMB-231, COMB-232, COMB-233, COMB-234, COMB-235, COMB-236, COMB-238, COMB-239, COMB-240, COMB-241, COMB-242, COMB-243, COMB-272, COMB-273
 # src/engine/movement.py
 from __future__ import annotations
-
+from typing import TYPE_CHECKING, Tuple, Optional, Any, Dict, FrozenSet, List
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Dict, FrozenSet, List, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.wayround_settings import WayroundSettings, wayround_settings
 from src.core.arrival import has_arrived
-from src.core.enums import ReasonCode
 from src.core.giveup_records import GiveUpRecord
+from src.core.navigation_experience import NavCause, NeedService, RingEvidence, ring_evidence_of
 from src.core.movement_modes import MovementMode
-from src.core.navigation_experience import (
-    NavCause,
-    NeedService,
-    RingEvidence,
-    ring_evidence_of,
-)
-from src.core.updates import (
-    EntityUpdate,
-    NavigationUpdate,
-    StaminaUpdate,
-)
-from src.engine.building_services import SERVICE_KINDS
-from src.engine.closing_step import (
-    REROUTE_WAIT_COUNT,
-    Quarry,
-    came_into_reach,
-    waits_for_claim,
-)
-from src.engine.combat import CombatResolutionSystem
+from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate, LifecycleUpdate
+from src.core.enums import ReasonCode
+
 from src.engine.felt_swing import felt_lethal_attacker
-from src.engine.legality import LegalityServiceV2
-from src.engine.movement_cache import MovementPlan, MovementPlanKey
-from src.engine.mover_checks import verify_mover
-from src.engine.route_search import route_next_step
-from src.engine.rpg_depth import TerrainCostService
-from src.engine.service_reach import service_tile
 from src.engine.walking_clock import step_start, step_ticks
+from src.engine.building_services import SERVICE_KINDS
+from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
+from src.engine.legality import LegalityServiceV2
+from src.engine.mover_checks import verify_mover
+from src.engine.service_reach import service_tile
 from src.systems.world_systems.navigation import NavigationSystem
 from src.world.environment import EnvironmentService
+from src.engine.combat import CombatResolutionSystem
+from src.engine.rpg_depth import TerrainCostService
+
+from src.engine.movement_cache import MovementPlanKey, MovementPlan
+from src.engine.route_search import route_next_step
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState, NavigationComponent
+    from src.core.state import AuthoritativeState, EntityState, NavigationComponent
 
 # A step rejected for one of these reasons failed because the destination tile is static terrain or a building footprint,
 # not because another entity stands there (that is OCCUPANCY_VIOLATION).
@@ -78,11 +65,8 @@ def live_action_style(entity: "EntityState", state_or_context: Any) -> int:
     style = entity.combat.action_style
     flags = getattr(state_or_context, "feature_flags", None) or {}
     if flags.get("ENABLE_HABIT_BIAS_ACTION_STYLE", "OFF") == "ON":
+        from src.domains.emotion.habit_service import HabitBiasService, HABIT_PATTERN_COMBAT_ENGAGEMENT
         from src.content_semantics.personality import get_action_style_for_bravery
-        from src.domains.emotion.habit_service import (
-            HABIT_PATTERN_COMBAT_ENGAGEMENT,
-            HabitBiasService,
-        )
         effective_bravery = HabitBiasService.apply_habit_bias(
             entity.cognition.memory.habit,
             [HABIT_PATTERN_COMBAT_ENGAGEMENT],
@@ -456,9 +440,7 @@ class MovementSystem:
             # same as the passive-observation and combat-learning writes elsewhere in this
             # feature, so the flag stays the single real on/off switch for the whole mechanism.
             if flags.get("ENABLE_COMBAT_ENGAGEMENT", "OFF") == "ON":
-                from src.domains.combat_engagement.learning_outcome import (
-                    apply_fled_learning,
-                )
+                from src.domains.combat_engagement.learning_outcome import apply_fled_learning
                 fled_cognition = apply_fled_learning(entity, tuple(engaged_hostiles), current_tick)
         return escape_tag, fled_cognition
 

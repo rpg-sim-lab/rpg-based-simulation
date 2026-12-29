@@ -1,10 +1,7 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterator, Mapping, Optional
-
-from src.core.state import EquipSlot, ItemKind
-
+from typing import Dict, Iterator, Any, Mapping, Optional
+from src.core.state import ItemKind, EquipSlot
 
 @dataclass(frozen=True, slots=True)
 class ItemDefinition:
