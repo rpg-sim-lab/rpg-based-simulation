@@ -447,7 +447,7 @@
   compatible_roles: ["wild_creature"]
   power: "small"
   wits: "small"
-  walk_ticks: 1.0
+  walk_ticks: 1.25
   temperament: "timid"
   group_habit: "group"
   home_range: "large"

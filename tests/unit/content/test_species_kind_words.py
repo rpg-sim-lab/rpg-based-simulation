@@ -32,8 +32,8 @@ def test_every_shipped_kind_declares_temperament_and_group_habit(species):
 
 def test_the_shipped_walking_ticks(species):
     assert {k: s.walk_ticks for k, s in species.items()} == {
-        "wolf": 1.0, "small_plant_eater": 1.0, "dragonkin": 1.0,
-        "human": 1.25, "elf": 1.25, "goblin": 1.25, "lizardfolk": 1.25, "spider": 1.25, "spirit": 1.25,
+        "wolf": 1.0, "dragonkin": 1.0,
+        "small_plant_eater": 1.25, "human": 1.25,"elf": 1.25, "goblin": 1.25, "lizardfolk": 1.25, "spider": 1.25, "spirit": 1.25,
         "orc": 1.5, "dwarf": 1.5, "undead": 1.75, "troll": 1.75, "slime": 2.0,
     }
 

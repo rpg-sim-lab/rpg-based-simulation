@@ -386,7 +386,7 @@ class MovementSystem:
             return None
         ready = entity.navigation.step_ready_tick
         base = ready if ready > current_tick - 1 else float(current_tick)
-        return base + step_ticks(entity,TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
+        return base + step_ticks(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
 
     @staticmethod
     def _move_speed_mult(entity: EntityState, mode: MovementMode, state_or_context: Any) -> float:

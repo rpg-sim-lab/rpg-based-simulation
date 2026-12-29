@@ -4,14 +4,14 @@ The kind's ticks are ``walk_ticks`` of its species row, the load numbers ``data/
 result on ``navigation.step_ready_tick``, so the unused part of a tick is kept. Nothing is stored here."""
 from __future__ import annotations
 
-from typing import Any, Optional, Tuple
+from typing import Optional, Tuple
 
+from src.content.common_knowledge_seed import warmed_catalog
 from src.content.walking_settings import WalkingSettings, walking_settings
 from src.core.inventory import InventoryService
 from src.core.items import ItemRegistry
 from src.core.species import species_of
 from src.core.state import EntityState
-from src.engine import behavior_consumers
 from src.engine.body_states import held_pace
 from src.progression.class_tiers import effective_attributes
 
@@ -70,15 +70,9 @@ def carry_capacity(entity: EntityState, settings: Optional[WalkingSettings] = No
     return capacity * numbers.size_factor[_kind(entity)[1]]
 
 
-def _catalog() -> Any:
-    if behavior_consumers._catalog is None:
-        behavior_consumers._auto_init()
-    return behavior_consumers._catalog
-
-
 def _kind(entity: EntityState) -> Tuple[float, str]:
     """(ticks a plain tile takes the kind, its body size) from the species row; a body model that declares no size counts as medium."""
-    catalog = _catalog()
+    catalog = warmed_catalog()
     species_id = species_of(entity)
     species = catalog.get_species(species_id) if species_id else None
     if species is None:
