@@ -10,6 +10,7 @@ import pytest
 
 from src.content.perception_settings import perception_settings
 from src.core.cognition import known_places_of
+from src.core.models.inventory import ItemStack
 from src.core.strategic import ProjectEnd
 from src.engine import known_places
 from src.engine.legality import LegalityServiceV2
@@ -35,6 +36,7 @@ from tests.mechanic_scenarios.test_a_body_sets_out_for_a_place_it_knows import (
     _with_a_stronger_foe,
 )
 from tests.mechanic_scenarios.test_a_curious_body_searches_the_unknown import _unhomed
+from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import FULL_LOAD
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
 
@@ -43,9 +45,8 @@ TELLER = 950_001
 FOUND = f"building:{SITE_IDS[0]}"
 ASKED = f"body:{TELLER}"
 LONG = 900
-# Where the teller stands, as offsets from the start (the first open one). NEAR: at talking distance. SOUTH: in sight, a few turns' walk. DIAGONAL: 9.9 straight (in sight) and 14 to walk, so the asker's next brain turn (10 ticks on) comes before it is near enough to be told.
+# Where the teller stands, as offsets from the start (the first open one). NEAR: at talking distance. DIAGONAL: 9.9 straight (in sight) and 14 to walk, so the asker's next brain turn (10 ticks on) comes before it is near enough to be told.
 NEAR = ((-2, 0), (0, -2), (-1, -1))
-SOUTH = ((0, 8), (1, 7), (0, 7))
 DIAGONAL = ((7, 7), (6, 7), (7, 6))
 # A cognition profile that shares no language with the asker's kind: the animal one for a person, a speaking one for a wolf.
 STRANGER = {"merchant": "instinctive_animal", "wolf": "arcane_scholar"}
@@ -149,8 +150,12 @@ def test_an_asker_that_grows_hungry_eats_before_it_is_told_and_the_ask_ends(kind
 def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_ask_gives_way(kind, monkeypatch):
     body_id, profile = _subject_and_profile(kind)
     foe_id, broke = _foe_id(), _broken_off(body_id)
-    scene = _with_a_stronger_foe(body_id)(_set_out_to_ask(body_id, profile, SOUTH))
+    scene = _with_a_stronger_foe(body_id)(_set_out_to_ask(body_id, profile, DIAGONAL))
     x, y = scene.entities[body_id].navigation.position
+    # A full load makes the walk to the teller longer than the two brain turns the foe needs to notice the body and come.
+    asker = scene.entities[body_id]
+    asker = replace(asker, inventory=replace(asker.inventory, items=[ItemStack("iron_ore", FULL_LOAD)]))
+    scene = replace(scene, entities={**scene.entities, body_id: asker})
     near = next(p for p in ((x + 5, y), (x + 5, y - 1), (x + 4, y - 2)) if LegalityServiceV2.is_statically_open(p, scene))
     scene = at(foe_id, near)(scene)
     turns = _record_brain_turns(monkeypatch, body_id, foe_id)

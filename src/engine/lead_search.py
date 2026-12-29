@@ -2,7 +2,7 @@
 src/engine/lead_search.py
 ───────────────────────────────────────────────────────────────────────────────
 M1 item 4 S3 (KNOW-05; rpg-designer Q2 = A): what a subject does with a lead that names only a region. Outside the region it walks to the
-region's centre (the nearest passable tile inside it); inside, it looks cell by cell. The record counts only the ticks the subject is inside the
+region's centre (the nearest passable tile inside it); inside, it looks cell by cell, and a way round that leaves the region for a few tiles does not send it back to the centre. The record counts only the ticks the subject is inside the
 region and headed where this search says; ``lead_search_ticks`` of them mark (intent kind, subject, region) searched. A region that is the
 destination for ``lead_search_give_up_ticks`` without reaching that count is given up: not searched, and the next told region opens. Either way
 the lead is not taken up again until ``lead_search_recheck_ticks`` have passed. A node becomes a destination only once the subject knows it (F2).
@@ -32,7 +32,7 @@ from src.core.cognition import (
 from src.core.strategic import LeadCertainty, LeadState
 from src.engine.appraisal import can_gather_item
 from src.engine.legality import LegalityServiceV2
-from src.engine.search_cells import next_cell_in_region
+from src.engine.search_cells import looking_regions, next_cell_in_region
 from src.engine.spatial_query import SpatialQueryService
 
 Position = Tuple[float, float]
@@ -83,13 +83,16 @@ def _ring(ox: int, oy: int, radius: int) -> Iterator[Tuple[int, int]]:
 
 
 def destination_for(state: Any, entity: Any, region_id: str, settings: Optional[PerceptionSettings] = None) -> Optional[Position]:
-    """Where the search of ``region_id`` sends the subject now: outside it, the walk target; inside, the nearest cell of the region it has not
-    swept, or its own tile when every cell is swept."""
+    """Where the search of ``region_id`` sends the subject now: outside it, the walk target until its look there has begun; from then on, inside or on a
+    way round that leaves the region for a few tiles, the nearest cell of the region it has not swept. With every cell swept: its own tile, or outside the walk target."""
     here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
-    if not is_inside(state, here, region_id):
+    inside = is_inside(state, here, region_id)
+    if not inside and region_id not in looking_regions(entity.cognition.memory.spatial):
         return region_walk_target(state, region_id)
     cell = next_cell_in_region(state, entity, settings or perception_settings(), region_id)
-    return cell if cell is not None else here
+    if cell is not None:
+        return cell
+    return here if inside else region_walk_target(state, region_id)
 
 
 # --- material policy: why a body searches a told region for a material -------------------------------------------------------------

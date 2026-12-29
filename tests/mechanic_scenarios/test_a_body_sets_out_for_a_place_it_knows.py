@@ -414,7 +414,7 @@ def test_a_hungry_body_on_a_visit_eats_first_and_the_visit_does_not_starve_it(ki
 VISIT = "proj_curiosity_0"
 DANGER_ACTS = (HeldAction.FLEE, HeldAction.KEEP_AWAY, HeldAction.STRIKE)
 FAR = (24, 23, 22)    # tiles east to the danger scene's place, the first usable: the second brain turn after the start falls well before the arrival
-FOE_ALONG, FOE_ASIDE = 13, (1, -1, 2, -2, 0)    # tiles east of the start and off the straight way: beyond sight from the start
+FOE_ALONG, FOE_ASIDE = 12, (1, -1, 2, -2, 0)    # tiles east of the start and off the straight way: beyond sight from the start, in sight at the foe's first brain turn
 
 
 def _foe_id() -> int:
