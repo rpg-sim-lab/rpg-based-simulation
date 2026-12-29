@@ -177,7 +177,7 @@ def test_strategic_source_trust_participates_in_canonical_hash():
         base,
         strategic=dataclass_replace(
             base.strategic,
-            source_trust={5: SourceTrustEntry(entity_id=5, trust=0.9, interactions=3, last_outcome="SUCCESS")},
+            source_trust={5: SourceTrustEntry(entity_id=5, trust=0.9, interactions=3)},
         ),
     )
 
@@ -191,16 +191,16 @@ def test_strategic_source_trust_participates_in_canonical_hash():
 
 def test_strategic_all_nine_newly_covered_fields_participate_in_canonical_hash():
     """
-    TCK-20260902-KNOWLEDGE-CANONICAL-HASH-GAP: the remaining 8 fields (source_trust is
+    TCK-20260902-KNOWLEDGE-CANONICAL-HASH-GAP: the fields below (source_trust is
     covered by its own dedicated test above given its P0 live-behavior significance) --
-    home_region_id, candidate_zones, hypotheses, contracts, turning_points,
-    committed_intentions, primary_overload_source, last_overload_tick -- were also
-    previously excluded from the canonical hash with no comment explaining why. Confirms
+    home_region_id, leads, concerns, contracts, turning_points,
+    committed_intentions, primary_overload_source, last_overload_tick -- must be hashed;
+    most were previously excluded from the canonical hash with no comment explaining why. Confirms
     each one independently changes to_canonical_dict() output when it diverges.
     """
     from dataclasses import replace as dataclass_replace
     from src.core.strategic import (
-        CandidateZone, HypothesisState, ContractState, ContractKind, ContractStatus,
+        LeadState, ConcernState, ConcernKind, ContractState, ContractKind, ContractStatus,
         TurningPointState, TurningPointKind, CommittedIntention,
     )
 
@@ -209,11 +209,11 @@ def test_strategic_all_nine_newly_covered_fields_participate_in_canonical_hash()
 
     variants = {
         "home_region_id": dataclass_replace(base.strategic, home_region_id="region_1"),
-        "candidate_zones": dataclass_replace(
-            base.strategic, candidate_zones={"z1": CandidateZone(id="z1", region_id="region_1")}
+        "leads": dataclass_replace(
+            base.strategic, leads={"l1": LeadState(id="l1", kind="location", subject="s")}
         ),
-        "hypotheses": dataclass_replace(
-            base.strategic, hypotheses={"h1": HypothesisState(id="h1", subject="s", claim="c")}
+        "concerns": dataclass_replace(
+            base.strategic, concerns={"c1": ConcernState(id="c1", kind=ConcernKind.DANGER)}
         ),
         "contracts": dataclass_replace(
             base.strategic,
@@ -267,33 +267,21 @@ def test_strategic_profile_excluded_from_canonical_hash():
     assert base.to_canonical_dict() == changed.to_canonical_dict()
 
 
-def test_social_seven_newly_covered_fields_participate_in_canonical_hash():
+def test_social_later_covered_fields_participate_in_canonical_hash():
     """
     TCK-20260902-SOCIAL-CANONICAL-HASH-GAP: SocialComponent's canonical hash previously
-    covered only 10 of 17 real fields, omitting debt_history, salience_history,
-    nemesis_ids, place_attachment, betrayal_records, last_offer_tick, and rejection_count
-    -- all confirmed real, actively-consumed durable state (e.g. nemesis_ids gates
-    cognition target evaluation, rejection_count feeds contract appraisal). Notably
-    betrayal_records (the event list) was uncovered while betrayal_count (its own derived
-    count) was already covered -- an inconsistent partial gap, not a deliberate exclusion.
-    Confirms each of the 7 fields independently changes to_canonical_dict() output when it
-    diverges.
+    omitted nemesis_ids, last_offer_tick and rejection_count -- real, actively-consumed
+    durable state (e.g. nemesis_ids gates cognition target evaluation, rejection_count
+    feeds contract appraisal). Confirms each field independently changes
+    to_canonical_dict() output when it diverges.
     """
     from dataclasses import replace as dataclass_replace
-    from src.core.models.social import BetrayalRecord
 
     base = EntityState(id=1, kind="hero", combat=CombatComponent(hp=100, max_hp=100, alive=True))
     base_dict = base.to_canonical_dict()
 
     variants = {
-        "debt_history": dataclass_replace(base.social, debt_history={5: 3.0}),
-        "salience_history": dataclass_replace(base.social, salience_history={5: 0.8}),
         "nemesis_ids": dataclass_replace(base.social, nemesis_ids={5, 9}),
-        "place_attachment": dataclass_replace(base.social, place_attachment={"region_1": 0.5}),
-        "betrayal_records": dataclass_replace(
-            base.social,
-            betrayal_records=[BetrayalRecord(contract_id="c1", betrayer_id=1, victim_id=2)],
-        ),
         "last_offer_tick": dataclass_replace(base.social, last_offer_tick=42),
         "rejection_count": dataclass_replace(base.social, rejection_count={5: 3}),
     }
@@ -310,7 +298,7 @@ def test_social_public_reputation_locality_participates_in_canonical_hash():
     TCK-20260904-REPUTATION-LOCALITY-SCOPE (AC #3): SocialComponent.regional_reputation
     (the new region-scoped locality dimension, additive to the retained global
     public_reputation scalar) participates in to_canonical_dict()'s "social" sub-dict,
-    sorted by key like place_attachment, and diverging values change the canonical dict
+    sorted by key, and diverging values change the canonical dict
     and the CanonicalStateHasher hash it feeds.
     """
     from dataclasses import replace as dataclass_replace
@@ -434,8 +422,7 @@ def test_navigation_region_id_participates_in_canonical_hash_end_to_end():
     """
     TCK-20260903-NAVIGATION-CANONICAL-HASH-GAP: region_id specifically is a cached
     back-reference ("Phase 3 Hardening: Cache region_id to avoid O(N) scans") that real
-    movement/memory/combat-resolution logic gates on (src/domains/memory/phase.py,
-    src/domains/information/phase.py, src/engine/semantic_entity_index.py,
+    movement/combat-resolution logic gates on (src/domains/information/phase.py, src/engine/semantic_entity_index.py,
     src/engine/pipeline_phases/actions.py) -- a same-seed divergence there would have
     gone completely undetected by CanonicalStateHasher, the hash src/engine/kernel.py
     uses for its per-tick and final-run determinism checks. Confirms the fix propagates

@@ -45,7 +45,6 @@ class TestRefutationDropsTrust:
         updated = result.source_trust_updates[0]
         assert updated.trust < 0.6
         assert updated.trust == pytest.approx(0.45, abs=0.01)
-        assert updated.last_outcome == "FAILURE"
 
     def test_success_boosts_source_trust(self):
         entity = _make_entity_with_trust(source_id=42, trust=0.5)
@@ -55,7 +54,6 @@ class TestRefutationDropsTrust:
         updated = result.source_trust_updates[0]
         assert updated.trust > 0.5
         assert updated.trust == pytest.approx(0.6, abs=0.01)
-        assert updated.last_outcome == "SUCCESS"
 
     def test_repeated_failures_degrade_trust(self):
         """Multiple failures compound trust degradation."""

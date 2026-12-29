@@ -333,7 +333,7 @@ Kit approved at a sha, controls that bite, fresh trees, spy hash = plain twin.
 - `intentional_divergences.md` 2.220: rewritten; class Intentional Gameplay Change (decision 56) + Bounded (data values).
 - KNOW-05: one clause. "A place it failed to reach is remembered as its own experience, scoped to the purpose it moved with and the evidence of why, and reconsidered when that evidence's condition changes; it never forbids the place for another purpose."
 - Bible ch04 (knowledge management): the model, §5's due table and the fresh-cycle rule.
-- `docs/simulation/domains/memory_contract.md`: the sub-model, its single writer and the canonical fields.
+- The cognition docs (the memory contract page was removed with the old memory records): the sub-model, its single writer and the canonical fields.
 - `docs/parity_ledger/strategic_cognition.yaml`: a new P0 entry (purpose-scoped refusal, evidence due rules, fresh cycle). The F2 suppression entry is marked superseded.
 - Data: the new settings file; the `blocker_settings.yaml` comment on `access_giveup_limit` updated.
 - **The roadmap §12.5 line is its OWN packet item:** decision 56 is milestone 1 kernel spec item 4 (m1_kernel_spec_items_2_6.md:87), and editing §12.5 needs a memo row plus a #715 entry (memo row 87). Proposed line under decision 56: "navigation part: a subject's failed approaches are its own purpose-scoped experiences (experience_memory_design.md)".

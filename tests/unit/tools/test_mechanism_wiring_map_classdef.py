@@ -56,13 +56,13 @@ def test_compute_expected_classdef_maps_states_correctly():
         "combat_resolution": "done",
         "self_model": "gated",
         "conversation": "gap",
-        "causal_spatial_memory": "orphan",
+        "goal_hierarchy": "orphan",
     })
     expected = compute_expected_classdef(registry)
     assert expected["CMB"] == "live"    # combat_resolution -> done -> live
     assert expected["SELF"] == "gated"  # self_model -> gated -> gated
     assert expected["CNV"] == "bug"     # conversation -> gap -> bug
-    assert expected["MEM"] == "bug"     # causal_spatial_memory -> orphan -> bug
+    assert expected["GOAL"] == "bug"    # goal_hierarchy -> orphan -> bug
 
 
 def test_find_drift_detects_a_real_mismatch():

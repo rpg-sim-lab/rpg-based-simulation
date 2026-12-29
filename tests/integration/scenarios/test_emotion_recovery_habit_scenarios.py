@@ -1,10 +1,9 @@
 import pytest
 from dataclasses import replace
 from src.core.state import EntityState
-from src.core.cognition import CognitionModel, EmotionalModel, RecoveryState, HabitMemory, MemoryModel
+from src.core.cognition import CognitionModel, EmotionalModel, RecoveryState
 from src.domains.emotion.emotion_service import EmotionUpdateService
 from src.domains.emotion.recovery_service import RecoveryReadinessService
-from src.domains.emotion.habit_service import HabitBiasService
 from src.domains.emotion.opportunity_cost import OpportunityCostEvaluator
 
 def test_near_death_prevents_immediate_retry():

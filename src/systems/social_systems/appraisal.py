@@ -473,8 +473,7 @@ class SocialAppraisalSystem:
         updated = SourceTrustEntry(
             entity_id=source_id,
             trust=new_trust,
-            interactions=current_interactions + 1,
-            last_outcome=outcome
+            interactions=current_interactions + 1
         )
 
         return StrategicUpdate(source_trust_updates=[updated])

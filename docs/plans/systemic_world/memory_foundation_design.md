@@ -90,7 +90,7 @@ Sixteen creatures, eight places of each sort (as today), paths as in the charact
 | 5 | Places grow vague: after 10 days only the region is left | searching for a half-remembered spring |
 | 6 | Known paths (3c) as a further sort | the character design |
 
-**Shells to remove in step 1.** Already approved on 2026-12-24 (#1093 8026826158): the event list, safe and dangerous routes, resource sites, visited regions, failed searches, home base, the private trust and partner records, the causes of defeats. **Approved with this page:** per-person debt, fear and importance; betrayal lists; fondness for places; stored guesses and their search zones. None has both a writer and a decision that reads it. "How well I know it" and "sworn enemy" have readers but no writer; they are not removed but become part of the card.
+**Shells removed in step 1 (done, TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR).** Already approved on 2026-12-24 (#1093 8026826158): the event list, safe and dangerous routes, resource sites, visited regions, failed searches, home base, the private trust and partner records, the causes of defeats. **Approved with this page:** per-person debt, fear and importance; betrayal lists; fondness for places; stored guesses and their search zones. None has both a writer and a decision that reads it. "How well I know it" and "sworn enemy" have readers but no writer; they are not removed but become part of the card.
 
 **Trust on one scale:** -1 to 1; a stranger is 0, "no opinion". A decision that works from 0 to 1 converts in one place (0 becomes 0.5), so strangers are treated as in most decisions today.
 

@@ -33,10 +33,9 @@ class CapacityService:
         base_resistance = (attrs.wisdom / 20) + (personality.industry / 2)
         interruption_resistance = max(0.1, min(0.9, base_resistance))
         
-        # 5. Detour Depth/Breadth: Derived from Intelligence
+        # 5. Detour Breadth: Derived from Intelligence
         detour_breadth = int(2 + (attrs.intelligence // 6))
-        reserved_detour_depth = int(1 + (attrs.intelligence // 8))
-        
+
         # 6. Fatigue Penalty: High sleep debt or hunger reduces limits
         fatigue_multiplier = 1.0
         if bio.sleep_debt > 70 or bio.hunger > 70:
@@ -48,9 +47,6 @@ class CapacityService:
             max_active_projects=max(1, int(max_active_projects * fatigue_multiplier)),
             max_leads=max(2, int(max_leads * fatigue_multiplier)),
             max_concerns=max(2, int(max_concerns * fatigue_multiplier)),
-            max_candidate_zones=max(2, int(4 * fatigue_multiplier)),
-            max_hypotheses=max(1, int(3 * fatigue_multiplier)),
             interruption_resistance=interruption_resistance * fatigue_multiplier,
-            detour_breadth=max(1, detour_breadth),
-            reserved_detour_depth=max(1, reserved_detour_depth)
+            detour_breadth=max(1, detour_breadth)
         )

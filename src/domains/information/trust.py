@@ -55,5 +55,4 @@ class SourceTrustUpdateService:
             entity_id=source_entity_id,
             trust=round(new_trust, 4),
             interactions=interactions + 1,
-            last_outcome=outcome,
         )

@@ -113,17 +113,17 @@ def test_successful_escort_completion_updates_reputation():
     assert new_profile.labels["reliable"] == pytest.approx(pre_tick_profile.labels.get("reliable", 0.5) + 0.1)
 
 
-def test_quest_reward_phase_preserves_memory_update_cognition_writes():
+def test_quest_reward_phase_preserves_an_earlier_cognition_write():
     """
-    Regression guard for the merge-safety hazard: MemoryUpdatePhase runs before
-    quest_rewards and unconditionally stages cognition_bundle_set. The ESCORT
+    Regression guard for the merge-safety hazard: an earlier phase may run before
+    quest_rewards and stage cognition_bundle_set. The ESCORT
     reputation write in QuestResolutionSystem.enforce() must layer onto that
     staged value (via ent_upd.cognition_bundle_set as its base), never discard it.
     """
     from dataclasses import replace as _replace
     from src.core.builder import V2EntityBuilder
     from src.core.state import AuthoritativeState
-    from src.core.cognition import CausalMemory, CausalMemoryEntry, MemoryModel
+    from src.core.cognition import KnownPlace
     from src.core.quests import QuestState, QuestKind, QuestStatus as QS, RewardState
     from src.core.updates import StateUpdate, QuestUpdate, EntityUpdate
     from src.engine.quests import QuestResolutionSystem
@@ -146,18 +146,9 @@ def test_quest_reward_phase_preserves_memory_update_cognition_writes():
     )
     state = AuthoritativeState(tick=10, seed=42, entities={entity_id: entity})
 
-    causal_entry = CausalMemoryEntry(
-        event_id="evt-1",
-        event_kind="witnessed_ambush",
-        interpreted_causes=("bandit_raid",),
-        confidence=0.7,
-        future_advice=("avoid_road",),
-        tick=10,
-    )
-    staged_cognition = _replace(
-        entity.cognition,
-        memory=MemoryModel(causal=CausalMemory(entries=(causal_entry,))),
-    )
+    place = KnownPlace(place_id="building:99", place_kind="inn", position=(1.0, 1.0), last_seen_tick=10)
+    spatial = _replace(entity.cognition.memory.spatial, known_places={place.place_id: place})
+    staged_cognition = _replace(entity.cognition, memory=_replace(entity.cognition.memory, spatial=spatial))
 
     update = StateUpdate(
         entity_updates={
@@ -173,5 +164,5 @@ def test_quest_reward_phase_preserves_memory_update_cognition_writes():
     ent_upd = refined.entity_updates[entity_id]
 
     assert ent_upd.cognition_bundle_set is not None
-    assert ent_upd.cognition_bundle_set.memory.causal.entries == (causal_entry,)
+    assert ent_upd.cognition_bundle_set.memory.spatial.known_places == {"building:99": place}
     assert ent_upd.cognition_bundle_set.relationships.public_reputation.labels["reliable"] == pytest.approx(0.6)

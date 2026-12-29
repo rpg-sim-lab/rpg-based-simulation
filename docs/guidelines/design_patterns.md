@@ -83,8 +83,6 @@ deleted by TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE and is no longer one of 
 | `CombatEngagementPhase` | `src/domains/combat_engagement/phase.py` | `-> CombatEngagementDecisionResult` |
 | `InformationPhase` | `src/domains/information/phase.py` | `-> Optional[InformationResult]` |
 | `WorldEmergencePhase` | `src/domains/world_emergence/phase.py` | missing return annotation (P2 gap — D12 F4) |
-| `PerceptionPhase` | `src/domains/perception/phase.py` | missing return annotation (P2 gap — D12 F4) |
-| `MemoryPhase` | `src/domains/memory/phase.py` | missing return annotation (P2 gap — D12 F4) |
 
 ### Engine constraints
 
