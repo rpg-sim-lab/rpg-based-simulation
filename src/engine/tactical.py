@@ -12,6 +12,7 @@ from src.engine.positioning import PositioningService
 from src.core.held_intent import HeldAction, IntentSubject, SubjectKind
 from src.core.strategic import GoalKind, ProjectStatus, gives_direction, same_kind, suspend_record
 from src.core.movement_modes import MovementMode
+from src.core.trust import regard_share_in
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
@@ -255,8 +256,7 @@ class TacticalDecisionSystem:
             # Domain 7 Hardening: Trust-based focus fire bias
             group_bias = 1.0
             if group and group.shared_target_id == h.id:
-                bond = entity.social.bonds.get(group.leader_id)
-                trust = (bond.sentiment + 1.0) / 2.0 if bond else entity.social.trust_history.get(group.leader_id, 0.5)
+                trust = regard_share_in(entity, group.leader_id)
                 
                 # Trust mapping:
                 # If trust is < 0.2, bias is 1.0 (neutral, ignoring leader).

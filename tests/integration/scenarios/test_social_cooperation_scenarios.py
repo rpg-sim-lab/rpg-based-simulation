@@ -89,7 +89,7 @@ def test_scenario_7_2_no_good_partner_causes_defer():
     object.__setattr__(a.strategic, "current_objective_id", "obj_wolf")
     
     # Low trust in B
-    a.social.trust_history[2] = 0.1
+    a.social.trust_history[2] = -0.8
     
     state = AuthoritativeState(entities={1: a, 2: b}, tick=1, seed=123)
     

@@ -96,7 +96,7 @@ partner_score = trust × 0.35 + capability × 0.3 + alignment × 0.2 + (1 − ri
 
 | Term | Source | Weight |
 |---|---|---|
-| `trust` | Relationship trust score between entity and candidate (0.0–1.0) | 0.35 |
+| `trust` | Relationship trust score between entity and candidate, as a share 0.0–1.0: `(trust + 1) / 2` of the stored -1..1, so a stranger is 0.5 (ch07 §1) | 0.35 |
 | `capability` | Candidate's combat/skill capability rating (0.0–1.0) | 0.30 |
 | `alignment` | Faction alignment compatibility (0.0–1.0) | 0.20 |
 | `(1 − risk)` | Inverse of candidate's current combat risk (0.0–1.0) | 0.15 |
