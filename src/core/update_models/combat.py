@@ -71,6 +71,7 @@ class FightBlow:
     defender_band: Optional[str]
     attacker_species: Optional[str] = None
     defender_species: Optional[str] = None
+    skill_id: Optional[str] = None  # the skill the blow was struck with, None for a plain blow
 
 
 @dataclass(frozen=True, slots=True)

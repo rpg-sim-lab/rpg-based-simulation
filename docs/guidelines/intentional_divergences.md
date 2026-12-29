@@ -4520,3 +4520,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: an unseen friend does not count; a mixed-faction party is still not company.
 - **Verification**: `tests/mechanic_scenarios/test_friends_on_the_far_side_of_an_enemy_count.py`, `tests/unit/engine/test_power_judgement_own_company.py`, `tests/unit/engine/test_power_judgement.py`.
+
+### 2.329 A Skill Blow Counts For Everything A Plain Blow Counts For (ch02, Skill Blows; TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT)
+- **Legacy Behavior**: the skill copy of the blow left out what follows it: a skill kill advanced no hunt quest, counted no defeat and did not end the killer's task in that tick; the victim kept no grudge or bond from a skill hit; a skill on a group mate was no betrayal; a survived skill hit left no `COMBAT_LOSS` event; a held skill on a target out of reach or already down stayed held.
+- **New Behavior**: one resolution and one set of after-effects for a blow at one body; a skill brings only its own strength, cost and rest. The fight mark of the review record names the skills (`skills`).
+- **Rationale**: **Bug Fix**.
+- **Limits**: a skill blow still wears the victim's armour and a plain one does not. Area and opportunity blows are unchanged.
+- **Verification**: `tests/mechanic_scenarios/test_a_skill_blow_counts_like_a_plain_blow_through_the_real_tick.py`, `tests/unit/combat/test_skill_blow_shares_the_plain_blows_steps.py`.
