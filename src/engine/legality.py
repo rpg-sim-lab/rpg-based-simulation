@@ -244,11 +244,12 @@ class LegalityServiceV2:
 
     # VERIFIED v2: melee_engagement_rules
     @staticmethod
-    def effective_attack_range(attacker: "EntityState", state_or_context: Any) -> float:
-        """The attacker's range after its region's weather/perception penalty, which never takes adjacency away (none without region or context)."""
+    def effective_attack_range(attacker: "EntityState", state_or_context: Any, reach: Optional[float] = None) -> float:
+        """``reach`` (default: the attacker's own range; a skill's blow passes its range) after the region's weather/perception penalty, which never takes adjacency away (none without region or context)."""
+        base = attacker.combat.range if reach is None else reach
         region = LegalityServiceV2.get_region_for_position(attacker.navigation.position, state_or_context) if getattr(state_or_context, "regions", None) else None
         mult = EnvironmentService.get_weather_multipliers(region).get("perception", 1.0) if region else 1.0
-        return max(attacker.combat.range * mult, min(attacker.combat.range, 1.0))
+        return max(base * mult, min(base, 1.0))
 
     @staticmethod
     def in_attack_reach(dist: float, effective_range: float) -> bool:
@@ -260,10 +261,10 @@ class LegalityServiceV2:
         attacker: EntityState,
         target: EntityState,
         state_or_context: Any,
-        is_opportunity_attack: bool = False,
+        is_opportunity_attack: bool = False, reach: Optional[float] = None,
     ) -> Tuple[bool, ReasonCode]:
         """
-        Authoritative validation for a combat interaction.
+        Authoritative validation for a combat interaction. ``reach`` is the blow's own range (a skill's); None is the attacker's.
         Logic ID: COMB-004 (Melee legality depends on adjacency/engagement)
         Logic ID: COMB-005 (Ranged legality depends on range and line-of-sight)
         Logic ID: COMB-256 (Melee attack requires valid adjacency/engagement)
@@ -299,7 +300,7 @@ class LegalityServiceV2:
         dist = LegalityServiceV2.get_manhattan_dist(attacker.navigation.position, target.navigation.position)
         
         # VERIFIED v2: ranged_legality_matrix (and the melee law); the weather/perception penalty is in the effective range
-        if not LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(attacker, state_or_context)):
+        if not LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(attacker, state_or_context, reach)):
             return False, ReasonCode.OUT_OF_RANGE
 
 

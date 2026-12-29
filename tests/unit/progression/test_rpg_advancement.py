@@ -298,8 +298,8 @@ def test_skill_cooldown_gating():
 
     Scenario:
     - a hero that knows `power_strike` uses it successfully at tick 10
-    - the skill writes cooldown tick 13
-    - the same hero cannot use the skill again before tick 13
+    - the skill writes cooldown tick 70 (Power Strike rests 60 ticks)
+    - the same hero cannot use the skill again before tick 70
 
     Fraud this catches:
     - skill cooldown is not emitted on successful use
@@ -330,13 +330,13 @@ def test_skill_cooldown_gating():
     assert 1 in results
     hero_up = results[1]
     assert hero_up.identity is not None
-    assert hero_up.identity.cooldown_updates["power_strike"] == 13
+    assert hero_up.identity.cooldown_updates["power_strike"] == 70
 
     hero_on_cooldown = make_hero(
         1,
         pos=(0.0, 0.0),
         learned_skills={"power_strike"},
-        cooldowns={"power_strike": 13},
+        cooldowns={"power_strike": 70},
     )
 
     state = AuthoritativeState(

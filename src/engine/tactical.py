@@ -16,7 +16,7 @@ from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpo
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
 from src.content.decision_settings import decision_settings
-from src.content.skills import SkillRow, active_skill
+from src.engine.blow_choice import choose_blow
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.rpg_depth import WoundService
 from src.engine.decision.danger_reading import DangerReading, read_danger
@@ -195,14 +195,6 @@ def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Opt
     return others, meal
 
 
-def pick_highest_power_skill(available_skills: List[SkillRow]) -> SkillRow:
-    """Choice Bias (COMB-264/265): the highest-power skill; deterministic tie-break: power, then skill id.
-
-    ``learned_skills`` is a set, so without the id key an equal-power tie would follow PYTHONHASHSEED.
-    """
-    return min(available_skills, key=lambda skill: (-skill.power, skill.id))
-
-
 class TacticalDecisionSystem:
     """
     Authoritative logic for bounded local tactical decisions.
@@ -364,7 +356,6 @@ class TacticalDecisionSystem:
         hostiles = [target, *in_play]
         strat_up = _suspension_for(entity, target.id, hostiles, state.tick)
         strike = partial(_leave, entity, tick=state.tick, action=HeldAction.STRIKE, subject=IntentSubject(SubjectKind.BODY, (target.id,)))
-        is_attack_legal, _ = LegalityServiceV2.verify_attack_legality(entity, target, state)  # Logic ID: COMB-254
 
         # 5. Decision: Attack vs Positioning (Kiting/Closing)
         dist_to_target = abs(target.navigation.position[0] - entity.navigation.position[0]) + abs(target.navigation.position[1] - entity.navigation.position[1])
@@ -596,11 +587,10 @@ class TacticalDecisionSystem:
 
         # (Removed, TCK-20260809-TACTICAL-DEAD-ACTIONSTYLE-SUBBRANCHES: this block previously
         # computed an ActionStyle-biased `attack_range` local variable -- AGGRESSIVE +1,
-        # EVASIVE a bare `pass` stub with no real reposition logic -- but `is_attack_legal` is
-        # already decided above (line ~401) using the entity's real, un-biased combat range,
-        # before this block ever ran, and nothing below reads this variable. Confirmed dead code,
+        # EVASIVE a bare `pass` stub with no real reposition logic -- but legality is decided
+        # by the real, un-biased reach of the blow, and nothing read this variable. Confirmed dead code,
         # not a design decision. Re-implementing it "for real" would require feeding an
-        # ActionStyle-biased range into `is_attack_legal`'s own computation -- the exact
+        # ActionStyle-biased range into that legality computation -- the exact
         # combat-legality decision point this same session's earlier tickets
         # (TCK-20260809-COMBAT-ATTACK-LEGALITY-ALWAYS-FALSE-INVESTIGATION,
         # TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE) spent significant real,
@@ -608,35 +598,16 @@ class TacticalDecisionSystem:
         # than risk regressing that freshly-verified path for a speculative game-feel effect with
         # no confirmed requirement.
 
-        if is_attack_legal:
-            # 5.5 Skill Selection (Task 8.7 Hardening)
-            # Logic ID: COMB-264 (Skill range affects tactical choice)
-            # Logic ID: COMB-265 (Skill cost affects tactical choice)
-            chosen_skill_id = None
-            if entity.identity.learned_skills:
-                available_skills = []
-                for skill_id in entity.identity.learned_skills:
-                    skill = active_skill(skill_id)
-                    if not skill: continue
-                    
-                    # Readiness/Cooldown check
-                    on_cooldown = entity.identity.cooldowns.get(skill_id, 0) > state.tick
-                    # Logic ID: COMB-266 (Readiness/cooldown affects tactical choice)
-                    
-                    if not on_cooldown and dist_to_target <= skill.range:
-                        # Cost check
-                        if entity.stamina.current >= skill.cost:
-                            available_skills.append(skill)
-                
-                if available_skills:
-                    chosen_skill_id = pick_highest_power_skill(available_skills).id
-
-            # Logic ID: COMB-267 (Exhaustion affects tactical choice)
-            # If stamina is low and no free skills, might favor basic attack or rest
-            # But resolve_attack handles stamina drain.
-
+        # 5.5 The blow, chosen before every blow (engine/blow_choice.py), then the one legality question for it (Logic ID: COMB-254)
+        # Logic ID: COMB-264 (Skill range affects tactical choice)
+        # Logic ID: COMB-265 (Skill cost affects tactical choice)
+        # Logic ID: COMB-266 (Readiness/cooldown affects tactical choice)
+        # Logic ID: COMB-267 (Exhaustion affects tactical choice)
+        blow = choose_blow(state, entity, target)
+        if blow is not None and LegalityServiceV2.verify_attack_legality(entity, target, state, reach=blow.reach)[0]:
             # Final Action Emission
-            if chosen_skill_id:
+            if blow.skill is not None:
+                chosen_skill_id = blow.skill.id
                 return strike(note_reflex(state, entity, ReflexId.SKILL_ENGAGE, (ReflexInput("skill_id", chosen_skill_id, None, None), ReflexInput("dist_to_target", dist_to_target, None, None)), EntityUpdate(
                     entity_id=entity.id,
                     strategic=strat_up,
@@ -675,7 +646,7 @@ class TacticalDecisionSystem:
             held = held_swing_update(
                 state, entity, target, strat_up,
                 {"stale_ticks": stale_ticks, "recent_positions": recent_positions,
-                 "target_identity_source": _src_identity_source})
+                 "target_identity_source": _src_identity_source, **(blow.order() if blow else {})})
             if held is not None:
                 return strike(note_reflex(state, entity, ReflexId.HOLD_BETWEEN_BLOWS, (ReflexInput("readiness", entity.combat.readiness, 100.0, "<"),), held))
             # Pursuit
