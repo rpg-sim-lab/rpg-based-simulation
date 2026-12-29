@@ -141,6 +141,6 @@ Single read or query tools are free to use. Multi-agent orchestration and anythi
 
 ## Graphify Integration
 
-The knowledge graph is in `graphify-out/`. For questions about how code is related, prefer `graphify query`, `graphify path "<A>" "<B>"` or `graphify explain "<concept>"` over grep. Worktrees read the main checkout's graph and never write it; the main checkout refreshes it after changes under `src/` or `tests/` (`docs/guidelines/agent_working_environment.md`).
+The knowledge graph is in `graphify-out/`. For questions about how code is related, prefer `graphify query`, `graphify path "<A>" "<B>"` or `graphify explain "<concept>"` over grep. Worktrees read the main checkout's graph and never write it; the main checkout refreshes it after changes under `src/` or `tests/` (`docs/guidelines/agent_working_environment.md`, "Using the graphify graph").
 
 `docs/REGISTRY.yaml` is a generated local copy, not a tracked file. Query it with `python3 tools/registry_query.py` before scanning raw directories.

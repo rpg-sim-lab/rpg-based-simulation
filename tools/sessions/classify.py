@@ -48,7 +48,8 @@ GOVERNING_DIR_MARKERS = ("/hooks/", ".claude/hooks/")
 # and nothing here changes a classification or a guard decision. `/hooks/` is not used here (it matches frontend/src/hooks);
 # hook scripts wired from other directories are not on the list.
 GOVERNING_PATHS_EXACT = (*GOVERNING_FILES, "tools/sessions/guard.py", "tools/sessions/classify.py", AUTHORITY_FILE)
-GOVERNING_PATH_PREFIXES = (".claude/hooks/", "tools/hooks/", "codebase/hooks/", ".github/workflows/")
+# `.claude/rules/` and the closing skill hold text that was moved out of CLAUDE.md
+GOVERNING_PATH_PREFIXES = (".claude/hooks/", ".claude/rules/", ".claude/skills/closing-a-ticket/", "tools/hooks/", "codebase/hooks/", ".github/workflows/")
 _GOVERNING_MENTION = re.compile(
     r"(?<![\w.-])(?:"
     + "|".join(re.escape(p) + r"[\w./-]*" for p in GOVERNING_PATH_PREFIXES)
