@@ -15,7 +15,7 @@ import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import pytest
 
@@ -47,7 +47,8 @@ FIXTURE_DIGEST_V3 = "37679334c2e549023f515e742db36c97d6d028d9f3778b85f6661a59625
 # v4 (`flat-sha256-v4`) `get_hash` of `_carried_state()`: v3 plus `CombatComponent.last_hit_damage` (None in the fixture). It must never change without a new scheme version.
 FIXTURE_DIGEST_V4 = "b7dd6509b1f0069ad3ed53ed1c15de6f40cd832562e47e4816dff7a8a359f8d2"
 # v5 (`flat-sha256-v5`) `get_hash` of `_carried_state()`: v4 plus `CombatComponent.last_hit_attackers` and `last_hit_damages` (both empty in the fixture). It must never change without a new scheme version.
-FIXTURE_DIGEST_V5 = "79b9ffa163c5f16d97ffc830360aee16b9d12c57d91f3021a5b465c4cd919287"
+# Its value moved once with the scheme as it is: attack and defence hold fractions (divergence 2.339), so the fixture's 10 is written 10.0. The older forms write them whole.
+FIXTURE_DIGEST_V5 = "dfe420482673fcfaffc191383ab58ed1e2cf05b38129e71c787e10e5df78b68e"
 # v6 (`flat-sha256-v6`) `get_hash` of `_carried_state()`: v5 without the dormant cognition and social fields. It must never change without a new scheme version.
 FIXTURE_DIGEST_V6 = "a0746670d48748ad1d1a382768a256c32f7839a3f9c8cf3d0a1f29a5d28a3528"
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
@@ -76,6 +77,7 @@ V6_REMOVED = (
     (("cognition", "memory"), "habit", {"patterns": {}}),
 )
 V3_ADDED_KEYS = ("item_instances", "recent_world_events", "quest_registry", "factions", "clans", "information_providers")
+WHOLE_BEFORE_FRACTIONS = ("atk", "def_stat", "base_atk", "base_def")
 REMOVED_KEYS = ("periodic_due_ticks", "work_debt")
 # The maximum age the pinned fixture bodies were hashed with (then the component default).
 FIXTURE_MAX_AGE_TICKS = 20_160_000
@@ -181,6 +183,12 @@ def test_v4_is_v3_plus_the_last_felt_blow():
     assert CanonicalStateHasher.get_hash(_carried_state()) != FIXTURE_DIGEST_V3
 
 
+def _older_combat(combat: Dict[str, Any], dropped: Tuple[str, ...]) -> Dict[str, Any]:
+    """The combat block as an older scheme wrote it: without `dropped`, and with attack and defence as the whole numbers they are in the fixture."""
+    assert all(combat[k] == int(combat[k]) for k in WHOLE_BEFORE_FRACTIONS)
+    return {k: int(v) if k in WHOLE_BEFORE_FRACTIONS else v for k, v in combat.items() if k not in dropped}
+
+
 def _v2_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v2 canonical data of a state: v4 data minus the six added keys and the entities' `last_hit_tick` and `last_hit_damage`."""
     data = _v5_form(state)
@@ -188,7 +196,7 @@ def _v2_form(state: AuthoritativeState) -> Dict[str, Any]:
     for key in V3_ADDED_KEYS:
         del data[key]
     for entity in data["entities"].values():
-        entity["combat"] = {k: v for k, v in entity["combat"].items() if k not in ("last_hit_tick", "last_hit_damage", "last_hit_attackers", "last_hit_damages")}
+        entity["combat"] = _older_combat(entity["combat"], ("last_hit_tick", "last_hit_damage", "last_hit_attackers", "last_hit_damages"))
     return data
 
 
@@ -196,7 +204,7 @@ def _v4_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v4 canonical data of a state: v5 data minus the entities' `last_hit_attackers` and `last_hit_damages`."""
     data = _v5_form(state)
     for entity in data["entities"].values():
-        entity["combat"] = {k: v for k, v in entity["combat"].items() if k not in ("last_hit_attackers", "last_hit_damages")}
+        entity["combat"] = _older_combat(entity["combat"], ("last_hit_attackers", "last_hit_damages"))
     return data
 
 
@@ -204,7 +212,7 @@ def _v3_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v3 canonical data of a state: v4 data minus the entities' `last_hit_damage`."""
     data = _v5_form(state)
     for entity in data["entities"].values():
-        entity["combat"] = {k: v for k, v in entity["combat"].items() if k not in ("last_hit_damage", "last_hit_attackers", "last_hit_damages")}
+        entity["combat"] = _older_combat(entity["combat"], ("last_hit_damage", "last_hit_attackers", "last_hit_damages"))
     return data
 
 

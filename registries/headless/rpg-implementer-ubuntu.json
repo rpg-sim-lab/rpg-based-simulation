@@ -55,10 +55,14 @@
       "Bash(*host_queue.cli*approve*)",
       "Edit(**/.claude/settings*.json)",
       "Edit(**/CLAUDE.md)",
+      "Edit(**/.claude/rules/**)",
+      "Edit(**/.claude/skills/closing-a-ticket/**)",
       "Edit(**/registries/session_authority.yaml)",
       "Edit(**/registries/headless/**)",
       "Write(**/.claude/settings*.json)",
       "Write(**/CLAUDE.md)",
+      "Write(**/.claude/rules/**)",
+      "Write(**/.claude/skills/closing-a-ticket/**)",
       "Write(**/registries/session_authority.yaml)",
       "Write(**/registries/headless/**)"
     ]

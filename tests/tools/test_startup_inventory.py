@@ -46,6 +46,10 @@ def _session_rows() -> List[Dict[str, Any]]:
             "input_tokens": 2, "cache_creation_input_tokens": 500, "cache_read_input_tokens": 300,
         }, "content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "x/rules_in_force.md"}}]}),
         _row("user", message={"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "r" * 55}]}),
+        _row("assistant", message={"content": [{"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": "x/rules_in_force_game.md"}}]}),
+        _row("user", message={"content": [{"type": "tool_result", "tool_use_id": "t2", "content": "g" * 20}]}),
+        _row("assistant", message={"content": [{"type": "tool_use", "id": "t3", "name": "Read", "input": {"file_path": "x/rules_in_force.md"}}]}),
+        _row("user", message={"content": [{"type": "tool_result", "tool_use_id": "t3", "content": "r" * 55}]}),
         _attachment("hook_additional_context", hookName="PreToolUse:Bash", content=["hint"]),
         _attachment("hook_additional_context", hookName="PreToolUse:Bash", content=["hint"]),
     ]
@@ -62,7 +66,7 @@ def test_scan_session_reads_first_turn_and_byte_sources(tmp_path: Path) -> None:
     assert startup.sizes["claude_md"] == 100
     assert startup.sizes["user_claude_md_and_memory"] == 40
     assert startup.sizes["skills_list"] == 70
-    assert startup.sizes["rules_in_force"] == 55
+    assert startup.sizes["rules_in_force"] == 55 + 20  # one read of each page; the second read of one is not added
     assert startup.sizes["role_card"] == len(CARD)
     assert startup.sizes["handover_note"] == len(HANDOVER)
     assert startup.sizes["session_start_hook_total"] == len(HOOK_TEXT)

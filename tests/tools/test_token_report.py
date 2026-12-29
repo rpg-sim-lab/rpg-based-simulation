@@ -19,6 +19,7 @@ if str(_MONITORING_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_MONITORING_TOOLS_DIR))
 
 import token_report as tr  # noqa: E402
+from token_report_metrics import merged_pr_files  # noqa: E402
 
 from tools.agent_working_paths import TICKETS, posix  # noqa: E402
 
@@ -190,7 +191,8 @@ def test_pr_shares_by_branch_then_by_mention(root: Path) -> None:
     scan = _scan(root)
     prs = tr.pull_requests_from_json(PR_DATA)
     by_branch = {pr.branch: [pr] for pr in prs}
-    shares = {key: tr.pr_shares(m, by_branch) for key, m in scan.messages.items()}
+    merged_at = {pr.number: pr.merged for pr in prs}
+    shares = {key: tr.pr_shares(m, by_branch, merged_at)[0] for key, m in scan.messages.items()}
     assert shares == {
         "m1": {1: 1.0},          # branch, before the merge
         "m2": {1: 1.0},          # ticket id from the PR's done file
@@ -213,9 +215,9 @@ def test_report_pr_rows_equal_hand_sums(root: Path, tmp_path: Path, capsys: pyte
     """AC1: per-PR rows equal hand sums."""
     out = _run(root, tmp_path, capsys)
     # PR 1: m1 1111 + m2 2222 + half of m4 2222 = 5555 over 40 lines; relay 2222 of 5555.
-    assert "| #1 | 5,000 | 500 | 50 | 5 | 5,555 | 40 | 139 | 40% |  |" in out
+    assert "| #1 | 5,000 | 500 | 50 | 5 | 5,555 | 40 | 139 | 40% | 0 |  |" in out
     # PR 2: half of m4 2222 + m5 5555 = 7777 over 5 lines.
-    assert "| #2 | 7,000 | 700 | 70 | 7 | 7,777 | 5 | 1,555 | 0% |  |" in out
+    assert "| #2 | 7,000 | 700 | 70 | 7 | 7,777 | 5 | 1,555 | 0% | 0 |  |" in out
     assert "| #1 | x-implementer 3,333; y-planner 2,222 |" in out
     assert "Attributed to no listed PR: 20% of the window's tokens." in out
 
@@ -261,20 +263,88 @@ def test_gh_list_has_an_explicit_limit_and_says_when_it_is_hit(root: Path, capsy
         monkeypatch: pytest.MonkeyPatch) -> None:
     """The default limit of 30 is never used silently."""
     seen: Dict[str, List[str]] = {}
+    fetched = ("files", "additions", "deletions")
 
     def full(command: List[str], **kwargs: Any) -> "subprocess.CompletedProcess[str]":
         if command[2] == "view":
-            return subprocess.CompletedProcess(command, 0, stdout=json.dumps({"files": PR_DATA[0]["files"]}), stderr="")
+            return subprocess.CompletedProcess(command, 0, stdout=json.dumps({k: PR_DATA[0][k] for k in fetched}), stderr="")
         seen["command"] = command
-        listed = [{k: v for k, v in row.items() if k != "files"} for row in PR_DATA]
+        listed = [{k: v for k, v in row.items() if k not in fetched} for row in PR_DATA]
         return subprocess.CompletedProcess(command, 0, stdout=json.dumps(listed), stderr="")
 
     monkeypatch.setattr(tr, "PR_LIMIT", 2)
     monkeypatch.setattr(tr, "fetch_pull_requests", lambda: _FETCH(full))
     monkeypatch.setattr(tr, "add_files", lambda rows, numbers: _ADD(rows, numbers, full))
+    monkeypatch.setattr(tr, "merged_pr_files", lambda since, repo: {})
     assert tr.main(["--root", str(root), "--until", _ts(9)]) == 0
     assert seen["command"][seen["command"].index("--limit") + 1] == "2"
+    # line counts for the whole list make GitHub answer 502: they come with each shown PR
+    assert "additions" not in seen["command"][-1]
     assert "The PR list hit its limit of 2" in capsys.readouterr().out
+
+
+# --- TCK-20261225-TOKEN-REPORT-PR-ROWS-CHANGE-WITH-THE-LISTED-PRS-AND-COUNT-AFTER-THE-MERGE ---
+
+def _row(out: str, number: int) -> str:
+    """The PR's line in the per-PR token table (the per-line table above it starts its rows the same way)."""
+    table = out.split("## Per merged PR (heuristic)")[1]
+    return next(line for line in table.splitlines() if line.startswith(f"| #{number} |"))
+
+
+def test_a_pr_row_is_the_same_alone_and_with_others(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC1: m4's turn names both PRs, and PR 1 gets half of it either way."""
+    alone = _run(root, tmp_path, capsys, "--prs", "1")
+    both = _run(root, tmp_path, capsys, "--prs", "1", "2")
+    assert _row(alone, 1) == _row(both, 1)
+    assert "| 5,555 | 40 |" in _row(alone, 1)
+    assert "2 merged PRs up to 2026-01-09T00:00Z, the oldest merged 2026-01-06T00:00Z." in alone
+
+
+def test_a_message_after_the_merge_is_only_in_the_new_column(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC2: named after the merge (day 6), the tokens are not in the total."""
+    _write(tmp_path, "ddd.jsonl", [
+        _user(4, "human", "about #1"), _assistant(4, "a", 1),
+        _user(7, "human", "about #1"), _assistant(7, "b", 2),
+    ])
+    out = _run(tmp_path, tmp_path, capsys, "--prs", "1")
+    assert "| #1 | 1,000 | 100 | 10 | 1 | 1,111 | 40 | 28 | 0% | 2,222 | partial |" in out
+    assert "Attributed to no listed PR: 67% of the window's tokens." in out
+
+
+def test_a_printed_pr_older_than_the_set_is_named(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Opened before the oldest merge of the set: earlier PRs are missing from the split."""
+    assert "opened before that oldest merge: #1, #2." in _run(root, tmp_path, capsys)
+    late = [PR_DATA[0], {**PR_DATA[1], "createdAt": _ts(7)}]
+    data = tmp_path / "late.json"
+    data.write_text(json.dumps(late))
+    assert tr.main(["--root", str(root), "--pr-data", str(data), "--until", _ts(9), "--prs", "2"]) == 0
+    assert "opened before that oldest merge" not in capsys.readouterr().out
+
+
+def test_with_gh_the_set_takes_ticket_ids_from_origin_main(root: Path, capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unlisted PR is matched by its ticket too, so PR 2's row does not depend on PR 1 being listed."""
+    listed = [{k: v for k, v in row.items() if k != "files"} for row in PR_DATA]
+    monkeypatch.setattr(tr, "fetch_pull_requests", lambda: ([dict(row) for row in listed], ""))
+    monkeypatch.setattr(tr, "add_files", lambda rows, numbers: [])
+    monkeypatch.setattr(tr, "merged_pr_files", lambda since, repo: {1: [f"{DONE_DIR}/{TICKET}.md"]})
+    _write(root, "eee.jsonl", [_user(4, "human", f"{TICKET} and #2"), _assistant(4, "e", 2)])
+    assert tr.main(["--root", str(root), "--until", _ts(9), "--prs", "2"]) == 0
+    out = capsys.readouterr().out
+    # half of m4 2222 + m5 5555 + half of e 2222
+    assert "| 8,888 | 5 |" in _row(out, 2)
+    assert "1 PRs of the set are not on the local origin/main" in out
+
+
+def test_merged_pr_files_reads_the_squash_subjects() -> None:
+    """One `git log`; a commit without `(#N)` is skipped, and a failing git gives None."""
+    log = "\x01a: one (#7)\n\nx/a.md\nx/b.md\n\x01direct push\n\nc.py\n"
+
+    def run(code: int) -> Callable[..., Any]:
+        return lambda command, **kwargs: subprocess.CompletedProcess(command, code, stdout=log, stderr="")
+
+    assert merged_pr_files(0.0, _REPO_ROOT, run(0)) == {7: ["x/a.md", "x/b.md"]}
+    assert merged_pr_files(0.0, _REPO_ROOT, run(128)) is None
 
 
 def test_ticket_ids_come_from_done_files_only() -> None:
@@ -432,7 +502,8 @@ def _split_assistant(day: int, message_id: str, **counts: int) -> Dict[str, Any]
     if five is not None:
         usage["cache_creation"] = {"ephemeral_5m_input_tokens": five, "ephemeral_1h_input_tokens": hour}
     return {"type": "assistant", "timestamp": _ts(day), "gitBranch": "main", "requestId": message_id,
-            "message": {"id": message_id, "usage": usage, "content": [{"type": "text", "text": SENTINEL}]}}
+            "message": {"id": message_id, "model": "claude-sonnet-5-6", "usage": usage,
+                        "content": [{"type": "text", "text": SENTINEL}]}}
 
 
 @pytest.fixture
@@ -469,27 +540,46 @@ def test_class_columns_count_each_message_once_and_leave_the_unsplit_alone(split
     assert row["cache_write_unsplit"] == 200  # shown on its own, in neither the 5m nor the 1h column
 
 
-def test_modelled_cost_uses_the_weights_and_skips_the_unsplit_write(split_root: Path) -> None:
-    """AC5: 1 / 1.25 / 2 / 0.1 / 5 over the split classes; the no-split message adds its fresh, read and output only."""
+def test_modelled_cost_uses_the_prices_and_skips_the_unsplit_write(split_root: Path) -> None:
+    """AC5: sonnet 2 / 2.5 / 4 / 0.1 / 10 USD per million; the no-split message adds its fresh, read and output only."""
     split = _split(split_root)["windows"]["window"]["split"]
-    assert split["seats"]["agent-working-implementer"]["modelled_cost"] == pytest.approx(435 + 7 + 155)
-    assert split["seats"]["rpg-planner"]["modelled_cost"] == pytest.approx(152 + 100.5)
-    assert split["all"]["modelled_cost"] == pytest.approx(435 + 7 + 155 + 152 + 100.5)
+    implementer = (20 + 250 + 200 + 100 + 200) + (2 + 1 + 10) + (10 + 100 + 50 + 100)
+    planner = (4 + 240 + 10 + 40) + (6 + 75 + 20 + 80)
+    assert split["seats"]["agent-working-implementer"]["modelled_cost"] == pytest.approx(implementer / 1e6)
+    assert split["seats"]["rpg-planner"]["modelled_cost"] == pytest.approx(planner / 1e6)
+    assert split["all"]["modelled_cost"] == pytest.approx((implementer + planner) / 1e6)
 
 
-def test_weights_come_from_the_one_data_table(split_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """AC5: the weights are read from the data file; change a weight there and the cost follows, with no code edit."""
-    assert tr.load_cost_weights() == {"fresh_input": 1.0, "cache_write_5m": 1.25, "cache_write_1h": 2.0,
-                                      "cache_read": 0.1, "output": 5.0}
-    table = tmp_path / "weights.json"
-    table.write_text(json.dumps({"weights": {"fresh_input": 1, "cache_write_5m": 1, "cache_write_1h": 1,
-                                             "cache_read": 1, "output": 1}}))
-    monkeypatch.setattr(tr, "COST_WEIGHTS_FILE", table)
+def test_prices_come_from_the_one_data_table(split_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC5: the prices are read from the data file; change one there and the cost follows, with no code edit."""
+    opus = tr.price_of("claude-opus-5-6-20261001", tr.load_prices())
+    assert opus is not None and [opus[name] for name in tr.SPLIT_CLASSES] == [4.0, 5.0, 8.0, 0.2, 20.0]
+    ones = {"match": ["sonnet-5-6"], "fresh_input": 1, "cache_write_5m": 1, "cache_write_1h": 1, "cache_read": 1,
+            "output": 1}
+    table = tmp_path / "prices.json"
+    table.write_text(json.dumps({"prices_usd_per_mtok": [ones]}))
+    monkeypatch.setattr(tr, "PRICES_FILE", table)
     split = _split(split_root)["windows"]["window"]["split"]
-    assert split["seats"]["rpg-planner"]["modelled_cost"] == (2 + 100 + 60 + 4) + (3 + 200 + 30 + 8)
-    table.write_text(json.dumps({"weights": {"fresh_input": 1}}))
+    assert split["seats"]["rpg-planner"]["modelled_cost"] == pytest.approx(
+        ((2 + 100 + 60 + 4) + (3 + 200 + 30 + 8)) / 1e6)
+    table.write_text(json.dumps({"prices_usd_per_mtok": [{"match": "sonnet-5-6", "fresh_input": 1}]}))
     with pytest.raises(ValueError):
-        tr.load_cost_weights()
+        tr.load_prices()
+
+
+def test_two_models_cost_in_the_ratio_of_their_prices_and_an_unknown_one_is_named(tmp_path: Path) -> None:
+    """AC2: equal tokens, Opus at twice Sonnet's prices; a model without a row is named and adds no cost."""
+    for name, model in (("rpg-planner", "claude-opus-5-6"), ("rpg-implementer", "claude-sonnet-5-6"),
+                        ("lead-planner", "claude-unknown-9")):
+        row = _split_assistant(3, name, fresh=10, cache_read=1000, five=100, hour=50, out=20)
+        row["message"]["model"] = model
+        _write(tmp_path, f"{name}.jsonl", [{"type": "agent-name", "agentName": name}, _user(3, "human"), row])
+    data = _split(tmp_path)
+    seats = data["windows"]["window"]["split"]["seats"]
+    assert seats["rpg-planner"]["modelled_cost"] == pytest.approx(2 * seats["rpg-implementer"]["modelled_cost"])
+    assert seats["lead-planner"]["modelled_cost"] == 0
+    assert data["unpriced"] == {"claude-unknown-9": 1180}
+    assert "No price row for claude-unknown-9: 1,180 tokens" in "\n".join(tr.cost_split_sections(data))
 
 
 def test_every_output_labels_the_cost_modelled(split_root: Path) -> None:
@@ -504,12 +594,12 @@ def test_peer_share_by_kind_is_weighted_by_modelled_cost(split_root: Path) -> No
     peer = _split(split_root)["windows"]["window"]["split"]["peer"]
     impl = peer["implementer"]
     assert (impl["turns"], impl["peer_turns"], impl["turn_share"]) == (2, 1, 0.5)
-    assert impl["cost_share"] == pytest.approx((435 + 7) / (435 + 7 + 155))
+    assert impl["cost_share"] == pytest.approx((770 + 13) / (770 + 13 + 260))
     assert impl["no_split"] == 1
     for kind in ("coordination", "RPG seats"):
         row = peer[kind]
         assert (row["turns"], row["peer_turns"], row["turn_share"]) == (2, 1, 0.5)
-        assert row["cost_share"] == pytest.approx(152 / (152 + 100.5))
+        assert row["cost_share"] == pytest.approx(294 / (294 + 181))
 
 
 def test_split_data_reaches_the_json_and_the_printed_report(
@@ -522,7 +612,8 @@ def test_split_data_reaches_the_json_and_the_printed_report(
     out = tmp_path / "costs.jsonl"
     assert tr.main(["--root", str(split_root), "--until", _ts(9), "--days", "8", "--pr-data", str(pr_data), "--json", str(out)]) == 0
     data = json.loads(out.read_text())
-    assert data["weights"]["output"] == 5.0
+    sonnet = tr.price_of("claude-sonnet-5-6", data["prices"])
+    assert sonnet is not None and sonnet["output"] == 10.0
     assert data["windows"]["window"]["split"]["all"]["messages"] == 5
     printed = capsys.readouterr().out
     assert "\n".join(tr.cost_split_sections(data)) in printed

@@ -319,8 +319,8 @@ winner materializes is decided by its scorer, not by the consumer. A scorer may 
 scorer whose target is a node, building or fixed place (harvesting, hunger, fatigue, social, town return,
 retreat, recover, resolve-blocker, guild), which therefore need no change. `CombatEngageScorer` is the case
 that needs it: its `target_id` is an entity id, so it publishes `ObjectiveKind.DEFEAT_ENEMY` and selects its
-targets with the same content-catalog hostility test the tactical layer applies
-(`content_semantics.faction.are_entities_hostile`, real distance and the pair's real engagement, `is_engaged`),
+targets between peoples by content-catalog hostility
+(`content_semantics.faction.are_entities_hostile`, real distance and the pair's real engagement, `is_engaged`; with a wild creature on either side, by the reasons below),
 never the raw four-value `Faction` enum. The materialized `ProjectState.kind` stays the `GoalKind` and `score` stays the
 100-scale utility (see `_score_scale_max()`); only the objective's kind changes. Parity: `STRAT-274`.
 
@@ -328,7 +328,10 @@ never the raw four-value `Faction` enum. The materialized `ProjectState.kind` st
 means "an enemy in a fight, or within 5 tiles". Choosing a fight reads the row that way, as tactics and the
 engagement phase do (`COMB-367`): nobody walks over to start a fight with a contextual enemy. "In a fight" is `is_engaged`:
 the body already targets the other, either hit the other lately, or the other is coming for it (a step closer, within 4 tiles). Two peoples that
-should seek each other out are declared hostile. A site that only notices a danger asks as if a fight were on, so it
+should seek each other out are declared hostile. **A wild creature near a body is no reason to fight it** (divergence 2.341), the same for every kind: a wild creature
+(an animal with a body diet) gets no faction verdict, so the fight goal offers it only for one of three reasons: it attacked the body's side, seen or
+reported (and the body is strong enough to stand); either hit the other lately; or it hunts the body. Prey is not one of them: hunger finds, chases and strikes it. A body with no diet, a slime or a spirit, is not a wild creature
+here and keeps the faction verdict. Noticing the danger, keeping away, fleeing and warning are unchanged. A site that only notices a danger asks as if a fight were on, so it
 counts a contextual **threat** as far as the site looks: a danger is noticed before it strikes. An **intruder** label speaks of ground, not danger,
 so those sites count it only in a real fight: one with the body itself (`is_engaged`), or, as far as the body knows, with its own side (a live danger report, seen or heard, that names the intruder as the attacker of a body on its own side; it ends with the report, and permits no strike). The six sites share one context (`noticing_context`), so they give one answer:
 *   **Present and acting threats** (`perceived_hostiles`), so a retreat can start in time.
@@ -1504,8 +1507,8 @@ true power  →  apparent power  →  observation error (power-gap driven)  → 
   - **`evolution_level` is deliberately excluded, not merely unweighted.** Levelling grants
     attribute points (`docs/mechanics/01_entity_anatomy.md` § "Level Up Rewards", attribute growth), and
     those points feed the same `Attack`/`Defense`/`Max_HP` derived-stat formulas this term already
-    reads (§`01_entity_anatomy.md` § "Derived Combat Stats": `Attack = base_atk + int(strength *
-    0.5) + gear_atk`, similarly for `Defense`/`Max_HP`). A leveled-up entity's greater strength is
+    reads (§`01_entity_anatomy.md` § "Derived Combat Stats": `Attack = base_atk + strength *
+    0.5 + gear_atk`, similarly for `Defense`/`Max_HP`). A leveled-up entity's greater strength is
     therefore already fully present in `atk`/`def_stat`/`max_hp` — adding `evolution_level` again
     would credit the same progression twice. This is a correctness exclusion, not a tuning choice.
   - **`atk + def_stat * 0.5` reuses `CapabilityEstimateService`'s own existing sub-expression**

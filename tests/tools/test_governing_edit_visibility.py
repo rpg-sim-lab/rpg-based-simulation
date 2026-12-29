@@ -43,13 +43,14 @@ def _run(payload):
 @pytest.mark.parametrize("rel", [
     "CLAUDE.md", ".claude/settings.json", ".claude/settings.local.json", "tools/sessions/guard.py", "tools/sessions/classify.py",
     "registries/session_authority.yaml", ".github/workflows/test.yml", ".claude/hooks/a.py", "tools/hooks/a.py", "codebase/hooks/a.py",
+    ".claude/rules/tickets.md", ".claude/skills/closing-a-ticket/SKILL.md",
 ])
 def test_reported_governing_paths(rel):
     assert cl.is_governing_path(rel)
 
 
 @pytest.mark.parametrize("rel", [
-    "frontend/src/hooks/useThing.ts", "tools/sessions/guard_x.py", "tools/sessions/roster.py", "docs/guides/x.md",
+    "frontend/src/hooks/useThing.ts", ".claude/skills/code-craft/SKILL.md", "tools/sessions/guard_x.py", "tools/sessions/roster.py", "docs/guides/x.md",
     ".github/CODEOWNERS", "src/a/hooks/b.py",
 ])
 def test_not_governing_paths(rel):

@@ -93,6 +93,15 @@ def _combined_genetics(
     return GeneticsSystem.combine_profiles(a_profile, b_profile, seed=combo_seed)
 
 
+def _with_float_attack_and_defence(combat: CombatComponent) -> CombatComponent:
+    """``combat`` with attack, defence and their base terms as floats."""
+    from src.core.derived_stats import without_float_noise
+    return replace(
+        combat, atk=without_float_noise(combat.atk), def_stat=without_float_noise(combat.def_stat),
+        base_atk=without_float_noise(combat.base_atk), base_def=without_float_noise(combat.base_def),
+    )
+
+
 def _with_residual_base_terms(combat: CombatComponent, attributes: AttributeComponent) -> CombatComponent:
     """``combat`` with the base terms that, with ``attributes``, give its combat values back.
 
@@ -166,6 +175,8 @@ class V2EntityBuilder:
 
     def build(self) -> EntityState:
         # Done here, not in .combat(), so it is independent of call order.
+        # Attack and defence are floats whatever the caller handed, so a body spawned with 10 and one derived to 10.0 hash alike.
+        self._combat = _with_float_attack_and_defence(self._combat)
         if self._spawn_combat_stats_are_final:
             self._combat = _with_residual_base_terms(self._combat, self._attributes)
         navigation = _component(
@@ -279,8 +290,8 @@ class V2EntityBuilder:
         *,
         hp: Optional[int] = None,
         max_hp: Optional[int] = None,
-        atk: Optional[int] = None,
-        def_stat: Optional[int] = None,
+        atk: Optional[float] = None,
+        def_stat: Optional[float] = None,
         speed: Optional[int] = None,
         attack_range: Optional[int] = None,
         evasion: Optional[float] = None,

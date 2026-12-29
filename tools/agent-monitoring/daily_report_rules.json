@@ -65,6 +65,7 @@
     "quota_stale_hours": 24
   },
   "hosts": ["u24desktop", "ubuntu"],
+  "switched_off": {"ubuntu": "2026-12-27"},
   "text": {
     "model": "sonnet",
     "max_budget_usd": 0.3,

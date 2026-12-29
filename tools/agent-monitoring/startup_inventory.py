@@ -10,7 +10,7 @@ numbers) and prints, per role instance:
   * SessionStart hook injections (`hook_additional_context`) counted by hook name per day.
 
 Sources: CLAUDE.md (project, from the `instructions` attachment), SessionStart hook text split into role card
-and handover note (not for a text Claude Code cut to a `<persisted-output>` preview; those are counted), rules_in_force (the first tool result that read it, bounded to the opening rows), skills list,
+and handover note (not for a text Claude Code cut to a `<persisted-output>` preview; those are counted), rules_in_force (the first tool result that read each of the two rules pages, bounded to the opening rows), skills list,
 agent list, and the platform pieces (environment, model, tool list, MCP instructions, auto-mode text).
 
 The transcript reader and the role-name map are token_report.py's (TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS);
@@ -73,6 +73,7 @@ class Startup:
     first_turn: Optional[Tuple[int, int, int]] = None
     sizes: Dict[str, int] = field(default_factory=dict)
     cut: bool = False
+    rules_pages: set = field(default_factory=set)  # the owner rules pages already counted
 
 
 @dataclass
@@ -160,8 +161,13 @@ def _result_size(block: Dict[str, Any]) -> int:
     return _size(block.get("content") or "")
 
 
-def _note_rules_read(row: Dict[str, Any], pending: set, startup: Startup) -> None:
-    """The first tool result that answers a tool call naming rules_in_force counts as that source."""
+def _rules_pages(tool_input: str) -> frozenset:
+    """Which owner rules pages a tool call names: `rules_in_force.md`, `rules_in_force_game.md`, or both."""
+    return frozenset(re.findall(RULES_MARKER + r"(?:_game)?\b", tool_input))
+
+
+def _note_rules_read(row: Dict[str, Any], pending: Dict[str, frozenset], startup: Startup) -> None:
+    """The first tool result that answers a tool call naming a rules page counts as that source, once per page."""
     message = row.get("message")
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, list):
@@ -169,11 +175,15 @@ def _note_rules_read(row: Dict[str, Any], pending: set, startup: Startup) -> Non
     for block in content:
         if not isinstance(block, dict):
             continue
-        if block.get("type") == "tool_use" and RULES_MARKER in json.dumps(block.get("input") or {}):
-            pending.add(block.get("id"))
-        elif block.get("type") == "tool_result" and block.get("tool_use_id") in pending:
-            pending.discard(block.get("tool_use_id"))
-            startup.sizes.setdefault("rules_in_force", _result_size(block))
+        if block.get("type") == "tool_use":
+            pages = _rules_pages(json.dumps(block.get("input") or {}))
+            if pages:
+                pending[str(block.get("id"))] = pages
+        elif block.get("type") == "tool_result":
+            pages = pending.pop(str(block.get("tool_use_id")), frozenset())
+            if pages - startup.rules_pages:
+                startup.rules_pages |= pages
+                startup.sizes["rules_in_force"] = startup.sizes.get("rules_in_force", 0) + _result_size(block)
 
 
 def _count_hook(row: Dict[str, Any], hooks: Dict[Tuple[str, str], List[int]], since: float, until: float) -> None:
@@ -207,7 +217,7 @@ def _rows(path: Path, prefilter: Optional[str]) -> Iterator[Dict[str, Any]]:
                 yield row
 
 
-def _advance(row: Dict[str, Any], state: str, pending: set, startup: Startup) -> str:
+def _advance(row: Dict[str, Any], state: str, pending: Dict[str, frozenset], startup: Startup) -> str:
     """Folds one row into the startup record; returns the state: `startup`, `rules` (opening rows) or `done`."""
     attachment = row.get("attachment")
     if state == "startup" and isinstance(attachment, dict):
@@ -224,7 +234,7 @@ def scan_session(path: Path, window: Tuple[float, float], seat_names: Dict[str, 
     """Reads one main-session transcript: its first startup, and every hook injection in the window."""
     startup = Startup(session=path.stem)
     seat_name = ""
-    pending: set = set()
+    pending: Dict[str, frozenset] = {}
     state = "startup"
     rows_after_first_turn = 0
     for row in _rows(path, None):
@@ -337,7 +347,7 @@ def role_tables(startups: List[Startup]) -> List[str]:
     out += [
         "",
         "Notes: `session_start_hook_total` contains `role_card` and `handover_note` and is left out of the totals. "
-        "`rules_in_force` is the first tool result that read it within the opening rows (0 = not read). `project` = "
+        "`rules_in_force` is the first tool result that read each owner rules page within the opening rows (0 = not read). `project` = "
         "the repo controls it; `user` = the user's own ~/.claude files; `platform` = Claude Code itself. The skills "
         "and agent lists are project-configured but include built-in entries; bytes are not tokens (about 3-4 "
         "bytes per token).",
