@@ -9,7 +9,7 @@ from dataclasses import replace
 import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.cognition import CausalMemory, CausalMemoryEntry
+from src.core.cognition import KnownPlace
 from src.core.enums import EntityRole, Faction
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.core.state import AuthoritativeState
@@ -89,12 +89,12 @@ def test_a_flight_taken_up_again_is_a_new_flight_and_is_remembered_again():
 
 def test_the_flight_memory_keeps_another_cognition_write_of_the_same_tick():
     state, me = _scene([_monster(A, FAR)])
-    entry = CausalMemoryEntry(event_id="earlier-1", event_kind="combat_loss", interpreted_causes=("strong_enemy",), confidence=0.6,
-                              future_advice=("avoid_enemy",), tick=10)
-    earlier = replace(me.cognition, memory=replace(me.cognition.memory, causal=CausalMemory(entries=(entry,))))
+    inn = KnownPlace(place_id="building:99", place_kind="inn", position=(1.0, 1.0), last_seen_tick=10)
+    spatial = replace(me.cognition.memory.spatial, known_places={inn.place_id: inn})
+    earlier = replace(me.cognition, memory=replace(me.cognition.memory, spatial=spatial))
     update = EntityUpdate(entity_id=ME, task=TaskUpdate(held_intent_clear=True), cognition_bundle_set=earlier)
     out = with_flight_ended(state, me, update)
-    assert out.cognition_bundle_set.memory.causal.entries == (entry,)
+    assert out.cognition_bundle_set.memory.spatial.known_places == {"building:99": inn}
     assert _fled_about(out) == [f"entity.{A}"]
 
 
