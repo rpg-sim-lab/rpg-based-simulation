@@ -46,12 +46,17 @@ def test_a_kind_without_walking_ticks_is_refused_and_so_is_zero(species):
         SpeciesDefinition(**{**base, "walk_ticks": 0})
 
 
-def test_a_catalog_with_a_kind_without_walking_ticks_does_not_load_and_names_the_kind(tmp_path):
+@pytest.mark.parametrize("bad", [None, 0, -1.0, "slow", "absent"])
+def test_a_catalog_with_a_kind_without_usable_walking_ticks_does_not_load_and_names_the_kind(tmp_path, bad):
     content = tmp_path / "content"
     shutil.copytree("data/content", content)
     path = content / "living" / "species.yaml"
     rows = yaml.safe_load(path.read_text(encoding="utf-8"))
-    del next(row for row in rows if row["id"] == "troll")["walk_ticks"]
+    troll = next(row for row in rows if row["id"] == "troll")
+    if bad == "absent":
+        del troll["walk_ticks"]
+    else:
+        troll["walk_ticks"] = bad
     path.write_text(yaml.safe_dump(rows), encoding="utf-8")
     with pytest.raises(WalkTicksError, match="troll"):
         CatalogRepository(str(content)).load_all()

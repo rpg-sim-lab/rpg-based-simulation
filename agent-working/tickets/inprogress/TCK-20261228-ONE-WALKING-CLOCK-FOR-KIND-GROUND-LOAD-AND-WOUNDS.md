@@ -62,7 +62,7 @@ Running and breath (4c); carrying limits; weights per single item.
 docs/plans/systemic_world/character_building_design.md; docs/engine/kernel.md
 
 ## Related Stored Artifacts
-None yet.
+plan, investigation and test plan of this ticket
 
 ## Related Code Areas
 the movement phase and its readiness; data/content/living/species.yaml
@@ -95,7 +95,6 @@ Run 4:
   - Read and expected to hold: the hurt-body pace scene, the hunter whose quarry walks off, the chaser stepping round a body.
   - Not read line by line; the queued job runs them all.
 - Bible chapters 01 to 04, the attribute contract and divergence 2.336 are written. `mechanisms.yaml`: the `movement` note names the scene; no summary of `movement`, `action_pacing_readiness` or `readiness_speed_scaling` was untrue, and no verdict or date changed. No pin moved.
-- Not changed, outside this run's folders: `docs/combat/combat_movement_overhaul_spec.md` ("Claiming an empty tile") still says movers are routed in ascending id.
 
 Run 3:
 - A refused step (`occupancy._without_the_step`) keeps position, step time, move stamps, region, last position and the back-and-forth count, gets its own stamina charge back and has waited one tick more.

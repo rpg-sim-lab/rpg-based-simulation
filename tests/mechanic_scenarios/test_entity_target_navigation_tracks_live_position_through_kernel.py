@@ -26,7 +26,7 @@ slowed; with the human chaser's own numbers, no bravery, and the same learned be
 per tick. ``N_FLOOR`` is the owner's number. The chase rows judge the BODY, not the stored navigation target: the target is written again only when the brain is asked, while the movement phase
 follows the live quarry. On every pursuit tick the pursuer stands at most MAX_BODY_GAP tiles (Manhattan) from the quarry's live tile, and it steps on while the quarry runs. The control holds the
 body at its first stored target and must fail. Reaching and attacking are asserted only in the standing-quarry
-control (the eastern body frozen at t0): all bodies move one tile a tick, so a fleeing quarry in the open is not caught.
+control (the eastern body frozen at t0): no chaser here outpaces its quarry by much, so a fleeing quarry in the open is not caught.
 """
 from collections import Counter
 from dataclasses import replace

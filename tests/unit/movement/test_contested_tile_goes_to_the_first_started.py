@@ -92,4 +92,5 @@ def test_a_column_of_two_moves_on_when_the_follower_started_first(first_id: int,
         bodies = {e_id: ApplyPath._apply_entity_update(b, refined.entity_updates[e_id]) for e_id, b in bodies.items()}
 
     assert bodies[second_id].navigation.position == (5.0, 0.0)
-    assert bodies[first_id].navigation.position[0] >= 2.0
+    behind = bodies[first_id].navigation.position
+    assert max(abs(5.0 - behind[0]), abs(behind[1])) <= 2.0, behind  # it kept up with the leader

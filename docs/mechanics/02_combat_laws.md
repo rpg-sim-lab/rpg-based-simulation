@@ -365,7 +365,7 @@ numbers are content.
 - **Wounds** are the pace of the slowing state the body holds (below).
 
 **Who gets a contested tile.** The body that started towards it first: the start of its step, earlier by the ticks it has
-waited since its last step (at most 5), smaller first; between equals the lower id.
+waited since its last step ahead (at most 5; a step back or a push aside leaves the count), smaller first; between equals the lower id.
 
 **A refused step costs nothing.** A step refused because the tile was taken leaves position, step time, move record,
 region, last position and the back-and-forth count as they were, gives the step's own stamina back and adds one tick of

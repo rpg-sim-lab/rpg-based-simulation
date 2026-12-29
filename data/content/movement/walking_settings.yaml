@@ -6,7 +6,7 @@
 # share = carried weight / capacity. A step is free of load up to load_free_share, then grows evenly to load_full_factor at load_full_share, and never more.
 - id: "walking_settings"
   display_name: "Walking settings"
-  description: "What a body can carry freely and how much a full load slows its step"
+  description: "What a body can carry freely how much a full load slows its step, and how much waiting counts for a tile two want"
   schema_version: "walkingsettings.v1"
   capacity_base: 50.0
   capacity_per_strength: 3.0
@@ -15,5 +15,5 @@
   load_free_share: 0.25
   load_full_share: 1.0
   load_full_factor: 1.4
-  # A tile wanted by two goes to the one that started towards it first: the start of its step minus the ticks it has waited since its last step, at most this many.
+  # A tile wanted by two goes to the one that started towards it first: the start of its step minus the ticks it has waited since its last step ahead (a step back or a push aside leaves the count), at most this many.
   claim_wait_credit_max: 5

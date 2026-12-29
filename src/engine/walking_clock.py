@@ -43,7 +43,7 @@ def step_start(entity: EntityState, tick: int) -> float:
 
 
 def claim_order_key(entity: EntityState, tick: int) -> Tuple[float, int]:
-    """Who gets a tile two bodies want, smaller first: the one that started towards it first (its step's start, earlier by the ticks it has waited since its last step, at most the setting),
+    """Who gets a tile two bodies want, smaller first: the one that started towards it first (its step's start, earlier by the ticks it has waited since its last step ahead, at most the setting; a step back or a push aside leaves the count),
     then the lower id."""
     waited = min(entity.navigation.wait_count, walking_settings().claim_wait_credit_max)
     return step_start(entity, tick) - waited, entity.id
