@@ -13,7 +13,9 @@ from src.content.attribute_uses import attribute_uses
 from src.core.builder import V2EntityBuilder
 from src.core.derived_stats import attribute_stat_terms
 from src.core.enums import Faction
+from src.core.skills import SkillCategory
 from src.core.state import AttributeComponent, AuthoritativeState, CombatComponent, WoundState
+from src.engine.blow_numbers import attack_of
 from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import SkillScalingService
 from src.observability.hit_events import combat_entity_snapshot
@@ -124,8 +126,8 @@ def test_a_splash_strikes_with_exactly_half_the_attack() -> None:
 
 
 def test_a_magic_skill_keeps_its_fraction() -> None:
-    attack = SkillScalingService.calculate_skill_damage(1.0, "MAGICAL", AttributeComponent(intelligence=3), base_atk=10.5)
-    assert attack == pytest.approx(13.2)
+    body = V2EntityBuilder(1).kind("ACTOR").attributes(intelligence=3).build()
+    assert attack_of(body, SkillCategory.MAGICAL) == 9.5  # 8 + 3 x 0.5, not cut to a whole number
 
 
 @pytest.mark.parametrize(("atk", "defence", "damage"), [(4.9, 0.0, 4), (1.2, 40.0, 1)])
