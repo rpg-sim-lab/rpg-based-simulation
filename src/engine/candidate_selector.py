@@ -494,13 +494,6 @@ class MovementCandidateSelector:
                 urgent_selected.add(e_id)
                 continue
 
-            # Non-urgent candidate evaluation. Readiness/move-cost is a real gameplay
-            # constraint, not a policy-tuning knob -- applies uniformly regardless of scan
-            # policy.
-            move_cost = entity.combat.move_cost if entity.combat.move_cost > 0 else 10.0
-            if entity.combat.readiness < move_cost:
-                continue
-
             if scan_policy == ScanPolicy.EXACT_DIRTY:
                 # Under heavy degraded mode, most non-urgent moves are skipped to shed work --
                 # but this entity is known (from the check above) to have a real, unreached

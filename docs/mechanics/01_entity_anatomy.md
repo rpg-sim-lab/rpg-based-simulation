@@ -43,7 +43,7 @@ Attack = base_atk + int(strength * 0.5) + gear_atk
 Defense = base_def + int(vitality * 0.3) + gear_def
 Evasion = base_evasion + (agility * 0.001) + gear_evasion
 
-# Movement: Move_Cost is the plain readiness a step asks for. Walking time is the walking clock (ch02 section 8).
+# Movement: nothing reads Move_Cost any more; it stays in the saved form until a later change of that form. Walking time is the walking clock (ch02 section 8).
 Move_Cost = 10.0
 
 # Reach

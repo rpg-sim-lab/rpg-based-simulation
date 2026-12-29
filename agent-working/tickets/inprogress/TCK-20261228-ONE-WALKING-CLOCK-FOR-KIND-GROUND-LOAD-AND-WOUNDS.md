@@ -133,6 +133,8 @@ Every one was read tick by tick on the old and the new code.
 - **One known red passes**: small_plant_eater-43 holds its flight from tick 10 to the end of the window with the wolf close behind it. No change here aims at that, so it may turn red again with other timing. It is taken off the list; its ticket stays open for the other case.
 - **Seen, not changed**: with a foe beside it that walks as fast, a fleeing body now has a head start of one tile instead of two and takes a free blow at most steps. Running (4c) and the careful step (4a) are the answer.
 
+- **Three finds of the recheck (2026-12-29).** (1) A walk to keep away that ended between two turns left the body idle until its next one, because every walk used to end on a turn: it now decides again at once, as a flight already did. (2) A step still asked for 10 on the readiness bar; the owner gave movement its own clock and the bar to blows and skills only (#1093 8171370268), so a step no longer asks. The mode and weather factors only divided that 10 and are gone with it. (3) A slower body that flees a faster one gives a free blow at nearly every step: how often a free blow may come is with the owner (rpg-designer asks); the change is not closed before his answer.
+
 ## Test Summary
 The queued check on the last commit is not read yet. By acceptance criterion:
 | Criterion | Test |

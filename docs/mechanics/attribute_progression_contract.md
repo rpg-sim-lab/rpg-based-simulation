@@ -166,7 +166,7 @@ if "Strong" in traits: atk     += 3
 
 **Step 5 — Movement Cost:**
 ```python
-move_cost = 10.0   # plain readiness gate; weight and agility do not enter it. Walking time: ch02 section 8
+move_cost = 10.0   # read by nothing; stays until the saved form changes. Walking time: ch02 section 8
 ```
 
 **Step 6 — Tactical Role Derivation (with hysteresis):**

@@ -380,14 +380,7 @@ class MovementPhase:
         a_pos = a.navigation.position
         b_pos = b.navigation.position
         dist = abs(a_pos[0] - b_pos[0]) + abs(a_pos[1] - b_pos[1])
-        return dist == 1 and MovementPhase._may_swap(state, update, a) and MovementPhase._may_swap(state, update, b)
-
-    @staticmethod
-    def _may_swap(state: AuthoritativeState, update: StateUpdate, entity: EntityState) -> bool:
-        """A swap is a step of both bodies: each must pass its own mover check, at the speed of the mode it moves in this tick."""
-        ent_upd = update.entity_updates.get(entity.id)
-        mode = ent_upd.navigation.movement_mode_set if ent_upd and ent_upd.navigation else None
-        return verify_mover(entity, MovementSystem._move_speed_mult(entity, mode or entity.navigation.movement_mode, state))[0]
+        return dist == 1 and verify_mover(a)[0] and verify_mover(b)[0]  # a swap is a step of both bodies
 
     @staticmethod
     def _desired_next_step_for_swap(
