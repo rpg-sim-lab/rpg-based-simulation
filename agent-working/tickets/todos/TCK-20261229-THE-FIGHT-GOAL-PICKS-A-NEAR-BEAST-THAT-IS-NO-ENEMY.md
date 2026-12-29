@@ -37,7 +37,9 @@ The fight goal offers a wild creature within five tiles because the catalogue ca
 
 ## Scope
 - The goal offers a wild creature only for a reason the relation gives (prey, attacker of the body's side, a recent hit), like the tactical layer does.
-- Decide what a town does about a beast that comes near without having attacked: nothing until it acts, or a reason of its own with a strength in data.
+- Decided (rpg-designer, 2026-12-29): a wild creature that is near and has done nothing is no reason to fight, the same rule for every kind. The reasons are the ones the relation already gives: prey, attacker of the body's side seen or reported, a recent hit, a beast that hunts the body. Nothing new is added.
+- Only the fight goal changes. Noticing the danger, keeping away, fleeing and warning stay, and a hunter may still go for the beast as prey.
+- Left for own land, no ticket yet: "a dangerous beast close to what I guard" as the reason of a body that guards a place, for every kind, a wolf's den included. It does not belong to the default enemies per kind.
 
 ## Out of Scope
 Fights between peoples; the noticing of dangers (keep-away, saliency); help values.
