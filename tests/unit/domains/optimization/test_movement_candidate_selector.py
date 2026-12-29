@@ -69,12 +69,12 @@ def base_state() -> AuthoritativeState:
         .build()
     )
 
-    # e6: Low readiness (5 < 10)
+    # e6: a nearly empty readiness bar, off its cadence tick
     e6 = (
         V2EntityBuilder(6)
         .kind("ACTOR")
         .location(10.0, 10.0)
-        .navigation(target=(20.0, 20.0), movement_mode=MovementMode.PURSUE)
+        .navigation(target=(20.0, 20.0), movement_mode=MovementMode.WANDER)
         .combat(alive=True, readiness=5.0, move_cost=10.0)
         .lifecycle(active=True)
         .build()
@@ -113,7 +113,7 @@ def test_movement_selector_includes_entity_with_target_and_readiness(
 
 
 def test_movement_selector_includes_entity_when_target_changed(base_state: AuthoritativeState):
-    # e6 has low readiness, normally skipped
+    # e6 is off its cadence tick, normally skipped
     update_normal = StateUpdate()
     assert 6 not in MovementCandidateSelector.select(base_state, update_normal, [6])
 
@@ -131,7 +131,7 @@ def test_movement_selector_includes_entity_when_target_changed(base_state: Autho
 def test_movement_selector_force_full_scan_includes_all_movable_entities(
     base_state: AuthoritativeState,
 ):
-    # e6 has low readiness, but force_full_scan overrides readiness gating
+    # a full scan takes every body with somewhere to go
     update = StateUpdate(force_full_scan=True)
     selected = MovementCandidateSelector.select(base_state, update, base_state.entities.keys())
     assert 1 in selected
@@ -304,16 +304,14 @@ def test_exact_dirty_admits_starved_entity_on_its_reduced_cadence_tick():
     assert 1 in selected
 
 
-def test_exact_dirty_reduced_cadence_still_respects_real_readiness_gate():
-    """The reduced-cadence admission is not a bypass of real gameplay mechanics -- an entity
-    that genuinely cannot act this tick (low readiness) stays excluded even on its cadence
-    tick."""
+def test_exact_dirty_reduced_cadence_admits_a_body_with_an_empty_bar():
+    """The readiness bar is for blows and skills, so a body that has just struck walks like any other on its cadence tick."""
     entity = (
         V2EntityBuilder(1)
         .kind("ACTOR")
         .location(10.0, 10.0)
         .navigation(target=(20.0, 20.0), movement_mode=MovementMode.PURSUE)
-        .combat(alive=True, readiness=5.0, move_cost=10.0)
+        .combat(alive=True, readiness=0.0, move_cost=10.0)
         .lifecycle(active=True)
         .build()
     )
@@ -324,7 +322,7 @@ def test_exact_dirty_reduced_cadence_still_respects_real_readiness_gate():
     selected = MovementCandidateSelector.select(
         state, update, [1], scan_policy=ScanPolicy.EXACT_DIRTY
     )
-    assert 1 not in selected
+    assert 1 in selected
 
 
 def test_exact_dirty_still_admits_genuinely_urgent_entities_every_tick():

@@ -1,6 +1,6 @@
 """A wild creature that is near and has done nothing is no reason to fight (chapter 04, "Whom a body goes to fight"; divergence 2.341).
 
-Real kernel, default flags, midday. A townsperson stands three tiles from a fed wolf that cannot act (no readiness) and that knows the townsperson struck its packmate, so a blow between
+Real kernel, default flags, midday. A townsperson stands three tiles from a fed wolf that cannot act (no readiness, no step due) and that knows the townsperson struck its packmate, so a blow between
 the two is permitted. The townsperson itself has no reason: it holds no fight goal on the wolf and lands no blow. Holding a report that the wolf struck a neighbour, it takes the fight.
 The rule-off arm gives the goal the factions' old verdict, so the quiet arm can fail.
 
@@ -21,6 +21,7 @@ from src.core.strategic import GoalKind
 from src.engine.hostility import Relation, has_reason_to_fight_wild, relation
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
@@ -34,7 +35,7 @@ KINDS = ("human", "dwarf")
 def _wolf(body_id: int, pos: tuple[float, float]) -> EntityState:
     wolf = make_entity(body_id, kind="wolf", pos=pos, hp=45, max_hp=45, atk=12, def_stat=2, readiness=0, attack_range=1,
                        properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})
-    return replace(wolf, combat=replace(wolf.combat, readiness_speed=0.0))
+    return neither_steps_nor_strikes(wolf)
 
 
 def _knows(body: EntityState, report: DangerReport) -> EntityState:

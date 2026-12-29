@@ -113,13 +113,13 @@ def test_a_subject_whose_health_would_not_last_to_the_meal_is_not_takeable():
 
 
 def test_boundary_projected_health_of_exactly_zero_is_not_takeable():
-    walk, onward = 20.0, 20.0
+    walk, onward = 16.0, 16.0                       # a human takes 1.25 ticks a tile: 20 + 200 + 20 = 240 ticks
     ent = _worker(hunger=100.0)
     work_pos = (ent.navigation.position[0] + walk, ent.navigation.position[1])
     state = _at(ent, work_pos, onward)
-    ent = _knows_inns(ent, state, hand=True)   # the inn is 40 tiles away: [H]
+    ent = _knows_inns(ent, state, hand=True)   # the inn is 32 tiles away: [H]
     period = hp_loss_period(100)
-    ticks_to_meal = walk + SHIFT_TICKS + onward
+    ticks_to_meal = walk * 1.25 + SHIFT_TICKS + onward * 1.25
     exact = ticks_to_meal / period
     assert exact == int(exact), "the pin needs a whole number of lost health points; adjust walk/onward"
     assert not shift_takeable(_hp(ent, int(exact)), state, work_pos)        # projected 0: not alive at the meal
@@ -181,8 +181,8 @@ def test_the_pull_of_the_earn_step_escalates_over_the_whole_step(monkeypatch):
     score = EatScorer().score(ent, state)
     assert score.opening_step is OpeningStepKind.EARN_THEN_BUY and score.target_id == "10"
     rate = need_rates(ent)[0]
-    walk_only = hunger_pull(60.0, 60.0, rate, 10.0)
-    whole_step = hunger_pull(60.0, 60.0, rate, 10.0 + SHIFT_TICKS + 10.0)  # to the hall, the shift, on to the inn
+    walk_only = hunger_pull(60.0, 60.0, rate, 12.5)  # 10 tiles at a human's 1.25 ticks
+    whole_step = hunger_pull(60.0, 60.0, rate, 12.5 + SHIFT_TICKS + 12.5)  # to the hall, the shift, on to the inn
     assert score.utility == pytest.approx(whole_step) and whole_step > walk_only
 
 

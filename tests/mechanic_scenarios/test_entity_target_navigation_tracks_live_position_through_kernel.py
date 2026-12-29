@@ -21,12 +21,12 @@ Three arenas. MEETING is the pair above made EQUAL in what each believes: each h
 about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, each pursuing body stays within MAX_BODY_GAP of the opponent's live tile (the body is judged, not the stored target: see below), and they reach each other. It carries no count, because since
 TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in a few pursuit ticks a side.
 
-The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away (with 56 of 80 hp at t0 before the undead chaser, hurt but never injured, so not
+The two CHASE arenas carry the count, one per pursuer, a human and an undead, each pair at one pace (the undead's quarry carries a full load, since a person without one outwalks an undead): the other body stands four tiles away (with 56 of 80 hp at t0 before the undead chaser, hurt but never injured, so not
 slowed; with the human chaser's own numbers, no bravery, and the same learned belief on both sides before the human), its own brain flees, and the pursuer follows. Nothing is forced
 per tick. ``N_FLOOR`` is the owner's number. The chase rows judge the BODY, not the stored navigation target: the target is written again only when the brain is asked, while the movement phase
 follows the live quarry. On every pursuit tick the pursuer stands at most MAX_BODY_GAP tiles (Manhattan) from the quarry's live tile, and it steps on while the quarry runs. The control holds the
 body at its first stored target and must fail. Reaching and attacking are asserted only in the standing-quarry
-control (the eastern body frozen at t0): all bodies move one tile a tick, so a fleeing quarry in the open is not caught.
+control (the eastern body frozen at t0): no chaser here outpaces its quarry by much, so a fleeing quarry in the open is not caught.
 """
 from collections import Counter
 from dataclasses import replace
@@ -36,6 +36,7 @@ import pytest
 from src.config.profiles import PROD_SMALL
 from src.content.schema import COMMON_KNOWLEDGE_DANGER_LEVELS
 from src.core.calendar import is_night
+from src.core.models.inventory import ItemStack
 from src.core.movement_modes import MovementMode
 from src.core.region_resolution import is_inside_world
 from src.core.self_model import LearnedRating
@@ -66,6 +67,7 @@ MAX_BODY_GAP = 3  # MEETING and CHASE: the furthest (Manhattan) a pursuing body 
 INTERCEPT_LEAD = 2  # how far ahead of the quarry the code aims an intercept
 # A body this many tiles (Manhattan) from where it stood at its first pursuit tick has moved clearly.
 CLEAR_MOVE = 2
+FULL_LOAD = 200  # iron ore, weight 1 each: more than any person carries freely, so the load factor stands at its full 1.4
 
 
 def _believing_its_equal(me, other, state):
@@ -83,7 +85,7 @@ def _brave(body, bravery):
     return replace(body, identity=replace(body.identity, personality=replace(body.identity.personality, bravery=bravery)))
 
 
-def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=False, timid_equal=False):
+def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=False, timid_equal=False, right_loaded=False):
     """The compiled frontier_extended with ONLY the two pair bodies left (``replace(state, entities={...})``), ``left`` at (10, 10) and the other ``distance`` tiles east on a clear row,
     needs zeroed, by day; ``right_hp`` sets the eastern body's health. ``equal`` gives both the western body's fighting numbers, has each believe the other's kind is of its own band and makes both
     brave. ``timid_equal`` gives the eastern body those numbers too and has each believe the other's kind is of its own band, the western body brave and the eastern one timid,
@@ -106,6 +108,10 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=Fals
     if still:  # setup only: the eastern body cannot step or strike (legality.py:207, :289)
         second = replace(second, combat=replace(second.combat, status_effects=[StatusEffectState(kind="frozen")]))
     state = empty_inventories(replace(state, entities={left: first, right: second}))  # the scenario is about the navigation target, not about what the two bodies carry
+    first, second = state.entities[left], state.entities[right]
+    if right_loaded:  # a full load makes a person (1.25 ticks a tile) as slow as an undead (1.75), so the pair keeps one pace
+        second = replace(second, inventory=replace(second.inventory, items=[ItemStack("iron_ore", FULL_LOAD)]))
+        state = replace(state, entities={**state.entities, right: second})
     # A compiled world starts at world_time 0, which is night. By night neither body perceives the other (PERC-02a), so neither would hold a target; the scenario runs by day (owner #715 6971973729).
     state = replace(state, world_time=DAY_WORLD_TIME)
     if equal or timid_equal:
@@ -217,7 +223,7 @@ def _chase(pursuer, still=False, injured=None):
     """``(run, intercepts, attacks)``: intercept steps are sampled for the human chaser only. The fleeing quarry of the human chaser has the chaser's own numbers and is timid: a quarry at
     FLEEING_HP keeps away before the chaser has started, so the chase would begin too far behind. The undead chaser's quarry has HURT_QUARRY_HP."""
     intercepts, attacks = set(), set()
-    quarry = {"timid_equal": True} if pursuer == FIRST and not still else {"right_hp": FLEEING_HP if still else HURT_QUARRY_HP}
+    quarry = {"timid_equal": True} if pursuer == FIRST and not still else {"right_hp": FLEEING_HP if still else HURT_QUARRY_HP, "right_loaded": pursuer == SECOND}
     run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, injured=injured, left=pursuer, distance=CHASE_DISTANCE, still=still, **quarry)
     return run, intercepts, attacks
 

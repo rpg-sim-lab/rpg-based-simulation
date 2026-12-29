@@ -17,6 +17,7 @@ from src.core.held_intent import HeldAction
 from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, RegionState
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
@@ -31,12 +32,12 @@ TRIBESMAN = {"who": ("lizardfolk", "swamp_tribe"), "hp": 40, "atk": 10, "hunger"
 SCENES = [pytest.param(WOLF, ("human", "town_council"), id="wolf"), pytest.param(TRIBESMAN, ("human", "merchant_league"), id="lizardfolk")]
 
 
-def _body(eid, who, x, *, hp=100, atk=10, readiness=100.0):
+def _body(eid, who, x, *, hp=100, atk=10):
     species, faction_id = who
     bucket = get_faction_semantics_service().get_legacy_faction_bucket(faction_id)
     return (V2EntityBuilder(eid).kind(species).location(x, 20.0).identity(faction=bucket, properties={"species_id": species, "faction_id": faction_id})
             .lifecycle(active=True).inventory(gold=0)
-            .combat(hp=hp, max_hp=100, atk=atk, attack_range=1, alive=True, readiness=readiness, readiness_speed=readiness / 10.0).build())
+            .combat(hp=hp, max_hp=100, atk=atk, attack_range=1, alive=True, readiness=100.0, readiness_speed=10.0).build())
 
 
 def _run(observer, stranger, *, tiles=7, struck=False):
@@ -48,7 +49,7 @@ def _run(observer, stranger, *, tiles=7, struck=False):
     if struck:
         me = replace(me, combat=replace(me.combat, last_attacker_id=STRANGER, last_hit_tick=START - 1, last_hit_damage=8,
                                         last_hit_attackers=(STRANGER,), last_hit_damages=(8,)))
-    them = _body(STRANGER, stranger, 20.0 + tiles, readiness=0.0)  # never ready, so it never steps or strikes
+    them = neither_steps_nor_strikes(_body(STRANGER, stranger, 20.0 + tiles))
     state = AuthoritativeState(tick=START, seed=42, entities={OBSERVER: me, STRANGER: them}, world_time=DAY_WORLD_TIME,
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
 

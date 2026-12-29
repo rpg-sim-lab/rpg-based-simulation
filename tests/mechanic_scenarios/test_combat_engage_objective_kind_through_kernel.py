@@ -16,6 +16,7 @@ from dataclasses import fields, replace
 
 from src.config.profiles import PROD_SMALL
 from src.core.held_intent import HeldAction
+from src.core.models.inventory import ItemStack
 from src.core.region_resolution import world_extent
 from src.core.strategic import ObjectiveKind
 from src.domains.combat_engagement.memory_store import opponent_subject_key
@@ -27,6 +28,9 @@ from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import empty_inventories
+from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import (
+    FULL_LOAD,
+)
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 SEED = 42
@@ -59,6 +63,12 @@ def _on_open_ground(state):
     return replace(state, regions=regions, **{f.name: None for f in fields(state) if f.init and f.name in REGION_CACHES})
 
 
+def _loaded(state, body_id):
+    """``body_id`` under a full load: at one pace a foe that begins beside a fleeing body strikes it at every step, until it turns and fights."""
+    body = state.entities[body_id]
+    return replace(state, entities={**state.entities, body_id: replace(body, inventory=replace(body.inventory, items=[ItemStack("iron_ore", FULL_LOAD)]))})
+
+
 def _kernel(bravery, open_ground=False):
     repo = WorldRepository(os.path.join("data", "worlds"))
     spec, context = repo.load_world_with_context(WORLD_ID)
@@ -67,7 +77,7 @@ def _kernel(bravery, open_ground=False):
     # they would otherwise carry their profile coin and items. Staging only, no assertion changed.
     state = _equal_and_met(empty_inventories(state), bravery)
     if open_ground:
-        state = _on_open_ground(state)
+        state = _loaded(_on_open_ground(state), 1)
     return Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
                   flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
 

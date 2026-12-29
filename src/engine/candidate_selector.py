@@ -263,9 +263,10 @@ class MovementCandidateSelector:
 
     @staticmethod
     def flight_leg_done(entity: "EntityState", tick: int) -> bool:
-        """True once a decided flight's leg is over, so the brain decides again at once: on the tick after the step that arrived, or at an arrival without a step (a blocked
+        """True once the leg of a decided flight, or of a walk to keep away, is over, so the brain decides again at once: on the tick after the step that arrived, or at an arrival without a step (a blocked
         last step) when the target is not the body's own tile. A cornered body, whose target is its own tile, keeps its cadence. A dead body is never woken."""
-        return (entity.combat.alive and MovementCandidateSelector.is_decided_flight(entity) and MovementCandidateSelector.arrived_in_area(entity) and (entity.navigation.last_moved_tick == tick - 1
+        leaves = MovementCandidateSelector.is_decided_flight(entity) or (entity.task.work_kind == "ENTITY_MOVE" and entity.task.payload.get("reason") == "KEEP_DISTANCE")
+        return (entity.combat.alive and leaves and MovementCandidateSelector.arrived_in_area(entity) and (entity.navigation.last_moved_tick == tick - 1
                 or manhattan_tile_distance(entity.navigation.position, entity.task.payload.get("target_position") or entity.navigation.position) > 0))
 
     @staticmethod
@@ -491,13 +492,6 @@ class MovementCandidateSelector:
 
             if target_changed or is_dirty or tile_blocked or interaction_req or strategic_req:
                 urgent_selected.add(e_id)
-                continue
-
-            # Non-urgent candidate evaluation. Readiness/move-cost is a real gameplay
-            # constraint, not a policy-tuning knob -- applies uniformly regardless of scan
-            # policy.
-            move_cost = entity.combat.move_cost if entity.combat.move_cost > 0 else 10.0
-            if entity.combat.readiness < move_cost:
                 continue
 
             if scan_policy == ScanPolicy.EXACT_DIRTY:

@@ -44,6 +44,17 @@ Existing tests that state "one tile a tick" for a body of a kind: change the exp
 - A body model that declares no size counts as medium (every shipped model declares one). A body whose kind no species row describes walks 1.0 and counts as medium.
 - The `movement` and body-state citations in `registries/mechanisms.yaml` moved in run 1 (`held_pace`, `walking_clock.py::step_ticks`); run 2 still owns the mechanism rows' wording.
 
+## Changes while building run 2
+- `step_travel_ticks` mixes tiles and a shift's ticks, so it takes the ticks a tile costs as a number (`ticks_per_tile`, after the two positions); the caller still reads it from `own_pace`. The other pull functions take ticks only.
+- `is_walking` is in `src/core/navigation_component.py` beside the fields it reads, so no new module. A body that never stepped is still, whatever its clock holds.
+- The walking clock reads the catalog through `warmed_catalog()`.
+
+## Changes while building run 3
+- The order key is `claim_order_key(entity, tick)` and the clock value `step_start(entity, tick)`, both in `walking_clock.py`; the cap is `claim_wait_credit_max` in the walking settings.
+- The step's stamina charge is `NavigationUpdate.step_stamina_paid` (a step and each side of a swap write it; two updates of a body add up). None means no step of its own: a pushed or lodging body gets no stamina and no extra waiting tick.
+- A refused push aside also loses its step time and move stamps: it is a step that never happened.
+- Unchanged on a refused step, because decision 9 does not name them: the free swing it drew, the way-round count of a way-round step, and a fulfilled swap contract.
+
 ## Scope guards
 - No running, no stamina change, no graze, no carrying limit, no weight per item, no change to bows or readiness gain.
 - No kind name in code. No second speed field.

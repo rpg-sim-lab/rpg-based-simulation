@@ -53,7 +53,7 @@ def _declare(root: Path, diet: List[str], alignment: str) -> None:
         "equipment_slots": ["weapon"], "size": "medium", "diet": diet, "edible_as": ["meat"], "meat_yield": 2})
     _append(root / "living" / "species.yaml", {
         "id": KIND, "display_name": "Thornling", "body_model": BODY, "need_profile": "carnivore_survival",
-        "sense_profile": "normal_humanoid_senses", "active_peak_hour": 12, "rhythm_strength": 0.0,
+        "sense_profile": "normal_humanoid_senses", "active_peak_hour": 12, "rhythm_strength": 0.0, "walk_ticks": 1.25,
         "cognition_profile": "practical_humanoid", "drive_profile": "opportunistic_raider", "intelligence_tier": "high",
         "natural_traits": ["humanoid", "tool_user"]})
     _append(root / "social" / "factions.yaml", {

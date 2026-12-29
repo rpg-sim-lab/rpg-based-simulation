@@ -22,9 +22,11 @@ import pytest
 
 from src.ai.goals.kind_group import is_person
 from src.config.profiles import PROD_SMALL
+from src.core.fight import FightOpponent, FightRecord
 from src.core.governance import RuntimeMode
 from src.core.pregnancy import PregnancyState
 from src.core.species import species_of
+from src.core.state import TaskComponent
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -36,6 +38,8 @@ from src.platform.rng import DeterministicRNG
 from src.world.births import _fallback_genetics
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
+from tests.helpers.chosen_fight import choosing, struck_by
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tools.test_architecture.rpg_gate_run import build_kernel
 
@@ -71,18 +75,25 @@ def _live_threads() -> set:
 
 
 def _stage(kernel) -> int:
-    """In both arms alike: a wolf mother due at the first births check (tick 0), an arrival within the run; and a human at 1 HP on the tile of two goblins,
-    a death in a fight within the run (the world's own fights no longer kill inside 40 ticks since two bodies that close on each other meet, #1312)."""
+    """In both arms alike: a wolf mother due at the first births check (tick 0), an arrival within the run; and a goblin at 1 HP that neither steps nor
+    strikes, on the tile of a townsperson whose fight with it is already open and whose blow is due: a death in a fight within the run. The world's own fights
+    kill inside 40 ticks only by chance."""
     state = kernel.state
     living = sorted((e for e in state.entities.values() if e.combat.alive and e.lifecycle.active), key=lambda e: e.id)
     wolves = [e for e in living if species_of(e) == MOTHER_KIND]
     mother, father = wolves[0], wolves[1]
     pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=0, due_tick=0, litter_size=1, father_genetic_profile=_fallback_genetics(state, father))
     mother = replace(mother, lifecycle=replace(mother.lifecycle, pregnancy=pregnancy))
-    victim = next(e for e in living if e.kind == "human")
-    foes = [replace(g, navigation=replace(g.navigation, position=victim.navigation.position)) for g in [e for e in living if e.kind == "goblin"][:2]]
-    victim = replace(victim, combat=replace(victim.combat, hp=1))
-    object.__setattr__(state, "entities", {**state.entities, mother.id: mother, victim.id: victim, **{g.id: g for g in foes}})
+    striker = next(e for e in living if e.kind == "human")
+    victim = next(e for e in living if e.kind == "goblin")
+    victim = replace(victim, navigation=replace(victim.navigation, position=striker.navigation.position), combat=replace(victim.combat, hp=1))
+    victim = neither_steps_nor_strikes(victim)
+    record = FightRecord((FightOpponent(victim.id, 1, None, taken=1),), started_tick=state.tick, last_blow_tick=state.tick, own_level=1, own_band=None)
+    striker = struck_by(choosing(striker, victim.id), victim.id, tick=state.tick)
+    striker = replace(striker, combat=replace(striker.combat, readiness=100.0, fight_record=record),
+                      identity=replace(striker.identity, personality=replace(striker.identity.personality, bravery=1.0)),
+                      task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": victim.id}))
+    object.__setattr__(state, "entities", {**state.entities, mother.id: mother, striker.id: striker, victim.id: victim})
     return mother.id
 
 

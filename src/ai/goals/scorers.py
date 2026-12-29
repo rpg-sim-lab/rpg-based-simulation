@@ -64,7 +64,7 @@ from src.engine.known_places import (
 from src.engine.need_pull import (
     hunger_pull,
     sleep_pull,
-    step_travel_tiles,
+    step_travel_ticks,
 )
 from src.engine.rest_tile import rest_tile_for
 from src.engine.serves import held_against, keeps_coin, serves
@@ -72,6 +72,7 @@ from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
+from src.engine.walking_clock import own_pace
 
 
 def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
@@ -120,6 +121,11 @@ def _travel_tiles(entity: EntityState, target_pos: Tuple[float, float]) -> float
     return abs(entity.navigation.position[0] - target_pos[0]) + abs(entity.navigation.position[1] - target_pos[1])
 
 
+def _travel_ticks(entity: EntityState, target_pos: Tuple[float, float]) -> float:
+    """The ticks the body's own legs take for that walk (the estimate leaves out the ground)."""
+    return _travel_tiles(entity, target_pos) * own_pace(entity)
+
+
 def _escalated_unless_threatened(entity: EntityState, state: AuthoritativeState, raw: float, escalated: float) -> float:
     """SURV-07: the escalated utility, or the raw one while a hostile ACTS on the subject (only a present threat outranks a pressing need, and a threat
     is acting by an act, not a state: memo row 88, `acting_threat_to`)."""
@@ -162,13 +168,13 @@ class SleepScorer(GoalScorer):
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
         if bed:
-            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, bed.position)))
+            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_ticks(entity, bed.position)))
             return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=bed.place_id.split(":", 1)[1], target_pos=bed.position)
 
         spot = rest_tile_for(state, entity, GoalKind.FATIGUE)
         if spot is None:  # never a goal that the act will refuse
             return GoalScore(kind=GoalKind.FATIGUE, utility=0.0)
-        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, spot)))
+        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_ticks(entity, spot)))
         return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=_rest_target_id(entity, spot), target_pos=spot)
 
 
@@ -186,7 +192,7 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
             access = NeedAccess.NO_SEARCHABLE_FOOD   # nothing in its diet is searchable: it holds; the typed info count (owner #1045 7539420806)
         return GoalScore(kind=GoalKind.HUNGER, utility=utility, need_access=access, no_open_step=True)
     # Standing Needs Escalate over the whole step: the walk to it, what is spent at it (a shift) and the walk on to the meal it is for (one sum, need_pull).
-    travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)
+    travel = step_travel_ticks(entity.navigation.position, step.target_pos, own_pace(entity), step.ticks_at_target, step.onward_pos)
     pull = hunger_pull(utility, entity.biological.hunger, need_rates(entity)[0], travel)
     scored = _hunger_escalated_unless_threatened(entity, state, utility, pull)
     if step.night:   # worth less than a day search: a body with a high sleep debt rests only in its rest hours and near the collapse line, else it searches on
@@ -213,7 +219,7 @@ class EatScorer(GoalScorer):
             return _hunger_without_open_way(entity, state, utility, NeedAccess.NO_WAY_WITHIN_REACH)
         # SURV-07: the pull grows with the hunger the subject will have on arrival at the inn.
         rate = need_rates(entity)[0]
-        pulled = _hunger_escalated_unless_threatened(entity, state, utility, hunger_pull(utility, bio.hunger, rate, _travel_tiles(entity, best_bldg.position)))
+        pulled = _hunger_escalated_unless_threatened(entity, state, utility, hunger_pull(utility, bio.hunger, rate, _travel_ticks(entity, best_bldg.position)))
         return GoalScore(kind=GoalKind.HUNGER, utility=pulled, escalation=pulled - utility, target_id=str(best_bldg.id), target_pos=best_bldg.position, need_access=NeedAccess.WAY_WITHIN_REACH)
 
 
