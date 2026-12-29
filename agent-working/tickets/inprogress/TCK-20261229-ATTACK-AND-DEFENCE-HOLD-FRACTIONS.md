@@ -90,6 +90,8 @@ Run 1 (code) of the plan.
 - No cut of attack or defence exists in class growth (tier and breakthrough bonuses add whole attribute points).
 - Left as they are: `int()` on the wound penalties (whole numbers where made), `int()` in attribute gains at level-up and on health (attributes and health stay whole), `atk_delta`/`def_delta` (whole amounts added), content schema fields (whole numbers).
 
+- Run 2: the kernel scene and the words. No `src/` change.
+
 ## Test Summary
 New file `tests/unit/progression/test_attack_and_defence_hold_fractions.py`, by acceptance criterion:
 - 0.5 attack per strength and 0.3 defence per vitality: the two `test_a_point_of_...` tests.
@@ -97,7 +99,8 @@ New file `tests/unit/progression/test_attack_and_defence_hold_fractions.py`, by 
 - Damage a whole number, at least 1: `test_the_damage_alone_is_cut_down...`; splash and magic skill uncut: their two tests.
 - Old save loads and its body strikes: `test_a_save_with_whole_numbers...`.
 - Also: wounds, page and hit report.
-- Not covered in run 1: same sum in another order of bodies; the real-kernel scene and control; the PR lines.
+- Real kernel, two kinds, final result and control: `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py` (human and orc, strength 5 as control against strength 6). Target: 39 health, defence 4, walled in. Attack 12 does 144/21 = 6.86, cut to 6, seven blows; 12.5 does 156.25/21.5 = 7.27, cut to 7, six blows. If the attack were cut to a whole number, 12.5 would be 12 and take seven blows, so the scene fails. With the old cut of the strength term, strength 6 gave 13 (also six blows); the scene fails there on the attack value 12.5.
+- Not covered by a test: the same sum in another order of bodies (the sum is made per body, in a fixed order). The PR lines are the planner's.
 
 Expected numbers changed (each follows from the rule):
 | Test | Old | New | Why |
@@ -111,6 +114,6 @@ Expected numbers changed (each follows from the rule):
 | `test_campaign_orchestrator`, survivor attack, defence | 12, 6 | 12.5, 6.5 | strength 5, vitality 5 |
 
 ## Files Changed
-`src/core/derived_stats.py`, `src/core/state.py`, `src/core/builder.py`, `src/progression/leveling.py`, `src/engine/rpg_depth.py`, `src/engine/combat.py`, `src/systems/world_systems/generator.py`, `src/api/presenters/state_presenter.py`, `src/observability/hit_events.py`, and the test files named above.
+`src/core/derived_stats.py`, `src/core/state.py`, `src/core/builder.py`, `src/progression/leveling.py`, `src/engine/rpg_depth.py`, `src/engine/combat.py`, `src/systems/world_systems/generator.py`, `src/api/presenters/state_presenter.py`, `src/observability/hit_events.py`, `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py`, and the test files named above. Docs: Bible 01, 02 and 04, the damage formula, attribute progression, combat and progression domain contracts, divergence 2.339.
 
 ## Completion Summary
