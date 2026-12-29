@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-WHAT-AN-ATTRIBUTE-POINT-GIVES-IS-ONE-DATA-TABLE
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 What an attribute point gives is one data table
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -44,11 +44,11 @@ Approved by the owner on 2026-12-29 (#1093 8171585807, page "The nine attributes
 New uses and new numbers: magic, quickness, grazing, stamina, carrying, sight and the shares of time come with their own changes, each as rows. The limits of thought (plans, leads, worries) stay in code until intelligence and wisdom open.
 
 ## Acceptance Criteria
-- Two worlds of two seeds each give the same state hash at the end before and after.
-- Changing an amount in the file changes the body, without code. A test does it for every field of a row.
-- An unknown attribute, unknown target, unknown way, a repeated pair, two ways for one target or a limit whose sign goes against the amount stops the load.
-- No amount per point for these four stats is left in code.
-- The PR body says that no result changes.
+- [x] Two worlds of two seeds each give the same state hash at the end before and after.
+- [x] Changing an amount in the file changes the body, without code. A test does it for every field of a row.
+- [x] An unknown attribute, unknown target, unknown way, a repeated pair, two ways for one target or a limit whose sign goes against the amount stops the load.
+- [x] No amount per point for these four stats is left in code.
+- [x] The PR body says that no result changes.
 
 ## Related Tickets
 - Builds on TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS.
@@ -91,13 +91,13 @@ Revert the PR; no save is touched.
 Planner's reviews, 2026-12-29: the design check of the finished code fits, with notes for the next changes (the first new way of counting brings its own row class and a branch that refuses an unknown word; the stamina change removes the old five a point from code). A fresh review found nothing that must change; taken in: a lost space and the empty start of a message about the whole table. Left as it is: a missing table stops at the first body made, not at the load, like its sibling settings. Seen, older: an unused action that spends a point gives other amounts written in code.
 
 ## Test Summary
-- Same hash before and after (two worlds, two seeds): the planner's run; no test here.
+- Same hash before and after : q1097 (before) and q1098 (after), two worlds, two seeds each, 2400 ticks: all 48 compared states are identical.
 - A changed amount changes the body, every field: `test_each_field_of_a_row_changes_the_derived_body` (`how` has one word, so another one is covered by the load test), `test_most_is_the_most_a_row_adds`, `test_points_below_the_start_add_nothing`.
 - Wrong rows stop the load: `test_a_wrong_row_stops_the_load_naming_file_and_row`, `test_two_ways_for_one_target_are_refused_naming_the_row`, `test_a_catalog_without_the_table_names_the_file`.
 - No amount per point left in code: `test_the_shipped_rows_give_todays_formulas_at_every_height` (1 to 99), `test_every_stat_profile_comes_back_after_a_derivation`.
 - The PR body sentence: the planner's.
 
-All in `tests/unit/content/test_attribute_uses.py`; run by the queued check.
+All in `tests/unit/content/test_attribute_uses.py`; q1156: 2,605 passed, mypy 0.
 
 ## Files Changed
 - `data/content/progression/attribute_uses.yaml` (new)
@@ -109,3 +109,4 @@ All in `tests/unit/content/test_attribute_uses.py`; run by the queued check.
 - `registries/mechanisms.yaml`
 
 ## Completion Summary
+What a point in an attribute gives is a row in one data file, read by every place that builds or levels a body. No result changes.
