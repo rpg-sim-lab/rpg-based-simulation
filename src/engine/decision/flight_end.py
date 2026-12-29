@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import sys
 from dataclasses import replace
-from typing import TYPE_CHECKING, Tuple
+from functools import wraps
+from typing import TYPE_CHECKING, Any, Callable, Tuple
 
 from src.core.cognition_write import read_through_cognition
 from src.core.decision_bids import ThreatStanding
@@ -57,3 +58,13 @@ def with_flight_ended(state: "AuthoritativeState", entity: "EntityState", update
     base = read_through_cognition(entity.cognition, update)
     learned = apply_fled_learning(replace(entity, cognition=base), got_away, state.tick)
     return replace(tagged, cognition_bundle_set=learned)
+
+
+def notes_flight_end(decide_intent: Callable[..., EntityUpdate]) -> Callable[..., EntityUpdate]:
+    """Wraps the brain's one decision so every exit of it that ends a held flight well notes it (``with_flight_ended``)."""
+
+    @wraps(decide_intent)
+    def noted(state: "AuthoritativeState", entity: "EntityState", *args: Any, **kwargs: Any) -> EntityUpdate:
+        return with_flight_ended(state, entity, decide_intent(state, entity, *args, **kwargs))
+
+    return noted

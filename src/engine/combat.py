@@ -287,9 +287,8 @@ class CombatResolutionSystem:
         defender: Optional[EntityState] = None,
         is_lethal: bool = True
     ) -> Dict[int, CombatUpdate]:
-        from src.core.updates import CombatIntent, SocialUpdate, SocialBondUpdate
         from src.engine.legality import LegalityServiceV2
-        
+
         is_legal, reason = LegalityServiceV2.verify_aoe_legality(attacker, target_pos, state)
         if not is_legal:
             return {attacker.id: CombatUpdate(

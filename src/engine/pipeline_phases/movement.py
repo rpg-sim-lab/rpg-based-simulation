@@ -242,7 +242,8 @@ class MovementPhase:
         metric_counters = dict(update.metric_counters) if getattr(update, "metric_counters", None) is not None else {}
         metric_counters["movement_candidates"] = len(selected_ids)
         
-        dead_this_tick = _dead_this_tick_seed(state, refined_entity_updates)        movement_codes: dict[int, tuple[Any, Any]] = {}  # per body: the code THIS phase last wrote, and the code it carried before the phase's first write
+        dead_this_tick = _dead_this_tick_seed(state, refined_entity_updates)
+        movement_codes: dict[int, tuple[Any, Any]] = {}  # per body: the code THIS phase last wrote, and the code it carried before the phase's first write
         # Unified Pass over selected candidate IDs
         for e_id in selected_ids:
             ent_upd = refined_entity_updates.get(e_id)
