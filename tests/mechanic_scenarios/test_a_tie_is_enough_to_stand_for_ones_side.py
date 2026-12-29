@@ -16,10 +16,15 @@ import pytest
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
-from src.core.state import AuthoritativeState, EntityState, PersonalityComponent, RegionState
+from src.core.state import (
+    AuthoritativeState,
+    EntityState,
+    PersonalityComponent,
+    RegionState,
+)
 from src.engine import appraisal, hostility
 from src.engine.behavior_consumers import get_catalog
-from src.engine.body_verdicts import own_side_help_weight, can_eat, faction_hostile
+from src.engine.body_verdicts import can_eat, faction_hostile, own_side_help_weight
 from src.engine.decision import strike_candidates
 from src.engine.decision.decide import _can_step
 from src.engine.power_judgement import judge_power

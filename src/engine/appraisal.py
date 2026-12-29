@@ -17,12 +17,12 @@ from src.engine.behavior_consumers import get_kind_properties
 # The pair verdicts live in the leaf module ``body_verdicts``; they are imported back so existing imports from here keep working.
 from src.engine.body_verdicts import (  # noqa: F401
     PERSON_TRAIT,
-    own_side_help_weight,
     body_taboos,
     can_eat,
     culture_taboos_of,
     facts,
     kind_facts,
+    own_side_help_weight,
     perceives,
     refuses_body,
     refuses_body_kind,

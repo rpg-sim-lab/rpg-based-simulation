@@ -33,8 +33,8 @@ from src.core.updates import EntityUpdate, TaskUpdate
 from src.domains.combat_engagement.real_combat import real_combat_pairs
 from src.engine.behavior_consumers import get_kind_properties, get_perception_gate
 from src.engine.body_verdicts import (
-    own_side_help_weight,
     is_wild_creature,
+    own_side_help_weight,
     perceives,
     source_identity,
 )
