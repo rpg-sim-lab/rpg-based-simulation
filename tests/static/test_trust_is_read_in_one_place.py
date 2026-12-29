@@ -2,6 +2,7 @@
 
 Every read of ``trust_history`` or ``relationship_scores`` in ``src`` is reported, by attribute or by ``getattr``, unless it sits in a function that copies or walks
 the whole record (the closed list below) or is the argument of ``stored_trust``. A list entry whose function no longer reads the record fails too.
+The list also holds the two functions that build a creature card from the records; ``trust.py`` reads the card, so a stranger's value is still decided there.
 
 Limits: a default written around ``known_ids`` is not seen (``trust_in(e, x) if x in known_ids(e) else 0.5``), nor one inside a listed function."""
 from __future__ import annotations
@@ -17,6 +18,8 @@ NAMES = {"trust_history", "relationship_scores"}
 ACCESSOR = "stored_trust"
 
 WHOLE_RECORD = {
+    ("src/core/creature_cards.py", "card_of"),
+    ("src/core/creature_cards.py", "cards_of"),
     ("src/systems/social_systems/relationships.py", "RelationshipService.process_update"),
     ("src/core/canonical_strata.py", "social_canonical_dict"),
     ("src/api/presenters/state_presenter.py", "StatePresenter.present_entity"),

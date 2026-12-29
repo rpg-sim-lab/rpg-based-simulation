@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Dict, Iterable, List, Mapping, Tuple
 from src.content_semantics.faction import are_entities_hostile
 from src.core.calendar import is_night
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
+from src.core.creature_cards import card_of
 from src.engine.body_verdicts import perceives
 from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.observed_acts import attacked_me_recently
@@ -66,12 +67,12 @@ class SensoryFilter:
             if ent.combat.alive and are_entities_hostile(subject, ent, noticing_context(subject, ent, distance=dist, tick=tick, bodies=bodies)):
                 score += 200.0
                 # Nemesis modifier (Domain 4)
-                if ent.id in subject.social.nemesis_ids:
+                card = card_of(subject.social, ent.id)
+                if card.sworn_enemy:
                     score += 500.0
-                
+
                 # Grudge modifier (if damaged by them recently)
-                grudge = subject.social.grudge_history.get(ent.id, 0.0)
-                score += grudge * 50.0
+                score += card.grudge * 50.0
             
             # 3. Focus (Current Target)
             if ent.id == current_target_id:

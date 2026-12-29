@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Tuple, Dict, Any
 from dataclasses import replace
 from src.core.strategic import ContractState, ContractKind, ContractStatus
 from src.core.enums import ReasonCode
+from src.core.creature_cards import card_of
 from src.core.trust import as_share, regard_share_in, trust_share_in
 
 if TYPE_CHECKING:
@@ -39,16 +40,16 @@ class SocialAppraisalSystem:
         # 1. Trust Check
         source_id = contract.source_id
         source_entity = state.entities.get(source_id)
-        bond = entity.social.bonds.get(source_id)
-        
+        feeling = card_of(entity.social, source_id).feeling
+
         # Public Reputation Bias (Phase 9 Hardening)
         public_trust = 0.5
         if source_entity:
             public_trust = source_entity.social.public_reputation / 2.0 # 0.0 to 1.0
         
-        if bond:
-            # Private sentiment takes priority: sentiment=1.0 -> 1.0, -1.0 -> 0.0
-            trust_score = as_share(bond.sentiment)
+        if feeling is not None:
+            # Private feeling takes priority: 1.0 -> 1.0, -1.0 -> 0.0
+            trust_score = as_share(feeling)
         else:
             # Blend history with public reputation
             history_trust = trust_share_in(entity, source_id)
@@ -71,7 +72,7 @@ class SocialAppraisalSystem:
             )
         
         # Persistent Distrust for betrayers
-        if trust_score < 0.2 or (bond and bond.sentiment < -0.8):
+        if trust_score < 0.2 or (feeling is not None and feeling < -0.8):
             return ContractStatus.CANCELLED, ReasonCode.TOTAL_DISTRUST, {}
             
         # Betrayal history check
@@ -123,7 +124,7 @@ class SocialAppraisalSystem:
     ) -> Tuple[ContractStatus, ReasonCode, Dict[str, Any]]:
         # Domain 7 Hardening: Social Fatigue
         # Repeated offers within a short window increase rejection probability
-        recent_rejections = entity.social.rejection_count.get(contract.source_id, 0)
+        recent_rejections = card_of(entity.social, contract.source_id).refusals
         fatigue_penalty = 0.0
         if recent_rejections > 0:
             # -0.1 per recent rejection

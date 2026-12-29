@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Optional, Tuple, Dict, Any
 from dataclasses import dataclass, replace, field
 from src.cognition.common_knowledge import recognised_species
 from src.content.skills import skill_row
+from src.core.creature_cards import cards_of
 from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent, SocialBondUpdate, SocialUpdate
 import logging
 
@@ -156,9 +157,9 @@ class CombatResolutionSystem:
             atk_mult *= exhaust_mult
             trace["STAMINA_EXHAUSTION"] = exhaust_mult
             
-        for sid, bond in attacker.social.bonds.items():
-            if bond.familiarity > 0.5:
-                ally = state.entities.get(sid)
+        for card in cards_of(attacker.social):
+            if card.familiarity > 0.5:
+                ally = state.entities.get(card.subject_id)
                 if ally and ally.combat.alive and LegalityServiceV2.is_adjacent(attacker.navigation.position, ally.navigation.position):
                     atk_mult += CombatResolutionSystem.BOND_SYNERGY_BONUS
                     trace["BOND_SYNERGY"] = CombatResolutionSystem.BOND_SYNERGY_BONUS

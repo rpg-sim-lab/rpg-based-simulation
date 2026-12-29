@@ -20,6 +20,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import TYPE_CHECKING, List, Optional
 
+from src.core.creature_cards import card_of
 from src.core.models.social import RelationshipRole
 from src.core.species import occupation_of
 from src.core.trust import regard_in
@@ -145,14 +146,12 @@ class PartyCompositionScorer:
         automatically downgraded when a bond later turns hostile. A stale FRIEND tag
         must not silently outweigh a confirmed nemesis.
         """
-        if candidate.id in actor.social.nemesis_ids:
+        card = card_of(actor.social, candidate.id)
+        if card.sworn_enemy:
             return -1.0
-        bond = actor.social.bonds.get(candidate.id)
-        if bond is None:
-            return 0.0
-        if bond.role == RelationshipRole.FRIEND:
+        if card.role == RelationshipRole.FRIEND:
             return 1.0
-        if bond.role == RelationshipRole.RIVAL:
+        if card.role == RelationshipRole.RIVAL:
             return -1.0
         return 0.0
 

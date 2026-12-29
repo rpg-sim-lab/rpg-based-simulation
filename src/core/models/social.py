@@ -20,6 +20,21 @@ class SocialBond:
     role: RelationshipRole = RelationshipRole.NEUTRAL
 
 @dataclass(frozen=True, slots=True)
+class CreatureCard:
+    """What one body holds about one other creature. Read through ``src.core.creature_cards``."""
+    subject_id: int
+    trust: Optional[float] = None      # -1.0 to 1.0; None = no stored value
+    feeling: Optional[float] = None    # -1.0 to 1.0; liking, from interaction; None = no bond
+    familiarity: float = 0.0           # 0.0 to 1.0
+    grudge: float = 0.0                # 0.0 to 5.0
+    defeats: int = 0                   # times it beat me
+    refusals: int = 0                  # its offers I counted as rejected
+    role: RelationshipRole = RelationshipRole.NEUTRAL
+    family: bool = False
+    sworn_enemy: bool = False
+    renewed_tick: int = 0              # tick of the last stored change
+
+@dataclass(frozen=True, slots=True)
 class SocialComponent:
     """State for reputation, trust, and betrayal count."""
     trust_history: Dict[int, float] = field(default_factory=dict)       # EntityID -> Trust Score (VERIFIED v2: SocialComponent.trust)

@@ -85,7 +85,8 @@ Plan with a table of every present writer and reader first.
 Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
-Not started.
+- Steps 1 and 2 of the plan are built: the settings row; `CreatureCard`, `card_of` and `cards_of` over the old records, and the engine's and systems' readers. Choices are in plan.md, "As built, steps 1 and 2".
+- Left: steps 3 to 10, 12 and 13.
 
 ## Test Summary
 Not started.

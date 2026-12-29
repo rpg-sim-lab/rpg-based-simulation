@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, AbstractSet, Mapping
 
+from src.core.creature_cards import card_of
+
 if TYPE_CHECKING:
     from src.core.state import EntityState
 
@@ -27,7 +29,8 @@ def known_ids(holder: "EntityState") -> AbstractSet[int]:
 
 def trust_in(holder: "EntityState", other_id: int) -> float:
     """``holder``'s trust in ``other_id`` on the stored scale."""
-    return stored_trust(holder.social.trust_history, other_id)
+    trust = card_of(holder.social, other_id).trust
+    return 0.0 if trust is None else trust
 
 
 def trust_share_in(holder: "EntityState", other_id: int) -> float:
@@ -36,10 +39,10 @@ def trust_share_in(holder: "EntityState", other_id: int) -> float:
 
 
 def regard_in(holder: "EntityState", other_id: int) -> float:
-    """The sentiment of ``holder``'s bond with ``other_id`` when there is one, else its trust, on the stored scale."""
-    bond = holder.social.bonds.get(other_id)
-    if bond:
-        return bond.sentiment
+    """``holder``'s feeling about ``other_id`` when there is one, else its trust, on the stored scale."""
+    feeling = card_of(holder.social, other_id).feeling
+    if feeling is not None:
+        return feeling
     return trust_in(holder, other_id)
 
 

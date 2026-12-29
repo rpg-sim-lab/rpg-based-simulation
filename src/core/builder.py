@@ -48,6 +48,8 @@ from src.core.movement_modes import MovementMode
 from src.core.self_model import SelfModelBundle
 from src.core.life_span import LifeStart
 from src.core.cognition import CognitionModel
+from src.core.creature_cards import records_from_cards
+from src.core.models.social import CreatureCard
 from src.core.updates import EntityUpdate, SocialUpdate, SocialBondUpdate
 from src.systems.lifecycle_systems.genetics import GeneticsSystem, GeneticProfile
 from src.systems.social_systems.reputation import ReputationService
@@ -548,8 +550,14 @@ class V2EntityBuilder:
         last_offer_tick: Optional[int] = None,
         rejection_count: Optional[Dict[int, int]] = None,
         combat_loss_counts: Optional[Dict[int, int]] = None,
+        cards: Optional[Iterable[CreatureCard]] = None,
     ) -> V2EntityBuilder:
+        """Set the named social records. ``cards`` sets every record a card holds, so it comes without those keywords."""
         current = self._social_to_dict()
+        if cards is not None:
+            if any(v is not None for v in (trust_history, bonds, grudge_history, combat_loss_counts, rejection_count, nemesis_ids)):
+                raise ValueError("social(cards=...) sets the card records; do not name one of them beside it")
+            current.update(records_from_cards(cards))
 
         updates = {
             "trust_history": _copy_dict(trust_history) if trust_history is not None else None,
