@@ -1,11 +1,12 @@
 """TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP, through the real kernel: there is no free blow, and every flight that ends well is noted.
 
-Pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf beside a human, and an orc and a goblin either way round. Only health
+Pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf beside a human, and an orc beside a goblin. Only health
 is raised, so the body that leaves outlives the chase, and the arena's harmful ground is made harmless (it hurts a human and not a goblin). No decision lands on either body (the tactical pass is stood in by a no-op), so only the movement
 phase walking a stored target moves them and only the staged swing strikes.
 
 - Leaving: the one that walks away from an adjacent enemy with a full bar loses no health by the step.
-- Chase: the pursuer follows the one that walks a few tiles and stops, stands beside it and swings at a full bar; no blow comes before the bar is full again.
+- Chase: the pursuer follows the one that walks a few tiles and stops, stands beside it and swings at a full bar; no blow comes before the bar is full again. Its reason to strike is taken as given: it would lapse on the
+  way (21 ticks after the last hit), and it is not under test; the bar, the reach and the blow are the real ones.
 - Getting away (the real brain): one body gets away from one enemy and later from another, and each ending gives its memory and its ESCAPED event.
 """
 from __future__ import annotations
@@ -31,9 +32,7 @@ ARENA = "mechanic_scenario_combat_judgement_withdrawal"
 LEAVER, PURSUER = 2, 1
 START, BESIDE = (1.0, 2.0), (1.0, 1.0)
 FAR, NEAR = (1.0, 40.0), (1.0, 6.0)
-ORC_AFTER_GOBLIN = pytest.param((ARENA, "goblin", "orc"), id="orc-after-goblin")
-STEP_PAIRS = [pytest.param(("frontier_living_world", "human", "wolf"), id="wolf-beside-human"), ORC_AFTER_GOBLIN]
-CHASE_PAIRS = [pytest.param((ARENA, "orc", "goblin"), id="goblin-after-orc"), ORC_AFTER_GOBLIN]  # the arena's own two peoples: enemies there without a fresh hit
+PAIRS = [pytest.param(("frontier_living_world", "human", "wolf"), id="wolf-after-human"), pytest.param((ARENA, "goblin", "orc"), id="orc-after-goblin")]
 
 
 @lru_cache(maxsize=None)
@@ -81,14 +80,14 @@ def _row(state):
     return tuple(leaver.navigation.position), leaver.combat.hp, pursuer.combat.readiness
 
 
-@pytest.mark.parametrize("pair", STEP_PAIRS)
+@pytest.mark.parametrize("pair", PAIRS)
 def test_a_step_away_from_an_adjacent_enemy_costs_no_health(no_decisions, pair):
     run = run_scenario(_pair(pair, leaver_target=FAR), ticks=12, observe=_row, trace=_row)
     assert run.observed[0] != START, "setup: the body did not leave"
     assert {hp for _, hp, _ in run.trace} == {5000}, "the step itself cost health"
 
 
-@pytest.mark.parametrize("pair", CHASE_PAIRS)
+@pytest.mark.parametrize("pair", PAIRS)
 def test_a_chase_gives_at_most_one_blow_per_filled_bar(monkeypatch, no_decisions, pair):
     def chase(st, entity, *a, **kw):
         if entity.id != PURSUER:
@@ -102,6 +101,7 @@ def test_a_chase_gives_at_most_one_blow_per_filled_bar(monkeypatch, no_decisions
                             navigation=NavigationUpdate(target_set=leaver.navigation.position, movement_mode_set=MovementMode.PURSUE))
 
     monkeypatch.setattr(TacticalDecisionSystem, "evaluate_entity_intent", staticmethod(chase))
+    monkeypatch.setattr("src.engine.legality.attack_allowed", lambda *a, **k: True)
     state = _pair(pair, leaver_target=NEAR)
     speed = state.entities[PURSUER].combat.readiness_speed
     ticks = int(400 // speed) + 60  # the pursuer takes one step per turn, so the chase lasts about 50 ticks; then time for several refills of its bar
