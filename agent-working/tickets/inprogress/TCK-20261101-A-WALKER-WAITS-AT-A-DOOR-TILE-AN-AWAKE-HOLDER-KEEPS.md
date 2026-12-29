@@ -129,7 +129,7 @@ The company limit has no test: no goal names a place for company today.
 
 ## Test Summary
 - q1223 (commit 8c7d4c05e0): 35 passed, 2 failed, mypy 1 error. The failures were the ring scene's control arm (a meal late in a 400-tick run) and the served scene (a third meal, a new hunger aim, past tick 100). In the ring arm with the rule, all eight waiters ate.
-- The changes for those two failures and the mypy error are NOT yet checked. The ring scene's holder and push assertions have not run.
+- q1231 (e0ce80b662): 252 passed, mypy 0. q1232 (e0ce80b662, all scenes and the strategic and observability integration tests): 1,210 passed, 3 failed. One is a slow test that is red on main (its own ticket). Two older scenes assumed that a body with no goal leaves a door only to sleep, or never: one now waits for the walk to the tile it chooses, whatever the walk is for; the other allows the few steps off a door and still refuses any other walk.
 
 ## Files Changed
 - `src/engine/rest_tile.py`, `src/engine/tactical_objective.py`, `src/engine/tactical.py`, `src/core/reflex_id.py`
