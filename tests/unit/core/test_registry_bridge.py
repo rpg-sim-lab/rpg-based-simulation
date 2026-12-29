@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 import yaml
 import pytest
@@ -121,6 +122,7 @@ def mock_catalog_repo():
         ]
         with open(os.path.join(tmp_dir, "world", "items.yaml"), "w", encoding="utf-8") as f:
             yaml.dump(items_data, f)
+        shutil.copy("data/content/world/item_sort_weights.yaml", os.path.join(tmp_dir, "world"))
 
         # 2. World resources
         resources_data = [
@@ -543,7 +545,7 @@ def test_seed_with_compatibility_mode_returns_projection_result(mock_catalog_rep
 
 
 def test_seed_with_strict_mode_raises_if_unresolved_entities_exist():
-    import tempfile, os, yaml
+    import tempfile, os, shutil, yaml
     with tempfile.TemporaryDirectory() as tmp_dir:
         os.makedirs(os.path.join(tmp_dir, "world"), exist_ok=True)
         os.makedirs(os.path.join(tmp_dir, "compatibility"), exist_ok=True)
@@ -551,6 +553,7 @@ def test_seed_with_strict_mode_raises_if_unresolved_entities_exist():
         items_data = [{"id": "no_use_kind_item", "schema_version": "itemdefinition.v1", "categories": ["weapon"], "rarity": "COMMON", "base_value": 5.0}]
         with open(os.path.join(tmp_dir, "world", "items.yaml"), "w") as f:
             yaml.dump(items_data, f)
+        shutil.copy("data/content/world/item_sort_weights.yaml", os.path.join(tmp_dir, "world"))
         for fname in ["resources.yaml", "recipes.yaml", "services.yaml"]:
             with open(os.path.join(tmp_dir, "world", fname), "w") as f:
                 yaml.dump([], f)

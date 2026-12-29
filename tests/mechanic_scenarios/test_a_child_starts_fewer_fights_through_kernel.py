@@ -1,7 +1,7 @@
 """TCK-20261225-THE-CHILD-AND-ELDER-STAGE-MULTIPLIERS-NAME-GOALS-THAT-DO-NOT-EXIST: a child does not start a fight an equal adult starts, and a child
 that is hit still answers.
 
-START: two bodies alone on open ground by day, 5 tiles apart, no blow yet. The other body has no readiness and regains none, so only the subject can
+START: two bodies alone on open ground by day, 5 tiles apart, no blow yet. The other body neither steps nor strikes, so only the subject can
 start anything. A townsperson faces a goblin it believes its equal, and a goblin faces a townsperson it believes its equal. Bravery 0, stamina full.
 MAIN      the subject is a child, or (townsperson only) an elder: nobody has struck.
 CONTROL 1 the same subject as an adult: it has struck.
@@ -25,6 +25,7 @@ from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState, LifeStage, RegionState
 from src.engine.decision.danger_reading import read_danger
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import ControlledRun, run_with_control
 from tests.mechanic_scenarios.test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel import (
     LIZARDFOLK_ID,
@@ -64,8 +65,7 @@ def _of_stage(state: AuthoritativeState, body_id: int, stage: LifeStage) -> Auth
 def _meeting(pair: str) -> AuthoritativeState:
     """The two bodies, with the subject's belief about the other's kind set to the first danger level that gives the pair's band gap."""
     who, other, believed = PAIRS[pair]
-    foe = _body(FOE, other, 20.0 + APART)
-    foe = replace(foe, combat=replace(foe.combat, readiness=0.0, readiness_speed=0.0))
+    foe = neither_steps_nor_strikes(_body(FOE, other, 20.0 + APART))
     field = RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))
     for level in COMMON_KNOWLEDGE_DANGER_LEVELS:
         subject = _body(SUBJECT, who, 20.0)

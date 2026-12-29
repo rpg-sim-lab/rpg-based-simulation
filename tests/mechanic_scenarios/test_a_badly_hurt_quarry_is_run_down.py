@@ -215,7 +215,7 @@ def test_a_blow_gets_the_quarry_run_down_only_when_it_leaves_it_injured(species,
 
 @pytest.mark.parametrize("species", HUNTERS)
 def test_an_injured_hunter_falls_behind_a_healthy_quarry(species):
-    gap = 3
+    gap = 6  # wide enough that the healthy hunter, whose kind may walk faster than the quarry's, is still behind it when the window ends
     hunter_id, quarry_id, ground = _scene(species, gap=gap)
     scene = stage(ground, _changed(hunter_id, _hurt(0.6), _pursuing(quarry_id, SPOT)), _changed(quarry_id, _fleeing))
 

@@ -1,7 +1,7 @@
 """A defender takes the fight up again when the attacker comes back after its report would have ended (CONFLICT-03, defending one's own side; owner #1093 8067514804).
 
 Real kernel, default flags. The defender and the attacker stand side by side inside a ring of walls from the first tick, and the defender holds its report from that tick.
-The attacker never strikes: it is staged with readiness 0 and readiness speed 0. A change in the middle of a run is made between two runs of the shared runner: one
+The attacker neither steps nor strikes: its readiness and readiness speed are 0 and its next step is never due. A change in the middle of a run is made between two runs of the shared runner: one
 run's final state is staged and run on.
 
 The attacker comes back: its own state gives no cheap way to leave and return (it cannot act), so it is placed by hand, once away (at ``LEAVE``, into a second ring of walls
@@ -31,6 +31,7 @@ from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.power_judgement import judge_power
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
@@ -86,7 +87,7 @@ def _told(attacker: EntityState, victim: EntityState, holder: EntityState) -> Au
     """The holder starts with one report naming the attacker, about a place it cannot walk to."""
     report = DangerReport(kind=DangerKind.ATTACK, affected_id=VICTIM, place=FAR_PLACE, first_tick=1, last_tick=1, sense=DangerSense.SEEN, source_id=ATTACKER)
     memory = replace(holder.cognition.memory, dangers=(report,))
-    attacker = _cannot_strike(attacker)
+    attacker = neither_steps_nor_strikes(attacker)
     holder = replace(holder, cognition=replace(holder.cognition, memory=memory))
     state = make_state(entities=(attacker, victim, holder), tick=1, seed=42, world_time=DAY_WORLD_TIME)
     return replace(state, blocked_tiles=set(WALLS), regions={OPEN_GROUND.id: OPEN_GROUND})
@@ -95,10 +96,6 @@ def _told(attacker: EntityState, victim: EntityState, holder: EntityState) -> Au
 def _put(state: AuthoritativeState, bodies, **changes) -> AuthoritativeState:
     return replace(state, entities={**state.entities, **bodies}, _spatial_grid_cache=None, _readonly_cache=None, _readonly_entities_cache=None,
                    _occupancy_map_cache=None, **changes)
-
-
-def _cannot_strike(attacker: EntityState) -> EntityState:
-    return replace(attacker, combat=replace(attacker.combat, readiness=0.0, readiness_speed=0.0))
 
 
 @dataclass(frozen=True)

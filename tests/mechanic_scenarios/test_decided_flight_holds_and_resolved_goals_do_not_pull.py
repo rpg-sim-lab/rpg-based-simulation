@@ -53,7 +53,7 @@ FLIGHT_HOLDS = "TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS"
 # Known reds, one strict xfail per case (rpg-planner 2026-12-23), each with the ticket that owns it: test name and case id -> ticket.
 KNOWN_REDS = {
     "test_a3_a_decided_flight_holds_while_the_threat_holds": {
-        FLIGHT_HOLDS: ("small_plant_eater-43", "small_plant_eater-45")},
+        FLIGHT_HOLDS: ("small_plant_eater-45",)},
 }
 XFAILS = {f"{name}[{case_id}]": ticket for name, by_ticket in KNOWN_REDS.items() for ticket, ids in by_ticket.items() for case_id in ids}
 

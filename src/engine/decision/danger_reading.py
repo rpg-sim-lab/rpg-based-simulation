@@ -65,25 +65,28 @@ class DangerReading:
 
 def read_danger(entity: EntityState, state: "JudgementContext") -> DangerReading:
     """The subject's threats and danger. A threat is a perceived living body that the catalog calls hostile, that the subject regards as hostile, prey,
-    threatening or one to be wary of, that struck it within the engagement hold and is within reach whatever the relation, or that a held flight still
-    holds against. Each is judged once here
+    threatening or one to be wary of, that struck it within the engagement hold and is within reach whatever the relation, that a held flight still
+    holds against, or that still follows a body keeping away from it. Each is judged once here
     (``judge_power``); a relation that rests on the appraisal also judges inside it."""
     rules = decision_settings()
     perceived = uncapped_perceived(entity, state)
     listed = _listed_ids(entity, perceived, state)
     hold = engagement_hold_ticks()
-    fled = _fled_from(entity)
+    fled = _held_against(entity, HeldAction.FLEE)
+    kept_off = _held_against(entity, HeldAction.KEEP_AWAY)
     threats: List[DangerThreat] = []
     for other in sorted(perceived, key=lambda body: body.id):
         if not other.combat.alive:
             continue
         struck = attacked_me_recently(other, entity, state.tick, hold)
         kept = other.id in listed or (struck and _in_reach(entity, other, rules))
-        if not (kept or other.id in fled):
+        if not (kept or other.id in fled or other.id in kept_off):
             continue
         threat = _read_threat(entity, other, state, perceived, struck)
         if other.id in fled and _flight_holds(entity, threat, state.tick):
             threats.append(replace(threat, standing=ThreatStanding.ENGAGED))
+        elif other.id in kept_off and _still_follows(entity, threat, state.tick, listed=kept):
+            threats.append(replace(threat, standing=ThreatStanding.NEAR))
         elif kept:
             threats.append(threat)
     hurt = min(1.0, max(0.0, 1.0 - entity.combat.hp / max(1, entity.combat.max_hp)))
@@ -109,10 +112,10 @@ def _listed_ids(entity: EntityState, perceived: UncappedPerceived, state: "Judge
     return frozenset(body.id for body in listed)
 
 
-def _fled_from(entity: EntityState) -> Tuple[int, ...]:
-    """The bodies a held FLEE names (never a held KEEP_AWAY)."""
+def _held_against(entity: EntityState, action: HeldAction) -> Tuple[int, ...]:
+    """The bodies a held ``action`` names (read for FLEE and for KEEP_AWAY)."""
     held = entity.task.held_intent
-    if held is None or held.action is not HeldAction.FLEE or held.subject is None or held.subject.kind is not SubjectKind.BODY:
+    if held is None or held.action is not action or held.subject is None or held.subject.kind is not SubjectKind.BODY:
         return ()
     return tuple(int(i) for i in held.subject.ids)
 
@@ -123,6 +126,15 @@ def _flight_holds(entity: EntityState, threat: DangerThreat, tick: int) -> bool:
     if closed_the_distance(threat.body, entity, tick, within=math.inf):
         return True
     return threat.distance <= THREAT_RANGE and (threat.adjacent or coming_for(threat.body, entity, tick) or threat.band_gap < 0)
+
+
+def _still_follows(entity: EntityState, threat: DangerThreat, tick: int, *, listed: bool) -> bool:
+    """A body kept away from is still minded, as a near threat, while its own last recent step came closer, at any distance it is perceived at.
+    It raises a threat that is only in view (or one the lists no longer name) and never lowers a listed threat that stands higher. The subject's
+    own step is not read."""
+    if listed and threat.standing is not ThreatStanding.IN_VIEW:
+        return False
+    return closed_the_distance(threat.body, entity, tick, within=math.inf)
 
 
 def within_engaged_reach(spot: Tuple[float, float], attacker: EntityState, rules: BidRules) -> bool:

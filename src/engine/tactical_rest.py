@@ -37,6 +37,7 @@ from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.rest_tile import may_rest_at
 from src.engine.service_reach import service_tile
 from src.engine.sleep_debt import is_asleep, is_rested_enough
+from src.engine.walking_clock import own_pace
 from src.engine.wear import wear_choice
 
 if TYPE_CHECKING:
@@ -91,7 +92,7 @@ def rest_in_place_update(
         px, py = entity.navigation.position
         if service_tile(state, (int(px), int(py)), BED_KINDS) is not None:
             return None  # within reach of a bed: the building branch dispatches the rest
-        travel = abs(px - target[0]) + abs(py - target[1])
+        travel = (abs(px - target[0]) + abs(py - target[1])) * own_pace(entity)  # ticks
         if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < sleep_numbers().pull_full:
             return None  # the bed is reachable in time: keep walking to it
     if not _tile_allows_rest(state, entity):
