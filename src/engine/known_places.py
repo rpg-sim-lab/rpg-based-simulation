@@ -4,7 +4,7 @@ A subject perceives the buildings, resource nodes and carcasses around it, and r
 and, in S1, nothing reads the memory but tests and inspection: no decision site moves (the readers are S2).
 
 HARD (designer BLOCKER, the proof condition of S1): perceived places go to their OWN typed output, ``PerceivedPlaces``, read only by ``remember`` below. They never enter
-``PerceptionModel.perceived_*``, ``perceived_neighbours`` or any set another reader walks, and nothing on this path draws a random number (places are static, so a deterministic gate is enough:
+``perceived_neighbours`` or any set another reader walks, and nothing on this path draws a random number (places are static, so a deterministic gate is enough:
 ``PerceptionGate.can_perceive`` has no RNG). A static allowlist test (tests/architecture/test_perceived_places_have_one_reader.py) pins the reading side.
 
 What it does, per tick, for every active, alive, not-lodged subject:
@@ -12,7 +12,7 @@ What it does, per tick, for every active, alive, not-lodged subject:
     the sense gate admits against the kind's signals (``place_signals`` in data: visibility, scent).
   * ARRIVAL, every tick: the building at (or orthogonally beside) the subject's tile, and the node and carcass on it, are perceived whatever the cadence (spec 2: "written on arrival").
 A re-sight replaces the record. The memory keeps the ``known_places_per_kind`` (K, data) most recent per ``place_kind``, ties broken by ``place_id``. It is always on: it does not depend on
-``ENABLE_MEMORY_UPDATE``.
+any feature flag.
 
 ``seen_state`` is observable only (spec 6): open, the actions the kind serves, whether work is declared, whether food shows. Never a purse, a price, a pay or a remaining yield.
 """
@@ -829,7 +829,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
 
 
 class KnownPlacesPhase:
-    """The engine phase that writes each subject's known places, staged as a typed cognition write (the ``MemoryUpdatePhase.apply`` shape: read through any cognition an earlier phase staged
+    """The engine phase that writes each subject's known places, staged as a typed cognition write (read through any cognition an earlier phase staged
     this tick, then replace). Always on."""
 
     @staticmethod

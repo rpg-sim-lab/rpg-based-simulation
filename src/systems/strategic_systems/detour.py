@@ -193,7 +193,6 @@ class DetourSuggestionSystem:
         profile = entity.strategic.profile
         leads_to_remove: list[str] = []
         concerns_to_remove: list[str] = []
-        hypotheses_to_remove: list[str] = []
         projects_to_remove: list[str] = []
 
         # Enforce lead bandwidth
@@ -214,16 +213,6 @@ class DetourSuggestionSystem:
         if len(active_concerns) > profile.max_concerns:
             excess = active_concerns[profile.max_concerns:]
             concerns_to_remove = [c.id for c in excess]
-
-        # Enforce hypothesis capacity
-        active_hypotheses = sorted(
-            entity.strategic.hypotheses.values(),
-            key=lambda h: h.confidence,
-            reverse=True
-        )
-        if len(active_hypotheses) > profile.max_hypotheses:
-            excess = active_hypotheses[profile.max_hypotheses:]
-            hypotheses_to_remove = [h.id for h in excess]
 
         # Enforce project capacity
         active_proj_id = entity.strategic.current_project_id
@@ -254,12 +243,6 @@ class DetourSuggestionSystem:
                 f"trimmed concerns. Before: {len(active_concerns)}, After: {len(active_concerns) - len(concerns_to_remove)}, "
                 f"Dropped: {concerns_to_remove}"
             )
-        if hypotheses_to_remove:
-            logger.debug(
-                f"[Tick {current_tick}] CognitionCapacityTrimmed: Entity {entity.id} "
-                f"trimmed hypotheses. Before: {len(active_hypotheses)}, After: {len(active_hypotheses) - len(hypotheses_to_remove)}, "
-                f"Dropped: {hypotheses_to_remove}"
-            )
         if projects_to_remove:
             logger.debug(
                 f"[Tick {current_tick}] CognitionCapacityTrimmed: Entity {entity.id} "
@@ -267,13 +250,12 @@ class DetourSuggestionSystem:
                 f"Dropped: {projects_to_remove}"
             )
 
-        if not leads_to_remove and not concerns_to_remove and not hypotheses_to_remove and not projects_to_remove:
+        if not leads_to_remove and not concerns_to_remove and not projects_to_remove:
             return StrategicUpdate()
 
         return StrategicUpdate(
             leads_remove=leads_to_remove,
             concerns_remove=concerns_to_remove,
-            hypotheses_remove=hypotheses_to_remove,
             projects_remove=projects_to_remove,
             overload_source_set="bandwidth" if leads_to_remove else None,
             overload_tick_set=current_tick if leads_to_remove else None

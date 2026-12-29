@@ -73,13 +73,6 @@ capabilities:
     since_version: "Phase 4"
     deprecated_reason: null
 
-  - capability_id: perception
-    name: Perception System
-    status: OFFICIAL
-    description: Salience filtering, attention focus, and signal budget clamping. Bounded cognition contract enforced.
-    since_version: "Phase 4"
-    deprecated_reason: null
-
   - capability_id: world_generation
     name: World Generation
     status: OFFICIAL

@@ -24,7 +24,8 @@ from src.core.species import species_of
 from tests.helpers.judgement import clock
 
 PRESSING_HUNGER, CALM_HUNGER, PRESSING_DEBT = 90.0, 20.0, 95.0
-STARVING_HUNGER, HUNT_TICKS = 100.0, 40
+STARVING_HUNGER = 100.0
+HUNT_TICKS = 300  # prey that is followed keeps running: the faster wolf reaches it after about 70 ticks, a spider, no faster than its prey, after about 260
 
 
 @pytest.fixture(scope="module")

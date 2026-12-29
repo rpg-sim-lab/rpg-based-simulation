@@ -1,9 +1,7 @@
 """TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING: ActionRoutingPhase.route() must emit a
 WorldEventCategory.COMBAT_LOSS WorldEvent whenever a defender survives an ATTACK and takes
-damage -- the real, live trigger_event producer for MemoryUpdatePhase (previously fed only by
-hand-constructed test dicts). Deliberately independent of NearDeathHardeningPhase's
-hp_pct<=10% threshold: coupling to that threshold would guarantee hp_pct<0.3 on every firing and
-starve CausalAttributionService's avoid_enemy fallback branch.
+damage -- the live combat-loss signal. Deliberately independent of NearDeathHardeningPhase's
+hp_pct<=10% threshold.
 
 No event may be emitted when the attack lands no damage (rejected/out-of-range) or when the
 defender dies -- a dead entity has no future to receive a memory update.

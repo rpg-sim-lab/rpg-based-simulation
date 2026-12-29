@@ -9,7 +9,6 @@ from src.domains.campaigns.state import CampaignState, NarrativeLedgerEntry
 from src.domains.chronicle.grouper import ChronicleGrouper
 from src.domains.fame.exporter import FameExporter
 from src.domains.fame.legend import FAME_THRESHOLD, LegendFact, LegendFactService
-from src.domains.perception.salience import WorldSignal
 
 
 def _make_state() -> CampaignState:
@@ -60,16 +59,3 @@ def test_legend_fact_not_constructed_for_unknown_subject():
     state = _make_state()
     fact = LegendFactService.for_entity(state, "nonexistent")
     assert fact is None
-
-
-def test_legend_fact_to_world_signal_shape():
-    fact = LegendFact(subject_id="hero_1", fame=0.7, entity_name="Aldric")
-    signal = LegendFactService.to_world_signal(fact)
-
-    assert isinstance(signal, WorldSignal)
-    assert signal.signal_id == "legend:hero_1"
-    assert signal.kind == "legend_fact"
-    assert signal.base_relevance == 0.7
-    assert signal.danger_level == 0.0
-    assert signal.is_novel is False
-    assert signal.position == (0.0, 0.0)

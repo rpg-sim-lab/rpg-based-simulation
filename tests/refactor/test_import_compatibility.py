@@ -1,6 +1,6 @@
 def test_core_import_compatibility():
     # Old paths should still work due to re-exports
-    from src.core.state import ItemStack, InventoryComponent, ItemKind, EquipSlot, SocialBond, BetrayalRecord, SocialComponent
+    from src.core.state import ItemStack, InventoryComponent, ItemKind, EquipSlot, SocialBond, SocialComponent
     from src.core.updates import InventoryUpdate, QuestUpdate, ResourceTransferIntent
     from src.core.quests import QuestKind, QuestStatus, RewardState, QuestState
     

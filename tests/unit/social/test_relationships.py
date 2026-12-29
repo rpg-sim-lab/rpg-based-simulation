@@ -42,23 +42,6 @@ def test_relationship_trust_evidence():
     
     assert social.trust_history[99] == 0.5
 
-def test_relationship_debt_and_fear():
-    entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
-    state = AuthoritativeState(tick=0, seed=1, entities={1: entity})
-    
-    # Increase debt and fear with entity 99
-    update = EntityUpdate(
-        entity_id=1,
-        social=SocialUpdate(debt_delta={99: 0.3}, fear_delta={99: 0.2})
-    )
-    state_upd = StateUpdate(entity_updates={1: update})
-    
-    new_state = ApplyPath.apply_generation(state, state_upd)
-    social = new_state.entities[1].social
-    
-    assert social.debt_history[99] == 0.3
-    assert social.fear_history[99] == 0.2
-
 def test_public_reputation_impact():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
     state = AuthoritativeState(tick=0, seed=1, entities={1: entity})
@@ -75,33 +58,6 @@ def test_public_reputation_impact():
     
     assert social.heroism_score == 0.5
     assert social.public_reputation == 1.5 # Base 1.0 + 0.5
-
-def test_relationship_salience_pruning():
-    from src.systems.social_systems.relationships import RelationshipService
-    entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
-    
-    # Add two entities: one salient, one not
-    update = EntityUpdate(
-        entity_id=1,
-        social=SocialUpdate(
-            salience_delta={10: 0.1, 20: 0.01},
-            trust_delta={10: 0.5, 20: 0.5}
-        )
-    )
-    state = AuthoritativeState(tick=0, seed=1, entities={1: entity})
-    state_upd = StateUpdate(entity_updates={1: update})
-    
-    new_state = ApplyPath.apply_generation(state, state_upd)
-    social = new_state.entities[1].social
-    
-    # Prune
-    pruned_social = RelationshipService.prune_low_salience(social, threshold=0.05)
-    
-    assert 10 in pruned_social.trust_history
-    assert 20 not in pruned_social.trust_history
-    assert 10 in pruned_social.salience_history
-    assert 20 not in pruned_social.salience_history
-
 
 def test_social_bond_role_set_via_authoritative_update_only():
     """
@@ -173,8 +129,7 @@ def test_regional_reputation_delta_clamped_to_public_reputation_range():
 
 
 def test_regional_reputation_delta_merges_by_summing_per_region():
-    """SocialUpdate.merge() sums regional_reputation_delta by key, mirroring
-    place_attachment_delta's existing merge rule."""
+    """SocialUpdate.merge() sums regional_reputation_delta by key."""
     first = SocialUpdate(regional_reputation_delta={"region_a": 0.2})
     second = SocialUpdate(regional_reputation_delta={"region_a": 0.1, "region_b": 0.3})
 
@@ -191,18 +146,16 @@ def test_regional_reputation_delta_merges_by_summing_per_region():
 
 def test_merge_sums_every_keyed_delta_dict_with_its_own_key_type():
     """TCK-20261112-SOCIALUPDATE-MERGE-REUSES-ITS-LOOP-KEY-ACROSS-KEY-TYPES: merge() sums the int-keyed
-    trust, grudge and combat-loss deltas and the str-keyed place-attachment delta, each by its own key
-    (the regional-reputation delta has its own test above). Keys on one side only are kept."""
+    trust, grudge and combat-loss deltas, each by its own key (the str-keyed regional-reputation
+    delta has its own test above). Keys on one side only are kept."""
     first = SocialUpdate(
         trust_delta={1: 0.2, 2: 0.1},
         grudge_delta={1: 0.3},
-        place_attachment_delta={"region_a": 0.2},
         combat_loss_delta={7: 1},
     )
     second = SocialUpdate(
         trust_delta={1: 0.1, 3: 0.4},
         grudge_delta={1: 0.1, 4: 0.2},
-        place_attachment_delta={"region_a": 0.1, "region_b": 0.3},
         combat_loss_delta={7: 2, 8: 1},
     )
 
@@ -210,7 +163,6 @@ def test_merge_sums_every_keyed_delta_dict_with_its_own_key_type():
 
     assert merged.trust_delta == {1: pytest.approx(0.3), 2: pytest.approx(0.1), 3: pytest.approx(0.4)}
     assert merged.grudge_delta == {1: pytest.approx(0.4), 4: pytest.approx(0.2)}
-    assert merged.place_attachment_delta == {"region_a": pytest.approx(0.3), "region_b": pytest.approx(0.3)}
     assert merged.combat_loss_delta == {7: 3, 8: 1}
 
 
