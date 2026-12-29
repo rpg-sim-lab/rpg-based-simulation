@@ -50,6 +50,7 @@ Handing in a quest (own ticket), holding goods back for a buyer, prices.
 - Two buyers and one loaf: the one whose deal ends first has it, the other keeps its coin and thinks again.
 
 ## Related Tickets
+- TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
 - TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING (first)
 - TCK-20261229-A-FINISHED-QUEST-IS-PAID-AT-THE-HALL (after this)
 - TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME (same place in the code: not at the same time)

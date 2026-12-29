@@ -53,6 +53,7 @@ Eating, gear, potions, trade, quests, lessons, craft, repair, stamina for work: 
 - The event of a stopped action is recorded; the PR body has the Watch / Wrong if, SimQ coverage and design-fit lines.
 
 ## Related Tickets
+- TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
 - TCK-20261228-CREATURES-GROW-AND-FIGHT-IN-THEIR-OWN-WAY-EPIC
 - TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR (first: the rule for removed saved fields)
 - TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE (first)

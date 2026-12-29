@@ -52,6 +52,7 @@ Trade, work, sleep.
 - A body that eats at an inn does not hold the door tile.
 
 ## Related Tickets
+- TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
 - TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING (first)
 - TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS (its count and rule first)
 

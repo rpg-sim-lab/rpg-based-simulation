@@ -49,6 +49,7 @@ The price of running and of a blow.
 - One daily world before and after: how often bodies rest and what they bring in, told in the PR body.
 
 ## Related Tickets
+- TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
 - TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING (first), and its other groups
 - TCK-20261228-RUNNING-COSTS-BREATH
 

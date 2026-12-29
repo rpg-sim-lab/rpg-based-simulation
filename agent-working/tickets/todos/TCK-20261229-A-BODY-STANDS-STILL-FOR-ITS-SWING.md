@@ -60,6 +60,7 @@ It counts for melee blows, arrows and direct spells.
 - [ ] The share changed in data only changes the swing.
 
 ## Related Tickets
+- TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
 - TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP and TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS (both first)
 - TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING (directly before this)
 - TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN (its guess of blows on the way uses the longer gap)
