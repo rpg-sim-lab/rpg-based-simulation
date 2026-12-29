@@ -62,6 +62,10 @@ Magic_Defense = 2 + (spirit * 0.3)          # no vitality, no armour
 
 The amounts per point are rows of the attribute uses table. The two first numbers are one content record of the numbers of a blow; a missing or wrong number stops the load. Which blow uses which: chapter 02, section 1.
 
+Attack, Defense and their two base terms hold fractions: nothing on the way from the attributes to the damage sum cuts them, so a point of strength is
+always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
+with one rounding to six decimals against computer noise. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
+
 `base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
 profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a
 range replaces it only while worn; taking it off, or the weapon breaking, gives the own reach back. It is left

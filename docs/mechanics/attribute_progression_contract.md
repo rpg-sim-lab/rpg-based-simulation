@@ -310,8 +310,8 @@ AttributeUpdate(strength_delta=5, vitality_delta=5, endurance_delta=2)   # aptit
 ```
 Step 1 (base attributes):
   max_hp = 80 + (15*2) + int(8*0.5) = 80 + 30 + 4 = 114
-  atk = 10 + int(20*0.5) = 10 + 10 = 20
-  def_stat = 5 + int(15*0.3) = 5 + 4 = 9
+  atk = 10 + 20*0.5 = 10 + 10.0 = 20.0
+  def_stat = 5 + 15*0.3 = 5 + 4.5 = 9.5
   evasion = 0.05 + (10*0.001) = 0.06
   atk_range = 1
 

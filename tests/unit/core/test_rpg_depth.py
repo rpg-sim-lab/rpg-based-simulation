@@ -595,8 +595,8 @@ class TestWoundApplyIntegration:
         assert result.combat.wounds[0].id == "w1"
         # Recalculation gate derives base stats then applies wound penalty
         # With default attrs (str=5, vit=5, end=5):
-        # base_atk = 10 + int(5*0.5) = 12, after wound: 12 - 5 = 7
-        # The entity default atk is 10, but the recalculated is 12 - 5 = 7
+        # atk = 10 + 5*0.5 = 12.5, after wound: 12.5 - 5 = 7.5
+        # The entity default atk is 10, but the recalculated is 12.5 - 5 = 7.5
         assert result.combat.max_hp < 115  # 100 + vit*2 + end*0.5 = 112, minus 15 = 97
 
     def test_scar_added_through_apply(self):

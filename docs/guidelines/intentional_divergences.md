@@ -4535,6 +4535,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: cost, finishing blows and combinations are not weighed; a body does not keep its distance to use a longer skill.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_picks_its_blow_before_every_blow.py`, `tests/unit/combat/test_blow_choice.py`.
 
+### 2.339 Attack And Defence Hold Fractions (ch01 section 2, ch02 section 1; owner #1093 8171585807; TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS)
+- **Legacy Behavior**: the strength and vitality terms were cut to whole numbers (four of ten points of strength and two of three of vitality showed nothing), as were a spawned body's attack and defence, half the attack of a splash and a magic skill's attack.
+- **New Behavior**: attack, defence and their base terms hold fractions: a point of strength is 0.5 attack and a point of vitality 0.3 defence, at every height. Only the final damage is cut to a whole number, at least 1. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body from an older save may gain up to 0.9 attack or defence at its first derivation. Bodies at odd heights grow a little stronger, never weaker. Numbers written in content stay whole.
+- **Verification**: `tests/mechanic_scenarios/test_half_a_point_of_attack_saves_a_blow_through_kernel.py`, `tests/unit/progression/test_attack_and_defence_hold_fractions.py`.
+
 ### 2.340 Magic Has Its Own Attack and Defence (ch01 §2, ch02 §1 and §3; TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE)
 - **Legacy Behavior**: one attack number. A magical or elemental skill added an attribute part to it and met the body's defence, so strength and a sword made a fireball stronger, armour stopped it, and it wore weapon and armour.
 - **New Behavior**: a blow is physical or magical. Magic attack is 8 + 0.5 per point of intelligence, times the skill's power; magic defence is 2 + 0.3 per point of spirit. Strength, weapons, vitality and armour do not enter either. A magic blow wears neither weapon nor armour. A body weighs each blow against the defence it meets. The elemental and hybrid sums are gone; an element is a mark on a magical row without effect. Physical blows and skills are unchanged.
