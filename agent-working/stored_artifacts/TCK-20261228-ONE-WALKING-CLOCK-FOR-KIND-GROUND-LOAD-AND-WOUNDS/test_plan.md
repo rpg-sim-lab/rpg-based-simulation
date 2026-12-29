@@ -29,11 +29,12 @@ Nothing here has been run. Expected values are worked out from the plan's rows.
 | `is_walking` in the middle of a seven tick step | true; false one tick after it ends, outside the window |
 | estimates | a slower body feels a far meal earlier; pace 1.0 gives the old numbers; an estimate through a shift's ticks is not multiplied by the pace |
 | started first: carried 4.25 against 4.75 at tick 5 | 4.25 wins although its id is higher |
-| started first: waits 3 ticks, same target, against a fresh arrival | the waiting one wins |
-| started first: a body that gave up with a count of 6, idled 500 ticks and now wants something else | starts now, no credit |
+| a newcomer against one that has waited 3 | the waiting one gets the tile |
+| an old count of 500 against one that has waited 6 | equal credit, the clock and then the id decide |
+| waited 6 and has just planned anew | keeps its credit |
 | a column of two, the follower started earlier | both move on, none stands more than a tick |
 | equal start | the lower id wins |
-| a refused step | stamina, step time, moved stamp and region as before the step; waiting count one higher |
+| a refused step | stamina, step time, moved stamp, region, last position and back-and-forth count as before the step; waiting count one higher |
 | a refused step in the tick of a blow | the blow's stamina stays paid |
 | a refused push aside | no stamina given back |
 | armour worn by a rebuilt survivor with no bag | weighs 8 |
