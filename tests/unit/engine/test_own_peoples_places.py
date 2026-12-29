@@ -1,7 +1,7 @@
 """TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH (KNOW-05): a subject that starts where its own people have a settlement or a camp
 knows that place and the food there that it can eat.
 
-Rows B1-B8 use small hand-built states with real region ids, so a camp's side comes from the real content row; row B9 compiles the daily batch's worlds."""
+Rows B1-B8 use small hand-built states with real region ids, so a camp's side comes from the real content row; rows B9-B13 compile the daily batch's worlds."""
 from functools import lru_cache
 from pathlib import Path
 
@@ -176,3 +176,69 @@ def test_townspeople_start_with_exactly_what_the_town_and_home_rules_give(world,
         checked += 1
     if any(is_settlement(r, settings) for r in state.regions.values()):
         assert checked > 0
+
+
+CAMP_REGIONS = {"goblin_camp": ("goblin_warband", 9, 4), "orc_stronghold": ("orc_clan", 5, 2)}  # holder, members that start in it, thickets
+CAMP_WORLDS = [w for w in DAILY_WORLDS if set(CAMP_REGIONS) & set(_compiled(w, 42).regions)]
+
+
+def _inside(region: RegionState, position: tuple) -> bool:
+    x_min, y_min, x_max, y_max = region.bounds
+    return x_min <= position[0] <= x_max and y_min <= position[1] <= y_max
+
+
+def _steps(a: tuple, b: tuple) -> float:
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+
+def _camp_thickets(state: AuthoritativeState, region_id: str) -> list:
+    return [n for n in state.resource_nodes.values() if n.kind == "berry_thicket" and _inside(state.regions[region_id], n.position)]
+
+
+def test_the_daily_batch_has_eight_worlds_with_a_camp() -> None:
+    """The rows below run over these worlds."""
+    assert len(CAMP_WORLDS) == 8, CAMP_WORLDS
+
+
+@pytest.mark.parametrize("world", CAMP_WORLDS)
+@pytest.mark.parametrize("seed", [42, 43])
+def test_every_member_of_a_camp_knows_food_within_thirty_steps(world: str, seed: int) -> None:
+    """Row B10."""
+    state = _compiled(world, seed)
+    for region_id, (side, members, _) in CAMP_REGIONS.items():
+        if region_id not in state.regions:
+            continue
+        bodies = [e for e in state.entities.values() if get_faction_id_str(e) == side and _inside(state.regions[region_id], e.navigation.position)]
+        assert len(bodies) == members, (world, seed, region_id, len(bodies))
+        for body in bodies:
+            known = body.cognition.memory.spatial.known_places
+            near = [n for n in state.resource_nodes.values()
+                    if f"node:{n.id}" in known and can_eat_item(body, n.yields_item) and _steps(body.navigation.position, n.position) <= 30]
+            assert near, (world, seed, body.id, body.navigation.position, sorted(known))
+
+
+@pytest.mark.parametrize("world", CAMP_WORLDS)
+@pytest.mark.parametrize("seed", [42, 43])
+def test_a_camp_holds_its_thickets_apart_on_ground_its_side_endures(world: str, seed: int) -> None:
+    """Rows B11 and B12."""
+    state = _compiled(world, seed)
+    service = get_faction_semantics_service()
+    for region_id, (side, _, count) in CAMP_REGIONS.items():
+        if region_id not in state.regions:
+            continue
+        thickets = _camp_thickets(state, region_id)
+        assert [n.max_charges for n in thickets] == [10] * count, (world, seed, region_id)
+        assert all(_steps(a.position, b.position) >= 8 for i, a in enumerate(thickets) for b in thickets[i + 1:]), (world, seed, region_id)
+        for node in thickets:
+            ground = SpatialQueryService.get_region_at(state, node.position)
+            assert ground.hazard_level == 0.0 or ground.hazard_kind in service.get_hazard_immunities(side), (world, seed, node.position, ground.id)
+
+
+@pytest.mark.parametrize("world", DAILY_WORLDS)
+def test_every_region_with_a_camp_place_has_a_declared_holder(world: str) -> None:
+    """Row B13: no camp silently teaches nothing."""
+    state = _compiled(world, 42)
+    service = get_faction_semantics_service()
+    silent = [r.id for r in state.regions.values()
+              if any(state.places[pid].kind == PlaceKind.CAMP for pid in r.places) and service.declared_holder(r.id) is None]
+    assert not silent, (world, silent)
