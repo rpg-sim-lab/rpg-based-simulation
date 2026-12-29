@@ -165,18 +165,18 @@ def test_event_extractor_stays_exact_match_on_combat_for_passive_reasons():
 
 def _fight(defender_role, hp=1, hunger=0.0, sleep_debt=0.0, wounds=None):
     attacker = (V2EntityBuilder(1).kind("goblin").location(0.0, 0.0)
-                .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE).combat(hp=100, atk=50).build())
-    d = (V2EntityBuilder(2).kind("hero").location(1.0, 0.0)
+                .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE).combat(hp=100, atk=50, readiness=100.0).build())
+    d =(V2EntityBuilder(2).kind("hero").location(1.0, 0.0)
          .identity(role=defender_role, faction=Faction.HERO_GUILD).combat(hp=hp, max_hp=40)
          .biological(hunger=hunger, sleep_debt=sleep_debt)
          .lifecycle(active=True, max_age_ticks=FAR_MAX_AGE).build())
     state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: d})
-    cu = CombatResolutionSystem.resolve_multi_attack([attacker], d, state, is_opportunity_attack=True, is_lethal=False)
+    cu = CombatResolutionSystem.resolve_attack(attacker, d, state, is_lethal=False)
     return state, cu
 
 
 def _defender_update(entity_id, cu):
-    """Mirror movement.py's opportunity-attack call site: NO lifecycle update is lifted (T11'); the
+    """A non-lethal blow as a call site hands it on: NO lifecycle update is lifted (T11'); the
     classification comes from resolve_lifecycle synthesizing its own LifecycleUpdate."""
     return EntityUpdate(entity_id=entity_id, combat=cu)
 
@@ -203,25 +203,21 @@ def test_defeat_wins_over_pending_passive_cause_on_a_starving_entity():
 def test_lethal_hit_on_a_former_hero_is_an_ordinary_recorded_combat_death():
     """TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION: no role is exempt from death. A
     lethal hit on a HERO defender is KILL (no REBIRTH/PERMADEATH outcome exists), recorded as COMBAT
-    with is_permadeath and the usual lineage dispatch. Both former rebirth sites are exercised."""
+    with is_permadeath and the usual lineage dispatch."""
     from src.engine.combat import CombatResolutionSystem as C
-    for resolve in ("multi", "single"):
-        attacker = (V2EntityBuilder(1).kind("goblin").location(0.0, 0.0)
-                    .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE)
-                    .combat(hp=100, atk=50).build())
-        hero = (V2EntityBuilder(2).kind("hero").location(1.0, 0.0)
-                .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
-                .combat(hp=1, max_hp=40).lifecycle(active=True, max_age_ticks=FAR_MAX_AGE).build())
-        state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: hero})
-        if resolve == "multi":
-            cu = C.resolve_multi_attack([attacker], hero, state, is_opportunity_attack=True, is_lethal=True)
-        else:
-            cu = C.resolve_attack(attacker, hero, state, is_opportunity_attack=True, is_lethal=True)
-        assert cu.outcome_kind == "KILL", (resolve, cu.outcome_kind)
-        s1 = _step(state, {2: EntityUpdate(entity_id=2, combat=cu)})
-        life = s1.entities[2].lifecycle
-        assert life.death_reason == "COMBAT" and life.is_permadeath is True
-        assert life.active is False and life.death_tick == 1
+    attacker = (V2EntityBuilder(1).kind("goblin").location(0.0, 0.0)
+                .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE)
+                .combat(hp=100, atk=50, readiness=100.0).build())
+    hero = (V2EntityBuilder(2).kind("hero").location(1.0, 0.0)
+            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
+            .combat(hp=1, max_hp=40).lifecycle(active=True, max_age_ticks=FAR_MAX_AGE).build())
+    state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: hero})
+    cu = C.resolve_attack(attacker, hero, state, is_lethal=True)
+    assert cu.outcome_kind == "KILL", cu.outcome_kind
+    s1 = _step(state, {2: EntityUpdate(entity_id=2, combat=cu)})
+    life = s1.entities[2].lifecycle
+    assert life.death_reason == "COMBAT" and life.is_permadeath is True
+    assert life.active is False and life.death_tick == 1
 
 
 def test_no_rebirth_or_permadeath_outcome_kind_can_be_produced_for_any_role():
@@ -231,7 +227,7 @@ def test_no_rebirth_or_permadeath_outcome_kind_can_be_produced_for_any_role():
             state, _ = _fight(role)
             attacker, hero = state.entities[1], state.entities[2]
             hero = replace(hero, identity=replace(hero.identity, role=role))
-            cu = C.resolve_multi_attack([attacker], hero, state, is_opportunity_attack=True, is_lethal=is_lethal)
+            cu = C.resolve_attack(attacker, hero, state, is_lethal=is_lethal)
             assert cu.outcome_kind in ("KILL", "DEFEAT"), (role, is_lethal, cu.outcome_kind)
             assert not hasattr(cu, "generation_delta")
 

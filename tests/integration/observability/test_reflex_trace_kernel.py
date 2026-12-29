@@ -1,7 +1,7 @@
 """
 tests/integration/observability/test_reflex_trace_kernel.py
 ───────────────────────────────────────────────────────────────────────────────
-TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED: real Kernel runs of the flight-guard scene (a hurt fighter engaged with a hostile whose felt blow is lethal).
+TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED: real Kernel runs of a fighting scene (a fighter engaged with a hostile).
 
 The twin is the acceptance test of "report-only": with OBS_REFLEX_TRACE on, every tick's canonical state hash equals the same run with it off.
 """
@@ -21,13 +21,12 @@ from src.engine.kernel import Kernel
 from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.platform.rng import DeterministicRNG
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
-from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED
-from tests.mechanic_scenarios.test_flight_weighs_free_swing_through_kernel import _state as _guard_scene
+from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world, empty_inventories
+from tests.mechanic_scenarios.test_conflict04_fighter_holds_between_blows import ADJ, NON_CAUTIOUS, WORLD_ID, _stage
 from tests.named_run_dirs import remove_run_dir
 
-# The scene is the flight-guard kernel scenario of test_flight_weighs_free_swing_through_kernel.py (divergence 2.202): a hurt cautious fighter engaged with a hostile whose
-# felt blow exceeds its hp. It cannot get away, so it strikes: ATTACK_ENGAGE fires and the comparison is recorded. The one-hero scenario of the goal-choice twin reaches no tactical pass
-# (it wrote 0 records on the 2ccc4f02 run).
+# The scene is the CONFLICT-04 arena: a non-cautious fighter beside an engaged hostile with a full bar. It strikes: ATTACK_ENGAGE fires and the
+# comparison is recorded. The one-hero scenario of the goal-choice twin reaches no tactical pass (it wrote 0 records on the 2ccc4f02 run).
 TICKS = 12
 NAMED_REFLEX = ReflexId.ATTACK_ENGAGE
 
@@ -56,11 +55,15 @@ def _clean(monkeypatch, run_ids):
         remove_run_dir(run_id)
 
 
+def _strike_scene():
+    return _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, need_profile=NON_CAUTIOUS, readiness=100.0)
+
+
 def _run(run_id: str, trace: bool):
     """Run TICKS ticks; return (per-tick state hashes, reflex lines, reflex summary, facts)."""
     ObservabilityConfig.set_flag_override(REFLEX_FLAG, True if trace else None)
     kernel = Kernel(
-        profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=_guard_scene(), rng=DeterministicRNG(DEFAULT_SEED), run_id=run_id,
+        profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=_strike_scene(), rng=DeterministicRNG(DEFAULT_SEED), run_id=run_id,
         flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor(),
     )
     hashes = []

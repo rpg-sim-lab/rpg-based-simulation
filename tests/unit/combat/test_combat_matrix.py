@@ -85,26 +85,6 @@ def test_atomic_rewards_on_kill(base_state):
     assert total_xp > 0
     assert total_gold == 0  # a kill mints no coin (EXCH-02, decision 38): the body's own coin is looted, not paid
 
-def test_multi_attacker_kill_rewards(base_state):
-    # Two attackers hit one monster
-    attacker1 = base_state.entities[1]
-    attacker2 = base_state.entities[3] # ally
-    defender = base_state.entities[2]
-    
-    # Set monster HP low
-    new_entities = dict(base_state.entities)
-    new_entities[2] = replace(defender, combat=replace(defender.combat, hp=5))
-    base_state = replace(base_state, entities=new_entities)
-    
-    res = CombatResolutionSystem.resolve_multi_attack([attacker1, attacker2], base_state.entities[2], base_state)
-    assert res.outcome_kind == "KILL"
-    assert not res.alive_set
-    
-    # Should have ResourceTransferIntent
-    assert len(res.resource_transfers) >= 1
-    total_xp = sum(intent.xp_reward for intent in res.resource_transfers)
-    assert total_xp > 0
-
 def test_xp_rejected_when_inventory_full(base_state):
     # Set monster HP low
     defender = base_state.entities[2]

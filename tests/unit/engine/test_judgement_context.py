@@ -116,7 +116,7 @@ def test_attack_legality_raises_on_a_context_that_is_not_a_judgement_context(sce
     fields = {"tick": state.tick, "world_time": state.world_time, "entities": state.entities}
     del fields[missing]
     with pytest.raises(TypeError, match=missing):
-        LegalityServiceV2.verify_attack_legality(a, b, SimpleNamespace(**fields), is_opportunity_attack=True)
+        LegalityServiceV2.verify_attack_legality(a, b, SimpleNamespace(**fields), ignore_readiness=True)
 
 
 def test_a_faction_verdict_needs_no_judgement_context(scene: Scene) -> None:
@@ -131,5 +131,5 @@ def test_legality_still_refuses_to_judge_without_a_context(scene: Scene) -> None
     state, _ = scene
     a, b = _quiet_pair(state)
     with pytest.raises(TypeError):
-        LegalityServiceV2.verify_attack_legality(a, b, None, is_opportunity_attack=True)
+        LegalityServiceV2.verify_attack_legality(a, b, None, ignore_readiness=True)
 

@@ -50,14 +50,14 @@ def _fighter(eid, pos, faction, *, strong):
 
 
 def _first_strike_tick(monkeypatch, ticks=60):
-    """Tick of the attacker's first non-opportunity attack on a diagonal, pinned target; None if none in `ticks`."""
+    """Tick of the attacker's first attack on a diagonal, pinned target; None if none in `ticks`."""
     strikes = []
     original = CombatResolutionSystem.resolve_attack
 
-    def spy(attacker, defender, state, is_opportunity_attack=False, is_lethal=True):
-        if attacker.id == 1 and not is_opportunity_attack:
+    def spy(attacker, defender, state, is_lethal=True):
+        if attacker.id == 1:
             strikes.append(state.tick)
-        return original(attacker, defender, state, is_opportunity_attack, is_lethal)
+        return original(attacker, defender, state, is_lethal)
 
     monkeypatch.setattr(CombatResolutionSystem, "resolve_attack", staticmethod(spy))
     attacker = _fighter(1, (10.0, 10.0), Faction.HERO_GUILD, strong=True)

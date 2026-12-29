@@ -16,7 +16,7 @@ The overhaul is divided into four major feature families, controlled by `Simulat
 | Flag | System Legacy Fallback | Description |
 | :--- | :--- | :--- |
 | `use_legality_v2` | Open legality (no check) | Enforces spatial occupancy and weapon/AOE range rules. |
-| `use_combat_interaction_v2` | Random target switching | Enforces target stickiness and Opportunity Attacks. |
+| `use_combat_interaction_v2` | Random target switching | Enforces target stickiness. |
 | `use_movement_model_v2` | Simple tile-step | Enforces intention priority and congestion handling (WAIT/SIDESTEP). |
 | `use_tactical_evaluator_v2` | Aggressive closing | Enforces role-based kiting, retreat, and spacing. |
 
