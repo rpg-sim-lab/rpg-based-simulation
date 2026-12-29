@@ -4,7 +4,7 @@ layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS
-phase: open
+phase: inprogress
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Kind, ground, load and wounds give one number: the ticks for one tile
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
