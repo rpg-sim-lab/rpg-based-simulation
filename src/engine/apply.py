@@ -460,8 +460,8 @@ class ApplyPath:
             }
             new_doctrines = fu.active_doctrines_set if fu.active_doctrines_set is not None else existing.active_doctrines
             # TCK-20260914-FACTION-WAR-DECLARATION-DESIGN-QUESTION: faction-to-faction sentiment,
-            # a directed record mirroring SocialBond at faction scope. Clamped to [-1,1]/[0,1] the
-            # same way RelationshipService.process_update() clamps entity-level bonds.
+            # a directed record mirroring a creature card's liking at faction scope. Clamped to [-1,1]/[0,1] the
+            # same way RelationshipService.process_update() clamps entity-level cards.
             new_sentiments = dict(existing.faction_sentiments)
             for target_fid, sent_delta in fu.faction_sentiment_delta.items():
                 prior_sent = new_sentiments.get(target_fid, FactionSentiment(target_faction_id=target_fid))

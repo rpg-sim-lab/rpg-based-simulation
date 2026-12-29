@@ -688,8 +688,8 @@ class AptitudeComponent:
 class FactionSentiment:
     """A first-class directed faction-to-faction relationship record (E53-sentiment).
 
-    Mirrors SocialBond (src/core/models/social.py) exactly in shape -- same field set,
-    same [-1,1]/[0,1] ranges -- deliberately omitting SocialBond's own `role` field:
+    Mirrors the liking part of CreatureCard (src/core/models/social.py): familiarity, feeling,
+    last change, same [-1,1]/[0,1] ranges -- deliberately without the card's `role` field:
     FactionState.diplomatic_relations[target] already plays that categorical role at
     faction scope (docs/plans/rpg_design_roadmap/faction_war_drivers_proposal.md §3.2.1).
     """
