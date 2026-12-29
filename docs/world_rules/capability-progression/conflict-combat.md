@@ -340,7 +340,7 @@ was declared without any Rule on when a fighter accepts it.
 **Repository evidence: SUPPORTED since #439 (`86b77abca`, 2026-10-08), with one disclosed gap.**
 Implemented by `TCK-20261008-A-FIGHTER-HOLDS-BETWEEN-BLOWS-CONFLICT-04` (Lane A).
 - **The hold:** with the target adjacent and only readiness missing, the decision is a queued
-  ATTACK with reason `HOLD_BETWEEN_BLOWS` (`src/engine/tactical_hold.py`). There is no step and
+  blow (plain, or the skill that hurts this enemy most) with reason `HOLD_BETWEEN_BLOWS` (`src/engine/tactical_hold.py`). There is no step and
   no opportunity attack, and the swing lands at readiness 100. PURSUE applies only to a target
   that is not adjacent, and target choice ranks an adjacent hostile first. Divergence 2.86
   (Intentional Gameplay Change), parity COMB-339.

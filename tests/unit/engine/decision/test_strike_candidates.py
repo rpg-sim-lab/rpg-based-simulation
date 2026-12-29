@@ -68,10 +68,14 @@ def test_permission_does_not_depend_on_the_distance(world, templates):
 
 
 def test_the_engage_motive_is_the_engage_goals_own_base_score(world, templates):
-    from src.ai.goals.scorers import _engage_base
+    from src.ai.goals.scorers import CombatEngageScorer
 
-    me = fighter(templates, ME, 10)
-    assert engage_motive(me) == pytest.approx(_engage_base(me))
+    def at(body, people):
+        return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": people}))
+
+    me = at(fighter(templates, ME, 10, known=(FOE,)), "town_council")
+    foe = at(fighter(templates, FOE, 13, band=0), "goblin_warband")
+    assert CombatEngageScorer().score(me, scene(world, me, foe)).utility == pytest.approx(engage_motive(me))
 
 
 @pytest.mark.parametrize("stage, share", [(LifeStage.CHILD, 0.2), (LifeStage.ADULT, 1.0), (LifeStage.ELDER, 0.5)], ids=["child", "adult", "elder"])

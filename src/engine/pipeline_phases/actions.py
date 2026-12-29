@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 from src.content.recover_settings import is_recovered
+from src.core.combat_constants import SINGLE_TARGET_BLOWS
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import REST_AWAKE, active_recover_project, is_resting_awake, projects_after
 from src.core.movement_modes import MovementMode
@@ -33,7 +34,7 @@ _UNRECOVERABLE_ANY_ACTION_REASONS = frozenset({
 })
 
 
-# Failure reasons that end a held ATTACK: retrying the same swing cannot land. The target is dead or inactive, or it
+# Failure reasons that end a held ATTACK or SKILL: retrying the same swing cannot land. The target is dead or inactive, or it
 # is out of reach, and only a fresh decision (the brain pursues when an attack is not legal) can change either.
 _ENDS_HELD_ATTACK_REASONS = frozenset({
     ReasonCode.TARGET_INCAPACITATED.value,
@@ -70,7 +71,7 @@ _ENDS_HELD_BUY_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.
 # Every failure the router reports for a LESSON ends the task: the teacher is gone or out of reach, has nothing to teach, the coin is short or today's lesson was taken.
 _ENDS_HELD_LESSON_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.TARGET_INVALID.value, ReasonCode.INSUFFICIENT_GOLD.value, ReasonCode.IDEMPOTENCY_VIOLATION.value})
 
-_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
+_ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_ATTACK_REASONS), "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
@@ -164,8 +165,8 @@ def _held_rest_or_sleep_ends(update: EntityUpdate, began: EntityState, working: 
 
 
 def _killing_blow(action: str, outcome: str, actor_id: int, action_updates: dict) -> bool:
-    """True when a successful ATTACK by ``actor_id`` killed its target this tick (the target's combat update sets it not alive)."""
-    return action == "ATTACK" and outcome == "SUCCESS" and any(
+    """True when a successful blow at one body by ``actor_id`` killed its target this tick (the target's combat update sets it not alive)."""
+    return action in SINGLE_TARGET_BLOWS and outcome == "SUCCESS" and any(
         other_id != actor_id and upd.combat is not None and upd.combat.alive_set is False for other_id, upd in action_updates.items())
 
 
@@ -350,7 +351,7 @@ class ActionRoutingPhase:
             # TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING: emit a COMBAT_LOSS WorldEvent for a
             # defender who survives and takes damage -- deliberately NOT tied to
             # NearDeathHardeningPhase's hp_pct<=10% threshold.
-            if action == "ATTACK":
+            if action in SINGLE_TARGET_BLOWS:
                 new_world_events_add.extend(_combat_loss_events(state, eid, action_updates))
 
             actor_action_upd = action_updates.get(eid)

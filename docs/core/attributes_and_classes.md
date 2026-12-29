@@ -273,35 +273,9 @@ Checked on level-up and attribute training via `check_breakthroughs()`.
 
 ## 6. Skills
 
-### Skill Definitions (`SkillDef`)
+### Skill Definitions
 
-Each skill has: `name`, `skill_type` (ACTIVE/PASSIVE), `target`, `power`, `stamina_cost`, `cooldown`, `level_req`, `class_req`, `gold_cost`, `description`, `mastery_req`, `mastery_threshold`.
-
-### Learning Prerequisites
-
-Skills form a prerequisite chain. To learn tier-2 or tier-3 skills:
-1. Meet level requirement (`level_req`)
-2. Have sufficient gold (`gold_cost`)
-3. Know the prerequisite skill (`mastery_req`)
-4. Have prerequisite at mastery ≥ threshold (default 25.0)
-
-### Class Skills
-
-| Warrior | Ranger | Mage | Rogue |
-|---------|--------|------|-------|
-| Power Strike (Lv1, 1.8×, CD4) | Quick Shot (Lv1, 1.5×, CD3, range 3) | Arcane Bolt (Lv1, 2.0×, CD4, range 4) | Backstab (Lv1, 2.2×, CD4, CRIT+15%) |
-| Shield Wall (Lv3, DEF+50% 3t, CD8) | Evasive Step (Lv3, EVA+30% 3t, CD7) | Frost Shield (Lv3, DEF+40% 3t, CD8) | Shadowstep (Lv3, EVA+40% SPD+30% 2t, CD7) |
-| Battle Cry (Lv5, AoE ATK+20% 3t, CD12) | Mark Prey (Lv5, DEF-25% 4t, CD10) | Mana Surge (Lv5, ATK+30% 4t, CD12) | Poison Blade (Lv5, DoT 4t, CD10) |
-
-### Species Skills (Innate, Free)
-
-| Species | Skills |
-|------|--------|
-| Hero | Rally (AoE ATK+10% DEF+10% 3t), Second Wind (Heal 20% max HP, CD20) |
-| Wolf | Pack Hunt, Feral Bite |
-| Goblin | Ambush, Quickdraw |
-| Orc | Berserker Rage, War Cry |
-| Undead | Drain Life |
+The skills that exist, with their effect and numbers, are the rows of `data/content/progression/skills.yaml`; a body stores their ids (`identity.learned_skills`).
 
 ### Skill Instances (`SkillInstance`)
 

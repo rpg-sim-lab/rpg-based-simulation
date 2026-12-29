@@ -273,8 +273,8 @@ is ready. It leaves only by a decision to leave, and then it pays the cost.
     refill for F.
   - **Main arm (F non-cautious):** on every tick of the window, F's position is unchanged, and
     no opportunity attack lands on F. The effect is read from the authoritative combat outcome,
-    not a log line. While F's readiness is under 100 its task is the held swing (an ATTACK
-    against H, reason `HOLD_BETWEEN_BLOWS`). When readiness reaches 100, F's swing resolves
+    not a log line. While F's readiness is under 100 its task is the held swing (an ATTACK,
+    or a SKILL F knows, against H, reason `HOLD_BETWEEN_BLOWS`). When readiness reaches 100, F's swing resolves
     against H and H's HP falls.
   - **Control arm (F cautious, `safety_pressure` above 0.75):** the same adjacent hostile is a
     present threat under AGENCY-07 (ADJACENT), so F decides to flee. F's position changes, and at

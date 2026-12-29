@@ -98,7 +98,7 @@ def test_betrayal_history_blocks_contracts():
     # Recruiter has betrayal history, and candidate has low trust for recruiter
     candidate = (V2EntityBuilder(1)
         .kind("HERO")
-        .social(betrayal_count=1, trust_history={2: 0.1})
+        .social(betrayal_count=1, trust_history={2: -0.8})
         .build())
         
     contract = ContractState(

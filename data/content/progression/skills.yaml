@@ -1,0 +1,47 @@
+# data/content/progression/skills.yaml
+# The skills a body can know (catalog family `skills`, schema SkillDefinition): their values are part of the catalog fingerprint (the run's identity) and are read through the warmed
+# catalog by src/content/skills.py. Every field is written out on every row. The texts carry no numbers.
+#   id           the word a body stores in its learned skills; it is in checkpoints, so it never changes
+#   display_name, description   shown text
+#   effect       what the skill does: blow (the body strikes with it) | evasion (always on, adds to evasion)
+#   category     physical | magical | elemental (means nothing on an evasion row)
+#   power        blow: the factor of the attack (physical), of the wits part (magical) or of the spirit and wits part (elemental); evasion: the evasion added
+#   cost         stamina one use takes (means nothing on an evasion row)
+#   cooldown     ticks before the next use (means nothing on an evasion row); 60 is about six blows at ordinary speed
+#   range        tiles the blow reaches (means nothing on an evasion row): the skill's own reach, longer or shorter than the body's
+- id: "power_strike"
+  display_name: "Power Strike"
+  description: "A heavy blow."
+  effect: "blow"
+  category: "physical"
+  power: 1.5
+  cost: 10
+  cooldown: 60
+  range: 1
+- id: "HEAVY_STRIKE"
+  display_name: "Heavy Strike"
+  description: "A massive blow."
+  effect: "blow"
+  category: "physical"
+  power: 2.0
+  cost: 15
+  cooldown: 60
+  range: 1
+- id: "fireball"
+  display_name: "Fireball"
+  description: "Launch a ball of fire at a foe."
+  effect: "blow"
+  category: "magical"
+  power: 2.0
+  cost: 25
+  cooldown: 60
+  range: 1
+- id: "swift_reflexes"
+  display_name: "Swift Reflexes"
+  description: "Quick reactions that help to dodge blows."
+  effect: "evasion"
+  category: "physical"
+  power: 0.1
+  cost: 0
+  cooldown: 0
+  range: 1

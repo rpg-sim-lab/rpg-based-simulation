@@ -31,16 +31,21 @@ from src.core.species import species_of
 from src.core.strategic import ObjectiveKind
 from src.core.updates import EntityUpdate, TaskUpdate
 from src.domains.combat_engagement.real_combat import real_combat_pairs
-from src.engine.behavior_consumers import (
-    get_catalog,
-    get_kind_properties,
-    get_perception_gate,
+from src.engine.behavior_consumers import get_kind_properties, get_perception_gate
+from src.engine.body_verdicts import (
+    is_wild_creature,
+    own_side_help_weight,
+    perceives,
+    source_identity,
 )
-from src.engine.body_verdicts import is_wild_creature, perceives, source_identity
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.perceived_neighbours import perceived_hostiles
 from src.engine.power_judgement import judge_power
-from src.engine.side_defence import attacked_my_side, on_own_side
+from src.engine.side_defence import (
+    attacked_my_side,
+    on_own_side,
+    perceives_attacker_of_my_side,
+)
 from src.engine.sleep_debt import is_asleep
 from src.engine.tile_distance import manhattan_tile_distance
 
@@ -210,7 +215,7 @@ def _hostile_source_in_view(state: "AuthoritativeState", holder: "EntityState", 
     if any(report.source_id in (None, hostile.id) for hostile in perceived_hostiles(holder, state)):
         return True
     source = state.entities.get(report.source_id) if report.source_id is not None else None
-    return source is not None and attacked_my_side(holder, source, state.entities) and perceives(holder, source, night=is_night(state.world_time), tick=state.tick)
+    return source is not None and perceives_attacker_of_my_side(holder, source, state, wild_only=True)
 
 
 def _learnt(state: "AuthoritativeState", holder: "EntityState", attack: _Attack) -> Optional[DangerReport]:
@@ -278,12 +283,6 @@ def _merge(reports: List[DangerReport], incoming: DangerReport, settings: Danger
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ scoring reads
-def _defend_weight(entity: "EntityState") -> float:
-    archetype_id = entity.identity.properties.get("archetype_id")
-    archetype = get_catalog().get_entity_archetype(archetype_id) if archetype_id else None
-    return 0.0 if archetype is None else float(archetype.defend_weight)
-
-
 def _relation(holder: "EntityState", other: Optional["EntityState"], at: Tuple[float, float], settings: DangerSettings) -> Tuple[float, bool, bool]:
     """(factor, is an ally, is hostile) for how ``holder`` stands to ``other``, a report's victim or its known attacker, standing ``at``, from the two factions and the relationship catalog.
 
@@ -339,11 +338,10 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
 
     A report whose known attacker the subject may not fight gets no answer (``_against_attacker``)."""
     reports = entity.cognition.memory.dangers
-    weight = _defend_weight(entity) if reports else 0.0
+    weight = own_side_help_weight(entity) if reports else 0.0
     if weight <= 0.0:
         return ()
     settings = danger_settings()
-    weight *= settings.life_stage_answer_factor[entity.identity.life_stage]
     answers: List[ReportedDanger] = []
     for report in reports:
         if not _against_attacker(state, entity, report, settings):

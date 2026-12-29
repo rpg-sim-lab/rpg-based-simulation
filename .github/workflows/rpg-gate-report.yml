@@ -116,10 +116,12 @@ jobs:
       - run: uv sync --locked --no-install-project --no-group lint
       # Two workers on the 2-vCPU runner. The harness always exits 0: a crashed or timed-out run is a `no-data` document, which the report states.
       - name: Run the matrix for one world (fresh process per seed)
+        env:
+          WORLD: ${{ matrix.world }}
         run: |
           python -m tools.test_architecture.rpg_gate_harness \
             --config tests/simulation_quality/rpg_gate/config.yaml \
-            --out gate-docs --only-world "${{ matrix.world }}" \
+            --out gate-docs --only-world "${WORLD}" \
             --workers 2 --timeout 3000 --sha "$(git rev-parse HEAD)" --keep-runs
       - name: Upload documents
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -133,9 +135,11 @@ jobs:
       - name: Goal variety of the lowest seed (report only)
         if: ${{ !cancelled() }}
         continue-on-error: true
+        env:
+          WORLD: ${{ matrix.world }}
         run: |
           python -m tools.test_architecture.rpg_gate_cognition shard \
-            --config tests/simulation_quality/rpg_gate/config.yaml --world "${{ matrix.world }}" --out gate-cognition
+            --config tests/simulation_quality/rpg_gate/config.yaml --world "${WORLD}" --out gate-cognition
       - name: Upload goal variety
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

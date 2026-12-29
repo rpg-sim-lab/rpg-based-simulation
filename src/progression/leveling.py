@@ -6,6 +6,8 @@ from src.core.updates import IdentityUpdate
 from src.core.enums import EntityRole
 from src.core.combat_constants import DEFAULT_READINESS_SPEED
 from src.content.progression_settings import ProgressionSettings, progression_settings
+from src.content.skills import skill_row
+from src.core.skills import SkillEffect
 
 
 def _settings(settings: Optional[ProgressionSettings]) -> ProgressionSettings:
@@ -62,7 +64,6 @@ class LevelingService:
         Evasion: base_evasion + (agility * 0.001) + gear_evasion + skill_passive
         """
         from src.core.items import ItemRegistry
-        from src.core.skills import SKILL_REGISTRY, SkillKind
         from src.core.state import EquipSlot
         
         # 1. Base from Attributes
@@ -103,13 +104,10 @@ class LevelingService:
         # 3. Add Passive Skill Bonuses
         # VERIFIED v2: passive_skill_bonus_application
         if learned_skills:
-            for skill_id in learned_skills:
-                skill = SKILL_REGISTRY.get(skill_id)
-                if skill and skill.kind == SkillKind.PASSIVE:
-                    # For now we only have swift_reflexes in registry as passive
-                    if skill_id == "swift_reflexes":
-                        evasion += skill.power
-                    # Add other passives here as they are added to registry
+            for skill_id in sorted(learned_skills):  # sorted: several rows may add, and a set's order must not decide a sum
+                skill = skill_row(skill_id)
+                if skill is not None and skill.effect is SkillEffect.EVASION:
+                    evasion += skill.power
         
         # 3.1. Add Trait Bonuses (Task 6.3)
         if traits:
