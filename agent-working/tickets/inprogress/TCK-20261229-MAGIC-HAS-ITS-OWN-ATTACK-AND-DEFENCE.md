@@ -85,9 +85,34 @@ Two rows in the attribute table, two first numbers in the combat settings, and o
 Revert the PR; no save is touched.
 
 ## Implementation Notes
+- The two sums stand in `src/engine/blow_numbers.py` (`attack_of`, `defence_against`); `attributes_in_effect` in `src/progression/class_tiers.py` is the one place class and breakthrough gifts are added.
+- A blow's sort is the skill row's `category`; `Blow.sort` derives it from the row, `_Strike.sort` carries it to the landing. The landing calls `damage_from` directly, so `calculate_damage` keeps its parameters.
+- `SkillScalingService.calculate_skill_damage` is gone with the magical, elemental and hybrid sums; no tuning-literal row stood for them.
+- The element check is one cross-file check at load (physical row or unknown name). A missing or wrong number in `blow_settings.yaml` stops the load; a missing file raises, naming it, when the numbers are first asked, as for the progression settings.
+- Nothing in `frontend/` or an API schema names the category `elemental`. No page shows skill descriptions from the catalog; Fireball's text already says fire.
+- Old notes left alone (not this ticket's to edit): parity ledger `PROG-019` is named after the removed elemental test, and a note in `registries/mechanisms.yaml` (`derived_stats`) still mentions `calculate_skill_damage`.
 
 ## Test Summary
+The counts are in the queued check's verdict.
+- 15 for a beginner's fireball; strength and a sword, plate (high defence, leather) and vitality change nothing; each point moves its number; class and breakthrough gifts count and derived stats are as before; a changed row or first number moves the damage without code: `tests/unit/combat/test_magic_attack_and_defence.py`.
+- Fireball against armour, physical blow against much spirit, ties: same file.
+- Physical damage unchanged (grid) and wear: same file.
+- Load refusals: same file.
+- Real kernel, human and goblin mage, final result and two controls: `tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py`.
+- PR body lines (Watch / Wrong if, SimQ coverage): the planner's.
+
+Tests changed because they stated the old magic sum or the old signature:
+- `tests/unit/core/test_rpg_depth.py`: magical 46 is now (8 + 20 x 0.5) x 2 = 36; the elemental case is removed; physical cases ask `attack_of`.
+- `tests/unit/progression/test_attack_and_defence_hold_fractions.py`: magic 13.2 is now 8 + 3 x 0.5 = 9.5.
+- `tests/unit/combat/test_blow_choice.py`: Fireball is (8 + 2.5) x 2 = 21 whatever the attack, so the crossing points are attack 12/14 fireball, 15 power strike; a defence per sort.
+- `tests/unit/combat/test_skill_blows_take_armour.py`, `tests/unit/engine/test_set_order_follows_no_hash_seed.py`: signatures only.
+- `tests/unit/content/test_attribute_uses.py`: the appended copy is now row 8 (7 shipped rows + 1).
 
 ## Files Changed
+- `src/engine/blow_numbers.py` (new), `src/engine/blow_choice.py`, `src/engine/combat.py`, `src/engine/rpg_depth.py`, `src/engine/domain/skill_actions.py`, `src/progression/class_tiers.py`
+- `src/content/blow_settings.py` (new), `src/content/settings_schema.py`, `src/content/repository.py`, `src/content/matrix_settings.py`, `src/content/skills.py`, `src/core/skills.py`, `src/core/derived_stats.py`
+- `data/content/combat/blow_settings.yaml` (new), `data/content/progression/attribute_uses.yaml`, `data/content/progression/skills.yaml`
+- Docs: Bible 01 and 02, damage formula contract, attribute progression contract, content usage matrix, intentional divergences 2.340
+- The tests named above
 
 ## Completion Summary
