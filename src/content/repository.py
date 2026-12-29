@@ -1,15 +1,13 @@
 # Compliance IDs: WORLD-CAT-004, WORLD-CAT-005, WORLD-CAT-HOTPATH-001
 from __future__ import annotations
 
-import hashlib
 import os
 import threading
-from dataclasses import dataclass
-from typing import Any, Dict, Iterator, List, Optional, Type, TypeVar, Union
-
 import yaml
+import hashlib
+from dataclasses import dataclass
+from typing import Dict, Iterator, List, Optional, Any, Type, TypeVar, Union
 from pydantic import BaseModel, ValidationError
-
 from src.core.calendar import TICKS_PER_DAY
 from src.core.life_span import LifeStagesError
 
@@ -50,63 +48,63 @@ class ContentHotPathViolation(RuntimeError):
 # CatalogRepository.load_all() checks this to enforce WORLD-CAT-004.
 _tick_context_active: threading.local = threading.local()
 
-from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.profile_lookups import ProfileLookups
+from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.schema import (
     BIRTH_CHECK_INTERVAL_TICKS,
-    ActivitySettingsDefinition,
-    AttributeDefinition,
-    BiomeDefinition,
-    BlockerSettingsDefinition,
-    BodyModelDefinition,
-    BuildingDefinition,
     CatalogBaseDefinition,
-    ClassTableDefinition,
-    CognitionProfileDefinition,
-    CombatProfileDefinition,
-    DangerSettingsDefinition,
-    DecisionSettingsDefinition,
-    DefaultCompileProfile,
-    DriveProfileDefinition,
-    EcologyDefinition,
-    ElementDefinition,
-    EngagementSettingsDefinition,
-    EntityArchetypeDefinition,
-    FactionDefinition,
-    FactionRelationshipDefinition,
-    HazardSettingsDefinition,
-    InterruptionSettingsDefinition,
-    InventoryProfileDefinition,
-    ItemDefinition,
-    LegacyEnemyProjectionDefinition,
     MaterialDefinition,
-    NavigationExperienceSettingsDefinition,
+    TraitDefinition,
+    ThemeDefinition,
+    RelationshipAxisDefinition,
+    AttributeDefinition,
+    ElementDefinition,
     NeedProfileDefinition,
+    ReproductionProfileDefinition,
+    RisenProfileDefinition,
+    SenseProfileDefinition,
+    BodyModelDefinition,
+    DriveProfileDefinition,
+    CognitionProfileDefinition,
+    StatsProfileDefinition,
+    CombatProfileDefinition,
+    InventoryProfileDefinition,
+    SkillProfileDefinition,
+    SpeciesDefinition,
+    FactionDefinition,
+    RoleDefinition,
+    PerspectiveDefinition,
+    FactionRelationshipDefinition,
+    SpeciesRelationRecord,
+    EntityArchetypeDefinition,
+    PopulationRecipeDefinition,
+    LegacyEnemyProjectionDefinition,
+    ResourceDefinition,
+    BuildingDefinition,
+    ServiceProfileDefinition,
+    TerrainDefinition,
+    SpawnTableDefinition,
+    ClassTableDefinition,
+    BlockerSettingsDefinition,
+    EngagementSettingsDefinition,
+    ActivitySettingsDefinition,
+    InterruptionSettingsDefinition,
+    NavigationExperienceSettingsDefinition,
     OwnLandSettingsDefinition,
     PerceptionSettingsDefinition,
-    PerspectiveDefinition,
-    PopulationRecipeDefinition,
-    PowerSettingsDefinition,
     ProgressionSettingsDefinition,
-    PursuitSettingsDefinition,
-    RecipeDefinition,
-    RelationshipAxisDefinition,
-    ReproductionProfileDefinition,
-    ResourceDefinition,
-    RisenProfileDefinition,
-    RoleDefinition,
-    RuntimeRegionDefinition,
-    SenseProfileDefinition,
-    ServiceProfileDefinition,
-    SkillProfileDefinition,
-    SpawnTableDefinition,
-    SpeciesDefinition,
-    SpeciesRelationRecord,
-    StatsProfileDefinition,
-    TerrainDefinition,
-    ThemeDefinition,
-    TraitDefinition,
     WayroundSettingsDefinition,
+    HazardSettingsDefinition,
+    PowerSettingsDefinition,
+    DangerSettingsDefinition,
+    DecisionSettingsDefinition,
+    PursuitSettingsDefinition,
+    DefaultCompileProfile,
+    ItemDefinition,
+    RecipeDefinition,
+    RuntimeRegionDefinition,
+    BiomeDefinition,
+    EcologyDefinition,
 )
 from src.content.settings_schema import (
     AskSettingsDefinition,
@@ -116,11 +114,11 @@ from src.content.settings_schema import (
     ErrandSettingsDefinition,
     GearSettingsDefinition,
     ItemSortWeightsDefinition,
+    WalkingSettingsDefinition,
     RecoverSettingsDefinition,
     SkillDefinition,
     StrengthSettingsDefinition,
     UpkeepSettingsDefinition,
-    WalkingSettingsDefinition,
 )
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
