@@ -89,9 +89,9 @@ There is no new state on a body, no checkpoint field and no hash scheme change. 
 - `ResourceRecipeSpec` has `resource_type`, `count`, `region`, `density` and `respawn_policy`, and refuses unknown fields. Add optional `id` (string) and `position` (two integers), both default None. `PlaceRecipeSpec` already has a `position` of this shape. Correct the description of `count` too: it says number of nodes, but the compiler uses it as the node's charges.
 - `ResourceNodeSpec` gets the same optional `position`, default None.
 - In the resolver's `resource_recipes` merge, pass `position` through and add it to the provenance details only when set. The id is read with `getattr(res, 'id', …)`; once the field exists that returns None, so use `res.id or f"res_{idx}"`. The same expression stands in the block that builds the module validation spec: change both.
-- After `with_cover_patches`, order the list so that nodes with a position come last and both groups keep their order.
+- The resolver does not sort: the order that protects ids and draws is the compiler's (step 2).
 
-**Other writers of this list:** the `resource_recipes` merge, the count-map merge, and `with_cover_patches`. The last two never set a position, so only recipe nodes can move to the end.
+**Other writers of this list:** the `resource_recipes` merge, the count-map merge, and `with_cover_patches`. The last two never set a position.
 
 **Do NOT touch:** the count-map path, `with_cover_patches`, and `density`/`respawn_policy`.
 
@@ -101,6 +101,7 @@ There is no new state on a body, no checkpoint field and no hash scheme change. 
 **Files:** `src/worldbuilding/compiler.py`, new `tests/unit/worldbuilding/test_authored_node_position.py`, `docs/mechanics/06_worldbuilding_foundation.md`
 
 **Change:** in "Compile resources" of `WorldCompiler.compile`:
+- The loop numbers the nodes without a position first, in list order, then those with one, in list order. So a positioned node anywhere in any spec source leaves the other nodes' ids and tiles as they are.
 - A node with a position stands there, with no draw.
 - Raise `InvalidWorldSpecError`, naming world, node and tile, when the declared region does not own the tile (same lookup as `_draw_free_tile`) or when two written nodes share a tile.
 - Add all written tiles to the `taken` set given to `_draw_free_tile`, so no such draw lands on one. Kinds with uniform placement skip that function and may share a tile, as today; leave that.
@@ -127,7 +128,7 @@ There is no new state on a body, no checkpoint field and no hash scheme change. 
 **Change:** replace `_person_places` with `_own_peoples_places`, called from `starting_places` in its place.
 1. A small helper returns the region where the body's own people live and in which it starts, or None:
    - the region that owns its tile, if `is_settlement` and `keeps_coin(entity)`: today's town test, unchanged;
-   - else the first region in state order whose bounds hold its position, which holds a CAMP place, and whose `declared_holder` equals `get_faction_id_str(entity)`.
+   - else the first region in state order whose bounds hold its position, which holds a CAMP place, and whose `declared_holder` equals `get_faction_id_str(entity)`. A camp held by `neutral` belongs to nobody: `get_faction_id_str` returns the same word for a body without a side. Only this helper calls `declared_holder` for the rule, so a typed owner of regions replaces it in one place.
 2. For that region, return:
    - its buildings, if `keeps_coin(entity)`, by today's loop;
    - the nodes inside its bounds that the body can eat from.
@@ -141,6 +142,8 @@ The allowlist test names each function that may read the true map. Its row for `
 **Why towns do not change:** no committed world has a food node inside a settlement's box, so the node part adds nothing there. Row B9 proves it on every daily world.
 
 **Other writers of `known_places` in memory:** the perception and arrival phase, news, and `forget`. They run after the start and are untouched. Records stay bounded by `known_places_per_kind` (8); 4 thickets fit.
+
+**Gap to write in the docstring and Bible 04:** in towns the test is coin, not the side, so "own people" is not yet asked there; a typed owner of regions can close it.
 
 **Limit to write in the docstring:** the side is the one declared in content, so a camp that changes hands keeps its declared side until regions hold a typed owner.
 
@@ -238,14 +241,17 @@ On reach: hunger rises 0.05 a tick for ordinary people (comment in `need_profile
 - One function. Do not add a camp function beside the town one.
 - Do not compare sides through the old four-value faction.
 - Do not test a camp by the tile's owner.
-- Nodes with a position come last in the list. Otherwise other nodes move and unrelated tests go red.
+- The compiler numbers nodes with a position last. Otherwise other nodes move and unrelated tests go red.
 - The four thickets give about 48 berries a day and nine goblins want about 72. The designer does not want a camp to live on berries alone, so do not add more.
 - These worlds behave differently after tick 0, so graded SimQ anchors may move. The PR body gives a sample against main, a `Watch: ... Wrong if: ...` line and the `SimQ coverage` line.
 
-## Unresolved Questions
-None blocks the build. The plan goes by the reading given first.
+## Answered questions
+rpg-designer, 2026-12-29: both readings are right.
 1. Designer: "4 in the goblin camp" is read as 4 in all, with the existing one. If 4 new ones are meant, step 5 gets one more row.
 2. Designer: "ground without hazard" is read as harmless to the camp's own side, since both camps are hazard 3.0 throughout.
+
+## Design check
+2026-12-29, architecture-reviewer: FIT_WITH_NOTES, no new durable record. Its notes are in the steps: ordering in the compiler, no neutral holder, one caller of the declared side, a check that every camp region has a declared side.
 
 ## Future tickets, not in this plan
 - Whether the bandit road and the swamp tribe's land are camps too.

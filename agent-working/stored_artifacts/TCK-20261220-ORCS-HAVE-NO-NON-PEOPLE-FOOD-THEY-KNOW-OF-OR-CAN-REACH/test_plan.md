@@ -20,7 +20,7 @@ New file `tests/unit/worldbuilding/test_authored_node_position.py`.
 |---|---|---|
 | A1 | recipe with `id` and `position` | the resolved node carries both |
 | A2 | recipe without them | id is `res_<n>` as before; the rendered YAML has no `position` key |
-| A3 | recipe node, count-map node and cover patch in one world | the node with a position is last; the others keep their order |
+| A3 | compile a spec with the positioned node in the middle of the list | the other nodes have the same ids and tiles as without it; the positioned one is numbered last |
 | A4 | two modules with recipes and no ids | the existing duplicate id error still names the id |
 | A5 | compile a node with a position | it stands on that tile, with the declared charges and yield |
 | A6 | the same world with and without the written node | every other node keeps its id and position |
@@ -35,7 +35,7 @@ New file `tests/unit/engine/test_own_peoples_places.py`. Rows B2-B8 use small ha
 |---|---|---|
 | B1 | `declared_holder` for goblin_camp, orc_stronghold, and a region without a row | goblin_warband, orc_clan, None |
 | B2 | a goblin of the goblin side and an orc of the orc side, each in its camp, thicket more than 10 tiles from home | each knows the thicket |
-| B3 | another side in a camp's region: a bandit in the goblin camp; an orc in the goblin camp | nothing from the camp |
+| B3 | another side in a camp's region: a bandit in the goblin camp; an orc in the goblin camp; a body without a side in a camp held by `neutral` | nothing from the camp |
 | B4 | a lone goblin of the goblin side in wild land, thicket 15 tiles away | nothing |
 | B5 | a wild kind that eats plants, in the camp's region, one thicket 8 tiles from home and one 15 | knows the first only |
 | B6 | a town person, with buildings in and out of town | exactly the town's buildings, whatever its side, as before |
@@ -53,6 +53,7 @@ Same file, compiled worlds, seeds 42 and 43.
 | B10 | the 8 daily worlds with a camp, every body of the side that holds the camp and starts in it | knows at least one node it can eat from, at most 30 steps away; the test also asserts that it found 9 goblins and 5 orcs where declared |
 | B11 | the same worlds | 4 thickets in the goblin camp and 2 in the orc stronghold, 10 charges each, at least 8 steps apart |
 | B12 | the same thickets | the ground hazard is one the camp's side is immune to |
+| B13 | every region with a CAMP place in the daily worlds | it has a declared holder, so no camp silently teaches nothing |
 
 **Townspeople, second proof.** For the PR body, dump every body's starting places in the 12 worlds on the base and on the head, and compare. Only goblins and orcs in a camp may differ.
 
