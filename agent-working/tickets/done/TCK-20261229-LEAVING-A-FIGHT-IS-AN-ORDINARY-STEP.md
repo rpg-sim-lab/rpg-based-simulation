@@ -120,6 +120,8 @@ Deleted tests, each with why its subject is gone or where it is tested now:
 - `test_last_hit_damage.py`, evasive-flight predicate rows: the predicate is gone.
 - `test_combat_target_legality.py` multi-attack filtering and `test_direct_combat_outcomes.py` opportunity outcome: their entry points are gone; replaced by plain-attack refusals (too far, below a full bar).
 
+The online checks found one more: in the world without a town the hurt human now gets away from the goblin, takes a walk to the guild hall and gives it up for a rest. For one tick the goal is the new one and the walk target still the hall. The test allowed a walk to a former town tile only as the current goal's target; it now also allows the target of the goal held one tick before. A walk that belongs to no goal still fails it.
+
 ## Files Changed
 
 Source: movement and its pipeline phase, combat, legality, the combat update model, decide and decision bids, enums, the new flight-end module, tactical, hit events and the combat shaper; comment edits elsewhere. Removed: felt swing. Tests and documents as in the branch diff.
