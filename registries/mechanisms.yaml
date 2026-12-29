@@ -1720,7 +1720,7 @@ mechanisms:
       - src/systems/strategic_systems/project_switch_rules.py::escalated_need_takes_switch
       - src/systems/strategic_systems/goal_end.py::choose_after_end
       - src/systems/strategic_systems/detour.py::interrupted_by_a_done_detour
-      - src/engine/need_pull.py::step_travel_tiles
+      - src/engine/need_pull.py::step_travel_ticks
       - src/ai/goals/live_record_route.py::route_live_record
       - src/ai/goals/live_record_route.py::orphan_switch_candidate
       - src/ai/goals/live_record_route.py::supersede_on_win

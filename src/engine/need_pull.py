@@ -12,7 +12,8 @@ The curve and its constants are engineering's (the Rule leaves them to engineeri
 resolve_blocker 103.8, harvesting 95, and the need goals themselves are only the raw need
 (hunger 0 to 100, fatigue sleep_debt plus 30 at night), so no need ever won. The ramp below takes a need above 104 by about
 75% of its line, and above town_return's 134.8 by 85%; the worst walk to an inn is about 190 tiles, so the margin is the need
-the subject will have ON ARRIVAL, not the need it has now. Pure functions: no state, no randomness.
+the subject will have ON ARRIVAL, not the need it has now. Travel is given in TICKS: the caller turns tiles into ticks once, by the subject's own pace
+(``walking_clock.own_pace``), and nothing here knows a pace. Pure functions: no state, no randomness.
 """
 from __future__ import annotations
 
@@ -38,9 +39,6 @@ ESCALATION_AMPLITUDE = 60.0
 # pass the subject's own rate.
 HUNGER_LINE = STARVING_LINE  # the same line as the starving line: one source, `src.core.need_lines`
 
-# A walking subject covers about one tile per tick (measured: 21 tiles in 20 ticks).
-TICKS_PER_TILE = 1.0
-
 
 def hunger_is_pressing(hunger: float) -> bool:
     """True when hunger has reached ESCALATION_ONSET of its consequence line: the point at which hunger wakes a sleeper (decision 41 x SURV-07)."""
@@ -53,18 +51,18 @@ def smoothstep(edge0: float, edge1: float, x: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-def arrival_fraction(need: float, rate: float, travel_tiles: float, line: float) -> float:
+def arrival_fraction(need: float, rate: float, travel_ticks: float, line: float) -> float:
     """The fraction of its consequence line the need will have reached when the subject gets where it can meet it."""
-    return (need + rate * TICKS_PER_TILE * max(0.0, travel_tiles)) / line
+    return (need + rate * max(0.0, travel_ticks)) / line
 
 
-def step_travel_tiles(position: Tuple[float, float], target_pos: Tuple[float, float], ticks_at_target: float = 0.0,
+def step_travel_ticks(position: Tuple[float, float], target_pos: Tuple[float, float], ticks_per_tile: float, ticks_at_target: float = 0.0,
                       onward_pos: Optional[Tuple[float, float]] = None) -> float:
-    """The travel term of the arrival adjustment over a whole step (Standing Needs Escalate): the walk to the step's target, what is spent at it (a shift of
-    work, in ticks) and the walk on to where the need is met (the meal). The one sum the pull and the earn step's takeable test both read."""
+    """The travel term of the arrival adjustment over a whole step (Standing Needs Escalate), in ticks: the walk to the step's target and the walk on to where the need is met (the meal), each tile at
+    ``ticks_per_tile``, and what is spent at the target (a shift of work, already ticks). The one sum the pull and the earn step's takeable test both read; its result is not multiplied again."""
     walk = abs(position[0] - target_pos[0]) + abs(position[1] - target_pos[1])
     onward = 0.0 if onward_pos is None else abs(target_pos[0] - onward_pos[0]) + abs(target_pos[1] - onward_pos[1])
-    return walk + ticks_at_target / TICKS_PER_TILE + onward
+    return (walk + onward) * ticks_per_tile + ticks_at_target
 
 
 def _escalated(raw_utility: float, fraction: float, onset: float, full: float) -> float:
@@ -72,9 +70,9 @@ def _escalated(raw_utility: float, fraction: float, onset: float, full: float) -
     return raw_utility + ESCALATION_AMPLITUDE * smoothstep(onset, full, fraction)
 
 
-def need_pull(raw_utility: float, need: float, rate: float, travel_tiles: float, line: float) -> float:
+def need_pull(raw_utility: float, need: float, rate: float, travel_ticks: float, line: float) -> float:
     """`raw_utility` (the need's utility today) plus the SURV-07 escalation for the need level on arrival."""
-    return _escalated(raw_utility, arrival_fraction(need, rate, travel_tiles, line), ESCALATION_ONSET, ESCALATION_FULL)
+    return _escalated(raw_utility, arrival_fraction(need, rate, travel_ticks, line),ESCALATION_ONSET, ESCALATION_FULL)
 
 
 def need_is_pressing(hunger: float, sleep_debt: float) -> bool:
@@ -84,7 +82,7 @@ def need_is_pressing(hunger: float, sleep_debt: float) -> bool:
     The one test for "a pressing need" outside the pull itself: the scheduler wakes a holder of a move for it (a pressing need
     re-decides a held objective, decision 32 applied to hunger and sleep). The trigger is the RAW need while the pull it triggers
     is arrival-adjusted: the wake only starts a re-decision, and that decision computes the SURV-07 pull for the need the subject
-    will have on arrival. At the human hunger rate (0.05 a tick) even a 190-tile walk adds about 9.5, so waking at 57 still leaves
+    will have on arrival. At the human hunger rate (0.05 a tick) even a 190-tile walk at 1.25 ticks a tile adds about 12, so waking at 57 still leaves
     the decision well before the line of 95."""
     return hunger >= ESCALATION_ONSET * HUNGER_LINE or sleep_debt >= sleep_numbers().pull_onset * SLEEP_LINE
 
@@ -99,15 +97,15 @@ def entity_hunger_is_pressing(entity: "EntityState") -> bool:
     return entity.biological.hunger >= ESCALATION_ONSET * HUNGER_LINE
 
 
-def hunger_pull(raw_utility: float, hunger: float, hunger_rate: float, travel_tiles: float) -> float:
+def hunger_pull(raw_utility: float, hunger: float, hunger_rate: float, travel_ticks: float) -> float:
     """The hunger goal's utility with the SURV-07 escalation for the hunger the subject will have on arrival."""
-    return need_pull(raw_utility, hunger, hunger_rate, travel_tiles, HUNGER_LINE)
+    return need_pull(raw_utility, hunger, hunger_rate, travel_ticks, HUNGER_LINE)
 
 
-def sleep_pull(raw_utility: float, sleep_debt: float, sleep_rate: float, travel_tiles: float) -> float:
+def sleep_pull(raw_utility: float, sleep_debt: float, sleep_rate: float, travel_ticks: float) -> float:
     """The fatigue goal's utility with the SURV-07 escalation for the sleep debt the subject will have on arrival."""
     numbers = sleep_numbers()  # sleep's own onset and full are data (`activity_settings.yaml`); hunger and retreat keep the two constants above
-    return _escalated(raw_utility, arrival_fraction(sleep_debt, sleep_rate, travel_tiles, SLEEP_LINE), numbers.pull_onset, numbers.pull_full)
+    return _escalated(raw_utility, arrival_fraction(sleep_debt, sleep_rate, travel_ticks, SLEEP_LINE), numbers.pull_onset, numbers.pull_full)
 
 
 def retreat_pull(raw_utility: float, hp_ratio: float) -> float:

@@ -247,7 +247,6 @@ rows:
 - {file: src/engine/need_pull.py, symbol: ESCALATION_AMPLITUDE, value: 60.0, count: 1, class: unruled}
 - {file: src/engine/need_pull.py, symbol: ESCALATION_FULL, value: 0.85, count: 1, class: unruled}
 - {file: src/engine/need_pull.py, symbol: ESCALATION_ONSET, value: 0.6, count: 1, class: unruled}
-- {file: src/engine/need_pull.py, symbol: TICKS_PER_TILE, value: 1.0, count: 1, class: unruled}
 - {file: src/engine/observed_acts.py, symbol: ATTACKED_RECENTLY_WINDOW_TICKS, value: 10, count: 1, class: unruled}
 - {file: src/engine/observed_acts.py, symbol: THREAT_RANGE, value: 4.0, count: 1, class: unruled}
 - {file: src/engine/occupancy_snapshot.py, symbol: OccupancySnapshot.from_state, value: 0.3, count: 1, class: unruled}

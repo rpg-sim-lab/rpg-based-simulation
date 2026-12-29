@@ -83,7 +83,23 @@ One calculated number with one reader per use; no second speed field.
 Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
-Run 1 of 3 (the clock, plan decisions 1 to 5) is committed; runs 2 and 3 are not started. Deviations: plan.md, "Changes while building run 1".
+Runs 1 (the clock, decisions 1 to 5) and 2 (what reads it, decisions 6 and 7) of 4 are committed; runs 3 and 4 are not started. Deviations: plan.md, "Changes while building run 1" and "run 2".
+
+Run 2:
+- The small plant eater walks 1.25.
+- `is_walking` (`src/core/navigation_component.py`), read by `perception_signals` (noise, vibration) and `tactical_approach` (quarry motion).
+- Estimates are in ticks (`need_pull.TICKS_PER_TILE` is gone). Where each number is multiplied by `own_pace`, once:
+  - `scorers.SleepScorer` (bed, rest tile) and `scorers.EatScorer` (inn): `scorers._travel_ticks`, into `sleep_pull` / `hunger_pull`.
+  - `scorers._hunger_without_open_way`: `step_travel_ticks(..., own_pace(entity), ...)`, into `hunger_pull`; the shift's ticks are added unmultiplied.
+  - `work_shift.shift_survivable`: `step_travel_ticks(..., own_pace(entity), ...)`; the result is used as it is.
+  - `tactical_rest.rest_in_place_update`: tiles x `own_pace`, into `arrival_fraction`.
+  - `decision/decide.py`: `hunger_pull` with 0 travel, nothing to multiply.
+- An estimate now sums the bag's weight once (through `own_pace`), at decision time.
+- Changed test expectations, `test_earn_shift.py` (a human takes 1.25): boundary pin walk and onward 20 to 16, so 16 x 1.25 + 200 + 16 x 1.25 = 240 ticks as before; whole-step pull 10 + 200 + 10 to 12.5 + 200 + 12.5, walk only 10 to 12.5. `test_species_kind_words.py`: plant eater 1.0 to 1.25.
+- Tuning literal rows for `TICKS_PER_TILE` removed; `mechanisms.yaml` cites `step_travel_ticks`.
+- Not changed: `docs/mechanics/04_strategic_cognition.md` (SURV-07 paragraph) still says "walking tiles"; run 4's words. `observed_acts.py` and `errand.py` also date a body's last step; the plan names only the two windows above.
+
+Run 1:
 - `src/engine/walking_clock.py`: `step_ticks` / `own_pace` / `load_factor`; `body_states.step_cost` is gone, `held_pace` replaces it.
 - Data: species `walk_ticks` (replaces `speed`), `movement/walking_settings.yaml`, `world/item_sort_weights.yaml`.
 - `move_cost` is derived as the plain 10. The field stays in the saved form and is to be removed with the next change of that form (nothing filed; the planner files it).
@@ -101,6 +117,8 @@ Not started.
 - src: `core/items.py`, `core/registries.py`, `engine/walking_clock.py`, `engine/body_states.py`, `engine/movement.py`, `engine/rpg_depth.py`, `engine/interaction.py`, `progression/class_tiers.py`, `progression/leveling.py`, `domains/campaigns/survivor_rebuild.py`
 - `docs/mechanics/content_usage_matrix.md`, `registries/mechanisms.yaml`
 - tests: new `unit/engine/test_walking_clock.py`, `unit/content/test_walking_settings.py`, `unit/content/test_item_sort_weights.py`; updated unit core, content, engine, progression, strategic, tools and integration content tests
+
+Run 2 adds: `core/navigation_component.py`, `engine/perception_signals.py`, `engine/tactical_approach.py`, `engine/need_pull.py`, `ai/goals/scorers.py`, `engine/work_shift.py`, `engine/tactical_rest.py`; the two tuning literal files; new `unit/core/test_is_walking.py`, `unit/engine/test_estimates_at_own_pace.py`; updated `unit/engine/test_earn_shift.py`.
 
 ## Completion Summary
 Not started.
