@@ -92,7 +92,8 @@ Revert the PR; its rows and its code go together.
 - Step 7 is built: the unit tests of `core`, `engine`, `combat`, `kernel`, `world`, `progression`, `observability` and `resource` build and read cards. Kept on the old names until step 9: the hash and checkpoint tests.
 - Step 8 is built: the integration, scene, perf and simulation quality tests build and read cards. Kept on the old names until step 9: `test_import_compatibility.py` (`SocialBond`) and the `check_nemesis_promotion` corpus test.
 - Step 9 is written (b8ebc8b282): `SocialComponent.cards` is the stored record, proof digest v7, old checkpoints are converted. Open until check q1214 is read and the v7 fixture digest is pinned in `test_proof_digest_contract.py`.
-- Left: the rest of step 9 named above, the equality run, and steps 10, 12 and 13.
+- Steps 10 and 12 are built: the limit of 16 with the family mark and the tick on every naming update, and the scene. Choices are in plan.md, "As built, step 10" and "step 12".
+- Left: the equality run again after step 10, and step 13.
 - Equality of steps 1 to 9 (planner, 2026-12-30): two worlds (frontier_living_world, frontier_extended, seed 42, 7,200 ticks), the state hash every 50 ticks with the cards written back as the old records. Old code against new code: 290 of 290 equal, and the counts of known creatures are the same. At the end of the run 5 of 63 and 11 of 77 bodies know more than 16 creatures, the most 24 (host jobs q1212, q1216).
 
 ## Test Summary
