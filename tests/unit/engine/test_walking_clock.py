@@ -31,6 +31,18 @@ def test_a_plain_tile_takes_the_kinds_ticks_and_a_body_of_no_species_one(kind, t
     assert walking_clock.own_pace(_body(kind)) == walking_clock.step_ticks(_body(kind), 1.0) == ticks
 
 
+@pytest.mark.parametrize("kind, ticks", [("human", 1.25), ("wolf", 1.0), ("orc", 1.5)])
+def test_another_body_is_seen_at_its_kinds_pace(kind, ticks):
+    assert walking_clock.seen_pace(_body(kind)) == walking_clock.own_pace(_body(kind)) == ticks
+
+
+def test_neither_wounds_nor_a_load_show_in_the_seen_pace(monkeypatch):
+    hurt = _body("human", effects=(INJURED,))
+    monkeypatch.setattr(walking_clock, "carried_weight", lambda entity: walking_clock.carry_capacity(entity))
+    assert walking_clock.seen_pace(hurt) == 1.25
+    assert walking_clock.own_pace(hurt) == pytest.approx(1.25 * 1.4 * 1.4)  # load, then wounds
+
+
 def test_the_part_of_a_tick_a_road_saves_counts_for_a_slow_kind():
     assert walking_clock.step_ticks(_body("troll"), 0.5) == 0.875
     assert walking_clock.step_ticks(_body("hero"), 0.5) == 0.5
