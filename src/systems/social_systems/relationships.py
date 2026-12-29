@@ -4,6 +4,7 @@ from typing import Dict, Any, TYPE_CHECKING
 from src.core.state import SocialComponent
 from src.core.models.social import RelationshipRole
 from src.core.social_counts import add_rejection_counts
+from src.core.trust import moved, stored_trust
 
 if TYPE_CHECKING:
     from src.core.updates import SocialUpdate
@@ -39,7 +40,7 @@ class RelationshipService:
         # Apply deltas with clamping (-1.0 to 1.0 or 0.0 to 1.0)
         for eid, delta in update.trust_delta.items():
             # Logic ID: SOC-196 (Trust/sentiment changes through interaction evidence)
-            new_trust[eid] = max(-1.0, min(1.0, new_trust.get(eid, 0.0) + delta))
+            new_trust[eid] = moved(stored_trust(new_trust, eid), delta)
             
         for eid, delta in update.familiarity_delta.items():
             # Logic ID: SOC-195 (Familiarity changes through interaction evidence)

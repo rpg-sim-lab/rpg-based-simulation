@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.core.trust import known_ids, trust_in
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
 
@@ -62,19 +63,16 @@ def _trust_memory_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: 
     tick = ctx.tick
     events: list[SimulationEvent] = []
     # Social: social_memory_created — new or significantly shifted trust entry
-    curr_trust = getattr(entity.social, "trust_history", None) or {}
-    prior_trust = getattr(prior_ent.social, "trust_history", None) or {}
-    for other_id, curr_score in curr_trust.items():
+    for other_id in known_ids(entity):
         pair = (eid, other_id)
         if pair in run_state._emitted_social_memory:
             continue
-        prior_score = prior_trust.get(other_id)
-        is_new = prior_score is None
+        curr_score = trust_in(entity, other_id)
+        is_new = other_id not in known_ids(prior_ent)
         is_significant = (
             not is_new
             and isinstance(curr_score, (int, float))
-            and isinstance(prior_score, (int, float))
-            and abs(curr_score - prior_score) >= run_state._SOCIAL_MEMORY_THRESHOLD
+            and abs(curr_score - trust_in(prior_ent, other_id)) >= run_state._SOCIAL_MEMORY_THRESHOLD
         )
         if is_new or is_significant:
             run_state._emitted_social_memory.add(pair)

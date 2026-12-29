@@ -30,6 +30,11 @@ def _page(*rows: Row) -> str:
                       *(f"| {' | '.join(row)} |" for row in rows)]) + "\n"
 
 
+@pytest.fixture(autouse=True)
+def _a_seat_without_the_game_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sn, "_pages_of_session", lambda _payload: (sn.RULES_REL,))
+
+
 def _git(root: Path, *args: str) -> None:
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", *args],
                    cwd=root, check=True, capture_output=True, text=True, env=dict(os.environ))
@@ -188,7 +193,7 @@ def test_no_page_is_one_line_and_a_broken_read_prints_nothing(repo: Path, tmp_pa
     text = _say(empty)
     assert "could not be read" in text and len(text.splitlines()) == 1
     assert _say(empty, part=2) == ""
-    monkeypatch.setattr(sn, "rules_in_force", lambda _root: 1 / 0)
+    monkeypatch.setattr(sn, "rules_in_force", lambda _root, _pages: 1 / 0)
     assert _say(repo) == ""
 
 
@@ -220,8 +225,46 @@ def test_a_rule_longer_than_an_output_is_named(repo: Path) -> None:
 
 
 @pytest.mark.parametrize("part", [1, 2])
-def test_the_real_page_stays_under_claude_codes_limit(part: int) -> None:
+@pytest.mark.parametrize("game", [False, True])
+def test_the_real_pages_stay_under_claude_codes_limit(monkeypatch: pytest.MonkeyPatch, part: int, game: bool) -> None:
+    if game:
+        monkeypatch.setattr(sn, "_pages_of_session", lambda _payload: (sn.RULES_REL, sn.GAME_RULES_REL))
     assert len(_say(REPO_ROOT, part=part)) < 10_000
+
+
+GAME = "#1 300"
+
+
+def _game_checkout(root: Path, common: str, game: str) -> None:
+    _checkout(root, common)
+    (root / sn.GAME_RULES_REL).write_text(game, encoding="utf-8")
+
+
+@pytest.mark.parametrize(("pages", "shown"), [((sn.RULES_REL,), [OLD]), ((sn.RULES_REL, sn.GAME_RULES_REL), [OLD, GAME])])
+def test_only_a_game_seat_gets_the_game_rules(repo: Path, monkeypatch: pytest.MonkeyPatch, pages: tuple[Path, ...],
+                                              shown: list[str]) -> None:
+    monkeypatch.setattr(sn, "_pages_of_session", lambda _payload: pages)
+    _game_checkout(repo, _page(_row(OLD)), _page(_row(GAME)))
+    assert _shown(_say(repo)) == shown
+
+
+def test_a_rule_moved_to_the_game_page_is_gone_from_the_common_text_while_main_still_has_it_there(repo: Path) -> None:
+    """`origin/main` has both rows on the common page; the checkout moved one to the game page."""
+    _commit(repo, _page(_row(OLD), _row(GAME)))
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _game_checkout(repo, _page(_row(OLD)), _page(_row(GAME)))
+    assert _shown(_say(repo)) == [OLD]
+
+
+def test_a_rule_in_the_replaced_list_is_not_printed_while_main_still_has_it_in_force(repo: Path) -> None:
+    _checkout(repo, _page(_row(NEW)) + f"\n## Replaced rules\n\n- {OLD} -> {NEW}\n")
+    assert _shown(_say(repo)) == [NEW]
+
+
+def test_a_game_seat_is_told_when_the_game_page_is_missing(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sn, "_pages_of_session", lambda _payload: (sn.RULES_REL, sn.GAME_RULES_REL))
+    text = _say(repo)
+    assert _shown(text) == [OLD] and f"{sn.GAME_RULES_REL.as_posix()} or from" in text
 
 
 @pytest.mark.parametrize(("args", "shown"), [([], [NEW]), (["--rules-part", "2"], [OLD])])

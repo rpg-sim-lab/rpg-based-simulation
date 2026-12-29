@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Tuple, Dict, Any
 from dataclasses import replace
 from src.core.strategic import ContractState, ContractKind, ContractStatus
 from src.core.enums import ReasonCode
+from src.core.trust import as_share, regard_share_in, trust_share_in
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
@@ -47,10 +48,10 @@ class SocialAppraisalSystem:
         
         if bond:
             # Private sentiment takes priority: sentiment=1.0 -> 1.0, -1.0 -> 0.0
-            trust_score = (bond.sentiment + 1.0) / 2.0
+            trust_score = as_share(bond.sentiment)
         else:
             # Blend history with public reputation
-            history_trust = entity.social.trust_history.get(source_id, 0.5)
+            history_trust = trust_share_in(entity, source_id)
 
             # Idea 54/M5: guilt-by-association -- a stranger's clan_reputation
             # informs the trust prior of an observer with no direct history.
@@ -518,13 +519,8 @@ class SocialAppraisalSystem:
         level_mult = candidate.identity.evolution_level
         
         # Bond sentiment preference
-        bond = candidate.social.bonds.get(recruiter.id)
-        if bond:
-            # sentiment=1.0 -> trust=1.0, sentiment=-1.0 -> trust=0.0
-            trust = (bond.sentiment + 1.0) / 2.0
-        else:
-            trust = candidate.social.trust_history.get(recruiter.id, 0.5)
-            
+        trust = regard_share_in(candidate, recruiter.id)
+
         # trust=1.0 -> mult=0.5, trust=0.5 -> mult=1.0, trust=0.0 -> mult=1.5
         trust_mult = 1.5 - trust
         

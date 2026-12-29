@@ -31,6 +31,8 @@ def _actions(command):
     ("GIT_AUTHOR_NAME=a git commit -m y", {"commit"}),
     ("sed -i 's/a/b/' CLAUDE.md", {"governing_file_edit"}),
     ("echo x >> .claude/settings.json", {"governing_file_edit"}),
+    ("sed -i s/a/b/ .claude/rules/tickets.md", {"governing_file_edit"}),
+    ("cat .claude/rules/tickets.md", set()),
     ("cp x registries/session_authority.yaml", {"authority_file_edit"}),
 ])
 def test_authority_commands_are_classified(command, expected):
@@ -82,6 +84,9 @@ def test_unparseable_text_without_authority_words_is_not():
 @pytest.mark.parametrize("tool,tool_input,expected", [
     ("Edit", {"file_path": "/repo/CLAUDE.md"}, {"governing_file_edit"}),
     ("Write", {"file_path": ".claude/settings.json"}, {"governing_file_edit"}),
+    ("Edit", {"file_path": "/repo/.claude/rules/tickets.md"}, {"governing_file_edit"}),
+    ("Write", {"file_path": ".claude/skills/closing-a-ticket/SKILL.md"}, {"governing_file_edit"}),
+    ("Edit", {"file_path": ".claude/skills/code-craft/SKILL.md"}, set()),
     ("MultiEdit", {"file_path": "/repo/.claude/settings.json"}, {"governing_file_edit"}),
     ("NotebookEdit", {"notebook_path": "/repo/CLAUDE.md"}, {"governing_file_edit"}),
     ("Edit", {"file_path": "/repo/.claude/hooks/x.py"}, {"governing_file_edit"}),

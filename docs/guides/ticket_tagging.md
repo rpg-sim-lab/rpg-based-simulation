@@ -66,7 +66,7 @@ registered here — it stays pattern-recognized (`phase-N`), not registry-backed
 
 `Process/Skill-signal` tags now trigger a `suggested_skills` note at ticket-scoping time — produced
 by `ticket-scoper` for single tickets and by `create-tickets.js`'s Structure phase for
-batch-created tickets. This complements `CLAUDE.md`'s file-path-based auto-invoke triggers, which
+batch-created tickets. This complements `CLAUDE.md`'s file-path-based triggers (Proactive Tool Use), which
 fire *during* editing, with a signal that fires *before* implementation work starts.
 
 Both paths follow the same full 5-category taxonomy for tag assignment, not just the

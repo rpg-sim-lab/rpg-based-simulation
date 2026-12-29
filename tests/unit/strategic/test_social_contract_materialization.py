@@ -44,7 +44,7 @@ def _state(entities=None, tick=0):
     return AuthoritativeState(tick=tick, seed=42, entities=entities or {})
 
 
-# The LOAN contract used across several tests below: trust=0.8 (trust_history), expiry_tick=50,
+# The LOAN contract used across several tests below: trust=0.8 (the share of a stored 0.6), expiry_tick=50,
 # duration=100 -> urgency=0.5; amount=100, evolution_level=1 -> expected_amount=50 -> value=1.0.
 # raw = 0.8+0.5+0.9 = 2.2.
 _LOAN_CONTRACT = ContractState(
@@ -55,7 +55,7 @@ _LOAN_CONTRACT = ContractState(
 
 
 def test_active_contract_wins_arbitration_with_no_current_project():
-    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _LOAN_CONTRACT})
+    entity = _entity(trust_history={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
     state = _state(entities={1: entity}, tick=0)
 
     result = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=True)
@@ -70,7 +70,7 @@ def test_social_contract_winner_materializes_with_raw_score_not_utility():
     """AC4/AC6: ProjectState.score must equal the RAW score (2.2), never the normalized
     utility ((2.2/2.9)*100 ~= 75.8621) -- a regression here silently reproduces
     TCK-20260811-INTERRUPTION-BYPASS-RETENTION-MARGIN-SCALE-BUG's defect class."""
-    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _LOAN_CONTRACT})
+    entity = _entity(trust_history={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
     state = _state(entities={1: entity}, tick=0)
 
     result = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=True)
@@ -124,7 +124,7 @@ def test_high_lock_current_project_retains_against_low_urgency_contract():
     current_max=_score_scale_max(GoalKind.HARVESTING)=100.0 -> current_pct=0.9;
     normalized_effective_current_pct = 0.9 + 9.0/100 = 0.99.
 
-    Low-urgency contract (LOAN): trust=0.3, no duration/expiry set -> urgency=0.5;
+    Low-urgency contract (LOAN): trust=0.3 (the share of a stored -0.4), no duration/expiry set -> urgency=0.5;
     amount=25 -> expected_amount=50 -> value=0.5.
     raw = 0.3+0.5+0.45 = 1.25. candidate_pct = 1.25/2.9 ~= 0.4310, clears neither
     normalized_effective_current_pct (0.99) nor the 0.8 urgency floor -> blocked.
@@ -139,7 +139,7 @@ def test_high_lock_current_project_retains_against_low_urgency_contract():
         score=90.0, lock_until_tick=150,
     )
     entity = _entity(
-        trust_history={2: 0.3},
+        trust_history={2: -0.4},
         contracts={"c_low": low_urgency_contract},
         projects={"current": current},
         current_project_id="current",
@@ -217,7 +217,7 @@ def test_high_urgency_contract_interrupts_locked_current_project():
 
 
 def test_social_contract_target_position_is_tactically_resolvable_not_a_stall():
-    entity = _entity(trust_history={2: 0.8}, contracts={"c1": _LOAN_CONTRACT})
+    entity = _entity(trust_history={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
     counterparty = _entity(eid=2, pos=(15.0, 20.0))
     state = _state(entities={1: entity, 2: counterparty}, tick=0)
 
@@ -257,7 +257,7 @@ def test_social_contract_winner_preserves_dedup_lookup_inert_behavior():
         score=1.0,
     )
     entity = _entity(
-        trust_history={2: 0.8},
+        trust_history={2: 0.6},
         contracts={"c1": _LOAN_CONTRACT},
         projects={"proj_contract_old_t0": suspended},
     )
