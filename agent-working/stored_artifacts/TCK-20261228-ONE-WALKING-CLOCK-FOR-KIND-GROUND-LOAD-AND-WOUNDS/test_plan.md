@@ -27,11 +27,17 @@ Nothing here has been run. Expected values are worked out from the plan's rows.
 | item weight: own number wins over its sort; a changed sort number moves the item | yes |
 | a derived stat change (agility, worn armour) | does not move the gate |
 | `is_walking` in the middle of a seven tick step | true; false one tick after it ends, outside the window |
-| estimates | a slower body feels a far meal earlier; pace 1.0 gives the old numbers |
+| estimates | a slower body feels a far meal earlier; pace 1.0 gives the old numbers; an estimate through a shift's ticks is not multiplied by the pace |
 | started first: carried 4.25 against 4.75 at tick 5 | 4.25 wins although its id is higher |
-| started first: waits 3 ticks against a fresh arrival | the waiting one wins |
+| started first: waits 3 ticks, same target, against a fresh arrival | the waiting one wins |
+| started first: a body that gave up with a count of 6, idled 500 ticks and now wants something else | starts now, no credit |
+| a column of two, the follower started earlier | both move on, none stands more than a tick |
 | equal start | the lower id wins |
-| a refused step | no stamina, no step time, no moved stamp, one tick of waiting |
+| a refused step | stamina, step time, moved stamp and region as before the step; waiting count one higher |
+| a refused step in the tick of a blow | the blow's stamina stays paid |
+| a refused push aside | no stamina given back |
+| armour worn by a rebuilt survivor with no bag | weighs 8 |
+| a saved `move_cost` of 11.9 | 10 after the next derivation |
 
 ## Scene (real kernel, default flags)
 A wolf, a troll and two people walk the same number of plain tiles, one person carries 40. Expected ticks for 20 tiles: wolf 20, person 25, loaded person 20 x 1.25 x 1.293 = about 32 to 33, troll 35. On the road an unloaded wolf, person and troll go equally fast (at most one step a tick), so the road part compares only the load: 0.625 to at least 1, times 1.293 = 1.29 a tile. Control: the loaded person with an empty bag arrives with the other. Second row: two bodies of different kinds want one tile; the one that started first has it, whichever id it has. Red on the code before the change.
