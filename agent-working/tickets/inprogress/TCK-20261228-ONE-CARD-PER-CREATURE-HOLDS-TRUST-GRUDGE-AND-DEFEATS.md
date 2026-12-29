@@ -90,7 +90,8 @@ Revert the PR; its rows and its code go together.
 - Steps 4 and 5 are built: `tests/helpers` and `tests/unit/social` build and read cards. Kept on the old names until step 9: the `check_nemesis_promotion` tests (and the `grudge_history` keyword of `make_entity` for them), the `familiarity_delta` test, the `SocialBond` tests and the canonical-dict read of the refusal count.
 - Step 6 is built: the unit tests of `domains`, `strategic`, `ai`, `cognition` and `tactical` build and read cards; no old record name is set or read there.
 - Step 7 is built: the unit tests of `core`, `engine`, `combat`, `kernel`, `world`, `progression`, `observability` and `resource` build and read cards. Kept on the old names until step 9: the hash and checkpoint tests.
-- Left: steps 8 to 10, 12 and 13.
+- Step 8 is built: the integration, scene, perf and simulation quality tests build and read cards. Kept on the old names until step 9: `test_import_compatibility.py` (`SocialBond`) and the `check_nemesis_promotion` corpus test.
+- Left: steps 9, 10, 12 and 13.
 
 ## Test Summary
 Not started.

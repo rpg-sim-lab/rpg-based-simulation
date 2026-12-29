@@ -165,7 +165,7 @@ def test_birth_record_writes_genetic_profile_via_authoritative_apply_path():
 
 def test_parent_bond_updates_for_birth_apply_through_authoritative_path():
     """TCK-20260902-REPRODUCTION-HUMANOID-CADENCE-PHASE: the reciprocal parent-side
-    SocialBond updates produced by build_parent_bond_updates_for_birth() for both real
+    bond updates produced by build_parent_bond_updates_for_birth() for both real
     parent entities must survive a full ApplyPath.apply_generation() round-trip, landing
     at familiarity=0.8/sentiment=0.8 -- never a direct mutation."""
     from src.core.builder import build_parent_bond_updates_for_birth
@@ -190,7 +190,7 @@ def test_parent_bond_updates_for_birth_apply_through_authoritative_path():
 
 def test_birth_commits_through_authoritative_apply_path(monkeypatch):
     """The full StateUpdate produced by BirthService.process_births() -- new child entity plus both
-    parents' cooldown and reciprocal SocialBond updates -- must survive a full
+    parents' cooldown and reciprocal bond updates -- must survive a full
     ApplyPath.apply_generation() round-trip (birth chance forced to 1).
 
     Under the births rules a pair of people first CONCEIVES (the mate gate `bond` needs reciprocal sentiment at the FRIEND line) and the

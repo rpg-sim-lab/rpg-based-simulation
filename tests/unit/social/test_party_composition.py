@@ -20,7 +20,7 @@ from src.core.models.social import CreatureCard, RelationshipRole
 
 def _entity(
     eid: int, kind: str = "hero", bravery: float = 0.5, sociability: float = 0.5,
-    cards: list = None,
+    cards: list[CreatureCard] | None = None,
 ):
     from src.core.builder import V2EntityBuilder
     entity = (
