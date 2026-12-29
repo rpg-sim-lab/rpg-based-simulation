@@ -107,7 +107,7 @@ def _run_pair(species: str, hp_percent: int, hunger: float, *, foe: bool, foe_at
                             stage_treatment=_without_town, check_setup=check_setup)
 
 
-SCENES = {"hurt_beside_a_foe": (20, 0.0, True), "hurt_and_hungry": (30, 63.5, False)}  # as hungry as it can be and still go home first; the pull counts the walk to the food
+SCENES = {"hurt_beside_a_foe": (20, 0.0, True), "hurt_and_hungry": (30, 61.0, False)}  # as hungry as it can be and still go home first; the pull counts the walk to the food at the hurt body's own pace
 GONE_SCENE = {"hurt_by_a_foe_now_gone": (20, 0.0, True)}
 WITH_TOWN = {**GONE_SCENE, "hurt_and_hungry": SCENES["hurt_and_hungry"]}  # a foe beside the body does not decide where it walks
 ALL_SCENES = {**SCENES, **GONE_SCENE}

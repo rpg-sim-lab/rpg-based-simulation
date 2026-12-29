@@ -12,6 +12,7 @@ from typing import Optional
 import pytest
 
 from src.core.cognition import DangerKind, DangerReport, DangerSense
+from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.engine.power_judgement import judge_power
 from src.engine.side_defence import attacked_my_side
@@ -23,6 +24,9 @@ from tests.helpers.scenario import (
     Stage,
     run_scenario,
     run_with_control,
+)
+from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import (
+    FULL_LOAD,
 )
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
@@ -175,9 +179,10 @@ def test_a_guard_that_cannot_win_never_strikes_the_wolf_it_has_a_reason_to_fight
 def test_a_body_that_cannot_win_leaves_a_wolf_that_hunts_it_as_it_would_without_the_reason():
     """The wolf hunts the holder itself. The control differs only in that the holder has no report, so it has no reason to fight."""
     wolf = _wolf(ATTACKER, 19.0, hp=200, max_hp=200, atk=25, def_stat=8, hunger=85.0)
+    wolf = replace(wolf, inventory=replace(wolf.inventory, items=[ItemStack("iron_ore", FULL_LOAD)]))  # under a full load, so the holder is the quicker one
     worker = _worker(TOWN)
     far_victim = replace(worker, navigation=replace(worker.navigation, position=(80.0, 0.0)))
-    holder = _body(HOLDER, 22.0, "human", TOWN, "village_worker", hp=160, max_hp=160, atk=8, def_stat=0)  # one bite does not injure it, so it keeps its pace
+    holder = _body(HOLDER, 22.0, "human", TOWN, "village_worker", hp=60, max_hp=60, atk=8, def_stat=0)
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
         body, attacker = state.entities[HOLDER], state.entities[ATTACKER]
