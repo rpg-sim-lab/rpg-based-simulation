@@ -24,7 +24,7 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 *   **Rounding**: Damage is always cast to an integer (`int`) after calculations.
 
 ### Skill Blows
-A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in.
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
 
 *   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
 *   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).

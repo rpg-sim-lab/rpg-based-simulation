@@ -17,7 +17,7 @@ from src.content_semantics.faction import (
 from src.content_semantics.relation import RelationContext
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import is_lodged
-from src.core.skills import SKILL_REGISTRY
+from src.content.skills import skill_row
 from src.engine.domain.view import DomainView
 from src.engine.hostility import attack_allowed
 from src.engine.spatial_query import SpatialQueryService
@@ -364,7 +364,7 @@ class LegalityServiceV2:
             return False, ReasonCode.SKILL_ON_COOLDOWN
             
         # 3. Cost check
-        skill = SKILL_REGISTRY.get(skill_id)
+        skill = skill_row(skill_id)
         if skill and actor.stamina.current < skill.cost:
             return False, ReasonCode.ACTION_EXHAUSTION
             

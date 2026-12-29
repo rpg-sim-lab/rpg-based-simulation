@@ -321,9 +321,8 @@ The compaction-window seats (`COMPACTION_PILOT_SEATS`, from
 `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`) also get a note line at
 225k and two note checks per compaction, each with a `precompact` row: on `PreCompact`, which steers the summary, and at the
 `SessionStart` after it, which prints one line when the note is stale or missing. The rules are in
-`docs/guides/agent_session_reset_boundaries.md`, "Over 250k context". For a one-day trial (#1093 8126228534) the seats
-`rpg-planner` and `lead-planner-u24`, launched with the smaller window, get the three lines at 140k, 180k and 205k
-instead.
+`docs/guides/agent_session_reset_boundaries.md`, "Over 250k context". The tool also has a smaller window
+with lines at 140k, 180k and 205k; no seat uses it since the trial of 2026-12-28 ended (#1093 8174020923).
 
 After a compaction (`SessionStart`, matcher `compact`) it prints the owner rules in force, for any session, with or without a
 role: [handover notes](../guidelines/session_roles/handover_notes.md), "The rules page". Two entries, because Claude Code

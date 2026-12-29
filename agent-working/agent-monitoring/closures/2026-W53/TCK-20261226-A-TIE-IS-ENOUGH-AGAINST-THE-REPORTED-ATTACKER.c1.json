@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "765faba3fc34da8aa73d745690eace7c417074f6",
+  "close_ts": "2026-12-29T03:31:38Z",
+  "closure_id": "TCK-20261226-A-TIE-IS-ENOUGH-AGAINST-THE-REPORTED-ATTACKER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-A-TIE-IS-ENOUGH-AGAINST-THE-REPORTED-ATTACKER",
+    "claude-TCK-20261226-A-TIE-IS-ENOUGH-AGAINST-THE-REPORTED-ATTACKER-1798515092409"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-TIE-IS-ENOUGH-AGAINST-THE-REPORTED-ATTACKER",
+  "tier": "standard",
+  "writer": "hand"
+}

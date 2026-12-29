@@ -28,6 +28,10 @@ class DefendWeightError(ValueError):
     """An entity archetype declares no ``defend_weight``: a content error, never a dropped record or a silent 0."""
 
 
+class SkillUnlockError(ValueError):
+    """A level unlock names a skill no row declares."""
+
+
 class ContentHotPathViolation(RuntimeError):
     """Raised when CatalogRepository.load_all() is called while a kernel tick is active.
 
@@ -106,6 +110,7 @@ from src.content.settings_schema import (
     ErrandSettingsDefinition,
     GearSettingsDefinition,
     RecoverSettingsDefinition,
+    SkillDefinition,
     StrengthSettingsDefinition,
     UpkeepSettingsDefinition,
 )
@@ -208,6 +213,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("progression.skills", "progression/skills.yaml", SkillDefinition, "skills", required=False),  # one row per skill; in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("spawn_tables", "spawn_tables.yaml", SpawnTableDefinition, "spawn_tables", required=False,
                       schema_version_map={"spawntabledefinition.v1": SpawnTableDefinition, "classtable.v1": ClassTableDefinition}),
@@ -301,6 +307,16 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_life_stages(repo)
     check_risen_profiles(repo)
     check_hunt_targets(repo)
+    check_skill_unlocks(repo)
+
+
+def check_skill_unlocks(repo: "CatalogRepository") -> None:
+    """A level unlock teaches a declared skill: a body never learns an id that has no row. A missing skills file shows up here."""
+    for settings in repo.progression_settings.values():
+        for level, skill_ids in settings.skill_unlocks.items():
+            for skill_id in skill_ids:
+                if skill_id not in repo.skills:
+                    raise SkillUnlockError(f"the level {level} unlock names skill {skill_id!r}, for which progression/skills.yaml has no valid row")
 
 
 def check_hunt_targets(repo: "CatalogRepository") -> None:
@@ -465,6 +481,7 @@ class CatalogRepository(ProfileLookups):
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
         self.body_states: Dict[str, BodyStateDefinition] = {}
+        self.skills: Dict[str, SkillDefinition] = {}
         self.recover_settings: Dict[str, RecoverSettingsDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
         self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
@@ -814,6 +831,7 @@ class CatalogRepository(ProfileLookups):
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
             "body_states": self.body_states,
+            "skills": self.skills,
             "recover_settings": self.recover_settings,
             "power_settings": self.power_settings,
             "hazard_settings": self.hazard_settings,
