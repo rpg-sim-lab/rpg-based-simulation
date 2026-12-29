@@ -101,6 +101,7 @@ New: `tests/mechanic_scenarios/test_a_body_picks_its_blow_before_every_blow.py` 
 - Tick time, 60 bodies fighting, best of five: 66.6 ms before, 65.6 ms after: no slower.
 - Full check together with the two changes below it: 10,341 passed, 2 failed, 4 skipped; 976 world scenes passed (5 expected failures) on f4f5b2dbbf. One failure was this change's: two numbers in the new module had no ruling. Ruled by rpg-planner: the rounding slack is no tuning value, full readiness is the law of chapter 02. The other was a test row of the change below. The recheck on 21d96e391a (`tests/unit/actions`, `tests/unit/combat`, `tests/architecture`): 717 passed, no new mypy error.
 - Code health OK, 17 import contracts kept.
+- 2026-12-29: Joint host check on 57d902e695, the top of the three stacked skill changes after the lift onto main: 10,292 passed in units and integration, mypy 0 new errors; 1,628 passed in the world scenes, progression and simulation quality, 1 failed (the birth test that hangs on chance, already listed as known on main). Main 765faba3fc was merged in after it.
 
 ## Files Changed
 
