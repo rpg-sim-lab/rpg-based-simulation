@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-TOKEN-TOOLS-SKIP-SEATS-OUTSIDE-THE-REPO-FOLDER-AND-PRICE-ALL-MODELS-ALIKE
-phase: open
+phase: done
 date: 2026-12-27
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 The token tools miss seats whose worktree lies outside the repository folder, and price every model alike
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -101,3 +101,5 @@ Light run of the token report, cut metrics, repo sessions, real token usage, con
 - `docs/agent-monitoring/README.md`
 
 ## Completion Summary
+
+The token report and the context reader now count seats whose worktree lies outside the repository folder, and leave out sessions of unrelated projects. Each model is priced by its own row of the one price table; a model without a row is named. AC3: for all 23 recent finished worker runs that were compared, the calculated cost is within 5% of the cost in the run record. Figures of context_pilot_report, skill_list_report and startup_inventory move too, because they use the same session rule.

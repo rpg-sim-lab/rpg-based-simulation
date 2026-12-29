@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-TOKEN-REPORT-PR-ROWS-CHANGE-WITH-THE-LISTED-PRS-AND-COUNT-AFTER-THE-MERGE
-phase: open
+phase: done
 date: 2026-12-25
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 token_report's per-PR rows change with the PRs listed and count work after the merge
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -87,7 +87,7 @@ Revert the PR; nothing is stored.
 
 ## Test Summary
 
-Light run of the token report, cut metrics, repo sessions, real token usage, context size and daily report tests: 145 passed; ruff clean. AC1, AC2 and AC4 have tests. AC3 (real transcripts) is not run: the planner does it on the host.
+Light run of the token report, cut metrics, repo sessions, real token usage, context size and daily report tests: 145 passed; ruff clean. AC1, AC2 and AC4 have tests. AC3 (real transcripts) was run by the planner on the host. After the 502 fix the token report and cut metrics tests ran again: 52 passed.
 
 ## Files Changed
 
@@ -96,3 +96,5 @@ Light run of the token report, cut metrics, repo sessions, real token usage, con
 - `docs/agent-monitoring/README.md`
 
 ## Completion Summary
+
+A PR's row no longer depends on which other PRs are listed, and work after its merge has its own column. AC3: on the real transcripts with a fixed end, the rows of #1375 and #1374 are identical with two and with nine PRs listed. The first real run showed that GitHub answers 502 to the list of 500 PRs with line counts; the list is now read without them and they are fetched for each shown PR (test added). The report takes several minutes on real data.
