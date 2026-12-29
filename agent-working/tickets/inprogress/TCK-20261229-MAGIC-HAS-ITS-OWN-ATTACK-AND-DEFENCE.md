@@ -46,14 +46,14 @@ Approved by the owner on 2026-12-29 (#1093 8171585807): magic apart from the bod
 Weakness of a kind against an element; a plain magic blow; staffs; wounds that weaken magic; how strong a mage looks (own ticket); opening intelligence or spirit to points; a first number of its own for a kind, until a kind needs one.
 
 ## Acceptance Criteria
-- A beginner's fireball does 15 to an ordinary body.
-- The same fireball from a body with 50 more strength and a sword does the same damage; against a body in plate armour too.
-- A class or breakthrough that gives intelligence or spirit counts too.
-- Each point of intelligence and of spirit moves the number as the table says, and a change of the row moves it without code.
-- A body with a fireball picks it against an armoured enemy and its physical blow against one with much spirit, when the numbers say so.
-- Physical blows and physical skills do exactly the same damage as before.
-- Real kernel, default flags, two kinds or more, a final result and a control.
-- The PR body has the Watch / Wrong if line and the SimQ coverage line.
+- [x] A beginner's fireball does 15 to an ordinary body.
+- [x] The same fireball from a body with 50 more strength and a sword does the same damage; against a body in plate armour too.
+- [x] A class or breakthrough that gives intelligence or spirit counts too.
+- [x] Each point of intelligence and of spirit moves the number as the table says, and a change of the row moves it without code.
+- [x] A body with a fireball picks it against an armoured enemy and its physical blow against one with much spirit, when the numbers say so.
+- [x] Physical blows and physical skills do exactly the same damage as before.
+- [x] Real kernel, default flags, two kinds or more, a final result and a control.
+- [x] The PR body has the Watch / Wrong if line and the SimQ coverage line.
 
 ## Related Tickets
 - Builds on TCK-20261229-WHAT-AN-ATTRIBUTE-POINT-GIVES-IS-ONE-DATA-TABLE.
@@ -95,7 +95,8 @@ Revert the PR; no save is touched.
 Reviews of 2026-12-29 (planner took these in): one old test still expected armour to weaken a fireball; the older attributes page gave other sums for magic attack and defence; the choice of a blow now asks only the defences its ready blows meet. Finished-code design check: fits, with notes for later users (a third sort of blow would count as magic today; an element with resistances needs one factor shared by choice and landing; a poison bite must relax the element check).
 
 ## Test Summary
-The counts are in the queued check's verdict.
+- q1157 (38d01a5f9): "3 failed, 7328 passed, 3 skipped", mypy 0. Two failures were the kernel scene: the later fireballs did 17 instead of 15, because after a long duel the enemy itself counts as the familiar ally that lends a tenth more attack, an older defect (TCK-20261229-THE-BODY-BEING-STRUCK-LENDS-NO-ALLY-BONUS); the scene switches that bonus off. The third was a count, one binding kept beside the new one.
+- q1184 (131d64e99, main in): 637 passed, mypy 0.
 - 15 for a beginner's fireball; strength and a sword, plate (high defence, leather) and vitality change nothing; each point moves its number; class and breakthrough gifts count and derived stats are as before; a changed row or first number moves the damage without code: `tests/unit/combat/test_magic_attack_and_defence.py`.
 - Fireball against armour, physical blow against much spirit, ties: same file.
 - Physical damage unchanged (grid) and wear: same file.
@@ -118,3 +119,4 @@ Tests changed because they stated the old magic sum or the old signature:
 - The tests named above
 
 ## Completion Summary
+A blow is physical or magical. Magic starts from intelligence and meets spirit; strength, weapons and armour no longer enter it. Physical blows are unchanged.
