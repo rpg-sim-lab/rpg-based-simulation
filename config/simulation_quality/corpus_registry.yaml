@@ -12,7 +12,7 @@ _worlds:
       entity_density_per_region: 5.4286
       faction_density: 0.7143
       quest_density: 0.3158
-      resource_density: 1.2857
+      resource_density: 2.0
     run_keys:
     - crowded_frontier_seed123_200t
     - crowded_frontier_seed42_200t
@@ -23,7 +23,7 @@ _worlds:
       entity_count: 38
       quest_count: 12
       region_count: 7
-      resource_node_count: 9
+      resource_node_count: 14
     tier: stress
   dungeon_crawl:
     archetype: monster_only_gauntlet
@@ -61,7 +61,7 @@ _worlds:
       entity_density_per_region: 5.0
       faction_density: 0.7692
       quest_density: 0.3846
-      resource_density: 2.8462
+      resource_density: 3.2308
     run_keys:
     - frontier_extended_seed123_200t
     - frontier_extended_seed42_200t
@@ -72,7 +72,7 @@ _worlds:
       entity_count: 65
       quest_count: 25
       region_count: 13
-      resource_node_count: 37
+      resource_node_count: 42
     tier: end_to_end
   frontier_living_world:
     archetype: civilian_settlement
@@ -82,7 +82,7 @@ _worlds:
       entity_density_per_region: 5.5
       faction_density: 0.7
       quest_density: 0.3455
-      resource_density: 2.0
+      resource_density: 2.3
     run_keys:
     - frontier_living_world_seed123_200t
     - frontier_living_world_seed42_200t
@@ -93,7 +93,7 @@ _worlds:
       entity_count: 55
       quest_count: 19
       region_count: 10
-      resource_node_count: 20
+      resource_node_count: 23
     tier: end_to_end
   frontier_marches:
     archetype: civilian_settlement
@@ -103,7 +103,7 @@ _worlds:
       entity_density_per_region: 6.1818
       faction_density: 0.8182
       quest_density: 0.2794
-      resource_density: 2.3636
+      resource_density: 2.8182
     run_keys:
     - frontier_marches_seed123_200t
     - frontier_marches_seed42_200t
@@ -114,7 +114,7 @@ _worlds:
       entity_count: 68
       quest_count: 19
       region_count: 11
-      resource_node_count: 26
+      resource_node_count: 31
     tier: stress
   generated_frontier_3_42:
     archetype: civilian_settlement
@@ -124,7 +124,7 @@ _worlds:
       entity_density_per_region: 5.5
       faction_density: 0.875
       quest_density: 0.3636
-      resource_density: 1.25
+      resource_density: 1.875
     run_keys:
     - generated_frontier_3_42_seed123_200t
     - generated_frontier_3_42_seed42_1000t
@@ -136,7 +136,7 @@ _worlds:
       entity_count: 44
       quest_count: 16
       region_count: 8
-      resource_node_count: 10
+      resource_node_count: 15
     tier: end_to_end
   hero_guild_routing:
     archetype: civilian_settlement
@@ -146,7 +146,7 @@ _worlds:
       entity_density_per_region: 6.2
       faction_density: 0.8
       quest_density: 0.3226
-      resource_density: 1.0
+      resource_density: 1.6
     run_keys:
     - hero_guild_routing_seed123_500t
     - hero_guild_routing_seed42_1000t
@@ -158,7 +158,7 @@ _worlds:
       entity_count: 31
       quest_count: 10
       region_count: 5
-      resource_node_count: 5
+      resource_node_count: 8
     tier: unit
   highland_traverse:
     archetype: civilian_settlement
@@ -189,7 +189,7 @@ _worlds:
       entity_density_per_region: 5.2222
       faction_density: 0.7778
       quest_density: 0.3617
-      resource_density: 2.7778
+      resource_density: 3.3333
     run_keys:
     - lifecycle_full_coverage_world_seed42_200t
     scale:
@@ -198,7 +198,7 @@ _worlds:
       entity_count: 47
       quest_count: 17
       region_count: 9
-      resource_node_count: 25
+      resource_node_count: 30
     tier: stress
   quest_dense_frontier:
     archetype: monster_only_gauntlet
@@ -229,7 +229,7 @@ _worlds:
       entity_density_per_region: 7.6667
       faction_density: 1.3333
       quest_density: 0.3043
-      resource_density: 2.3333
+      resource_density: 3.0
     run_keys:
     - resource_dense_basin_seed123_200t
     - resource_dense_basin_seed42_200t
@@ -240,7 +240,7 @@ _worlds:
       entity_count: 23
       quest_count: 7
       region_count: 3
-      resource_node_count: 7
+      resource_node_count: 9
     tier: stress
   sandbox_world:
     archetype: civilian_settlement
@@ -273,7 +273,7 @@ _worlds:
       entity_density_per_region: 7.5
       faction_density: 1.0
       quest_density: 0.2333
-      resource_density: 1.5
+      resource_density: 2.25
     run_keys:
     - simq_routing_test_seed123_500t
     - simq_routing_test_seed42_1000t
@@ -285,7 +285,7 @@ _worlds:
       entity_count: 30
       quest_count: 7
       region_count: 4
-      resource_node_count: 6
+      resource_node_count: 9
     tier: regression_baseline
   simq_scale_stress_seed42:
     archetype: civilian_settlement
@@ -295,7 +295,7 @@ _worlds:
       entity_density_per_region: 4.9333
       faction_density: 0.8
       quest_density: 0.3649
-      resource_density: 3.2667
+      resource_density: 3.6
     run_keys:
     - simq_scale_stress_seed42_seed42_200t
     scale:
@@ -304,7 +304,7 @@ _worlds:
       entity_count: 74
       quest_count: 27
       region_count: 15
-      resource_node_count: 49
+      resource_node_count: 54
     tier: stress
   swamp_border_world:
     archetype: civilian_settlement
@@ -472,7 +472,7 @@ crowded_frontier_seed123_200t:
     entity_count: 38
     quest_count: 12
     region_count: 7
-    resource_node_count: 9
+    resource_node_count: 14
   seed: 123
   ticks: 200
   tier: stress
@@ -486,7 +486,7 @@ crowded_frontier_seed42_200t:
     entity_count: 38
     quest_count: 12
     region_count: 7
-    resource_node_count: 9
+    resource_node_count: 14
   seed: 42
   ticks: 200
   tier: stress
@@ -500,7 +500,7 @@ crowded_frontier_seed456_200t:
     entity_count: 38
     quest_count: 12
     region_count: 7
-    resource_node_count: 9
+    resource_node_count: 14
   seed: 456
   ticks: 200
   tier: stress
@@ -655,7 +655,7 @@ frontier_extended_seed123_200t:
     entity_count: 65
     quest_count: 25
     region_count: 13
-    resource_node_count: 37
+    resource_node_count: 42
   seed: 123
   ticks: 200
   tier: end_to_end
@@ -670,7 +670,7 @@ frontier_extended_seed42_200t:
     entity_count: 65
     quest_count: 25
     region_count: 13
-    resource_node_count: 37
+    resource_node_count: 42
   seed: 42
   ticks: 200
   tier: end_to_end
@@ -685,7 +685,7 @@ frontier_extended_seed456_200t:
     entity_count: 65
     quest_count: 25
     region_count: 13
-    resource_node_count: 37
+    resource_node_count: 42
   seed: 456
   ticks: 200
   tier: end_to_end
@@ -701,7 +701,7 @@ frontier_living_world_seed123_200t:
     entity_count: 55
     quest_count: 19
     region_count: 10
-    resource_node_count: 20
+    resource_node_count: 23
   seed: 123
   ticks: 200
   tier: end_to_end
@@ -717,7 +717,7 @@ frontier_living_world_seed42_200t:
     entity_count: 55
     quest_count: 19
     region_count: 10
-    resource_node_count: 20
+    resource_node_count: 23
   seed: 42
   ticks: 200
   tier: end_to_end
@@ -733,7 +733,7 @@ frontier_living_world_seed456_200t:
     entity_count: 55
     quest_count: 19
     region_count: 10
-    resource_node_count: 20
+    resource_node_count: 23
   seed: 456
   ticks: 200
   tier: end_to_end
@@ -748,7 +748,7 @@ frontier_marches_seed123_200t:
     entity_count: 68
     quest_count: 19
     region_count: 11
-    resource_node_count: 26
+    resource_node_count: 31
   seed: 123
   ticks: 200
   tier: stress
@@ -763,7 +763,7 @@ frontier_marches_seed42_200t:
     entity_count: 68
     quest_count: 19
     region_count: 11
-    resource_node_count: 26
+    resource_node_count: 31
   seed: 42
   ticks: 200
   tier: stress
@@ -778,7 +778,7 @@ frontier_marches_seed456_200t:
     entity_count: 68
     quest_count: 19
     region_count: 11
-    resource_node_count: 26
+    resource_node_count: 31
   seed: 456
   ticks: 200
   tier: stress
@@ -793,7 +793,7 @@ generated_frontier_3_42_seed123_200t:
     entity_count: 44
     quest_count: 16
     region_count: 8
-    resource_node_count: 10
+    resource_node_count: 15
   seed: 123
   ticks: 200
   tier: end_to_end
@@ -808,7 +808,7 @@ generated_frontier_3_42_seed42_1000t:
     entity_count: 44
     quest_count: 16
     region_count: 8
-    resource_node_count: 10
+    resource_node_count: 15
   seed: 42
   ticks: 1000
   tier: end_to_end
@@ -823,7 +823,7 @@ generated_frontier_3_42_seed42_200t:
     entity_count: 44
     quest_count: 16
     region_count: 8
-    resource_node_count: 10
+    resource_node_count: 15
   seed: 42
   ticks: 200
   tier: end_to_end
@@ -838,7 +838,7 @@ generated_frontier_3_42_seed456_200t:
     entity_count: 44
     quest_count: 16
     region_count: 8
-    resource_node_count: 10
+    resource_node_count: 15
   seed: 456
   ticks: 200
   tier: end_to_end
@@ -853,7 +853,7 @@ hero_guild_routing_seed123_500t:
     entity_count: 31
     quest_count: 10
     region_count: 5
-    resource_node_count: 5
+    resource_node_count: 8
   seed: 123
   ticks: 500
   tier: unit
@@ -868,7 +868,7 @@ hero_guild_routing_seed42_1000t:
     entity_count: 31
     quest_count: 10
     region_count: 5
-    resource_node_count: 5
+    resource_node_count: 8
   seed: 42
   ticks: 1000
   tier: unit
@@ -883,7 +883,7 @@ hero_guild_routing_seed42_500t:
     entity_count: 31
     quest_count: 10
     region_count: 5
-    resource_node_count: 5
+    resource_node_count: 8
   seed: 42
   ticks: 500
   tier: unit
@@ -898,7 +898,7 @@ hero_guild_routing_seed456_500t:
     entity_count: 31
     quest_count: 10
     region_count: 5
-    resource_node_count: 5
+    resource_node_count: 8
   seed: 456
   ticks: 500
   tier: unit
@@ -964,7 +964,7 @@ lifecycle_full_coverage_world_seed42_200t:
     entity_count: 47
     quest_count: 17
     region_count: 9
-    resource_node_count: 25
+    resource_node_count: 30
   seed: 42
   ticks: 200
   tier: stress
@@ -1020,7 +1020,7 @@ resource_dense_basin_seed123_200t:
     entity_count: 23
     quest_count: 7
     region_count: 3
-    resource_node_count: 7
+    resource_node_count: 9
   seed: 123
   ticks: 200
   tier: stress
@@ -1034,7 +1034,7 @@ resource_dense_basin_seed42_200t:
     entity_count: 23
     quest_count: 7
     region_count: 3
-    resource_node_count: 7
+    resource_node_count: 9
   seed: 42
   ticks: 200
   tier: stress
@@ -1048,7 +1048,7 @@ resource_dense_basin_seed456_200t:
     entity_count: 23
     quest_count: 7
     region_count: 3
-    resource_node_count: 7
+    resource_node_count: 9
   seed: 456
   ticks: 200
   tier: stress
@@ -1138,7 +1138,7 @@ simq_routing_test_seed123_500t:
     entity_count: 30
     quest_count: 7
     region_count: 4
-    resource_node_count: 6
+    resource_node_count: 9
   seed: 123
   ticks: 500
   tier: regression_baseline
@@ -1153,7 +1153,7 @@ simq_routing_test_seed42_1000t:
     entity_count: 30
     quest_count: 7
     region_count: 4
-    resource_node_count: 6
+    resource_node_count: 9
   seed: 42
   ticks: 1000
   tier: regression_baseline
@@ -1168,7 +1168,7 @@ simq_routing_test_seed42_500t:
     entity_count: 30
     quest_count: 7
     region_count: 4
-    resource_node_count: 6
+    resource_node_count: 9
   seed: 42
   ticks: 500
   tier: regression_baseline
@@ -1183,7 +1183,7 @@ simq_routing_test_seed456_500t:
     entity_count: 30
     quest_count: 7
     region_count: 4
-    resource_node_count: 6
+    resource_node_count: 9
   seed: 456
   ticks: 500
   tier: regression_baseline
@@ -1197,7 +1197,7 @@ simq_scale_stress_seed42_seed42_200t:
     entity_count: 74
     quest_count: 27
     region_count: 15
-    resource_node_count: 49
+    resource_node_count: 54
   seed: 42
   ticks: 200
   tier: stress

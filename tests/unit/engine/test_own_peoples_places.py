@@ -114,6 +114,12 @@ def test_a_town_person_knows_exactly_the_towns_buildings_whatever_its_side(side)
     assert _known(body, regions, buildings=buildings) == ["building:1", "building:2"]
 
 
+def test_a_town_person_knows_the_towns_food_beyond_its_home_radius_and_none_outside_the_town():
+    body = _body("human", "town_council", 5, 5)
+    regions = [_region("town", bounds=(0, 0, 40, 40), kind="TOWN"), _region("wild", bounds=(50, 0, 90, 40))]
+    assert _known(body, regions, nodes=[_thicket(1, 35, 35), _thicket(2, 60, 5)]) == ["node:1"]
+
+
 def test_a_camp_is_found_by_its_bounds_and_each_place_is_listed_once():
     body = _body("goblin", "goblin_warband", 5, 5)
     regions = [_region("haunted_battlefield", bounds=(0, 0, 10, 10)), _region("goblin_camp", camp=True)]
@@ -139,14 +145,18 @@ def _compiled(world, seed):
 
 
 def _expected_in_town(state, body, region, settings):
-    """The starting knowledge of a body whose tile a settlement owns, written out here: the town's buildings (a body that keeps coin), and the food
-    places in its home radius (a kind that keeps a home)."""
+    """The starting knowledge of a body whose tile a settlement owns, written out here: the town's buildings and food (a body that keeps coin), and the
+    food places in its home radius (a kind that keeps a home)."""
     buildings, nodes = set(), set()
     if keeps_coin(body):
         for bid in state.buildings:
             owner = SpatialQueryService.get_building_region(state, bid)
             if owner is not None and owner.id == region.id:
                 buildings.add(bid)
+        x_min, y_min, x_max, y_max = region.bounds
+        nodes |= {nid for nid, node in state.resource_nodes.items()
+                  if x_min <= node.position[0] <= x_max and y_min <= node.position[1] <= y_max
+                  and node_sign(node, settings).food_visible and can_eat_item(body, node.yields_item)}
     home = body.navigation.home_position
     if home is not None and keeps_a_home(species_of(body)):
         reach = float(settings.home_food_radius_tiles)

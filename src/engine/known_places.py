@@ -529,7 +529,7 @@ def _own_peoples_region(state: Any, entity: Any, settings: PerceptionSettings) -
 
 
 def _own_peoples_places(state: Any, entity: Any, settings: PerceptionSettings, tick: int) -> List[KnownPlace]:
-    """A subject that starts where its own people have a settlement or a camp knows that place, however far: every building of the region (a subject that keeps coin) and every food
+    """A subject that starts where its own people have a settlement or a camp knows, however far, every building of the region (a subject that keeps coin) and every food
     node inside the region's bounds that it can eat from.
 
     Gap: in a town the test is coin, not the side, so "own people" is not asked there; a typed owner of regions can close it.

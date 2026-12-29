@@ -136,7 +136,7 @@ def test_a_hungry_camp_member_walks_to_its_peoples_thicket_and_eats_and_without_
         if arm == "treatment":
             assert {f"node:{nid}" for nid in node_ids} <= set(known), f"it knows its camp's thickets: {sorted(known)}"
         else:
-            assert not any(place.sign.food_visible for place in known.values()), f"it knows no food place: {sorted(known)}"
+            assert not any(place.seen_state.food_visible for place in known.values()), f"it knows no food place: {sorted(known)}"
         return True
 
     run = run_with_control(lambda: compile_world(WORLD, SEED), ticks=WINDOW, seed=SEED, observe=read, trace=read, check_setup=check_setup,

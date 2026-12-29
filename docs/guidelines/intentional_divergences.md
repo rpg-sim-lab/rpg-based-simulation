@@ -4607,7 +4607,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.345 A Body Knows The Food Of The Town Or Camp Its Own People Hold (ch04, "Known places"; KNOW-05; TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH)
 
-- **Behavior**: Old: at the start only a body that keeps coin knew its settlement's buildings, and a homed creature knew food within 10 tiles of home, so a goblin or orc of a camp knew no food farther off. New: a body that starts in a region where its own people have a settlement or a camp knows that place and the food there that it can eat. The orc stronghold holds a camp place and two berry thickets, the goblin camp four thickets.
+- **Behavior**: Old: at the start only a body that keeps coin knew its settlement's buildings, and a homed creature knew food within 10 tiles of home, so a goblin or orc of a camp knew no food farther off. New: a body that starts in a region where its own people have a settlement or a camp knows the food there that it can eat and, if it keeps coin, the buildings there. The orc stronghold holds a camp place and two berry thickets, the goblin camp four thickets.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a camp's side is the one declared in content, so a camp that changes hands keeps it. In a town the test is coin, not the side. A body a camp spawns during play starts with no such memory. The thicket counts are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_camp_member_walks_to_the_food_its_people_know.py`, `tests/unit/engine/test_own_peoples_places.py`.
