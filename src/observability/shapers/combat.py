@@ -80,7 +80,7 @@ class CombatShaper:
                 ))
 
             property_updates = getattr(e_upd, "property_updates", None) or {}
-            if property_updates.get("combat_escape") == "EVASIVE_SUCCESS":
+            if property_updates.get("combat_escape") == "GOT_AWAY":
                 evaded_ids = list(property_updates.get("combat_escape_evaded_ids") or [])
                 events.append(SimulationEvent(
                     event_type="combat_engagement_ended", event_category="combat",

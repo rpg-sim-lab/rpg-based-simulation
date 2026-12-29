@@ -40,12 +40,12 @@ def may_start_on(me: "EntityState", other: "EntityState", state: "JudgementConte
 
 def pair_permitted(me: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
     """True when the law permits ``me`` to attack ``other`` wherever they stand, read off ``verify_attack_legality`` so the permission test has one home."""
-    return LegalityServiceV2.verify_attack_legality(me, other, state, is_opportunity_attack=True)[1] in _PERMITTED_PAIR
+    return LegalityServiceV2.verify_attack_legality(me, other, state, ignore_readiness=True)[1] in _PERMITTED_PAIR
 
 
 def sight_blocked(me: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
     """True when ``verify_attack_legality`` (readiness bypassed) refuses a blow on ``other`` from here for want of line of sight."""
-    return LegalityServiceV2.verify_attack_legality(me, other, state, is_opportunity_attack=True)[1] is ReasonCode.LOS_OBSTRUCTED
+    return LegalityServiceV2.verify_attack_legality(me, other, state, ignore_readiness=True)[1] is ReasonCode.LOS_OBSTRUCTED
 
 
 def chosen_target(entity: "EntityState") -> Optional[int]:

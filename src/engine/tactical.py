@@ -22,6 +22,7 @@ from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSel
 from src.engine.rpg_depth import WoundService
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import carry_on_proposal, comparison_due, comparison_row, decide, eat_here_proposal, may_carry_on, with_intent
+from src.engine.decision.flight_end import with_flight_ended
 from src.engine.decision.strike_candidates import chosen_target
 from src.engine.tactical_destinations import wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
@@ -221,7 +222,13 @@ class TacticalDecisionSystem:
         Determines the next tactical intent for an entity.
         Bounded to local visibility and immediate combat state.
         Optimized v2.5: Accepts pre-calculated neighbours from cognition domain; ``region_trauma`` is not read here (the danger reading takes its own).
+        A choice that ends a held flight well notes it in the same update (``with_flight_ended``).
         """
+        return with_flight_ended(state, entity, TacticalDecisionSystem._chosen_intent(state, entity, neighbors))
+
+    @staticmethod
+    def _chosen_intent(state: AuthoritativeState, entity: EntityState, neighbors: Optional[List[EntityState]]) -> EntityUpdate:
+        """The intent itself, one comparison per turn."""
 
         # 0. Global Legality Guard
         # Optimized v2.5: verify_action_legality now uses DomainView cache

@@ -14,7 +14,6 @@ from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate, LifecycleUpdate
 from src.core.enums import ReasonCode
 
-from src.engine.felt_swing import felt_lethal_attacker
 from src.engine.body_states import step_cost
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
@@ -23,7 +22,6 @@ from src.engine.mover_checks import verify_mover
 from src.engine.service_reach import service_tile
 from src.systems.world_systems.navigation import NavigationSystem
 from src.world.environment import EnvironmentService
-from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import TerrainCostService
 
 from src.engine.movement_cache import MovementPlanKey, MovementPlan
@@ -51,30 +49,6 @@ class StepQuery:
     target_pos: Tuple[float, float]
     move_speed_mult: float
     quarry_id: Optional[int] = None
-
-
-def is_evasive_flight(mode: MovementMode, style: int) -> bool:
-    """A retreat by an EVASIVE (style 2) mover is a disengagement the free swing (COMB-009) cannot reach. The one predicate movement and the flight guard share."""
-    return mode == MovementMode.RETREAT and style == 2
-
-
-def live_action_style(entity: "EntityState", state_or_context: Any) -> int:
-    """The action style the entity fights in now: the frozen construction-time field, or, with ENABLE_HABIT_BIAS_ACTION_STYLE ON, the style re-derived
-    from habit-biased bravery (TCK-20260831-HABIT-BIAS-WIRING). Must stay synchronized with the identical re-derivation in tactical.py:evaluate_entity_intent
-    (SUB-381). `state_or_context` is typed Any, so the flag read falls back safely to OFF if feature_flags is absent."""
-    style = entity.combat.action_style
-    flags = getattr(state_or_context, "feature_flags", None) or {}
-    if flags.get("ENABLE_HABIT_BIAS_ACTION_STYLE", "OFF") == "ON":
-        from src.domains.emotion.habit_service import HabitBiasService, HABIT_PATTERN_COMBAT_ENGAGEMENT
-        from src.content_semantics.personality import get_action_style_for_bravery
-        effective_bravery = HabitBiasService.apply_habit_bias(
-            entity.cognition.memory.habit,
-            [HABIT_PATTERN_COMBAT_ENGAGEMENT],
-            entity.identity.personality.bravery,
-        )
-        effective_bravery = max(0.0, min(1.0, effective_bravery))
-        style = get_action_style_for_bravery(effective_bravery)
-    return style
 
 
 # 2.213 (COMB-356): the way-round law's two numbers live in data (data/content/movement/wayround_settings.yaml, a catalog family, so they are part of the run's identity): the step limit before the
@@ -138,12 +112,8 @@ def _place_occupied(target_tile: Tuple[int, int], entity: EntityState, state_or_
 
 @dataclass(frozen=True, slots=True)
 class SlidingTick:
-    """What the movement phase knows about the tick so far, handed to `MovementSystem.resolve_move` beside the tick-start mover: `defender` is the mover's body with
-    its merged update applied (None: nothing merged for it), so an opportunity attack on it is judged on the health it has left after the hits already resolved this tick;
-    `dead` is the set of bodies this tick's merged updates (and the earlier steps of this pass) already left dead: none of them strikes; `quarry` is where the body a closing move
-    is after stands now (``quarry_of``). Defaults keep every other caller as it was."""
-    defender: Optional[EntityState] = None
-    dead: frozenset = frozenset()
+    """What the movement phase knows about the tick so far, handed to `MovementSystem.resolve_move` beside the tick-start mover: `quarry` is where the body a closing move
+    is after stands now (``quarry_of``). The default keeps every other caller as it was."""
     quarry: Optional[Quarry] = None
 
 
@@ -153,49 +123,6 @@ def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], move
     quarry = None if sliding is None else sliding.quarry
     quarry_id = None if quarry is None or (int(step[0]), int(step[1])) == quarry.at else quarry.body_id
     return StepQuery(step, target_pos, move_speed_mult, quarry_id)
-
-
-def _resolve_opportunity_group(updates: Dict[int, EntityUpdate], entity: EntityState, engaged_hostiles: Any, state_or_context: Any, sliding: Optional[SlidingTick]) -> None:
-    """The opportunity attack of a step (Milestone 8 P0): the engaged hostiles that are not already dead this tick strike the mover as one group, resolved on `sliding.defender`
-    (the health left after the hits already taken), and the reward lifts onto the group's primary attacker. Writes into `updates`."""
-    entities = getattr(state_or_context, 'entities', {})
-    defender = sliding.defender if sliding is not None and sliding.defender is not None else entity
-    attackers = []
-    for eid in engaged_hostiles:
-        attacker = entities.get(eid)
-        # A body this tick's merged updates already left dead strikes nobody (ch02: no move, no attack; "A kill is final within the tick").
-        # `engaged_hostiles` itself stays the tick-start list: the evasive flight and the felt-lethal hold read it as it is.
-        if attacker and (sliding is None or attacker.id not in sliding.dead): attackers.append(attacker)
-
-    if attackers:
-        # The mover is judged on the health it has left after the hits already resolved this tick (its tick-start body with its merged
-        # update applied, `defender`), so two hits that are only lethal together end it here as a DEFEAT with one reward to the group's
-        # primary attacker, not as a body at hp 0 that is still alive. Everything else in this method reads the tick-start `entity`.
-        combat_update = CombatResolutionSystem.resolve_multi_attack(
-            attackers, defender, state_or_context, is_opportunity_attack=True, is_lethal=False
-        )
-        # No lifecycle update is lifted here: a terminal DEFEAT (is_lethal=False) is classified
-        # and recorded by resolve_lifecycle from the persisted outcome_kind, which
-        # synthesizes its own LifecycleUpdate (TCK-20261001-RETIRE-HERO-REBIRTH-...).
-        updates[entity.id] = EntityUpdate(entity_id=entity.id, combat=combat_update)
-
-        # combat_update.resource_transfers rewards whoever defeated `entity` (the
-        # attackers), not `entity` itself — must be lifted onto the attacker's own
-        # top-level EntityUpdate.resource_transfers, the only field
-        # ResourceTransactionSystem.resolve_all() reads (src/engine/economy.py:58).
-        # Left un-lifted, the reward was silently orphaned inside a nested CombatUpdate
-        # that nothing ever reads back out. attacker_id follows the same "first attacker"
-        # attribution convention already used for multi-attacker kills elsewhere
-        # (src/observability/event_shapers.py:158).
-        if combat_update.resource_transfers and combat_update.attacker_id is not None:
-            reward_upd = EntityUpdate(
-                entity_id=combat_update.attacker_id,
-                resource_transfers=combat_update.resource_transfers,
-            )
-            existing_attacker_upd = updates.get(combat_update.attacker_id)
-            updates[combat_update.attacker_id] = (
-                existing_attacker_upd.merge(reward_upd) if existing_attacker_upd else reward_upd
-            )
 
 
 class MovementSystem:
@@ -241,7 +168,7 @@ class MovementSystem:
         elif dy != 0:
             sidesteps = [(x + 1, y), (x - 1, y)]
 
-        # Threat-aware sorting: Prefer tiles that don't trigger OAs. The body a closing move is after does not count: a tile beside it is where the move is going.
+        # Threat-aware sorting: prefer tiles beside fewer hostiles. The body a closing move is after does not count: a tile beside it is where the move is going.
         sidesteps.sort(key=lambda p: (
             sum(1 for h in LegalityServiceV2.get_engaged_hostiles_at_pos(p, entity, state_or_context) if h != query.quarry_id),
             LegalityServiceV2.get_manhattan_dist(p, target_pos)
@@ -404,49 +331,6 @@ class MovementSystem:
         return move_speed_mult * mode_mults.get(mode, 1.0)
 
     @staticmethod
-    def _held_by_felt_lethal_swing(entity: EntityState, state_or_context: Any, engaged_hostiles: List[int], skip_oa: bool) -> Optional[Dict[int, EntityUpdate]]:
-        """2.204 (CONFLICT-04): the update that holds a step which would give the free swing to a hostile the subject has felt will finish it, else None.
-
-        Held as a blocked step is: no position, no stamina, no free swing, no fled learning, no cache entry; the stored target stays and wait_count is not touched."""
-        if not engaged_hostiles or skip_oa:
-            return None
-        felt = felt_lethal_attacker(state_or_context, entity)
-        if felt is None or felt.id not in engaged_hostiles:
-            return None
-        return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.FELT_LETHAL_FREE_SWING, wait_count_delta=0))}
-
-    @staticmethod
-    def _store_plan(m_cache: Any, cache_key: Optional[MovementPlanKey], plan: Optional[MovementPlan]) -> None:
-        """Write the step plan a taken step computed (deferred from the decision ladder until the free-swing check has passed)."""
-        if plan is not None:
-            m_cache.put(cache_key, plan)
-
-    @staticmethod
-    def _evasive_escape(entity: EntityState, engaged_hostiles: List[int], skip_oa: bool, flags: Dict[str, Any], current_tick: int) -> Tuple[Dict[str, Any], Any]:
-        """The additive escape tag and the fled-learning write of an evasive step away from engaged hostiles (empty and None otherwise)."""
-        # Real, additive tag for a genuine successful escape (real hostile(s) present, would have
-        # attacked, but didn't) -- previously left zero trace on the returned EntityUpdate, making
-        # this real outcome indistinguishable from an ordinary move with nothing nearby
-        # (TCK-20260809-COMBAT-LIFECYCLE-OBSERVABILITY). Mirrors this file's own established
-        # property_updates pattern (see "movement_resolution": "POSITION_SWAP" elsewhere in this
-        # module) -- purely additive, no change to the real skip_oa/OA resolution logic itself.
-        escape_tag: Dict[str, Any] = {}
-        fled_cognition = None
-        if engaged_hostiles and skip_oa:
-            escape_tag = {
-                "combat_escape": "EVASIVE_SUCCESS",
-                "combat_escape_evaded_ids": list(engaged_hostiles),
-            }
-            # TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER (Sec 13.5a): a real, weak FLED
-            # learning signal for each hostile evaded here -- gated on ENABLE_COMBAT_ENGAGEMENT,
-            # same as the passive-observation and combat-learning writes elsewhere in this
-            # feature, so the flag stays the single real on/off switch for the whole mechanism.
-            if flags.get("ENABLE_COMBAT_ENGAGEMENT", "OFF") == "ON":
-                from src.domains.combat_engagement.learning_outcome import apply_fled_learning
-                fled_cognition = apply_fled_learning(entity, tuple(engaged_hostiles), current_tick)
-        return escape_tag, fled_cognition
-
-    @staticmethod
     def resolve_move(
         state_or_context: Any,
         entity: EntityState,
@@ -528,7 +412,6 @@ class MovementSystem:
         wayround_set: Optional[Tuple[int, int, Tuple[int, int], int]] = None
         wayround_clear = False
         giveup_record: Optional[GiveUpRecord] = None
-        pending_plan = None
 
         if not success and MovementSystem._has_arrived_beside_unenterable_target(entity, effective_target, target_pos, reason_code):
             return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True))}
@@ -576,9 +459,9 @@ class MovementSystem:
                 wait_delta = -entity.navigation.wait_count
                 osc_delta = -entity.navigation.oscillation_count
 
-                # Cache successful move on cache miss (written after the free-swing check below, so a held step leaves the cache as a blocked step does)
+                # Cache successful move on cache miss
                 if m_cache is not None and cache_key is not None and cached_plan is None and effective_target is not None:
-                    pending_plan = MovementPlan(next_step=effective_target, valid_until_tick=current_tick + 10)
+                    m_cache.put(cache_key, MovementPlan(next_step=effective_target, valid_until_tick=current_tick + 10))
 
         # Logic ID: COMB-010 (Anti-stalemate logic handles chase/kite loops)
         if not success and not replan:
@@ -590,33 +473,7 @@ class MovementSystem:
                 )
             )}
 
-        # 5. Opportunity Attack Check (Milestone 8 P0)
-        engaged_hostiles = LegalityServiceV2.get_engaged_hostiles(entity, state_or_context) if success else []  # a free swing is for a step taken
-        
-        # Disengagement Logic
-        skip_oa = False
-        style = live_action_style(entity, state_or_context)
-        flags = getattr(state_or_context, "feature_flags", None) or {}
-        if is_evasive_flight(mode, style):
-             skip_oa = True
-
-        held = MovementSystem._held_by_felt_lethal_swing(entity, state_or_context, engaged_hostiles, skip_oa)
-        if held is not None:
-            return held
-
-        escape_tag, fled_cognition = MovementSystem._evasive_escape(entity, engaged_hostiles, skip_oa, flags, current_tick)
-
-        # 5. Opportunity Attack Trigger (Checklist Section 8)
-        # Logic ID: COMB-009 (Disengagement, pursuit, target stickiness are explicit rules)
-        # Logic ID: COMB-272 (Disengagement has explicit consequence)
-        # VERIFIED v2: disengagement_consequences
-        # Logic ID: COMB-273 (Opportunity consequences apply only under legal conditions)
-        if engaged_hostiles and not skip_oa:
-            _resolve_opportunity_group(updates, entity, engaged_hostiles, state_or_context, sliding)
-
-        MovementSystem._store_plan(m_cache, cache_key, pending_plan)
-
-        # 6. Final Subject Execution
+        # 5. Final Subject Execution. Stepping away from an adjacent enemy is an ordinary step: it draws no blow.
         actor_up = updates.get(entity.id, EntityUpdate(entity_id=entity.id))
 
         # Stamina drain on movement (Checklist Part 6 Section E)
@@ -668,8 +525,6 @@ class MovementSystem:
             moved_this_tick=success,
             navigation=nav_upd,
             stamina_update=stamina_upd,
-            property_updates={**actor_up.property_updates, **escape_tag} if escape_tag else actor_up.property_updates,
-            cognition_bundle_set=fled_cognition if fled_cognition is not None else actor_up.cognition_bundle_set,
         )
 
         

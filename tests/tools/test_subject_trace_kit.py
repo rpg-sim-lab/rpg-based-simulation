@@ -59,13 +59,13 @@ def test_the_legality_wrapper_returns_the_original_result_object_and_records_onl
     try:
         in_window = FakeLegality.verify_attack_legality(entity(7), entity(8), state(150))
         assert in_window is FakeLegality.result                                             # the SAME object: pass-through
-        FakeLegality.verify_attack_legality(entity(7), entity(8), state(150), True)         # an opportunity attack
+        FakeLegality.verify_attack_legality(entity(7), entity(8), state(150), True)         # a call judged without the readiness bar
         FakeLegality.verify_attack_legality(entity(8), entity(7), state(150))               # the subject is the TARGET: not recorded
         FakeLegality.verify_attack_legality(entity(9), entity(8), state(150))               # not a subject: not recorded
         FakeLegality.verify_attack_legality(entity(7), entity(8), state(300))               # outside the window: not recorded
     finally:
         spy.restore()
-    assert [(r["attacker_id"], r["target_id"], r["tick"], r["tick_source"], r["opportunity"], r["legal"], r["reason"], r["failure_text"]) for r in spy.legality_rows] == [
+    assert [(r["attacker_id"], r["target_id"], r["tick"], r["tick_source"], r["ignore_readiness"], r["legal"], r["reason"], r["failure_text"]) for r in spy.legality_rows] == [
         (7, 8, 150, "context", False, False, "OUT_OF_RANGE", "target out of range"), (7, 8, 150, "context", True, False, "OUT_OF_RANGE", "target out of range")]      # CHANGED (S1): no more in_window null row
     assert FakeLegality.verify_attack_legality.__func__ is original.__func__ if hasattr(FakeLegality.verify_attack_legality, "__func__") else FakeLegality.verify_attack_legality is original
 
