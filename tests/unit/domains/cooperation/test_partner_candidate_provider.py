@@ -37,7 +37,7 @@ def test_provider_prefers_trusted_nearby_candidate():
     
     # Set relationship values
     req.social.trust_history[2] = 0.9 # Trusted
-    req.social.trust_history[3] = 0.2 # Untrusted
+    req.social.trust_history[3] = -0.6 # Untrusted
     
     # Midday: by night neither side of a 7-tile pair is in sight, and only a body that can be told is a candidate.
     state = AuthoritativeState(entities={1: req, 2: cand_a, 3: cand_b}, tick=1, seed=123, world_time=1200)

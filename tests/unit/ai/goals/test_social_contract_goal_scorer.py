@@ -72,7 +72,7 @@ def test_social_contract_goal_scorer_implements_goal_scorer_protocol():
 
 def test_social_contract_goal_scorer_metadata_carries_raw_score_and_contract_identity():
     """
-    Worked arithmetic: trust=0.8 (trust_history, no bond), urgency: expiry_tick=50, duration=100,
+    Worked arithmetic: trust=0.8 (the share of a stored 0.6, no bond), urgency: expiry_tick=50, duration=100,
     current_tick=0 -> ticks_remaining=50 -> urgency=1.0-min(1.0,50/100)=0.5. value: amount=100,
     evolution_level=1 -> expected_amount=50 -> value=min(1.0,100/50)=1.0.
     raw = 0.8*1.0 + 0.5*1.0 + 1.0*0.9 = 2.2.
@@ -82,7 +82,7 @@ def test_social_contract_goal_scorer_metadata_carries_raw_score_and_contract_ide
         terms={"amount": 100, "duration": 100},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
-    ent = V2EntityBuilder(1).kind("hero").social(trust_history={2: 0.8}).strategic(
+    ent = V2EntityBuilder(1).kind("hero").social(trust_history={2: 0.6}).strategic(
         contracts={"c1": contract}
     ).build()
     state = _state(entities={1: ent}, tick=0)
@@ -149,11 +149,11 @@ def test_social_contract_goal_scorer_reduces_multiple_active_contracts_to_one_ca
     """
     Worked arithmetic for both candidates (current_tick=0, evolution_level=1):
 
-    LOAN (c_first): trust=0.8 (trust_history), expiry_tick=50, duration=100 ->
+    LOAN (c_first): trust=0.8 (the share of a stored 0.6), expiry_tick=50, duration=100 ->
     urgency=0.5; amount=100 -> expected_amount=50 -> value=min(1.0,2.0)=1.0.
     raw = 0.8+0.5+0.9 = 2.2.
 
-    LOAN (c_loan): trust=0.9 (trust_history), expiry_tick=100, duration=200 ->
+    LOAN (c_loan): trust=0.9 (the share of a stored 0.8), expiry_tick=100, duration=200 ->
     ticks_remaining=100 -> urgency=1.0-min(1.0,100/200)=0.5; amount=100 -> expected_amount=50 ->
     value=min(1.0,2.0)=1.0. raw = 0.9+0.5+0.9 = 2.3.
 
@@ -171,7 +171,7 @@ def test_social_contract_goal_scorer_reduces_multiple_active_contracts_to_one_ca
         status=ContractStatus.ACTIVE, expiry_tick=100,
     )
     ent = V2EntityBuilder(1).kind("hero").social(
-        trust_history={2: 0.8, 3: 0.9}
+        trust_history={2: 0.6, 3: 0.8}
     ).strategic(contracts={"c_first": first, "c_loan": loan}).build()
     state = _state(entities={1: ent}, tick=0)
 

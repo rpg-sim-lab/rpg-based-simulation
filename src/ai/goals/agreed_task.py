@@ -11,19 +11,12 @@ from src.core.agreed_task import agreed_target_id, current_agreed_task
 from src.core.arrival import has_arrived
 from src.core.navigation_purpose import objective_walk_purpose
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveStatus, ProjectStatus
+from src.core.trust import regard_share_in
 from src.strategy.destination_suppression import propose_target
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.strategic import ObjectiveState
-
-
-def _trust_in(helper: "EntityState", asker_id: int) -> float:
-    """The helper's trust in the asker, 0 to 1: the bond's sentiment mapped from -1..1, else its trust history, else one half."""
-    bond = helper.social.bonds.get(asker_id)
-    if bond:
-        return float((bond.sentiment + 1.0) / 2.0)
-    return float(helper.social.trust_history.get(asker_id, 0.5))
 
 
 class AgreedTaskScorer(GoalScorer):
@@ -40,7 +33,7 @@ class AgreedTaskScorer(GoalScorer):
         if propose_target(entity, place, state.tick, objective_walk_purpose(GoalKind.AGREED_TASK)) is None:
             return none
         settings = ask_settings()
-        utility = settings.help_bid_base + settings.help_bid_per_trust * _trust_in(entity, entry.asker_id)
+        utility = settings.help_bid_base + settings.help_bid_per_trust * regard_share_in(entity, entry.asker_id)
         return GoalScore(kind=GoalKind.AGREED_TASK, utility=utility, target_id=agreed_target_id(entry.agreement_id), target_pos=place,
                          metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
 

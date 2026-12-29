@@ -15,6 +15,7 @@ from src.core.state import EntityState, AuthoritativeState
 from src.core.updates import EntityUpdate, StrategicUpdate, SocialUpdate, SocialBondUpdate
 from src.core.strategic import (CONGESTION_BLOCKER_ID, ContractState, ContractKind, ContractStatus, ContractTask, ObjectiveState, RiskLevel,
                                 contract_is_due, is_rest_here)
+from src.core.trust import trust_share_in
 from src.domains.cooperation.postures import CooperationPosture
 from src.domains.cooperation.evaluators import HelpNeed, PartnerFitReport
 from src.domains.cooperation.providers import AskingView, PartnerCandidate
@@ -425,7 +426,7 @@ class PartyObjectiveAlignmentService:
                 continue
                 
             # Trust check: low trust leads to drift
-            trust = mb.social.trust_history.get(leader.id, 0.5)
+            trust = trust_share_in(mb, leader.id)
             if trust < 0.35:
                 drifting.append(mb.id)
                 reasons[mb.id] = "Low trust in leader objective target"
@@ -491,7 +492,7 @@ class PartyCohesionService:
                 continue
                 
             # Trust collapse
-            trust = mb.social.trust_history.get(leader.id, 0.5)
+            trust = trust_share_in(mb, leader.id)
             if trust < 0.2:
                 abandoning_members.append(m_id)
                 reasons.append(f"Member {m_id} trust collapsed under threshold")
