@@ -64,7 +64,7 @@ Eating, gear, potions, trade, quests, lessons, craft, repair, stamina for work: 
 docs/mechanics/02_combat_laws.md; docs/mechanics/03_economic_laws.md; docs/mechanics/04_strategic_cognition.md; docs/engine/authoritative_pipeline.md
 
 ## Related Stored Artifacts
-plan.md, reviewed twice for its design (FIT, FIT, FIT_WITH_NOTES with the note taken in)
+plan.md, reviewed three times for its design (FIT)
 
 ## Related Code Areas
 src/engine/pipeline_phases/; src/core/; src/content/; src/engine/legality.py
@@ -72,7 +72,7 @@ src/engine/pipeline_phases/; src/core/; src/content/; src/engine/legality.py
 ## Assumptions / Open Questions
 Until the loot ticket is built a body picks up only by the request step 3 makes; the plan's wording rules.
 
-Which text is final: `plan.md`, sha256 358756cd3504. It is draft 3074b645 with the owner's two answers in section 8. The owner's comments name 361b4a24, the draft minutes before; after it one point changed: a hit in the last tick of a shift, if large enough to stop the action, pays the part done (5 of 6 coins) instead of nothing. The two choices he answered read the same in both.
+Which text is final: `plan.md`, sha256 c2ea9815c5cf. It is draft 3074b645 with the owner's two answers in section 8. The owner's comments name 361b4a24, the draft minutes before; after it one point changed: a hit in the last tick of a shift, if large enough to stop the action, pays the part done (5 of 6 coins) instead of nothing. The two choices he answered read the same in both.
  Read every caller of the free blow before step 5.
 
 ## Durable state, lifecycle and clocks

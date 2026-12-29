@@ -57,7 +57,7 @@ Not in the record: a **step** (its own clock), a **blow** (the bar), a skill's r
 ## 3. Inside one tick
 1. **Who acts.** A busy body gets no other act and no step. It thinks only when something wakes it (section 5).
 2. **Decide.** Everybody else chooses. Starting an action is a request like any other.
-3. **Walks and blows** happen, as today, before any action ends. **A choice made this tick beats the record:** a woken body that chose to flee or strike does so in this tick, and its record is cleared as stopped. One that chose another action starts it at once.
+3. **Walks and blows** happen, as today, before any action ends. **A choice made this tick beats the record:** a woken body that chose to flee or strike does so in this tick, and its record is cleared as stopped (with `part`, the part done is paid as for any stop). One that chose another action starts it at once.
 4. **One place for actions**, in place of today's two for harvest. It takes them in this order:
    - **stop:** the body died or collapsed, was hit hard enough, cannot pay the stamina any more, was moved so that its target is out of reach, asked for something else, or its target is gone. The record is cleared and the reason noted. With `part`, the part done is paid now. Hunger or tiredness that brings a body down is a stop like any other;
    - **end:** the last tick is reached and nothing stopped it. All conditions are checked again, then the effect goes through today's transfer of goods and coin, and the record is cleared. A hit in the last tick still stops it;
@@ -127,4 +127,4 @@ For information:
 - Work stopped early is paid for the part done (on the approved page): 120 of 200 ticks gives 3 of 6 coins.
 
 ## Design review
-Two rounds, 2026-12-29. Record FIT, data row FIT, order within a tick FIT_WITH_NOTES; its one note, that a new choice counts in the tick it is made, is taken in. Sentence for the pull request: "The record and its data row fit for later actions such as trade, craft and talk, and a body's new choice takes effect in the tick it is made."
+Two rounds, 2026-12-29. Record FIT, data row FIT, order within a tick FIT after its notes were taken in: a new choice counts in the tick it is made, and a body that flees from paid work is paid its part. Sentence for the pull request: "The record and its data row fit for later actions such as trade, craft and talk, and a body's new choice takes effect in the tick it is made."
