@@ -230,3 +230,9 @@ Revert the PR: rows, code and scheme go together. Checkpoints saved with cards d
 - Fading must say what a renewal does: with a half-life, bringing a value up to date and stamping it anew changes nothing. `role` and `defeats` need their rule too.
 - The strength estimate (3c) joins the ranking, or a feared enemy seen in peace is dropped.
 - Each appended field moves the hash scheme.
+
+### After the two reviews of the finished code
+- A creature met only in the change at hand loses a tie of strength. Without it, five equal attackers that strike in turn at a body with four free places pushed each other out and no grudge grew.
+- Stated as limits in the law text: the dead keep their places; the weakest newcomer among many attackers is not remembered; what a campaign carries over is fresh for the first 300 ticks.
+- `resolve_contract_outcome` must be given its tick. A test pins the fields of a card that enter the state hash.
+- The matrix row now names its reader (the note under step 13 is settled).

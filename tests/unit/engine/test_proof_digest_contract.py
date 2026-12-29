@@ -24,6 +24,7 @@ from src.config.profiles import HardwareClass, RuntimeProfile
 from src.core.builder import V2EntityBuilder
 from src.core.models.inventory import AcquiredMethod, ItemInstance
 from src.core.models.quests import QuestOpportunity
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState, ClanState, FactionState
 from src.core.strategic import MarriageState, MarriageStatus, SourceTrustEntry
 from src.domains.information.providers import (
@@ -149,6 +150,16 @@ def test_v7_is_v6_with_the_card_records_folded_into_cards():
     """Migration proof: put the seven keys back in place of `cards` and the v6 digest is reproduced exactly, so nothing else moved."""
     assert _digest_of(_v6_form(_carried_state())) == FIXTURE_DIGEST_V6
     assert CanonicalStateHasher.get_hash(_carried_state()) != FIXTURE_DIGEST_V6
+
+
+def test_v7_hashes_every_field_of_a_card():
+    """The fixture's bodies know nobody, so the card's own shape is checked here: a field added to the card changes real digests and needs a new scheme."""
+    state = _carried_state()
+    hero = state.entities[1]
+    social = dataclasses.replace(hero.social, cards={2: CreatureCard(subject_id=2, trust=0.5)})
+    state = dataclasses.replace(state, entities={**state.entities, 1: dataclasses.replace(hero, social=social)})
+    hashed = CanonicalStateHasher.to_canonical_data(state)["entities"]["1"]["social"]["cards"]["2"]
+    assert set(hashed) == {"subject_id", "trust", "feeling", "familiarity", "grudge", "defeats", "refusals", "role", "family", "sworn_enemy", "renewed_tick"}
 
 
 def test_v6_is_v5_without_the_removed_fields():

@@ -4,7 +4,7 @@
 ``keep_strongest`` says which cards stay when a body knows more creatures than the limit."""
 from __future__ import annotations
 
-from typing import Dict, Iterable, Iterator, Protocol, Tuple
+from typing import Collection, Dict, Iterable, Iterator, Protocol, Tuple
 
 from src.core.models.social import CreatureCard, SocialComponent
 
@@ -33,11 +33,12 @@ class CardLimits(Protocol):
         ...
 
 
-def keep_strongest(cards: Iterable[CreatureCard], limits: CardLimits, tick: int) -> Dict[int, CreatureCard]:
+def keep_strongest(cards: Iterable[CreatureCard], limits: CardLimits, tick: int, newcomers: Collection[int] = ()) -> Dict[int, CreatureCard]:
     """At most ``limits.cards_max`` of ``cards``, in the order given.
 
     Family and sworn enemies go first, the strongest ``protected_max`` of them. All others, the rest of those among them, rank by: changed within
-    ``fresh_ticks``, then strength, then the later change, then the lower id."""
+    ``fresh_ticks``, then strength, then not among the ``newcomers`` (creatures first met in this change), then the later change, then the lower id.
+    A newcomer loses a tie, so of many equal attackers that strike in turn some stay and their cards grow."""
 
     def strength(card: CreatureCard) -> float:
         return max(abs(card.trust or 0.0), abs(card.feeling or 0.0), card.grudge / limits.grudge_max)
@@ -45,8 +46,9 @@ def keep_strongest(cards: Iterable[CreatureCard], limits: CardLimits, tick: int)
     def protected_rank(card: CreatureCard) -> Tuple[float, int, int]:
         return (strength(card), card.renewed_tick, -card.subject_id)
 
-    def rank(card: CreatureCard) -> Tuple[bool, float, int, int]:
-        return (tick - card.renewed_tick <= limits.fresh_ticks, *protected_rank(card))
+    def rank(card: CreatureCard) -> Tuple[bool, float, bool, int, int]:
+        value, renewed, by_id = protected_rank(card)
+        return (tick - card.renewed_tick <= limits.fresh_ticks, value, card.subject_id not in newcomers, renewed, by_id)
 
     held = list(cards)
     close = sorted((card for card in held if card.family or card.sworn_enemy), key=protected_rank, reverse=True)

@@ -124,6 +124,16 @@ def test_two_attackers_that_strike_in_turn_both_keep_a_growing_grudge() -> None:
     assert (held[7].grudge, held[8].grudge) == (0.5, 0.5)
 
 
+def test_of_more_equal_attackers_than_places_the_first_ones_stay_and_grow() -> None:
+    held = {card.subject_id: card for card in (_card(1, 0.9, family=True), _card(2, 0.9, family=True))}
+    for tick, attacker in enumerate((7, 8, 9) * 2, start=NOW):
+        before = held.get(attacker, CreatureCard(subject_id=attacker))
+        newcomers = {attacker} - held.keys()
+        held[attacker] = replace(before, grudge=before.grudge + 0.25, renewed_tick=tick)
+        held = keep_strongest(held.values(), _Limits(cards_max=4), tick, newcomers)
+    assert {other: card.grudge for other, card in held.items() if other > 2} == {7: 0.5, 8: 0.5}
+
+
 def test_a_tie_goes_by_the_older_change_then_by_the_higher_id_whatever_the_order() -> None:
     held = [_card(1, tick=4), _card(2, tick=5), _card(3, tick=5), _card(4, tick=5)]
     assert sorted(_stay(*held)) == [2, 3, 4]

@@ -43,7 +43,7 @@ class _TouchedCards:
         settings = creature_card_settings()
         if len(self._copy) <= settings.cards_max:
             return self._copy
-        return keep_strongest(self._copy.values(), settings, self._tick)
+        return keep_strongest(self._copy.values(), settings, self._tick, newcomers=self._copy.keys() - self._social.cards.keys())
 
 
 class RelationshipService:

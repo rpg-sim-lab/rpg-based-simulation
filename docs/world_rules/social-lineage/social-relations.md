@@ -56,10 +56,10 @@ as separate real facts.** `parent_a_entity_id`/`parent_b_entity_id` (biological 
 Batch 05 evidence) and `MarriageState` (`src/core/strategic.py`) are real **structural
 relations** — checked directly, both persist independent of either party's own sentiment or
 belief; nothing in this repository derives them from, or requires them to agree with, either
-party's attitude. `SocialBond` (`src/core/models/social.py`) is this repository's own real
-**subjective relational state** — explicitly "a first-class *directed* relationship record":
-each entity's own `social.bonds[target_id]` stores that entity's own attitude toward a target,
-entirely independent of the target's own `bonds` entry about the source, with no additional
+party's attitude. The creature card (chapter 07, section 2) is this repository's own real
+**subjective relational state**, and it is directed:
+each body's own card about a target stores that body's own attitude toward it,
+entirely independent of the target's own card about the source, with no additional
 world-owned "relationship" fact required alongside either directional entry. This confirms the
 Rule's own claim: structural relation and subjective attitude are both real here, genuinely
 independent, and neither requires a third, mirrored fact for symmetry.
@@ -89,10 +89,10 @@ not about social relationship kinds specifically declaring their own reciprocity
 (`src/core/strategic.py`) is written to *both* parties' own `StrategicComponent.marriages` in
 the same transaction on acceptance (`docs/mechanics/04_strategic_cognition.md` §8) — a
 relationship kind a world rule (the Marriage Proposal Law) explicitly declares reciprocal, by
-writing both sides together, not by accident. `SocialBond`'s own directional trust/sentiment
-(SOC-01's own evidence) is the directional counter-example: nothing forces `A.bonds[B]` and
-`B.bonds[A]` to move together, and checked directly, `RelationshipService.process_update()`
-updates exactly one entity's own bond per call, never both symmetrically.
+writing both sides together, not by accident. The creature card's own directional trust and feeling
+(SOC-01's own evidence) is the directional counter-example: nothing forces A's card about B and
+B's card about A to move together, and checked directly, `RelationshipService.process_update()`
+updates exactly one body's own cards per call, never both symmetrically.
 
 **Scenarios:** [SL-S01](../scenarios/social-lineage-batch-09.md#sl-s01).
 
@@ -126,7 +126,7 @@ longer act.
 current relations all happen to implement the no-decay case, which is itself one valid
 instance of "declared semantics," not evidence the Rule requires it universally.**
 `RelationshipService.process_update()` (`src/systems/social_systems/relationships.py`) has no
-passive decay term anywhere on `bonds`/`public_reputation` — confirmed directly (also
+passive decay term anywhere on the creature cards or `public_reputation` — confirmed directly (also
 independently confirmed by `TCK-20260904-INHERITED-REPUTATION-SEED`'s own investigation:
 "`RelationshipService.process_update()` genuinely has no passive decay term anywhere on
 `public_reputation`"). `LifecycleSystem._transfer_inherited_feud()`/`_seed_dying_wish()` (Batch
@@ -191,7 +191,7 @@ real-causal-path requirement applied to relationship state specifically.**
 
 **Repository evidence: PARTIAL.** A betrayal is counted (`SocialComponent.betrayal_count`), but
 no record names the event behind it. `RelationshipService.process_update()` only ever accepts explicit, caller-supplied deltas —
-checked directly, no code path mutates `bonds`/`trust_history`/`sentiment` without a real
+checked directly, no code path changes a creature card without a real
 `SocialUpdate` produced by some other, real event.
 
 **Scenarios:** [SL-S02](../scenarios/social-lineage-batch-09.md#sl-s02) (friendship through
@@ -211,12 +211,12 @@ own §6 investigation ("a real decision path is still required... reuse Batch 06
 explicitly required this reuse rather than a restatement.**
 
 **Repository evidence: SUPPORTED, richly, across independent real consumers.**
-`src/domains/cooperation/evaluators.py` reads `requester.social.familiarity_history` and
-`bond.sentiment` to compute a real `trust_score` input to a cooperation decision — trust
-influences, it does not by itself cause cooperation. `entity.social.nemesis_ids` is read by
+`src/domains/cooperation/evaluators.py` reads the requester's
+card about the candidate to compute a real `trust_score` input to a cooperation decision — trust
+influences, it does not by itself cause cooperation. The card's sworn enemy mark is read by
 `AdventureRouteGenerator` (avoidance biasing), `src/engine/cognition.py` (emotional appraisal
 input), and `src/systems/social_systems/party_composition.py` (a real, documented precedence
-rule: "`nemesis_ids` takes precedence over a `FRIEND` bond.role when both are set") — fear/
+rule: the sworn enemy mark takes precedence over a `FRIEND` role when both are set) — fear/
 hostility feeds several independent decision layers as one input among others, never as a
 direct behavior trigger. `src/systems/social_systems/appraisal.py` reads a candidate's own
 bond toward the recruiter as one input to contract appraisal.
@@ -240,9 +240,9 @@ standing rather than population counts.**
 previously-flagged open question: Batch 01's own OWN-03 finding ("reputation scalar vs.
 reputation labels narrative relationship... flagged for the Social relations batch") is
 resolved here.** `SocialComponent.public_reputation` (a flat `0.0–2.0` scalar, "Unified
-reputation score") and `entity.social.bonds[target_id]` (a specific pair relationship) are
+reputation score") and a body's card about one target (a specific pair relationship) are
 confirmed structurally separate fields, neither derived from the other — a feared stranger and
-a trusting friend can hold entirely different `bonds` entries about the same subject while
+a trusting friend can hold entirely different cards about the same subject while
 that subject's own `public_reputation` scalar is a single shared number. **A third,
 independent representation, confirmed real but write-only**: `PublicReputationProfile.labels`
 (`src/core/cognition.py`, under `entity.cognition.relationships.public_reputation`) is a
@@ -284,11 +284,11 @@ own instruction not to preserve the Rule count artificially, this is moved rathe
 a Domain Rule.
 
 **Repository evidence: SUPPORTED, by the shape of the only real repair mechanism found.**
-`RelationshipService.process_update()` only ever moves `sentiment`/`familiarity` through
+`RelationshipService.process_update()` only ever moves feeling and familiarity through
 explicit deltas the caller supplies (`SocialUpdate.sentiment_delta`/`familiarity_delta`) — no
 code path detects "the belief behind this sentiment change was corrected" and reverses it
-automatically. Checked directly: no mechanism was found that restores a relationship's own
-`sentiment`/`role` when a contradicting `BeliefContradictionService.detect()` event fires
+automatically. Checked directly: no mechanism was found that restores the feeling or the
+role on a card when a contradicting `BeliefContradictionService.detect()` event fires
 (Batch 06 evidence) — the relationship layer and the belief layer are confirmed to update
 independently, with no automatic reconciliation wired between them.
 
@@ -388,17 +388,9 @@ this repository's own current implementation does or does not realize them.
   subject's `public_reputation` directly, with no perception/knowledge-mediated channel — a
   stranger reacts identically to someone with genuine history. This is the batch's own new
   CONFLICTING finding, superseding the original draft's "not independently investigated" note.
-- **A real duplication risk, not a duplicate-truth violation — worth naming.**
-  `SocialComponent` carries at least three parallel per-target-entity tracking structures for
-  overlapping hostility/trust concepts: the older per-dict fields (`trust_history`,
-  `familiarity_history`, `grudge_history`,
-  `combat_loss_counts`), the newer first-class `bonds: Dict[int,
-  SocialBond]` (with its own `RelationshipRole` classification, explicitly documented as
-  "Independent of nemesis_ids/grudge_history"), and `nemesis_ids` (a promoted subset of
-  `grudge_history`). `src/systems/social_systems/party_composition.py` documents a real,
-  already-resolved precedence rule between `nemesis_ids` and `bonds.role`, confirming this is
-  an actively-managed multiplicity, not an accidental drift — but it remains a real
-  multiplicity a future author should be aware of before adding a fourth tracking field.
+- **One home for what a body thinks of another.** Trust, feeling, familiarity, grudge, defeats, role and
+  the sworn enemy mark stand on one creature card per other body. A new fact of this kind is a field on
+  the card, not a record beside it.
 - **MISSING (consumer) — `PublicReputationProfile.labels` is write-only.** Confirmed during
   this follow-up: `ReputationUpdateService.process_witnessed_event()` writes it from
   `src/engine/quests.py`, but nothing anywhere reads `.labels` — not even the API presenter,

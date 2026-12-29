@@ -112,11 +112,13 @@ creature leaves more, the body forgets the weakest:
 
 1. Family and sworn enemies hold up to 12 places (data), the strongest first.
 2. All other cards, and family or sworn enemies beyond those places, rank by: not changed within the
-   last 300 ticks (data) goes first; then the weaker; then the one changed longer ago; then the higher id.
+   last 300 ticks (data) goes first; then the weaker; then the one met only in this change; then the one
+   changed longer ago; then the higher id.
 
 Strength is the largest of: trust without its sign, feeling without its sign, and grudge as a share of
 the largest grudge. A limit that follows from this: a child or a sworn enemy is safe only within the
-protected places. The cut happens only at a write that names a creature.
+protected places, and the dead keep theirs. Whoever is struck by more enemies at once than it has places
+remembers those that struck first or hardest. The cut happens only at a write that names a creature.
 
 Per-region reputation (§4, 0.0 to 2.0) is not part of a card.
 
