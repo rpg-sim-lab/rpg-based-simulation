@@ -119,7 +119,7 @@ Then one small pull request per group: eat, gear, potion (its plan says where a 
 **Watch:** wood, ore and herbs brought in, wages paid. **Wrong if** a body stays busy past its last tick, or starts and stops the same action again and again.
 
 ## 8. Settled by the owner
-1. **A busy body gives no free blow** at an enemy that walks away from it (#1093 8174020923). Busy = in the middle of any action that takes time (chop, eat, craft, trade, lesson, shift); not walking, fighting or standing.
+1. Dropped: a busy body gives no free blow (#1093 8174020923). The free blow itself is gone (#1093 8178325408), so nothing is left to rule.
 2. **The shop's goods and price count at the end of the deal** (#1093 8173992764). Holding goods back for a buyer can come later.
 
 For information:

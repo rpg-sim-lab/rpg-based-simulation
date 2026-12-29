@@ -33,7 +33,7 @@ R2
 files 10; src 20-60; layers 2
 
 ## Request Summary
-Harvest and work cost no stamina today, and stamina returns between two blows. The last group of the common action record. Owner: way C and its first numbers #1093 8171370268, the wakes 8171585807, a deal is settled at its end 8173992764, a busy body gives no free blow 8174020923.
+Harvest and work cost no stamina today, and stamina returns between two blows. The last group of the common action record. Owner: way C and its first numbers #1093 8171370268, the wakes 8171585807, a deal is settled at its end 8173992764.
 
 ## Scope
 1. The rows of harvest and heavy work get their stamina price a tick.

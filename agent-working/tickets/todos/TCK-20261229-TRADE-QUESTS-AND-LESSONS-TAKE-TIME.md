@@ -33,7 +33,7 @@ R2
 files 15; src 60-200; layers 3
 
 ## Request Summary
-Buying, selling, taking a quest and learning happen at once today. Each becomes a row of the common action record. Owner: way C and its first numbers #1093 8171370268, the wakes 8171585807, a deal is settled at its end 8173992764, a busy body gives no free blow 8174020923.
+Buying, selling, taking a quest and learning happen at once today. Each becomes a row of the common action record. Owner: way C and its first numbers #1093 8171370268, the wakes 8171585807, a deal is settled at its end 8173992764.
 
 ## Scope
 1. The sorts trade, visit and learn.
