@@ -83,9 +83,34 @@ Let the four numbers hold fractions from the derivation to the damage sum and cu
 Revert the PR. A save made with it holds fractions, which the older code reads too.
 
 ## Implementation Notes
+Run 1 (code) of the plan.
+- Attack, defence and their base terms are floats. `without_float_noise` (six decimals) in `src/core/derived_stats.py` is used by the residual, the build of a body and the end of the derivation.
+- `V2EntityBuilder.build` writes floats for every body, with or without final spawn stats.
+- A save is a pickle: its whole numbers stay whole until the body's first derivation, so a loaded state hashes as it was saved. No new version.
+- No cut of attack or defence exists in class growth (tier and breakthrough bonuses add whole attribute points).
+- Left as they are: `int()` on the wound penalties (whole numbers where made), `int()` in attribute gains at level-up and on health (attributes and health stay whole), `atk_delta`/`def_delta` (whole amounts added), content schema fields (whole numbers).
 
 ## Test Summary
+New file `tests/unit/progression/test_attack_and_defence_hold_fractions.py`, by acceptance criterion:
+- 0.5 attack per strength and 0.3 defence per vitality: the two `test_a_point_of_...` tests.
+- Spawned value exact after derivation: `test_every_profile_comes_back_exactly...`, `test_a_built_body_holds_floats...`, `test_a_generated_body_keeps_the_fraction...`.
+- Damage a whole number, at least 1: `test_the_damage_alone_is_cut_down...`; splash and magic skill uncut: their two tests.
+- Old save loads and its body strikes: `test_a_save_with_whole_numbers...`.
+- Also: wounds, page and hit report.
+- Not covered in run 1: same sum in another order of bodies; the real-kernel scene and control; the PR lines.
+
+Expected numbers changed (each follows from the rule):
+| Test | Old | New | Why |
+|---|---|---|---|
+| `test_difficulty_scaling`, tier 4 hero defence | 12 | 12.5 | 5 x 2.5, no longer cut |
+| `test_difficulty_scaling`, tier 3 goblin defence | 3 | 3.6 | 2 x 1.8 |
+| `test_species_base_stats_preserved`, goblin base attack, defence | 6, 1 | 5.5, 0.5 | attribute terms 2.5 and 1.5 |
+| same file, worker base defence | -1 | -1.5 | term 1.5 |
+| same file, residual for attack, defence | computed from whole terms | 13.5, 2.1 | rounded residual |
+| `test_progression_lifecycle`, attack | 12 | 12.5 | strength 5 |
+| `test_campaign_orchestrator`, survivor attack, defence | 12, 6 | 12.5, 6.5 | strength 5, vitality 5 |
 
 ## Files Changed
+`src/core/derived_stats.py`, `src/core/state.py`, `src/core/builder.py`, `src/progression/leveling.py`, `src/engine/rpg_depth.py`, `src/engine/combat.py`, `src/systems/world_systems/generator.py`, `src/api/presenters/state_presenter.py`, `src/observability/hit_events.py`, and the test files named above.
 
 ## Completion Summary

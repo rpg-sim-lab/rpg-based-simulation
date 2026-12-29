@@ -147,5 +147,7 @@ def test_a_save_with_whole_numbers_loads_and_derives_fractions() -> None:
     old = CombatComponent(atk=12, def_stat=4, base_atk=10, base_def=3)
     loaded = pickle.loads(pickle.dumps(old))
     assert (loaded.atk, loaded.def_stat) == (12, 4)
+    body = replace(_fighter(1, (0, 0), Faction.HERO_GUILD, atk=1, defence=0), combat=loaded)
+    assert CombatResolutionSystem.calculate_damage(body, body) == 6  # 12 against 4 is 6.86
     out = _derived(loaded, AttributeComponent(strength=5, vitality=5))
     assert (out["atk"], out["def_stat"]) == (12.5, 4.5)

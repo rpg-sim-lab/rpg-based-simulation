@@ -17,6 +17,7 @@ checklist's sections:
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Dict, Any, List, Set, Tuple
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
+from src.core.derived_stats import without_float_noise
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, StaminaComponent
@@ -382,7 +383,6 @@ class SkillScalingService:
         """
         # VERIFIED v2: stat_recalculation_parity
         # VERIFIED v2: scar_detection_logic
-        from src.core.derived_stats import without_float_noise
         from src.progression.leveling import LevelingService
         from src.progression.breakthroughs import BreakthroughService
         from src.progression.class_tiers import ClassTierService

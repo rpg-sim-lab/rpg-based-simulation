@@ -24,6 +24,8 @@ Four stored numbers become fractional: attack, defence and the base term of each
 7. **Saves.** No field appears or disappears, so no new version of the saved form or of the hash. An old save holds whole numbers; they load as floats. Its base terms were worked out with the old cut, so the first derivation after loading may give up to 0.9 more attack or defence. Accepted, written in the divergence.
 8. **Order of a sum** stays fixed: base, attribute, gear by slot in the order of today, traits.
 
+**Found in run 1.** (a) The build of a body rounds the four numbers with the same function as it makes them floats, else a spawned value with noise would not come back bit for bit. (b) A saved state is a pickle: its whole numbers stay whole until the body's first derivation. Nothing converts them on load, so a loaded state hashes as it was saved (this corrects "load as floats" in 7). (c) There is no cut of attack or defence in class growth: class tier and breakthrough bonuses add whole attribute points.
+
 ## Steps
 **Run 1, code:** state, attribute terms, residual, derivation; spawn, class growth, splash, magic skill; page and hit report; their unit tests. One queued check of the unit folders.
 **Run 2, proof and words:** the scene; the reds of that check, where a test names a cut value: change the expected number only where the new one follows from the rule, and list each in the ticket with old, new and why. A damage that moves by 1 is expected; one that moves by more is a finding, stop. Bible 01 and 02, damage contract, attribute contract, divergence 2.339.
