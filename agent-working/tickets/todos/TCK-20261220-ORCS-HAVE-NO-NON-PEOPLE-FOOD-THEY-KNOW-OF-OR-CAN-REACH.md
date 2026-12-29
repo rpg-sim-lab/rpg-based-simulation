@@ -30,7 +30,7 @@ P2
 R2
 
 ## Estimate
-files 4; src 0-50; layers 1
+files 10; src 0-80; layers 2
 
 ## Request Summary
 Found by the people-taboo behaviour kit v5 (q112, head bdc2fe840 against base ca6a3f470, console /mnt/data2/rpg-measure/lib/host_runs/q112/console.log, section 4). Drafted by rpg-implementer-2 and filed by rpg-planner.
@@ -44,7 +44,7 @@ Free to start (2026-12-29): the people taboo is merged (PR 1176), and food scarc
 2026-12-25 (rpg-planner, daily batch run 51674504298 at d1641d699; food rows are taken when hunger reaches 95, 247 to 4,392 ticks before the death; no food place was in reach in any of them; read from the records, nothing run): goblin 22 (crowded_frontier s43, dies t3323, last meal t929), goblin 40 (crowded_frontier s43, t3951, never ate), goblin 17 (lifecycle_full_coverage_world s42, t5084, last meal t1094), orc 27 (lifecycle_full_coverage_world s42, t4254, never ate). All four knew no way to eat, while the world offered FORAGE and WORK_SHIFT.
 
 ## Scope
-Give the camps of orcs and goblins (goblin_warband), in every world of the daily batch that has them, a non-people food place their members know from the start. This is a data change (world or content files), not a taboo change.
+One rule for starting knowledge in towns and camps (below), and its data. Give the camps of orcs and goblins (goblin_warband), in every world of the daily batch that has them, a non-people food place their members know from the start. The taboo does not change.
 
 ## Out of Scope
 The people taboo and food_taboos data. Orc diet rules beyond adding a reachable source. Other kinds' extinctions (TCK-20261219-GOBLINS-AND-SMALL-PLANT-EATERS-DIE-OUT-IN-THE-GATE-WORLDS-AT-MAIN).
@@ -72,7 +72,7 @@ World and content data for crowded_frontier (resource nodes, orc home region). C
 Whether the fix is a placed node, a known food place or prey is for the plan and rpg-designer.
 
 ## Durable state, lifecycle and clocks
-None expected (data only).
+No new record: the known places a body starts with. They are written once, when the body enters the world.
 
 ## Problem
 Once people are not food, orcs starve: nothing else they can eat is known to them or near them.
@@ -84,6 +84,14 @@ Read the crowded_frontier world data for the orc home region. Give each camp a n
 Revert the data change.
 
 ## Implementation Notes
+### The rule (rpg-designer, 2026-12-29)
+"A body that starts in a region where its own people have a settlement or a camp knows that place and the food there that it can eat." One rule and one function for towns and camps. Which regions are a camp, and of whom, stands in data.
+1. "Own people" is the side that holds the camp, not the species. A bandit in a goblin camp's region or a lone goblin elsewhere gets nothing from it. Wild kinds have no camp and keep the 10 tiles from home.
+2. It is a starting memory and can be wrong later; nobody is told of stock or regrowth. A newborn of a camp gets whatever a newborn of a town gets today, nothing new.
+3. Thickets: 2 in the orc stronghold, 4 in the goblin camp, placed apart, on ground without hazard (the swamp thicket of frontier_marches does not count). First values, no tuning; a camp should not live on berries alone.
+4. Scene (real kernel): the camp's body that starts farthest from a thicket, hungry, no coin, walks there and eats. Control: the same body with the camp not declared as its people's; it searches.
+The next daily batch is read against: orcs and goblins that starved (6), and bodies that lived a day without a meal (orcs 15 of 38, goblins 3 of 31).
+
 **2026-12-29, rpg-designer, batch 52419198389 (main 380d9b03a, 12 worlds, 2 seeds):** 6 of the 8 starved bodies are orcs or goblins (lifecycle_full_coverage_world s42 orcs 27 and 30; s43 orc 27, goblins 14 and 20; frontier_marches s43 orc 43). Five never ate. They searched 1,200 to 3,250 ticks over 325 to 636 tiles. When very hungry each knew no food place and no way to eat, while the world offered an inn meal to all six and forage to three. 15 of 38 orcs lived a day or more without a meal (8 of 36 in the batch before).
 **The designer's view of the content:** SURV-06 asks for a way within reach, so the camp of a kind has a food place its members know from the start, as data.
 
