@@ -70,7 +70,10 @@ plan.md, reviewed twice for its design (FIT, FIT, FIT_WITH_NOTES with the note t
 src/engine/pipeline_phases/; src/core/; src/content/; src/engine/legality.py
 
 ## Assumptions / Open Questions
-Until the loot ticket is built a body picks up only by the request step 3 makes; the plan's wording rules. Read every caller of the free blow before step 5.
+Until the loot ticket is built a body picks up only by the request step 3 makes; the plan's wording rules.
+
+Which text is final: `plan.md`, sha256 358756cd3504. It is draft 3074b645 with the owner's two answers in section 8. The owner's comments name 361b4a24, the draft minutes before; after it one point changed: a hit in the last tick of a shift, if large enough to stop the action, pays the part done (5 of 6 coins) instead of nothing. The two choices he answered read the same in both.
+ Read every caller of the free blow before step 5.
 
 ## Durable state, lifecycle and clocks
 The record on the body: written when an action starts, cleared when it ends or stops, saved and part of the state hash. Its clock is the last working tick, fixed at the start.
