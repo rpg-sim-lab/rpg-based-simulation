@@ -1782,7 +1782,7 @@ implicit in the resolver:
     fighting) would corrupt the estimate with a non-event.
   - **`REJECTED`**: no learning for either participant — nothing happened.
   - **`FLED`** (a flight that ended well, ch02 §7, not a `CombatUpdate.outcome_kind` value: the
-    brain writes it, with the `combat_escape="GOT_AWAY"` property update, when a choice no longer
+    brain writes it, with the `combat_escape` record (the tick and the fled ids), when a choice no longer
     names a fled body that is not on it or coming for it): a weak signal, a small
     correction only. Disengaging tells an observer something (the target chose to leave rather than
     finish the fight) but far less than a resolved outcome does. **Signed deliberately: magnitude

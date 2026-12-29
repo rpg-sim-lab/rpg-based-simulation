@@ -434,13 +434,12 @@ def test_combat_engagement_ended_pursuit_abandoned_not_emitted_for_other_reasons
     assert "combat_engagement_ended" not in _types(events)
 
 
-# ── combat_engagement_ended: ESCAPED (movement.py's new combat_escape tag) ──
+# ── combat_engagement_ended: ESCAPED (the brain's combat_escape record) ──
 
-def test_combat_engagement_ended_escaped_reads_movement_escape_tag():
+def test_combat_engagement_ended_escaped_reads_the_escape_record():
     prior = _entity(eid=1)
     e_upd = MagicMock(combat=None, task=None,
-                       property_updates={"combat_escape": "GOT_AWAY",
-                                         "combat_escape_evaded_ids": [7, 8]})
+                       property_updates={"combat_escape": {"tick": 10, "fled": [7, 8]}})
     events = CombatShaper().shape(_prior_state({1: prior}), _update({1: e_upd}), tick=10)
     ended =[e for e in events if e.event_type == "combat_engagement_ended"]
     assert len(ended) == 1
@@ -461,8 +460,7 @@ def test_combat_engagement_ended_escaped_not_emitted_without_the_tag():
 def test_combat_resolved_fires_alongside_escaped():
     prior = _entity(eid=1)
     e_upd = MagicMock(combat=None, task=None,
-                       property_updates={"combat_escape": "GOT_AWAY",
-                                         "combat_escape_evaded_ids": [7, 8]})
+                       property_updates={"combat_escape": {"tick": 10, "fled": [7, 8]}})
     events = CombatShaper().shape(_prior_state({1: prior}), _update({1: e_upd}), tick=10)
     resolved = [e for e in events if e.event_type == "combat_resolved"]
     assert len(resolved) == 1

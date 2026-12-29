@@ -52,7 +52,9 @@ def with_flight_ended(state: "AuthoritativeState", entity: "EntityState", update
     got_away = tuple(i for i in left if i not in on_me and i not in dead)
     if not got_away:
         return update
-    tagged = replace(update, property_updates={**update.property_updates, "combat_escape": "GOT_AWAY", "combat_escape_evaded_ids": list(got_away)})
+    # One property holding the tick and the ids together: compaction drops a property equal to the stored one, and the record stays stored.
+    escape = {"tick": state.tick, "fled": list(got_away)}
+    tagged = replace(update, property_updates={**update.property_updates, "combat_escape": escape})
     if (getattr(state, "feature_flags", None) or {}).get("ENABLE_COMBAT_ENGAGEMENT", "OFF") != "ON":
         return tagged
     base = read_through_cognition(entity.cognition, update)

@@ -162,6 +162,8 @@ enemy's readiness, so over a chase at most one blow lands for each bar the pursu
 that fled is alive, and it does not see that one as on it or coming for it, it has got away: it
 learns that it fled that opponent (ch04) and one escape is recorded, once per fled body per
 flight. If it died, or turned to fight that body, nothing is learned and nothing is recorded.
+Two limits: a fled body that is no longer seen counts as got away from, and a flight taken up again
+later is a new flight, so its end is learned and recorded again.
 
 **Between blows the fighter holds (CONFLICT-04).** A fighter adjacent to an engaged hostile whose
 attack is not yet legal only because its readiness is under 100 does not step: it queues the swing

@@ -54,21 +54,36 @@ def _monster(eid, pos, alive=True):
 def test_far_from_every_fled_body_one_memory_and_one_escape_record_each():
     state, me = _scene([_monster(A, FAR), _monster(B, (40.0, 12.0))])
     out, _ = _ends(state, me)
-    assert out.property_updates["combat_escape"] == "GOT_AWAY"
-    assert out.property_updates["combat_escape_evaded_ids"] == [A, B]
+    assert out.property_updates["combat_escape"] == {"tick": 10, "fled": [A, B]}
     assert _fled_about(out) == [f"entity.{A}", f"entity.{B}"]
 
 
 def test_the_learning_flag_off_keeps_the_record_and_learns_nothing():
     state, me = _scene([_monster(A, FAR)], flags="OFF")
     out, _ = _ends(state, me)
-    assert out.property_updates["combat_escape"] == "GOT_AWAY" and out.cognition_bundle_set is None
+    assert out.property_updates["combat_escape"]["fled"] == [A] and out.cognition_bundle_set is None
 
 
 def test_a_flight_from_fewer_bodies_writes_only_the_one_left_behind():
     state, me = _scene([_monster(A, FAR), _monster(B, BESIDE)])
     out, _ = _ends(state, me, _flee(B))
-    assert out.property_updates["combat_escape_evaded_ids"] == [A]
+    assert out.property_updates["combat_escape"]["fled"] == [A]
+
+
+def test_a_fled_body_no_longer_seen_counts_as_got_away_from():
+    state, me = _scene([_monster(A, (500.0, 10.0))])
+    out, _ = _ends(state, me)
+    assert out.property_updates["combat_escape"]["fled"] == [A]
+
+
+def test_a_flight_taken_up_again_is_a_new_flight_and_is_remembered_again():
+    state, me = _scene([_monster(A, FAR)])
+    first, _ = _ends(state, me)
+    again = replace(me, cognition=first.cognition_bundle_set)
+    second, _ = _ends(replace(state, tick=50, entities={**state.entities, ME: again}), again)
+    assert second.property_updates["combat_escape"] == {"tick": 50, "fled": [A]} != first.property_updates["combat_escape"]
+    stats = second.cognition_bundle_set.memory.combat.opponent_stats
+    assert stats[f"entity.{A}"].outcomes.count("FLED") == 2
 
 
 @pytest.mark.parametrize("case", ["caught", "turned_to_strike", "pursuer_dead", "unchanged", "still_fleeing"])
