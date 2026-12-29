@@ -134,7 +134,6 @@ ignored_imports = [
     "src.engine.kernel -> src.world.providers.requirements",
     "src.engine.legality -> src.world.environment",
     "src.engine.movement -> src.systems.world_systems.navigation",
-    "src.engine.movement -> src.world.environment",
     "src.engine.patches -> src.systems.social_systems.relationships",
     "src.engine.pipeline -> src.systems.lifecycle",
     "src.engine.pipeline -> src.systems.social_systems.contracts",
