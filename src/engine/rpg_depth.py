@@ -334,7 +334,7 @@ class SkillScalingService:
         skill_power: float,
         category: str,
         attributes,
-        base_atk: int = 10
+        base_atk: float = 10.0
     ) -> float:
         """
         The skill's attack before armour; ``CombatResolutionSystem.calculate_damage`` applies the defence.
@@ -355,7 +355,7 @@ class SkillScalingService:
             raw = base_atk + (attributes.spirit * 0.5 + attributes.intelligence * 0.4) * skill_power
         else:  # HYBRID or fallback
             raw = base_atk + (attributes.strength * 0.4 + attributes.intelligence * 0.4) * skill_power
-        return max(1, int(raw))
+        return max(1.0, raw)  # unrounded: only the final damage is cut to a whole number
 
     @staticmethod
     def get_effective_stats(

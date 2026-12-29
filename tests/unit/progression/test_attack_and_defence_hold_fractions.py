@@ -10,8 +10,11 @@ import yaml
 
 from src.core.builder import V2EntityBuilder
 from src.core.derived_stats import attribute_stat_terms
-from src.core.state import AttributeComponent, CombatComponent, WoundState
+from src.core.enums import Faction
+from src.core.state import AttributeComponent, AuthoritativeState, CombatComponent, WoundState
+from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import SkillScalingService
+from src.systems.world_systems.generator import EntityGenerator
 
 _PROFILES = Path(__file__).resolve().parents[3] / "data" / "content"
 
@@ -47,6 +50,13 @@ def _spawned(atk: float, defence: float, strength: int = 5, vitality: int = 5):
             .attributes(strength=strength, vitality=vitality)
             .combat(atk=atk, def_stat=defence)
             .spawn_combat_stats_are_final()
+            .build())
+
+
+def _fighter(eid: int, position: tuple[int, int], faction: Faction, *, atk: float, defence: float):
+    return (V2EntityBuilder(eid).kind("ACTOR").location(*position).identity(faction=faction)
+            .attributes(strength=0, vitality=0)
+            .combat(hp=1000, max_hp=1000, atk=atk, def_stat=defence, readiness=100.0, attack_range=10)
             .build())
 
 
@@ -94,6 +104,31 @@ def test_wounds_take_whole_points_from_a_fractional_number_and_leave_at_least_on
     floor = SkillScalingService.get_effective_stats(AttributeComponent(strength=1, vitality=1), wounds=[wound], base_atk=0.0, base_def=0.0)
     assert (floor["atk"], floor["def_stat"]) == (1.0, 1.0)
     assert [type(floor["atk"]), type(floor["def_stat"])] == [float, float]
+
+
+def test_a_generated_body_keeps_the_fraction_of_its_tier() -> None:
+    goblin = EntityGenerator(seed=42).spawn_goblin((0, 0), AuthoritativeState(tick=0, seed=42), difficulty_tier=2)
+    assert (goblin.combat.atk, goblin.combat.def_stat) == (10.4, 2.4)
+
+
+def test_a_splash_strikes_with_exactly_half_the_attack() -> None:
+    caster = _fighter(1, (0, 0), Faction.HERO_GUILD, atk=15, defence=0)
+    primary = _fighter(2, (1, 0), Faction.MONSTER_HORDE, atk=10, defence=0)
+    other = _fighter(3, (2, 0), Faction.MONSTER_HORDE, atk=10, defence=5)
+    state = AuthoritativeState(tick=1, seed=1, entities={1: caster, 2: primary, 3: other})
+    hit = CombatResolutionSystem.resolve_aoe_attack(caster, (1, 0), 1, state, defender=primary)[3]
+    assert hit.damage_taken == 3  # 7.5 against 5 is 3.04; a splash cut to 7 would deal 2
+
+
+def test_a_magic_skill_keeps_its_fraction() -> None:
+    attack = SkillScalingService.calculate_skill_damage(1.0, "MAGICAL", AttributeComponent(intelligence=3), base_atk=10.5)
+    assert attack == pytest.approx(13.2)
+
+
+@pytest.mark.parametrize(("atk", "defence", "damage"), [(4.9, 0.0, 4), (1.2, 40.0, 1)])
+def test_the_damage_alone_is_cut_down_and_is_at_least_one(atk: float, defence: float, damage: int) -> None:
+    out = CombatResolutionSystem.damage_from(atk, defence)
+    assert (type(out), out) == (int, damage)  # 4.9 against 0 is 4.07
 
 
 def test_a_save_with_whole_numbers_loads_and_derives_fractions() -> None:
