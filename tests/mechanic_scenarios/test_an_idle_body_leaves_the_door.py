@@ -11,6 +11,7 @@ from src.core.state import (
     AuthoritativeState,
     BuildingState,
     EntityState,
+    InventoryComponent,
     RegionState,
     TaskComponent,
 )
@@ -35,14 +36,19 @@ def _body(eid: int, at: Tile, species: str, *, hunger: float = 0.0, gold: int = 
     identity = replace(body.identity, properties={**body.identity.properties, "species_id": species})
     task = TaskComponent() if payload is None else TaskComponent(work_kind="ENTITY_ACT", payload=payload)
     body = replace(body, kind=species, identity=identity, task=task, biological=replace(body.biological, hunger=hunger))
-    return with_known_places(body, [KnownPlace(f"building:{INN_ID}", "inn", INN_AT, 1, PlaceSign(serves=("EAT", "REST")))], 8) if told else body
+    if told:
+        body = with_known_places(body, [KnownPlace(f"building:{INN_ID}", "inn", INN_AT, 1, PlaceSign(serves=("EAT", "REST")))], 8)
+    return body
 
 
-def _world(*bodies: EntityState, kind: str = "inn") -> AuthoritativeState:
-    buildings = {INN_ID: BuildingState(id=INN_ID, kind=kind, position=INN_AT, functional=True, beds=2)}
+def _world(*bodies: EntityState, kind: str = "inn", hires: bool = False, walled: bool = False) -> AuthoritativeState:
+    """One building at INN_AT. ``hires``: it pays for a shift. ``walled``: its own tile cannot be stood on, so it is served from a door tile."""
+    building = BuildingState(id=INN_ID, kind=kind, position=INN_AT, functional=True, beds=2, hires_for_pay=hires, maintenance_shifts_needed=int(hires),
+                             inventory=InventoryComponent(gold=100 if hires else 0))
     region = RegionState(id="r1", name="R", kind="FOREST", bounds=(0, 0, 100, 100), hazard_level=0.0)
-    return AuthoritativeState(tick=1, seed=1, entities={b.id: b for b in bodies}, regions={"r1": region}, buildings=buildings, next_entity_id=max(b.id for b in bodies) + 1,
-                              next_node_id=1000, terrain={(x, y): "plain" for x in range(30) for y in range(30)})
+    return AuthoritativeState(tick=1, seed=1, entities={b.id: b for b in bodies}, regions={"r1": region}, buildings={INN_ID: building}, next_entity_id=max(b.id for b in bodies) + 1,
+                              next_node_id=1000, terrain={(x, y): "plain" for x in range(30) for y in range(30)},
+                              blocked_tiles={(int(INN_AT[0]), int(INN_AT[1]))} if walled else set())
 
 
 def _row(state: AuthoritativeState) -> dict[int, dict[str, Any]]:
@@ -114,13 +120,14 @@ def test_a_sleeper_and_a_worker_keep_their_door_while_the_act_lasts_and_the_idle
     def build() -> AuthoritativeState:
         return _world(_body(1, DOORS[0], "human", debt=60.0, payload={"action": "SLEEP"}),
                       _body(2, DOORS[1], "goblin", payload={"action": "WORK", "target_id": INN_ID, SHIFT_START: 1}),
-                      _body(3, DOORS[2], "human"), _body(4, DOORS[3], "wolf"))
+                      _body(3, DOORS[2], "human"), _body(4, DOORS[3], "wolf"), hires=True)
 
     run = _run(build, 150, _holders_on_the_doors)
 
     trace = run.treatment.trace
     for eid, door, acts in ((1, DOORS[0], ("SLEEP", "REST")), (2, DOORS[1], ("WORK",))):
-        assert all(row[eid]["action"] in acts for row in trace[:50]), f"body {eid} dropped its act: {trace[49][eid]}"
+        dropped = next((i for i, row in enumerate(trace[:50]) if row[eid]["action"] not in acts), None)
+        assert dropped is None, f"body {eid} dropped its act on tick index {dropped}: {[row[eid] for row in trace[max(0, (dropped or 0) - 1):(dropped or 0) + 3]]}"
         assert all(row[eid]["tile"] == door for row in trace if row[eid]["action"] in acts), f"body {eid} left its door during the act"
     for eid in (3, 4):
         assert trace[-1][eid]["tile"] not in DOORS, f"the idle body {eid} stayed: {trace[-1][eid]}"
@@ -129,7 +136,7 @@ def test_a_sleeper_and_a_worker_keep_their_door_while_the_act_lasts_and_the_idle
 
 def test_a_served_body_steps_aside_once_and_does_not_come_back() -> None:
     def build() -> AuthoritativeState:
-        return _world(_body(1, DOORS[0], "human", hunger=STARVING, gold=COIN, told=True), _body(2, DOORS[1], "goblin", hunger=STARVING, gold=COIN, told=True))
+        return _world(_body(1, DOORS[0], "human", hunger=STARVING, gold=COIN, told=True), _body(2, DOORS[1], "goblin", hunger=STARVING, gold=COIN, told=True), walled=True)
 
     run = _run(build, 300, lambda state: all(tuple(state.entities[i + 1].navigation.position) == DOORS[i] for i in (0, 1)))
 
