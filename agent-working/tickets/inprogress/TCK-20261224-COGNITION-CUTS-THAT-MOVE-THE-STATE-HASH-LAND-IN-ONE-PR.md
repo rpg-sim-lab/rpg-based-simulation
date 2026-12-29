@@ -143,6 +143,14 @@ Run 6 (plan step 8).
 - Text in `registries/mechanisms.yaml` (`known_places`) that names the habit bias waits for step 9.
 - Break-once: covered by run 1's rows.
 
+Run 7 (plan step 9).
+- Docs and registry text no longer describe the removed records; the memory and time domain contracts are deleted, the perception contract now covers only the sense gate, divergence 2.342 is added (2.160 amended, 2.47 marked superseded) and the invalidation ledger has one v6 row.
+- The phase inventory counts were still those from before step 8 (47 calls, 9 flagged); corrected, and the check passes.
+- `authoritative_pipeline.md` table row 3 is removed without renumbering the later rows.
+- Left as history: archive, audits, brainstorm, dated architecture designs and evidence pages, world-rule review exports and scenarios, the access audit report, `status_axis_model.md`.
+- `equality_arm.py` is written as the plan prints it and has not been run; ruff reports style findings on it, left so the text matches the plan.
+- Parity rows for the milestone update, not edited: COMB-312, 354; INFRA-223, 395, 429; PROG-053, 054, 055; SOC-050, 231, 248, 252, 263, 270, 276; STRAT-001, 012, 105, 227, 261, 262, 264, 268, 270; SUB-381; WORLD-122. Rows whose `test_path` names a deleted file: `infrastructure.yaml:11796`, `strategic_cognition.yaml:2692-2693,4001,4033-4037,4075`, `substrate.yaml:5245`.
+
 ## Test Summary
 Run 6: code health (0 new, 0 worse) and import contracts (17 kept) pass. No test under `tests/tools` or `tests/static` changed, so no light run. The queued check over steps 1 to 8 is submitted, result not recorded here.
 
@@ -165,6 +173,7 @@ Step 5: deleted `src/domains/perception/` and its tests; `src/core/cognition.py`
 Step 6: `src/core/{strategic,canonical_strata,builder}.py`, `core/update_models/strategic.py`, `engine/{checkpoint_schema,patches}.py`, `engine/pipeline_phases/capacity_enforcement.py`, `engine/domain/core_actions.py`, `systems/strategic_systems/{belief,detour,cognition_export,intelligence}.py`, `systems/social_systems/appraisal.py`, `domains/information/trust.py`, `strategy/cognition_capacity.py`, `observability/cognition/{schema,diff_builder,feature_extractor}.py`, `observability/reporting/run_report.py`; `tests/`.
 Step 7: `src/core/{builder,canonical_strata,state}.py`, `core/models/social.py`, `core/update_models/social.py`, `engine/checkpoint_schema.py`, `systems/social_systems/{relationships,memory}.py`; `registries/mechanisms.yaml`, `tools/mechanism_registry/` three mappings; `tests/`.
 Step 8: deleted `src/domains/emotion/habit_{phase,service}.py` and five test files; `src/engine/{checkpoint_schema,tactical,movement,pipeline}.py`, `engine/decision/decide.py`, `engine/access_audit/`, `core/{cognition,cognition_write}.py`, `domains/emotion/__init__.py`, `domains/optimization/feature_flags.py`, comments in `lifecycle.py` and `world_emergence/schema.py`; `codebase/baselines/code_health_exceptions.jsonl`, `tests/`, the flag guide and phase inventory.
+Step 9: `docs/{mechanics,engine,simulation,world,world_rules,cognition,core,architecture,performance,plans,guidelines,event_ledger}/`, `registries/mechanisms.yaml`, and `equality_arm.py` in the ticket's stored artifacts.
 
 ## Completion Summary
 
