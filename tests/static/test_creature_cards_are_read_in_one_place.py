@@ -99,7 +99,7 @@ def _scan(source: str) -> _Reads:
 
 
 def _in_src(kind: str) -> list[tuple[str, str, int]]:
-    out = []
+    out: list[tuple[str, str, int]] = []
     for path in sorted((ROOT / "src").rglob("*.py")):
         rel = path.relative_to(ROOT).as_posix()
         out.extend((rel, function, line) for function, line in getattr(_scan(path.read_text(encoding="utf-8")), kind))
