@@ -85,8 +85,31 @@ Revert the commit; no saved form changes.
 
 ## Implementation Notes
 
+- The free blow, its update flag, its entry points and the felt-lethal hold are removed. `resolve_multi_attack` had no production caller left and is removed with them. The `felt_swing` module is gone.
+- The readiness bypass of the legality check keeps one name of its own, `ignore_readiness`, for the two readers that need it.
+- A flight that ended well is written by the brain (`decision/flight_end.py`, attached by a decorator so the brain method does not grow). Only a held FLEE counts as a flight. A new KEEP_AWAY counts as not naming, and the danger reading decides per body. A STRIKE naming the body means fighting again. The escape value is renamed `GOT_AWAY`.
+- The movement phase writes neither the learning nor the escape record.
+- The parity ledger is not edited (milestone rule). Four of its entries name deleted test files.
+
 ## Test Summary
+
+Queued check q1144 on 488f8352eb (source and tests); see the run record. Registry and document checks on the last commit: 198 passed.
+
+Tests dropped or retargeted because they state the free blow itself:
+
+- felt-lethal step unit file: its subject, the held step, is gone; that the step is taken is covered by the movement tests.
+- opportunity-hit sliding hp unit file: replaced by the mid-tick hits file, which keeps the helpers and the rules that stay.
+- group-hit record unit file: there is no group blow (its felt-swing tests went with it).
+- flight-weighs-free-swing unit file and kernel scene, and the engaged-subject stored-target scene: they state the withheld flight and held step.
+- no-strike-on-sight file, "no chance to get away" row: states the free blow.
+- combat matrix multi-kill, kill XP multi-attack and last-hit predicate tests: their entry points are gone.
+- movement, spatial regression, combat-target-legality, direct-outcome, legality matrix, bracketing and death-cause tests: retargeted to "no blow by the step" or to the plain attack.
+- event shaper tests: the opportunity trigger and caught-fleeing outcome are gone.
 
 ## Files Changed
 
+Source: movement and its pipeline phase, combat, legality, the combat update model, decide and decision bids, enums, the new flight-end module, tactical, hit events and the combat shaper; comment edits elsewhere. Removed: felt swing. Tests and documents as in the branch diff.
+
 ## Completion Summary
+
+Stepping away from an adjacent enemy is an ordinary step for every body; a flight that ends well is remembered once. Ledger and close are the planner's.
