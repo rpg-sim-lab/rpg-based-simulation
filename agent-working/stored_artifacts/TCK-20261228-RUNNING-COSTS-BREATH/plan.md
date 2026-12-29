@@ -26,11 +26,11 @@ Running becomes a real choice: the same clock with one more factor, paid in stam
 8. **When to run is weighed, not switched.** One pure function `choose_gait(value, gain, breath)` beside the decision comparison:
    run when `value x gain > breath_weight x (1 - share after the next tile)`.
    - `value` = what the winning proposal is worth: the flight's bid, or the strike's bid in a chase.
-   - `gain` = 1 - own running ticks / own walking ticks: 0.2 for a person, 0 for a wolf, which so never runs.
+   - `gain` = 1 - own running ticks / own walking ticks, both from `step_ticks` with the ground of the next tile: 0.2 for a person on plain ground, 0 on a road, where walking already takes the least a step can take, and 0 for a wolf, which so never runs.
    - First `breath_weight` 15: at danger 60 a body runs down to a fifth of its breath, at 40 to about half. A frightened body spends more than a hunter: who runs out follows from what is at stake.
-   Asked where the brain has already decided on a pursuit or a flight, and only while running can help: in a chase, the target is walking and is not coming to me; in a flight, the winner is FLEE, not KEEP_AWAY. Everything else walks. Groups, kiting and leash returns walk for now.
+   Asked where the brain has already decided on a pursuit or a flight, and only while running can help: in a chase, the quarry is moving and is not coming to me; in a flight, the winner is FLEE, not KEEP_AWAY. Everything else walks. Groups, kiting and leash returns walk for now.
    It is asked again at every decision and also when "out of breath" begins, which ends the run on that tick.
-9. **Stamina joins the state digest.** It decides steps and skills and is missing there today. All kept fields of the component and the gait go in, the GAP rows go. The state hash changes: own version, no other change of form mixed in. **Question to the lead before code: the version number, after the card's v7 or before it.**
+9. **Stamina joins the state digest.** It decides steps and skills and is missing there today. All kept fields of the component and the gait go in, the GAP rows go. The state hash changes: own version, no other change of form mixed in. The lead agreed on 2026-12-29: the next free version number at merge, no other change of the saved form in the PR, and the PR body says why the hash moves.
 10. **Weak estimates.** Readers of "tired" that use 10 or 20 points of their own (attribution, work queue) read the state instead where they mean the same thing; the shares used by rest and resolve stay.
 
 ## Steps
@@ -43,7 +43,7 @@ No charge, guard, bow, careful step. No new goal and no change to who starts or 
 Careful step, charge and guard each state a price where running does. A weapon or trait can later touch the two species numbers. Whoever reads "out of breath" (graze, the fighting style) asks the state by name.
 
 ## Known limits
-- A kind that walks a tile a tick gains nothing by running: wolf, dragonkin. The small plant eater must therefore walk slower than a wolf, or it could walk away from one for ever (row of 4b, with the designer).
+- A kind that walks a tile a tick gains nothing by running: wolf, dragonkin. The small plant eater therefore walks slower than a wolf, 1.25 ticks a tile (designer, 2026-12-29; row of 4b).
 - `should_give_up_chase` has a time limit nobody counts for; found, not repaired here.
 
 ## Risks

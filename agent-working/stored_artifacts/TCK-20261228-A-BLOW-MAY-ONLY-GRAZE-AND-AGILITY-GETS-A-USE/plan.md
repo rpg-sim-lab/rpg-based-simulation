@@ -16,7 +16,7 @@ A blow gets one small piece of luck: it may only graze. Agility gets its two use
 
 ## Decisions
 1. **Chance** = the stored `evasion`, which gets its first reader. Derived in the one place that derives stats: 0.05 + 0.01 x max(0, agility - 5) + gear + traits, cut to 0 to 0.40. The two skill and trait terms that exist already (Swift Reflexes, Quick) begin to work: disclosed. Numbers in a combat settings record: base, per point, cap, share of damage 0.25, and the list of conditions under which nobody is grazed.
-2. **Never grazed:** asleep, frozen or stunned, out of breath. The row lists condition names; code knows each name once, in one table of predicates. An unknown name fails at load.
+2. **Never grazed:** asleep (a collapsed body counts as asleep), frozen or stunned, out of breath. The row lists condition names; code knows each name once, in one table of predicates. An unknown name fails at load.
 3. **Draw.** `Domain.COMBAT`, reserved so far for "no luck in fights", keyed by seed, tick, attacker, and a sub-id from the defender and the sort of blow, so two blows of one attacker in one tick are two draws. One function `grazes(...)` for all callers: plain, skill, free swing, area and its splash. A sub-id must stay under 65536: keep it by a remainder; a shared draw is still repeatable.
 4. **Damage.** `calculate_damage` takes the share (1.0 or 0.25) and applies it before its one rounding and the least of 1. The choice of a blow and every estimate use the full damage: no body foresees luck.
 5. **Record.** `grazed` on the fight blow and on the damage event; the event adds up blows by attacker, so it carries the number of grazes. The report by kind reads the fight mark.

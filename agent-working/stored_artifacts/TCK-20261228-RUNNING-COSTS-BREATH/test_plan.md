@@ -27,6 +27,7 @@ Nothing here has been run.
 | endurance 5, 15, 3 | 100, 150, 100 |
 | a larger maximum | current stamina unchanged |
 | `choose_gait` | more danger runs longer; gain 0 never runs; out of breath never runs |
+| a person fleeing on a road | walks: no time to gain |
 | an update without a gait | walks |
 | digest | two worlds differing only in stamina differ |
 

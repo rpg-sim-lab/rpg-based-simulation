@@ -19,7 +19,7 @@ Nothing here has been run.
 | chance at agility 5, 15, 60 | 0.05, 0.15, 0.40 |
 | 2,000 draws, agility 5 and 15 | near 100 and near 300, wide bounds, fixed seed |
 | same seed, other seed | the same grazes, others |
-| asleep, stunned, out of breath | never |
+| asleep, collapsed, stunned, out of breath | never |
 | an unknown condition name | refused at load |
 | damage 20 grazed, 2 grazed | 5, 1 |
 | rounding | the share is applied before it |
