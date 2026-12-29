@@ -11,9 +11,12 @@ import pytest
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.builder import V2EntityBuilder
+from src.core.creature_cards import card_of
 from src.core.enums import Faction
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.domains.cooperation.providers import AskingView, CandidateBudget, PartnerCandidate, PartnerCandidateProvider
+from tests.helpers.entities import with_social
 
 FACTIONS = {
     "goblin_warband": Faction.MONSTER_HORDE,
@@ -44,13 +47,13 @@ def _legacy_get_candidates(entity, state, budget):
         dx = my_pos[0] - c_pos[0]
         dy = my_pos[1] - c_pos[1]
         if abs(dx) > budget.spatial_radius or abs(dy) > budget.spatial_radius:
-            trust = (entity.social.trust_history.get(cand_id, 0.0) + 1.0) / 2.0
+            trust = ((card_of(entity.social, cand_id).trust or 0.0) + 1.0) / 2.0
             if trust <= 0.7:
                 continue
             dist = (dx**2 + dy**2)**0.5
         else:
             dist = (dx**2 + dy**2)**0.5
-        trust = (entity.social.trust_history.get(cand_id, 0.0) + 1.0) / 2.0
+        trust = ((card_of(entity.social, cand_id).trust or 0.0) + 1.0) / 2.0
         if dist <= budget.spatial_radius or trust > 0.7:
             availability = 1.0 - (dist / budget.spatial_radius) if dist > 0.0 else 1.0
             availability = max(0.1, min(availability, 1.0))
@@ -61,7 +64,7 @@ def _legacy_get_candidates(entity, state, budget):
                 role_fit = 0.8
             elif cand.combat.tactical_role == "VANGUARD":
                 role_fit = 0.7
-            grudge = entity.social.grudge_history.get(cand_id, 0.0)
+            grudge = card_of(entity.social, cand_id).grudge
             risk_pen = grudge * 0.5
             reason_str = "Within spatial radius" if dist <= budget.spatial_radius else "Highly trusted ally"
             candidates.append(PartnerCandidate(
@@ -91,12 +94,14 @@ def _make_state(rng, n, span):
              .lifecycle(active=rng.random() > 0.1)
              .build())
         ents.append(e)
-    for e in ents:
+    for i, e in enumerate(ents):
+        cards = []
         for other in rng.sample(ents, min(8, len(ents))):
-            e.social.trust_history[other.id] = rng.choice([-0.6, 0.0, 0.4, 0.42, 0.8])
-            e.social.familiarity_history[other.id] = rng.random()
-            if rng.random() < 0.3:
-                e.social.grudge_history[other.id] = rng.random()
+            trust = rng.choice([-0.6, 0.0, 0.4, 0.42, 0.8])
+            rng.random()  # no card value; the draw keeps each seed's states the same
+            grudge = rng.random() if rng.random() < 0.3 else 0.0
+            cards.append(CreatureCard(subject_id=other.id, trust=trust, grudge=grudge))
+        ents[i] = with_social(e, cards=cards)
     return AuthoritativeState(entities={e.id: e for e in ents}, tick=1, seed=7)
 
 

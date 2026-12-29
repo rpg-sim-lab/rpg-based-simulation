@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     CONGESTION_BLOCKER_ID,
@@ -35,6 +36,7 @@ from src.domains.cooperation.services import (
     CooperationIntentBridge,
 )
 from src.engine.agreed_task_phase import asking_view
+from tests.helpers.entities import with_social
 
 MIDDAY = 1200
 ASKER, HELPER = 1, 2
@@ -128,8 +130,7 @@ def test_the_candidates_are_bodies_with_no_open_record_that_can_be_told(asker: E
 
 def test_a_trusted_body_out_of_sight_is_no_candidate() -> None:
     """Trust reaches past the radius but not past sight."""
-    asker = _asker()
-    asker.social.trust_history[HELPER] = 0.9
+    asker = with_social(_asker(), cards=[CreatureCard(subject_id=HELPER, trust=0.9)])
     assert _candidate_ids(asker, _body(HELPER, x=500)) == []
 
 
