@@ -1,7 +1,7 @@
 """TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP, through the real kernel: there is no free blow, and every flight that ends well is noted.
 
 Two pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf beside a human, and an orc beside a goblin. Only health
-is raised, so the body that leaves outlives the chase. No decision lands on either body (the tactical pass is stood in by a no-op), so only the movement
+is raised, so the body that leaves outlives the chase, and the arena's harmful ground is made harmless (it hurts a human and not a goblin). No decision lands on either body (the tactical pass is stood in by a no-op), so only the movement
 phase walking a stored target moves them and only the staged swing strikes.
 
 - Leaving: the one that walks away from an adjacent enemy with a full bar loses no health by the step.
@@ -51,7 +51,7 @@ def _placed(world_id: str, species: str, entity_id: int, pos, region_id: str):
 def _arena(bodies, *, engagement: str):
     state = _compiled(ARENA)
     (region_id, region), = state.regions.items()
-    state = replace(state, regions={region_id: replace(region, bounds=(0, 0, 3, 60))}, _regions_global_bounds=None,
+    state = replace(state, regions={region_id: replace(region, bounds=(0, 0, 3, 60), hazard_level=0.0)}, _regions_global_bounds=None,
                     entities={eid: _placed(world_id, species, eid, pos, region_id) for eid, (world_id, species, pos) in bodies.items()})
     object.__setattr__(state, "feature_flags", {**(state.feature_flags or {}), "ENABLE_COMBAT_ENGAGEMENT": engagement})
     return state
