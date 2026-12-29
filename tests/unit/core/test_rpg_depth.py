@@ -19,28 +19,50 @@ Terrain Cost, Target Stickiness, Skill Scaling, and Attribute Caps.
 - RPG-1672: equipment_bonus_application
 - RPG-1679: mob_chase_give_up
 """
-import pytest
 from dataclasses import replace
-from src.engine.combat import CombatResolutionSystem
-from src.core.state import (
-    EntityState, AuthoritativeState, StaminaComponent, WoundState, ScarState,
-    CombatComponent, NavigationComponent, InventoryComponent, AttributeComponent,
-    IdentityComponent, BiologicalComponent, LifecycleComponent, TaskComponent,
-)
-from src.core.enums import Faction, EntityRole
-from src.core.movement_modes import MovementMode
-from src.core.updates import (
-    EntityUpdate, CombatUpdate, StaminaUpdate, WoundUpdate, NavigationUpdate,
-    StateUpdate
-)
+
+import pytest
+
 from src.core.builder import V2EntityBuilder
+from src.core.enums import EntityRole, Faction
+from src.core.movement_modes import MovementMode
 from src.core.skills import SkillCategory
+from src.core.state import (
+    AttributeComponent,
+    AuthoritativeState,
+    BiologicalComponent,
+    CombatComponent,
+    EntityState,
+    IdentityComponent,
+    InventoryComponent,
+    LifecycleComponent,
+    NavigationComponent,
+    ScarState,
+    StaminaComponent,
+    TaskComponent,
+    WoundState,
+)
+from src.core.updates import (
+    CombatUpdate,
+    EntityUpdate,
+    NavigationUpdate,
+    StaminaUpdate,
+    StateUpdate,
+    WoundUpdate,
+)
 from src.engine.blow_numbers import attack_of
+from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import (
-    StaminaService, WoundService, LeashService, TerrainCostService,
-    TargetStickinessService, SkillScalingService, ATTRIBUTE_CAP,
-    enforce_attribute_caps, LEASH_CHASE_MULTIPLIER,
-    TARGET_SWITCH_MARGIN
+    ATTRIBUTE_CAP,
+    LEASH_CHASE_MULTIPLIER,
+    TARGET_SWITCH_MARGIN,
+    LeashService,
+    SkillScalingService,
+    StaminaService,
+    TargetStickinessService,
+    TerrainCostService,
+    WoundService,
+    enforce_attribute_caps,
 )
 
 
@@ -166,21 +188,6 @@ class TestStaminaRegen:
 
 
 class TestExhaustion:
-    # Logic ID: COMB-116
-
-    def test_exhaustion_penalty_application(self):
-        """test_exhaustion_penalty_application: below threshold applies penalty multiplier."""
-        stamina = StaminaComponent(current=5.0, exhaustion_threshold=10.0, exhaustion_penalty=0.7)
-        assert StaminaService.is_exhausted(stamina)
-        mult = StaminaService.get_exhaustion_multiplier(stamina)
-        assert mult == 0.7
-
-    def test_no_exhaustion_above_threshold(self):
-        """Above threshold, no penalty."""
-        stamina = StaminaComponent(current=50.0, exhaustion_threshold=10.0)
-        assert not StaminaService.is_exhausted(stamina)
-        assert StaminaService.get_exhaustion_multiplier(stamina) == 1.0
-
     def test_max_stamina_from_endurance(self):
         """Max stamina derives from endurance: 50 + endurance * 5."""
         assert StaminaService.derive_max_stamina(5) == 75.0
@@ -634,8 +641,8 @@ class TestWoundApplyIntegration:
 class TestPassiveStaminaRegen:
     def test_passive_regen_in_apply_generation(self):
         """apply_generation ticks passive stamina regen per entity."""
-        from src.engine.apply import ApplyPath
         from src.core.updates import StateUpdate
+        from src.engine.apply import ApplyPath
         entity = make_entity(stamina_current=50.0, stamina_max=100.0)
         state = make_state(entities={1: entity})
         update = StateUpdate()
@@ -647,8 +654,8 @@ class TestPassiveStaminaRegen:
 class TestBreakthroughApplyIntegration:
     def test_apply_path_recomputes_combat_stats_from_active_breakthroughs(self):
         """An entity with active_breakthroughs shows the bonus in recomputed combat stats."""
-        from src.engine.apply import ApplyPath
         from src.core.updates import IdentityUpdate
+        from src.engine.apply import ApplyPath
 
         boosted_entity = make_entity(strength=10)
         boosted_entity = replace(
@@ -668,8 +675,8 @@ class TestBreakthroughApplyIntegration:
 
     def test_apply_path_stats_dirty_triggers_on_breakthroughs_add_alone(self):
         """An IdentityUpdate with only breakthroughs_add still recomputes combat stats."""
-        from src.engine.apply import ApplyPath
         from src.core.updates import IdentityUpdate
+        from src.engine.apply import ApplyPath
 
         entity = make_entity(strength=10)
         before = ApplyPath._apply_entity_update(entity, EntityUpdate(entity_id=1))

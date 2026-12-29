@@ -13,6 +13,7 @@ from src.core.updates import EntityUpdate, StaminaUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.blow_choice import blows_ready, known_blows
 from src.engine.body_states import held_pace
+from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
 from src.observability.event_extractor import EventExtractor
 from tests.helpers.entities import make_entity, make_state
@@ -76,6 +77,17 @@ def test_it_is_slow_without_skills_and_told_by_the_held_state():
     assert held_pace(spent) == 1.4
     assert skills_barred(spent) and is_out_of_breath(spent)
     assert not skills_barred(rested) and not is_out_of_breath(rested)
+
+
+@pytest.mark.parametrize("stamina, held", [(0.0, True), (100.0, False)], ids=["tired", "rested"])
+def test_a_tired_body_strikes_with_its_full_attack(stamina, held):
+    body = _body(stamina, held=held)
+    target = make_entity(TARGET, kind="goblin", pos=(2.0, 0.0))
+    state = make_state(entities=(body, target))
+
+    update = CombatResolutionSystem.resolve_attack(body, target, state)
+
+    assert update.trace["FINAL_ATK_MULT"] == 1.0
 
 
 @pytest.mark.parametrize("held", [True, False], ids=["out_of_breath", "breath_back"])

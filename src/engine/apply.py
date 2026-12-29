@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import logging
+
 # from dataclasses import replace
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
+
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
+
 
 def replace(obj: Any, **changes: Any) -> Any:
     """Fast dataclass replacement bypassing inspect/__init__ overhead."""
@@ -27,42 +30,78 @@ def replace(obj: Any, **changes: Any) -> Any:
                 pass
     return res
 
-from src.core.state import (
-    AuthoritativeState, EntityState, InventoryComponent, CorpseState,
-    InteractionComponent, BiologicalComponent, LifecycleComponent,
-    NavigationComponent, TaskComponent, StrategicComponent, StaminaComponent, CombatComponent,
-    RegionState, ResourceNodeState, BuildingState, CampState, GroupRecord,
-    GroundItemState, ChestState, LocalScarState, IntentResult, AttributeComponent,
-    IdentityComponent, AptitudeComponent, EquipmentComponent, SocialComponent, ReadOnlyDict,
-    FactionState, FactionSentiment
+from src.core.dirty import DirtySet, DirtySetBuilder
+from src.core.enums import (
+    DiplomaticState,
+    EntityRole,
+    Faction,
+    PassiveDeathCause,
+    ReasonCode,
 )
-from src.core.quests import QuestState, QuestStatus
+from src.core.health_rule import losses_of
+from src.core.inventory import InventoryService
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
-from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
+from src.core.movement_modes import MovementMode
+from src.core.quests import QuestState, QuestStatus
+from src.core.state import (
+    AptitudeComponent,
+    AttributeComponent,
+    AuthoritativeState,
+    BiologicalComponent,
+    BuildingState,
+    CampState,
+    ChestState,
+    CombatComponent,
+    CorpseState,
+    EntityState,
+    EquipmentComponent,
+    FactionSentiment,
+    FactionState,
+    GroundItemState,
+    GroupRecord,
+    IdentityComponent,
+    IntentResult,
+    InteractionComponent,
+    InventoryComponent,
+    LifecycleComponent,
+    LocalScarState,
+    NavigationComponent,
+    ReadOnlyDict,
+    RegionState,
+    ResourceNodeState,
+    SocialComponent,
+    StaminaComponent,
+    StrategicComponent,
+    TaskComponent,
+)
+from src.core.updates import (
+    EntityUpdate,
+    NavigationUpdate,
+    SocialUpdate,
+    StaminaUpdate,
+    StateUpdate,
+    StrategicUpdate,
+)
 from src.engine.biological_needs import hunger_after_accrual, need_rates
 from src.engine.body_states import settle_body_states
-from src.engine.wear import take_off_what_left
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
-from src.core.inventory import InventoryService
-from src.core.enums import EntityRole, Faction, ReasonCode, DiplomaticState, PassiveDeathCause
-from src.core.movement_modes import MovementMode
-from src.core.updates import StateUpdate, EntityUpdate, SocialUpdate, StrategicUpdate, StaminaUpdate, NavigationUpdate
+from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.legality import LegalityServiceV2
-from src.engine.spatial_query import SpatialQueryService
-from src.engine.rpg_depth import StaminaService, SkillScalingService
-from src.engine.sleep_debt import debt_change_per_tick, is_asleep, recovery_scale as sleep_recovery_scale
 from src.engine.natural_healing import hp_gain
+from src.engine.rpg_depth import SkillScalingService, StaminaService
+from src.engine.sleep_debt import debt_change_per_tick, is_asleep
+from src.engine.sleep_debt import recovery_scale as sleep_recovery_scale
+from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE, hp_loss, recovery_scale
-from src.systems.social_memory import SocialMemoryService
-from src.systems.social_systems.relationships import RelationshipService
+from src.engine.wear import take_off_what_left
 from src.progression.leveling import LevelingService
 from src.progression.veterancy import VeterancyService
 from src.quests.service import QuestService
-from src.world.environment import EnvironmentService
+from src.systems.social_memory import SocialMemoryService
+from src.systems.social_systems.relationships import RelationshipService
 from src.world.consequences import RegionalConsequenceService
-from src.core.dirty import DirtySet, DirtySetBuilder
-from src.core.health_rule import losses_of
+from src.world.environment import EnvironmentService
 
 logger = logging.getLogger(__name__)
 
@@ -779,8 +818,6 @@ class ApplyPath:
         object.__setattr__(res, "max_stamina", max_stamina if max_stamina is not None else stam.max_stamina)
         object.__setattr__(res, "regen_rate", stam.regen_rate)
         object.__setattr__(res, "rest_regen_rate", stam.rest_regen_rate)
-        object.__setattr__(res, "exhaustion_threshold", stam.exhaustion_threshold)
-        object.__setattr__(res, "exhaustion_penalty", stam.exhaustion_penalty)
         object.__setattr__(res, "_canonical_cache", None)
         return res
 

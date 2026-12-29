@@ -15,12 +15,14 @@ checklist's sections:
 - Z10 (Skill scaling math, attribute caps)
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, Dict, Any, List, Set, Tuple
+
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
+
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
 from src.core.derived_stats import without_float_noise
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState, AuthoritativeState, StaminaComponent
+    from src.core.state import AuthoritativeState, EntityState, StaminaComponent
 
 # ─── Attribute Caps ───────────────────────────────────────────────────────────
 
@@ -84,19 +86,6 @@ class StaminaService:
         """Check if entity has enough stamina for a skill."""
         # VERIFIED v2: stamina_skill_gating
         return stamina.current >= StaminaService.drain_skill(stamina, skill_cost)
-
-    @staticmethod
-    def is_exhausted(stamina: StaminaComponent) -> bool:
-        """Check if entity is in exhaustion state."""
-        return stamina.current < stamina.exhaustion_threshold
-
-    @staticmethod
-    def get_exhaustion_multiplier(stamina: StaminaComponent) -> float:
-        """Combat damage multiplier when exhausted."""
-        # VERIFIED v2: exhaustion_penalty_combat
-        if StaminaService.is_exhausted(stamina):
-            return stamina.exhaustion_penalty
-        return 1.0
 
     @staticmethod
     def tick_regen(stamina: StaminaComponent, is_resting: bool = False) -> float:
@@ -354,8 +343,8 @@ class SkillScalingService:
         """
         # VERIFIED v2: stat_recalculation_parity
         # VERIFIED v2: scar_detection_logic
-        from src.progression.leveling import LevelingService
         from src.progression.class_tiers import attributes_in_effect
+        from src.progression.leveling import LevelingService
         effective_attributes = attributes_in_effect(attributes, active_breakthroughs, class_id)
         base_stats = LevelingService.recalculate_combat_stats(
             effective_attributes, equipment, learned_skills, traits,

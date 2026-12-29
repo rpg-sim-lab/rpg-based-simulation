@@ -22,6 +22,7 @@ from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
 # Fields and classes that no longer exist. A checkpoint that holds them still loads: their values are dropped. Anything not named here stays refused.
 # Pure removals only: a removed field whose value must live on in another field (the per-person card) needs a converter in ``set_state``, added with that change.
 REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
+    "src.core.state.StaminaComponent": ("exhaustion_threshold", "exhaustion_penalty"),
     "src.core.cognition.CognitionModel": ("role_model",),
     "src.core.cognition.SubjectiveModel": ("time", "risk", "perception"),
     "src.core.cognition.MemoryModel": ("causal", "experience", "social", "habit"),

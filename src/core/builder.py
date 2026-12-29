@@ -5,52 +5,50 @@ from __future__ import annotations
 from dataclasses import fields, is_dataclass, replace
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
+from src.core.cognition import CognitionModel
 from src.core.derived_stats import AttributeUse
-from src.core.state import (
-    EntityState,
-    IdentityComponent,
-    CombatComponent,
-    InventoryComponent,
-    LifecycleComponent,
-    BiologicalComponent,
-    SocialComponent,
-    NavigationComponent,
-    InteractionComponent,
-    TaskComponent,
-    AptitudeComponent,
-    AttributeComponent,
-    EquipmentComponent,
-    EquipSlot,
-    ItemStack,
-    StaminaComponent,
-    PersonalityComponent,
-    LifeStage,
-    SocialBond,
-    WoundState,
-    ScarState,
-)
-
-from src.core.strategic import (
-    StrategicComponent,
-    CognitionProfile,
-    ProjectState,
-    BlockerState,
-    LeadState,
-    DirectiveState,
-    ConcernState,
-    SourceTrustEntry,
-    TurningPointState,
-    ContractState,
-    CommittedIntention,
-)
-
 from src.core.enums import EntityRole, Faction, PassiveDeathCause
+from src.core.life_span import LifeStart
 from src.core.movement_modes import MovementMode
 from src.core.self_model import SelfModelBundle
-from src.core.life_span import LifeStart
-from src.core.cognition import CognitionModel
-from src.core.updates import EntityUpdate, SocialUpdate, SocialBondUpdate
-from src.systems.lifecycle_systems.genetics import GeneticsSystem, GeneticProfile
+from src.core.state import (
+    AptitudeComponent,
+    AttributeComponent,
+    BiologicalComponent,
+    CombatComponent,
+    EntityState,
+    EquipmentComponent,
+    EquipSlot,
+    IdentityComponent,
+    InteractionComponent,
+    InventoryComponent,
+    ItemStack,
+    LifecycleComponent,
+    LifeStage,
+    NavigationComponent,
+    PersonalityComponent,
+    ScarState,
+    SocialBond,
+    SocialComponent,
+    StaminaComponent,
+    TaskComponent,
+    WoundState,
+)
+from src.core.strategic import (
+    BlockerState,
+    CognitionProfile,
+    CommittedIntention,
+    ConcernState,
+    ContractState,
+    DirectiveState,
+    LeadState,
+    ProjectState,
+    SourceTrustEntry,
+    StrategicComponent,
+    TurningPointState,
+)
+from src.core.updates import EntityUpdate, SocialBondUpdate, SocialUpdate
+from src.systems.lifecycle_systems.genetics import GeneticProfile, GeneticsSystem
 from src.systems.social_systems.reputation import ReputationService
 
 
@@ -766,8 +764,6 @@ class V2EntityBuilder:
         max_stamina: Optional[float] = None,
         regen_rate: Optional[float] = None,
         rest_regen_rate: Optional[float] = None,
-        exhaustion_threshold: Optional[float] = None,
-        exhaustion_penalty: Optional[float] = None,
     ) -> V2EntityBuilder:
         current_values = self._stamina_to_dict()
 
@@ -776,8 +772,6 @@ class V2EntityBuilder:
             "max_stamina": max_stamina,
             "regen_rate": regen_rate,
             "rest_regen_rate": rest_regen_rate,
-            "exhaustion_threshold": exhaustion_threshold,
-            "exhaustion_penalty": exhaustion_penalty,
         }
 
         for key, value in updates.items():
