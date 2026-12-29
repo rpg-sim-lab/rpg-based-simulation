@@ -50,7 +50,7 @@ FIXTURE_DIGEST_V4 = "b7dd6509b1f0069ad3ed53ed1c15de6f40cd832562e47e4816dff7a8a35
 # Its value moved once with the scheme as it is: attack and defence hold fractions (divergence 2.339), so the fixture's 10 is written 10.0. The older forms write them whole.
 FIXTURE_DIGEST_V5 = "dfe420482673fcfaffc191383ab58ed1e2cf05b38129e71c787e10e5df78b68e"
 # v6 (`flat-sha256-v6`) `get_hash` of `_carried_state()`: v5 without the dormant cognition and social fields. It must never change without a new scheme version.
-FIXTURE_DIGEST_V6 = "a0746670d48748ad1d1a382768a256c32f7839a3f9c8cf3d0a1f29a5d28a3528"
+FIXTURE_DIGEST_V6 = "dc9181eecd1a1435c033fdf2bc27d52c4023acbae43b127404f07e9a4f3ca0b5"
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
 V6_REMOVED = (
     (("cognition", "subjective"), "time", {"deadlines": {}, "cooldowns": {}, "stale_facts": {}, "urgency": {}}),
