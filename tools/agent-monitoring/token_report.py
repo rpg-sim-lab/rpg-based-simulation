@@ -474,10 +474,11 @@ def _gh_json(command: List[str], run: Runner) -> Tuple[Any, str]:
 
 
 def fetch_pull_requests(run: Runner = subprocess.run) -> Tuple[Optional[List[Dict[str, Any]]], str]:
-    """The merged PR rows from `gh`, without their files, or None with the reason."""
+    """The merged PR rows from `gh`, or None with the reason. Files and line counts are left to `add_files`: GitHub
+    answers 502 when it must count the lines of this many PRs in one call."""
     rows, problem = _gh_json([
         "gh", "pr", "list", "--state", "merged", "--limit", str(PR_LIMIT),
-        "--json", "number,additions,deletions,headRefName,createdAt,mergedAt",
+        "--json", "number,headRefName,createdAt,mergedAt",
     ], run)
     if not problem and not isinstance(rows, list):
         problem = "gh output is not a list"
@@ -485,16 +486,16 @@ def fetch_pull_requests(run: Runner = subprocess.run) -> Tuple[Optional[List[Dic
 
 
 def add_files(rows: Sequence[Dict[str, Any]], numbers: Set[int], run: Runner = subprocess.run) -> List[int]:
-    """Puts each selected PR's changed files on its row; returns the PRs whose files could not be read."""
+    """Puts each selected PR's changed files and line counts on its row; returns the PRs that could not be read."""
     failed = []
     for row in rows:
         if row.get("number") not in numbers:
             continue
-        found, problem = _gh_json(["gh", "pr", "view", str(row["number"]), "--json", "files"], run)
+        found, problem = _gh_json(["gh", "pr", "view", str(row["number"]), "--json", "files,additions,deletions"], run)
         if problem or not isinstance(found, dict):
             failed.append(row["number"])
         else:
-            row["files"] = found.get("files") or []
+            row.update(files=found.get("files") or [], additions=found.get("additions"), deletions=found.get("deletions"))
     return failed
 
 
@@ -1185,7 +1186,7 @@ def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
         failed = add_files(rows, numbers)
         selected = [pr for pr in pull_requests_from_json(rows) if pr.number in numbers]
         if failed:
-            notes.append("Files not read, so no ticket ids, for: " + ", ".join(f"#{n}" for n in failed) + ".")
+            notes.append("Files not read, so no ticket ids and no line count, for: " + ", ".join(f"#{n}" for n in failed) + ".")
     return selected, notes
 
 

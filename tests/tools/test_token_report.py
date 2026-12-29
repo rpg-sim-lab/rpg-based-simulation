@@ -263,12 +263,13 @@ def test_gh_list_has_an_explicit_limit_and_says_when_it_is_hit(root: Path, capsy
         monkeypatch: pytest.MonkeyPatch) -> None:
     """The default limit of 30 is never used silently."""
     seen: Dict[str, List[str]] = {}
+    fetched = ("files", "additions", "deletions")
 
     def full(command: List[str], **kwargs: Any) -> "subprocess.CompletedProcess[str]":
         if command[2] == "view":
-            return subprocess.CompletedProcess(command, 0, stdout=json.dumps({"files": PR_DATA[0]["files"]}), stderr="")
+            return subprocess.CompletedProcess(command, 0, stdout=json.dumps({k: PR_DATA[0][k] for k in fetched}), stderr="")
         seen["command"] = command
-        listed = [{k: v for k, v in row.items() if k != "files"} for row in PR_DATA]
+        listed = [{k: v for k, v in row.items() if k not in fetched} for row in PR_DATA]
         return subprocess.CompletedProcess(command, 0, stdout=json.dumps(listed), stderr="")
 
     monkeypatch.setattr(tr, "PR_LIMIT", 2)
@@ -277,6 +278,8 @@ def test_gh_list_has_an_explicit_limit_and_says_when_it_is_hit(root: Path, capsy
     monkeypatch.setattr(tr, "merged_pr_files", lambda since, repo: {})
     assert tr.main(["--root", str(root), "--until", _ts(9)]) == 0
     assert seen["command"][seen["command"].index("--limit") + 1] == "2"
+    # line counts for the whole list make GitHub answer 502: they come with each shown PR
+    assert "additions" not in seen["command"][-1]
     assert "The PR list hit its limit of 2" in capsys.readouterr().out
 
 
