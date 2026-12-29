@@ -16,6 +16,7 @@ from src.content_semantics.faction import (
     get_faction_semantics_service,
 )
 from src.core.builder import V2EntityBuilder
+from src.core.enums import Faction
 from src.core.species import species_of
 from src.core.state import (
     AuthoritativeState,
@@ -44,7 +45,9 @@ DAILY_WORLDS = yaml.safe_load(Path("tools/test_architecture/nightly_batch/config
 
 def _body(kind, side, x, y, entity_id=10):
     builder = V2EntityBuilder(entity_id).kind(kind).location(float(x), float(y)).navigation(home_position=(float(x), float(y)))
-    if side is not None:
+    if side is None:
+        builder = builder.identity(faction=Faction.NEUTRAL)   # no faction id of its own
+    else:
         builder = builder.properties({"faction_id": side})
     return builder.build()
 

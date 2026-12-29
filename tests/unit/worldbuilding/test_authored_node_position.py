@@ -35,14 +35,17 @@ def _repos():
     return catalog, modules
 
 
+MODULE_REGIONS = {"written_a": "near_forest", "written_b": "near_forest", "written_c": "near_forest", "written_d": "forest_edge"}  # catalog regions
+
+
 def _assemble(recipes_by_module):
-    """A composition of one module per entry, each with one region of its own and the given resource recipes."""
+    """A composition of one module per entry, each with one catalog region of its own and the given resource recipes."""
     catalog, modules = _repos()
     refs = []
     for order, (module_id, recipes) in enumerate(recipes_by_module.items()):
         module = WorldModuleSpec(
             schema_version="worldmodule.v1", module_id=module_id, module_type="terrain", display_name=module_id,
-            regions=[RegionRecipeSpec(id=f"{module_id}_wild", type="forest", grid_bounds=(20 * order, 0, 20 * order + 9, 9))],
+            regions=[RegionRecipeSpec(id=MODULE_REGIONS[module_id], type="forest", grid_bounds=(20 * order, 0, 20 * order + 9, 9))],
             resource_recipes=recipes,
         )
         modules.modules[module_id] = module
@@ -53,7 +56,7 @@ def _assemble(recipes_by_module):
 
 
 def _recipe(module_id, **fields):
-    return ResourceRecipeSpec(resource_type="berry_thicket", count=10, region=f"{module_id}_wild", **fields)
+    return ResourceRecipeSpec(resource_type="berry_thicket", count=10, region=MODULE_REGIONS[module_id], **fields)
 
 
 def test_a_recipe_with_an_id_and_a_position_resolves_to_a_node_that_carries_both():
