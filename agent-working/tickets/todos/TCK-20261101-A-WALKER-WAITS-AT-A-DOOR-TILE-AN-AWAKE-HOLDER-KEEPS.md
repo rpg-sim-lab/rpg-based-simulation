@@ -56,6 +56,20 @@ If two classes matter, the larger comes first as its own change.
 ## Out of Scope
 A real queue as the first step, serving from more tiles, pushing the holder aside. Bed reservation. The non-person door sleepers on frontier (F3 diagnostic (b)). Precedence-family sites (TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED and siblings).
 
+### Who holds the door (count for AC1, q1069, 2026-12-29, throwaway ca0bd3bb8a)
+Counted: every tick in which a body whose goal is food stands near an inn; the holders of the inn's four door tiles in that tick, by class. Code: main before the walking clock.
+
+| holder of a door tile while none is free | town world, seed 44 | town world, seed 45 |
+|---|---|---|
+| awake, nothing to do there | 18,115 (71%) | 15,054 (76%) |
+| collapsed | 4,077 (16%) | 2,495 (13%) |
+| served in the last 20 ticks | 2,974 (12%) | 1,967 (10%) |
+| wants the meal, in reach, not served | 452 (2%) | 313 (2%) |
+| wants to leave | 38 | 27 |
+| **ticks of a walker near the inn with all four tiles held** | 6,414 of 6,525 (98%) | 4,964 of 5,336 (93%) |
+
+Most of the idle holders have no goal at all and have stood there for more than 200 ticks. The mixed frontier (seed 44) has no such crowd: 23 walker ticks, 2 with all tiles held.
+
 ## Acceptance Criteria
 - AC1: the table of blocked ticks and spells per class of holder stands here, with worlds, seeds and the commit.
 - AC2: the designer's choice of the rule stands here before the plan.
