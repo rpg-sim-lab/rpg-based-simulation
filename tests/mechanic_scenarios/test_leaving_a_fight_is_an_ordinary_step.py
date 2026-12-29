@@ -1,6 +1,6 @@
 """TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP, through the real kernel: there is no free blow, and every flight that ends well is noted.
 
-Pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf or a goblin beside a human, and an orc beside a goblin. Only health
+Pairs of compiled bodies with their own kinds' values, placed in the CONFLICT-04 arena: a wolf beside a human, and an orc and a goblin either way round. Only health
 is raised, so the body that leaves outlives the chase, and the arena's harmful ground is made harmless (it hurts a human and not a goblin). No decision lands on either body (the tactical pass is stood in by a no-op), so only the movement
 phase walking a stored target moves them and only the staged swing strikes.
 
@@ -33,7 +33,7 @@ START, BESIDE = (1.0, 2.0), (1.0, 1.0)
 FAR, NEAR = (1.0, 40.0), (1.0, 6.0)
 ORC_AFTER_GOBLIN = pytest.param((ARENA, "goblin", "orc"), id="orc-after-goblin")
 STEP_PAIRS = [pytest.param(("frontier_living_world", "human", "wolf"), id="wolf-beside-human"), ORC_AFTER_GOBLIN]
-CHASE_PAIRS = [pytest.param(("frontier_living_world", "human", "goblin"), id="goblin-after-human"), ORC_AFTER_GOBLIN]  # a wolf's right to bite ends with its last hit
+CHASE_PAIRS = [pytest.param((ARENA, "orc", "goblin"), id="goblin-after-orc"), ORC_AFTER_GOBLIN]  # the arena's own two peoples: enemies there without a fresh hit
 
 
 @lru_cache(maxsize=None)

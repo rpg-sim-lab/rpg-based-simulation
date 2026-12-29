@@ -99,7 +99,7 @@ Revert the commit; no saved form changes.
 Host checks: 11,307 passed and 14 failed on the first full run, type check clean; the fourteen were repaired as below and run again (@@LAST@@). Old code under the same scene: both rows of the plain step fail by the blow, as they should; the getting-away test fails too.
 
 Repairs of the tests, none in the source:
-- The scene: the arena's ground hurt the human (made harmless); the stand-in brain kept walking while its bar refilled, now it stands beside its target as the real one does; the chase is longer, and the claim is sharper: no blow before the bar is full again.
+- The scene: the arena's ground hurt the human (made harmless); the stand-in brain kept walking while its bar refilled, now it stands beside its target as the real one does; the chase is longer, and the claim is sharper: no blow before the bar is full again. The wolf's right to bite a human ends 21 ticks after its last hit, so the wolf stays in the step row (it has just bitten) and the chase is between the arena's own two peoples.
 - The hit merchant that strikes back now has two thirds of its health. Under half it already ran from a wolf; at one blow from death it used to strike only because the free blow took its way out.
 - The CONFLICT-04 holding control allows natural healing; the timid pair's bound follows the new flights; one importer list names the flight-end module; one event helper gives an empty property list; the batch-metrics test runs 300 ticks instead of 150, since the first quest payment came later; one generated view was generated again.
 - `test_a_real_birth_produces_...` waits for a birth by chance and is a known red of main.
