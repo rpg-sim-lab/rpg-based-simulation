@@ -121,8 +121,10 @@ class ResourceRecipeSpec(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     resource_type: str = Field(..., min_length=1, description="Type of resource node")
-    count: Union[int, str] = Field(..., description="Number of nodes to place; may be a parameter template expression")
+    count: Union[int, str] = Field(..., description="Charges (stock) of the node; may be a parameter template expression")
     region: str = Field(..., min_length=1, description="Target region placement")
+    id: Optional[str] = Field(None, min_length=1, description="Node identifier within the module; the assembler numbers it when unset")
+    position: Optional[tuple[int, int]] = Field(None, description="Tile the node stands on; the compiler draws one when unset")
 
     @model_validator(mode="after")
     def _validate_count(self) -> "ResourceRecipeSpec":

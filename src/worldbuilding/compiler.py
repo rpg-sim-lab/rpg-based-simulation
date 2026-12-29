@@ -34,6 +34,7 @@ from src.core.state import (
 from src.core.builder import V2EntityBuilder
 from src.core.registries import ResourceRegistry
 from src.worldbuilding.founder_content import populations_in_order, with_declared_content
+from src.worldbuilding.node_placement import RESOURCE_PLACEMENT_ATTEMPTS, RESOURCE_PLACEMENT_UNIFORM, draw_free_tile, written_node_tiles
 from src.core.enums import EntityRole, Faction
 from src.core.treasury import treasury_key
 from src.replay.fingerprint import StateFingerprinter
@@ -128,33 +129,6 @@ _SPAWN_TABLES_PATH = Path(__file__).parent.parent.parent / "data" / "content" / 
 # that range so reroll draws are a distinct RNG stream from any other per-entity field.
 _ENTITY_SPAWN_COLLISION_MAX_REROLLS = 12
 _ENTITY_SPAWN_COLLISION_SUB_ID_BASE = 100
-
-
-RESOURCE_PLACEMENT_OWNED_BY_DECLARED_REGION = "owned_by_declared_region"  # the default for every recipe node kind
-RESOURCE_PLACEMENT_UNIFORM = "uniform"  # opt-out: any tile of the declared region's bounding box, owned or not
-RESOURCE_PLACEMENT_ATTEMPTS = 64
-
-
-def _draw_tile_owned_by(rng: Any, node_id: int, ordered_regions: Any, region_id: str, bounds: tuple) -> Optional[tuple]:
-    """The first draw whose tile the declared region OWNS by region precedence (the placement of every recipe node kind unless it opts out with `placement: uniform`), else None (at most ``RESOURCE_PLACEMENT_ATTEMPTS`` draws).
-
-    Attempt 0 is the same draw every kind makes (sub ids 0 and 1 of the node's seeded stream), so a tile that is owned from the start is
-    the tile the uniform rule would have picked; later attempts use the next sub ids of the same stream.
-    """
-    return _draw_free_tile(rng, node_id, ordered_regions, (region_id, bounds), ())
-
-
-def _draw_free_tile(rng: Any, node_id: int, ordered_regions: Any, owner_region: tuple, taken: Any) -> Optional[tuple]:
-    """``_draw_tile_owned_by`` for ``owner_region`` = (region id, bounds), also skipping a draw on a tile a node already stands on (``taken``), like a
-    draw the region does not own, so two nodes never share a tile (LAW-SPAWN-OCCUPANCY); a draw that does not collide is the same draw as before."""
-    region_id, (min_x, min_y, max_x, max_y) = owner_region
-    for attempt in range(RESOURCE_PLACEMENT_ATTEMPTS):
-        x = rng.get_int(Domain.WORLD, 0, node_id, min_x, max_x, sub_id=2 * attempt)
-        y = rng.get_int(Domain.WORLD, 0, node_id, min_y, max_y, sub_id=2 * attempt + 1)
-        owner = first_region_at(ordered_regions, x, y)
-        if owner is not None and owner.id == region_id and (x, y) not in taken:
-            return x, y
-    return None
 
 
 def _population_properties_and_species(spec: Any, pop_key: str, pop_spec: Any, context: Any) -> Tuple[Dict[str, Any], Optional[str]]:
@@ -366,6 +340,47 @@ def _assert_region_references_resolve(spec: WorldSpec) -> None:
             f"World '{spec.world_id}' references regions it does not define "
             f"(defined: {sorted(region_ids)}): " + "; ".join(dangling)
         )
+
+
+def _compile_resources(spec: WorldSpec, context: Optional[Any], rng: Any, regions: Dict[str, RegionState], warnings: List[str]) -> Dict[int, ResourceNodeState]:
+    """The world's resource nodes by id, each on its written tile or a drawn one; a node no draw can place is reported in ``warnings``."""
+    resource_nodes: Dict[int, ResourceNodeState] = {}
+    next_resource_id = 10000
+    written_tiles = written_node_tiles(spec)
+    # Nodes with a written tile are numbered last, so the other nodes keep their ids and draws.
+    for res_spec in sorted(spec.resources, key=lambda node: node.position is not None):
+        region_id = res_spec.region
+        region = regions.get(region_id)
+        if region:
+            min_x, min_y, max_x, max_y = region.bounds
+            x = rng.get_int(Domain.WORLD, 0, next_resource_id, min_x, max_x, sub_id=0)
+            y = rng.get_int(Domain.WORLD, 0, next_resource_id, min_y, max_y, sub_id=1)
+
+            required_ticks, yields_item, placement = _resource_profile(spec.world_id, res_spec, context)
+            if res_spec.position is not None:
+                x, y = res_spec.position
+            elif placement != RESOURCE_PLACEMENT_UNIFORM:
+                taken = written_tiles | {(int(n.position[0]), int(n.position[1])) for n in resource_nodes.values()}
+                owned = draw_free_tile(rng, next_resource_id, spec.regions, (region_id, region.bounds), taken)
+                if owned is None:
+                    warnings.append(f"resource '{res_spec.id}' ({res_spec.resource_type}) found no tile owned by region '{region_id}' "
+                                    f"in {RESOURCE_PLACEMENT_ATTEMPTS} draws (bounds {region.bounds}); node not placed")
+                    continue
+                x, y = owned
+
+            resource_nodes[next_resource_id] = ResourceNodeState(
+                id=next_resource_id,
+                kind=res_spec.resource_type,
+                position=(float(x), float(y)),
+                yields_item=yields_item,
+                remaining_charges=res_spec.count,
+                max_charges=res_spec.count,
+                required_ticks=required_ticks,
+                cooldown_remaining=0,
+                regen_rate_per_tick=res_spec.regen_rate, **_resource_regrowth(res_spec, context),
+            )
+            next_resource_id += 1
+    return resource_nodes
 
 
 def _compile_factions(spec: WorldSpec, context: Optional[Any]) -> tuple[Dict[str, FactionState], Dict[str, float]]:
@@ -637,37 +652,7 @@ class WorldCompiler:
         warnings: List[str] = []
 
         # 4. Compile resources
-        resource_nodes: Dict[int, ResourceNodeState] = {}
-        next_resource_id = 10000
-        for res_spec in spec.resources:
-            region_id = res_spec.region
-            region = regions.get(region_id)
-            if region:
-                min_x, min_y, max_x, max_y = region.bounds
-                x = rng.get_int(Domain.WORLD, 0, next_resource_id, min_x, max_x, sub_id=0)
-                y = rng.get_int(Domain.WORLD, 0, next_resource_id, min_y, max_y, sub_id=1)
-
-                required_ticks, yields_item, placement = _resource_profile(spec.world_id, res_spec, context)
-                if placement != RESOURCE_PLACEMENT_UNIFORM:
-                    owned = _draw_free_tile(rng, next_resource_id, spec.regions, (region_id, region.bounds), {(int(n.position[0]), int(n.position[1])) for n in resource_nodes.values()})
-                    if owned is None:
-                        warnings.append(f"resource '{res_spec.id}' ({res_spec.resource_type}) found no tile owned by region '{region_id}' "
-                                        f"in {RESOURCE_PLACEMENT_ATTEMPTS} draws (bounds {region.bounds}); node not placed")
-                        continue
-                    x, y = owned
-
-                resource_nodes[next_resource_id] = ResourceNodeState(
-                    id=next_resource_id,
-                    kind=res_spec.resource_type,
-                    position=(float(x), float(y)),
-                    yields_item=yields_item,
-                    remaining_charges=res_spec.count,
-                    max_charges=res_spec.count,
-                    required_ticks=required_ticks,
-                    cooldown_remaining=0,
-                    regen_rate_per_tick=res_spec.regen_rate, **_resource_regrowth(res_spec, context),
-                )
-                next_resource_id += 1
+        resource_nodes = _compile_resources(spec, context, rng, regions, warnings)
 
         # 5. Compile buildings
         buildings: Dict[int, BuildingState] = {}
