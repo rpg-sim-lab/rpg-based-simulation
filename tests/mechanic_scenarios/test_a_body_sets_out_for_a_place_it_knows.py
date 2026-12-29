@@ -422,13 +422,18 @@ FAR = (24, 23, 22)    # tiles east to the danger scene's place, the first usable
 FOE_ALONG, FOE_ASIDE = 12, (1, -1, 2, -2, 0)    # tiles east of the start and off the straight way: beyond sight from the start, in sight at the foe's first brain turn
 
 
+# The worker's second brain turn is one tick later than the foe's and its way runs along the world's edge: from 14 tiles the foe is seen coming with
+# open ground behind the worker, from 12 it already stands beside it on the open side and there is no way out to weigh.
+FOE_ALONG_FOR = {"merchant": FOE_ALONG, "worker": 14}
+
+
 def _foe_id() -> int:
     return pick_body(_compiled(), species="goblin")
 
 
-def _foe_spot() -> Tuple[float, float]:
+def _foe_spot(along: int = FOE_ALONG) -> Tuple[float, float]:
     x, y = _sites()[0]
-    return next(p for p in ((x + FOE_ALONG, y + dy) for dy in FOE_ASIDE) if LegalityServiceV2.is_statically_open(p, _compiled()))
+    return next(p for p in ((x + along, y + dy) for dy in FOE_ASIDE) if LegalityServiceV2.is_statically_open(p, _compiled()))
 
 
 def _far_building():
@@ -468,7 +473,7 @@ def _remembering_the_foe(body):
     return replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, combat=combat)))
 
 
-def _with_a_stronger_foe(body_id: int, *, remembered: bool = False):
+def _with_a_stronger_foe(body_id: int, *, remembered: bool = False, along: int = FOE_ALONG):
     """A rested, ready goblin near the way, far stronger than the body, that has chosen to fight it. ``remembered``: the body has fought it before."""
     def apply(state):
         body, foe = state.entities[body_id], _compiled().entities[_foe_id()]
@@ -478,13 +483,13 @@ def _with_a_stronger_foe(body_id: int, *, remembered: bool = False):
                       biological=replace(foe.biological, hunger=0.0, sleep_debt=0.0),
                       inventory=InventoryComponent(),
                       task=TaskComponent(),
-                      navigation=replace(foe.navigation, target=None, home_position=_foe_spot(), leash_radius=0),
+                      navigation=replace(foe.navigation, target=None, home_position=_foe_spot(along), leash_radius=0),
                       combat=replace(foe.combat, hp=hp, max_hp=hp, atk=body.combat.atk * 4, readiness=100.0))
         foe = choosing(foe, body_id)
         entities = {**state.entities, foe.id: foe}
         if remembered:
             entities[body_id] = _remembering_the_foe(body)
-        return at(foe.id, _foe_spot())(replace(state, entities=entities))
+        return at(foe.id, _foe_spot(along))(replace(state, entities=entities))
 
     return apply
 
@@ -532,7 +537,7 @@ def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_visit_gives_way
         return ended(state) or (foe_id in state.entities and any(coming for _, coming in turns))
 
     result = run_with_control(_compiled, ticks=WALK, seed=SEED, check_setup=check_setup, until=until, trace=read,
-                              observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _with_a_stronger_foe(body_id, remembered=kind == "worker")),
+                              observe=lambda s: s.entities[body_id], stage_treatment=stage(scene, _with_a_stronger_foe(body_id, remembered=kind == "worker", along=FOE_ALONG_FOR[kind])),
                               stage_control=scene)
 
     assert _visits(result.control.observed) == [(place.place_id, ProjectEnd.ARRIVED)]

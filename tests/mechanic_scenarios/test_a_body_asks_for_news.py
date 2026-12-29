@@ -158,7 +158,8 @@ def test_at_the_first_turn_on_which_a_stronger_foe_is_coming_the_ask_gives_way(k
     asker = scene.entities[body_id]
     asker = replace(asker, inventory=replace(asker.inventory, items=[ItemStack("iron_ore", FULL_LOAD)]))
     scene = replace(scene, entities={**scene.entities, body_id: asker})
-    near = next(p for p in ((x + 5, y), (x + 5, y - 1), (x + 4, y - 2)) if LegalityServiceV2.is_statically_open(p, scene))
+    # Ten tiles: in sight at the foe's brain turn, and still a few tiles off, on its way, at the asker's next one.
+    near = next(p for p in ((x + 10, y), (x + 10, y + 1), (x + 9, y)) if LegalityServiceV2.is_statically_open(p, scene))
     scene = at(foe_id, near)(scene)
     turns = _record_brain_turns(monkeypatch, body_id, foe_id)
 
