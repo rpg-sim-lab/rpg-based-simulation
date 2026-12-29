@@ -1,0 +1,88 @@
+"""The walking clock: the body's kind, the ground, its load and its wounds give one number, the ticks it takes for a tile.
+
+The kind's ticks are ``walk_ticks`` of its species row, the load numbers ``data/content/movement/walking_settings.yaml``, the wounds the pace of the held body states. Movement carries the
+result on ``navigation.step_ready_tick``, so the unused part of a tick is kept. Nothing is stored here."""
+from __future__ import annotations
+
+from typing import Any, Optional, Tuple
+
+from src.content.walking_settings import WalkingSettings, walking_settings
+from src.core.inventory import InventoryService
+from src.core.items import ItemRegistry
+from src.core.species import species_of
+from src.core.state import EntityState
+from src.engine import behavior_consumers
+from src.engine.body_states import held_pace
+from src.progression.class_tiers import effective_attributes
+
+# A body whose kind no species row describes (a test body; no body of a compiled world) walks one tick a tile and counts as a medium body.
+NO_KIND_WALK_TICKS = 1.0
+NO_KIND_SIZE = "medium"
+
+
+def step_ticks(entity: EntityState, tile_cost: float) -> float:
+    """The ticks a step onto a tile of ``tile_cost`` takes this body: ``tile_cost`` times its kind's ticks, never under one tick, then times its load and its held states. With neither load nor
+    state the result is ``tile_cost`` times the kind's ticks as it is, so the part of a tick a road saves counts, up to the one step a tick movement allows."""
+    base = tile_cost * _kind(entity)[0]
+    load = load_factor(entity)
+    wounds = held_pace(entity)
+    if load == 1.0 and wounds is None:
+        return base
+    return max(base, 1.0) * load * (1.0 if wounds is None else wounds)
+
+
+def own_pace(entity: EntityState) -> float:
+    """What a body knows about its own legs: the ticks a plain tile takes it now."""
+    return step_ticks(entity, 1.0)
+
+
+def load_factor(entity: EntityState) -> float:
+    """How many times as long what the body carries makes a step: 1.0 up to the free share of its capacity, then evenly up to the full factor."""
+    weight = carried_weight(entity)
+    if weight <= 0.0:
+        return 1.0
+    settings = walking_settings()
+    share = weight / carry_capacity(entity, settings)
+    if share <= settings.load_free_share:
+        return 1.0
+    part = min(1.0, (share - settings.load_free_share) / (settings.load_full_share - settings.load_free_share))
+    return 1.0 + (settings.load_full_factor - 1.0) * part
+
+
+def carried_weight(entity: EntityState) -> float:
+    """The weight of the bag, plus every worn or held item that is not in the bag (an item that is in it is counted there, once)."""
+    total = InventoryService.calculate_total_weight(entity.inventory)
+    in_bag = {stack.item_id for stack in entity.inventory.items}
+    for item_id in entity.equipment.slots.values():
+        if item_id and item_id not in in_bag:
+            definition = ItemRegistry.get(item_id)
+            if definition is not None:
+                total += definition.weight
+    return total
+
+
+def carry_capacity(entity: EntityState, settings: Optional[WalkingSettings] = None) -> float:
+    """What the body can carry: grown by its effective strength above the floor, times the factor of its kind's body size."""
+    numbers = walking_settings() if settings is None else settings
+    identity = entity.identity
+    strength = effective_attributes(entity.attributes, identity.active_breakthroughs, identity.class_id).strength
+    capacity = numbers.capacity_base + numbers.capacity_per_strength * max(0, strength - numbers.capacity_strength_floor)
+    return capacity * numbers.size_factor[_kind(entity)[1]]
+
+
+def _catalog() -> Any:
+    if behavior_consumers._catalog is None:
+        behavior_consumers._auto_init()
+    return behavior_consumers._catalog
+
+
+def _kind(entity: EntityState) -> Tuple[float, str]:
+    """(ticks a plain tile takes the kind, its body size) from the species row; a body model that declares no size counts as medium."""
+    catalog = _catalog()
+    species_id = species_of(entity)
+    species = catalog.get_species(species_id) if species_id else None
+    if species is None:
+        return NO_KIND_WALK_TICKS, NO_KIND_SIZE
+    body = catalog.get_body_model(species.body_model)
+    size = body.size if body is not None else None
+    return species.walk_ticks, size or NO_KIND_SIZE

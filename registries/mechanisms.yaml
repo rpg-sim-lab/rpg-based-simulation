@@ -401,6 +401,7 @@ mechanisms:
       - src/core/standable_tile.py::static_obstruction
       - src/engine/closing_step.py::quarry_of
       - src/engine/walk_ownership.py::clear_orphaned_walks
+      - src/engine/walking_clock.py::step_ticks
     verified:
       instrument: code_trace
       verdict: observed
@@ -1196,7 +1197,7 @@ mechanisms:
     systems: [combat]
     depends_on: []
     state: partial
-    implemented_by: [src/core/updates.py::StatusEffectUpdate, src/engine/patches.py::StatusEffectPatch, src/content/body_states.py::with_body_states, src/engine/body_states.py::settle_body_states, src/engine/body_states.py::step_cost]
+    implemented_by: [src/core/updates.py::StatusEffectUpdate, src/engine/patches.py::StatusEffectPatch, src/content/body_states.py::with_body_states, src/engine/body_states.py::settle_body_states, src/engine/body_states.py::held_pace]
     verified:
       instrument: code_trace
       verdict: observed

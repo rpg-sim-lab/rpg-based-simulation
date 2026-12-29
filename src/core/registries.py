@@ -571,10 +571,9 @@ def _sort_weights(catalog_repo: Any) -> Dict[str, float]:
     return {} if record is None else {sort: getattr(record, sort) for sort in ("armor", "weapon", "consumable", "currency", "other")}
 
 
-def _shipped_sort_weights() -> Dict[str, float]:
-    """The shipped content's item weights by sort, for the path that has no catalog: the same record, read by the same loader."""
-    from src.content.repository import CatalogRepository
-    shipped = CatalogRepository(str(Path(__file__).resolve().parents[2] / "data" / "content"))
+def _shipped_sort_weights(repository: Any) -> Dict[str, float]:
+    """The shipped content's item weights by sort, for the path that has no catalog: the same record, read by the same loader (``repository``, the catalog class)."""
+    shipped = repository(str(Path(__file__).resolve().parents[2] / "data" / "content"))
     shipped.load_all()
     return _sort_weights(shipped)
 
@@ -586,13 +585,13 @@ def seed_phase1_content(
 ) -> Optional[AdapterProjectionResult]:
     """Load default adventure seed contents either from Content Catalog or legacy hardcoded backup."""
     global runtime_content_source, catalog_fingerprint, fallback_usage_reported
+    from src.content.repository import CatalogRepository
 
     # Switch default development path to catalog mode if default catalog directory is present
     if catalog_repo is _sentinel:
         default_path = "data/content"
         if os.path.exists(default_path):
             try:
-                from src.content.repository import CatalogRepository
                 catalog_repo = CatalogRepository(default_path)
                 catalog_repo.load_all()
             except Exception as e:
@@ -605,7 +604,6 @@ def seed_phase1_content(
         raise ValueError("Catalog repository is required in strict mode")
 
     if catalog_repo is not None:
-        from src.content.repository import CatalogRepository
         assert isinstance(catalog_repo, CatalogRepository)
 
         if required:
@@ -747,7 +745,7 @@ def seed_phase1_content(
         RegionRegistry.bootstrap(regions)
         
         from src.core.items import ItemRegistry as CoreItemRegistry
-        CoreItemRegistry.bootstrap(_core_item_records(items), _shipped_sort_weights())
+        CoreItemRegistry.bootstrap(_core_item_records(items), _shipped_sort_weights(CatalogRepository))
 
         runtime_content_source = "legacy_hardcoded"
         catalog_fingerprint = None

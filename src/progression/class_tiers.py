@@ -1,8 +1,14 @@
 from __future__ import annotations
 import dataclasses
-from typing import Dict, Optional
+from typing import Dict, Optional, Set
 from src.core.state import AttributeComponent
 from src.core.classes import CLASS_TIER_REGISTRY
+from src.progression.breakthroughs import BreakthroughService
+
+def effective_attributes(attributes: AttributeComponent, breakthrough_ids: Optional[Set[str]], class_id: Optional[str]) -> AttributeComponent:
+    """The attributes a body fights and carries with: its own, with its breakthroughs' and its class tier's bonuses (never stored)."""
+    return ClassTierService.apply_bonuses(class_id, BreakthroughService.apply_bonuses(breakthrough_ids or set(), attributes))
+
 
 class ClassTierService:
     """

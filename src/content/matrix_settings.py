@@ -380,7 +380,7 @@ RULE_SETTINGS_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
         test_coverage="tests/unit/content/test_body_states.py",
         evidence_tests="tests/unit/content/test_body_states.py::test_changing_a_value_changes_the_catalog_fingerprint",
         resolver_evidence="None",
-        runtime_consumer_evidence="settled_effects reads the thresholds, step_cost the pace; read_threats, the near rule, apparent_power and the opponent estimate read the injured row's enter share",
+        runtime_consumer_evidence="settled_effects reads the thresholds, held_pace the pace; read_threats, the near rule, apparent_power and the opponent estimate read the injured row's enter share",
         implementation_state="RESOLVED_PARTIALLY",
         content_maturity="REDESIGNED-CORE",
     ),
