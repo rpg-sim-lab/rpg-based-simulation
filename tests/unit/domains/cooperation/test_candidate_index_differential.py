@@ -51,7 +51,6 @@ def _legacy_get_candidates(entity, state, budget):
         else:
             dist = (dx**2 + dy**2)**0.5
         trust = (entity.social.trust_history.get(cand_id, 0.0) + 1.0) / 2.0
-        familiarity = entity.social.familiarity_history.get(cand_id, 0.0)
         if dist <= budget.spatial_radius or trust > 0.7:
             availability = 1.0 - (dist / budget.spatial_radius) if dist > 0.0 else 1.0
             availability = max(0.1, min(availability, 1.0))
@@ -66,7 +65,7 @@ def _legacy_get_candidates(entity, state, budget):
             risk_pen = grudge * 0.5
             reason_str = "Within spatial radius" if dist <= budget.spatial_radius else "Highly trusted ally"
             candidates.append(PartnerCandidate(
-                entity_id=cand_id, relationship_score=familiarity, trust_score=trust,
+                entity_id=cand_id, trust_score=trust,
                 role_fit_score=role_fit, availability_score=availability, cost_gold=0,
                 risk_penalty=risk_pen, reason=reason_str))
     candidates.sort(key=lambda x: (x.trust_score * 0.4 + x.role_fit_score * 0.3 + x.availability_score * 0.3 - x.risk_penalty), reverse=True)

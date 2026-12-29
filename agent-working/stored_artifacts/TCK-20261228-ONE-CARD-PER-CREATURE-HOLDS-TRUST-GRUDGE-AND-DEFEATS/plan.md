@@ -157,6 +157,11 @@ The writer of the sworn enemy mark is TCK-20261229-A-LONG-FEUD-MAKES-A-SWORN-ENE
 - The trust fence lists `card_of` and `cards_of` from step 2 on.
 - `CardLimits` and `keep_strongest` come with step 10. The loader returns `CreatureCardSettings` (same three fields).
 
+### As built, step 3
+- The fence reports reads of the old records, of `.social.cards`, and calls of `cards_of`. Its rule on keywords of the old names comes with step 9: until then the builder and the writer name them.
+- The fence no longer skips `trust.py`; `known_ids` is on its list. `check_nemesis_promotion` is on the list too.
+- The test name of the fence in `intentional_divergences.md` follows the rename.
+
 ## Performance
 - A write copies one dict of at most 16 and makes one new card per touched creature. Today every social update copies eleven containers, several without a limit.
 - With the number of bodies: memory grows linearly, at most 16 cards each. No new per-tick work; no sweep.

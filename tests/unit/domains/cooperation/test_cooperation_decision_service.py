@@ -36,7 +36,7 @@ def _decide(contracts, *, target="7", helper_alive=True, tick=20, with_project=T
     if not helper_alive:
         helper = replace(helper, combat=replace(helper.combat, alive=False))
     state = AuthoritativeState(entities={1: req, 2: cand, 9: helper}, tick=tick, seed=123)
-    record = PartnerCandidate(entity_id=2, relationship_score=0.5, trust_score=0.8, role_fit_score=0.8, availability_score=0.9, cost_gold=0)
+    record = PartnerCandidate(entity_id=2, trust_score=0.8, role_fit_score=0.8, availability_score=0.9, cost_gold=0)
     fit = PartnerFitReport(candidate_id=2, fit_score=0.8, trust_score=0.8, capability_match=0.8, objective_alignment=0.5, risk=0.1, reasons=())
     need = HelpNeed("combat_support_needed", 0.8, "Risky target")
     return CooperationDecisionService.select(req, (need,), (record,), (fit,), asking_view(state))
@@ -65,7 +65,6 @@ def test_risky_objective_selects_request_help_when_good_partner_exists():
     need = HelpNeed("combat_support_needed", 0.8, "Risky target")
     candidate_record = PartnerCandidate(
         entity_id=2,
-        relationship_score=0.5,
         trust_score=0.8,
         role_fit_score=0.8,
         availability_score=0.9,
@@ -107,7 +106,6 @@ def test_cooperation_offer_creation_blocked_while_pending_offer_unexpired():
     need = HelpNeed("combat_support_needed", 0.8, "Risky target")
     candidate_record = PartnerCandidate(
         entity_id=2,
-        relationship_score=0.5,
         trust_score=0.8,
         role_fit_score=0.8,
         availability_score=0.9,
@@ -148,7 +146,6 @@ def test_cooperation_offer_creation_allowed_once_pending_offer_expired():
     need = HelpNeed("combat_support_needed", 0.8, "Risky target")
     candidate_record = PartnerCandidate(
         entity_id=2,
-        relationship_score=0.5,
         trust_score=0.8,
         role_fit_score=0.8,
         availability_score=0.9,
@@ -179,7 +176,6 @@ def test_risky_objective_selects_defer_when_no_partner_exists():
     need = HelpNeed("combat_support_needed", 0.9, "Extreme risk target")
     candidate_record = PartnerCandidate(
         entity_id=2,
-        relationship_score=0.1,
         trust_score=0.1,
         role_fit_score=0.8,
         availability_score=0.9,

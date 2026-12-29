@@ -23,7 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace as dc_replace
 from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
-from src.core.trust import moved, stored_trust
+from src.core.trust import known_ids, trust_in
 from src.core.updates import SocialUpdate
 from src.systems.social_systems.relationships import RelationshipService
 
@@ -426,7 +426,7 @@ class SocialMemoryExporter:
     the final AuthoritativeState.
 
     Mapping decisions (E43B scope):
-      relationship_scores  ← entity.social.trust_history (entity_id → trust)
+      relationship_scores  ← trust_in(entity, id) for each id in known_ids(entity)
       faction_reputation   ← {"default": entity.social.public_reputation}
                              Per-faction breakdown deferred to later E43 child.
       interaction_history  ← () — E43C will enrich from grudge/cooperation data.
@@ -450,8 +450,8 @@ class SocialMemoryExporter:
         SocialMemoryRecord
             Frozen record suitable for storage in CampaignState.social_memories.
         """
-        # relationship_scores: trust_history is the primary per-entity score.
-        relationship_scores: Dict[int, float] = dict(entity.social.trust_history)
+        # relationship_scores: trust is the primary per-entity score.
+        relationship_scores: Dict[int, float] = {i: trust_in(entity, i) for i in known_ids(entity)}
 
         # faction_reputation: public_reputation is the single unified score for
         # this episode. Stored under "default" key as the E43B proxy for faction
@@ -513,11 +513,6 @@ class SocialMemoryImporter:
         # trend toward neutral. Grudges decay slower than friendships.
         record = SocialMemoryDecay.apply_decay(record)
 
-        # Merge trust_history: additive — carry forward + existing (usually 0.0)
-        new_trust: Dict[int, float] = dict(entity.social.trust_history)
-        for eid, score in record.relationship_scores.items():
-            new_trust[eid] = moved(stored_trust(new_trust, eid), score)
-
         # Reputation: only override if "default" key is present in the record.
         reputation_set = (
             record.faction_reputation["default"]
@@ -525,11 +520,9 @@ class SocialMemoryImporter:
             else None
         )
 
+        # The carried scores are added to the trust the body already holds.
         new_social = RelationshipService.process_update(
-            entity.social, SocialUpdate(reputation_set=reputation_set)
+            entity.social, SocialUpdate(trust_delta=record.relationship_scores, reputation_set=reputation_set)
         )
-        # trust_history is a bulk carry-forward set, not a per-entity delta -- distinct
-        # semantics from SocialUpdate.trust_delta, so it stays a direct dc_replace here.
-        new_social = dc_replace(new_social, trust_history=new_trust)
 
         return dc_replace(entity, social=new_social)

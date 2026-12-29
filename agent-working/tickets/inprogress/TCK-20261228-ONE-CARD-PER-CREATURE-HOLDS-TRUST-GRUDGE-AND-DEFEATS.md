@@ -86,7 +86,8 @@ Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
 - Steps 1 and 2 of the plan are built: the settings row; `CreatureCard`, `card_of` and `cards_of` over the old records, and the engine's and systems' readers. Choices are in plan.md, "As built, steps 1 and 2".
-- Left: steps 3 to 10, 12 and 13.
+- Step 3 is built: the domains' and output readers, the dead reads gone (`fam`, `PartnerCandidate.relationship_score`), the fence renamed to `test_creature_cards_are_read_in_one_place.py`.
+- Left: steps 4 to 10, 12 and 13.
 
 ## Test Summary
 Not started.

@@ -7,6 +7,7 @@ from src.api.schemas import PlaceReadModel, PlaceTiles
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.enums import Faction
 from src.core.species import species_of
+from src.core.trust import known_ids, trust_in
 from src.core.lodging_rules import lodged_in_field
 from src.core.strategic import ContractStatus, StrategicComponent, is_live_project
 
@@ -243,7 +244,7 @@ class StatePresenter:
             "quests_total": len(all_quests),
             "learned_danger": _learned_danger(entity),
             "social": {
-                "trust": {str(k): v for k, v in entity.social.trust_history.items()},
+                "trust": {str(i): trust_in(entity, i) for i in known_ids(entity)},
                 "public_reputation": entity.social.public_reputation,
                 "heroism": entity.social.heroism_score,
                 "notoriety": entity.social.notoriety_score,

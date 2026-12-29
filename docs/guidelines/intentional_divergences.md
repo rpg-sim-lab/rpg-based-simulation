@@ -4555,7 +4555,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: `src/core/trust.py` is the one home of the scale. A rule that works from 0 to 1 reads `(trust + 1) / 2`, so a stranger is one half; grief and party composition read the stored value. A bond's sentiment is converted the same way in partner fit, and the campaign import is clamped to -1..1. No threshold changed, and stored values keep their meaning.
 - **Rationale**: **Bug Fix**.
 - **Limits**: nothing raises trust yet. The cuts did not move, but a bad deed is now read milder: one abandonment by a neutral body stores -0.25, was read as -0.25 and fell below every cut, and is now a share of 0.375 that passes the cuts at 0.2 and 0.35; the member stops following the leader's aim at the second hit and counts as leaving at the third. One abandonment still cuts every tick (S2 of the v1 disclosure). A body at -1 without a bond is no longer total distrust when its public name is neutral: S2 can bring trust to -1 without any betrayal, because repeated abandonment writes no bond, and that leader's offer can then pass the first gate, though a team-up still fails.
-- **Verification**: `tests/mechanic_scenarios/test_a_body_asks_the_one_it_trusts_more.py`, `tests/unit/social/test_trust_scale_contract.py`, `tests/static/test_trust_is_read_in_one_place.py`.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_asks_the_one_it_trusts_more.py`, `tests/unit/social/test_trust_scale_contract.py`, `tests/static/test_creature_cards_are_read_in_one_place.py`.
 
 ### 2.341 A Wild Creature That Is Only Near Is No Reason To Fight (ch04, "Whom a body goes to fight"; TCK-20261229-THE-FIGHT-GOAL-PICKS-A-NEAR-BEAST-THAT-IS-NO-ENEMY)
 

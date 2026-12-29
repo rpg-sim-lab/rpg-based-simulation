@@ -75,7 +75,7 @@ def _state(*bodies: EntityState, tick: int = 10) -> AuthoritativeState:
 
 
 def _decide(asker: EntityState, needs: Tuple[HelpNeed, ...] = (NEED,)) -> CooperationDecisionResult:
-    candidate = PartnerCandidate(entity_id=HELPER, relationship_score=0.5, trust_score=0.8, role_fit_score=0.8, availability_score=0.9)
+    candidate = PartnerCandidate(entity_id=HELPER, trust_score=0.8, role_fit_score=0.8, availability_score=0.9)
     fit = PartnerFitReport(candidate_id=HELPER, fit_score=0.8, trust_score=0.8, capability_match=0.8, objective_alignment=0.5, risk=0.1, reasons=())
     return CooperationDecisionService.select_for_own_needs(asker, needs, (candidate,), (fit,), asking_view(_state(asker, _body(HELPER))))
 
