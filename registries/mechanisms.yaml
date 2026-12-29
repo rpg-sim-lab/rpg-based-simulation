@@ -1226,7 +1226,7 @@ mechanisms:
         finding for a future ticket, same treatment as `camp`/`demographic_cohort_cycle`/
         `succession`.
         **Added 2026-09-19, peer review**: this mechanism has 4 real transitive dependents
-        (`combat_resolution` direct; `trauma`, `commitment_betrayal`,
+        (`combat_resolution` direct; `trauma`, a since-deleted betrayal row,
         `commitment_pressure_consequences` transitive through `combat_resolution`/`trauma`) and
         ranks #4 by priority (20) with 4 transitive dependents of its own in
         `mechanism_registry_view.md` -- so the top of the "what to verify next" list currently
@@ -1250,8 +1250,8 @@ mechanisms:
         a pattern, not two coincidences: **when a mechanism is confirmed orphan, every dependent
         branch that consumes its output is dead by implication**, individually invisible to anyone
         reading that branch's own code in isolation (both reads above are correctly written; neither
-        looks wrong on its own). `trauma` and `commitment_betrayal`/`commitment_pressure_
-        consequences` (the other 2 of the 4 transitive dependents) are not yet checked and are worth
+        looks wrong on its own). `trauma` and `commitment_pressure_
+        consequences` are not yet checked and are worth
         the same look. Mechanically checkable later without a fresh code read each time: orphan
         status plus the dependent list this registry already holds is sufficient input, once
         someone wants to build it -- not attempted here, this ticket's own scope was the coverage
@@ -1300,7 +1300,7 @@ mechanisms:
         (checked at a nonzero tick specifically -- tick 0 would be indistinguishable from "never
         updated", an ambiguity caught empirically before it became a vacuous assertion); with the
         flag at its real default (OFF), `self_model` stays fully at its compiled default. Backing:
-        (a) static, same shape as `temporal_pressure`'s own entry -- §5 item 5's reach-proof
+        (a) static -- §5 item 5's reach-proof
         requirement does not apply to this reachability-claim negative arm.
   - id: sense_gated_detection
     layer: entity
@@ -1320,8 +1320,7 @@ mechanisms:
         TCK-20260918-MOTIVATION-DOCTRINE-STALE-AGAINST-RETIRED-DOCTRINE-VALUES-CHAIN). `PerceptionGate` is
         the authoritative tactical sense-detection of one specific neighbour. Its scope is declared
         distinct from, and not merged with, strategic situational awareness
-        (`SpatialQueryService.nearby_entities()`, see `goal_hierarchy`) and from the parked
-        `PerceptionModel` chain (`perception`, designed, not in effect). WHAT THIS BLOCK ASSERTS IS
+        (`SpatialQueryService.nearby_entities()`, see `goal_hierarchy`). WHAT THIS BLOCK ASSERTS IS
         REACH, NOT EFFECT. Reach, runtime: the positive-controlled call counter of
         TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION (seed 42, PROD_SMALL, 1000 ticks)
         counted `PerceptionGate.can_perceive` 1839 times on crowded_frontier, 528 on
@@ -1395,8 +1394,7 @@ mechanisms:
       verdict: observed
       date: "2026-09-30"
       note: >-
-        **2026-09-30 (TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION): bound, and the
-        place_attachment addendum below is corrected.** Bound to `RelationshipService`, the
+        **2026-09-30 (TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION): bound.** Bound to `RelationshipService`, the
         authoritative write path for `SocialComponent` bonds, sentiment, trust and grudge
         (`process_update`), which runs for real: 411 calls in a 2-world x 1000-tick probe and
         340 / 2 / 626 / 980 / 488 over 2000 ticks in crowded_frontier / quest_dense_frontier /
@@ -1405,12 +1403,7 @@ mechanisms:
         `src/domains/campaigns/social_memory.py`; real reader: `SocialAppraisalSystem` (sentiment
         gates trust and hard-cancel). Rejected as bindings: `RelationshipModel`
         (`src/core/cognition.py`, never constructed) and `MarriageState` (a contract action, not a
-        bond strength). **Correction to the 2026-09-23 addendum below**, which said
-        `place_attachment` "accumulates for real (+0.001/tick)": its only producer,
-        `SocialMemoryService.tick_place_attachment`, is imported in `src/engine/apply.py` but never
-        called (0 calls over the 5-world x 2000-tick probe; see `social_memory`), so the field is
-        not accumulated in live runs. It is a dead producer, not merely a write-only field. The
-        atlas card's "accumulates" wording is a claim made without a runtime instrument. Probe
+        bond strength). Probe
         output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/
         ---- earlier record, kept ----
         TCK-20260920-MECHANISM-ENTITY-LAYER-UNBOUND-CLAIMS-RESOLUTION. Investigated, left unbound
@@ -1424,23 +1417,6 @@ mechanisms:
         dependent, and its own code is confirmed deleted (see that entry's own verified block), so
         it offers no further lead. Left unbound rather than guessed; flagged for the roadmap
         session.
-
-        **Addendum, 2026-09-23 (TCK-20260916-ATLAS-CARD-DESCRIPTION-EFFECT-CAVEAT-AUDIT)**: separate
-        from the binding ambiguity above, the atlas card's own desc names a specific real caveat
-        within this entry's own claimed scope -- `place_attachment: Dict[RegionID, float]` (the
-        card's own "affection to a city" half) accumulates for real (`+0.001/tick` while present in
-        a region, `src/systems/social_systems/memory.py`) and is durably written on the apply path
-        (`relationships.py`, `core/updates.py`), but a direct repo-wide check for any *read* of
-        `place_attachment` outside its own writer/apply/serialization chain finds none -- no decision
-        logic, goal scorer, or gate consumes it anywhere in `src/`. Confirmed matching the card's own
-        claim exactly (it already stated this correctly) -- recorded here as this entry's own
-        `verified` block per AC #2, since the existing block above only covers the binding
-        ambiguity, not this caveat. `state` unchanged (`done` -- the entry's dominant claim, personal
-        sentiment/trust/nemesis tracking, is real, live, and has real consumers: Combat's Bond
-        Synergy modifier, party/group recruitment scoring, `SocialAppraisalSystem`'s hard-cancel
-        gate). `place_attachment` specifically is a write-only, zero-effect sub-field within an
-        otherwise-real mechanism -- camp's precondition-gap shape, scoped to one field, not the
-        whole entry.
   - id: motivation_doctrine
     layer: entity
     summary: "A doctrine-and-values bias on what a creature wants was tried and deliberately removed, so it is not part of the game."
@@ -2159,10 +2135,10 @@ mechanisms:
       note: >-
         TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION. First `verified` block for this
         entry (it had none). Its atlas card (faction-layer#4) names `systems/social_systems/memory.py`,
-        whose only content is `SocialMemoryService.tick_place_attachment` and
-        `check_nemesis_promotion` (no witnessed-events logic). The class is imported in
+        whose only content is `SocialMemoryService.check_nemesis_promotion` (no witnessed-events
+        logic). The class is imported in
         `src/engine/apply.py` and never called: a positive-controlled per-method counter recorded
-        0 calls for both methods over crowded_frontier, quest_dense_frontier, hero_guild_routing, frontier_living_world and generated_frontier_3_42, seed 42, 2000 ticks each. State moves `skeleton` -> `orphan`. Not to be
+        0 calls for it over crowded_frontier, quest_dense_frontier, hero_guild_routing, frontier_living_world and generated_frontier_3_42, seed 42, 2000 ticks each. State moves `skeleton` -> `orphan`. Not to be
         confused with `src/domains/campaigns/social_memory.py` (SocialMemoryRecord, importer),
         which is live and belongs to `cross_episode_social_consequences` /
         `cross_episode_grief_nemesis`; note the existing `depends_on: [social_memory]` on
@@ -3449,19 +3425,8 @@ mechanisms:
     depends_on: []
     state: partial
     implemented_by: [src/domains/commitment/pressure.py, src/domains/commitment/impact.py, src/domains/commitment/reputation.py, src/domains/commitment/abandonment.py]
-    # EDGE RESOLVED 2026-09-19 (TCK-20260918-MECHANISM-UNCLASSIFIABLE-DEPENDS-ON-EDGES-RESOLUTION
-    # #17): `-> commitment_betrayal` REMOVED, reciprocal to `commitment_betrayal`'s own #7.
-    # CORRECTED 2026-09-20 (TCK-20260920-MECHANISM-ENTITY-LAYER-UNBOUND-CLAIMS-RESOLUTION): the
-    # original "no distinct code of its own" premise was itself based on an incomplete search --
-    # `commitment_betrayal` is now bound to its own real (orphaned) `BetrayalRecord`
-    # (`src/core/models/social.py`), a genuinely separate type from anything in this mechanism's
-    # own bound files. The edge removal's real conclusion still holds on different grounds: neither
-    # side's implementation constructs/calls the other, so no real depends_on relationship exists
-    # to verify either way. See `commitment_betrayal`'s own entry for the corrected finding.
-    # src/domains/commitment/{pressure,impact,reputation,abandonment}.py -- NOT the real
-    # implementation of commitment_betrayal (that is Betrayal(FactionDirective) in
-    # engine/faction_decision.py and BetrayalRecord in core/models/social.py; a real
-    # namespace-adjacent trap, not the same thing). Mixed disposition within this one module, same
+    # src/domains/commitment/{pressure,impact,reputation,abandonment}.py. Mixed disposition within
+    # this one module, same
     # "partial" shape as belief_institution: pressure.py (CommitmentPressureService) and impact.py
     # (CommitmentReputationRouteImpact) have zero real callers anywhere in src/ -- orphan-within.
     # reputation.py (ReputationUpdateService.process_witnessed_event) is called live from
@@ -3743,7 +3708,7 @@ mechanisms:
       date: "2026-12-07"
       note: >-
         TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES (M1 item 4, slice S1, the writer only). Partial: the writer lands here; the readers (S2a, S2b, S3) are later slices, so no decision reads a known place yet.
-        KnownPlacesPhase runs always on, before the habit bias, and stages one typed EntityUpdate(cognition_bundle_set) that replaces the subject's SpatialMemory.known_places: arrival places every tick (a building on or beside the subject, a node or carcass on its tile) and perceived places on the cadence (tick + id) % place_perception_every_ticks == 0 (data, 5).
+        KnownPlacesPhase runs always on and stages one typed EntityUpdate(cognition_bundle_set) that replaces the subject's SpatialMemory.known_places: arrival places every tick (a building on or beside the subject, a node or carcass on its tile) and perceived places on the cadence (tick + id) % place_perception_every_ticks == 0 (data, 5).
         Each KnownPlace records place_id, place_kind, position, last_seen_tick and a categorical PlaceSign (open, serves, work_offered, food_visible); the map keeps the known_places_per_kind (data, 8) most recent per kind, ties by place_id. It writes on substance: a new place, an eviction or a changed sign, position or kind writes at once, and a re-sight that changes only last_seen_tick refreshes it once the stored value is known_place_refresh_ticks (data, 50) old.
         Starting knowledge is also an S1 write (starting_places, the same function at t0 and at a birth): a settled keeper of coin knows the buildings of its settlement-type region at t0, and a homed creature knows the usable food within home_food_radius_tiles (data, 10) of its home. A newborn takes its mother's home, else its birth tile (newborn_home, src/entities/archetype_factory.py), and starts with the same rules at its birth tick.
         Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done. **Reader S2a, 2026-12-09** (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the food choice (opening_steps, scorers, live_record_route), the inn choice (work_shift.nearest_inn), the gather project's node check (intelligence.py) and the food-opportunity concern (intake.py) read the subject's own known places, never the world's live nodes. The SEARCH step (src/engine/search_cells.py, still unbound and counted in the owner-approved 279 pin) sweeps world-anchored cells near before far (search_look_wait_cells 3, owner-approved). **Reader S2b-i, 2026-12-11** (TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES): the earn step finds its workplace or shop among the subject's own known places by the sign (known_work_place: work offered; known_sale_place: serves SELL; nearest by Manhattan, ties by place id; open; not refused within place_recheck_ticks, data 600), never the world's map; work_shift.nearest_work and shop_sale.nearest_sale no longer exist. The purse, the pay and whether the faction is served are read at the DOOR: arrival_refusals writes KnownPlace.refused_tick (with_refusals keeps the first tick while the same door refuses again inside the window, and a clearing verdict removes it), and a refused place is not chosen again until the window has passed. SEEK_WORK stays in the step list closed for good (owner Q1(a) #1045 7580116693). SEARCH carries a typed purpose (food or earn). The SEARCH blocker counts a known workplace only if work_shift.shift_survivable holds. Evidence: tests/unit/engine/test_hiring_and_shop_places_are_known_places.py and test_true_map_place_lookups_have_an_allowlist.py (F1: no decision-path true-map place lookup outside world build and arrival, apart from the 15 S2B_II sites); the S2b-i measure arms (F2 = 0 on head). Still partial: S2b-ii (sleep, guild, adventure and town-centre reads) is to come. Known hold recorded in the ticket: orcs at a stronghold with no food within 80 tiles hold at hunger 100 through the night (a design item). **Desperation and night, 2026-12-12** (TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT): the SEARCH area takes more rings of regions as hunger rises (a ring with nothing in reach takes the nearest region), and from the starving line a body may search in the dark with short-lived marks when its own senses reach every searchable class at search_night_reach_tiles (no kind's sight changes; today only small_plant_eater qualifies).
@@ -3824,12 +3789,7 @@ mechanisms:
 # (class_assignment->race_archetype, goal_hierarchy->belief_cycle, committed_intentions->
 # goal_hierarchy (since removed: reader removed), city->regional_sovereignty -- see each mechanism's own verified block), 2 flagged
 # as an identity/duplication question rather than forced into either verdict
-# (commitment_betrayal/commitment_pressure_consequences -- see commitment_betrayal's own entry).
-# TCK-20260920-MECHANISM-ENTITY-LAYER-UNBOUND-CLAIMS-RESOLUTION (2026-09-20): the
-# commitment_betrayal/commitment_pressure_consequences identity/duplication flag from the previous
-# batch is resolved -- NOT a duplicate. `commitment_betrayal` has its own real (orphaned)
-# `BetrayalRecord` implementation, missed by the original search. See commitment_betrayal's own
-# entry for the corrected finding.
+# (one of the two, commitment_pressure_consequences, remains).
 # TCK-20260920-MECHANISM-ENTITY-LAYER-UNBOUND-CLAIMS-RESOLUTION (2026-09-20): resolved the last 2,
 # the motivation_doctrine pair. Both removed from motivation_doctrine's own depends_on (see that
 # entry's own note) -- unauditable via code-trace since the implementing code they'd need to be

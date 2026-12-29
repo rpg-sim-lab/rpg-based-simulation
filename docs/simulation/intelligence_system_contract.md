@@ -83,7 +83,7 @@ Reads the entity's class and state to derive a `CognitionProfile` (from `src/cor
 
 ## Inputs
 
-- `entity.strategic`: leads, blockers, hypotheses, beliefs, projects, objectives, concerns, profile
+- `entity.strategic`: leads, blockers, beliefs, projects, objectives, concerns, profile
 - `entity.identity`: class_id, level, attributes
 - `state`: full `AuthoritativeState` (read-only view)
 - Recent outcomes: last_task, last_payload, navigation_failure (from tick event log)
@@ -92,7 +92,7 @@ Reads the entity's class and state to derive a `CognitionProfile` (from `src/cor
 
 ## Outputs
 
-Returns `StrategicUpdate` carrying: leads_add_or_update, blockers_add_or_update, hypotheses_add_or_update, beliefs_add_or_update, projects_add_or_update, objectives_add_or_update, current_project_id_set.
+Returns `StrategicUpdate` carrying: leads_add_or_update, blockers_add_or_update, beliefs_add_or_update, projects_add_or_update, objectives_add_or_update, current_project_id_set.
 
 Does NOT mutate state directly (Logic ID: STRAT-002).
 

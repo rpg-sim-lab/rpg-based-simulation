@@ -23,8 +23,8 @@ Counts below are measured, not asserted anywhere in a test: `refine()` changes o
 
 ## 1. Executable inventory (`src/engine/pipeline.py::AuthoritativeApplyPipeline.refine`)
 
-- `run_phase()` calls: **48**; distinct literal names: **48**; duplicate names: none
-- dynamic-name calls: 0; conditional/loop calls: 0; feature-flagged calls: 10
+- `run_phase()` calls: **47**; distinct literal names: **47**; duplicate names: none
+- dynamic-name calls: 0; conditional/loop calls: 0; feature-flagged calls: 9
 - direct operations on `update` (not through `run_phase`): 9; direct class-method calls outside `run_phase`: 6
 
 ### 1.1 `run_phase()` calls in source order
@@ -115,7 +115,7 @@ nested function. A structural heuristic: it finds services wired in directly, wh
 
 | Source | Path | Stated count | Names listed | Executable phases with no entry | Entries matching no executable phase |
 |---|---|---|---|---|---|
-| authoritative_pipeline_md | `docs/engine/authoritative_pipeline.md` | - | 42 | `known_places`, `information_propagation`, `danger_reports`, `agreed_tasks`, `fight_record`, `belief_staleness_decay`, `clan_lifecycle`, `faction_sentiment` | `memory_update`, `gold_sink`, `active_contracts` |
+| authoritative_pipeline_md | `docs/engine/authoritative_pipeline.md` | - | 41 | `known_places`, `information_propagation`, `danger_reports`, `agreed_tasks`, `fight_record`, `belief_staleness_decay`, `clan_lifecycle`, `faction_sentiment` | `gold_sink`, `active_contracts` |
 | d19_domain_phase_inventory | `docs/audits/D19_domain_phase_inventory.md` | 38 | 36 | `known_places`, `information_intent_execution`, `information_propagation`, `walk_ownership`, `danger_reports`, `agreed_tasks`, `town_upkeep`, `guild_visit`, `guild_join`, `fight_record`, `belief_staleness_decay`, `lead_contradiction`, `clan_lifecycle`, `faction_sentiment` | `adventure_decision`, `gold_sink`, `active_contracts` |
 | codex_generator_note | `tools/agent_orchestration_codex_adapter/generator.py` | - | 0 | n/a (count only) | n/a (count only) |
 | subphase_domain_contracts_epic | `docs/plans/design_enhancement/subphase_domain_contracts_epic.md` | - | 0 | n/a (count only) | n/a (count only) |

@@ -95,11 +95,7 @@ with **no `ResourceTransferIntent`** for TEAM_UP — no gold changes hands on pa
 |---|---|---|
 | `trust_history` | −1.0 to 1.0 | Per-entity trust accumulation |
 | `familiarity_history` | 0.0 to 1.0 | Interaction frequency |
-| `debt_history` | −1.0 to 1.0 | Social obligation balance |
-| `fear_history` | 0.0 to 1.0 | Fear from combat/intimidation |
 | `grudge_history` | 0.0 to 5.0 | Accumulated harm |
-| `salience_history` | 0.0 to 1.0 | How "top of mind" an entity is |
-| `place_attachment` | 0.0 to 1.0 | Per-region home attachment (§3) |
 | `regional_reputation` | 0.0 to 2.0 | Per-region reputation (§4) |
 
 `SocialBond` is a richer directional relationship: `familiarity` (0.0-1.0), `sentiment` (−1.0 to
@@ -134,26 +130,18 @@ mechanism, `SocialMemoryDecay.apply_decay()` (`FRIENDSHIP_DECAY=0.40`/episode,
 `docs/simulation/domains/social_memory_contract.md`. It never affects live-tick `SocialComponent`
 state.
 
-`prune_low_salience()` removes history entries below a salience threshold (default 0.05) to bound
-state growth — applied to `trust_history`, `familiarity_history`, `debt_history`, `fear_history`,
-`grudge_history`, `salience_history` jointly (an entity dropping below threshold in `salience_history`
-is pruned from all five).
-
 **Implementing code:** `src/systems/social_systems/relationships.py`.
 
 ---
 
-## 3. Social Memory: Place Attachment & Nemesis Promotion
+## 3. Social Memory: Nemesis Promotion
 
-`SocialMemoryService` (`memory.py`) defines two social memory effects — **correction, 2026-09-07
-(`TCK-20260907-SOCIALBOND-ROLE-WRITE-PATH`): both are dormant, not "per-tick" as previously stated.**
-Direct verification found zero real (non-test) callers anywhere in `src/` of either method:
+`SocialMemoryService` (`memory.py`) defines one social memory effect — **correction, 2026-09-07
+(`TCK-20260907-SOCIALBOND-ROLE-WRITE-PATH`): it is dormant, not "per-tick" as previously stated.**
+Direct verification found zero real (non-test) callers anywhere in `src/` of the method:
 
-- **Place attachment:** `tick_place_attachment()` would apply `+0.001`/tick while an entity is inside
-  a region's bounds (`SocialUpdate(place_attachment_delta={region_id: 0.001})`) — a real, correct,
-  unit-tested pure function with no live caller wiring it into any per-tick phase.
 - **Nemesis promotion:** `check_nemesis_promotion()` would promote an entity into `nemesis_ids` when
-  `grudge_history[eid] >= 3.0` — likewise real, correct, and unit-tested, but with no live caller.
+  `grudge_history[eid] >= 3.0` — real, correct, and unit-tested, but with no live caller.
   `SocialComponent.nemesis_ids` can still be seeded once at entity construction
   (`V2EntityBuilder(nemesis_ids=...)`), so a non-empty `nemesis_ids` set is possible in a hand-built
   scenario, but no real per-tick gameplay path grows it from `grudge_history` today.
@@ -168,9 +156,8 @@ corrected here — this ticket's own scope was `SocialBond.role`'s write path (�
 own `route_new_query` (§4) and contract-betrayal (§5) precedent for disclosing a dormant-but-real
 mechanism rather than silently describing it as live.
 
-**Distinction from other memory types:** social memory (this layer, place attachment + nemesis) is
-separate from domain memory (`src/domains/memory/`, causal/spatial/temporal per-tick memory) and the
-cognition knowledge model (`src/cognition/knowledge_model.py`, factual world knowledge with
+**Distinction from other memory types:** social memory (this layer, nemesis) is
+separate from the cognition knowledge model (`src/cognition/knowledge_model.py`, factual world knowledge with
 freshness).
 
 **Implementing code:** `src/systems/social_systems/memory.py`.

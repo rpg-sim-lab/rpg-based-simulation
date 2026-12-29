@@ -558,8 +558,7 @@ elsewhere in this file), sorted by entity id for deterministic iteration. For ea
 candidate, the existing indexed `SpatialQueryService.nearby_entities()` grid lookup (not a naive
 all-pairs scan) finds the lowest-id unpaired candidate within `HUMANOID_PAIRING_RADIUS` (10.0 units
 — the same 10-unit `nearby_entities()` radius convention already used for `_threat_resolved()`'s
-interaction-radius check in `src/systems/strategic_systems/intelligence.py` and
-`RoleModelSelectionPhase.RADIUS` in `src/strategy/role_model_phase.py`) whose
+interaction-radius check in `src/systems/strategic_systems/intelligence.py`) whose
 `EntityState.kind` matches ("same-species" — no separate `species` field exists on `IdentityComponent`)
 and whose `reproduction_cooldowns` entry for the other party (if any) has already expired.
 
@@ -813,20 +812,18 @@ only real input is `FameImporter.get_fame(...)`. Enforced by
 
 ### No Live Consumer Yet
 
-This mechanism ships with **no live reader wired in** for perception/motivation. `LegendFact`
-discoverability is verified by directly calling `PerceptionFilterService.filter()` at the service
-level (`"legend_fact"` lands in the existing catch-all `perceived_opportunities` branch, no
-`filter.py` change needed) — `PerceptionUpdatePhase` has zero live pipeline call sites, and
-`MotivationBiasService.compute_bias_multiplier()` has zero call sites outside its own module, both
-unchanged by this ticket. This is a disclosed, accepted gap, matching Chronicle Fidelity Drift's
+This mechanism ships with **no live reader wired in** for perception/motivation. A body cannot
+discover a `LegendFact` by perceiving it, and
+`MotivationBiasService.compute_bias_multiplier()` has zero call sites outside its own module.
+This is a disclosed, accepted gap, matching Chronicle Fidelity Drift's
 own "No Live Consumer Yet" precedent — built, not yet visible in play.
 
 ### Acceptance Signal
 
 > `FameDeriver.derive()` on a hierarchy containing a `quest_completed` entry for one subject_id and an
 > `entity_death` entry (even one labelled HERO) for another produces a non-zero `FameState` for the first
-> subject only; a subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact` discoverable via
-> `PerceptionFilterService.filter()`, while one below threshold produces none.
+> subject only; a subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact`, while one
+> below threshold produces none.
 
 **Sources:** `src/domains/fame/`
 **Contract:** `docs/world/fame_legend_contract.md`

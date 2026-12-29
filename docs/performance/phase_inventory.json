@@ -652,12 +652,12 @@
       }
     ],
     "summary": {
-      "run_phase_calls": 48,
-      "distinct_literal_names": 48,
+      "run_phase_calls": 47,
+      "distinct_literal_names": 47,
       "duplicate_names": [],
       "dynamic_name_calls": 0,
       "conditional_or_loop_calls": 0,
-      "feature_flagged_calls": 10,
+      "feature_flagged_calls": 9,
       "direct_operations": 9,
       "direct_calls": 6
     }
@@ -669,7 +669,7 @@
       "readable": true,
       "stated_count": null,
       "stated_in": null,
-      "names_listed": 42,
+      "names_listed": 41,
       "duplicate_entries": [],
       "executable_phases_without_entry": [
         "known_places",
@@ -682,7 +682,6 @@
         "faction_sentiment"
       ],
       "entries_matching_no_executable_phase": [
-        "memory_update",
         "gold_sink",
         "active_contracts"
       ],
