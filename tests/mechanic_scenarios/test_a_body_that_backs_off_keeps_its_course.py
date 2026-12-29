@@ -43,7 +43,8 @@ def _wolf() -> EntityState:
     wolf = make_entity(FOLLOWER, kind="wolf", pos=(HOME[0] - GAP, 0.0), hp=200, max_hp=200, atk=25, def_stat=8, readiness=100, attack_range=1,
                        properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})
     navigation = replace(wolf.navigation, last_position=(HOME[0] - GAP - 1, 0.0), last_moved_tick=1)  # it has just come a step closer
-    return replace(wolf, biological=replace(wolf.biological, hunger=85.0), navigation=navigation)
+    wolf = replace(wolf, biological=replace(wolf.biological, hunger=85.0), navigation=navigation)
+    return _errand(wolf, (60.0, 0.0))  # its way lies past the body, so it keeps coming from behind
 
 
 def _errand(body: EntityState, target: tuple[float, float]) -> EntityState:
@@ -110,7 +111,7 @@ def test_a_body_keeping_away_does_not_walk_back_towards_the_wolf_that_follows(ki
     threats = read_danger(state.entities[SUBJECT], state).threats
     assert [t.body.id for t in threats] == [FOLLOWER] and threats[0].band_gap < 0, "perceived, stronger and still coming"
     kept = _run(state)
-    assert max(other[0] for _, _, other, *_ in kept.trace) > HOME[0] - GAP, "the wolf followed"
+    assert max(other[0] for _, _, other, *_ in kept.trace) > HOME[0] - GAP, ("the wolf followed", _trail(kept))
     assert not _walked_back(kept), (_walked_back(kept), _trail(kept))
     with _the_follower_is_forgotten():
         rule_off = _run(state)
