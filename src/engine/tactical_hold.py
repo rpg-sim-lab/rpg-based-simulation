@@ -67,7 +67,7 @@ def held_swing_update(
     chosen skill's ``action`` and ``skill_id`` (``Blow.order``), whose own range then counts.
 
     The scheduler skips a non-brain entity under 100 readiness, so the swing lands when readiness is back and the entity never
-    steps off adjacency (no opportunity attack). Legality is checked with the readiness bypass so any other illegality (permission, line of sight) still pursues.
+    steps off adjacency. Legality is checked without the readiness bar so any other illegality (permission, line of sight) still pursues.
     """
     skill = skill_row(carried["skill_id"]) if "skill_id" in carried else None
     reach = None if skill is None else skill.range
@@ -75,7 +75,7 @@ def held_swing_update(
         return None
     if entity.combat.readiness >= 100.0:
         return None
-    if not LegalityServiceV2.verify_attack_legality(entity, target, state, is_opportunity_attack=True, reach=reach)[0]:
+    if not LegalityServiceV2.verify_attack_legality(entity, target, state, ignore_readiness=True, reach=reach)[0]:
         return None
     payload: Dict[str, Any] = {
         "action": "ATTACK",

@@ -264,7 +264,7 @@ vision, movement) use L1 distance… Adjacency is strictly defined as cardinal n
 Diagonal movement and adjacency are not supported."
 - **Alternatives not taken:** Chebyshev melee reach (the 8-neighbourhood). Melee would then
   disagree with movement, which steps one axis at a time, and with the spec's orthogonal
-  engagement and opportunity-attack definitions.
+  engagement definition.
 - **Scope:** this Rule fixes adjacency only. Ranges beyond adjacency, line of sight and
   perception falloff are unchanged.
 - **Amendment, positions are tiles (decided by world-rule-catalog-design under owner delegation,

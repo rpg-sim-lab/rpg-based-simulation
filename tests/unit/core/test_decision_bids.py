@@ -256,4 +256,4 @@ def test_only_the_settings_loader_and_the_decision_code_import_the_arithmetic():
                 importers.add(path.as_posix())
     assert importers == {"src/content/decision_settings.py", "src/engine/decision/danger_reading.py",
                          "src/engine/decision/motive.py",
-                         "src/engine/decision/decide.py", "src/engine/tactical.py", "src/engine/work_wake.py"}
+                         "src/engine/decision/decide.py", "src/engine/decision/flight_end.py", "src/engine/tactical.py", "src/engine/work_wake.py"}

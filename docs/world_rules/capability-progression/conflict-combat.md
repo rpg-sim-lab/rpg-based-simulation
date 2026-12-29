@@ -257,26 +257,24 @@ relations by id; no decision guesses an allegiance from a name's spelling.
 
 ---
 
-## CONFLICT-04 — A fighter stands its ground between blows; leaving an engagement is a decision, and it has a cost
+## CONFLICT-04 — A fighter stands its ground between blows; leaving an engagement is a decision, and an ordinary step
 
 > A subject fighting an adjacent opponent, and meaning to keep fighting, stays where it is
 > between its blows. Being unable to strike yet is a reason to wait, not to move. Stepping away
 > from an adjacent hostile is a decision to leave the engagement: flight under AGENCY-07, or a
-> goal that outranks the fight. It pays the disengagement cost. Nothing mechanical, such as a
+> goal that outranks the fight. Nothing mechanical, such as a
 > timer or the lack of a "wait" action, may turn into a step.
 >
-> Corollary (owner, #715 6735931881): the cost of leaving is weighed when it is known to be fatal. A subject does not flee into a free swing that the blows it has felt say will zero it; it holds and fights instead.
+> Amendment (owner, #1093 8178325408): leaving costs no free blow. A step away from an adjacent
+> enemy is an ordinary step for every creature; one that stays or is caught up with is struck by
+> normal blows. This replaces the earlier cost of leaving and its corollary about a fatal one.
 
 **Disposition: ACCEPT — decided by rpg-designer, direction confirmed by the owner, 2026-10-08**
 (row 28 of `docs/plans/systemic_world/owner_decision_memo.md`). Applies AGENCY-01/02 to melee:
 a step is an action the subject chooses, so it needs a reason the subject holds. Passes the
-admission test: no earlier Rule said what a fighter does while it cannot strike, and the
-disengagement cost (an opportunity attack, `docs/combat/combat_movement_overhaul_spec.md`)
-was declared without any Rule on when a fighter accepts it.
-- **No free repositioning:** adjacency is orthogonal (MOV-07), so every step from a tile
-  beside a hostile leaves its reach. A "repositioning step that does not provoke" does not
-  exist; a step away is always a disengagement. A fighter that can withdraw without the cost
-  needs a declared ability for it (the EVASIVE retreat that skips the attack today is one).
+admission test: no earlier Rule said what a fighter does while it cannot strike.
+- **Every step away leaves:** adjacency is orthogonal (MOV-07), so every step from a tile
+  beside a hostile leaves its reach; a step away is always a disengagement.
 - **What still moves a fighter:** flight from a present threat (AGENCY-07, which already counts
   an adjacent hostile for a cautious subject), the panic retreat at low health, pursuit of a
   target that is not adjacent, or a goal that genuinely outranks the fight. A pressing need does
@@ -291,8 +289,8 @@ was declared without any Rule on when a fighter accepts it.
 - **Amendment, a hostile stepping into reach is noticed and decided (decided by the owner
   directly, 2026-10-08; row 32 of the memo):** when a perceived hostile the subject is not
   fighting comes to stand adjacent to it, because the subject walked up or the hostile came
-  close, the subject decides on it then. It may fight, step away, wait, or keep walking and pay
-  the disengagement cost knowingly. A committed walk does not carry it past a hostile it never
+  close, the subject decides on it then. It may fight, step away, wait, or keep walking past it.
+  A committed walk does not carry it past a hostile it never
   noticed, and nothing freezes it in place until a routine decision comes round.
   - **Measured at the decision** (Lane A, relayed; 5 seeds x 3 worlds, crowded / living /
     urban). Opportunity-attack hits per run:
@@ -509,8 +507,8 @@ predetermined outcome). This batch's own contribution is confirming the vocabula
 
 **Repository evidence: PARTIAL (revised 2026-10-01).** "Victory ≠ kill" is SUPPORTED:
 `src/engine/combat.py`'s real `outcome_kind` values are `KILL`/`DEFEAT`/`SURVIVE`/`REJECTED`,
-plus a separately-produced `FLED` (`src/engine/movement.py`'s
-`combat_escape="EVASIVE_SUCCESS"`), so an encounter can end without anyone dying. "Defeat ≠
+plus a separately-produced `FLED` (the `combat_escape` record the decision
+writes when a flight ends well), so an encounter can end without anyone dying. "Defeat ≠
 death" is permitted, not currently realised, inherited from LIFE-02's own status: terminal
 `DEFEAT` is now a recorded, classified death (`death_reason` `DEFEAT`). The former `REBIRTH`/
 `PERMADEATH` outcomes were retired as an undeclared resurrection

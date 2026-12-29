@@ -39,8 +39,8 @@ Max_HP = base_hp + (vitality * 2) + int(endurance * 0.5) + gear_hp
 Max_Stamina = 50.0 + (endurance * 5.0)
 
 # Offense & Defense
-Attack = base_atk + int(strength * 0.5) + gear_atk
-Defense = base_def + int(vitality * 0.3) + gear_def
+Attack = base_atk + strength * 0.5 + gear_atk
+Defense = base_def + vitality * 0.3 + gear_def
 Evasion = base_evasion + (agility * 0.001) + gear_evasion
 
 # Movement
@@ -49,6 +49,10 @@ Move_Cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
 # Reach
 Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
+
+Attack, Defense and their two base terms hold fractions: nothing on the way from the attributes to the damage sum cuts them, so a point of strength is
+always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
+with one rounding to six decimals against computer noise. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
 
 `base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
 profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a
@@ -146,7 +150,7 @@ A death records exactly one `death_reason`: the first cause, in declared pipelin
 - Hazard drain can cause death only where `EnvironmentService.calculate_hazard_drain()` returns a nonzero drain after the subject's immunities.
 - Hunger's 1 HP is applied after the hits and the land of the same tick: a body they leave above 0 HP and hunger then empties is dead on that tick, of `STARVATION` (`intentional_divergences.md` §2.291).
 - A starved body is ruled dead on the tick after hunger empties it, and its corpse is made then, after its heir has taken what it can (ch05, Succession). For that one tick it lies dead with its goods and no corpse.
-- Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause, including a movement-phase opportunity attack after a non-lethal actions-phase hit (`DEFEAT`, one reward to that group's primary attacker; `intentional_divergences.md` §2.255).
+- Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause (`intentional_divergences.md` §2.255).
 Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). Declared by `TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND`.
 
 ### Death Record (Typed, Durable)

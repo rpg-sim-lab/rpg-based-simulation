@@ -48,7 +48,7 @@ class FakeLegality:
     result = (False, SimpleNamespace(name="OUT_OF_RANGE", value="target out of range"))
 
     @staticmethod
-    def verify_attack_legality(attacker, target, state_or_context, is_opportunity_attack=False, *, night=None):
+    def verify_attack_legality(attacker, target, state_or_context, ignore_readiness=False, *, night=None):
         return FakeLegality.result
 
 
@@ -59,13 +59,13 @@ def test_the_legality_wrapper_returns_the_original_result_object_and_records_onl
     try:
         in_window = FakeLegality.verify_attack_legality(entity(7), entity(8), state(150))
         assert in_window is FakeLegality.result                                             # the SAME object: pass-through
-        FakeLegality.verify_attack_legality(entity(7), entity(8), state(150), True)         # an opportunity attack
+        FakeLegality.verify_attack_legality(entity(7), entity(8), state(150), True)         # a call judged without the readiness bar
         FakeLegality.verify_attack_legality(entity(8), entity(7), state(150))               # the subject is the TARGET: not recorded
         FakeLegality.verify_attack_legality(entity(9), entity(8), state(150))               # not a subject: not recorded
         FakeLegality.verify_attack_legality(entity(7), entity(8), state(300))               # outside the window: not recorded
     finally:
         spy.restore()
-    assert [(r["attacker_id"], r["target_id"], r["tick"], r["tick_source"], r["opportunity"], r["legal"], r["reason"], r["failure_text"]) for r in spy.legality_rows] == [
+    assert [(r["attacker_id"], r["target_id"], r["tick"], r["tick_source"], r["ignore_readiness"], r["legal"], r["reason"], r["failure_text"]) for r in spy.legality_rows] == [
         (7, 8, 150, "context", False, False, "OUT_OF_RANGE", "target out of range"), (7, 8, 150, "context", True, False, "OUT_OF_RANGE", "target out of range")]      # CHANGED (S1): no more in_window null row
     assert FakeLegality.verify_attack_legality.__func__ is original.__func__ if hasattr(FakeLegality.verify_attack_legality, "__func__") else FakeLegality.verify_attack_legality is original
 
@@ -114,7 +114,7 @@ def test_a_context_without_a_tick_gets_world_time_plus_the_offset_and_an_out_of_
 def test_a_call_with_neither_tick_nor_world_time_raises_in_the_original_and_passes_through_or_is_a_spy_exception() -> None:     # NEW (S1)
     class NeedsTheClock:
         @staticmethod
-        def verify_attack_legality(attacker, target, state_or_context, is_opportunity_attack=False, *, night=None):
+        def verify_attack_legality(attacker, target, state_or_context, ignore_readiness=False, *, night=None):
             raise TypeError("verify_attack_legality: the state or context has no world_time")      # what the real engine does (legality.py:39)
 
     spy = spy_module.SubjectSpy([subject(7, [[0, 10]])]).install(FakeApply, NeedsTheClock)
@@ -329,7 +329,7 @@ def test_the_legality_wrap_passes_true_and_false_through_unchanged(result: Any) 
 def test_the_legality_wrap_passes_an_exception_of_the_original_through_unchanged_and_it_is_not_a_spy_exception() -> None:
     class Exploding:
         @staticmethod
-        def verify_attack_legality(attacker, target, state_or_context, is_opportunity_attack=False, *, night=None):
+        def verify_attack_legality(attacker, target, state_or_context, ignore_readiness=False, *, night=None):
             raise KeyError("the engine's own error")
 
     spy = spy_module.SubjectSpy([subject(7, [[0, 10]])]).install(FakeApply, Exploding)
