@@ -40,7 +40,7 @@ Part 4c of the milestone page "Creatures grow and fight in their own way", appro
 2. Below 10 stamina a body is out of breath: slow and without skills, until it is back at 30.
 3. Today's 30% weaker blows of a tired body go in the SAME change, or tiredness is punished twice.
 4. One exception by data: the wolf's trot costs no breath and is no faster.
-5. Endurance opens to level-up points; stamina is 100 + 5 per endurance above 5.
+5. Stamina is 100 + 5 per endurance above 5. Endurance rises a fixed 2 a level already; opening it to placed points is a small ticket of its own after the level-up points.
 6. When to run is weighed by the brain, in a chase and in a flight.
 7. Out of breath is an event.
 

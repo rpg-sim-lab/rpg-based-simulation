@@ -39,7 +39,7 @@ Part 4d of the milestone page "Creatures grow and fight in their own way", appro
 1. 1 blow in 20 only grazes an average body and does a quarter of the damage; more often with agility, never above 40%.
 2. Never on a sleeping, held or out-of-breath body; the list stands in the row.
 3. It gives the stored, never read dodge number its reader. The unused critical-hit fields go.
-4. Agility opens to level-up points. Quickness = 1 + p / (p + 49), p = agility above 5; at most double from everything together.
+4. Opening agility to placed points is a small ticket of its own after the level-up points. Quickness = 1 + p / (p + 49), p = agility above 5; at most double from everything together.
 5. The leftover of the last blow counts towards the next, always less than one tick's worth; nobody saves up a second blow.
 6. The rule that keeps two fighters engaged lasts at least the slowest interval in data.
 7. The blow says "grazed" in the record.
