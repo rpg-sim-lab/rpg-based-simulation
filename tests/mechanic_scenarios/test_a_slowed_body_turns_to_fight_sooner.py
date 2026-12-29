@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager, nullcontext
 from dataclasses import replace
-from typing import Iterator, NamedTuple, Optional, Tuple
+from typing import Iterator, NamedTuple, Optional, Sequence, Tuple
 from unittest import mock
 
 import pytest
@@ -101,15 +101,15 @@ def _checked(state: AuthoritativeState, *, band_gap: int, action: HeldAction) ->
     reading = read_danger(me, state)
     assert [(t.body.id, t.band_gap) for t in reading.threats] == [(FOE, band_gap)], reading.threats
     decision = decide(me, state, reading)
-    assert decision.choice.winner is not None and decision.choice.winner.proposal.action is action, decision.bids
+    assert decision.choice.winner is not None and decision.choice.winner.proposal.action is action, decision.choice
     return True
 
 
-def _first_decision(rows) -> HeldAction:
+def _first_decision(rows: Sequence[Row]) -> HeldAction:
     return next(row.holds for row in rows if row.holds is not None)
 
 
-def _first_strike(rows) -> Optional[int]:
+def _first_strike(rows: Sequence[Row]) -> Optional[int]:
     return next((row.tick for row in rows if row.foe_hp < 200), None)
 
 
