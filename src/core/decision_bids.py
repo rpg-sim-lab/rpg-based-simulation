@@ -79,7 +79,6 @@ class BodyInputs:
     dread: float = 0.0
     counted_hits: int = 0
     way_out: bool = True
-    lethal_free_swing: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,7 +197,7 @@ def answer_bids(danger_value: float, body: BodyInputs, strike: Optional[StrikeIn
     at most 1) and a grudge add to the strike bid. Hits lower the chance to get away only while a strike is possible."""
     hits = 0 if strike is None else body.counted_hits
     chance = max(0.0, 1.0 - rules.flight_chance_lost_per_hit * hits)
-    if not body.way_out or body.lethal_free_swing:
+    if not body.way_out:
         chance = 0.0
     flee_weight = _caution(body.safety, body.dread, rules) * chance
     win = 0.0 if strike is None else _win_chance(strike, rules)

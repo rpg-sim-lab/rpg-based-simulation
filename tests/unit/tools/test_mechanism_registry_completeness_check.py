@@ -353,8 +353,8 @@ def test_wider_scope_numbers_pinned():
     # 298 -> 296 on 2026-12-28 (rpg-planner): recover_settings.py is cited under `attributes_biology`, land_hazard.py under `regional_hazard_drain`.
     # 296 -> 295 (301 -> 300 on main, TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR): src/engine/coin_reserve.py is now bound by the gear rows; this change's new files are all bound.
     # 295 -> 296 (TCK-20261228-A-WORLD-CHECK-WARNS-BEFORE-A-RUN-WHEN-A-KIND-CANNOT-EAT-OR-BREED): +src/engine/walking_areas.py, read by an advisory report only: no mechanism of the world.
-    # 296 -> 297 (TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS): +src/content/walking_settings.py, a settings loader, unbound like pursuit_settings; src/engine/walking_clock.py is cited by `movement`.
-    assert wider["unbound_files"] == 297
+    # 295 -> 296 (TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS): +src/content/walking_settings.py, a settings loader, unbound like pursuit_settings; src/engine/walking_clock.py is cited by `movement`.
+    assert wider["unbound_files"] == 296
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

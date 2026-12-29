@@ -67,10 +67,10 @@ def test_the_retreat_goal_bids_what_flight_bids_and_outbids_the_starving_pull():
     assert utility > starving_pull
 
 
-def test_a_felt_blow_that_would_kill_leaves_no_retreat_to_bid():
-    """Control: the same scene with the last blow as large as the hp left; leaving would only take it again."""
+def test_a_felt_blow_that_would_kill_still_leaves_a_retreat_to_bid():
+    """The same scene with the last blow as large as the hp left: stepping away costs nothing, so flight keeps its ordinary chance."""
     state, m = _wounded_under_a_blow(10)
-    assert CombatRetreatScorer().score(m, state).utility == 0.0
+    assert CombatRetreatScorer().score(m, state).utility > 0.0
 
 
 def test_a_hostile_whose_task_names_the_merchant_but_has_not_hit_it_adds_no_escalation():

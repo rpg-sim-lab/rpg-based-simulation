@@ -65,15 +65,6 @@ def test_a_skill_hit_that_does_not_kill_is_survived_and_pays_nothing():
     assert upd.outcome_kind == "SURVIVE" and not _kill_rewards(upd)
 
 
-def test_a_multi_attack_kill_pays_the_first_attacker_and_records_one_blow_per_attacker():
-    a, b, monster = _actor(1, level=1), _actor(3, level=5), _monster(level=5)
-    state = AuthoritativeState(tick=4, seed=1, entities={1: a, 3: b, 2: monster})
-    upd = CombatResolutionSystem.resolve_multi_attack([a, b], monster, state)
-    (reward,) = _kill_rewards(upd)
-    assert reward.xp_reward == kill_xp(a, monster).amount == 24             # 8 x min(5/1, 3.0); read from the FIRST attacker, who receives it (movement.py lift)
-    assert [(bl.attacker_id, bl.damage) for bl in upd.fight_blows] == [(i.attacker_id, i.damage) for i in upd.simultaneous_intents]
-
-
 def test_an_aoe_kill_pays_kill_xp_and_no_coin():
     caster, monster, splashed = _actor(1), _monster(hp=1, level=2, pos=(1, 0)), _monster(eid=3, hp=1, level=3, pos=(2, 0))
     state = AuthoritativeState(tick=2, seed=1, entities={1: caster, 2: monster, 3: splashed})

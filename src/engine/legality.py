@@ -242,7 +242,7 @@ class LegalityServiceV2:
         attacker: EntityState,
         target: EntityState,
         state_or_context: Any,
-        is_opportunity_attack: bool = False, reach: Optional[float] = None,
+        ignore_readiness: bool = False, reach: Optional[float] = None,
     ) -> Tuple[bool, ReasonCode]:
         """
         Authoritative validation for a combat interaction. ``reach`` is the blow's own range (a skill's); None is the attacker's.
@@ -264,8 +264,8 @@ class LegalityServiceV2:
             return False, ReasonCode.SELF_ATTACK_ILLEGAL
 
         # 2. Readiness / Status Law
-        # Opportunity Attacks bypass readiness (Milestone 8 P0)
-        if not is_opportunity_attack and attacker.combat.readiness < 100.0:
+        # ``ignore_readiness`` judges the pair apart from the bar (which body to strike, whether to keep holding); no blow is struck with it.
+        if not ignore_readiness and attacker.combat.readiness < 100.0:
             return False, ReasonCode.INSUFFICIENT_READINESS
         
         if any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
@@ -505,8 +505,8 @@ class LegalityServiceV2:
     @staticmethod
     def _is_engagement_hostile(entity: EntityState, other: EntityState) -> bool:
         """
-        Real, catalog-driven hostility test for melee-engagement purposes (opportunity-attack
-        triggering, escape-tag observability, and sidestep-avoidance pathing -- the only 3 real
+        Real, catalog-driven hostility test for melee-engagement purposes (who counts as engaged,
+        and sidestep-avoidance pathing -- the
         consumers of get_engaged_hostiles_at_pos, all of which want the same answer per
         TCK-20260919-COMBAT-HOSTILITY-SOURCE-DIVERGENCE-UNIFICATION).
 

@@ -12,6 +12,7 @@ from src.engine.positioning import PositioningService
 from src.core.held_intent import HeldAction, IntentSubject, SubjectKind
 from src.core.strategic import GoalKind, ProjectStatus, gives_direction, same_kind, suspend_record
 from src.core.movement_modes import MovementMode
+from src.core.trust import regard_share_in
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
@@ -21,6 +22,7 @@ from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSel
 from src.engine.rpg_depth import WoundService
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import carry_on_proposal, comparison_due, comparison_row, decide, eat_here_proposal, may_carry_on, with_intent
+from src.engine.decision.flight_end import notes_flight_end
 from src.engine.decision.strike_candidates import chosen_target
 from src.engine.tactical_destinations import wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
@@ -210,6 +212,7 @@ class TacticalDecisionSystem:
     """
 
     @staticmethod
+    @notes_flight_end
     def evaluate_entity_intent(
         state: AuthoritativeState,
         entity: EntityState,
@@ -220,6 +223,7 @@ class TacticalDecisionSystem:
         Determines the next tactical intent for an entity.
         Bounded to local visibility and immediate combat state.
         Optimized v2.5: Accepts pre-calculated neighbours from cognition domain; ``region_trauma`` is not read here (the danger reading takes its own).
+        A choice that ends a held flight well notes it in the same update (``notes_flight_end``).
         """
 
         # 0. Global Legality Guard
@@ -255,8 +259,7 @@ class TacticalDecisionSystem:
             # Domain 7 Hardening: Trust-based focus fire bias
             group_bias = 1.0
             if group and group.shared_target_id == h.id:
-                bond = entity.social.bonds.get(group.leader_id)
-                trust = (bond.sentiment + 1.0) / 2.0 if bond else entity.social.trust_history.get(group.leader_id, 0.5)
+                trust = regard_share_in(entity, group.leader_id)
                 
                 # Trust mapping:
                 # If trust is < 0.2, bias is 1.0 (neutral, ignoring leader).
@@ -397,9 +400,6 @@ class TacticalDecisionSystem:
         style = entity.combat.action_style
         # TCK-20260831-HABIT-BIAS-WIRING: live re-derivation from habit-biased bravery, flag-
         # gated OFF by default (bit-identical to the frozen construction-time field above).
-        # Must stay synchronized with the identical re-derivation in movement.py:resolve_move --
-        # wiring only one creates a flag-ON inconsistency between the two real ActionStyle
-        # consumers named by SUB-381.
         flags = getattr(state, "feature_flags", None) or {}
         if flags.get("ENABLE_HABIT_BIAS_ACTION_STYLE", "OFF") == "ON":
             from src.domains.emotion.habit_service import HabitBiasService, HABIT_PATTERN_COMBAT_ENGAGEMENT

@@ -72,7 +72,7 @@ end the move and is still overwritten by the re-emission.
 **An ending task must also stop the walk in the same tick.** The completion update clears the navigation target, but
 `MovementPhase.route_movement_intent` (`src/engine/pipeline_phases/movement.py`) reads the tick-start target, so until
 `TCK-20261006-HELD-ATTACK-TASK-AGAINST-AN-OUT-OF-RANGE-TARGET-IS-NEVER-RE-DECIDED` the pursuer still took one more step on
-the completion tick: it stepped orthogonally adjacent, then sidestepped off adjacency, took an opportunity attack and waited a whole
+the completion tick: it stepped orthogonally adjacent, then sidestepped off adjacency, was struck for it under the rule of that time and waited a whole
 extra brain cadence. The movement phase now skips an entity whose update carries `navigation.target_clear` with no new target.
 A held `ATTACK` or `SKILL` that comes back `OUT_OF_RANGE` likewise ends (`docs/mechanics/02_combat_laws.md` section 7), since its non-empty payload
 would never be re-decided.

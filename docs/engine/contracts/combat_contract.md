@@ -38,11 +38,10 @@ Combat results are emitted as `CombatUpdate` objects with specific semantic kind
 | **DEFEAT** | Target HP <= 0 AND `is_lethal=False`. | `active=False`, `alive=False`. Non-permanent. |
 | **KILL** | Target HP <= 0 AND `is_lethal=True`. | `active=False`, `alive=False`. Permanent removal. |
 
-## 4. Opportunity Attacks (OA)
+## 4. Leaving a Fight
 
-- **Legality**: Triggered by adjacent movement in an engaged state (See `LegalityServiceV2.get_engaged_hostiles`). Only a step actually taken triggers one: a refused or blocked move is not struck.
-- **Semantics**: OAs are by default **Non-Lethal** (`DEFEAT` outcome).
-- **Formula**: Same as standard attack.
+- **No free blow**: a step away from an adjacent enemy draws no attack. Every attack is paid from the attacker's readiness bar.
+- **Getting away**: a flight that ended well is noticed by the decision, not by movement (chapter 2 of the Mechanics Bible, "Action Legality & the Readiness Gate").
 
 ## 5. Known Divergences / Exclusions
 - **Evasion**: Currently assume 100% hit rate in the contract baseline (RNG integration not yet implemented).

@@ -6,6 +6,7 @@ from typing import Callable, Dict, List, Set, Optional, TYPE_CHECKING
 
 from src.core.enums import GroupDissolutionReason
 from src.core.strategic import ContractStatus
+from src.core.trust import regard_share_in
 from src.systems.social_systems.contracts import contract_is_live
 
 if TYPE_CHECKING:
@@ -253,9 +254,8 @@ class GroupSystem:
                         if m_id == leader.id: continue
                         
                         # Only propagate if member trusts leader
-                        member = state.entities.get(m_id)
-                        bond = member.social.bonds.get(leader.id)
-                        trust = (bond.sentiment + 1.0) / 2.0 if bond else member.social.trust_history.get(leader.id, 0.5)
+                        member = state.entities[m_id]
+                        trust = regard_share_in(member, leader.id)
                         
                         if trust >= 0.3:
                             directive = DirectiveState(

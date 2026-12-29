@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Tuple, Optional, Dict, Any, Mapping
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import RiskLevel
+from src.core.trust import as_share, trust_share_in
 from src.domains.cooperation.postures import CooperationPosture
 
 @dataclass(frozen=True, slots=True)
@@ -135,14 +136,14 @@ class PartnerFitEvaluator:
         reasons = []
         
         # Determine baseline trust score (from private trust first, public second)
-        trust_score = requester.social.trust_history.get(candidate.id, 0.5)
+        trust_score = trust_share_in(requester, candidate.id)
         # Check familiarity
         fam = requester.social.familiarity_history.get(candidate.id, 0.0)
         
         # Check bonds
         bond = requester.social.bonds.get(candidate.id)
         if bond:
-            trust_score = max(trust_score, bond.sentiment)
+            trust_score = max(trust_score, as_share(bond.sentiment))
             
         reasons.append(f"Base trust score evaluated at {trust_score:.2f}")
 
