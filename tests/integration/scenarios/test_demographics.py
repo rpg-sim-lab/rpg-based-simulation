@@ -333,16 +333,15 @@ def test_population_pressure_region_responds_to_real_births(monkeypatch):
     # Under the births rules the pair first conceives (the mate gate `bond` needs reciprocal sentiment at the FRIEND line) and the child is born at the
     # pregnancy's due tick: two real steps through resolve_dynamics + apply_generation (stale since TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
     # febf43bb9 retargeted this test, before the gestation split and the mate gate landed).
-    import dataclasses
-
-    from src.core.state import SocialBond
+    from src.core.models.social import CreatureCard
     from src.systems.social_systems.relationships import RelationshipService
+    from tests.helpers.entities import with_social
 
     line = RelationshipService.FRIEND_SENTIMENT_THRESHOLD
 
     def _person(entity_id, partner_id):
         body = V2EntityBuilder(entity_id).kind("human").location(0.5, 0.5).identity(role=EntityRole.CITIZEN).build()
-        return dataclasses.replace(body, social=dataclasses.replace(body.social, bonds={partner_id: SocialBond(target_id=partner_id, sentiment=line)}))
+        return with_social(body, cards=[CreatureCard(subject_id=partner_id, feeling=line)])
 
     parent_a, parent_b = _person(1, 2), _person(2, 1)
 
