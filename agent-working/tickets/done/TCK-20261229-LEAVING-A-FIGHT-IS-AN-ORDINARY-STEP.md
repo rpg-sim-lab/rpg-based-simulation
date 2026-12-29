@@ -96,7 +96,7 @@ Revert the commit; no saved form changes.
 
 ## Test Summary
 
-Host checks: 11,307 passed and 14 failed on the first full run, type check clean; the fourteen were repaired as below and run again (@@LAST@@). Old code under the same scene: both rows of the plain step fail by the blow, as they should; the getting-away test fails too.
+Host checks: 11,307 passed and 14 failed on the first full run, type check clean; the fourteen were repaired as below and run again (on the merged head 979 passed and the one scene still being staged then passed, 5 of 5). Old code under the same scene: both rows of the plain step fail by the blow, as they should; the getting-away test fails too.
 
 Repairs of the tests, none in the source:
 - The scene: the arena's ground hurt the human (made harmless); the stand-in brain kept walking while its bar refilled, now it stands beside its target as the real one does; the chase is longer, and the claim is sharper: no blow before the bar is full again. The right to strike lapses 21 ticks after the last hit when nothing else gives one: in the step row the pursuer has just hit, in the chase its reason is taken as given.
