@@ -83,7 +83,13 @@ One calculated number with one reader per use; no second speed field.
 Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
-Runs 1 (the clock, decisions 1 to 5) and 2 (what reads it, decisions 6 and 7) of 4 are committed; runs 3 and 4 are not started. Deviations: plan.md, "Changes while building run 1" and "run 2".
+Runs 1 (the clock, decisions 1 to 5), 2 (what reads it, decisions 6 and 7) and 3 (the tile, decisions 8 and 9) of 4 are committed; run 4 is not started. Deviations: plan.md, "Changes while building run 1", "run 2" and "run 3".
+
+Run 3:
+- A refused step (`occupancy._without_the_step`) keeps position, step time, move stamps, region, last position and the back-and-forth count, gets its own stamina charge back and has waited one tick more.
+- `NavigationUpdate.step_stamina_paid` is not saved and not in the state hash: it is a field of the update, not of `NavigationComponent`, and `NavigationPatch.apply` never reads it. Replay chunks record every update field, so their update payloads carry it (read in the code, not run).
+- A contested tile: `walking_clock.claim_order_key`, used by the routing order (`movement._in_claim_order`, the update keeps its key order) and by the occupancy phase's leftover claims.
+- No existing test expectation was changed.
 
 Run 2:
 - The small plant eater walks 1.25.
@@ -119,6 +125,8 @@ Not started.
 - tests: new `unit/engine/test_walking_clock.py`, `unit/content/test_walking_settings.py`, `unit/content/test_item_sort_weights.py`; updated unit core, content, engine, progression, strategic, tools and integration content tests
 
 Run 2 adds: `core/navigation_component.py`, `engine/perception_signals.py`, `engine/tactical_approach.py`, `engine/need_pull.py`, `ai/goals/scorers.py`, `engine/work_shift.py`, `engine/tactical_rest.py`; the two tuning literal files; new `unit/core/test_is_walking.py`, `unit/engine/test_estimates_at_own_pace.py`; updated `unit/engine/test_earn_shift.py`.
+
+Run 3 adds: `core/updates.py`, `engine/pipeline_phases/occupancy.py`, `engine/pipeline_phases/movement.py`, `engine/access_audit/declarations.py`, `engine/walking_clock.py`, `engine/movement.py`, `content/settings_schema.py`, `content/walking_settings.py`, `content/movement/walking_settings.yaml`; new `unit/movement/test_refused_step_costs_nothing.py`, `unit/movement/test_contested_tile_goes_to_the_first_started.py`; updated `unit/content/test_walking_settings.py`.
 
 ## Completion Summary
 Not started.

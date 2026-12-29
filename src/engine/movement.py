@@ -15,7 +15,7 @@ from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate, Life
 from src.core.enums import ReasonCode
 
 from src.engine.felt_swing import felt_lethal_attacker
-from src.engine.walking_clock import step_ticks
+from src.engine.walking_clock import step_start, step_ticks
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
@@ -384,9 +384,7 @@ class MovementSystem:
         only while it is within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain for a body that takes one tick a tile)."""
         if not success or effective_target is None or effective_target == entity.navigation.position:
             return None
-        ready = entity.navigation.step_ready_tick
-        base = ready if ready > current_tick - 1 else float(current_tick)
-        return base + step_ticks(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
+        return step_start(entity, current_tick) + step_ticks(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
 
     @staticmethod
     def _move_speed_mult(entity: EntityState, mode: MovementMode, state_or_context: Any) -> float:
@@ -637,7 +635,7 @@ class MovementSystem:
             last_moved_tick_set=current_tick if success and effective_target != entity.navigation.position else None,  # PERC-02: a move = any position change by the movement apply path: this step, a position swap, a yield displacement (not lodge entry/exit)
             failure_reason=None if success else reason_code,
             failure_reason_clear=bool(success),  # a successful step ends the last failure
-            # VERIFIED v2: movement_priority_tiebreak (a claim goes to the first body routed, lowest id; a tie displaces nobody, #1093 7891135926)
+            # VERIFIED v2: movement_priority_tiebreak (a claim goes to the first body routed, the one that started first, then the lowest id; a tie of priority displaces nobody, #1093 7891135926)
             wait_count_delta=wait_delta,
             # VERIFIED v2: stalemate_breaker
             oscillation_count_delta=osc_delta,

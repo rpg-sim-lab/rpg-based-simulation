@@ -1,4 +1,4 @@
-"""What a load does to a step: the one-record catalog family ``data/content/movement/walking_settings.yaml`` (``WalkingSettingsDefinition``).
+"""What a load does to a step, and how much waiting counts for a contested tile: the one-record catalog family ``data/content/movement/walking_settings.yaml`` (``WalkingSettingsDefinition``).
 
 Read from the WARMED catalog like the pursuit settings, so there is no file read at tick time; the result is bound once per catalog object. A catalog with no such record raises
 ``WalkingSettingsError`` naming the file: there is no silent default."""
@@ -27,6 +27,7 @@ class WalkingSettings:
     load_free_share: float
     load_full_share: float
     load_full_factor: float
+    claim_wait_credit_max: int
 
 
 _BOUND: Optional[Tuple[object, WalkingSettings]] = None

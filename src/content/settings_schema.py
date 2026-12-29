@@ -40,6 +40,7 @@ class WalkingSettingsDefinition(CatalogBaseDefinition):
     load_free_share: float = Field(..., ge=0.0, description="Share of capacity up to which a load slows nothing")
     load_full_share: float = Field(..., gt=0.0, description="Share of capacity at which the slowing is complete")
     load_full_factor: float = Field(..., ge=1.0, description="A step at a full load takes this many times as long")
+    claim_wait_credit_max: int = Field(..., ge=0, strict=True, description="Most ticks of waiting that count towards having started for a contested tile first")
 
     @model_validator(mode="after")
     def validate_values(self) -> "WalkingSettingsDefinition":

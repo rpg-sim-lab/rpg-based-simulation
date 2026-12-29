@@ -34,6 +34,7 @@ def test_the_shipped_values_load_without_a_schema_error():
     assert (settings.capacity_base, settings.capacity_per_strength, settings.capacity_strength_floor) == (50.0, 3.0, 5)
     assert dict(settings.size_factor) == {"small": 0.7, "medium": 1.0, "large": 1.6}
     assert (settings.load_free_share, settings.load_full_share, settings.load_full_factor) == (0.25, 1.0, 1.4)
+    assert settings.claim_wait_credit_max == 5
 
 
 def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):

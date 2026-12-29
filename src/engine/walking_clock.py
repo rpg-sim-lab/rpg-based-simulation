@@ -36,6 +36,19 @@ def own_pace(entity: EntityState) -> float:
     return step_ticks(entity, 1.0)
 
 
+def step_start(entity: EntityState, tick: int) -> float:
+    """The clock value a step of this body begins at on ``tick``: the carried one while it lies within the last tick, else the tick itself."""
+    ready = entity.navigation.step_ready_tick
+    return ready if ready > tick - 1 else float(tick)
+
+
+def claim_order_key(entity: EntityState, tick: int) -> Tuple[float, int]:
+    """Who gets a tile two bodies want, smaller first: the one that started towards it first (its step's start, earlier by the ticks it has waited since its last step, at most the setting),
+    then the lower id."""
+    waited = min(entity.navigation.wait_count, walking_settings().claim_wait_credit_max)
+    return step_start(entity, tick) - waited, entity.id
+
+
 def load_factor(entity: EntityState) -> float:
     """How many times as long what the body carries makes a step: 1.0 up to the free share of its capacity, then evenly up to the full factor."""
     weight = carried_weight(entity)

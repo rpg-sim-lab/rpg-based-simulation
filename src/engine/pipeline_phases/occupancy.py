@@ -13,6 +13,7 @@ from src.core.updates import (
     StaminaUpdate,
 )
 from src.engine.lodging import proposes_move, stays_lodged_on_refusal
+from src.engine.walking_clock import claim_order_key
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
@@ -73,8 +74,9 @@ class OccupancyPhase:
             ApplyPath commits them.
 
         Determinism:
-            If multiple entities claim the same destination tile, the lowest entity
-            id wins. All other claimants are rejected with OCCUPANCY_CONFLICT.
+            If multiple entities claim the same destination tile, the one that started
+            towards it first wins (``claim_order_key``), an equal start goes to the
+            lower entity id. All other claimants are rejected with OCCUPANCY_CONFLICT.
 
         Static occupancy:
             If the destination is occupied by an entity that is not moving away in
@@ -134,7 +136,7 @@ class OccupancyPhase:
                 claims_by_tile.setdefault(tile, []).append(entity_id)
 
             for tile in sorted(claims_by_tile):
-                contenders = sorted(claims_by_tile[tile])
+                contenders = sorted(claims_by_tile[tile], key=lambda i: claim_order_key(state.entities[i], state.tick))
                 existing_occupant_id = occ_map.get(tile)
 
                 # If the tile is occupied by an entity that is not moving away
@@ -147,7 +149,7 @@ class OccupancyPhase:
                     newly_rejected.update(contenders)
                     continue
 
-                # If multiple entities claim the same destination, lowest id wins.
+                # If multiple entities claim the same destination, the first of the claim order wins.
                 if len(contenders) > 1:
                     for loser_id in contenders[1:]:
                         newly_rejected.add(loser_id)

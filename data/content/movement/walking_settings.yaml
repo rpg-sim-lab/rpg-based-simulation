@@ -15,3 +15,5 @@
   load_free_share: 0.25
   load_full_share: 1.0
   load_full_factor: 1.4
+  # A tile wanted by two goes to the one that started towards it first: the start of its step minus the ticks it has waited since its last step, at most this many.
+  claim_wait_credit_max: 5
