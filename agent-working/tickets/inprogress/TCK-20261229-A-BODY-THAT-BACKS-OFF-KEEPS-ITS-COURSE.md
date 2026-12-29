@@ -78,9 +78,17 @@ See plan.md.
 Revert the commit.
 
 ## Implementation Notes
+`read_danger` now reads the bodies a held KEEP_AWAY names (`_held_against`, shared with the held flight). `_still_follows` reads one as NEAR while its own last recent step came closer, at any distance; it raises only an in-view threat (or one the lists no longer name) and never lowers a higher standing. No new record, setting or event, so SimQ cannot see the rule. `search_docs` was unavailable (read-only lock path).
 
 ## Test Summary
+NOT green: the main scene fails. Three check rounds used.
+- q1162 (d106e99be): unit engine, architecture and the listed scenes, "2 failed, 4148 passed, 3 skipped, 2 xfailed", mypy 0; the 2 failures were this scene (the wolf never followed).
+- q1166 (fd04779c6) and q1171 (b9099c6ae): new scene file only, "2 failed, 4 passed". The follow scene (human, dwarf) still fails: the body steps west, towards the coming wolf, in ticks 3 to 5 with the rule on. The rule-off arm was never reached. The hunger and neutral scenes pass.
+- Untested hypothesis (source read only): the errand's walk starts before the body's first brain turn, so no comparison has yet run when it steps back.
 
 ## Files Changed
+- src/engine/decision/danger_reading.py, src/engine/observed_acts.py
+- tests/unit/engine/decision/test_keep_away_follower.py, tests/mechanic_scenarios/test_a_body_that_backs_off_keeps_its_course.py
+- docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md (2.344)
 
 ## Completion Summary
