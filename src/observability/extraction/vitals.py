@@ -151,7 +151,7 @@ def _attribute_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any
     # coverage by design, same rationale as the vitals events above. Severity is
     # direction-based (WARNING on any decline, INFO otherwise) rather than
     # magnitude-based -- no existing numeric "significant attribute change" threshold
-    # exists anywhere in the repo to reuse, unlike exhaustion_threshold/WoundState.
+    # exists anywhere in the repo to reuse, unlike the body states and wounds.
     # severity above.
     attrs, prior_attrs = entity.attributes, prior_ent.attributes
     if _is_real_number(*(getattr(attrs, f) for f in _ATTR_FIELDS)) and _is_real_number(
