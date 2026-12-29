@@ -265,7 +265,7 @@ class CombatEngageScorer(GoalScorer):
 
 def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
     """The living perceived bodies the engage goal weighs: the catalog hostiles, and a body ``relation`` calls SIDE_ATTACKER (it attacked the
-    subject's own side and the subject can overcome it; the one reading tactics fights on)."""
+    subject's own side and the subject is strong enough to stand; the one reading tactics fights on)."""
     # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
     # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
     # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).

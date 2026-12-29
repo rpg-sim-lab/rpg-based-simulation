@@ -12,8 +12,9 @@ from src.core.strategic import (
     gives_direction,
     same_kind,
 )
-from src.engine.appraisal import can_eat, can_overcome
+from src.engine.appraisal import can_eat, can_overcome, strong_enough_to_stand
 from src.engine.legality import LegalityServiceV2
+from src.engine.side_defence import perceives_attacker_of_my_side
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -24,13 +25,16 @@ _PERMITTED_PAIR = frozenset({ReasonCode.LEGAL, ReasonCode.OUT_OF_RANGE, ReasonCo
 
 
 def may_start_on(me: "EntityState", other: "EntityState", state: "JudgementContext", band_gap: Optional[int] = None) -> bool:
-    """False when ``other`` could eat me, has taken no hp from me in the open fight, and I cannot overcome it (a tie is "cannot"). ``band_gap`` is the
-    caller's judgement of the pair (my band minus the other's), so one turn judges it once. Slice 2 adds the defender of another body here."""
+    """False when ``other`` could eat me, has taken no hp from me in the open fight, and I cannot overcome it (a tie is "cannot"). Against a perceived body that a held
+    report names as having struck my side, ``strong_enough_to_stand`` is asked instead (a tie is enough for a body that stands for its side). ``band_gap`` is the caller's judgement of the pair (my band minus the other's), so one turn
+    judges it once."""
     if not can_eat(other, me):
         return True
     record = me.combat.fight_record
     if record is not None and record.hurt_by(other.id):
         return True
+    if perceives_attacker_of_my_side(me, other, state, wild_only=False):
+        return strong_enough_to_stand(me, other, state, band_gap=band_gap)
     return band_gap > 0 if band_gap is not None else can_overcome(me, other, state)
 
 
