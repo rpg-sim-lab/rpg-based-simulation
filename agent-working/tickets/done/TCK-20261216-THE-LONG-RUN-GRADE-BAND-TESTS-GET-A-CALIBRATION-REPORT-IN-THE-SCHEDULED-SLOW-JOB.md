@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261216-THE-LONG-RUN-GRADE-BAND-TESTS-GET-A-CALIBRATION-REPORT-IN-THE-SCHEDULED-SLOW-JOB
-phase: open
+phase: done
 date: 2026-12-16
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The long-run grade band tests get a calibration report in the scheduled slow job
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -78,5 +78,24 @@ Revert the PR; the tests skip again.
 
 ## Implementation Notes
 ## Test Summary
+None: closed without implementation.
+
 ## Files Changed
+none — decision-only
+
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The nightly score run covers these long runs. What is left (delete the always-skipped test) is now in the scope of TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI. #1344 (commit 0fc9a4713) added the nightly score run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261216-THE-LONG-RUN-GRADE-BAND-TESTS-GET-A-CALIBRATION-REPORT-IN-THE-SCHEDULED-SLOW-JOB: merge into TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI
+```

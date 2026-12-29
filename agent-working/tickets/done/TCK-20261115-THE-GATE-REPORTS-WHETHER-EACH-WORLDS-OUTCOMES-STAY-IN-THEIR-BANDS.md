@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261115-THE-GATE-REPORTS-WHETHER-EACH-WORLDS-OUTCOMES-STAY-IN-THEIR-BANDS
-phase: open
+phase: done
 date: 2026-11-15
 tags: [testing, simulation-quality]
 ---
@@ -15,7 +15,7 @@ tags: [testing, simulation-quality]
 The RPG gate reports, in its own report-only Bands section, whether each world's outcomes over 10 seeds stay inside the fiction's bands
 
 ## Status
-OPEN (filed. The BUILD is its own owner ask via lead-planner-u24, not yet asked. It is also blocked on rpg's producer ticket, see Related Tickets)
+DONE
 
 ## Tier
 standard
@@ -105,7 +105,24 @@ P2
 - **Pooling is rpg's module, not the judge.** The harness calls the module's pool function twice: on `seeds` (42-46) for the change gate, unchanged, and on `seeds` + `band_seeds` (42-51), written to a separately named pooled band document. Pooled band rows are read only from that document. Run-level band rows come from each of the 10 seeds' documents.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+Owner answer 8: outcome bands in the old gate report are no longer wanted.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261115-THE-GATE-REPORTS-WHETHER-EACH-WORLDS-OUTCOMES-STAY-IN-THEIR-BANDS: close, retired (owner answer)
+```

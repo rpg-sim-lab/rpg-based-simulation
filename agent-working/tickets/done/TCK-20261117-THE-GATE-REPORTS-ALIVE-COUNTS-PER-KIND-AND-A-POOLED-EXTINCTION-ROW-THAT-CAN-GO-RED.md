@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261117-THE-GATE-REPORTS-ALIVE-COUNTS-PER-KIND-AND-A-POOLED-EXTINCTION-ROW-THAT-CAN-GO-RED
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The rpg gate report gives final alive counts per kind and per occupation, plus a pooled validity row ("alive in ≥3 reference seeds, alive in 0 head seeds") that can go red
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -77,7 +77,24 @@ So for M1 Phase 1, extinction and liveness are read on the u24 host at each doma
 - Filed by rpg-planner for testing-planner; no code here. Routed per the session roles: tests/architecture and docs/plans/test_architecture belong to testing-planner.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The daily report (#1377, commit b2dedd449) shows kinds left and which nearly die out; extinctions are listed daily (#1093 8024911069 c).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261117-THE-GATE-REPORTS-ALIVE-COUNTS-PER-KIND-AND-A-POOLED-EXTINCTION-ROW-THAT-CAN-GO-RED: close, retired
+```

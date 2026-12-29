@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-HUNGER-KIT-P0-GATE-STOPS-WHEN-NO-FREE-MEALS-EXIST
-phase: open
+phase: done
 date: 2026-12-17
 tags: [regression]
 ---
@@ -15,7 +15,7 @@ tags: [regression]
 The hunger kit's P0 gate stops every run, because no base arm has had free-meal users since #995
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -90,7 +90,24 @@ Restore the `.vN` copies of both kit files and point lanes back at the old sha.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+It repairs a hunger kit that food changes no longer need (#1093 7883066824, 8024911069 a).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261217-HUNGER-KIT-P0-GATE-STOPS-WHEN-NO-FREE-MEALS-EXIST: close, retired
+```

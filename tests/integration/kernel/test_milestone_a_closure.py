@@ -5,6 +5,7 @@ Milestone A closure and structural compliance tests.
 - RPG-0007: baseline_isolation_contract
 - RPG-0085: immutability_preservation
 """
+import ast
 import os
 import pytest
 from src.engine.kernel import Kernel
@@ -26,6 +27,11 @@ FORBIDDEN_PATTERNS = [
     "STUB"
 ]
 
+def _count_pass_statements(source: str) -> int:
+    """Count `pass` statements in the syntax tree; the word in a comment, string or name does not count."""
+    return sum(isinstance(node, ast.Pass) for node in ast.walk(ast.parse(source)))
+
+
 def test_closure_no_placeholders():
     """
     Milestone A Guard: Ensure no unacknowledged placeholders in core runtime.
@@ -40,14 +46,19 @@ def test_closure_no_placeholders():
             for pattern in FORBIDDEN_PATTERNS:
                 assert pattern not in content, f"Forbidden pattern '{pattern}' found in {rel_path}"
     
-    # Check for unauthorized 'pass' blocks
-    # Specifically, line-by-line check to ensure 'pass' is only where expected.
+    # Check for unauthorized 'pass' statements
     with open(os.path.join(root, "src/engine/scheduler.py"), "r") as f:
-        lines = f.readlines()
-        pass_count = sum(1 for line in lines if "pass" in line)
         # The one gated no-op was the empty OPPORTUNISTIC branch; it was removed with the rest of the never-wired deferred-work path
         # (TCK-20261004-WORK-DEBT-RETIRE-STEP2-CODE), so the scheduler now has no placeholder at all.
+        pass_count = _count_pass_statements(f.read())
         assert pass_count == 0, "Unexpected 'pass' in scheduler.py"
+
+
+def test_pass_count_sees_statements_and_not_the_word():
+    """Control: a new `pass` statement is counted; the word alone is not."""
+    word_only = '# pass\npass_count = 0\nnote = "pass"\n'
+    assert _count_pass_statements(word_only) == 0
+    assert _count_pass_statements(word_only + "def select_work():\n    pass\n") == 1
 
 
 def test_milestone_a_structural_compliance():

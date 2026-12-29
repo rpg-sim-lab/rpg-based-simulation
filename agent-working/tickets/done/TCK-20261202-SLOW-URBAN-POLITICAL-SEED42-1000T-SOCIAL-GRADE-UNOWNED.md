@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
-phase: open
+phase: done
 date: 2026-12-02
 tags: [regression]
 ---
@@ -15,7 +15,7 @@ tags: [regression]
 urban_political seed42 1000t SOCIAL grade-stability test fails on main and has no owner
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -82,7 +82,24 @@ Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read o
 - 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. urban_political s42 1000t SOCIAL is in band on its anchor (48.99). Closing this ticket is rpg-planner's call.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+#1344 (commit 0fc9a4713) deleted the grade-stability tests in tests/unit/worldassembly/test_corpus_diversity.py, including test_urban_political_seed42_1000t_social_grade_stability.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED: close, retired
+```

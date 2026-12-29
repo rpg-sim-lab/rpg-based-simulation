@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-CORPUS-DIVERSITY-DOCSTRINGS-STILL-DESCRIBE-EVIDENCE-DERIVED-FLOORS-THE-CODE-NO-LONGER-USES
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The corpus-diversity test docstrings still describe evidence-derived floors and same-seed spreads that the code no longer uses
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -74,7 +74,24 @@ Revert the commit.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+#1344 (commit 0fc9a4713) deleted the grade-stability tests in tests/unit/worldassembly/test_corpus_diversity.py; a search of the remaining file finds none of the outdated wording the ticket lists.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261207-CORPUS-DIVERSITY-DOCSTRINGS-STILL-DESCRIBE-EVIDENCE-DERIVED-FLOORS-THE-CODE-NO-LONGER-USES: close, retired
+```

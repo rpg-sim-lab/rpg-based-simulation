@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261023-PAIRED-WRITES-ONE-RUN-LEDGER-ROW-PER-INVOCATION
-phase: open
+phase: done
 date: 2026-10-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 paired.py writes one run-ledger/v1 row per invocation (incl. STOP, REFUSED, KILLED), with per-arm wall_seconds and peak RSS (rpg child of T1)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -66,7 +66,24 @@ Depends on T1 landing. Testing reviews.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+It records the cost of paired runs. Before-and-after comparison runs are no longer needed for a PR (#1093 8024911069 a).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261023-PAIRED-WRITES-ONE-RUN-LEDGER-ROW-PER-INVOCATION: close, retired
+```
