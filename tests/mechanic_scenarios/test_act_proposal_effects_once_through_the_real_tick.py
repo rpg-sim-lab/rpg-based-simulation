@@ -18,7 +18,7 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.skills import SKILL_REGISTRY
+from src.content.skills import skill_row
 from src.core.state import EquipSlot
 from src.core.treasury import total_coin
 from src.engine.rpg_depth import StaminaService
@@ -94,7 +94,7 @@ def test_S1_a_ready_skill_lands_once(route):
 def test_S1u_the_same_skill_by_an_unarmed_body_lands_once_and_drains_stamina_once(route):
     """No weapon, so no wear and no dirty stats: no refill. Lands once, the cooldown is set, stamina is spent exactly once (the skill's cost). On main the skill never lands (RED)."""
     start = S.attacker(1, (10.0, 10.0), dict(SKILL), with_skill=True, armed=False)
-    one_drain = StaminaService.drain_skill(start.stamina, SKILL_REGISTRY["power_strike"].cost)
+    one_drain = StaminaService.drain_skill(start.stamina, skill_row("power_strike").cost)
     after = _one_tick([start, S.victim(10, (11.0, 10.0), 1000)], route)
     a = after.entities[1]
     assert after.entities[10].combat.hp < 1000, "the skill must land (on main it never did)"

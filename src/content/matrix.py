@@ -332,7 +332,7 @@ CONTENT_USAGE_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
         test_coverage="tests/unit/content/test_catalog.py, tests/unit/content/test_layered_catalog.py",
         evidence_tests="tests/unit/worldassembly/test_assembly.py::test_resolved_bundle_includes_compile_context_and_preserves_profiles",
         resolver_evidence="CompileProfileResolver fetches skill profiles",
-        runtime_consumer_evidence="CompileContext captures skills for entity spawning",
+        runtime_consumer_evidence="CompileContext carries only the profile's id (skill_profile_id); no skill is read from a profile",
         implementation_state="RESOLVED_PARTIALLY",
         content_maturity="REDESIGNED-CORE",
     ),

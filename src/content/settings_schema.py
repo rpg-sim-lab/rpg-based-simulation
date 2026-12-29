@@ -14,6 +14,7 @@ from pydantic import (
 
 from src.content.schema import CatalogBaseDefinition
 from src.core.cognition import CLASS_BUILDING, CLASS_NODE
+from src.core.skills import SkillCategory, SkillEffect
 from src.core.strategic import ErrandAct
 
 
@@ -37,6 +38,18 @@ class BodyStateDefinition(CatalogBaseDefinition):
         if low > high:
             raise ValueError("leave must not be worse than enter")
         return self
+
+
+class SkillDefinition(CatalogBaseDefinition):
+    """Schema for one skill (data/content/progression/skills.yaml says what each field means). Every field is written out; the rows are part of the catalog fingerprint."""
+    display_name: str = Field(..., min_length=1, description="Shown name")
+    description: str = Field(..., min_length=1, description="Shown text, without numbers")
+    effect: SkillEffect = Field(..., description="What the skill does")
+    category: SkillCategory = Field(..., description="Physical, magical or elemental")
+    power: float = Field(..., gt=0.0, description="Factor of a blow, or the evasion added")
+    cost: int = Field(..., ge=0, strict=True, description="Stamina one use takes")
+    cooldown: int = Field(..., ge=0, strict=True, description="Ticks before the next use")
+    range: int = Field(..., ge=1, strict=True, description="Tiles the blow reaches")
 
 
 class AskSettingsDefinition(CatalogBaseDefinition):

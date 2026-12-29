@@ -2,7 +2,7 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.classes import CLASS_REGISTRY
-from src.core.skills import SKILL_REGISTRY
+from src.content.skills import skill_row
 from src.core.state import EquipSlot
 from src.core.enums import EntityRole, Faction
 
@@ -85,10 +85,9 @@ def test_class_registry_lookup():
 
 @pytest.mark.v2_contract
 def test_skill_registry_lookup():
-    assert "fireball" in SKILL_REGISTRY
+    f_defn = skill_row("fireball")
 
-    f_defn = SKILL_REGISTRY["fireball"]
-
+    assert f_defn is not None
     assert f_defn.power == 2.0
     assert f_defn.cost == 25
 
