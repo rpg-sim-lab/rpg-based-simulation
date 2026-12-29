@@ -1384,11 +1384,11 @@ mechanisms:
         per-entity cadence gate at all to trip the `goal_hierarchy`-shaped trap.
   - id: affection_relationship_bonds
     layer: entity
-    summary: "Creatures form bonds with one another and keep track of trust, sentiment and grudges. One part, attachment to places, is recorded but has no effect yet."
+    summary: "Creatures form bonds with one another and keep track of trust, sentiment and grudges."
     systems: [social]
     depends_on: []
     state: done
-    implemented_by: [src/systems/social_systems/relationships.py::RelationshipService, src/core/trust.py::moved]
+    implemented_by: [src/systems/social_systems/relationships.py::RelationshipService, src/core/trust.py::moved, src/core/models/social.py::SocialComponent]
     verified:
       instrument: corpus_run
       verdict: observed

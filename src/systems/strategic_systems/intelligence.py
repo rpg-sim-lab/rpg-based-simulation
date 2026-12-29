@@ -512,7 +512,7 @@ class StrategicIntelligenceSystem:
             # Enforces profile limits on leads, concerns and projects.
             # Runs after all cognition items are accumulated so final removals are
             # applied before navigation decisions read from strat_up.
-            # Logic ID: STRAT-006, STRAT-007 (leads and concerns are retained under profile limits); enforce_bandwidth also caps hypotheses and projects, which have no ledger row
+            # Logic ID: STRAT-006, STRAT-007 (leads and concerns are retained under profile limits); enforce_bandwidth also caps projects, which have no ledger row
             capacity_up = DetourSuggestionSystem.enforce_bandwidth(entity, state.tick)
             if not capacity_up.is_noop():
                 strat_up = strat_up.merge(capacity_up)
