@@ -34,7 +34,7 @@ Nothing here has been run. Expected values are worked out from the plan's rows.
 | a refused step | no stamina, no step time, no moved stamp, one tick of waiting |
 
 ## Scene (real kernel, default flags)
-A wolf, a troll and two people walk the same number of plain tiles, one person carries 40. Expected ticks for 20 tiles: wolf 20, person 25, loaded person 20 x 1.25 x 1.293 = about 32 to 33, troll 35. Control: the loaded person with an empty bag arrives with the other. Second row: two bodies of different kinds want one tile; the one that started first has it, whichever id it has. Red on the code before the change.
+A wolf, a troll and two people walk the same number of plain tiles, one person carries 40. Expected ticks for 20 tiles: wolf 20, person 25, loaded person 20 x 1.25 x 1.293 = about 32 to 33, troll 35. On the road an unloaded wolf, person and troll go equally fast (at most one step a tick), so the road part compares only the load: 0.625 to at least 1, times 1.293 = 1.29 a tile. Control: the loaded person with an empty bag arrives with the other. Second row: two bodies of different kinds want one tile; the one that started first has it, whichever id it has. Red on the code before the change.
 
 ## Runs on the host
 Unit engine, movement, content, core, progression; integration kernel and worldassembly; all scenes; architecture; type check of the changed files. State hashes and golden files move: the walk of every body changes. Verify only that the change is the walk, then re-pin with the reason.
