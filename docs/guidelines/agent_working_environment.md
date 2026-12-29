@@ -73,6 +73,15 @@ So `torch==2.12.1+cpu` cannot be installed for a new Python version from `u24des
 
 **Which `graphify` runs (`TCK-20261024-GRAPHIFY-ON-PATH-IS-NOT-THE-PINNED-VERSION`, owner decision 2026-10-26, #715):** the `graphify` that the PostToolUse edit hook and every `graphify query` run must be the one pinned in `requirements-knowledge.txt` (`graphifyy`), which lives in the main checkout's `.venv-knowledge/bin/graphify`. A bare `graphify` used to resolve to `~/.local/bin/graphify`, a pip user-site script (host ubuntu, 0.6.7) or a uv-tool shim (host u24desktop, 0.8.39), and two versions writing one `graphify-out/` can corrupt it (0.9 re-keys node IDs). Run `make graphify-shim` once per host: it links `~/.local/bin/graphify` to the venv's graphify (`tools/graphify_shim.py`; `--dry-run` shows the change first). It replaces only a pip user-site script or a uv-tool graphifyy shim, refuses any other file, writes nothing else and uses no sudo. If `.venv-knowledge` lacks the pinned graphifyy it fails with the exact `pip install graphifyy==<pin>` command and changes nothing; it never installs. A SessionStart line (`graphify-version:`) warns when the `graphify` on PATH is not the pin; it prints nothing when graphify is missing, slow or fine. After the shim, `graphify` reports the pin; `graphify --version` is not a command, so check with `.venv-knowledge/bin/python3 -c "import importlib.metadata as m; print(m.version('graphifyy'))"`. The one-time shared-graph rebuild under the pin is run from the main checkout on `main` (`graphify update . --force`, then `python3 tools/graphify_prune.py`) after the batch merges: AST only, no API key, and `--force` lets the rebuilt graph replace one with more nodes (u24desktop, 2026-10-27: 58,389 nodes, 167,562 links, 97.9 MB graph.json). Do not use `graphify extract` for this: it needs a path, and without `--code-only` it also runs semantic LLM extraction over every doc through whichever API key is set. graphify also warns when its agent skills (`~/.claude`, `~/.copilot`, `~/.agents` under `skills/graphify`) are older than the package (0.6.7 on ubuntu and 0.8.39 on u24desktop when the pin was 0.9.70): `graphify install --platform <name>` refreshes one; the shim does not touch them. `graphify watch` also warns that the repo's `.hcl` files add nothing to the graph without the `graphifyy[terraform]` extra. That is expected, and the extra is not needed.
 
+### Using the graphify graph
+
+- Before answering architecture or codebase questions, and before starting implementation on an unfamiliar module, read `graphify-out/GRAPH_REPORT.md` for god nodes and community structure.
+- For cross-module questions ("how does X relate to Y"), prefer `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"` over grep — these traverse extracted and inferred edges instead of scanning files.
+- After modifying files under `src/` or `tests/`, run `graphify update .` to keep the graph current (AST-only, no API cost). Do not run if changes are only to docs, configurations, or non-code files.
+- Use `/graphify` to build or rebuild the full graph.
+- **Worktrees read the main checkout's graph; they never write it.** The launcher and SessionStart link a worktree's `graphify-out` to `<main checkout>/graphify-out` (`tools/graphify_link.py`; a real `graphify-out/` directory is left alone), and the edit hook runs `graphify update .` only where `graphify-out` is a real directory, i.e. the main checkout. Refresh the shared graph from the main checkout on `main`: `graphify update .` then `python3 tools/graphify_prune.py` (drops nodes whose source file was deleted and reports the graph's size).
+- `docs/REGISTRY.yaml` is the flat index of all tagged docs and closed tickets, generated locally and not committed. Query it (e.g. by `related_code_areas` or `layer`) with `python3 tools/registry_query.py` or `registry_cache.registry_entries()` before scanning raw directories; to `grep` the file, run `make docs-registry` first (it writes the ignored local copy).
+
 ### TLS interception — a separate problem that looks the same
 
 This network also intercepts TLS generally, via a corporate CA in the system store (`/usr/local/share/ca-certificates/tma-ADCA-CA.crt`). Tools shipping their own trust store fail with *unknown issuer* until pointed at the system one:
@@ -277,7 +286,7 @@ The server is already running from first-time setup. Normal working sessions nee
 
 ### After modifying or adding a file under `docs/`
 
-The CLAUDE.md After Work rule also covers this — it is repeated here for completeness.
+The skill `closing-a-ticket` (After Work) also covers this — it is repeated here for completeness.
 
 ```bash
 # Incremental reindex: only re-embeds changed files (~10–60 seconds)
@@ -553,7 +562,7 @@ new environment, none of these need to be copied — rebuild them instead:
 | Semantic search index | `agent-working/.index/knowledge-index/knowledge.db`, `bm25.pkl`, `embeddings_cache.pkl`, `manifest.json` | The `search_docs` index described above | Yes (`.gitignore:264`) | `make knowledge-index` |
 | Parity Ledger query index | `agent-working/.index/parity-index/parity.db` | Read-only SQLite index over `docs/parity_ledger/*.yaml`, built by `tools/parity_index.py` | Yes (`.gitignore:271`) | `make parity-index` |
 | Knowledge Gateway MCP cache | `agent-working/.index/knowledge-index/retrieval_cache.db` | The Knowledge Gateway MCP's Level 1 (provider-result) and Level 2 (assembled-packet) cache — see `docs/plans/knowledge-gateway-mcp-proposal.md` §10 for the cache design | Yes (same `agent-working/.index/knowledge-index/` ignore rule) | No bootstrap command exists — see below |
-| `graphify` code-graph index | `graphify-out/graph.json` (plus other `graphify-out/*` build output) | The `graphify` CLI's persistent knowledge graph — god nodes, community detection, and query/path/explain data described in `graphify-out/GRAPH_REPORT.md` | Yes (`.gitignore:260` `graphify-out/*`, `.gitignore:261` `src/graphify-out/`) | `graphify update .` (incremental, AST-only) or a full `/graphify` rebuild — see `CLAUDE.md`'s Graphify Integration section |
+| `graphify` code-graph index | `graphify-out/graph.json` (plus other `graphify-out/*` build output) | The `graphify` CLI's persistent knowledge graph — god nodes, community detection, and query/path/explain data described in `graphify-out/GRAPH_REPORT.md` | Yes (`.gitignore:260` `graphify-out/*`, `.gitignore:261` `src/graphify-out/`) | `graphify update .` (incremental, AST-only) or a full `/graphify` rebuild — see "Using the graphify graph" above |
 
 **One-command bootstrap for a fresh environment:**
 

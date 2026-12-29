@@ -365,8 +365,8 @@ and runs the close checks.
 
 Each event only needs `phase`/`status`/`summary` — `run_id`, `execution_id`, `provider`,
 `ticket_id`, and 1-indexed `seq` are filled in automatically. `--start-ts`/`--end-ts` default to
-"now" (identical value for both) if real elapsed wall-clock time wasn't tracked. See `CLAUDE.md`'s
-"After Work" checklist for when this is required.
+"now" (identical value for both) if real elapsed wall-clock time wasn't tracked. See the
+"After Work" checklist of the skill `closing-a-ticket` for when this is required.
 
 This call also appends one row to `agent-working/tickets/working_log.csv` for you (`--title`/`--log-summary`,
 plus `--artifacts-path` which defaults to `agent-working/stored_artifacts/<ticket-id>` for standard/epic tier or
@@ -429,7 +429,7 @@ still show a false `0`/`0.0` for this reason — not backfilled, matching this d
 precedent of not fabricating retroactive certainty about unattributed history.
 
 **Deliberately not done as part of this fix** (recorded, not silently dropped): no new blocking or
-advisory gate/hook enforces this — `CLAUDE.md`'s Definition of Done already states monitoring
+advisory gate/hook enforces this — the Definition of Done (skill `closing-a-ticket`) already states monitoring
 coverage is "guaranteed by workflow — not verified by done-checker," a deliberate boundary this fix
 does not change, and `.claude/settings.json` hook changes affect every concurrent session
 immediately, a larger blast radius than a single ticket should decide unilaterally. Flagged as a

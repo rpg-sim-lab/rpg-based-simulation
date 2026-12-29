@@ -34,7 +34,7 @@ def note(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """This seat's note path, with a fixed rules page."""
     path = tmp_path / "note.md"
     monkeypatch.setattr(seat_notes, "seat_notes", lambda root, roster=None: [(SEAT, path)])
-    monkeypatch.setattr(seat_notes, "load_page", lambda root: PAGE)
+    monkeypatch.setattr(seat_notes, "load_page", lambda root, pages=(): PAGE)
     return path
 
 
