@@ -8,7 +8,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.content.creature_card_settings import CreatureCardSettingsError, creature_card_settings
+from src.content.creature_card_settings import (
+    CreatureCardSettingsError,
+    creature_card_settings,
+)
 from src.content.repository import CatalogRepository
 
 REAL = Path("data/content")
