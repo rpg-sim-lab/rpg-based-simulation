@@ -89,7 +89,8 @@ Revert the PR; its rows and its code go together.
 - Step 3 is built: the domains' and output readers, the dead reads gone (`fam`, `PartnerCandidate.relationship_score`), the fence renamed to `test_creature_cards_are_read_in_one_place.py`.
 - Steps 4 and 5 are built: `tests/helpers` and `tests/unit/social` build and read cards. Kept on the old names until step 9: the `check_nemesis_promotion` tests (and the `grudge_history` keyword of `make_entity` for them), the `familiarity_delta` test, the `SocialBond` tests and the canonical-dict read of the refusal count.
 - Step 6 is built: the unit tests of `domains`, `strategic`, `ai`, `cognition` and `tactical` build and read cards; no old record name is set or read there.
-- Left: steps 7 to 10, 12 and 13.
+- Step 7 is built: the unit tests of `core`, `engine`, `combat`, `kernel`, `world`, `progression`, `observability` and `resource` build and read cards. Kept on the old names until step 9: the hash and checkpoint tests.
+- Left: steps 8 to 10, 12 and 13.
 
 ## Test Summary
 Not started.
