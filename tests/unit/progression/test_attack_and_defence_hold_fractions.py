@@ -8,12 +8,14 @@ from pathlib import Path
 import pytest
 import yaml
 
+from src.api.presenters.state_presenter import StatePresenter
 from src.core.builder import V2EntityBuilder
 from src.core.derived_stats import attribute_stat_terms
 from src.core.enums import Faction
 from src.core.state import AttributeComponent, AuthoritativeState, CombatComponent, WoundState
 from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import SkillScalingService
+from src.observability.hit_events import combat_entity_snapshot
 from src.systems.world_systems.generator import EntityGenerator
 
 _PROFILES = Path(__file__).resolve().parents[3] / "data" / "content"
@@ -129,6 +131,16 @@ def test_a_magic_skill_keeps_its_fraction() -> None:
 def test_the_damage_alone_is_cut_down_and_is_at_least_one(atk: float, defence: float, damage: int) -> None:
     out = CombatResolutionSystem.damage_from(atk, defence)
     assert (type(out), out) == (int, damage)  # 4.9 against 0 is 4.07
+
+
+@pytest.mark.parametrize(("held", "shown"), [(12.5, 12.5), (12.25, 12.2), (13.0, 13.0)])
+def test_the_page_and_the_hit_report_show_one_decimal_at_most(held: float, shown: float) -> None:
+    body = _fighter(1, (0, 0), Faction.HERO_GUILD, atk=held, defence=held)
+    page = StatePresenter.present_entity(body)["combat"]
+    report = combat_entity_snapshot(body)
+    assert (page["atk"], page["def"]) == (shown, shown)
+    assert (report["atk"], report["def_stat"]) == (shown, shown)
+    assert body.combat.atk == held  # the body keeps the full number
 
 
 def test_a_save_with_whole_numbers_loads_and_derives_fractions() -> None:
