@@ -8,7 +8,7 @@ The number is `real_token_usage.context_of` of the newest transcript's last main
 input + cache write + cache read, output tokens not counted. A failed call is written with zero usage and is skipped.
 `context_warning()` is the check `seat_hook.py` runs inside a session. The compaction-window seats
 (`COMPACTION_PILOT_SEATS`, from TCK-20261217-CONTEXT-PILOT) get a note line at 225k and, when launched with a compaction window, a carry-on line at 250k
-(their reset line returns at 275k). The two seats of `SMALL_WINDOW_SEATS`, launched with the smaller window, get the three lines at 140k, 180k and
+(their reset line returns at 275k). A seat of `SMALL_WINDOW_SEATS` (none now), launched with the smaller window, gets the three lines at 140k, 180k and
 205k instead. Transcripts are only read; no message text is kept.
 """
 from __future__ import annotations
@@ -53,8 +53,8 @@ PILOT_FALLBACK_AT = 275_000  # no compaction by here: the reset line returns
 PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py together with the flag
 NOTE_MARKER_DIR = "note_due"
 FALLBACK_MARKER_DIR = "context_fallback"
-# One-day trial, exact instances (#1093 8126228534).
-SMALL_WINDOW_SEATS = ("rpg-planner", "lead-planner-u24")
+# Exact instances. Empty since the one-day trial (#1093 8126228534) ended with #1093 8174020923.
+SMALL_WINDOW_SEATS: tuple[str, ...] = ()
 SMALL_AUTOCOMPACT_WINDOW = 213_000  # compaction fires about 33k below the setting, measured at 283k: near 180k here
 
 

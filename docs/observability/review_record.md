@@ -49,7 +49,7 @@ Marks:
 - `arrival`: a body not in the state before the tick. `how` is the source the update declares (`StateUpdate.entity_spawn_sources`): `{kind: BIRTH, parents}`, `{kind: AUTHORED_ARRIVAL, rule_kind, rule_id}` or `{kind: RISEN, source_corpse, original_body}`, else `"unknown"`. It is never inferred from place or faction.
 - `death`: a body's death record appears (`death_fact`): `cause`, `hazard_kind`, `last_attacker`, `killer` (set only for a COMBAT or DEFEAT death whose attacker was in the state before the tick).
 - `gone`: a body alive before the tick, absent after it, with no death record (`removal_fact`): `last_attacker`. Nothing fills `entities_remove` today.
-- `fight`: every entity-on-entity combat hit of the tick (`tick_facts.attacks`, the gate's attack rows): `attacker`, `victim`, `outcome` (`hit` or `kill`), `damage`. There is one row per victim a tick: a victim hit by several bodies in one tick is credited to the first attacker, with the total damage.
+- `fight`: every entity-on-entity combat hit of the tick (`tick_facts.attacks`, the gate's attack rows): `attacker`, `victim`, `outcome` (`hit` or `kill`), `damage`, and `skills` (the ids of the skills that attacker struck with; absent for plain blows only). There is one row per victim a tick: a victim hit by several bodies in one tick is credited to the last attacker (a group's opportunity blow: to its first), with the total damage, and only that attacker's skills are named.
 
 On its death tick a body's changed fields are written as for any body (`hp` 0, `alive` false, at the place it fell); after that tick it gets no field rows. A `gone` body gets none after its mark.
 

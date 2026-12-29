@@ -8,7 +8,7 @@ import pytest
 
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
-from src.core.skills import SKILL_REGISTRY
+from src.content.skills import skill_row
 from src.core.strategic import GoalKind, ProjectState, ProjectStatus
 from src.engine.scheduler import DeterministicScheduler
 from tests.unit.engine.decision.helpers import DAY, FOE, ME, OTHER, fighter, scene, struck
@@ -117,6 +117,7 @@ def test_a_swing_waiting_on_readiness_is_brain_work_once_its_target_left_reach(w
 
 @pytest.mark.parametrize("foe_x, woken", [(11, False), (13, True)])
 def test_a_waiting_skill_is_judged_by_the_skills_own_range(world, templates, foe_x, woken):
-    skill_id, skill = next((key, value) for key, value in SKILL_REGISTRY.items() if value.range == 1)
+    skill_id = "power_strike"
+    skill = skill_row(skill_id)
     me = _tasked(fighter(templates, ME, 10), {"action": "SKILL", "skill_id": skill_id, **_WAITING})
     assert skill.range == 1 and _woken(world, me, fighter(templates, FOE, foe_x)) is woken

@@ -15,8 +15,8 @@ from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
-from src.core.skills import SkillDefinition, active_skill
 from src.content.decision_settings import decision_settings
+from src.content.skills import SkillRow, active_skill
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.rpg_depth import WoundService
 from src.engine.decision.danger_reading import DangerReading, read_danger
@@ -195,7 +195,7 @@ def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Opt
     return others, meal
 
 
-def pick_highest_power_skill(available_skills: List[SkillDefinition]) -> SkillDefinition:
+def pick_highest_power_skill(available_skills: List[SkillRow]) -> SkillRow:
     """Choice Bias (COMB-264/265): the highest-power skill; deterministic tie-break: power, then skill id.
 
     ``learned_skills`` is a set, so without the id key an equal-power tie would follow PYTHONHASHSEED.

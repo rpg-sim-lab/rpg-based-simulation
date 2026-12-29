@@ -12,7 +12,7 @@ from src.content.resolver import EntityArchetypeResolver
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import LifeStage
-from src.engine.danger_reports import _defend_weight
+from src.engine.body_verdicts import _defend_weight
 from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from src.entities.archetype_factory import ArchetypeEntityFactory, NewbornBirth, declared_newborn_role
 from src.entities.contract_builder import resolved_archetype_to_contract
