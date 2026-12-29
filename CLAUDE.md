@@ -1,5 +1,16 @@
 # Project Instructions
 
+Every session reads this file, so it holds only what every task needs and stays under 200 lines (a test checks it). The rest loads when it is needed:
+
+| Before you | Read |
+|---|---|
+| close a ticket, or say that it is finished | the skill `closing-a-ticket` (closing steps, definition of done) |
+| write a new ticket | `.claude/rules/tickets.md` (the format; it also loads when you read a ticket) |
+| change game code, game data or a mechanics or engine doc | `.claude/rules/game-laws-and-docs.md` (which doc is the law for what; it also loads when you read such a file) |
+| commit, push, open a PR, or wait for CI | `docs/guides/delivery_process.md` |
+
+A rule loads by itself only when you read one matching file on its own, not two files in one command.
+
 ## Priority Order
 
 1. Safety and user instruction
@@ -7,8 +18,6 @@
 3. Traceability and workflow discipline
 4. Tests and verification
 5. Local convenience
-
----
 
 ## Hard Rules
 
@@ -23,13 +32,11 @@
 * Every implement-ticket workflow run (including hotfix) must record a run entry and at least one event entry to `agent-working/agent-monitoring/`. Monitoring write failure must never fail the workflow.
 * **Do not run grep, find, raw file reads, or spawn Explore agents for investigation before first calling `search_docs` (MCP) and `graphify query` for the topic.** These tools traverse inferred relationships and doc registries that raw grep cannot. Grep and file reads are permitted only as follow-up after the semantic search results are in hand.
 * **Never edit an artifact to make an automated gate/check pass instead of fixing the underlying substance.** A gate's blocking result (`NEEDS_CHANGES`, `BLOCKED`, `NEEDS_HUMAN_INPUT`, a failing test, a failing validator, etc.) is correct information to report, not an obstacle to route around — stop and report it truthfully, even if it looks trivially resolvable. This applies at every level of agent delegation, including any sub-agent you spawn to carry out a step.
-* **If you are a dispatched sub-agent (not the top-level orchestrator), never end your turn while your own `run_in_background` command is still running.** You are not auto-resumed the way the top-level orchestrator is — an unfinished background command left running when your turn ends stalls the pipeline until it is manually detected and you are re-prompted, wasting a full round-trip. Either run the command in the foreground, or poll for its own completion within the same turn before returning control. (Confirmed as a repeated real failure mode on 2026-08-17/18: 3 independent `general-purpose` sub-agent dispatches spawned their own background tasks, then stopped to "wait for a notification" they had no mechanism to receive, requiring manual `SendMessage` resumption each time. `implementer.md`/`test-scoper.md` already carried this warning for their own roles; this bullet generalizes it to every dispatched agent, since `general-purpose` and most other project agent roles have no equivalent project-level file to carry it.)
-
----
+* **If you are a dispatched sub-agent (not the top-level orchestrator), never end your turn while your own `run_in_background` command is still running.** Nothing resumes you automatically, so the pipeline stalls until someone notices. Run the command in the foreground, or poll for its completion within the same turn.
 
 ## Context Scan (Mandatory)
 
-Before any implementation or investigation (ticket creation, scoping, planning), run these tools **in this order**:
+Before any implementation or investigation (ticket creation, scoping, planning, "how does X work"), run these tools **in this order**:
 
 1. `mcp__knowledge-search__search_docs` — semantic search over docs, tickets, and investigations. Always call this first.
 2. `graphify query "<topic>"` — code structure, relationships, and inferred edges.
@@ -42,157 +49,45 @@ Detect and stop on duplicate work, conflicting requirements, or architectural mi
 
 Start feature, design and architecture reviews from canonical specifications and documentation. Use recorded verification evidence and drift reports to establish review confidence. Inspect implementation selectively when evidence is insufficient, dependencies have changed, or risk requires independent verification. Do not infer implementation correctness solely from documentation freshness (rules: `docs/guides/delivery_process.md`, "Docs as the review source").
 
----
-
 ## Clarification Rule
 
-Ask only if it changes outcomes:
-
-* multiple valid implementations
-* unclear acceptance criteria
-* conflict with existing system
-* missing critical context
-
-Otherwise, follow existing patterns.
-
----
+Ask only if it changes outcomes: multiple valid implementations, unclear acceptance criteria, conflict with existing system, missing critical context. Otherwise, follow existing patterns.
 
 ## Workflow Rule
 
-### Before Work
+**Before work**
 
-- Scan tickets, docs, stored artifacts, relevant code, and tests.
-- Identify reuse opportunities and conflicts.
+- Scan tickets, docs, stored artifacts, relevant code, and tests. Identify reuse opportunities and conflicts.
 - Create `agent-working/tickets/inprogress/{ticket_id}.md`.
-- **Standard/epic only:** Create `agent-working/stored_artifacts/{ticket_id}/` with `plan.md`, `investigation.md`, `test_plan.md`. They stay there; nothing moves at close. If the ticket already has a folder in `agent-working/staging_artifacts/`, move it to `stored_artifacts/` at close.
-- **Hotfix:** No artifacts required — self-evident intent is captured in the ticket itself.
+- **Standard/epic only:** Create `agent-working/stored_artifacts/{ticket_id}/` with `plan.md`, `investigation.md`, `test_plan.md`. They stay there; nothing moves at close. **Hotfix:** no artifacts, the ticket itself holds the intent.
 
-### During Work
+**During work:** keep the ticket, plan and investigation aligned with the actual work and new findings. Validate continuously against repo patterns and architecture.
 
-- Keep ticket and artifacts aligned with actual work.
-- Update plan when implementation changes.
-- Update investigation when new findings appear.
-- Validate continuously against repo patterns and architecture.
+**After Work:** follow the skill `closing-a-ticket`. A ticket is not finished before its definition of done holds.
 
-### After Work
-
-- Finish ticket, move to `agent-working/tickets/done/`.
-- If the ticket originated in a `agent-working/tickets/todos/{folder}/` subfolder:
-  - Delete the source file from the subfolder (`rm agent-working/tickets/todos/{folder}/{ticket_id}.md`).
-  - When **all** tickets in the folder are done, move the **entire folder** to `agent-working/tickets/done/{folder}/` — this preserves `SEQUENCE.md` and any folder-level metadata (`mv agent-working/tickets/todos/{folder}/ agent-working/tickets/done/{folder}/`). Never leave a completed folder's skeleton in `agent-working/tickets/todos/`.
-- Update related docs.
-- Clean up only the run data your own session wrote: `python3 tools/gate_checks/done_checker_static.py --clean-data-runs --path <run_id>` (repeat `--path` per run; paths are relative to `data/runs/` or `reports/release_proof/`; it refuses empty, wildcard and absolute paths). Never `rm -rf data/runs/*`: other sessions write there concurrently, and `clean_data_runs_early` now only reports, it deletes nothing.
-- Verify no leftover temp files remain.
-- If any files under `docs/` were created or modified: run `make knowledge-index-update` to keep the agent context search index current.
-- `docs/REGISTRY.yaml` is a generated local copy, not a tracked file (it is in `.gitignore`). Nothing stages it at ticket close and no merge driver or hook regenerates it. Readers go through `tools/registry_cache.py`, which rebuilds a per-worktree cache on demand; `make docs-registry` writes the local copy for `grep`. A closing ticket must be tracked or staged (`git add`) before the done-checker's `registry_entry_regenerated` check can see it.
-- **Stage every changed file under `agent-working/agent-monitoring/`** in the closing commit; never leave one unstaged. Most hook-written rows go to the host store and not to your branch, but any that do appear there are committed too. A week close commits everything it changed: the weekly files, the removed shards, the `<host-id>@store.*` exports and `agent-working/tickets/working_log.csv` (`docs/agent-monitoring/README.md`).
-- **If you override or stop on a blocking gate verdict instead of fixing and re-running it, record it:** `python3 tools/agent-monitoring/gate_ledger.py outcome --gate-verdict-id <id> --outcome overridden|stopped [--note ...]` (`gate_ledger.py list --unresolved` shows the open ids). Recording is bookkeeping, not permission: the rule against editing an artifact to make a gate pass is unchanged. See `docs/guides/delivery_process.md` ("Recording what you did about a gate verdict").
-- **Closing by hand (without the `Workflow` pipeline): run one command** after moving the ticket to `done/`: `python3 tools/gate_checks/close_ticket.py --ticket-id <TCK-ID> [--review-ref <PR#>#<comment id>]`, followed by the closure arguments (`--tier`, `--title`, `--log-summary`, `--path-reason`, `--events`; full example in `docs/agent-monitoring/README.md`, "Recording coverage for a hand-orchestrated closure"). It records the run, its events and the working-log row, records the review, and runs done-checker, the frontmatter check, the mechanism-registry check and the docs search, then prints one verdict. Never write the working-log row yourself. `--path-reason owner_directed` needs `--path-note "<why>"`. Fix a `FAIL`; read each `WARN` and update the docs the search names. Once the planner's PR comment exists, run the command again with `--review-ref` (standard tier); it does not record the closure twice. A monitoring write failure must never fail the workflow.
-- Before proposing `/clear` or ending a session at a natural stopping point — a ticket closed, a `Workflow` run finished and its results recorded, a plan or batch handed off, or a wait begun on another session's report — evaluate the reset boundary per `docs/guides/agent_session_reset_boundaries.md` — don't assume a stopping point is safe without checking it against that map.
-- Over 250k context: reset at the next non-critical stop and take no new step or task until reset. Exception: a seat launched with the compaction window finishes its current step, starts no new ticket and does not ask for `/clear`; compaction comes by itself, and at 275k without one the reset rule applies again. Send heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary (`docs/guides/agent_session_reset_boundaries.md`, "Over 250k context").
-- A disposable background worker (`docs/guides/cross_session_messages.md`, "Headless workers") exits at the end of its step: it keeps no handover note and the two reset rules above do not apply to it.
-
-### Commit Convention
-
-Reference the ticket ID in every commit: `TCK-YYYYMMDD-SHORT-SCOPE: Brief description of change`.
-Full contract (subject/body shape, `.gitmessage`) in `docs/guides/delivery_process.md` ("Commit
-Contract").
-
-### Tier Routing
+**Tiers** (pipeline per tier: `docs/guides/delivery_process.md`, "Tier Routing")
 
 - `hotfix`: bug fix or minimal targeted change with self-evident intent.
 - `standard`: any new feature, refactor, or substantive repair.
 - `epic`: large multi-ticket initiative; scope only (tracks child tickets), no direct implementation.
 
-Pipeline per tier: `docs/guides/delivery_process.md` ("Tier Routing").
+**Commits:** reference the ticket ID in every commit: `TCK-YYYYMMDD-SHORT-SCOPE: Brief description of change` (`docs/guides/delivery_process.md`, "Commit Contract").
 
-A report-only delivery route (R0-R3) is computed from each branch's diff and printed on the PR body; nothing blocks on it yet. Rules: `docs/guides/delivery_process.md` ("Delivery routes").
-
----
+**Stopping:** before you propose `/clear` or end a session at a natural stopping point (a ticket closed, a batch handed off, a wait begun), check the reset boundary in `docs/guides/agent_session_reset_boundaries.md`. Over 250k context: reset at the next non-critical stop and take no new step or task until reset; send heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary. A disposable background worker exits at the end of its step: it keeps no handover note, and these two rules do not apply to it.
 
 ## Worktree & Branch Isolation
 
-**Default: one git worktree per unit of work**, not committing into a shared directory's current
-branch. Branch names never carry a date or phase number. Before switching branches in place, or if
-`EnterWorktree` refuses, follow `docs/guides/delivery_process.md` ("Worktree & Branch Isolation",
-"Branch Naming").
-
----
-
-## Ticket Format
-
-**File name:** `TCK-YYYYMMDD-SHORT-SCOPE.md` (uppercase, hyphen-separated)
-
-**Location:** `agent-working/tickets/inprogress/{ticket_id}.md` → `agent-working/tickets/done/{ticket_id}.md`
-
-**Required sections (in order):**
-
-```
----
-status: active
-layer: <engine|combat|economy|strategy|world|core|observability|performance|testing|simulation|guidelines|ai|architecture|misc>
-authority: P1
-audience: agent
-ticket_id: TCK-YYYYMMDD-SHORT-SCOPE
-phase: open
-date: YYYY-MM-DD
-tags: []
----
-
-# TCK-YYYYMMDD-SHORT-SCOPE
-
-## Title
-## Status         (OPEN | INPROGRESS | BLOCKED | DONE)
-## Tier           (hotfix | standard | epic)
-## Type           (bug | feature | refactor | chore | repair)
-## Priority       (P0 | P1 | P2 | P3)
-## Route          (R0 | R1 | R2 | R3)
-## Estimate       (files <n>; src <band>; layers <n>)
-## Request Summary
-## Scope
-## Out of Scope
-## Acceptance Criteria
-## Related Tickets
-## Related Docs
-## Related Stored Artifacts
-## Related Code Areas
-## Assumptions / Open Questions
-## Durable state, lifecycle and clocks
-## Problem
-## Approach
-## Revert Path
-## Implementation Notes
-## Test Summary
-## Files Changed
-## Completion Summary
-```
-
-`## Problem`, `## Approach` and `## Revert Path` feed the PR body (`tools/delivery/templates/pr_body.md`): a few lines each, the diff shows the rest; required from 2026-12-07, epic exempt. `## Route` and `## Estimate` are required on tickets dated 2026-12-14 or later, epic exempt; the close check reports and never blocks.
-
-Frontmatter block is required as the first element. Fill `layer` and `tags` based on scope; leave `tags: []` if uncertain.
-
-**`layer` is a hard allowlist**, not free text, and stays single-valued (never a list): every ticket/doc's `layer:` must already be registered in `registries/layer_registry.jsonl`, or `validate_frontmatter.py` rejects it. Before assigning `layer`, check `python3 tools/layer_registry.py list` — use an existing entry if it genuinely fits the ticket's subsystem; register a new one only if it doesn't, with `python3 tools/layer_registry.py add <layer> --note "why this layer exists"` (append-only: it cannot be renamed or removed once added). Use `misc` only if no real layer fits — never force-fit into `misc` when a genuine category is just missing from the registry; register the real one instead.
-
-**Tags are a hard allowlist**, not free text: every tag on a ticket/artifact created on or after 2026-07-04 must already be registered in `registries/tag_registry.jsonl`, or `validate_frontmatter.py` rejects it. Before using a new tag, check `python3 tools/tag_registry.py list` and register it first if it is missing (append-only). How to register: `docs/guides/ticket_tagging.md` ("Registering a New Tag"); categories: `docs/guidelines/tag_taxonomy.md`.
-
-`layer` is single-value; `tags` is multi-value. `## Tier`, `## Status` and `## Priority` are ticket-*body* fields, not frontmatter, validated by `tools/ticket_field_values.py`; values as in the template above, plus `EPIC_SCOPED` as a `## Status` for epic-tier tickets.
-
-**Frontmatter `status`/`phase` must also agree with the ticket's location**: a ticket in `agent-working/tickets/done/` requires `status: historical` + `phase: done`; one in `agent-working/tickets/inprogress/` must never have `phase: done` (`docs/guidelines/frontmatter_schema.md`, ticket section).
-
----
+**Default: one git worktree per unit of work**, not committing into a shared directory's current branch. Branch names never carry a date or phase number. Before switching branches in place, or if `EnterWorktree` refuses, follow `docs/guides/delivery_process.md` ("Worktree & Branch Isolation", "Branch Naming").
 
 ## Testing Rule
 
 - Run relevant existing tests before claiming completion. Do not run the entire suite (`pytest tests/`) — scope to the domain under modification or use `pytest -m "not slow"`.
 - Add or update tests whenever behavior changes.
-- Prefer deterministic, isolated, readable tests.
-- Test meaningful behavior, not superficial coverage.
+- Prefer deterministic, isolated, readable tests. Test meaningful behavior, not superficial coverage.
 
 **Required coverage:** normal flow, edge cases, failure modes, regression-prone paths.
 
 **Architecture tests:** verify read-only logic did not mutate live state, authoritative application path was used, typed records serialize/deserialize correctly.
-
----
 
 ## Architecture Rule
 
@@ -220,136 +115,32 @@ Do not store durable meaning in `reason` strings, free-form `metadata`, comments
 - Vague leads stay vague until evidence narrows them.
 - Do not collapse investigation into exact coordinates too early.
 
----
-
-## Definition of Done
-
-A task is not done unless all are true:
-
-- Implementation matches accepted scope
-- Architecture constraints were respected
-- Ticket is updated and moved to `agent-working/tickets/done/`
-- Artifacts are complete in `agent-working/stored_artifacts/{ticket_id}/`
-- Tests were run and updated
-- Docs were updated if behavior changed; a found behaviour defect gets a limits line citing its ticket in the same change (`docs/guides/delivery_process.md`, "Docs as the review source")
-- Working log row was added (`close_ticket.py` writes it)
-- No important decision is undocumented
-- Repo state is consistent
-- Run data this session wrote under `data/runs/` and `reports/release_proof/` is cleaned by run id (the Verify check `data_runs_clean` is advisory and lists what remains; it does not fail the close)
-- No known material gap is left unstated
-- Agent monitoring records written: run entry in `agent-working/agent-monitoring/data/YYYY-Www/runs.jsonl`, at least one event in `agent-working/agent-monitoring/data/YYYY-Www/events.jsonl` _(guaranteed by workflow — not verified by done-checker)_
-- Frontmatter valid in the ticket and its artifacts (script-checked by `done-checker`'s `frontmatter_valid` condition)
-
----
-
 ## Authoritative Mechanics Rule
 
-The **Mechanics Bible** (`docs/mechanics/`) and the **Engine Contracts** (`docs/engine/`) are the definitive sources for simulation laws, formulas, and pipeline behavior.
-
-- **Consistency**: All logic changes MUST be consistent with the laws defined in the Mechanics Bible.
-- **Parity**: Documentation and source code must remain in semantic parity. If logic changes, update the corresponding doc in the same session. The parity ledger (`docs/parity_ledger/`) and divergence notes are updated once per milestone (#1093 8024911069).
-- **Reference**: When explaining or implementing mechanics, cite the specific chapter in `docs/mechanics/` or the contract ID in `docs/engine/`.
-- **Divergence**: Any intentional behavior change that differs from the Mechanics Bible MUST be recorded in `docs/guidelines/intentional_divergences.md` with a rationale class (`Hardened` / `Enforced` / `Unified` / `Stabilized` / `Bounded` / `Bug Fix` / `Intentional Gameplay Change`) and a `Verification` test path.
-- **Precedence**: In case of ambiguity between legacy behavior and the V2 Mechanics Bible, the Mechanics Bible takes precedence.
-
-### Mechanics Bible — `docs/mechanics/`
-
-Chapters 01–04, 06 and 07 are Certified Level 1 (Authoritative): every formula is verified for bit-identical parity with source code. Chapter 05 is Partially Verified: 2 numeric constants (resource respawn interval, trauma delta per death) are not yet verified against source (`docs/mechanics/README.md`, "Compliance Status").
-
-Chapters in `docs/mechanics/`: 01 entity anatomy, 02 combat laws, 03 economic laws, 04 strategic cognition, 05 world evolution, 06 worldbuilding foundation, 07 social and political dynamics. Also `content_usage_matrix.md` (content resolution rules), `regional_sovereignty.md` (region boundaries). Contents per chapter: `docs/mechanics/README.md`.
-
-### Engine Contracts — `docs/engine/`
-
-The master index is `project_lawbook_m10.md`. Key contracts: `kernel.md` (7-phase deterministic loop), `authoritative_pipeline.md` (refinement phases), `authoritative_mutation_pipeline_contract.md` (mutation rules and apply-path law), `governance_logic.md`, `performance_contract.md`, `known_limitations.md`.
-
-### Core State — `docs/core/`
-
-| File | Covers |
-|---|---|
-| `state.md` | Immutability law, authoritative vs non-authoritative state partitioning |
-| `entities.md` | Entity lifecycle and identity |
-| `attributes_and_classes.md` | Attribute definitions and class rules |
-
-### Parity Ledger — `docs/parity_ledger/`
-
-Machine-readable parity tracking. One YAML file per subsystem, schema in `schema.json`.
-
-Each entry has: `id`, `text`, `status` (`verified` / `divergent` / `missing` / `unsupported` / `legacy_verified`), `priority` (`P0`/`P1`/`P2`), `v2_evidence`, `test_path`, `divergence_note`.
-
-**At each milestone:** update `status` and `v2_evidence` for the behavior that changed; add missing entries. `P0` entries require a passing `test_path`.
-
-| File | Subsystem |
-|---|---|
-| `substrate.yaml` | World generation, authoritative objects, determinism |
-| `combat_movement.yaml` | Combat resolution, movement, legality |
-| `strategic_cognition.yaml` | AI goal hierarchy, leads, attention bounds |
-| `town_resource.yaml` | Resource nodes, harvesting, crafting, economy |
-| `progression.yaml` | XP, rewards, skill advancement |
-| `social_narrative.yaml` | Reputation, relationships, social events |
-| `world_dynamics.yaml` | World evolution, ecology, calamities |
-| `infrastructure.yaml` | Replay, telemetry, observability, workers |
-
-### Other Active Doc Areas
-
-- `docs/architecture/` — ADR-shaped design docs (`simulation_watchdog.md`, `performance_optimization.md`, world assembly, world repository layout)
-- `docs/combat/` — Combat rulebooks (`combat_movement_overhaul_spec.md`, `observability_rulebook.md`, `rollout_hardening_rulebook.md`)
-- `docs/strategy/` — Bounded cognition contracts and test matrices
-- `docs/guidelines/design_patterns.md` — Coding and design conventions
-- `docs/compliance/gap_analysis.md` — Compliance tracking; `docs/compliance/checklist.md` is historical, the live ledger is `docs/parity_ledger/`
-- `docs/testing/test_taxonomy.md` — Test classification rules
-
----
+The **Mechanics Bible** (`docs/mechanics/`) and the **Engine Contracts** (`docs/engine/`) are the definitive sources for simulation laws, formulas, and pipeline behavior. When legacy behavior and the V2 Mechanics Bible disagree, the Mechanics Bible wins. When logic changes, update the corresponding doc in the same session. The full rule (divergences, citations, parity ledger) and the list of documents: `.claude/rules/game-laws-and-docs.md`.
 
 ## Proactive Tool Use
 
-Some tools should be invoked automatically based on the task — the user does not need to mention them.
+- Batch independent read-only checks (tests, greps, validators) into one call or one parallel batch.
+- Searching across more than 3 files: an `Explore` agent instead of sequential greps.
+- Editing or investigating `src/api/`: the skill `api-design-principles`.
+- A traceback, test failure or unexpected runtime error: the skill `debugging-strategies`; in world assembly or content resolution (`src/worldassembly/`, `src/worldbuilding/`, `src/worldmodules/`, `src/content/`, `src/core/registries.py`) the agent `world-debugger` instead.
+- A slow simulation tick or high-memory world assembly: the skill `python-performance-optimization`.
+- A `git push` that triggers CI on an open PR: follow the checks to completion, and on a failure read the real logs before naming a cause (`docs/guides/delivery_process.md`, "CI Failure Triage").
 
-- When running several independent read-only checks (tests, greps, validators) that don't depend on each other's output, batch them into a single call or a single parallel tool-call batch rather than issuing them one at a time — token efficiency, not just latency.
+### Needs the user (never on your own)
 
-### Always auto-invoke (no user prompt required)
+- **The `Workflow` tool** (`implement-ticket`, `investigate-simulation-result`, etc.): it spawns many agents and costs real tokens, so the user must ask for that scale. Offering is not invoking: when a plan becomes several tickets or a `agent-working/tickets/todos/<folder>/` is ready, briefly offer `/create-tickets` or `/implement-epic` with its rough cost and let the user choose.
+- **Merging a PR, any push to `main`, deleting a remote branch, `git checkout`/merge to land a batch:** irreversible or visible to others, so the user decides. A seat's push of its own feature branch and its PR need its planner's check of the exact commit, not the user (`docs/guides/delivery_process.md`, "Who may push"); the lead merges PRs that change no game code (#1093 7836193209 item 6; same guide, "Who merges").
 
-| Trigger | Action |
-|---|---|
-| "how does X work?", "how does X relate to Y?", "where is X defined/used?" | Graphify commands: `graphify explain` / `path` / `query` (see Graphify Integration) |
-| Searching across more than 3 files | Spawn `Explore` agent instead of sequential Bash greps |
-| **Any investigation** (ticket creation, scoping, planning, "how does X work", project mechanics/architecture/history questions) | The Context Scan order above: `search_docs` (never skip it), then `graphify query`, then the CLI fallback; only then grep/read/Explore |
-| Editing or investigating `src/api/` | `/api-design-principles` — review shape/boundaries before or after the change |
-| Investigating a traceback, test failure, or unexpected runtime error | `/debugging-strategies`; if the failure is specifically in world assembly/content resolution (`src/worldassembly/`, `src/worldbuilding/`, `src/worldmodules/`, `src/content/`, `src/core/registries.py`) use `Agent(subagent_type: "world-debugger")` instead — narrower and more specific for that case |
-| Profiling or investigating a slow simulation tick / high-memory world assembly | `/python-performance-optimization` |
-| A `git push` triggers CI on an open PR | Poll `gh pr checks <PR#>` to completion; on any failure, pull real logs before concluding root cause — see "CI Failure Triage" below |
+Single read or query tools are free to use. Multi-agent orchestration and anything that changes shared or remote state needs the user, except a planner-checked push of a seat's own feature branch and opening its PR.
 
-### Require explicit user opt-in (never auto-invoke)
+### PR Lifecycle
 
-| Tool | Why |
-|---|---|
-| `Workflow` (`implement-ticket`, `investigate-simulation-result`, etc.) | Spawns many agents, costs real tokens — user must request the scale |
-| Merging a PR, any push to `main`, deleting a remote branch, `git checkout`/merge to land a batch | Irreversible or visible to others — the user decides these; do not decide them yourself. A seat's push of its own feature branch and its PR need its planner's check of the exact commit, not the user (docs/guides/delivery_process.md, "Who may push"); the lead merges PRs that change no game code (#1093 7836193209 item 6; docs/guides/delivery_process.md, "Who merges") |
-
-The boundary is: **single read/query tools are free to invoke proactively; multi-agent orchestration and anything that changes shared/remote state requires the user to ask, except a planner-checked push of a seat's own feature branch and opening its PR**.
-
-Offering is not invoking: when about to turn a plan into several tickets, or when a `agent-working/tickets/todos/<folder>/` is ready to dispatch, briefly offer `/create-tickets` or `/implement-epic` (what it would do, rough cost) and let the user choose.
-
-### CI Failure Triage (read-only follow-up to a push — no opt-in needed to check)
-
-Full decision tree: `docs/guides/delivery_process.md` ("CI Failure Triage"); `tools/delivery/pr_status.py` reports the CI state in one call.
-
-### PR Lifecycle (from the planner-checked push to the merge)
-
-Full steps: `docs/guides/delivery_process.md` ("PR Lifecycle"; render the title/body with
-`tools/delivery/pr_render.py`). A squash-merged branch is finished and is never pushed to again. PR
-bodies carry no attribution trailer.
-
-Every PR closes at least one completed ticket. Ticket filings, seat-ticket notes and small no-code changes (doc wording, monitoring week close-outs and re-closes, glossary, registry or summary text) ride in the next PR on their track, each closing its own ticket; a PR stands alone only when it changes `src/` behaviour, carries evidence, unblocks a waiting seat, or is the only open PR on its track (full rule and exceptions: `docs/guides/delivery_process.md`, "PR Lifecycle").
-
----
+`docs/guides/delivery_process.md`, "PR Lifecycle" (title and body: `tools/delivery/pr_render.py`). A squash-merged branch is finished and is never pushed to again. PR bodies carry no attribution trailer. Every PR closes at least one completed ticket; small no-code changes ride in the next PR on their track.
 
 ## Graphify Integration
 
-This project has a graphify knowledge graph at `graphify-out/`.
+The knowledge graph is in `graphify-out/`. For questions about how code is related, prefer `graphify query`, `graphify path "<A>" "<B>"` or `graphify explain "<concept>"` over grep. Worktrees read the main checkout's graph and never write it; the main checkout refreshes it after changes under `src/` or `tests/` (`docs/guidelines/agent_working_environment.md`).
 
-- Before answering architecture or codebase questions, and before starting implementation on an unfamiliar module, read `graphify-out/GRAPH_REPORT.md` for god nodes and community structure.
-- For cross-module questions ("how does X relate to Y"), prefer `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"` over grep — these traverse extracted and inferred edges instead of scanning files.
-- After modifying files under `src/` or `tests/`, run `graphify update .` to keep the graph current (AST-only, no API cost). Do not run if changes are only to docs, configurations, or non-code files.
-- Use `/graphify` to build or rebuild the full graph.
-- **Worktrees read the main checkout's graph; they never write it.** The launcher and SessionStart link a worktree's `graphify-out` to `<main checkout>/graphify-out` (`tools/graphify_link.py`; a real `graphify-out/` directory is left alone), and the edit hook runs `graphify update .` only where `graphify-out` is a real directory, i.e. the main checkout. Refresh the shared graph from the main checkout on `main`: `graphify update .` then `python3 tools/graphify_prune.py` (drops nodes whose source file was deleted and reports the graph's size).
-- `docs/REGISTRY.yaml` is the flat index of all tagged docs and closed tickets, generated locally and not committed. Query it (e.g. by `related_code_areas` or `layer`) with `python3 tools/registry_query.py` or `registry_cache.registry_entries()` before scanning raw directories; to `grep` the file, run `make docs-registry` first (it writes the ignored local copy).
+`docs/REGISTRY.yaml` is a generated local copy, not a tracked file. Query it with `python3 tools/registry_query.py` before scanning raw directories.
