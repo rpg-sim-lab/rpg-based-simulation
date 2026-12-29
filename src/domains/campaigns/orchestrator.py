@@ -25,7 +25,6 @@ if TYPE_CHECKING:
     from src.scenarios.schema import SimulationScenarioDefinition
     from src.observability.event_recorder import EventRecorder
 
-from src.core.trust import stored_trust
 from src.domains.campaigns.survivor_rebuild import rebuild_survivors
 from src.domains.campaigns.state import (
     CampaignState,
@@ -345,7 +344,7 @@ class CampaignOrchestrator:
             except (ValueError, TypeError):
                 continue
             for eid, mem in self._state.social_memories.items():
-                trust = stored_trust(mem.relationship_scores, dead_id)
+                trust = mem.relationship_scores.get(dead_id, 0.0)
                 if trust >= ALLY_TRUST_THRESHOLD:
                     urgency = round(min(1.0, trust * 0.8), 6)
                     gum = GriefUrgencyModifier(

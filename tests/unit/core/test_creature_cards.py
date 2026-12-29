@@ -1,4 +1,4 @@
-"""A creature card read from a body's social records, and the builder keyword that writes them."""
+"""A creature card read from a body's card store, and the builder keyword that writes it."""
 import pytest
 
 from src.core.builder import V2EntityBuilder
@@ -54,20 +54,6 @@ def test_regard_takes_the_feeling_when_there_is_one_else_the_trust() -> None:
     assert regard_in(_body(), 2) == 0.0
 
 
-@pytest.mark.parametrize(
-    "card",
-    [
-        CreatureCard(subject_id=2, familiarity=0.5),
-        CreatureCard(subject_id=2, role=RelationshipRole.FRIEND),
-        CreatureCard(subject_id=2, family=True, feeling=0.5),
-    ],
-    ids=["familiarity_without_feeling", "role_without_feeling", "family"],
-)
-def test_the_builder_refuses_a_card_the_records_cannot_hold(card: CreatureCard) -> None:
+def test_the_builder_refuses_two_cards_for_one_creature() -> None:
     with pytest.raises(ValueError):
-        _body(card)
-
-
-def test_the_builder_refuses_cards_beside_a_card_record() -> None:
-    with pytest.raises(ValueError):
-        V2EntityBuilder(1).social(cards=[], trust_history={2: 0.5})
+        _body(CreatureCard(subject_id=2), CreatureCard(subject_id=2, grudge=1.0))

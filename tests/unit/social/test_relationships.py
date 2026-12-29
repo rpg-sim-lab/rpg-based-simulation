@@ -18,14 +18,14 @@ def test_relationship_familiarity_gain():
     # Increase familiarity with entity 99
     update = EntityUpdate(
         entity_id=1,
-        social=SocialUpdate(familiarity_delta={99: 0.1})
+        social=SocialUpdate(bond_updates=[SocialBondUpdate(target_id=99, familiarity_delta=0.1)])
     )
     state_upd = StateUpdate(entity_updates={1: update})
-    
+
     new_state = ApplyPath.apply_generation(state, state_upd)
     social = new_state.entities[1].social
-    
-    assert social.familiarity_history[99] == 0.1
+
+    assert card_of(social, 99).familiarity == 0.1
 
 def test_relationship_trust_evidence():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()

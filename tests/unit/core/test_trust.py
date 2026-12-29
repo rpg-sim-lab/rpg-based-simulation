@@ -20,7 +20,6 @@ def test_a_stranger_is_zero_stored_and_one_half_as_a_share():
 
     assert trust.trust_in(holder, 7) == 0.0
     assert trust.trust_share_in(holder, 7) == 0.5
-    assert trust.stored_trust({}, 7) == 0.0
 
 
 def test_known_ids_tells_a_stored_zero_from_a_stranger_and_keeps_the_records_order():

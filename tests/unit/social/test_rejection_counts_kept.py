@@ -2,7 +2,7 @@
 """A social update keeps the rejection counts it does not name, and the merge sums the increment.
 
 TCK-20261109-ANY-SOCIAL-UPDATE-WIPES-THE-REJECTION-COUNTS-IT-DOES-NOT-NAME.
-Before the fix, RelationshipService.process_update rebuilt `rejection_count` from the update's increment alone, so any
+Before the fix, RelationshipService.process_update rebuilt the counts from the update's increment alone, so any
 applied SocialUpdate (a trust-only one included) dropped every other offerer's count, and SocialUpdate.merge kept only the
 last writer's increment per key.
 """
@@ -66,16 +66,11 @@ def test_two_merged_same_tick_rejections_apply_as_two():
     assert _refusals(after.entities[1]) == {10: 3}
 
 
-def test_merge_does_not_sum_the_other_fields():
-    # familiarity stays last-writer-wins per key; only the rejection increment sums (designer ruling).
-    merged = SocialUpdate(familiarity_delta={5: 0.1}).merge(SocialUpdate(familiarity_delta={5: 0.1}))
-    assert merged.familiarity_delta == {5: 0.1}
-
-
 def test_kept_counts_round_trip_through_the_canonical_dict():
     state = _state({10: 3, 11: 1})
     after = _apply(state, SocialUpdate(trust_delta={99: 0.2}, rejection_increment={11: 1}))
-    canon = after.entities[1].to_canonical_dict()["social"]["rejection_count"]
+    cards = after.entities[1].to_canonical_dict()["social"]["cards"]
+    canon = {other_id: card["refusals"] for other_id, card in cards.items() if card["refusals"]}
     assert canon == {"10": 3, "11": 2}
 
 

@@ -1,9 +1,9 @@
-"""What a body holds about another creature is read in one place (``src/core/creature_cards.py``), so no reader keeps a default of its own or walks a record.
+"""What a body holds about another creature is read in one place (``src/core/creature_cards.py``), so no reader keeps a default of its own or walks the store.
 
 Three rules over ``src``:
 
-1. A read of one of the old records, or of ``relationship_scores``, is reported, by attribute or by ``getattr``, unless it sits in a function on the closed list below or
-   is the argument of ``stored_trust``.
+1. A read of one of the seven record names the cards replace, or of ``relationship_scores``, and a keyword of one of the seven, is reported (by attribute, ``getattr`` or
+   keyword of a call that writes a social record) unless it sits in a function on the closed list below. ``relationship_scores`` is the campaign record's own.
 2. A read of ``cards`` on a social record (``x.social.cards``, ``social.cards``, or ``getattr``) is reported outside its closed list.
 3. A call of ``cards_of``, which walks every card, is reported outside its closed list.
 
@@ -19,29 +19,32 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = {
-    "trust_history", "relationship_scores", "familiarity_history", "grudge_history", "combat_loss_counts", "bonds", "nemesis_ids",
-    "rejection_count",
-}
-ACCESSOR = "stored_trust"
+REMOVED_NAMES = {"trust_history", "familiarity_history", "grudge_history", "combat_loss_counts", "bonds", "nemesis_ids", "rejection_count"}
+NAMES = REMOVED_NAMES | {"relationship_scores"}
+# The calls a social record is written with: a keyword of a removed name is reported on these only, so another record's own ``rejection_count`` is not.
+SOCIAL_WRITERS = {"replace", "dc_replace", "dataclass_replace", "social", "SocialComponent"}
 
 WHOLE_RECORD = {
-    ("src/core/creature_cards.py", "card_of"),
-    ("src/core/creature_cards.py", "cards_of"),
-    ("src/core/trust.py", "known_ids"),
-    ("src/systems/social_systems/relationships.py", "RelationshipService.process_update"),
-    ("src/systems/social_systems/memory.py", "SocialMemoryService.check_nemesis_promotion"),
-    ("src/core/canonical_strata.py", "social_canonical_dict"),
     ("src/domains/campaigns/social_memory.py", "SocialMemoryRecord.to_dict"),
     ("src/domains/campaigns/social_memory.py", "SocialMemoryDecay.apply_decay"),
     ("src/domains/campaigns/social_memory.py", "SocialMemoryImporter.apply"),
+    ("src/domains/campaigns/orchestrator.py", "CampaignOrchestrator._advance_grief_urgencies"),
     ("src/domains/campaigns/plan_revision.py", "PlanRevisionService.detect_and_revise"),
     ("src/systems/social_systems/consequence_events.py", "evaluate_social_consequence"),
 }
 
-CARDS_STORE: set[tuple[str, str]] = set()
+CARDS_STORE = {
+    ("src/core/creature_cards.py", "card_of"),
+    ("src/core/creature_cards.py", "cards_of"),
+    ("src/core/canonical_strata.py", "social_canonical_dict"),
+    ("src/core/builder.py", "V2EntityBuilder.birth_record"),
+    ("src/systems/social_systems/relationships.py", "_TouchedCards.put"),
+    ("src/systems/social_systems/relationships.py", "_TouchedCards.store"),
+}
 
 WALKS_EVERY_CARD = {
+    ("src/core/trust.py", "known_ids"),
+    ("src/systems/social_systems/memory.py", "SocialMemoryService.check_nemesis_promotion"),
     ("src/engine/combat.py", "CombatResolutionSystem._get_tactical_multipliers"),
     ("src/systems/lifecycle_systems/lifecycle.py", "LifecycleSystem._select_default_heir"),
     ("src/replay/fingerprint.py", "StateFingerprinter.get_fingerprint"),
@@ -54,7 +57,6 @@ class _Reads(ast.NodeVisitor):
         self.records: list[tuple[str, int]] = []
         self.cards: list[tuple[str, int]] = []
         self.walks: list[tuple[str, int]] = []
-        self.allowed: set[ast.AST] = set()
 
     def _enter(self, node) -> None:
         self.scope.append(node.name)
@@ -68,8 +70,9 @@ class _Reads(ast.NodeVisitor):
 
     def visit_Call(self, node: ast.Call) -> None:
         name = getattr(node.func, "id", getattr(node.func, "attr", None))
-        if name == ACCESSOR and node.args:
-            self.allowed.add(node.args[0])
+        for keyword in node.keywords:
+            if name in SOCIAL_WRITERS and keyword.arg in REMOVED_NAMES:
+                self._record(self.records, keyword.value)
         if name == "cards_of":
             self._record(self.walks, node)
         if name == "getattr" and len(node.args) > 1 and isinstance(node.args[1], ast.Constant):
@@ -81,7 +84,7 @@ class _Reads(ast.NodeVisitor):
 
     def visit_Attribute(self, node: ast.Attribute) -> None:
         if isinstance(node.ctx, ast.Load):
-            if node.attr in NAMES and node not in self.allowed:
+            if node.attr in NAMES:
                 self._record(self.records, node)
             if node.attr == "cards" and _is_social(node.value):
                 self._record(self.cards, node)
@@ -89,7 +92,7 @@ class _Reads(ast.NodeVisitor):
 
 
 def _is_social(node: ast.expr) -> bool:
-    return getattr(node, "id", getattr(node, "attr", None)) == "social"
+    return getattr(node, "id", getattr(node, "attr", None)) in ("social", "_social")
 
 
 def _scan(source: str) -> _Reads:
@@ -139,8 +142,9 @@ def test_a_read_of_a_record_is_reported(body):
     assert [function for function, _ in _scan(f"def reader(e, rec, x):\n    {body}\n").records] == ["reader"]
 
 
-def test_the_accessor_argument_is_not_reported():
-    assert _scan("def reader(rec, x):\n    return stored_trust(rec.relationship_scores, x)\n").records == []
+def test_a_keyword_of_a_removed_record_is_reported_and_the_campaign_records_is_not():
+    assert [function for function, _ in _scan("def writer(s):\n    return replace(s, bonds={})\n").records] == ["writer"]
+    assert _scan("def writer(rec):\n    return replace(rec, relationship_scores={})\n").records == []
 
 
 @pytest.mark.parametrize("body", [
@@ -162,5 +166,5 @@ def test_a_walk_over_every_card_is_reported_and_one_card_is_not():
 
 
 def test_a_read_is_named_by_its_class_and_function():
-    source = "class RelationshipService:\n    def process_update(social):\n        return dict(social.trust_history)\n"
-    assert [function for function, _ in _scan(source).records] == ["RelationshipService.process_update"]
+    source = "class SocialMemoryImporter:\n    def apply(rec):\n        return dict(rec.relationship_scores)\n"
+    assert [function for function, _ in _scan(source).records] == ["SocialMemoryImporter.apply"]

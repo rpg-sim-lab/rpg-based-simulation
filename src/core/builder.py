@@ -25,7 +25,6 @@ from src.core.state import (
     StaminaComponent,
     PersonalityComponent,
     LifeStage,
-    SocialBond,
     WoundState,
     ScarState,
 )
@@ -49,7 +48,7 @@ from src.core.movement_modes import MovementMode
 from src.core.self_model import SelfModelBundle
 from src.core.life_span import LifeStart
 from src.core.cognition import CognitionModel
-from src.core.creature_cards import records_from_cards
+from src.core.creature_cards import cards_by_id
 from src.core.models.social import CreatureCard
 from src.core.updates import EntityUpdate, SocialUpdate, SocialBondUpdate
 from src.systems.lifecycle_systems.genetics import GeneticsSystem, GeneticProfile
@@ -539,40 +538,23 @@ class V2EntityBuilder:
     def social(
         self,
         *,
-        trust_history: Optional[Dict[int, float]] = None,
-        familiarity_history: Optional[Dict[int, float]] = None,
-        grudge_history: Optional[Dict[int, float]] = None,
-        bonds: Optional[Dict[int, SocialBond]] = None,
-        nemesis_ids: Optional[Set[int]] = None,
         betrayal_count: Optional[int] = None,
         public_reputation: Optional[float] = None,
         heroism_score: Optional[float] = None,
         notoriety_score: Optional[float] = None,
         last_offer_tick: Optional[int] = None,
-        rejection_count: Optional[Dict[int, int]] = None,
-        combat_loss_counts: Optional[Dict[int, int]] = None,
         cards: Optional[Iterable[CreatureCard]] = None,
     ) -> V2EntityBuilder:
-        """Set the named social records. ``cards`` sets every record a card holds, so it comes without those keywords."""
+        """Set the named social values. ``cards`` replaces the whole card store."""
         current = self._social_to_dict()
-        if cards is not None:
-            if any(v is not None for v in (trust_history, bonds, grudge_history, combat_loss_counts, rejection_count, nemesis_ids)):
-                raise ValueError("social(cards=...) sets the card records; do not name one of them beside it")
-            current.update(records_from_cards(cards))
 
         updates = {
-            "trust_history": _copy_dict(trust_history) if trust_history is not None else None,
-            "familiarity_history": _copy_dict(familiarity_history) if familiarity_history is not None else None,
-            "grudge_history": _copy_dict(grudge_history) if grudge_history is not None else None,
-            "bonds": _copy_dict(bonds) if bonds is not None else None,
-            "nemesis_ids": _copy_set(nemesis_ids) if nemesis_ids is not None else None,
             "betrayal_count": betrayal_count,
             "public_reputation": public_reputation,
             "heroism_score": heroism_score,
             "notoriety_score": notoriety_score,
             "last_offer_tick": last_offer_tick,
-            "rejection_count": _copy_dict(rejection_count) if rejection_count is not None else None,
-            "combat_loss_counts": _copy_dict(combat_loss_counts) if combat_loss_counts is not None else None,
+            "cards": cards_by_id(cards) if cards is not None else None,
         }
 
         for key, value in updates.items():
@@ -683,7 +665,7 @@ class V2EntityBuilder:
     ) -> V2EntityBuilder:
         """
         Populate the new entity's parentage/birth fields and seed its own
-        SocialBonds toward its parents. Parentless (natural-creature/magical)
+        cards for its parents. Parentless (natural-creature/magical)
         spawns pass no parent ids.
 
         When at least one parent genetic profile is supplied, the child's
@@ -716,17 +698,17 @@ class V2EntityBuilder:
                 parent_a_public_reputation, parent_b_public_reputation
             )
             self.social(public_reputation=combined_reputation)
-        bonds: Dict[int, SocialBond] = {}
-        for parent_id in (parent_a_entity_id, parent_b_entity_id):
-            if parent_id is not None:
-                bonds[parent_id] = SocialBond(
-                    target_id=parent_id,
+        parent_ids = [i for i in (parent_a_entity_id, parent_b_entity_id) if i is not None]
+        if parent_ids:
+            cards = dict(self._social.cards)
+            for parent_id in parent_ids:
+                cards[parent_id] = replace(
+                    cards.get(parent_id, CreatureCard(subject_id=parent_id)),
                     familiarity=seed_familiarity,
-                    sentiment=seed_sentiment,
-                    last_interaction_tick=birth_tick,
+                    feeling=seed_sentiment,
+                    renewed_tick=birth_tick,
                 )
-        if bonds:
-            self.social(bonds=bonds)
+            self.social(cards=cards.values())
         return self
 
     def interaction(
@@ -947,8 +929,8 @@ def build_parent_bond_updates_for_birth(
 ) -> List[EntityUpdate]:
     """
     Build the parents' reciprocal EntityUpdates for a birth. A brand-new
-    parent-child pair starts from SocialBond defaults (familiarity=0.0,
-    sentiment=0.0), so these deltas land the parent's bond at exactly
+    parent-child pair starts from an empty card (familiarity 0.0, no
+    feeling), so these deltas land the parent's card at exactly
     `familiarity`/`sentiment`, matching the child's own seeded values.
 
     Does not decide when reproduction happens or set any cooldown — a caller

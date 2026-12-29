@@ -85,7 +85,7 @@ class LifecycleSystem:
         Explicitly scoped to entity.strategic.blockers['nemesis_*'] -- the
         Campaign-mode signal populated by NemesisRelationImporter from
         CampaignState.nemesis_relations (src/domains/campaigns/grief_urgency.py) --
-        NOT the always-live legacy SocialComponent.nemesis_ids/grudge_history
+        NOT the sworn enemy mark and grudge of the social cards
         mechanism, which this ticket does not touch (tracked separately by
         TCK-20260824-NEMESIS-MEMORY-UNIT-TESTS). Most default single-episode
         Kernel runs never populate the Campaign-mode signal, so this handler is

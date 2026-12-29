@@ -3,9 +3,9 @@ import json
 from dataclasses import asdict
 
 import pytest
-from src.core.state import EntityState, SocialComponent, IdentityComponent, SocialBond
+from src.core.state import EntityState, SocialComponent, IdentityComponent
 from src.core.creature_cards import card_of
-from src.core.models.social import RelationshipRole
+from src.core.models.social import CreatureCard, RelationshipRole
 from src.core.updates import SocialUpdate, SocialBondUpdate
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
 from src.systems.social_systems.relationships import RelationshipService
@@ -59,22 +59,21 @@ def test_social_bond_learning():
 
 def test_social_bond_role_defaults_to_neutral():
     """
-    A SocialBond constructed without specifying role continues to canonicalize
-    identically to today. Logic ID: SOC-247.
+    A card constructed without specifying role is neutral. Logic ID: SOC-247.
     """
-    bond = SocialBond(target_id=2, familiarity=0.5, sentiment=0.3)
-    assert bond.role == RelationshipRole.NEUTRAL
+    card = CreatureCard(subject_id=2, familiarity=0.5, feeling=0.3)
+    assert card.role == RelationshipRole.NEUTRAL
 
 
 def test_social_bond_role_canonical_dict_serializes_as_plain_string():
     """
     RelationshipRole is a str subclass, so the canonical dict (asdict()'s shape,
-    matching AuthoritativeState.to_canonical_dict()'s bonds serialization at
-    src/core/state.py) round-trips through json.dumps as a plain string, exactly
-    as PartyRole already does elsewhere. Logic ID: SOC-247.
+    matching the cards serialization of social_canonical_dict) round-trips through
+    json.dumps as a plain string, exactly as PartyRole already does elsewhere.
+    Logic ID: SOC-247.
     """
-    bond = SocialBond(target_id=2, role=RelationshipRole.FRIEND)
-    canonical = asdict(bond)
+    card = CreatureCard(subject_id=2, role=RelationshipRole.FRIEND)
+    canonical = asdict(card)
     assert canonical["role"] == "friend"
     round_tripped = json.loads(json.dumps(canonical))
     assert round_tripped["role"] == "friend"
