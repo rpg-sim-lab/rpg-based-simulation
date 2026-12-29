@@ -50,7 +50,8 @@ What a quest pays, new quests, who pays the coin.
 - The change records its event where one is missing; the PR body has the Watch / Wrong if line and the SimQ coverage line.
 
 ## Related Tickets
-- The common action record (first)
+- TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING (first)
+- TCK-20261229-TRADE-QUESTS-AND-LESSONS-TAKE-TIME (first)
 - TCK-20261227-A-HELD-QUEST-TAKES-NO-PLACE-AMONG-THE-GOALS
 - TCK-20261226-GUILD-VISITS-GO-ONLY-TO-A-HALL-THE-BODY-REMEMBERS
 

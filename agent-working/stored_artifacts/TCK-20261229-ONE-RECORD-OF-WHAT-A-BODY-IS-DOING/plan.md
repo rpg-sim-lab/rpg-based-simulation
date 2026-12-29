@@ -1,0 +1,130 @@
+---
+status: active
+layer: engine
+authority: P1
+audience: agent
+ticket_id: TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING
+artifact_type: plan
+---
+
+# The common record of what a body is doing: plan (rpg-planner, v2, 2026-12-29)
+
+For #1093 8171370268 (each action has a length, the bar only for blows and skills, everything editable in data). The owner settled the wakes in #1093 8171585807. The design review's points are in. Read from the code; nothing run. All numbers are first values.
+
+**In short.** One small record on the body says what it does, with what, since when and until when. One data row per action says how long it takes and what the rules are. The effect comes at the end. The record replaces today's harvest counter and the hidden start tick of paid work, so there is one way to be busy instead of two. The first change moves harvest, picking up, looting and paid work onto it; eating, trade and the rest follow in groups.
+
+## 1. The data row
+| Field | Meaning | Eat | Harvest wood |
+|---|---|---|---|
+| `id` | its name | `eat` | `harvest_wood` |
+| `sort` | what happens at the end; a name from a fixed list in the code | `consume` | `take` |
+| `ticks` | length, or `from_target`: the thing's own row says it | 20 | `from_target` (8 to 25) |
+| `quicker_with` | the attribute that shortens it, or none | none | `strength` |
+| `per_point`, `most` | how much a point above 5, and the limit; left out = the common values 1% and 25% | - | - |
+| `stamina_per_tick` | price; above 0, no stamina comes back while it lasts | 0 | 0, later 0.2 |
+| `bar` | `waits` or `fills` while it lasts | `waits` | `waits` |
+| `hit_share`, `hit_points` | a hit this hard in one tick stops it: share of health, points; left out = never | 0.05, 10 | 0.05, 10 |
+| `serves_need` | the need it stills, which never wakes it; or none | hunger | none |
+| `when_stopped` | `lost`, or `part`: the part done counts | `lost` | `lost` |
+| `part_worth` | only with `part`: how much of the part done counts; 1 = all of it | - | - |
+| `head_start` | how much better something else must be to stop it; left out = one common number | - | - |
+
+The sorts: **take** (harvest, pick up, loot), **work** (a shift for pay), then **consume** (eat, drink), **wear**, **trade**, **make** (craft, repair), **learn**, **visit** (quest, guild). Only the first two are built in the first change.
+
+**A new action without code:** a row with an existing sort, named by the content that uses it. A resource row names its harvest action, an item row names how it is used. So "drink a potion" is a row `drink`, sort `consume`, 10 ticks, agility, and the potion's row says `use: drink`.
+**What still needs code:** a new sort. A wrong name or an impossible number stops the load.
+**The bar's own numbers** (100 a blow, 10 a tick, 1 a point of agility, 5 stamina) go to data in the graze and agility change.
+
+## 2. The record on the body
+| Field | Example |
+|---|---|
+| `action` | `harvest_wood` |
+| `target` | which place, thing or body: a sort and a number |
+| `what` | which good, recipe or skill, by its name in the content; may be empty |
+| `since_tick` | 4,100 |
+| `until_tick` | 4,114: its last working tick, 15 in all |
+
+Empty when the body does nothing. The end is fixed at the start, so the record counts nothing and does not change while it lasts, and a level gained halfway changes only the next action. A shortened length is rounded to the nearest whole tick, at least 1. How far it is follows from the two ticks.
+`what` is empty in the first change. It is there from the start because a purchase needs shop and good, a craft smithy and recipe, a lesson teacher and skill, and a second change of the saved form is dearer than a field.
+Two bodies that talk each have a record that names the other. They share one length, start both or not at all, and stop in the same tick. That is one more sort, not another field.
+
+**One answer to "is it busy".** Today seven places read it from the body's task, and looting has no task at all. New rule:
+- the **task** is a request for one tick: which row, with whom, what. Starting the action empties it;
+- the **record** is the only answer to "busy". Who acts and who walks ask it first, so an empty task no longer means "idle" for a body at work;
+- what the brain **chose**, and why (its project), stay where they are. Nobody reads them as busy, and the record never changes them.
+Not in the record: a **step** (its own clock), a **blow** (the bar), a skill's rest, and **sleep and rest**, which give something every tick and have no fixed end. An action starts only when the last step's time is over.
+
+## 3. Inside one tick
+1. **Who acts.** A busy body gets no other act and no step. It thinks only when something wakes it (section 5).
+2. **Decide.** Everybody else chooses. Starting an action is a request like any other.
+3. **Walks and blows** happen, as today, before any action ends. **A choice made this tick beats the record:** a woken body that chose to flee or strike does so in this tick, and its record is cleared as stopped. One that chose another action starts it at once.
+4. **One place for actions**, in place of today's two for harvest. It takes them in this order:
+   - **stop:** the body died or collapsed, was hit hard enough, cannot pay the stamina any more, was moved so that its target is out of reach, asked for something else, or its target is gone. The record is cleared and the reason noted. With `part`, the part done is paid now. Hunger or tiredness that brings a body down is a stop like any other;
+   - **end:** the last tick is reached and nothing stopped it. All conditions are checked again, then the effect goes through today's transfer of goods and coin, and the record is cleared. A hit in the last tick still stops it;
+   - **start:** new records are written, last tick included. A body whose action ended, or was stopped by anything but its own choice, starts nothing in the same tick.
+5. **Count.** The bar stands or fills by the row, stamina is paid by the row, where both are counted today.
+
+Later in the tick come two things that reach an action only in the next one: damage from the ground (fire, poison), which is lost health and not a hit, and a new long-term plan of the body, which asks for a stop and never clears the record itself.
+Paid work changes here: today the wage is given before the blows, so a hit in the last tick costs nothing. From now on a hit large enough to stop the action stops the shift there too, and the part rule applies as for any stopped shift: 199 of 200 ticks pay 5 of 6 coins. A smaller hit changes nothing.
+
+Always this order, bodies by number, no chance: the same seed gives the same run.
+
+## 4. When something is missing at the end
+| Case | What happens |
+|---|---|
+| The thing is gone, or another body took it first | nothing is gained, the time is lost, the body thinks in the next tick |
+| Shop: sold out, or the price rose over its coin | no deal, coin and goods stay; the price is the one at the end |
+| The other body leaves, dies or starts something else (talk) | both stop |
+| The bag is full | stops, as today |
+| Paid work stopped at 120 of 200 ticks | 3 of 6 coins, cut down to whole coins, tax on those 3. The town counts only whole shifts as upkeep done. Proof also for the last tick: a large hit pays 5 of 6, a small one the full 6. If towns fall into disrepair because shifts are often stopped, the part counts there too, later |
+| Eating is stopped | the food is still there |
+| Two finish at one tree in the same tick | the one who started first gets it; if both started together, the lower number (rare). The other leaves with nothing and thinks again. Today only the number counts; the order is set in the one place that hands out goods |
+| Not enough stamina | an action starts only if the body can pay for its whole length; if something else drains it on the way, the action stops |
+
+## 5. How the brain sees it
+- Every decision asks the record one question, "is this body busy, and until when", in one place. It also says yes for sleep and rest, though they have no record (their end is not known); starting either clears a running record.
+- A busy body does not think at its usual turns. Otherwise it would drop half of its work for a small gain. It is woken only by a real event (#1093 8171585807). The list stands in the settings that already say what wakes a sleeper, one line per event, and a line can be switched off there:
+  - any hit, also one too small to stop the action; woken, the body weighs, and "go on" may still win;
+  - an enemy that comes for it, or a cry for help, but only when its own senses tell it. So a busy body can still be surprised;
+  - a need, once, at the moment it becomes pressing, and never the need that the action serves: hunger does not wake a body from its meal. A need that pressed already when the action began does not wake it either: the body chose with that need in view. No new field: "pressing now and not one step before" can be worked out. The owner did not name this event, so its line is the first to switch off;
+  - its partner or target is gone: the action stops and it thinks in the next tick.
+- The wake for a need gives the body its plan and then its choice, one tick after the other, as for a sleeper. A single wake outside the plan's turn could change nothing and would never come again.
+- Woken, it compares "go on" with the rest, by the same worths as a fight. Going on has a head start (`head_start` in the row), so only something clearly better stops it.
+- Others can see that a body is busy. Nothing uses it in the first change.
+
+## 6. What becomes of the old fields
+| Old | New |
+|---|---|
+| harvest and loot: target, progress, start, kind | the record; the old part is removed |
+| looting follows from walking onto the thing | a request like the others |
+| paid work: start tick hidden in the task | the record |
+| "needs a full bar" and "empties the bar" for harvest | gone with the first change; for eating and gear with their groups |
+| `step ready` tick, bar, skill rests, sleep debt | stay |
+
+**Old saves.** The saved form changes once: the next free number, in the pull request of this change, with no other change to the saved form. A save made in the middle of a harvest or a shift loads with an idle body: it loses at most 25 ticks of harvest, or one shift's pay. The loader empties a stored task that asks for the old harvest or shift. An action name that the data no longer has loads as idle, with a note.
+It needs the memory clean-up first, which brings the rule for removed saved fields.
+
+## 7. Parts
+One pull request, five worker steps:
+1. **Rows and record**: rows, their check at load, the record, its typed update (set, clear; when both come in one tick, the clear is done first and the set stands), saving, the one question "is it busy". Nobody uses it yet.
+2. **Harvest**: the one place for actions, and who acts and who walks ask the record.
+3. **Picking up and looting**, by request. The old part is removed.
+4. **Paid work**, `part`, and who comes first at one tree.
+5. **Wakes and head start**, the scenes, the documents.
+
+Then one small pull request per group: eat, gear, potion (its plan says where a body stands while it eats, so that nobody blocks the inn's door for 20 ticks; the count of who holds the door comes first); trade, quest, lesson; craft and repair; stamina for work, and no stamina back during a blow's recovery.
+
+**Proof of the first change.** Two kinds, a person and a wild plant eater or an orc, each with a control: harvest to the end; a harvester that is hit and chooses to flee takes its first step in that same tick; a hard hit stops it, a small one does not; a body gnawed at by a weak enemy (five hits of 4% in five ticks, none of which stops the action) looks up and decides, and may go on; a very hungry body finishes its meal (with the eat group); a body that collapses at work; two at one tree; a shift stopped halfway is paid in part; no blow can come from a bar that filled during work; save and load in the middle of an action gives the same end. And a test for the owner's condition: change every field of a row in data only and add one row, and the game follows with no code change.
+**Its event:** an action was stopped, with action, reason and part done. The end is already seen by its effect.
+**Watch:** wood, ore and herbs brought in, wages paid. **Wrong if** a body stays busy past its last tick, or starts and stops the same action again and again.
+
+## 8. Settled by the owner
+1. **A busy body gives no free blow** at an enemy that walks away from it (#1093 8174020923). Busy = in the middle of any action that takes time (chop, eat, craft, trade, lesson, shift); not walking, fighting or standing.
+2. **The shop's goods and price count at the end of the deal** (#1093 8173992764). Holding goods back for a buyer can come later.
+
+For information:
+- A small hit does not stop an action, only one of more than 5% of its health, or of 10 points. That is today's rule for harvesting, now a number in each row.
+- Work stopped early is paid for the part done (on the approved page): 120 of 200 ticks gives 3 of 6 coins.
+
+## Design review
+Two rounds, 2026-12-29. Record FIT, data row FIT, order within a tick FIT_WITH_NOTES; its one note, that a new choice counts in the tick it is made, is taken in. Sentence for the pull request: "The record and its data row fit for later actions such as trade, craft and talk, and a body's new choice takes effect in the tick it is made."
