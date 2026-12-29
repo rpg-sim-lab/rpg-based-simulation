@@ -28,6 +28,8 @@ A blow is physical or magical. That decides which attack it starts from and whic
 ## Steps
 One run: rows and functions, choice, landing, wear, scene, docs with divergence 2.340.
 
+As built: the two functions stand in a small module of their own, `src/engine/blow_numbers.py`. A missing blow settings file raises, naming it, when the numbers are first asked (as the progression settings do); a missing or wrong number stops the load.
+
 ## Scene
 Real kernel through `run_scenario`, default flags. A human and a goblin mage, each with a fireball, against a guard in heavy armour. Controls: the same with 50 more strength and a sword (same fireball damage), and a guard with 30 spirit (more casts needed). Final result: who is down, after how many casts.
 
