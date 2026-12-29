@@ -8,10 +8,10 @@ from src.content.common_knowledge_seed import warmed_catalog
 from src.content.skills import active_skill, skill_row
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
-from src.core.skills import SkillEffect
+from src.core.skills import SkillCategory, SkillEffect
 from src.core.state import AuthoritativeState
+from src.engine.blow_numbers import attack_of
 from src.engine.combat import CombatResolutionSystem
-from src.engine.rpg_depth import SkillScalingService
 
 
 def _body(eid, faction=Faction.HERO_GUILD, atk=12, def_stat=0, pos=(0, 0), strength=5):
@@ -26,9 +26,9 @@ def _foe(def_stat, eid=2, pos=(1, 0)):
 
 def _skill_damage(attacker, defender, skill_id):
     skill = skill_row(skill_id)
-    skill_atk = SkillScalingService.calculate_skill_damage(skill.power, skill.category.name, attacker.attributes, base_atk=attacker.combat.atk)
+    skill_atk = attack_of(attacker, skill.category) * skill.power
     state = AuthoritativeState(tick=1, seed=1, entities={attacker.id: attacker, defender.id: defender})
-    return CombatResolutionSystem.resolve_skill_usage(attacker, defender, state, skill_atk).damage_taken
+    return CombatResolutionSystem.resolve_skill_usage(attacker, defender, state, skill_atk, skill_id=skill_id).damage_taken
 
 
 def _plain_damage(attacker, defender):
@@ -44,7 +44,7 @@ def test_power_strike_is_150_percent_attack_then_armour(atk, def_stat, expected)
 @pytest.mark.parametrize("def_stat", [0, 4, 9])
 def test_at_power_one_a_skill_blow_equals_the_plain_blow(def_stat):
     attacker, defender = _body(1), _foe(def_stat)
-    skill_atk = SkillScalingService.calculate_skill_damage(1.0, "PHYSICAL", attacker.attributes, base_atk=attacker.combat.atk)
+    skill_atk = attack_of(attacker, SkillCategory.PHYSICAL) * 1.0
     state = AuthoritativeState(tick=1, seed=1, entities={1: attacker, 2: defender})
     assert CombatResolutionSystem.resolve_skill_usage(attacker, defender, state, skill_atk).damage_taken == _plain_damage(attacker, defender)
 

@@ -7,6 +7,7 @@ import pytest
 
 import src.content.skills as skills
 from src.core.enums import ReasonCode
+from src.core.skills import SkillCategory
 from src.core.state import RegionState
 from src.engine.blow_choice import choose_blow, hardest_blow, known_blows
 from src.engine.domain.skill_actions import SkillActions
@@ -51,8 +52,8 @@ def _with_range(monkeypatch, skill_id, reach):
     monkeypatch.setattr(skills, "_rows", lambda catalog: rows)
 
 
-# attack 16: Fireball 25 -> 18 damage, Power Strike 24 -> 17; attack 20: Fireball 29 -> 22, Power Strike 30 -> 23; attack 18: both 27, the tie goes by id
-@pytest.mark.parametrize("atk, expected", [(16, "fireball"), (18, "fireball"), (20, "power_strike")])
+# Fireball is (8 + 5 x 0.5) x 2 = 21 against the magic defence 3.5 -> 15 damage, whatever the attack. Power Strike against 4: attack 12 -> 18 -> 12; attack 14 -> 21 -> 14; attack 15 -> 22.5 -> 16
+@pytest.mark.parametrize("atk, expected", [(12, "fireball"), (14, "fireball"), (15, "power_strike")])
 def test_the_skill_that_does_most_damage_wins_on_either_side_of_the_crossing_point(atk, expected):
     assert _picked(_me("power_strike", "fireball", atk=atk), _foe()) == expected
 
@@ -128,11 +129,15 @@ def test_a_held_skill_of_reach_two_ends_when_the_target_steps_to_three(monkeypat
     assert [swing_target_left(_state(me, _foe(distance)), me) for distance in (2, 3)] == [False, True]
 
 
+def _believed(physical, magical):
+    return {SkillCategory.PHYSICAL: physical, SkillCategory.MAGICAL: magical}
+
+
 def test_a_believed_defence_gives_another_answer_and_reads_no_body():
-    blows = known_blows(_me("power_strike", "fireball", atk=16))
-    assert hardest_blow(blows, 4).skill.id == "fireball"
-    assert hardest_blow(blows, 1000).skill is None
-    assert hardest_blow([], 4) is None
+    blows = known_blows(_me("power_strike", "fireball", atk=12))
+    assert hardest_blow(blows, _believed(4, 3.5)).skill.id == "fireball"
+    assert hardest_blow(blows, _believed(1000, 1000)).skill is None
+    assert hardest_blow([], _believed(4, 3.5)) is None
 
 
 def test_no_other_code_sorts_skills_by_power():
