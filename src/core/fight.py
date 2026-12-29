@@ -60,6 +60,10 @@ class FightRecord:
     own_band: Optional[str]
     moves: Tuple[FightMove, ...] = ()  # at most one per species; must stay the LAST field (checkpoint append)
 
+    def hurt_by(self, opponent_id: int) -> bool:
+        """True when that opponent has taken health from the body in this fight."""
+        return any(o.opponent_id == opponent_id and o.taken > 0 for o in self.opponents)
+
     def to_dict(self) -> Dict[str, Any]:
         """The canonical form (hashed inside CombatComponent.to_canonical_dict, only while a fight is open)."""
         out = {"opponents": [o.to_dict() for o in self.opponents], "started_tick": self.started_tick, "last_blow_tick": self.last_blow_tick,

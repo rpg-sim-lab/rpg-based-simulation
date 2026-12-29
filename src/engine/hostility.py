@@ -55,8 +55,8 @@ def relation(
 
     "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, SIDE_ATTACKER, THREATENING, WARY or NONE.
 
-    Two limits until fighting and leaving are weighed against each other (AGENCY-07): a body that can win fights before it leaves, and one that cannot win gets no target from
-    an attack on its side. ``perceived`` is ``entity``'s
+    Two limits until fighting and leaving are weighed against each other (AGENCY-07): a body that can win fights before it leaves (unless its help value leaves the motive too
+    low, ``engage_motive_against``), and one that cannot win gets no target from an attack on its side. ``perceived`` is ``entity``'s
     uncapped perceived set, for a caller that already holds it."""
     night, tick = is_night(state.world_time), state.tick
     if faction_hostile(entity, other, source, night=night, tick=tick):
@@ -67,6 +67,20 @@ def relation(
     if regard is not Relation.PREDATION and _answers_attacker(entity, other, state) and can_overcome(entity, other, state, perceived=perceived):
         return Relation.SIDE_ATTACKER
     return regard
+
+
+def side_is_only_reason(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
+    """True when the one reason ``entity`` has against ``other`` is that it attacked its own side: it is known and perceived to have, it has not hit
+    ``entity`` itself (the open fight's record, or a hit within the engagement hold), and it is not prey. One of the two is always a wild creature here (``attacked_my_side``), so no
+    faction verdict can be a second reason. The answer is the same at any strength."""
+    if not _answers_attacker(entity, other, state):  # a body with no report stops here
+        return False
+    record = entity.combat.fight_record
+    if record is not None and record.hurt_by(other.id):
+        return False
+    if attacked_me_recently(other, entity, state.tick, engagement_hold_ticks()):
+        return False
+    return not (can_eat(entity, other) and appraise(entity, other, state=state) is Relation.PREDATION)
 
 
 def _answers_attacker(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
