@@ -7,7 +7,7 @@ from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
 from src.ai.goals.present_threat import (
     acting_threat_to,
-    nearest_worth_engaging,
+    most_wanted_worth_engaging,
     present_threat_to,
     still_worth_engaging,
 )
@@ -48,7 +48,7 @@ from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
-from src.engine.decision.motive import engage_motive, fight_wish
+from src.engine.decision.motive import engage_motive_against, fight_wish
 from src.engine.hostility import Relation, is_engaged, relation
 from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
 from src.engine.need_pull import (
@@ -259,14 +259,13 @@ class CombatEngageScorer(GoalScorer):
         neighbors = perceived_neighbours(entity, state, ENTITY_TARGET_PERCEPTION_RADIUS)
         hostiles = _bodies_it_may_fight(entity, state, neighbors)
         
-        base = _engage_base(entity)
-        worth = nearest_worth_engaging(entity, hostiles, state, reading)
-        return _seen_or_reported(entity, state, _seen_engage(entity, base, [] if worth is None else [worth]), neighbors, reading)
+        worth = most_wanted_worth_engaging(entity, hostiles, state, reading)
+        return _seen_or_reported(entity, state, _seen_engage(entity, state, worth), neighbors, reading)
 
 
 def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
     """The living perceived bodies the engage goal weighs: the catalog hostiles, and a body ``relation`` calls SIDE_ATTACKER (it attacked the
-    subject's own side and the subject can overcome it; the one reading tactics fights on)."""
+    subject's own side and the subject is strong enough to stand; the one reading tactics fights on)."""
     # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
     # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
     # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
@@ -281,26 +280,16 @@ def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbo
     ]
 
 
-def _engage_base(entity: EntityState) -> float:
-    """The engage score of a hostile the subject sees: the motive a chosen fight bids, so one data row moves both."""
-    return engage_motive(entity)
-
-
-def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
-    """The candidate on the nearest hostile the subject sees, or a zero score."""
-    if not hostiles:
+def _seen_engage(entity: EntityState, state: AuthoritativeState, target: Optional[EntityState]) -> GoalScore:
+    """The candidate on the body the subject sees and picked, or a zero score. Its score is the motive a chosen fight bids, so one data row moves both."""
+    if target is None:
         return GoalScore(kind=GoalKind.COMBAT_ENGAGE, utility=0.0)
-    nearest = min(
-        hostiles,
-        key=lambda n: abs(n.navigation.position[0] - entity.navigation.position[0]) +
-                      abs(n.navigation.position[1] - entity.navigation.position[1])
-    )
     return GoalScore(
         kind=GoalKind.COMBAT_ENGAGE,
-        utility=base,
-        target_id=str(nearest.id),
-        target_pos=nearest.navigation.position,
-        target_entity_id=nearest.id,
+        utility=engage_motive_against(entity, target, state),
+        target_id=str(target.id),
+        target_pos=target.navigation.position,
+        target_entity_id=target.id,
         metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY},
     )
 

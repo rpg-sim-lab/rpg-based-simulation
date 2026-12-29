@@ -126,6 +126,7 @@ def test_a_batch_with_given_reference_runs_is_refused():
 def test_a_batch_whose_only_finding_is_a_new_pair_becomes_last_good(ate, red):
     def cells(pairs, eaten):
         checks = {"hard_rules": {rule: {"count": 0, "examples": []} for rule in ("V1", "V2", "V6", "V8")}, "repeated_moves": {"count": 0, "examples": []},
+                  "quests": {"created": 0, "taken": 0, "finished": 0},
                   "state_digests": {"terrain": "t"}, "hash_seed": "0", "wall_seconds": 3.0, "compute_seconds": 1.0, "ticks": 10}
         return [{**checks, "world": "w", "seed": seed, "people_deaths": 1, "person_ticks": 10, "species": {}, "deaths": [], "person_pairs": pairs,
                  "person_ate_person": eaten, "hard_law": [], "final_hash": "h", "ticks_per_day": 100} for seed in (42, 43)]
