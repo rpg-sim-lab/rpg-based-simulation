@@ -766,6 +766,7 @@ mechanisms:
     depends_on: []
     state: partial
     implemented_by:
+      - src/progression/class_tiers.py::ClassTierService
       - src/progression/class_tiers.py::attributes_in_effect
     verified:
       instrument: code_trace
