@@ -10,6 +10,7 @@ from typing import Any, List, Mapping, NamedTuple, Optional, Sequence
 
 RULES = {"V1": "food source", "V2": "meat books", "V6": "minted coin", "V8": "undeclared spawns"}
 NOT_READ = "not read"
+QUEST_COUNTS = ("created", "taken", "finished")
 
 Side = Sequence[Mapping[str, Any]]
 Known = Mapping[str, Mapping[str, str]]  # world -> rule -> ticket
@@ -56,15 +57,21 @@ def _ms(value: Optional[float], missing: str) -> str:
     return missing if value is None else f"{value:.1f}"
 
 
+def _quest_counts(cell: Mapping[str, Any]) -> List[str]:
+    quests = cell.get("quests")
+    return [NOT_READ if quests is None or _why(quests) else str(quests[name]) for name in QUEST_COUNTS]
+
+
 def _table(new: Side, reference: Side) -> List[str]:
-    lines = ["| world | seed | " + " | ".join(f"{rule} {name}" for rule, name in RULES.items()) + " | repeated moves | ms per tick | ms per tick, reference |",
-             "|" + "---|" * (len(RULES) + 5)]
+    lines = ["| world | seed | " + " | ".join(f"{rule} {name}" for rule, name in RULES.items()) + " | repeated moves | ms per tick | ms per tick, reference | "
+             + " | ".join(f"quests {name}" for name in QUEST_COUNTS) + " |",
+             "|" + "---|" * (len(RULES) + 5 + len(QUEST_COUNTS))]
     for cell in _cells(new):
         counts = [_rule_count(cell, rule) for rule in RULES]
         moves = cell.get("repeated_moves")
         row = [cell["world"], str(cell["seed"]), *(NOT_READ if n is None else str(n) for n in counts),
                NOT_READ if moves is None or _why(moves) else str(moves["count"]),
-               _ms(_ms_per_tick(cell), NOT_READ), _ms(_ms_per_tick(_find(reference, cell["world"], cell["seed"])), "not recorded")]
+               _ms(_ms_per_tick(cell), NOT_READ), _ms(_ms_per_tick(_find(reference, cell["world"], cell["seed"])), "not recorded"), *_quest_counts(cell)]
         lines.append("| " + " | ".join(row) + " |")
     return lines
 
@@ -72,7 +79,7 @@ def _table(new: Side, reference: Side) -> List[str]:
 def _unread_lines(new: Side) -> List[str]:
     out = []
     for cell in _cells(new):
-        for name, data in (("hard rules", cell.get("hard_rules")), ("repeated moves", cell.get("repeated_moves"))):
+        for name, data in (("hard rules", cell.get("hard_rules")), ("repeated moves", cell.get("repeated_moves")), ("quests", cell.get("quests"))):
             if _why(data):
                 out.append(f"{_label(cell)}: {name} not read ({_why(data)})")
         if _ms_per_tick(cell) is None:

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261225-THE-DAILY-BATCH-COUNTS-QUESTS-CREATED-TAKEN-AND-FINISHED
-phase: open
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily batch counts the quests that are created, taken and finished in every world
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -93,9 +93,22 @@ Count quest records from the replay with the reader that already exists, and sho
 Revert the commit. The batch's other numbers do not change.
 
 ## Implementation Notes
+- From the code: the replay writes a plain enum by name, so a quest update's `status_set` and a quest record's `quest_status` read as `ACTIVE`, `COMPLETED`, `REWARD_PENDING` or `REWARDED`. An enum that is also a string is written by value, so a project's kind reads `quest`.
+- Only quest records count. A plain project of kind `QUEST` (an adventure route to go and accept one) is left out; see plan.md, "Changed during the build".
+- Bodies added during a run with quests already held: by reading the code, no spawn path builds one (`QuestState` is built by the compiler, the quest generator and a certification scenario). Not measured in a run.
+- Changed by testing-planner after host job q1020 (cd003d0115: 86 passed, 1 failed): the real-kernel test looked up kind `QUEST` in `cognition_metrics` and got 0, while the counter gave 9 created and 6 taken. The test was wrong. It now compares with the quests read from the live state at every tick, which also leaves out route projects. This replaces the comparison named in acceptance criterion 3.
 
 ## Test Summary
+Host job q1078 on 5271250f0: 87 passed (the quest counts, metrics, checks, compare and runs files). Job q1020 on cd003d011: 86 passed, 1 failed, a wrong comparison in the test; fixed.
+mypy: one error, `nightly_batch_checks.py` "Returning Any", on a line that is the same on main; none in new code.
+Real data: hand-started batch 52407962993 on 5271250f0, 12 worlds, seeds 42 and 43, 7,200 ticks: 24 of 24 cells have the block; 922 created, 885 taken, 892 finished; highland_traverse has 0, 0, 0.
+Added time per cell, against batch 52325847651 on 7b9e9965e: median 10 s, at most 37 s (frontier_extended seed 43). The two batches ran on different commits and machines, so this is a rough figure.
 
 ## Files Changed
+- `tools/test_architecture/nightly_batch_quests.py` (new)
+- `tools/test_architecture/nightly_batch_metrics.py`, `tools/test_architecture/nightly_batch_checks.py`
+- `tests/unit/tools/test_nightly_batch_quests.py` (new), `tests/unit/tools/test_nightly_batch_{metrics,checks,compare,runs}.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
+The technical report of the daily batch shows quests created, taken and finished per world and seed. Built by worker run r20261228172430-85fccb; testing-planner corrected the real-run test. Acceptance criterion 6 is open until the first batch on main after the merge; testing-planner reads it and sends the counts to rpg-planner.
