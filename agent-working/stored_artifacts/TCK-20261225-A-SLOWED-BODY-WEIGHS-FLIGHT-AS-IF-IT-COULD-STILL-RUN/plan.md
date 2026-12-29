@@ -29,6 +29,11 @@ rpg-designer: only the worst pursuer counts; 20 tiles and 0.2 are the first valu
 7. **Added scene row:** a turned body whose foe steps off one tile and back changes its action at most once.
 8. **Follow-up A:** no rule that friends yield. A tile is open when it is free or when today's push would really move the one on it; the bid and the walk ask the same function.
 
+## As built in run 1
+- `flight_loss(entity, state, fled, on_me, rules)`: `decide.py` hands over the ids of the bodies on it (`_on_me` stays there, so there is no import circle), and the state is needed for the foe's effective range.
+- `blows_on_the_way(chase, interval, rules)`: the two paces, the gap and the tiles inside the reach come in one `Chase` record (the code health limit on parameters).
+- `seen_pace(other)` takes no `slowdown_seen` (change 3).
+
 ## The rule
 1. **Paces.** The body's own: `own_pace(entity)`. The foe's: its kind's ticks for a plain tile, times the slowdown of the states it is seen to hold. Both come out of the walking clock.
 2. **Blows on the way.** Foe slower (its ticks a tile are more): 0. Else `floor(way tiles x own pace / interval)`. The interval is one bar at the ordinary speed: 11 ticks.
