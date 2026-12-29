@@ -41,7 +41,9 @@ TICKS = 60
 ATTACKER, VICTIM, GUARD = 1, 2, 3
 TOWN, WARDENS, WOLF_PACK = "town_council", "forest_wardens", "wild_beast_pack"
 REACH = 3
-NEARER = 26.0  # where the guard of the raider rows starts: from 28 it comes into reach as the raider opens its own fight and is hit first
+# Where the guard of the raider rows starts. A person takes 1.25 ticks a tile: from 26 on it comes into reach as the raider opens its own fight (tick 9) and
+# both strike in one tick; within 5 tiles of the raider it would be a contextual enemy from the start.
+NEARER = 25.0
 GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 10))
 
 
