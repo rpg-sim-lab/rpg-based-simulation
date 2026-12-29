@@ -7,7 +7,8 @@ from src.systems.lifecycle import LifecycleSystem
 from src.engine.apply import ApplyPath
 from src.core.builder import V2EntityBuilder, build_parent_bond_updates_for_birth
 from src.core.enums import EntityRole, Faction
-from src.core.models.social import SocialBond, RelationshipRole
+from src.core.creature_cards import card_of, cards_of
+from src.core.models.social import CreatureCard, RelationshipRole
 from src.domains.world_emergence.schema import WorldEventCategory
 
 HUMAN = life_stages("human")
@@ -199,10 +200,10 @@ def test_manual_heir_entity_id_transfers_even_if_heir_inactive():
 
 def test_default_heir_selected_from_strongest_bond():
     """When heir_entity_id is None, a default heir is selected from the deceased's live bonds."""
-    bond = SocialBond(target_id=2, familiarity=0.8, sentiment=0.5, last_interaction_tick=10)
+    bond = CreatureCard(subject_id=2, familiarity=0.8, feeling=0.5, renewed_tick=10)
     parent = (V2EntityBuilder(1)
               .location(0.0, 0.0)
-              .social(bonds={2: bond})
+              .social(cards=[bond])
               .build())
     parent_life = LifecycleComponent(
         age_ticks=100, max_age_ticks=100,
@@ -230,11 +231,11 @@ def test_default_heir_selected_from_strongest_bond():
 def test_default_heir_prefers_strongest_bond_among_multiple_candidates():
     """The higher-scoring candidate (familiarity=0.9,sentiment=0.0 -> 0.74) is selected over
     a lower-scoring one (familiarity=0.2,sentiment=1.0 -> 0.52)."""
-    bond_a = SocialBond(target_id=2, familiarity=0.9, sentiment=0.0, last_interaction_tick=10)
-    bond_b = SocialBond(target_id=3, familiarity=0.2, sentiment=1.0, last_interaction_tick=10)
+    bond_a = CreatureCard(subject_id=2, familiarity=0.9, feeling=0.0, renewed_tick=10)
+    bond_b = CreatureCard(subject_id=3, familiarity=0.2, feeling=1.0, renewed_tick=10)
     parent = (V2EntityBuilder(1)
               .location(0.0, 0.0)
-              .social(bonds={2: bond_a, 3: bond_b})
+              .social(cards=[bond_a, bond_b])
               .build())
     parent_life = LifecycleComponent(age_ticks=100, max_age_ticks=100, heir_entity_id=None)
     parent = replace(parent, lifecycle=parent_life)
@@ -266,11 +267,11 @@ def test_default_heir_zero_bonds_no_heir_assigned():
 
 def test_default_heir_all_bonded_targets_dead_or_missing_no_heir_assigned():
     """Every bonded target is either present-but-inactive or absent entirely -> no heir assigned."""
-    bond_dead = SocialBond(target_id=2, familiarity=0.9, sentiment=0.9, last_interaction_tick=10)
-    bond_missing = SocialBond(target_id=3, familiarity=0.9, sentiment=0.9, last_interaction_tick=10)
+    bond_dead = CreatureCard(subject_id=2, familiarity=0.9, feeling=0.9, renewed_tick=10)
+    bond_missing = CreatureCard(subject_id=3, familiarity=0.9, feeling=0.9, renewed_tick=10)
     parent = (V2EntityBuilder(1)
               .location(0.0, 0.0)
-              .social(bonds={2: bond_dead, 3: bond_missing})
+              .social(cards=[bond_dead, bond_missing])
               .build())
     parent_life = LifecycleComponent(age_ticks=100, max_age_ticks=100, heir_entity_id=None)
     parent = replace(parent, lifecycle=parent_life)
@@ -288,14 +289,14 @@ def test_default_heir_all_bonded_targets_dead_or_missing_no_heir_assigned():
     assert refined.entity_updates[1].lifecycle.heir_entity_id_set is None
 
 def test_default_heir_selection_deterministic_across_repeated_calls():
-    """Reversed bond-dict insertion order must not change the selected heir."""
-    bond_a = SocialBond(target_id=2, familiarity=0.9, sentiment=0.0, last_interaction_tick=10)
-    bond_b = SocialBond(target_id=3, familiarity=0.2, sentiment=1.0, last_interaction_tick=10)
+    """Reversed card insertion order must not change the selected heir."""
+    bond_a = CreatureCard(subject_id=2, familiarity=0.9, feeling=0.0, renewed_tick=10)
+    bond_b = CreatureCard(subject_id=3, familiarity=0.2, feeling=1.0, renewed_tick=10)
 
-    def build_and_run(bonds):
+    def build_and_run(cards):
         parent = (V2EntityBuilder(1)
                   .location(0.0, 0.0)
-                  .social(bonds=bonds)
+                  .social(cards=cards)
                   .build())
         parent_life = LifecycleComponent(age_ticks=100, max_age_ticks=100, heir_entity_id=None)
         parent = replace(parent, lifecycle=parent_life)
@@ -305,18 +306,18 @@ def test_default_heir_selection_deterministic_across_repeated_calls():
         refined = LifecycleSystem.resolve_lifecycle(state, StateUpdate())
         return refined.entity_updates[1].lifecycle.heir_entity_id_set
 
-    heir_forward = build_and_run({2: bond_a, 3: bond_b})
-    heir_reversed = build_and_run({3: bond_b, 2: bond_a})
+    heir_forward = build_and_run([bond_a, bond_b])
+    heir_reversed = build_and_run([bond_b, bond_a])
 
     assert heir_forward == heir_reversed == 2
 
 def test_default_heir_tie_break_deterministic():
-    """Score ties break on highest last_interaction_tick, then lowest target_id."""
-    bond_older = SocialBond(target_id=2, familiarity=0.5, sentiment=0.5, last_interaction_tick=5)
-    bond_newer = SocialBond(target_id=3, familiarity=0.5, sentiment=0.5, last_interaction_tick=50)
+    """Score ties break on highest renewed_tick, then lowest subject_id."""
+    bond_older = CreatureCard(subject_id=2, familiarity=0.5, feeling=0.5, renewed_tick=5)
+    bond_newer = CreatureCard(subject_id=3, familiarity=0.5, feeling=0.5, renewed_tick=50)
     parent = (V2EntityBuilder(1)
               .location(0.0, 0.0)
-              .social(bonds={2: bond_older, 3: bond_newer})
+              .social(cards=[bond_older, bond_newer])
               .build())
     parent_life = LifecycleComponent(age_ticks=100, max_age_ticks=100, heir_entity_id=None)
     parent = replace(parent, lifecycle=parent_life)
@@ -326,11 +327,11 @@ def test_default_heir_tie_break_deterministic():
     refined = LifecycleSystem.resolve_lifecycle(state, StateUpdate())
     assert refined.entity_updates[1].lifecycle.heir_entity_id_set == 3
 
-    bond_low_id = SocialBond(target_id=2, familiarity=0.5, sentiment=0.5, last_interaction_tick=10)
-    bond_high_id = SocialBond(target_id=3, familiarity=0.5, sentiment=0.5, last_interaction_tick=10)
+    bond_low_id = CreatureCard(subject_id=2, familiarity=0.5, feeling=0.5, renewed_tick=10)
+    bond_high_id = CreatureCard(subject_id=3, familiarity=0.5, feeling=0.5, renewed_tick=10)
     parent2 = (V2EntityBuilder(4)
                .location(0.0, 0.0)
-               .social(bonds={2: bond_low_id, 3: bond_high_id})
+               .social(cards=[bond_low_id, bond_high_id])
                .build())
     parent2_life = LifecycleComponent(age_ticks=100, max_age_ticks=100, heir_entity_id=None)
     parent2 = replace(parent2, lifecycle=parent2_life)
@@ -340,10 +341,10 @@ def test_default_heir_tie_break_deterministic():
 
 def test_default_heir_does_not_override_manual_heir_entity_id():
     """A manually-set heir_entity_id must win even when a higher-scoring bonded candidate exists."""
-    bond_high = SocialBond(target_id=3, familiarity=1.0, sentiment=1.0, last_interaction_tick=999)
+    bond_high = CreatureCard(subject_id=3, familiarity=1.0, feeling=1.0, renewed_tick=999)
     parent = (V2EntityBuilder(1)
               .location(0.0, 0.0)
-              .social(bonds={3: bond_high})
+              .social(cards=[bond_high])
               .build())
     parent_life = LifecycleComponent(
         age_ticks=100, max_age_ticks=100,
@@ -798,24 +799,24 @@ def test_builder_birth_record_path_parentless_case():
     assert creature.lifecycle.parent_b_entity_id is None
     assert creature.lifecycle.birth_tick == 10
     assert creature.lifecycle.birth_city_id is None
-    assert creature.social.bonds == {}
+    assert [c for c in cards_of(creature.social) if c.feeling is not None] == []
 
 
 def test_builder_birth_record_seeds_child_social_bonds_toward_parents():
-    """The two-parent case seeds the child's own SocialBonds toward each parent at the
-    documented high familiarity/sentiment (0.8/0.8), role left at its NEUTRAL default."""
+    """The two-parent case seeds the child's own card toward each parent at the
+    documented high familiarity/feeling (0.8/0.8), role left at its NEUTRAL default."""
     child = (V2EntityBuilder(99)
              .location(0.0, 0.0)
              .birth_record(parent_a_entity_id=1, parent_b_entity_id=2, birth_tick=10)
              .build())
 
-    assert set(child.social.bonds.keys()) == {1, 2}
+    assert {c.subject_id for c in cards_of(child.social) if c.feeling is not None} == {1, 2}
     for parent_id in (1, 2):
-        bond = child.social.bonds[parent_id]
-        assert bond.target_id == parent_id
+        bond = card_of(child.social, parent_id)
+        assert bond.subject_id == parent_id
         assert bond.familiarity == 0.8
-        assert bond.sentiment == 0.8
-        assert bond.last_interaction_tick == 10
+        assert bond.feeling == 0.8
+        assert bond.renewed_tick == 10
         assert bond.role == RelationshipRole.NEUTRAL
 
 
@@ -890,10 +891,10 @@ def test_parent_bond_updates_for_birth_apply_through_authoritative_path():
     next_state = ApplyPath.apply_generation(state, update, 101, 101)
 
     for parent_id in (1, 2):
-        bond = next_state.entities[parent_id].social.bonds[99]
+        bond = card_of(next_state.entities[parent_id].social, 99)
         assert bond.familiarity == 0.8
-        assert bond.sentiment == 0.8
-        assert bond.last_interaction_tick == 100
+        assert bond.feeling == 0.8
+        assert bond.renewed_tick == 100
 
 
 def test_no_marriage_precondition_in_birth_record_schema_or_apply_path():
