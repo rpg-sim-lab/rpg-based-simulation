@@ -289,8 +289,8 @@ admission test: no earlier Rule said what a fighter does while it cannot strike.
 - **Amendment, a hostile stepping into reach is noticed and decided (decided by the owner
   directly, 2026-10-08; row 32 of the memo):** when a perceived hostile the subject is not
   fighting comes to stand adjacent to it, because the subject walked up or the hostile came
-  close, the subject decides on it then. It may fight, step away, wait, or keep walking and pay
-  the disengagement cost knowingly. A committed walk does not carry it past a hostile it never
+  close, the subject decides on it then. It may fight, step away, wait, or keep walking past it.
+  A committed walk does not carry it past a hostile it never
   noticed, and nothing freezes it in place until a routine decision comes round.
   - **Measured at the decision** (Lane A, relayed; 5 seeds x 3 worlds, crowded / living /
     urban). Opportunity-attack hits per run:
@@ -507,8 +507,8 @@ predetermined outcome). This batch's own contribution is confirming the vocabula
 
 **Repository evidence: PARTIAL (revised 2026-10-01).** "Victory ≠ kill" is SUPPORTED:
 `src/engine/combat.py`'s real `outcome_kind` values are `KILL`/`DEFEAT`/`SURVIVE`/`REJECTED`,
-plus a separately-produced `FLED` (`src/engine/movement.py`'s
-`combat_escape="EVASIVE_SUCCESS"`), so an encounter can end without anyone dying. "Defeat ≠
+plus a separately-produced `FLED` (the `combat_escape` record the decision
+writes when a flight ends well), so an encounter can end without anyone dying. "Defeat ≠
 death" is permitted, not currently realised, inherited from LIFE-02's own status: terminal
 `DEFEAT` is now a recorded, classified death (`death_reason` `DEFEAT`). The former `REBIRTH`/
 `PERMADEATH` outcomes were retired as an undeclared resurrection

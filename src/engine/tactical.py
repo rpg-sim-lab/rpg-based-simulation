@@ -400,9 +400,6 @@ class TacticalDecisionSystem:
         style = entity.combat.action_style
         # TCK-20260831-HABIT-BIAS-WIRING: live re-derivation from habit-biased bravery, flag-
         # gated OFF by default (bit-identical to the frozen construction-time field above).
-        # Must stay synchronized with the identical re-derivation in movement.py:resolve_move --
-        # wiring only one creates a flag-ON inconsistency between the two real ActionStyle
-        # consumers named by SUB-381.
         flags = getattr(state, "feature_flags", None) or {}
         if flags.get("ENABLE_HABIT_BIAS_ACTION_STYLE", "OFF") == "ON":
             from src.domains.emotion.habit_service import HabitBiasService, HABIT_PATTERN_COMBAT_ENGAGEMENT

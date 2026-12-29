@@ -40,11 +40,10 @@ def perceived_threats(entity: EntityState, neighbors: List[EntityState], state: 
 
 
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
-    """(b) The hostile is one of the bodies that took hp from the subject in its last hit, and that hit is within one brain cadence (opportunity hits included: they are hits).
+    """(b) The hostile is the body that took hp from the subject in its last hit (`last_hit_attackers`), and that hit is within one brain cadence.
 
-    A simultaneous group hit has several attackers; each of them struck the subject (`last_hit_attackers`). Past the starving line (the subject's hunger at or above
-    `STARVING_LINE`) a hit acts only while ITS hitter can still reach the subject: Manhattan distance, at the decision tick, within max(1, that hitter's
-    `combat.range`), with no line-of-sight test. Each member of a group hit is judged on its own reach. A hitter that pursues or attacks the subject still acts
+    Past the starving line (the subject's hunger at or above `STARVING_LINE`) a hit acts only while its hitter can still reach the subject: Manhattan distance,
+    at the decision tick, within max(1, that hitter's `combat.range`), with no line-of-sight test. A hitter that pursues or attacks the subject still acts
     through term (a). Below the line the window is as before."""
     hit_tick = subject.combat.last_hit_tick
     if hit_tick is None or hostile.id not in subject.combat.last_hit_attackers or tick - hit_tick > NEED_WAKE_CADENCE:
