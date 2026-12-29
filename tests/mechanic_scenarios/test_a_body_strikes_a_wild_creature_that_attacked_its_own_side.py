@@ -147,7 +147,7 @@ def test_a_body_leaves_the_attacker_alone_when_its_report_gives_no_reason(attack
 
 def _weak(state: AuthoritativeState) -> AuthoritativeState:
     holder = state.entities[HOLDER]
-    return replace(state, entities={**state.entities, HOLDER: replace(holder, combat=replace(holder.combat, atk=10, def_stat=0, hp=60, max_hp=60))})
+    return replace(state, entities={**state.entities, HOLDER: replace(holder, combat=replace(holder.combat, atk=8, def_stat=0, hp=60, max_hp=60))})
 
 
 def test_a_guard_that_cannot_win_never_strikes_the_wolf_it_has_a_reason_to_fight():
@@ -155,7 +155,8 @@ def test_a_guard_that_cannot_win_never_strikes_the_wolf_it_has_a_reason_to_fight
     bodies = _wolf(ATTACKER, 19.0, hp=200, max_hp=200, atk=25, def_stat=8, hunger=85.0), _worker(TOWN), _guard(28.0)
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
-        assert judge_power(state.entities[HOLDER], state.entities[ATTACKER], state).can_overcome is (arm == "treatment")
+        judged = judge_power(state.entities[HOLDER], state.entities[ATTACKER], state)
+        assert judged.can_overcome is (arm == "treatment") and (arm == "treatment" or judged.own_band < judged.perceived_band), "the control is weaker, not an equal"
         return _look(state).gap > 1
 
     result = run_with_control(lambda: _world(*bodies), ticks=TICKS, observe=_look, trace=_look, stage_treatment=_as_built, stage_control=_weak, check_setup=check_setup)
@@ -170,12 +171,13 @@ def test_a_body_that_cannot_win_leaves_a_wolf_that_hunts_it_as_it_would_without_
     wolf = _wolf(ATTACKER, 19.0, hp=200, max_hp=200, atk=25, def_stat=8, hunger=85.0)
     worker = _worker(TOWN)
     far_victim = replace(worker, navigation=replace(worker.navigation, position=(80.0, 0.0)))
-    holder = _body(HOLDER, 22.0, "human", TOWN, "village_worker", hp=60, max_hp=60, atk=10, def_stat=0)
+    holder = _body(HOLDER, 22.0, "human", TOWN, "village_worker", hp=60, max_hp=60, atk=8, def_stat=0)
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
         body, attacker = state.entities[HOLDER], state.entities[ATTACKER]
         assert attacked_my_side(body, attacker, state.entities) is (arm == "treatment"), "the reason is there in the treatment only"
-        return not judge_power(body, attacker, state).can_overcome
+        judged = judge_power(body, attacker, state)
+        return judged.own_band < judged.perceived_band
 
     def moves(state: AuthoritativeState) -> tuple:
         body, attacker = state.entities[HOLDER], state.entities[ATTACKER]

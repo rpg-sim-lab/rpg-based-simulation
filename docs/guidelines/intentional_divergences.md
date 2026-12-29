@@ -4520,6 +4520,12 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: Intentional Gameplay Change.
 - **Verification**: `tests/unit/engine/test_side_is_only_reason.py`, `tests/mechanic_scenarios/test_a_body_stands_for_its_side_as_strongly_as_its_kind_helps.py`.
 
+### 2.328 A Tie Is Enough To Stand For One's Side Against The Reported Attacker (ch04, "Defending one's own side"; AGENCY-07; TCK-20261226-A-TIE-IS-ENOUGH-AGAINST-THE-REPORTED-ATTACKER)
+
+- **Behavior**: Old: a body that was only the reported attacker's equal got no target from the report and, if the attacker could eat it, was refused the first blow. New: a tie is enough for both, for a body with a help value; one at 0 keeps the old test.
+- **Rationale**: Intentional Gameplay Change.
+- **Verification**: `tests/unit/engine/test_tie_for_ones_side.py`, `tests/mechanic_scenarios/test_a_tie_is_enough_to_stand_for_ones_side.py`.
+
 ### 2.325 Friends Standing Near The Enemy Count As Company (ch04 section 13.2; TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO)
 - **Legacy Behavior**: a companion counted only within 4 tiles of the body whose company it was, so guards who came at a wolf from several sides each judged it alone and none struck.
 - **New Behavior**: a body of the same side, seen by the observer, also counts within 6 tiles (`company_enemy_radius_tiles`) of the body that side is judged against. It holds for the observer's own company and for the other's. Who belongs to a side is unchanged; a third side beside the enemy counts for neither.

@@ -22,7 +22,7 @@ from src.core.strategic import (
 )
 from src.engine import hostility
 from src.engine.behavior_consumers import get_catalog
-from src.engine.danger_reports import answer_weight, reported_dangers
+from src.engine.danger_reports import own_side_help_weight, reported_dangers
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import decide
 from src.engine.decision.motive import engage_motive, engage_motive_against, fight_wish
@@ -126,14 +126,14 @@ def _weight(archetype: str) -> float:
     return get_catalog().get_entity_archetype(archetype).defend_weight
 
 
-def test_the_answer_weight_is_the_help_value_times_the_stage_factor_and_zero_without_an_archetype():
+def test_the_own_side_help_weight_is_the_help_value_times_the_stage_factor_and_zero_without_an_archetype():
     adult = _holder()
     child = replace(adult, identity=replace(adult.identity, life_stage=LifeStage.CHILD))
     bare = replace(adult, identity=replace(adult.identity, properties={"faction_id": TOWN}))
     factors = danger_settings().life_stage_answer_factor
-    assert answer_weight(adult) == _weight("village_worker") * factors[LifeStage.ADULT]
-    assert answer_weight(child) == _weight("village_worker") * factors[LifeStage.CHILD]
-    assert answer_weight(bare) == 0.0
+    assert own_side_help_weight(adult) == _weight("village_worker") * factors[LifeStage.ADULT]
+    assert own_side_help_weight(child) == _weight("village_worker") * factors[LifeStage.CHILD]
+    assert own_side_help_weight(bare) == 0.0
 
 
 def test_the_report_factor_reads_the_one_strength():
@@ -142,7 +142,7 @@ def test_the_report_factor_reads_the_one_strength():
     settings = danger_settings()
     closeness = 1.0 - (1.0 - settings.defend_far_factor) * (5 / settings.alarm_hear_radius_tiles)  # the place is 5 tiles off
     (answer,) = reported_dangers(holder, state)
-    assert answer.factor == answer_weight(holder) * closeness * settings.same_faction_factor
+    assert answer.factor == own_side_help_weight(holder) * closeness * settings.same_faction_factor
 
 
 def _aged(holder: EntityState, stage: LifeStage) -> EntityState:
@@ -170,7 +170,7 @@ def test_a_running_engagement_falls_to_the_scaled_motive_when_the_hit_record_and
 
     over = replace(struck, combat=replace(struck.combat, fight_record=None))
     later = make_state(entities=(VICTIM_BODY, over, wolf), tick=2 + engagement_hold_ticks(), seed=42, world_time=DAY_WORLD_TIME)
-    assert engage_motive_against(over, wolf, later) == pytest.approx(fight_wish(over) * answer_weight(over))
+    assert engage_motive_against(over, wolf, later) == pytest.approx(fight_wish(over) * own_side_help_weight(over))
 
 
 def test_the_motive_against_any_other_body_is_not_scaled():
