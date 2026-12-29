@@ -105,7 +105,7 @@ Workers must always emit `ResourceTransferIntent` for item and gold transfers. N
 
 ### `CombatIntent` — sub-record within `CombatUpdate`
 
-`CombatIntent` (updates.py:83–92) is a single-attack record embedded within `CombatUpdate.simultaneous_intents`. It is not applied independently — it is a sub-record within the combat resolution result, used to record simultaneous attacker contributions. Fields: `attacker_id`, `damage`, `is_opportunity_attack`, `is_lethal`, `splash_radius`, `splash_damage`, `impact_pos`.
+`CombatIntent` (updates.py:83–92) is a single-attack record embedded within `CombatUpdate.simultaneous_intents`. It is not applied independently — it is a sub-record within the combat resolution result, used to record simultaneous attacker contributions. Fields: `attacker_id`, `damage`, `is_lethal`, `splash_radius`, `splash_damage`, `impact_pos`.
 
 ## Intent lifecycle
 

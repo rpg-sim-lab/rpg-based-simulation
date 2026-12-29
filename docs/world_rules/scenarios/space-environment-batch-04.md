@@ -280,7 +280,7 @@ swing from there. It steps one tile along an edge and then strikes, and it does 
     the fix, one diagonal pair held 267 swings in 2,000 ticks. A swing in reach keeps its task,
     and so does a swing refused only for readiness.
   - **Control arm:** with the completion-tick guard switched off (the old rule), the pursuer
-    steps once more off adjacency, takes an opportunity attack, and its first strike misses the
+    steps once more off adjacency, and its first strike misses the
     20-tick bound.
   - **Flank case:** a bracketing move on the diagonal tile is not complete and keeps walking.
     One orthogonal step later it is complete. The flank and the yield push (MOV-07's two

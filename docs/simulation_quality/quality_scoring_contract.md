@@ -685,7 +685,7 @@ ready scorer handler since this pillar's own original design, but no real produc
 `src/` until this ticket — `event_shapers.py`'s `CombatShaper` now emits it for exactly the
 `KILL`/`ESCAPED` outcomes of `combat_engagement_ended` (`TCK-20260809-COMBAT-LIFECYCLE-
 OBSERVABILITY`), both literal matches for this row's own "clear winner, loser retreats or dies"
-wording. `CAUGHT_FLEEING`/`PURSUIT_ABANDONED` deliberately excluded. See
+wording. `PURSUIT_ABANDONED` deliberately excluded. See
 `docs/simulation_quality/event_type_coverage.md` §3.10 for the full mapping.
 
 **Real producer (`TCK-20260809-COMBAT-TACTICAL-VARIETY-SCORER-GAP-FIX`):** the same class of gap

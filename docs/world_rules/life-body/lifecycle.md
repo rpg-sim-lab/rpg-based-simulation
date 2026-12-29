@@ -69,7 +69,7 @@ alone (wording corrected 2026-10-01). No current mechanism produces a non-perman
 operational claim about *how* a defeat resolves (a real classification process, not a binary),
 which no earlier Rule ID already states.
 
-**Repository evidence: PERMITTED, NOT CURRENTLY REALISED (revised `2026-10-01`, `TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`).** `CombatResolutionSystem` classifies an outcome that takes HP to zero as `KILL`, or as terminal `DEFEAT` when the attack is non-lethal (`is_lethal=False`: an opportunity attack, `src/engine/movement.py:241`, `combat.py:251-252`). Lifecycle records both as real, final deaths with distinct `death_reason`s (`COMBAT` / `DEFEAT`). No current mechanism routes a defeat toward continued existence: this Rule permits such a route, does not require one, and none exists today.
+**Repository evidence: PERMITTED, NOT CURRENTLY REALISED (revised `2026-10-01`, `TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`).** `CombatResolutionSystem` classifies an outcome that takes HP to zero as `KILL`, or as terminal `DEFEAT` when the attack is non-lethal (`is_lethal=False`). Lifecycle records both as real, final deaths with distinct `death_reason`s (`COMBAT` / `DEFEAT`). No current mechanism routes a defeat toward continued existence: this Rule permits such a route, does not require one, and none exists today.
 
 **History.** Until 2026-10-01 this Rule cited the hero `REBIRTH` outcome (the same entity continuing with `generation + 1`) as its evidence. That outcome was retired because in substance it was an undeclared resurrection (STR-02), gated on a role label (ID-02, CAUSE-04), and it never worked at runtime (every `REBIRTH` ended in a permanent, unrecorded deactivation). Calling it a "non-lethal defeat" was a reframing that hid it from STR-02. Any future route from defeat to continued existence must be a declared mechanism, and if it reverses a death, it must satisfy STR-02.
 
@@ -177,9 +177,8 @@ check against yet).
 ## Open questions carried forward
 
 1. **Resolved 2026-10-01.** `DEFEAT` (non-lethal, non-rebirth-eligible) is a live, reachable
-   final `outcome_kind`, not a vestigial label. It is the terminal outcome for a non-`HERO`
-   defender of an opportunity attack (`is_lethal=False`; `movement.py:241`, `combat.py:251-252`),
-   observed 4 times in 120 unscripted ticks of `frontier_marches`. Since the hero rebirth retirement (`2026-10-01`), any defender can reach it through an opportunity attack; no role is exempt.
+   final `outcome_kind`, not a vestigial label. It is the terminal outcome of a
+   non-lethal attack (`is_lethal=False`), which any defender can reach; no role is exempt.
 2. LIFE-05's boundary is currently enforced by the absence of any social-meaning content — this
    is correct for now, but should be re-checked once Family/Lineage is actually designed, to
    confirm that content doesn't quietly attach social meaning to `parent_a/b_entity_id`
