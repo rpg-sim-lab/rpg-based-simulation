@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-RUNNING-COSTS-BREATH
-phase: open
+phase: inprogress
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Running is faster and costs breath
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
