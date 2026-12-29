@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP
-phase: open
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 There is no free blow: leaving a fight is an ordinary step
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -47,11 +47,11 @@ Owner decision #1093 8178325408: the free blow (an extra blow at an enemy that w
 - The rule that a body beside its enemy leaves only by a decision (2.202's hold of the tile): it stays.
 
 ## Acceptance Criteria
-- [ ] In the real kernel, a wolf and a second kind that leave an adjacent enemy lose no health by the step itself; on the old code the same scene shows the blow.
-- [ ] A body that stays or is caught is still struck by normal blows at full readiness, and no faster than one blow per filled bar over a chase.
-- [ ] Readiness never goes below zero and a blow with less than a full bar stays illegal for everybody.
-- [ ] No code, flag or reason code of the free blow is left; the readiness bypass that the target choice needs keeps a name of its own.
-- [ ] A flight that ended well writes one memory and one event about each body it fled; a body that was caught writes none.
+- [x] In the real kernel, a wolf and a second kind that leave an adjacent enemy lose no health by the step itself; on the old code the same scene shows the blow.
+- [x] A body that stays or is caught is still struck by normal blows at full readiness, and no faster than one blow per filled bar over a chase.
+- [x] Readiness never goes below zero and a blow with less than a full bar stays illegal for everybody.
+- [x] No code, flag or reason code of the free blow is left; the readiness bypass that the target choice needs keeps a name of its own.
+- [x] A flight that ended well writes one memory and one event about each body it fled; a body that was caught writes none.
 
 ## Related Tickets
 - TCK-20261225-A-BODY-THAT-NEVER-LEFT-ITS-TILE-PAYS-FREE-SWINGS (its defect disappears with the free blow; closes with this one)
@@ -96,7 +96,13 @@ Revert the commit; no saved form changes.
 
 ## Test Summary
 
-One queued check on the final head (see the run record); `tests/tools` registry and document files passed on it, code health and import contracts are clean.
+Host checks: 11,307 passed and 14 failed on the first full run, type check clean; the fourteen were repaired as below and run again (@@LAST@@). Old code under the same scene: both rows of the plain step fail by the blow, as they should; the getting-away test fails too.
+
+Repairs of the tests, none in the source:
+- The scene: the arena's ground hurt the human (made harmless); the stand-in brain kept walking while its bar refilled, now it stands beside its target as the real one does; the chase is longer, and the claim is sharper: no blow before the bar is full again.
+- The hit merchant that strikes back now has two thirds of its health. Under half it already ran from a wolf; at one blow from death it used to strike only because the free blow took its way out.
+- The CONFLICT-04 holding control allows natural healing; the timid pair's bound follows the new flights; one importer list names the flight-end module; one event helper gives an empty property list; the batch-metrics test runs 300 ticks instead of 150, since the first quest payment came later; one generated view was generated again.
+- `test_a_real_birth_produces_...` waits for a birth by chance and is a known red of main.
 
 Deleted tests, each with why its subject is gone or where it is tested now:
 
@@ -120,4 +126,4 @@ Source: movement and its pipeline phase, combat, legality, the combat update mod
 
 ## Completion Summary
 
-Stepping away from an adjacent enemy is an ordinary step for every body; a flight that ends well is remembered once. Ledger and close are the planner's.
+Stepping away from an adjacent enemy is an ordinary step for every body; a flight that ends well is remembered and recorded once. TCK-20261225-A-BODY-THAT-NEVER-LEFT-ITS-TILE-PAYS-FREE-SWINGS closes with it: its defect was the free blow itself.
