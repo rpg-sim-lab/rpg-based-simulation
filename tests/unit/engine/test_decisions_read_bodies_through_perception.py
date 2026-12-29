@@ -148,7 +148,7 @@ DEFERRED_FOLLOW_UP = "TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHA
 
 
 def test_the_deferred_domain_phase_rows_are_named_and_cite_their_follow_up():
-    """P1 is reported as "0 unlisted, 3 deferred (D22, D24, D25; <follow-up>)": the deferred rows are exactly these, each citing the follow-up."""
+    """P1 is reported as "0 unlisted, 2 deferred (D22, D25; <follow-up>)": the deferred rows are exactly these, each citing the follow-up."""
     deferred = {rel: e for rel, e in ALLOWED.items() if e.reason.startswith("DEFERRED")}
-    assert {e.item.split("/")[0] for e in deferred.values()} == {"D22", "D24", "D25"}
+    assert {e.item.split("/")[0] for e in deferred.values()} == {"D22", "D25"}
     assert all(DEFERRED_FOLLOW_UP in e.reason for e in deferred.values())
