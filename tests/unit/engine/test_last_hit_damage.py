@@ -52,6 +52,14 @@ def test_a_hazard_or_zero_damage_result_leaves_it_alone(update):
     assert _apply(base, update).combat.last_hit_damage == 17
 
 
+def test_a_hazard_leaves_the_last_attackers_alone_and_a_later_hit_replaces_the_list():
+    first = _apply(_subject(), CombatUpdate(damage_taken=17, hp_delta=-17, attacker_id=2, hit_tick_set=TICK, hit_damage_set=17))
+    drained = _apply(first, CombatUpdate(hp_delta=-3, hazard_damage=3))
+    assert (drained.combat.last_hit_attackers, drained.combat.last_hit_damages) == ((2,), (17,))
+    second = _apply(drained, CombatUpdate(damage_taken=4, hp_delta=-4, attacker_id=3, hit_tick_set=TICK + 3, hit_damage_set=4))
+    assert (second.combat.last_hit_attackers, second.combat.last_hit_damages) == ((3,), (4,))
+
+
 def test_merge_takes_the_damage_from_the_same_hit_as_the_attacker():
     a = CombatUpdate(damage_taken=5, hp_delta=-5, attacker_id=2, hit_tick_set=TICK, hit_damage_set=5)
     b = CombatUpdate(damage_taken=8, hp_delta=-8, attacker_id=3, hit_tick_set=TICK, hit_damage_set=8)

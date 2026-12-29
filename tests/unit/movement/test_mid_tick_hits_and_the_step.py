@@ -57,6 +57,25 @@ def test_two_actions_phase_attackers_never_leave_a_body_at_zero_hp_alive(hp):
     assert not (v.combat.hp <= 0 and v.combat.alive)
 
 
+def _struck_by(hp, *attackers):
+    """The victim at (10, 11) with ``hp``, struck in one tick by the hostiles of ``attackers`` standing east (X) and south (Y) of it."""
+    at = {X: (11.0, 11.0), Y: (10.0, 12.0)}
+    ents = {V: body(V, (10.0, 11.0), Faction.HERO_GUILD, hp), **{a: body(a, at[a], Faction.MONSTER_HORDE, 100) for a in attackers}}
+    return generation(AuthoritativeState(tick=10, seed=42, entities=ents), StateUpdate(entity_updates={a: attack(a, V) for a in attackers}))[1]
+
+
+def test_two_hits_only_lethal_together_give_one_death_one_corpse_and_one_reward():
+    hp = 6
+    for alone in (X, Y):
+        assert _struck_by(hp, alone).entities[V].combat.alive, "setup: each blow alone is survivable"
+    after = _struck_by(hp, X, Y)
+    v = after.entities[V]
+    assert not v.combat.alive and not v.lifecycle.active
+    assert len(after.corpses) == 1
+    assert v.lifecycle.death_record is not None and v.lifecycle.death_record.last_attacker_id == Y, "the actions pass runs in id order: Y took the last health"
+    assert (after.entities[X].identity.evolution_points, after.entities[Y].identity.evolution_points) == (0, 8)
+
+
 def test_a_lethal_actions_hit_still_takes_no_step():
     ents = {V: body(V, (10.0, 11.0), Faction.HERO_GUILD, 4, moving=True), X: body(X, (11.0, 11.0), Faction.MONSTER_HORDE, 100)}
     _, after = generation(AuthoritativeState(tick=10, seed=42, entities=ents), StateUpdate(entity_updates={V: mover(V), X: attack(X, V)}))
