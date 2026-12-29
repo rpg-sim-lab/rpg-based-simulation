@@ -72,6 +72,7 @@ None yet.
 the walking clock of 4b; the stamina rules; src/engine/decision
 
 ## Assumptions / Open Questions
+- rpg-designer wants the ticks of first strike and kill for a starving spider beside a small plant eater, measured again with running (2026-12-29). With the walking clock and the keeping-away rule: spider 262 and 283, wolf 66 and 160 (one day scene, up to 400 ticks). An ambush habit is judged on the new numbers.
 Between 4b and 4c a fast archer can back away without tiring; this ends it.
 
 ## Durable state, lifecycle and clocks
