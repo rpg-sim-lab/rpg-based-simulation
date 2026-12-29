@@ -9,10 +9,13 @@ import pytest
 import yaml
 
 from src.api.presenters.state_presenter import StatePresenter
+from src.content.attribute_uses import attribute_uses
 from src.core.builder import V2EntityBuilder
 from src.core.derived_stats import attribute_stat_terms
 from src.core.enums import Faction
+from src.core.skills import SkillCategory
 from src.core.state import AttributeComponent, AuthoritativeState, CombatComponent, WoundState
+from src.engine.blow_numbers import attack_of
 from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import SkillScalingService
 from src.observability.hit_events import combat_entity_snapshot
@@ -51,7 +54,7 @@ def _spawned(atk: float, defence: float, strength: int = 5, vitality: int = 5):
     return (V2EntityBuilder(1)
             .attributes(strength=strength, vitality=vitality)
             .combat(atk=atk, def_stat=defence)
-            .spawn_combat_stats_are_final()
+            .spawn_combat_stats_are_final(attribute_uses())
             .build())
 
 
@@ -64,7 +67,7 @@ def _fighter(eid: int, position: tuple[int, int], faction: Faction, *, atk: floa
 
 @pytest.mark.parametrize(("strength", "term"), [(5, 2.5), (6, 3.0), (7, 3.5)])
 def test_a_point_of_strength_is_half_a_point_of_attack(strength: int, term: float) -> None:
-    assert attribute_stat_terms(AttributeComponent(strength=strength))[1] == term
+    assert attribute_stat_terms(AttributeComponent(strength=strength), attribute_uses())[1] == term
     assert _derived(CombatComponent(), AttributeComponent(strength=strength))["atk"] == 10.0 + term
 
 
@@ -90,7 +93,7 @@ def test_every_profile_comes_back_exactly_after_a_derivation_at_every_height() -
 def test_a_built_body_holds_floats_and_hashes_the_same_after_a_derivation(final_stats: bool) -> None:
     builder = V2EntityBuilder(1).combat(atk=15, def_stat=4)
     if final_stats:
-        builder = builder.spawn_combat_stats_are_final()
+        builder = builder.spawn_combat_stats_are_final(attribute_uses())
     combat = builder.build().combat
     assert [type(v) for v in (combat.atk, combat.def_stat, combat.base_atk, combat.base_def)] == [float] * 4
     if final_stats:
@@ -123,8 +126,8 @@ def test_a_splash_strikes_with_exactly_half_the_attack() -> None:
 
 
 def test_a_magic_skill_keeps_its_fraction() -> None:
-    attack = SkillScalingService.calculate_skill_damage(1.0, "MAGICAL", AttributeComponent(intelligence=3), base_atk=10.5)
-    assert attack == pytest.approx(13.2)
+    body = V2EntityBuilder(1).kind("ACTOR").attributes(intelligence=3).build()
+    assert attack_of(body, SkillCategory.MAGICAL) == 9.5  # 8 + 3 x 0.5, not cut to a whole number
 
 
 @pytest.mark.parametrize(("atk", "defence", "damage"), [(4.9, 0.0, 4), (1.2, 40.0, 1)])

@@ -326,37 +326,8 @@ class TargetStickinessService:
 
 class SkillScalingService:
     """
-    Computes skill damage using attribute-based scaling formulas.
-    Matches checklist Z10: Physical/Magical/Elemental/Hybrid scaling.
+    The derivation of a body's combat stats. What a skill blow starts from is ``src.engine.blow_numbers``.
     """
-
-    @staticmethod
-    def calculate_skill_damage(
-        skill_power: float,
-        category: str,
-        attributes,
-        base_atk: float = 10.0
-    ) -> float:
-        """
-        The skill's attack before armour; ``CombatResolutionSystem.calculate_damage`` applies the defence.
-        Physical: base_atk * power, unrounded (base_atk already holds strength, so it is not added again)
-        Magical:  base_atk + intelligence * 0.9 * power
-        Elemental: base_atk + (spirit * 0.5 + intelligence * 0.4) * power
-        Hybrid:   base_atk + (strength * 0.4 + intelligence * 0.4) * power
-        VERIFIED v2: skill_damage_scaling
-        """
-        # VERIFIED v2: physical_skill_scaling
-        # VERIFIED v2: magical_skill_scaling
-        # VERIFIED v2: elemental_skill_scaling
-        if category == "PHYSICAL":
-            return base_atk * skill_power
-        if category == "MAGICAL":
-            raw = base_atk + attributes.intelligence * 0.9 * skill_power
-        elif category == "ELEMENTAL":
-            raw = base_atk + (attributes.spirit * 0.5 + attributes.intelligence * 0.4) * skill_power
-        else:  # HYBRID or fallback
-            raw = base_atk + (attributes.strength * 0.4 + attributes.intelligence * 0.4) * skill_power
-        return max(1.0, raw)  # unrounded: only the final damage is cut to a whole number
 
     @staticmethod
     def get_effective_stats(

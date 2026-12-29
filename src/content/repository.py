@@ -108,6 +108,13 @@ from src.content.schema import (
 )
 from src.content.settings_schema import (
     AskSettingsDefinition,
+    AttributeUsesDefinition,
+    AttributeUsesError,
+    attribute_uses_error_text,
+    BLOW_SETTINGS_FILE,
+    BlowSettingsDefinition,
+    BlowSettingsError,
+    check_skill_elements,
     BodyStateDefinition,
     CoinSettingsDefinition,
     CuriositySettingsDefinition,
@@ -221,6 +228,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("progression.attribute_uses", "progression/attribute_uses.yaml", AttributeUsesDefinition, "attribute_uses", required=False),  # what a point gives, one record of rows; in the catalog fingerprint
+    ContentFamilySpec("combat.blow_settings", "combat/blow_settings.yaml", BlowSettingsDefinition, "blow_settings", required=False),  # the numbers of a blow, one record; in the catalog fingerprint
     ContentFamilySpec("progression.skills", "progression/skills.yaml", SkillDefinition, "skills", required=False),  # one row per skill; in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("spawn_tables", "spawn_tables.yaml", SpawnTableDefinition, "spawn_tables", required=False,
@@ -238,7 +247,11 @@ from src.core.species import SenseProfileError
 def _schema_error_text(family: str, item: dict, err: Exception) -> str:
     """The schema error to record for a rejected record. Three omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
     (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``), a species with no usable ``walk_ticks`` (``WalkTicksError``; missing, null, zero or below, or no number) and an entity archetype with no ``defend_weight``
-    (``DefendWeightError``)."""
+    (``DefendWeightError``). A wrong name or number of the attribute table stops every load (``AttributeUsesError``, naming the file and the row)."""
+    if family == "progression.attribute_uses":
+        raise AttributeUsesError(attribute_uses_error_text(item, err)) from err
+    if family == "combat.blow_settings":
+        raise BlowSettingsError(f"{BLOW_SETTINGS_FILE}: {err}") from err
     if family == "living.species" and "sense_profile" in item and item["sense_profile"] is None:
         raise SenseProfileError(f"species {item.get('id')!r} declares no sense profile (sense_profile: null)") from err
     if family == "living.species" and isinstance(err, ValidationError) and any(e["loc"][:1] == ("walk_ticks",) for e in err.errors()):
@@ -319,6 +332,7 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_risen_profiles(repo)
     check_hunt_targets(repo)
     check_skill_unlocks(repo)
+    check_skill_elements(repo.skills, repo.elements)
 
 
 def check_skill_unlocks(repo: "CatalogRepository") -> None:
@@ -489,6 +503,8 @@ class CatalogRepository(ProfileLookups):
         self.strength_settings: Dict[str, StrengthSettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
+        self.attribute_uses: Dict[str, AttributeUsesDefinition] = {}
+        self.blow_settings: Dict[str, BlowSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
         self.walking_settings: Dict[str, WalkingSettingsDefinition] = {}
@@ -841,6 +857,8 @@ class CatalogRepository(ProfileLookups):
             "strength_settings": self.strength_settings,
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
+            "attribute_uses": self.attribute_uses,
+            "blow_settings": self.blow_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
             "body_states": self.body_states,

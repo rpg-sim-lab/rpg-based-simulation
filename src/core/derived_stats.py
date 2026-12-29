@@ -1,13 +1,32 @@
 """
 Attribute contribution terms of the combat-stat derivation (Mechanics Bible 01 §2).
 
-This is the single definition of how core attributes feed max_hp / atk / def / evasion. Both the
-derivation (`LevelingService.recalculate_combat_stats`) and the spawn-time residual
-(`residual_base_terms`) call it, so the two cannot drift apart.
+This is the single home of how core attributes feed max_hp / atk / def / evasion. The amounts are
+data (the rows of ``AttributeUse``, handed in by the caller: core reads no content); what each word
+of a row means is here. Both the derivation (`LevelingService.recalculate_combat_stats`) and the
+spawn-time residual (`residual_base_terms`) call it, so the two cannot drift apart.
 """
 from __future__ import annotations
 
-from typing import Tuple
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Optional, Sequence, Tuple
+
+if TYPE_CHECKING:
+    from src.core.state import AttributeComponent
+
+#: What a row may change. A new name comes with the code that asks for it. ``graze_chance`` is the dodge number.
+ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance", "magic_attack", "magic_defence")
+
+
+@dataclass(frozen=True, slots=True)
+class AttributeUse:
+    """One row of the table of what an attribute point gives (data/content/progression/attribute_uses.yaml)."""
+    attribute: str
+    changes: str
+    how: str
+    per_point: float
+    counted_from: int
+    most: Optional[float]
 
 
 def without_float_noise(value: float) -> float:
@@ -16,20 +35,34 @@ def without_float_noise(value: float) -> float:
     return round(float(value), 6) + 0.0
 
 
-def attribute_stat_terms(attributes) -> Tuple[int, float, float, float]:
-    """Return the (max_hp, atk, def, evasion) contributions of `attributes`. Health stays whole; attack and defence hold fractions."""
+def attribute_amount(uses: Sequence[AttributeUse], changes: str, attributes: AttributeComponent) -> float:
+    """What the rows of one target add up to. The one way, ``adds``: the amount per point times the points above ``counted_from``
+    (never less than none), and a row adds at most ``most`` (of the sign of its amount)."""
+    total = 0.0
+    for use in uses:
+        if use.changes != changes:
+            continue
+        amount = use.per_point * max(0, getattr(attributes, use.attribute) - use.counted_from)
+        if use.most is not None:
+            amount = max(-abs(use.most), min(abs(use.most), amount))
+        total += amount
+    return total
+
+
+def attribute_stat_terms(attributes, uses: Sequence[AttributeUse]) -> Tuple[int, float, float, float]:
+    """Return the (max_hp, atk, def, evasion) contributions of `attributes`. Health is cut to a whole number once, after its rows are summed; attack and defence hold fractions."""
     return (
-        attributes.vitality * 2 + int(attributes.endurance * 0.5),
-        attributes.strength * 0.5,
-        attributes.vitality * 0.3,
-        attributes.agility * 0.001,
+        int(without_float_noise(attribute_amount(uses, "largest_health", attributes))),
+        attribute_amount(uses, "physical_attack", attributes),
+        attribute_amount(uses, "physical_defence", attributes),
+        attribute_amount(uses, "graze_chance", attributes),
     )
 
 
-def residual_base_terms(combat, attributes) -> Tuple[int, float, float, float]:
+def residual_base_terms(combat, attributes, uses: Sequence[AttributeUse]) -> Tuple[int, float, float, float]:
     """
     Return the (base_hp, base_atk, base_def, base_evasion) such that
-    ``base + attribute_stat_terms(attributes) == the spawned stat`` for this entity.
+    ``base + attribute_stat_terms(attributes, uses) == the spawned stat`` for this entity.
 
     The residual is NOT a declared stat. Stat profiles declare FINAL spawned values, while the
     derivation treats its base as a term attributes are then added to; the residual reconciles the
@@ -37,7 +70,7 @@ def residual_base_terms(combat, attributes) -> Tuple[int, float, float, float]:
     `worker` with def 0 and vitality 5) yields a negative term, and clamping it would break the
     exact round trip that is the point of storing it.
     """
-    hp_t, atk_t, def_t, eva_t = attribute_stat_terms(attributes)
+    hp_t, atk_t, def_t, eva_t = attribute_stat_terms(attributes, uses)
     return (
         combat.max_hp - hp_t,
         without_float_noise(combat.atk - atk_t),

@@ -131,10 +131,13 @@ first and passes the result in. `recalculate_combat_stats()` itself has no break
 Step 1 below reads whatever `attributes` it is given.
 
 **Step 1 — Base Attributes:**
+
+The amounts per point for health, attack, defence and dodge are rows in the attribute uses table (Mechanics Bible 01, derived combat stats); the values below are that table's values. Health is cut to a whole number once; attack and defence hold fractions.
+
 ```python
-max_hp          = base_hp + (vitality * 2) + int(endurance * 0.5)
-atk             = base_atk + strength * 0.5     # holds fractions
-def_stat        = base_def + vitality * 0.3     # holds fractions
+max_hp          = base_hp + int((vitality * 2) + (endurance * 0.5))
+atk             = base_atk + (strength * 0.5)
+def_stat        = base_def + (vitality * 0.3)
 evasion         = base_evasion + (agility * 0.001)
 readiness_speed = max(1.0, 10.0 + (agility - 5) * 1.0)
 atk_range       = 1  # default
@@ -182,17 +185,15 @@ if scores[new_role] > scores[current_role] + 5:
 
 ## Skill Advancement Scaling
 
-What a skill's strength is before armour (the blow itself: `02_combat_laws.md` section 1, "Skill Blows"):
+What a skill's strength is before the defence it meets (the blow itself: `02_combat_laws.md` section 1, "Skill Blows"):
 
-| Skill Type | Strength before armour |
-|---|---|
-| `PHYSICAL` | `atk * skill.power` |
-| `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, not rounded |
-| `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, not rounded |
-| `HYBRID` | `atk + (strength * 0.4 + intelligence * 0.4) * skill.power`, not rounded; no registered skill is hybrid today |
-| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today |
+| Skill Type | Strength before defence | Defence it meets |
+|---|---|---|
+| `PHYSICAL` | `atk * skill.power` | `def_stat` |
+| `MAGICAL` | `magic attack * skill.power` | magic defence |
+| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today | none |
 
-A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`.
+A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is 8 plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
 
 ---
 
@@ -359,7 +360,7 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 | COMB-081 `test_well_rested_effect_application` | Well-Rested buff affects max HP |
 | Parity ledger `progression.yaml` | `xp_threshold_formula` (verified), `level_cap_enforced` (verified) |
 | Parity ledger `progression.yaml` PROG-067–PROG-070 | AP allocation gates |
-| `tests_v2/test_skill_scaling.py` | PHYSICAL/MAGICAL/ELEMENTAL scaling formulas |
+| `tests/unit/combat/test_magic_attack_and_defence.py` | A physical skill uses attack and defence, a magic one magic attack and magic defence |
 | `tests/unit/progression/test_breakthroughs.py` | `apply_bonuses()` sum/empty/unknown/mixed-ID behavior; parity ledger PROG-024 |
 | `tests/unit/core/test_rpg_depth.py` | `active_breakthroughs` wiring through `get_effective_stats()` and the apply path's `stats_dirty` gate |
 | `tests/unit/progression/test_class_tiers.py` | `CLASS_TIER_REGISTRY` branching options; `class_id_set` apply-path wiring (`is_noop()`/`merge()`); tier bonus survives a subsequent unrelated `stats_dirty` event; parity ledger PROG-122 |

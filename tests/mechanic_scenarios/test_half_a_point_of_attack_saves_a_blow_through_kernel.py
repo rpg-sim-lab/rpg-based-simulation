@@ -5,6 +5,7 @@ Attack 12 does 6.86, cut to 6: seven blows. Strength 6 gives attack 12.5, which 
 seven. Control: the same body at strength 5."""
 import pytest
 
+from src.content.attribute_uses import attribute_uses
 from src.core.builder import V2EntityBuilder
 from src.core.state import PersonalityComponent
 from src.core.updates import AttributeUpdate, EntityUpdate, StateUpdate
@@ -31,7 +32,7 @@ def _body(eid, x, who, *, hp, atk, def_stat):
             .identity(personality=PersonalityComponent(bravery=0.5), properties={"faction_id": faction, "archetype_id": archetype})
             .attributes(strength=5)
             .combat(hp=hp, max_hp=hp, atk=atk, def_stat=def_stat, attack_range=1, readiness=100.0)
-            .spawn_combat_stats_are_final()
+            .spawn_combat_stats_are_final(attribute_uses())
             .build())
 
 
