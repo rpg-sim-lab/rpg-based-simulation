@@ -13,6 +13,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.warmup import ContentWarmupService
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
@@ -40,6 +41,7 @@ TICKS = 60
 ATTACKER, VICTIM, GUARD = 1, 2, 3
 TOWN, WARDENS, WOLF_PACK = "town_council", "forest_wardens", "wild_beast_pack"
 REACH = 3
+NEARER = 26.0  # where the guard of the raider rows starts: from 28 it comes into reach as the raider opens its own fight and is hit first
 GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 10))
 
 
@@ -49,8 +51,8 @@ def _body(body_id: int, x: float, kind: str, faction: str, archetype: str, *, hp
     return replace(body, biological=replace(body.biological, hunger=hunger), identity=replace(body.identity, personality=PersonalityComponent(bravery=1.0)))
 
 
-def _guard(atk: int = 18, faction: str = TOWN) -> EntityState:
-    return _body(GUARD, 28.0, "human", faction, "frontier_guard", hp=60, max_hp=60, atk=atk, def_stat=4, reach=REACH)
+def _guard(atk: int = 18, faction: str = TOWN, x: float = 28.0) -> EntityState:
+    return _body(GUARD, x, "human", faction, "frontier_guard", hp=60, max_hp=60, atk=atk, def_stat=4, reach=REACH)
 
 
 def _wolf(hunger: float = 0.0) -> EntityState:
@@ -186,7 +188,7 @@ def test_an_equal_guard_strikes_first_at_a_raider_that_could_eat_it():
         return True
 
     worker = replace(WORKER, identity=replace(WORKER.identity, properties={**WORKER.identity.properties, "faction_id": WARDENS}))
-    result = run_with_control(lambda: _world(RAIDER, _guard(faction=WARDENS), worker), ticks=TICKS, observe=_hits, trace=_hits, stage_treatment=_told,
+    result = run_with_control(lambda: _world(RAIDER, _guard(faction=WARDENS, x=NEARER), worker), ticks=TICKS, observe=_hits, trace=_hits, stage_treatment=_told,
                               control_rule_off=_tie_rule_off, check_setup=check_setup)
 
     assert _opened(result.treatment.trace), f"the guard never opened: {result.treatment.trace[-1]}"
@@ -203,7 +205,7 @@ def test_an_attacker_as_strong_as_the_guard_returns_its_fire():
         return True
 
     worker = replace(WORKER, identity=replace(WORKER.identity, properties={**WORKER.identity.properties, "faction_id": WARDENS}))
-    result = run_with_control(lambda: _world(strong, _guard(faction=WARDENS), worker), ticks=TICKS, observe=_hits, trace=_hits, stage_treatment=_told,
+    result = run_with_control(lambda: _world(strong, _guard(faction=WARDENS, x=NEARER), worker), ticks=TICKS, observe=_hits, trace=_hits, stage_treatment=_told,
                               control_rule_off=_tie_rule_off, check_setup=check_setup)
 
     assert _opened(result.treatment.trace), f"the guard never opened: {result.treatment.trace[-1]}"
@@ -261,16 +263,18 @@ def test_three_guards_who_see_each_other_strike_a_wolf_one_band_above_each_of_th
 
 
 def test_a_walled_in_guard_strikes_the_equal_wolf_beside_it_that_struck_its_side():
-    """Cornered, and fed wolf: without the tie rule the guard never strikes."""
+    """Cornered, and fed wolf: without the tie rule the guard never strikes. The wolf is walled in too: a step away from the guard would draw a free
+    swing, a blow the guard does not choose."""
     wolf = _body(ATTACKER, 27.0, "wolf", WOLF_PACK, "hungry_wolf", hp=45, max_hp=45, atk=16, def_stat=2)
 
     def world() -> AuthoritativeState:
         return make_state(entities=(wolf, WORKER, _guard()), tick=1, seed=42, world_time=DAY_WORLD_TIME, regions={GROUND.id: GROUND},
-                          blocked_tiles={(29.0, 0.0), (28.0, 1.0), (28.0, -1.0)})
+                          blocked_tiles={(29.0, 0.0), (28.0, 1.0), (28.0, -1.0), (26.0, 0.0), (27.0, 1.0), (27.0, -1.0)})
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
         guard = state.entities[GUARD]
         assert _gap(state) == 0 and can_eat(state.entities[ATTACKER], guard) and not _can_step(guard, state)
+        assert not _can_step(state.entities[ATTACKER], state)
         return True
 
     result = run_with_control(world, ticks=TICKS, observe=_hits, trace=_hits, stage_treatment=_told, control_rule_off=_tie_rule_off, check_setup=check_setup)
@@ -282,8 +286,16 @@ def test_a_walled_in_guard_strikes_the_equal_wolf_beside_it_that_struck_its_side
 @pytest.mark.parametrize("help_value, opens", [(0.0, False), (0.5, True)], ids=["help_value_0", "help_value_0.5"])
 def test_a_cave_spider_opens_on_the_equal_wolf_that_struck_a_spider_only_with_a_help_value(monkeypatch, help_value, opens):
     """The wolf is fed and comes for nobody: a hungry one that comes for an equal spider is fled from at any help value."""
-    archetypes = get_catalog().entity_archetypes
-    monkeypatch.setitem(archetypes, "cave_spider", archetypes["cave_spider"].model_copy(update={"defend_weight": help_value}))
+    warmup = ContentWarmupService.warmup
+
+    def warmup_then_weigh(repo=None):
+        """A kernel loads and installs its own catalog when it is built, so the weight is set on each catalog right after that."""
+        warmup(repo)
+        archetypes = get_catalog().entity_archetypes
+        monkeypatch.setitem(archetypes, "cave_spider", archetypes["cave_spider"].model_copy(update={"defend_weight": help_value}))
+
+    monkeypatch.setattr(ContentWarmupService, "warmup", staticmethod(warmup_then_weigh))
+    ContentWarmupService.warmup()
     holder = _body(GUARD, 28.0, "spider", WOLF_PACK, "cave_spider", hp=45, max_hp=45, atk=16, def_stat=2, reach=REACH)
     # Another spider was struck, and stands out of the wolf's way.
     other_spider = replace(holder, id=VICTIM, navigation=replace(holder.navigation, position=(80.0, 0.0)))
@@ -296,4 +308,5 @@ def test_a_cave_spider_opens_on_the_equal_wolf_that_struck_a_spider_only_with_a_
 
     result = run_scenario(staged, ticks=TICKS, observe=_hits, trace=_hits)
 
+    assert own_side_help_weight(body) == help_value, "the run read another help value"
     assert _opened(result.trace) is opens, f"opened={_opened(result.trace)}: {result.trace[-1]}"
