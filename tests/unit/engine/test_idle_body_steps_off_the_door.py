@@ -141,13 +141,13 @@ def test_the_stored_walk_of_a_live_project_is_left_alone():
 
 
 def _guard_world(leader_interacts):
-    leader = _body(at=(18, 19), eid=2)
+    leader = _body(at=(19, 19), eid=2)  # its guard stands one tile east of it, on the inn's north door
     leader = replace(leader, identity=replace(leader.identity, group_id=1))
     if leader_interacts:
         leader = _holding(leader, action="INTERACT", target_id=99)
-    guard = _body(at=(19, 19))
+    guard = _body()
     guard = replace(guard, identity=replace(guard.identity, group_id=1))
-    group = GroupRecord(id=1, leader_id=2, member_ids={1, 2}, anchor=(19.0, 19.0), roles={1: "VANGUARD"})
+    group = GroupRecord(id=1, leader_id=2, member_ids={1, 2}, anchor=(20.0, 19.0), roles={1: "VANGUARD"})
     return _world(guard, leader, groups={1: group})
 
 
@@ -157,7 +157,7 @@ def test_a_guard_on_its_post_on_a_door_stays():
 
 def test_the_same_body_with_an_idle_leader_steps_aside():
     update = _decide(*_guard_world(False))
-    assert _walk_of(update) is not None
+    assert _walk_of(update) == ASIDE
     assert update.navigation.movement_mode_set == MovementMode.WANDER
 
 
