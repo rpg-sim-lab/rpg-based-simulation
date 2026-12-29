@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import dataclasses
 from typing import Dict, Optional, Set
-from src.core.state import AttributeComponent
+
 from src.core.classes import CLASS_TIER_REGISTRY
+from src.core.state import AttributeComponent
 from src.progression.breakthroughs import BreakthroughService
 
 

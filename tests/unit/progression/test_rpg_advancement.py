@@ -7,12 +7,11 @@ Covers:
 - RPG-0076: move_cost_stat_injection
 """
 
-import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, ItemStack
 from src.core.enums import EntityRole, Faction
-from src.core.updates import StateUpdate, EntityUpdate, RewardUpdate
+from src.core.state import AuthoritativeState, ItemStack
+from src.core.updates import EntityUpdate, RewardUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.domain_logic import SimulationDomainLogic
 from src.progression.leveling import LevelingService
@@ -269,8 +268,9 @@ def test_equipment_stat_injection_move_cost():
     )
     assert derived["move_cost"] == 10.0
 
+    from src.core.items import ItemDefinition, ItemKind
+    from src.core.items import ItemRegistry as CoreItemRegistry
     from src.core.state import EquipmentComponent, EquipSlot
-    from src.core.items import ItemRegistry as CoreItemRegistry, ItemDefinition, ItemKind
 
     # Ensure iron_plate is registered regardless of which seed order ran before this test.
     # The catalog bootstrap (triggered by test collection order) may omit iron_plate;
@@ -307,8 +307,8 @@ def test_skill_cooldown_gating():
 
     Scenario:
     - a hero that knows `power_strike` uses it successfully at tick 10
-    - the skill writes cooldown tick 13
-    - the same hero cannot use the skill again before tick 13
+    - the skill writes cooldown tick 70 (Power Strike rests 60 ticks)
+    - the same hero cannot use the skill again before tick 70
 
     Fraud this catches:
     - skill cooldown is not emitted on successful use
@@ -339,13 +339,13 @@ def test_skill_cooldown_gating():
     assert 1 in results
     hero_up = results[1]
     assert hero_up.identity is not None
-    assert hero_up.identity.cooldown_updates["power_strike"] == 13
+    assert hero_up.identity.cooldown_updates["power_strike"] == 70
 
     hero_on_cooldown = make_hero(
         1,
         pos=(0.0, 0.0),
         learned_skills={"power_strike"},
-        cooldowns={"power_strike": 13},
+        cooldowns={"power_strike": 70},
     )
 
     state = AuthoritativeState(

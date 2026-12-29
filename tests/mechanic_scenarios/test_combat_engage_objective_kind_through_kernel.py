@@ -28,7 +28,9 @@ from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import empty_inventories
-from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import FULL_LOAD
+from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import (
+    FULL_LOAD,
+)
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 SEED = 42

@@ -15,11 +15,13 @@ checklist's sections:
 - Z10 (Skill scaling math, attribute caps)
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, Dict, Any, List, Set, Tuple
+
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
+
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState, AuthoritativeState, StaminaComponent
+    from src.core.state import AuthoritativeState, EntityState, StaminaComponent
 
 # ─── Attribute Caps ───────────────────────────────────────────────────────────
 
@@ -30,7 +32,6 @@ ATTRIBUTE_CAP = 99  # Maximum value for any single attribute
 # VERIFIED v2: level_cap_enforced
 def enforce_attribute_caps(attributes) -> Dict[str, int]:
     """Clamp all attributes to [1, ATTRIBUTE_CAP]. Returns delta dict."""
-    from src.core.state import AttributeComponent
     deltas = {}
     for attr_name in [
         "strength", "agility", "vitality", "endurance",
@@ -382,8 +383,8 @@ class SkillScalingService:
         """
         # VERIFIED v2: stat_recalculation_parity
         # VERIFIED v2: scar_detection_logic
-        from src.progression.leveling import LevelingService
         from src.progression.class_tiers import attributes_in_effect
+        from src.progression.leveling import LevelingService
         effective_attributes = attributes_in_effect(attributes, active_breakthroughs, class_id)
         base_stats = LevelingService.recalculate_combat_stats(
             effective_attributes, equipment, learned_skills, traits,

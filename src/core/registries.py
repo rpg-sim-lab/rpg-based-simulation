@@ -1,9 +1,9 @@
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Set
+from typing import Any, Dict, List, Optional, Tuple
 
-from src.core.modes import RuntimeContentMode, AdapterHeuristicUsage
+from src.core.modes import AdapterHeuristicUsage, RuntimeContentMode
 
 
 @dataclass(frozen=True, slots=True)
@@ -607,7 +607,7 @@ def seed_phase1_content(
         assert isinstance(catalog_repo, CatalogRepository)
 
         if required:
-            from src.content.validator import CatalogValidator, CatalogValidationError
+            from src.content.validator import CatalogValidationError, CatalogValidator
             validator = CatalogValidator(catalog_repo)
             issues = validator.validate()
             errors = [issue for issue in issues if issue.severity == "ERROR"]
@@ -653,7 +653,7 @@ def seed_phase1_content(
         )
 
     else:
-        from src.core.modes import FallbackRestrictedError, _FORBIDDEN_FALLBACK_MODES
+        from src.core.modes import _FORBIDDEN_FALLBACK_MODES, FallbackRestrictedError
         if mode.value in _FORBIDDEN_FALLBACK_MODES:
             raise FallbackRestrictedError(mode)
         import logging

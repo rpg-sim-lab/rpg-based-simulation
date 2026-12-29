@@ -13,7 +13,9 @@ import pytest
 from src.engine.candidate_selector import MovementCandidateSelector
 from tests.helpers.scenario import compile_world, run_scenario
 from tests.helpers.staging import pick_body, stage, with_needs
-from tests.mechanic_scenarios import test_entity_target_navigation_tracks_live_position_through_kernel as arena
+from tests.mechanic_scenarios import (
+    test_entity_target_navigation_tracks_live_position_through_kernel as arena,
+)
 
 TICKS = {"eater": 90, "human": 80}
 WOLF_HUNGER = 70.0

@@ -1,10 +1,12 @@
 # Compliance IDs: WORLD-CAT-TEST
 import os
-import pytest
 import tempfile
+
+import pytest
 import yaml
+
 from src.content.repository import CatalogRepository
-from src.content.schema import FactionDefinition, RoleDefinition, SpeciesDefinition
+from src.content.schema import FactionDefinition, SpeciesDefinition
 from src.content.validator import CatalogValidator
 
 
@@ -69,6 +71,7 @@ def test_catalog_relational_validator():
 def test_strict_load_missing_required():
     """Verify load_all(strict=True) raises ValueError if a required family is missing."""
     from unittest.mock import patch
+
     import src.content.repository as rep_mod
 
     mock_registry = [
@@ -92,6 +95,7 @@ def test_strict_load_missing_required():
 def test_strict_load_unknown_extra_file():
     """Verify that undeclared YAML files in data/content/ are reported as ignored_files."""
     from unittest.mock import patch
+
     import src.content.repository as rep_mod
 
     mock_registry = [
@@ -120,6 +124,7 @@ def test_strict_load_unknown_extra_file():
 def test_strict_load_empty_family():
     """Verify that empty family files are detected and reported."""
     from unittest.mock import patch
+
     import src.content.repository as rep_mod
 
     mock_registry = [
@@ -148,6 +153,7 @@ def test_strict_load_empty_family():
 def test_strict_load_duplicate_paths():
     """Verify that duplicate paths in CANONICAL_FAMILIES check fail."""
     from unittest.mock import patch
+
     import src.content.repository as rep_mod
 
     mock_registry = [
@@ -181,6 +187,7 @@ def test_strict_load_duplicate_paths():
 def test_strict_load_report_fingerprint():
     """Verify that load report contains a fingerprint that is unique and deterministic."""
     from unittest.mock import patch
+
     import src.content.repository as rep_mod
 
     mock_registry = [
@@ -219,6 +226,7 @@ def test_strict_load_report_fingerprint():
 def test_schema_fail_closed_unknown_field():
     """Verify that instantiating a catalog model with an unknown top-level field raises ValidationError."""
     from pydantic import ValidationError
+
     from src.content.schema import MaterialDefinition
 
     with pytest.raises(ValidationError):
@@ -404,6 +412,7 @@ def test_species_catalog_loads_with_intelligence_tier_authored():
 def test_schema_compatibility_model_fail_closed():
     """Verify that compatibility models also raise ValidationError when unknown top-level fields are supplied."""
     from pydantic import ValidationError
+
     from src.content.schema import LegacyEnemyProjectionDefinition
 
     with pytest.raises(ValidationError):

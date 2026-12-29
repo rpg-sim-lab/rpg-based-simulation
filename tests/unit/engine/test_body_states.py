@@ -10,12 +10,23 @@ from pathlib import Path
 import pytest
 
 from src.api.presenters.state_presenter import StatePresenter
-from src.content.body_states import BodyStateRow, body_state_rows, settled_effects, with_body_states
+from src.content.body_states import (
+    BodyStateRow,
+    body_state_rows,
+    settled_effects,
+    with_body_states,
+)
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, StatusEffectState, TaskComponent
-from src.core.updates import AttributeUpdate, CombatUpdate, EntityUpdate, IdentityUpdate, StateUpdate
+from src.core.updates import (
+    AttributeUpdate,
+    CombatUpdate,
+    EntityUpdate,
+    IdentityUpdate,
+    StateUpdate,
+)
 from src.engine import body_states as engine_body_states
 from src.engine.apply import ApplyPath
 from src.engine.checkpoint import CanonicalStateHasher

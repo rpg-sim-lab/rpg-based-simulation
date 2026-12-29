@@ -150,11 +150,11 @@ atk_range  = MAIN_HAND.properties["range"]   # overrides default if present
 total_weight += item.weight
 ```
 
-**Step 3 — Passive Skill Bonuses (`SkillKind.PASSIVE` only):**
+**Step 3 — Evasion Skill Bonuses (skills whose `effect` is `evasion`):**
 ```python
-# swift_reflexes:
-evasion += skill.power
-# other passives added as new skills registered
+for skill_id in sorted(learned_skills):
+    if skill.effect == evasion:    # today: swift_reflexes
+        evasion += skill.power
 ```
 
 **Step 4 — Trait Bonuses:**
@@ -190,7 +190,9 @@ What a skill's strength is before armour (the blow itself: `02_combat_laws.md` s
 | `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, cast to `int` |
 | `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, cast to `int` |
 | `HYBRID` | `atk + (strength * 0.4 + intelligence * 0.4) * skill.power`, cast to `int`; no registered skill is hybrid today |
-| `PASSIVE` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today |
+| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today |
+
+A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`.
 
 ---
 
@@ -317,8 +319,8 @@ Step 2 (equipment — iron sword MAIN_HAND durability=100, atk_bonus=5, range=1)
   atk_range = 1 (no change from weapon range property)
   total_weight += 3.0
 
-Step 3 (passives — swift_reflexes power=0.02):
-  evasion += 0.02 → 0.08
+Step 3 (evasion skills — swift_reflexes power=0.1):
+  evasion += 0.1 → 0.16
 
 Step 4 (traits — "Strong" present):
   atk += 3 → 28
@@ -372,9 +374,9 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 
 To add a new skill unlock:
 1. Add the level and skill ID to `skill_unlocks` in `data/content/progression/progression_settings.yaml`
-2. Register the skill in the skill registry with correct `SkillKind` (PASSIVE or ACTIVE)
-3. If PASSIVE: add stat contribution logic to Step 3 of `recalculate_combat_stats()`
-4. If ACTIVE: add to `SkillScalingService` with the correct type formula
+2. Add the skill's row to `data/content/progression/skills.yaml` with its `effect` (`blow` or `evasion`); a new effect is a new word of `SkillEffect` and the code that reads it
+3. An `evasion` row needs no code: Step 3 of `recalculate_combat_stats()` reads the effect
+4. A `blow` row needs no code either; a new `category` formula goes in `SkillScalingService`
 5. Add regression tests covering: unlock fires at correct level, stat contribution applies, scaling formula verified
 6. Update this doc and `01_entity_anatomy.md` if the skill changes progression gameplay
 

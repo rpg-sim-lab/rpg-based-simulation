@@ -2,14 +2,23 @@
 from __future__ import annotations
 
 import math
-from typing import Optional, Any, Dict, List, Literal, Tuple
 from enum import Enum
-from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator, ValidationInfo
+from typing import Any, Dict, List, Literal, Optional
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+
+from src.content.life_stage_factors import LifeStageFactors
+from src.content.wear_fields import WearFields
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.enums import ReasonCode
 from src.core.food_taboos import validate_taboos
-from src.content.wear_fields import WearFields
-from src.content.life_stage_factors import LifeStageFactors
 
 
 class CatalogBaseDefinition(BaseModel):
@@ -219,8 +228,7 @@ class InventoryProfileDefinition(CatalogBaseDefinition):
 
 
 class SkillProfileDefinition(CatalogBaseDefinition):
-    """Schema for skill levels and cooldown triggers."""
-    skills: List[str] = Field(default_factory=list)
+    """A skill profile is the id an archetype names; a body keeps it in its saved properties. It lists no skills (the skills are ``SkillDefinition`` rows)."""
 
 
 class CommonKnowledgeDefinition(BaseModel):

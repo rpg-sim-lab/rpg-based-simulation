@@ -4520,12 +4520,32 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: Intentional Gameplay Change.
 - **Verification**: `tests/unit/engine/test_side_is_only_reason.py`, `tests/mechanic_scenarios/test_a_body_stands_for_its_side_as_strongly_as_its_kind_helps.py`.
 
+### 2.328 A Tie Is Enough To Stand For One's Side Against The Reported Attacker (ch04, "Defending one's own side"; AGENCY-07; TCK-20261226-A-TIE-IS-ENOUGH-AGAINST-THE-REPORTED-ATTACKER)
+
+- **Behavior**: Old: a body that was only the reported attacker's equal got no target from the report and, if the attacker could eat it, was refused the first blow. New: a tie is enough for both, for a body with a help value; one at 0 keeps the old test.
+- **Rationale**: Intentional Gameplay Change.
+- **Verification**: `tests/unit/engine/test_tie_for_ones_side.py`, `tests/mechanic_scenarios/test_a_tie_is_enough_to_stand_for_ones_side.py`.
+
 ### 2.325 Friends Standing Near The Enemy Count As Company (ch04 section 13.2; TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO)
 - **Legacy Behavior**: a companion counted only within 4 tiles of the body whose company it was, so guards who came at a wolf from several sides each judged it alone and none struck.
 - **New Behavior**: a body of the same side, seen by the observer, also counts within 6 tiles (`company_enemy_radius_tiles`) of the body that side is judged against. It holds for the observer's own company and for the other's. Who belongs to a side is unchanged; a third side beside the enemy counts for neither.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: an unseen friend does not count; a mixed-faction party is still not company.
 - **Verification**: `tests/mechanic_scenarios/test_friends_on_the_far_side_of_an_enemy_count.py`, `tests/unit/engine/test_power_judgement_own_company.py`, `tests/unit/engine/test_power_judgement.py`.
+
+### 2.329 A Skill Blow Counts For Everything A Plain Blow Counts For (ch02, Skill Blows; TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT)
+- **Legacy Behavior**: the skill copy of the blow left out what follows it: a skill kill advanced no hunt quest, counted no defeat and did not end the killer's task in that tick; the victim kept no grudge or bond from a skill hit; a skill on a group mate was no betrayal; a survived skill hit left no `COMBAT_LOSS` event; a held skill on a target out of reach or already down stayed held.
+- **New Behavior**: one resolution and one set of after-effects for a blow at one body; a skill brings only its own strength, cost and rest. The fight mark of the review record names the skills (`skills`).
+- **Rationale**: **Bug Fix**.
+- **Limits**: a skill blow still wears the victim's armour and a plain one does not. Area and opportunity blows are unchanged.
+- **Verification**: `tests/mechanic_scenarios/test_a_skill_blow_counts_like_a_plain_blow_through_the_real_tick.py`, `tests/unit/combat/test_skill_blow_shares_the_plain_blows_steps.py`.
+
+### 2.330 A Body Picks Its Blow Before Every Blow (ch02 §5.5; TCK-20261229-A-BODY-PICKS-THE-BLOW-THAT-HURTS-THIS-ENEMY-MOST)
+- **Legacy Behavior**: a skill was weighed only when a plain blow was legal, so only for the first blow of a fight (every later blow was queued as a plain one before the choice was asked); the choice took the largest power number; a skill's range could only shorten a reach.
+- **New Behavior**: one choice (`src/engine/blow_choice.py`) before every blow, held blows included: the most damage against this target's defence among the plain blow and the skills in their own reach, affordable now and rested when the swing lands; the plain blow wins a tie, then the lower skill id. A skill's own range counts both ways. The three blow skills rest 60 ticks.
+- **Rationale**: **Bug Fix**.
+- **Limits**: cost, finishing blows and combinations are not weighed; a body does not keep its distance to use a longer skill.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_picks_its_blow_before_every_blow.py`, `tests/unit/combat/test_blow_choice.py`.
 
 ### 2.336 One Walking Clock: Kind, Ground, Load And Wounds; The Earlier Starter Gets The Tile; A Refused Step Costs Nothing (ch02 §8; TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS)
 - **Legacy Behavior**: every body walked one tick a tile of plain ground whatever its kind, and what it carried had no effect on its walking time (worn weight and agility fed only the readiness a step asks for). A tile two bodies wanted went to the lower id. A step refused because the tile was taken still charged stamina and the step time, and reset the waiting count.

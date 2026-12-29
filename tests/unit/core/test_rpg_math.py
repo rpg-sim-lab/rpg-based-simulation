@@ -1,12 +1,18 @@
 from dataclasses import replace
+
 import pytest
+
 from src.core.state import (
-    EntityState, IdentityComponent, AttributeComponent, 
-    EquipmentComponent, EquipSlot, CombatComponent, StaminaComponent,
-    WoundState
+    AttributeComponent,
+    CombatComponent,
+    EquipmentComponent,
+    EquipSlot,
+    IdentityComponent,
+    StaminaComponent,
+    WoundState,
 )
+from src.engine.rpg_depth import SkillScalingService, StaminaService
 from src.progression.leveling import LevelingService
-from src.engine.rpg_depth import SkillScalingService, StaminaService, WoundService
 from tests.helpers.invented_items import HEAVY_PLATE, declare_item
 
 
@@ -102,7 +108,7 @@ def test_neither_weight_nor_agility_moves_the_gate():
     attrs = AttributeComponent(agility=10)
 
     # We need to mock ItemRegistry or use real items
-    from src.core.items import ItemRegistry, ItemDefinition, ItemKind
+    from src.core.items import ItemDefinition, ItemKind, ItemRegistry
     # Create a heavy item
     heavy_item = ItemDefinition(id="heavy_anvil", name="Anvil", kind=ItemKind.MATERIAL, weight=50.0)
     ItemRegistry._items["heavy_anvil"] = heavy_item

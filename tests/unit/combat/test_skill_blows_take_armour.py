@@ -4,9 +4,11 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.common_knowledge_seed import warmed_catalog
+from src.content.skills import active_skill, skill_row
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
-from src.core.skills import SKILL_REGISTRY, SkillKind, active_skill
+from src.core.skills import SkillEffect
 from src.core.state import AuthoritativeState
 from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import SkillScalingService
@@ -23,7 +25,7 @@ def _foe(def_stat, eid=2, pos=(1, 0)):
 
 
 def _skill_damage(attacker, defender, skill_id):
-    skill = SKILL_REGISTRY[skill_id]
+    skill = skill_row(skill_id)
     skill_atk = SkillScalingService.calculate_skill_damage(skill.power, skill.category.name, attacker.attributes, base_atk=attacker.combat.atk)
     state = AuthoritativeState(tick=1, seed=1, entities={attacker.id: attacker, defender.id: defender})
     return CombatResolutionSystem.resolve_skill_usage(attacker, defender, state, skill_atk).damage_taken
@@ -69,6 +71,7 @@ def test_a_splash_is_reduced_by_the_victims_defence():
 
 
 def test_only_an_active_skill_can_be_struck_with():
-    for skill_id, skill in SKILL_REGISTRY.items():
-        assert active_skill(skill_id) is (skill if skill.kind is SkillKind.ACTIVE else None)
+    for skill_id in warmed_catalog().skills:
+        skill = skill_row(skill_id)
+        assert active_skill(skill_id) is (skill if skill.effect is SkillEffect.BLOW else None)
     assert active_skill("swift_reflexes") is None and active_skill("no_such_skill") is None

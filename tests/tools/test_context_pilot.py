@@ -25,6 +25,7 @@ from tools.sessions import seat_notes as sn  # noqa: E402
 from tools.sessions.roster import handover_rel, load_roster  # noqa: E402
 
 PILOT = "testing-implementer"
+TRIAL_SEATS = ("rpg-planner", "lead-planner-u24")
 
 
 def _git(root: Path, *args: str, when: int | None = None) -> str:
@@ -109,7 +110,23 @@ def test_other_seats_are_unchanged(repo: Path, monkeypatch: pytest.MonkeyPatch, 
     assert [_kind(_say(repo, c)) for c in (225_000, 250_000, 276_000)] == [None, "reset", None]
 
 
-@pytest.mark.parametrize("seat", ["rpg-planner", "lead-planner-u24"])
+@pytest.fixture()
+def trial_seats(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The smaller window has no seat now; these tests put the two trial seats back on its list."""
+    monkeypatch.setattr(cs, "SMALL_WINDOW_SEATS", TRIAL_SEATS)
+
+
+@pytest.mark.parametrize("seat", TRIAL_SEATS)
+def test_no_seat_has_the_smaller_window(repo: Path, monkeypatch: pytest.MonkeyPatch, seat: str) -> None:
+    """Both former trial seats get the normal window and the normal lines, also with the old value still set."""
+    assert cs.SMALL_WINDOW_SEATS == () and cs.autocompact_window(seat) == 283_000
+    _seated(monkeypatch, seat)
+    monkeypatch.setenv(cs.PILOT_WINDOW_ENV, "213000")
+    assert [_kind(_say(repo, c)) for c in (140_000, 205_000, 225_000, 250_000, 276_000)] == [None, None, "note", "carry", "reset"]
+
+
+@pytest.mark.usefixtures("trial_seats")
+@pytest.mark.parametrize("seat", TRIAL_SEATS)
 @pytest.mark.parametrize(("reads", "expected"), [
     ([139_999, 140_000, 150_000, 180_000, 204_999, 205_000, 210_000], [None, "note", None, "carry", None, "reset", None]),
     ([206_000, 207_000, 190_000, 205_000], ["reset", None, None, "reset"]),
@@ -120,9 +137,11 @@ def test_trial_seat_lines(repo: Path, monkeypatch: pytest.MonkeyPatch, seat: str
     """A trial seat with the smaller window: the three lines at 140k, 180k and 205k, once per crossing."""
     _seated(monkeypatch, seat)
     monkeypatch.setenv(cs.PILOT_WINDOW_ENV, "213000")
+    assert cs.autocompact_window(seat) == 213_000
     assert [_kind(_say(repo, context)) for context in reads] == expected
 
 
+@pytest.mark.usefixtures("trial_seats")
 def test_a_trial_seats_note_line_and_row_carry_the_smaller_limit(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The texts and the `context_over` row name the chosen thresholds."""
     _seated(monkeypatch, "rpg-planner")
@@ -135,6 +154,7 @@ def test_a_trial_seats_note_line_and_row_carry_the_smaller_limit(repo: Path, mon
     assert [json.loads(row)["limit"] for row in path.read_text().splitlines()] == [180_000]
 
 
+@pytest.mark.usefixtures("trial_seats")
 @pytest.mark.parametrize(("seat", "window", "expected"), [
     ("rpg-planner", "283000", [None, None, "note", "carry", "reset"]),
     ("lead-planner-u24", None, [None, None, "note", "reset", None]),

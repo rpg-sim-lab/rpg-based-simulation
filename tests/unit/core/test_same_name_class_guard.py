@@ -54,7 +54,7 @@ DUPLICATE_NAMES: Dict[str, Tuple[str, str]] = {
     "ObservabilityMode": (CONFUSABLE, "8 operational modes (observability/config.py) vs 4 backpressure states (event_recorder.py)"),
     "QuestTemplate": (INTENTIONAL, "three unrelated definitions (generator, templates, world system)"),
     "RuntimeProfile": (INTENTIONAL, "config profile vs feature-pack profile"),
-    "SkillDefinition": (INTENTIONAL, "live src/core/skills.py vs genetics' own record"),
+    "SkillDefinition": (INTENTIONAL, "the content schema (src/content/settings_schema.py) vs genetics' own record"),
     "SocialScorer": (INTENTIONAL, "goal scorer vs SimQ pillar scorer"),
     "ValidationIssue": (INTENTIONAL, "content validator vs worldbuilding validator"),
     "ValidationResult": (INTENTIONAL, "baseline-evolution quality result vs scenario feature validator"),

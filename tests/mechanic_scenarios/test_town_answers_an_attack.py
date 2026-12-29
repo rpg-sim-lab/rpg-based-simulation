@@ -4,8 +4,6 @@
 Nothing forces a guard: it hears or sees, holds a report, and its own scoring decides."""
 import dataclasses
 
-import pytest
-
 from src.config.profiles import PROD_SMALL
 from src.content.resolver import EntityArchetypeResolver
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS

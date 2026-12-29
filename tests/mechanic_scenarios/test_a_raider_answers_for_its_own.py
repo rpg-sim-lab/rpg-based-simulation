@@ -14,7 +14,10 @@ from src.content.warmup import ContentWarmupService
 from src.engine.behavior_consumers import get_catalog
 from tests.helpers.entities import make_state
 from tests.helpers.scenario import run_with_control
-from tests.mechanic_scenarios.test_a_newborn_answers_for_its_own import _compiled, _with_hit_record
+from tests.mechanic_scenarios.test_a_newborn_answers_for_its_own import (
+    _compiled,
+    _with_hit_record,
+)
 from tests.mechanic_scenarios.test_town_answers_an_attack import _answering_target
 
 SEED = 42

@@ -16,7 +16,9 @@ from src.engine.tactical_destinations import containing_region
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
-from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import FULL_LOAD
+from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import (
+    FULL_LOAD,
+)
 
 pytestmark = [pytest.mark.domain("tactical"), pytest.mark.level("mechanic_scenario")]
 

@@ -197,6 +197,7 @@ XP_Required = int(100 * (level ** 1.5))
     *   Level 2: `power_strike`
     *   Level 5: `swift_reflexes`
     *   Level 10: `fireball`
+    *   What each skill does and its numbers: its row in `data/content/progression/skills.yaml`. An unlock that names no row is refused at load.
 
 ### Breakthroughs (Passive Perks)
 Breakthroughs are milestone-earned passive perks, keyed by breakthrough ID rather than

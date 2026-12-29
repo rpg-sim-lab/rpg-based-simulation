@@ -27,14 +27,15 @@ def _across_seeds(code: str) -> dict[str, str]:
 
 
 _SKILL_PICK = """
-from src.core.skills import SKILL_REGISTRY
-from src.engine.tactical import pick_highest_power_skill
-skills = [SKILL_REGISTRY[i] for i in frozenset(["HEAVY_STRIKE", "fireball"])]
-print(pick_highest_power_skill(skills).id)
+from src.content.skills import skill_row
+from src.engine.blow_choice import Blow, hardest_blow
+blows = [Blow(skill_row(i), 20, 1) for i in frozenset(["HEAVY_STRIKE", "fireball"])]
+print(hardest_blow(blows, 4).skill.id)
 """
 
 
-def test_equal_power_skills_pick_the_lowest_skill_id_at_every_seed():
+def test_equal_power_skills_pick_the_lowest_skill_id_at_every_seed():  # the name the parity ledger (COMB-264, COMB-265) points at
+    """The two blows have equal attack, so equal damage: the tie goes by skill id."""
     picks = _across_seeds(_SKILL_PICK)
     assert set(picks.values()) == {"HEAVY_STRIKE"}, picks
 
@@ -42,22 +43,33 @@ def test_equal_power_skills_pick_the_lowest_skill_id_at_every_seed():
 def test_positive_control_the_unkeyed_sort_flips_with_the_seed():
     """The old shape (sort on power alone, stable over set order) picks differently across seeds."""
     code = """
-from src.core.skills import SKILL_REGISTRY
-skills = [SKILL_REGISTRY[i] for i in frozenset(["HEAVY_STRIKE", "fireball"])]
+from src.content.skills import skill_row
+skills = [skill_row(i) for i in frozenset(["HEAVY_STRIKE", "fireball"])]
 skills.sort(key=lambda s: s.power, reverse=True)
 print(skills[0].id)
 """
     assert len(set(_across_seeds(code).values())) > 1, "no seed in SEEDS flips the old shape, so the control proves nothing"
 
 
-def test_higher_power_still_wins_over_a_lower_id():
-    from src.core.skills import SKILL_REGISTRY
-    from src.engine.tactical import pick_highest_power_skill
+def test_the_known_blows_come_in_one_order_at_every_seed():
+    code = """
+import dataclasses
+from src.engine.blow_choice import known_blows
+from tests.helpers.entities import make_entity
+body = make_entity(1, kind="human", pos=(0.0, 0.0))
+body = dataclasses.replace(body, identity=dataclasses.replace(body.identity, learned_skills=frozenset(["power_strike", "HEAVY_STRIKE", "fireball"])))
+print([blow.skill.id if blow.skill else None for blow in known_blows(body)])
+"""
+    assert set(_across_seeds(code).values()) == {"[None, 'HEAVY_STRIKE', 'fireball', 'power_strike']"}
 
-    weaker = SKILL_REGISTRY["swift_reflexes"]
-    stronger = SKILL_REGISTRY["fireball"]
-    assert stronger.power > weaker.power
-    assert pick_highest_power_skill([weaker, stronger]) is stronger
+
+def test_more_damage_still_wins_over_a_lower_id():
+    from src.content.skills import skill_row
+    from src.engine.blow_choice import Blow, hardest_blow
+
+    weaker = Blow(skill_row("HEAVY_STRIKE"), 10, 1)
+    stronger = Blow(skill_row("fireball"), 30, 1)
+    assert hardest_blow([weaker, stronger], 4) is stronger
 
 
 _CONCERN_MERGE = """

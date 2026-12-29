@@ -1,8 +1,9 @@
 # Compliance IDs: WORLD-CAT-TEST-PHASE14
 import os
-import pytest
 import tempfile
+
 import yaml
+
 from src.content.repository import CatalogRepository
 from src.content.validator import CatalogValidator
 
@@ -266,9 +267,9 @@ def test_phase23_reference_graph_and_dead_active_data():
 
 def test_graph_module_count_maps_and_metadata():
     """Verify that module count map fields (resources, buildings, services) resolve to typed edges and preserve counts."""
-    from src.worldmodules.schema import WorldModuleSpec
     from src.content.reference_graph import ContentReferenceGraph
     from src.content.repository import CatalogRepository
+    from src.worldmodules.schema import WorldModuleSpec
 
     # Create dummy catalog repository
     with tempfile.TemporaryDirectory() as tmp_dir:

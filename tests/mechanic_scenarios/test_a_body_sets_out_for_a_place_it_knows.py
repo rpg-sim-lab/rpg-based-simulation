@@ -51,7 +51,12 @@ from src.engine.spatial_query import SpatialQueryService
 from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAWN_WORLD_TIME
-from tests.helpers.scenario import compile_world, empty_inventories, run_scenario, run_with_control
+from tests.helpers.scenario import (
+    compile_world,
+    empty_inventories,
+    run_scenario,
+    run_with_control,
+)
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]

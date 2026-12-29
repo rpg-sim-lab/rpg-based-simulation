@@ -4,7 +4,12 @@ import contextlib
 from typing import Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
-from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
+from src.ai.goals.opening_steps import (
+    NO_SEARCHABLE_FOOD,
+    SEARCHED_OUT,
+    TOO_DARK,
+    opening_steps,
+)
 from src.ai.goals.present_threat import (
     acting_threat_to,
     most_wanted_worth_engaging,
@@ -28,8 +33,9 @@ from src.content_semantics.relation import RelationContext
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.cognition import KnownPlace
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
-from src.core.state import AuthoritativeState, EntityState
+from src.core.danger_report_objective import report_target_id
 from src.core.lodging_rules import active_recover_project
+from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
     REST_SPOT_TARGET_ID,
@@ -44,13 +50,17 @@ from src.core.strategic import (
 )
 from src.engine.appraisal import can_gather_item
 from src.engine.biological_needs import need_rates
-from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
 from src.engine.decision.motive import engage_motive_against, fight_wish
 from src.engine.hostility import Relation, is_engaged, relation
-from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
+from src.engine.known_places import (
+    CLASS_NODE,
+    is_settlement,
+    known_place,
+    known_place_of,
+)
 from src.engine.need_pull import (
     hunger_pull,
     sleep_pull,
@@ -271,7 +281,7 @@ class CombatEngageScorer(GoalScorer):
 
 def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
     """The living perceived bodies the engage goal weighs: the catalog hostiles, and a body ``relation`` calls SIDE_ATTACKER (it attacked the
-    subject's own side and the subject can overcome it; the one reading tactics fights on)."""
+    subject's own side and the subject is strong enough to stand; the one reading tactics fights on)."""
     # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
     # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
     # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).

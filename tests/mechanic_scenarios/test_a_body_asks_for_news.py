@@ -36,7 +36,9 @@ from tests.mechanic_scenarios.test_a_body_sets_out_for_a_place_it_knows import (
     _with_a_stronger_foe,
 )
 from tests.mechanic_scenarios.test_a_curious_body_searches_the_unknown import _unhomed
-from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import FULL_LOAD
+from tests.mechanic_scenarios.test_entity_target_navigation_tracks_live_position_through_kernel import (
+    FULL_LOAD,
+)
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
 

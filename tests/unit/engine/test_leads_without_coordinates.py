@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-import src.engine.kernel as kernel_module
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
+import src.engine.kernel as kernel_module
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import WayKind, true_ways_in_reach, ways_in_reach
 from src.content.perception_settings import perception_settings
@@ -32,15 +32,22 @@ from src.domains.information.normalizer import InformationResponseNormalizer
 from src.domains.information.schema import InformationQuery
 from src.engine.checkpoint_schema import dump_with_schema
 from src.engine.known_places import with_known_places
-from src.engine.lead_search import SEARCH_POLICIES, _carried_over, destination_for, is_inside, region_walk_target, with_area_searches
+from src.engine.lead_search import (
+    SEARCH_POLICIES,
+    _carried_over,
+    destination_for,
+    is_inside,
+    region_walk_target,
+    with_area_searches,
+)
 from src.engine.scenario_checkpoint import ScenarioCheckpointer
 from src.engine.search_cells import cell_of
 from src.platform.rng import DeterministicRNG
 from src.scenarios.schema import SimulationScenarioDefinition
 from src.strategy.leads import LeadService
 from src.systems.strategic_systems.belief import BeliefCycleSystem
-from src.town.guild import GuildAction
 from src.systems.strategic_systems.detour import DetourSuggestionSystem
+from src.town.guild import GuildAction
 from tests.named_run_dirs import remove_restored_run_dirs  # noqa: F401
 from tests.unit.engine.checkpoint_helpers import write_checkpoint
 from tests.unit.engine.test_known_places_writer import _body, _region, _state

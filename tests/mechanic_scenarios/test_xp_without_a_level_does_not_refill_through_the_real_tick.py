@@ -13,8 +13,8 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.skills import skill_row
 from src.core.state import EquipSlot
-from src.core.skills import SKILL_REGISTRY
 from src.engine.rpg_depth import StaminaService
 from tests.helpers import act_proposal_scenes as S
 from tests.helpers import xp_refill_scenes as X
@@ -75,7 +75,7 @@ def test_S_a_landed_armed_skill_leaves_hp_and_stamina_as_the_act_left_them(route
     after = S.tick(state, route)._state
     a = after.entities[hid]
     assert "power_strike" in a.identity.cooldowns, "the skill must land"
-    drain = StaminaService.drain_skill(before.stamina, SKILL_REGISTRY["power_strike"].cost)
+    drain = StaminaService.drain_skill(before.stamina, skill_row("power_strike").cost)
     assert S.stamina_spent(after, hid) == drain, "stamina refilled or drained other than once"
     assert a.combat.hp < a.combat.max_hp and a.combat.hp <= before.combat.hp + 1, "hp refilled"
 

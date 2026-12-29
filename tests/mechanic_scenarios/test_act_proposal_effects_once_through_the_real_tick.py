@@ -18,7 +18,7 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.skills import SKILL_REGISTRY
+from src.content.skills import skill_row
 from src.core.state import EquipSlot
 from src.core.treasury import total_coin
 from src.engine.rpg_depth import StaminaService
@@ -94,7 +94,7 @@ def test_S1_a_ready_skill_lands_once(route):
 def test_S1u_the_same_skill_by_an_unarmed_body_lands_once_and_drains_stamina_once(route):
     """No weapon, so no wear and no dirty stats: no refill. Lands once, the cooldown is set, stamina is spent exactly once (the skill's cost). On main the skill never lands (RED)."""
     start = S.attacker(1, (10.0, 10.0), dict(SKILL), with_skill=True, armed=False)
-    one_drain = StaminaService.drain_skill(start.stamina, SKILL_REGISTRY["power_strike"].cost)
+    one_drain = StaminaService.drain_skill(start.stamina, skill_row("power_strike").cost)
     after = _one_tick([start, S.victim(10, (11.0, 10.0), 1000)], route)
     a = after.entities[1]
     assert after.entities[10].combat.hp < 1000, "the skill must land (on main it never did)"
@@ -128,12 +128,14 @@ def test_S2_the_same_skill_again_before_its_cooldown_is_refused_for_the_cooldown
 
 
 def test_S3_the_same_held_skill_lands_again_exactly_when_the_cooldown_ends(route):
-    """The skill is ready again at state tick 5 + 3 = 8 (skill_actions.py:104-110: ready = current_tick + cooldown; refused while `current_tick < ready`, :48). Tick 1 is state tick 5, so the landings
-    are exactly ticks 1 and 4. A miss is a STOP."""
+    """The skill is ready again 60 ticks after it lands (skills.yaml; ready = current_tick + cooldown, refused while `current_tick < ready`). Tick 1 is state tick 5, so it is ready at state tick 65: the clock is
+    moved after the first tick so that steps 2, 3 and 4 run at state ticks 63, 64 and 65, and the landings are exactly steps 1 and 4. A miss is a STOP."""
     state = S.combat_state([S.attacker(1, (10.0, 10.0), dict(SKILL), with_skill=True), S.victim(10, (11.0, 10.0), 100000)])
     hits = []
     hp = state.entities[10].combat.hp
     for n in range(1, 5):
+        if n == 2:
+            state = replace(state, tick=state.tick + skill_row("power_strike").cooldown - 3)
         state = S.tick(state if n == 1 else _refill(state, 1), route)._state
         now = state.entities[10].combat.hp
         if now < hp:
