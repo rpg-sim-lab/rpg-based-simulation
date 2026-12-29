@@ -19,3 +19,6 @@ tags: [process-improvement, governance]
 | 4 pages per seat | `test_seat_notes.py` (which seat, reminder, old note), `test_compact_rules.py` (printed text, limits, a rule moved between pages) |
 | 5 subagent and worker | one run each: a background worker and a subagent are asked for the closing steps; the transcript shows whether the skill was loaded |
 | 6 reads | PR comments and the owner's answer on #1093 |
+
+## Results on 2c95a34b29 (2026-12-29)
+71 of the 72 files in tests/tools that name a changed part pass. `test_retrieval_baseline_metrics.py` needs more memory than the 1 GB of a light run and goes through the host queue with tests/docs, tests/agent_orchestration and mypy.
