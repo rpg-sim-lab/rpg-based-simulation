@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-TOKEN-REPORT-PR-ROWS-CHANGE-WITH-THE-LISTED-PRS-AND-COUNT-AFTER-THE-MERGE
-phase: open
+phase: done
 date: 2026-12-25
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 token_report's per-PR rows change with the PRs listed and count work after the merge
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ tools/agent-monitoring/token_report.py, tools/agent-monitoring/token_report_metr
 N/A: read-only report.
 
 ## Problem
-A message on no PR branch counts for every listed PR its turn names, split evenly. So the row of one PR depends on which others are listed: the planner's share of #1375 read 18.6M tokens with two PRs listed and 11.5M with nine. Turns after the merge count too: for #1238 that was 12.9M on top of 27.4M in the recount. Older PRs collect more of it, so a before-and-after comparison is biased towards "cheaper now".
+A message on no PR branch counts for every listed PR its turn names, split evenly. So the row of one PR depends on which others are listed; the same PR showed clearly different totals with two and with nine PRs listed. Turns after the merge count too. Older PRs collect more of it, so a before-and-after comparison is biased towards "cheaper now".
 
 ## Approach
 Build the matcher from the fixed set and pass `--prs` only to the printing step.
@@ -80,8 +80,21 @@ Revert the PR; nothing is stored.
 
 ## Implementation Notes
 
+- Turns are matched against every merged PR in the list up to `--until` (`_fixed_set`); `--prs` only picks the rows.
+- The set's ticket ids come from the squash commits `(#N)` on the local `origin/main`, one `git log`, because `gh` gives a PR's files one call at a time. A PR not on the local `origin/main` is matched by number and branch only, and the report says how many.
+- A named PR that had merged gets its share in the `after merge` column. The split between the named PRs is unchanged.
+- The warning names a printed PR opened before the set's oldest merge. A `--prs` PR merged after `--until` is not listed.
+
 ## Test Summary
+
+Light run of the token report, cut metrics, repo sessions, real token usage, context size and daily report tests: 145 passed; ruff clean. AC1, AC2 and AC4 have tests. AC3 (real transcripts) was run by the planner on the host. After the 502 fix the token report and cut metrics tests ran again: 52 passed.
 
 ## Files Changed
 
+- `tools/agent-monitoring/`: `token_report.py`, `token_report_metrics.py`
+- `tests/tools/test_token_report.py`
+- `docs/agent-monitoring/README.md`
+
 ## Completion Summary
+
+A PR's row no longer depends on which other PRs are listed, and work after its merge has its own column. AC3: on the real transcripts with a fixed end, the rows of #1375 and #1374 are identical with two and with nine PRs listed. The first real run showed that GitHub answers 502 to the list of 500 PRs with line counts; the list is now read without them and they are fetched for each shown PR (test added). The report takes several minutes on real data.

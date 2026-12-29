@@ -80,7 +80,7 @@ never HARD — don't propose `/clear` for an uncovered case.
 
 One file per **role name**, not `cwd` — several sessions share the main checkout. The template and the status words are
 in `docs/guidelines/session_roles/handover_notes.md`; write the note to it. Standing rules are not restated in a note:
-`CLAUDE.md`, memory and `agent-working/lead/rules_in_force.md` hold them.
+`CLAUDE.md`, memory and the owner rules pages (`docs/guidelines/session_roles/handover_notes.md`, "The rules page") hold them.
 
 ## After a card-changing merge
 

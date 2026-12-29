@@ -25,7 +25,9 @@ several lines that repeat its usage). Stage and PR attribution are heuristics:
   (test) or `S10` (close), labelled `(mention only)`: seats mention these far more often than they
   run them.
 - PR: the message's git branch is a PR's head branch and it is no later than the merge; else the turn
-  names the PR number, its head branch or one of its done tickets. Several PRs: tokens split evenly.
+  names the PR number, its head branch or one of its done tickets. Several PRs: tokens split evenly, and a
+  share of a PR that had already merged goes to its "after merge" column, not to its total.
+- Turns are matched against every merged PR in the list up to `--until`; `--prs` only picks the rows printed.
 """
 from __future__ import annotations
 
@@ -45,14 +47,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_working_paths import TICKETS, posix, resolve_legacy_citation  # noqa: E402
-from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, iter_transcript_files  # noqa: E402
-from sessions.roster import load_roster  # noqa: E402
+from model_prices import price_of  # noqa: E402
+from real_token_usage import (  # noqa: E402
+    DEFAULT_TRANSCRIPT_ROOT,
+    RepoSessions,
+    roster_seat_names,
+    select_transcripts,
+)
 from sessions.state import StateError, state_root  # noqa: E402
 from token_report_metrics import (  # noqa: E402
     SRC_DATA,
     Lookups,
     changed_lines,
     cut_sections,
+    merged_pr_files,
+    money,
     pr_line_sections,
     run_sections,
     start_contexts,
@@ -164,6 +173,7 @@ class Message:
     branch: Optional[str]
     turn: Turn
     split: Optional[Tuple[int, int]] = None  # (cache write 5m, cache write 1h); None when the message carries no split
+    model: Optional[str] = None  # picks the price row
 
 
 @dataclass
@@ -178,6 +188,9 @@ class Scan:
     bad_lines: int = 0
     known_runs: Dict[str, HeadlessRun] = field(default_factory=dict)  # by session id, from the run records
     runs: Dict[Tuple[str, str], HeadlessRun] = field(default_factory=dict)  # by seat key, headless sessions seen
+    folders_read: Dict[str, int] = field(default_factory=dict)  # transcripts per start folder name
+    folders_left_out: Dict[str, int] = field(default_factory=dict)
+    known_prs: Sequence[PullRequest] = ()  # the fixed set the turns were matched against
 
     def seat(self, turn: Turn) -> str:
         """The turn's session name, else the start of its session id."""
@@ -185,9 +198,10 @@ class Scan:
 
 
 class Matcher:
-    """Finds which of the selected PRs a piece of text names. Holds no text."""
+    """Finds which PRs of the fixed set a piece of text names. Holds no text."""
 
     def __init__(self, prs: Sequence[PullRequest]) -> None:
+        self.prs = tuple(prs)
         self.numbers = {pr.number for pr in prs}
         self.by_ticket: Dict[str, Set[int]] = defaultdict(set)
         self.by_branch: Dict[str, Set[int]] = defaultdict(set)
@@ -204,7 +218,7 @@ class Matcher:
         )
 
     def find(self, text: str) -> Set[int]:
-        """Numbers of the selected PRs that the text names."""
+        """Numbers of the set's PRs that the text names."""
         found = {int(n) for n in _PR_NUMBER_RE.findall(text) if int(n) in self.numbers}
         for ticket in _TICKET_RE.findall(text):
             found |= self.by_ticket.get(ticket, set())
@@ -342,7 +356,8 @@ def _record_usage(row: Dict[str, Any], stamp: Optional[float], turn: Turn, scan:
     scan.line_usage.append((stamp, values))
     message_id = str(_message(row).get("id") or row.get("requestId") or fallback_id)
     if message_id not in scan.messages:
-        scan.messages[message_id] = Message(stamp, values, row.get("gitBranch"), turn, _cache_split(usage))
+        scan.messages[message_id] = Message(stamp, values, row.get("gitBranch"), turn, _cache_split(usage),
+                                            _message(row).get("model"))
 
 
 def _cache_split(usage: Dict[str, Any]) -> Optional[Tuple[int, int]]:
@@ -404,9 +419,11 @@ def scan_file(path: Path, root: Path, matcher: Matcher, until: float, scan: Scan
 
 def scan_transcripts(root: Path, matcher: Matcher, until: float,
                      runs: Optional[Dict[str, HeadlessRun]] = None) -> Scan:
-    """Reads every transcript file under `root`, in path order."""
-    scan = Scan(known_runs=runs or {})
-    for path in sorted(iter_transcript_files(root)):
+    """Reads every transcript file of this repository under `root`, in path order."""
+    scan = Scan(known_runs=runs or {}, known_prs=matcher.prs)
+    selection = select_transcripts(root, sessions=RepoSessions(run_ids=scan.known_runs))
+    scan.folders_read, scan.folders_left_out = selection.read, selection.left_out
+    for path in sorted(selection.files):
         scan_file(path, root, matcher, until, scan)
     return scan
 
@@ -457,10 +474,11 @@ def _gh_json(command: List[str], run: Runner) -> Tuple[Any, str]:
 
 
 def fetch_pull_requests(run: Runner = subprocess.run) -> Tuple[Optional[List[Dict[str, Any]]], str]:
-    """The merged PR rows from `gh`, without their files, or None with the reason."""
+    """The merged PR rows from `gh`, or None with the reason. Files and line counts are left to `add_files`: GitHub
+    answers 502 when it must count the lines of this many PRs in one call."""
     rows, problem = _gh_json([
         "gh", "pr", "list", "--state", "merged", "--limit", str(PR_LIMIT),
-        "--json", "number,additions,deletions,headRefName,createdAt,mergedAt",
+        "--json", "number,headRefName,createdAt,mergedAt",
     ], run)
     if not problem and not isinstance(rows, list):
         problem = "gh output is not a list"
@@ -468,26 +486,40 @@ def fetch_pull_requests(run: Runner = subprocess.run) -> Tuple[Optional[List[Dic
 
 
 def add_files(rows: Sequence[Dict[str, Any]], numbers: Set[int], run: Runner = subprocess.run) -> List[int]:
-    """Puts each selected PR's changed files on its row; returns the PRs whose files could not be read."""
+    """Puts each selected PR's changed files and line counts on its row; returns the PRs that could not be read."""
     failed = []
     for row in rows:
         if row.get("number") not in numbers:
             continue
-        found, problem = _gh_json(["gh", "pr", "view", str(row["number"]), "--json", "files"], run)
+        found, problem = _gh_json(["gh", "pr", "view", str(row["number"]), "--json", "files,additions,deletions"], run)
         if problem or not isinstance(found, dict):
             failed.append(row["number"])
         else:
-            row["files"] = found.get("files") or []
+            row.update(files=found.get("files") or [], additions=found.get("additions"), deletions=found.get("deletions"))
     return failed
 
 
-def pr_shares(message: Message, by_branch: Dict[str, List[PullRequest]]) -> Dict[int, float]:
-    """Which PRs this message counts for, and what share of it each gets."""
+def pr_shares(message: Message, by_branch: Dict[str, List[PullRequest]],
+              merged_at: Dict[int, float]) -> Tuple[Dict[int, float], Dict[int, float]]:
+    """(counted, after merge): which PRs this message counts for and what share of it each gets. A named PR
+    that had merged before the message gets its share in the second dict."""
     candidates = [pr for pr in by_branch.get(message.branch or "", []) if message.timestamp <= pr.merged]
     if candidates:
-        return {min(candidates, key=lambda pr: pr.merged).number: 1.0}
+        return {min(candidates, key=lambda pr: pr.merged).number: 1.0}, {}
     named = sorted(message.turn.prs)
-    return {number: 1.0 / len(named) for number in named}
+    counted: Dict[int, float] = {}
+    after: Dict[int, float] = {}
+    for number in named:
+        (counted if message.timestamp <= merged_at[number] else after)[number] = 1.0 / len(named)
+    return counted, after
+
+
+def _by_branch(prs: Sequence[PullRequest]) -> Dict[str, List[PullRequest]]:
+    found: Dict[str, List[PullRequest]] = defaultdict(list)
+    for pr in prs:
+        if pr.branch and pr.branch not in MAIN_BRANCHES:
+            found[pr.branch].append(pr)
+    return found
 
 
 def _add(into: List[float], usage: Usage, weight: float = 1.0) -> None:
@@ -585,19 +617,6 @@ def _window_sections(scan: Scan, since: float, until: float) -> List[str]:
     return lines
 
 
-def roster_seat_names() -> Tuple[Dict[str, str], int]:
-    """Every name a roster seat's session may carry, mapped to its role id; and how many seats there are."""
-    names: Dict[str, str] = {}
-    roles = load_roster().roles
-    for role in roles:
-        aliases = [n for n in (role.role, role.session_name, role.legacy_session_name) if n]
-        for alias in aliases:
-            names.setdefault(alias, role.role)
-            for number in range(2, role.max_sessions + 1):
-                names.setdefault(f"{alias}-{number}", f"{role.role}-{number}")
-    return names, len(roles)
-
-
 def _p90(values: Sequence[int]) -> int:
     """Nearest-rank 90th percentile."""
     ordered = sorted(values)
@@ -666,20 +685,26 @@ def seat_costs(scan: Scan, since: float, until: float, seat_names: Dict[str, str
     }
 
 
-COST_WEIGHTS_FILE = Path(__file__).resolve().parent / "token_cost_weights.json"
+COST_WEIGHTS_FILE = Path(__file__).resolve().parent / "token_cost_weights.json"  # the label and the noise band
+PRICES_FILE = Path(__file__).resolve().parent / "daily_report_rules.json"  # the one price table
 SPLIT_CLASSES = ("fresh_input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
 MODELLED = "modelled"
 KINDS = ("implementer", "coordination", "RPG seats")
 
 
-def load_cost_weights(path: Optional[Path] = None) -> Dict[str, float]:
-    """The relative price per token class, from the one data table; a missing class is an error, not a default."""
-    path = path or COST_WEIGHTS_FILE
-    weights = json.loads(path.read_text(encoding="utf-8"))["weights"]
-    missing = [name for name in SPLIT_CLASSES if name not in weights]
-    if missing:
-        raise ValueError(f"{path.name} has no weight for: {', '.join(missing)}")
-    return {name: float(weights[name]) for name in SPLIT_CLASSES}
+Prices = List[Dict[str, Any]]  # rows: `match` model-id parts and USD per million tokens per class
+
+
+def load_prices(path: Optional[Path] = None) -> Prices:
+    """The price rows of the one data table; a missing class is an error, not a default."""
+    path = path or PRICES_FILE
+    prices: Prices = []
+    for row in json.loads(path.read_text(encoding="utf-8"))["prices_usd_per_mtok"]:
+        missing = [name for name in SPLIT_CLASSES if name not in row]
+        if missing:
+            raise ValueError(f"{path.name} has no price of {row['match']} for: {', '.join(missing)}")
+        prices.append({"match": row["match"], **{name: float(row[name]) for name in SPLIT_CLASSES}})
+    return prices
 
 
 def load_noise_band(path: Optional[Path] = None) -> float:
@@ -687,20 +712,36 @@ def load_noise_band(path: Optional[Path] = None) -> float:
     return float(json.loads((path or COST_WEIGHTS_FILE).read_text(encoding="utf-8"))["noise_band"])
 
 
-def _message_cost(message: Message, weights: Dict[str, float]) -> float:
-    bucket = _split_bucket()
-    _split_add(bucket, message)
-    return _modelled(bucket, weights)
+def _message_cost(message: Message, prices: Prices) -> float:
+    """The modelled cost in USD. An unsplit cache write is left out, never given a split; a model without a price
+    row costs nothing here and is named by `_unpriced`."""
+    row = price_of(message.model or "", prices)
+    if row is None:
+        return 0.0
+    cache_read, _, fresh, out = message.usage
+    five, hour = message.split or (0, 0)
+    counts = {"fresh_input": fresh, "cache_write_5m": five, "cache_write_1h": hour, "cache_read": cache_read, "output": out}
+    return sum(counts[name] * row[name] for name in SPLIT_CLASSES) / 1e6
+
+
+def _unpriced(messages: Iterable[Message], prices: Prices) -> Dict[str, int]:
+    """Tokens per model that has no price row."""
+    found: Dict[str, int] = defaultdict(int)
+    for message in messages:
+        if any(message.usage) and price_of(message.model or "", prices) is None:
+            found[message.model or "(no model recorded)"] += sum(message.usage)
+    return dict(sorted(found.items()))
 
 
 def _split_bucket() -> Dict[str, float]:
-    return {"messages": 0, "no_split": 0, "cache_write_unsplit": 0,
+    return {"messages": 0, "no_split": 0, "cache_write_unsplit": 0, "modelled_cost": 0.0,
             **{name: 0 for name in SPLIT_CLASSES}}
 
 
-def _split_add(bucket: Dict[str, float], message: Message) -> None:
+def _split_add(bucket: Dict[str, float], message: Message, prices: Prices) -> None:
     """One message into a bucket. Without the 5m/1h split its cache write goes to `cache_write_unsplit`."""
     cache_read, cache_write, fresh, out = message.usage
+    bucket["modelled_cost"] += _message_cost(message, prices)
     bucket["messages"] += 1
     bucket["fresh_input"] += fresh
     bucket["cache_read"] += cache_read
@@ -713,15 +754,9 @@ def _split_add(bucket: Dict[str, float], message: Message) -> None:
         bucket["cache_write_1h"] += message.split[1]
 
 
-def _modelled(bucket: Dict[str, float], weights: Dict[str, float]) -> float:
-    """The modelled cost of the split classes; an unsplit cache write is left out, never given a split."""
-    return sum(bucket[name] * weights[name] for name in SPLIT_CLASSES)
-
-
-def _split_row(bucket: Dict[str, float], weights: Dict[str, float]) -> Dict[str, Any]:
+def _split_row(bucket: Dict[str, float]) -> Dict[str, Any]:
     count = bucket["messages"]
-    return {**bucket, "no_split_share": bucket["no_split"] / count if count else None,
-            "modelled_cost": _modelled(bucket, weights)}
+    return {**bucket, "no_split_share": bucket["no_split"] / count if count else None}
 
 
 def _kinds_of(role: str) -> List[str]:
@@ -746,7 +781,7 @@ def _last_message(messages: List[Message]) -> Message:
 
 
 def _peer_by_kind(scan: Scan, turns: Dict[int, List[Message]], inside: Callable[[float], bool],
-                  seat_names: Dict[str, str], weights: Dict[str, float]) -> Dict[str, Dict[str, Any]]:
+                  seat_names: Dict[str, str], prices: Prices) -> Dict[str, Dict[str, Any]]:
     """Per seat kind, the main-session turns, the peer-triggered ones, and their modelled cost and share."""
     empty = {"turns": 0, "peer_turns": 0, "cost": 0.0, "peer_cost": 0.0, "dispatch_turns": 0, "dispatch_cost": 0.0,
              "no_split": 0}
@@ -758,8 +793,8 @@ def _peer_by_kind(scan: Scan, turns: Dict[int, List[Message]], inside: Callable[
             continue
         bucket = _split_bucket()
         for message in messages:
-            _split_add(bucket, message)
-        cost = _modelled(bucket, weights)
+            _split_add(bucket, message, prices)
+        cost = bucket["modelled_cost"]
         for kind in _kinds_of(role):
             row = kinds[kind]
             row["turns"] += 1
@@ -779,7 +814,7 @@ def _peer_by_kind(scan: Scan, turns: Dict[int, List[Message]], inside: Callable[
 
 
 def cost_split(scan: Scan, inside: Callable[[float], bool], seat_names: Dict[str, str],
-               weights: Dict[str, float]) -> Dict[str, Any]:
+               prices: Prices) -> Dict[str, Any]:
     """Per seat, for one window (`inside` says whether a time is in it): tokens by class (each assistant message
     once), the count and share of messages without the 5m/1h split, and a modelled cost; and per seat kind the
     peer-triggered share of main-session turns, by count and by modelled cost. Sessions outside the roster are in
@@ -791,13 +826,13 @@ def cost_split(scan: Scan, inside: Callable[[float], bool], seat_names: Dict[str
         if not any(message.usage):
             continue  # a failed call is written with zero usage
         if inside(message.timestamp):
-            _split_add(seats[seat_names.get(scan.seat(message.turn), OTHER_SESSIONS)], message)
-            _split_add(total, message)
+            _split_add(seats[seat_names.get(scan.seat(message.turn), OTHER_SESSIONS)], message, prices)
+            _split_add(total, message, prices)
         if not message.turn.is_sub:
             turns[id(message.turn)].append(message)
-    return {"seats": {name: _split_row(seats[name], weights) for name in sorted(seats)},
-            "all": _split_row(total, weights),
-            "peer": _peer_by_kind(scan, turns, inside, seat_names, weights)}
+    return {"seats": {name: _split_row(seats[name]) for name in sorted(seats)},
+            "all": _split_row(total),
+            "peer": _peer_by_kind(scan, turns, inside, seat_names, prices)}
 
 
 def _spans(until: float, cut: Optional[float], days: float) -> Dict[str, Tuple[float, float, bool]]:
@@ -811,25 +846,27 @@ def seat_cost_data(scan: Scan, until: float, cut: Optional[float], days: float,
                    roster: Tuple[Dict[str, str], int]) -> Dict[str, Any]:
     """What the per-seat table is formatted from, and what `--json` writes; `roster` is `roster_seat_names()`."""
     seat_names, roster_seats = roster
-    weights = load_cost_weights()
+    prices = load_prices()
     spans = _spans(until, cut, days)
     windows = {
         label: {**seat_costs(scan, lo, hi, seat_names, include_until=inc),
-                "split": cost_split(scan, _window(lo, hi, inc), seat_names, weights)}
+                "split": cost_split(scan, _window(lo, hi, inc), seat_names, prices)}
         for label, (lo, hi, inc) in spans.items()
     }
+    unpriced = _unpriced((m for m in scan.messages.values() if m.timestamp <= until), prices)
     return {"since": min(lo for lo, _, _ in spans.values()), "until": until, "cut": cut, "days": days,
-            "threshold": CONTEXT_THRESHOLD, "roster_seats": roster_seats, "weights": weights, "windows": windows}
+            "threshold": CONTEXT_THRESHOLD, "roster_seats": roster_seats, "prices": prices, "unpriced": unpriced,
+            "windows": windows}
 
 
 def add_cut_metrics(data: Dict[str, Any], scan: Scan, merged: Sequence[PullRequest],
                     seat_names: Dict[str, str], lines: Callable[[float, float], Tuple[Optional[int], Optional[int]]]) -> None:
     """Puts each window's `metrics` and `start` on `data`; `merged` is every listed PR, `lines` reads git."""
     messages = list(scan.messages.values())
-    weights = data["weights"]
+    prices = data["prices"]
     data["noise_band"] = load_noise_band()
 
-    look = Lookups(role_of=lambda m: seat_names.get(scan.seat(m.turn)), cost=lambda m: _message_cost(m, weights))
+    look = Lookups(role_of=lambda m: seat_names.get(scan.seat(m.turn)), cost=lambda m: _message_cost(m, prices))
     for label, (lo, hi, inc) in _spans(data["until"], data["cut"], data["days"]).items():
         inside = _window(lo, hi, inc)
         window = data["windows"][label]
@@ -844,16 +881,14 @@ def cut_report(data: Dict[str, Any], scan: Scan, selected: Optional[Sequence[Pul
     since, until = data["since"], data["until"]
 
     def cost(message: Message) -> float:
-        return _message_cost(message, data["weights"])
+        return _message_cost(message, data["prices"])
 
     out = cut_sections(data, _table) + run_sections(messages, scan.runs, _window(since, until, True), cost, _table)
     if selected:
-        by_branch: Dict[str, List[PullRequest]] = defaultdict(list)
-        for pr in selected:
-            if pr.branch and pr.branch not in MAIN_BRANCHES:
-                by_branch[pr.branch].append(pr)
+        by_branch = _by_branch(scan.known_prs)
+        merged_at = {pr.number: pr.merged for pr in scan.known_prs}
         out += pr_line_sections([m for m in messages if m.timestamp <= until], selected,
-                                lambda m: pr_shares(m, by_branch), cost, _table)
+                                lambda m: pr_shares(m, by_branch, merged_at)[0], cost, _table)
     return out
 
 
@@ -920,20 +955,29 @@ _SPLIT_COLUMNS = (
 )
 
 
+def _split_cell(row: Optional[Dict[str, Any]], key: str, percent: bool) -> str:
+    """A cell of the tokens-by-class table; the cost is USD."""
+    value = row.get(key) if row else None
+    if key == "modelled_cost" and value is not None:
+        return money(value)
+    return _cell(row, key, percent)
+
+
 def cost_split_sections(data: Dict[str, Any]) -> List[str]:
     """The tokens-by-class table and the peer-triggered share by seat kind, as markdown lines."""
     labels = ("window",) if data["cut"] is None else ("before", "after")
     windows = {label: data["windows"][label]["split"] for label in labels}
     names = sorted({name for w in windows.values() for name in w["seats"]}, key=lambda n: (n == OTHER_SESSIONS, n))
-    rows = [[name, *(" / ".join(_cell(w["seats"].get(name), key, pct) for w in windows.values())
+    rows = [[name, *(" / ".join(_split_cell(w["seats"].get(name), key, pct) for w in windows.values())
                      for _, key, pct in _SPLIT_COLUMNS)] for name in names]
     rows.append(["all seats and sessions",
-                 *(" / ".join(_cell(w["all"], key, pct) for w in windows.values()) for _, key, pct in _SPLIT_COLUMNS)])
+                 *(" / ".join(_split_cell(w["all"], key, pct) for w in windows.values()) for _, key, pct in _SPLIT_COLUMNS)])
     lines = _table("Per seat: tokens by class and modelled cost", ["seat", *(c[0] for c in _SPLIT_COLUMNS)], rows)
-    weights = data["weights"]
-    lines += ["", "Cost (modelled) = " + " + ".join(f"{weights[name]:g} x {name.replace('_', ' ')}" for name in SPLIT_CLASSES)
-              + f", weights from {COST_WEIGHTS_FILE.name}. It is a {MODELLED} figure: there is no billing source.",
-              "Each assistant message counts once. A message without the 5m/1h cache-write split is counted under "
+    lines += ["", f"Cost (modelled) is in USD: each message's tokens per class times the price per million of its model, "
+              f"from {PRICES_FILE.name}. It is a {MODELLED} figure: there is no billing source."]
+    lines += [f"No price row for {model}: {_number(tokens)} tokens up to {_day(data['until'])}, counted as tokens and "
+              "in no cost figure." for model, tokens in data["unpriced"].items()]
+    lines += ["Each assistant message counts once. A message without the 5m/1h cache-write split is counted under "
               "\"messages without split\"; its cache write is shown as \"cache write, no split\" and is left out of the "
               "modelled cost. No split is ever estimated."]
     if data["cut"] is not None:
@@ -963,28 +1007,30 @@ class Attribution:
 
     totals: Dict[int, List[float]] = field(default_factory=lambda: defaultdict(_bucket))
     relay: Dict[int, float] = field(default_factory=lambda: defaultdict(float))
+    after: Dict[int, float] = field(default_factory=lambda: defaultdict(float))  # named, but after the merge
     seats: Dict[int, Dict[str, float]] = field(default_factory=lambda: defaultdict(lambda: defaultdict(float)))
     everything: float = 0.0
     attributed: float = 0.0
 
 
 def attribute(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, float]) -> Attribution:
-    """Splits each message's tokens over the PRs it counts for.
+    """Splits each message's tokens over the PRs it counts for, out of the scan's fixed set.
 
     PR totals take every message up to the window's end; `everything` and `attributed` take the window
-    only, so the unattributed share is not inflated by history belonging to PRs that are not listed.
+    only, and `attributed` only what went into a total of the listed `prs`.
     """
     since, until = window
-    by_branch: Dict[str, List[PullRequest]] = defaultdict(list)
-    for pr in prs:
-        if pr.branch and pr.branch not in MAIN_BRANCHES:
-            by_branch[pr.branch].append(pr)
+    by_branch = _by_branch(scan.known_prs)
+    merged_at = {pr.number: pr.merged for pr in scan.known_prs}
+    listed = {pr.number for pr in prs}
     result = Attribution()
     for message in scan.messages.values():
         if message.timestamp > until:
             continue
         tokens = sum(message.usage)
-        shares = pr_shares(message, by_branch)
+        shares, late = pr_shares(message, by_branch, merged_at)
+        for number, share in late.items():
+            result.after[number] += tokens * share
         for number, share in shares.items():
             _add(result.totals[number], message.usage, share)
             result.seats[number][scan.seat(message.turn)] += tokens * share
@@ -992,8 +1038,23 @@ def attribute(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, float
                 result.relay[number] += tokens * share
         if message.timestamp >= since:
             result.everything += tokens
-            result.attributed += tokens if shares else 0
+            result.attributed += tokens * sum(share for number, share in shares.items() if number in listed)
     return result
+
+
+def _set_lines(prs: Sequence[PullRequest], known: Sequence[PullRequest], until: float) -> List[str]:
+    """Which set the turns were matched against, and the printed PRs that are older than it."""
+    if not known:
+        return ["", f"No merged PR up to {_day(until)} to match turns against."]
+    oldest = min(pr.merged for pr in known)
+    lines = ["", f"Turns are matched against one set, whatever `--prs` lists: {len(known)} merged PRs up to "
+             f"{_day(until)}, the oldest merged {_day(oldest)}."]
+    older = [f"#{pr.number}" for pr in sorted(prs, key=lambda pr: pr.number)
+             if pr.created is not None and pr.created < oldest]
+    if older:
+        lines.append(f"Warning: opened before that oldest merge: {', '.join(older)}. PRs merged earlier are not "
+                     "in the set, so these rows are not split with them.")
+    return lines
 
 
 def _pr_sections(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, float]) -> List[str]:
@@ -1016,17 +1077,19 @@ def _pr_sections(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, fl
         )
         rows.append([
             f"#{pr.number}", *map(_number, totals[pr.number]), _number(total), _number(pr.lines),
-            _number(ratio), f"{relay_share:.0%}", notes,
+            _number(ratio), f"{relay_share:.0%}", _number(found.after[pr.number]), notes,
         ])
     lines = [
         "",
         f"PR rows count every message attributed to the PR in any transcript present up to {_day(until)}. "
         "They are not a subset of the window total. `partial`: the PR was opened before the oldest "
-        "transcript timestamp.",
+        "transcript timestamp. `after merge`: tokens of turns that named the PR after it merged; they are in no "
+        "other column.",
     ]
+    lines += _set_lines(prs, scan.known_prs, until)
     lines += _table(
         "Per merged PR (heuristic)",
-        ["PR", *USAGE_HEADERS, "total", "lines", "tokens per line", "relay share", "notes"],
+        ["PR", *USAGE_HEADERS, "total", "lines", "tokens per line", "relay share", "after merge", "notes"],
         rows,
     )
     lines += ["", "Lines are GitHub's additions plus deletions, monitoring shard rows included."]
@@ -1058,6 +1121,10 @@ def render(scan: Scan, prs: Optional[Sequence[PullRequest]], window: Tuple[float
     if not scan.messages:
         return "Token report unavailable: no transcript messages found on this machine."
     lines = _window_sections(scan, since, until)
+    folders = sorted({*scan.folders_read, *scan.folders_left_out})
+    lines += _table("Start folders", ["start folder", "transcripts read", "transcripts left out"],
+                    [[name, _number(scan.folders_read.get(name, 0)), _number(scan.folders_left_out.get(name, 0))]
+                     for name in folders])
     if notes:
         lines += ["", *notes]
     if prs is None:
@@ -1076,6 +1143,24 @@ def _load_rows(pr_data: Optional[str]) -> Tuple[Optional[List[Dict[str, Any]]], 
         return None, f"--pr-data not readable ({type(error).__name__})"
 
 
+def _fixed_set(rows: List[Dict[str, Any]], args: argparse.Namespace, until: float,
+               repo: Path) -> Tuple[List[PullRequest], List[str]]:
+    """Every merged PR of the list up to `until`, whatever `--prs` says, and notes on missing ticket ids. A row
+    without files takes them from origin/main; call it before `add_files` puts files on the listed rows only."""
+    listed = [pr for pr in pull_requests_from_json(rows) if pr.merged <= until]
+    if args.pr_data or not listed:
+        return listed, []
+    found = merged_pr_files(min(pr.merged for pr in listed) - 86400, repo)
+    if found is None:
+        return listed, ["git log of origin/main failed, so turns are matched by PR number and branch only."]
+    filled = [{**row, "files": row.get("files") or [{"path": p} for p in found.get(row.get("number", 0), [])]}
+              for row in rows]
+    absent = sum(1 for pr in listed if pr.number not in found)
+    notes = [f"{absent} PRs of the set are not on the local origin/main, so their ticket ids are not matched "
+             "(fetch first)."] if absent else []
+    return [pr for pr in pull_requests_from_json(filled) if pr.merged <= until], notes
+
+
 def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
             window: Tuple[float, float]) -> Tuple[List[PullRequest], List[str]]:
     """The PRs to list, and what the reader should know about the list."""
@@ -1090,6 +1175,10 @@ def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
         missing = sorted(set(args.prs) - {pr.number for pr in selected})
         if missing:
             notes.append("Not found among merged PRs: " + ", ".join(f"#{n}" for n in missing) + ".")
+        late = sorted(pr.number for pr in selected if pr.merged > until)
+        if late:
+            notes.append("Merged after --until, so not listed: " + ", ".join(f"#{n}" for n in late) + ".")
+            selected = [pr for pr in selected if pr.merged <= until]
     else:
         selected = [pr for pr in listed if since <= pr.merged <= until]
     if not args.pr_data:
@@ -1097,7 +1186,7 @@ def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
         failed = add_files(rows, numbers)
         selected = [pr for pr in pull_requests_from_json(rows) if pr.number in numbers]
         if failed:
-            notes.append("Files not read, so no ticket ids, for: " + ", ".join(f"#{n}" for n in failed) + ".")
+            notes.append("Files not read, so no ticket ids and no line count, for: " + ", ".join(f"#{n}" for n in failed) + ".")
     return selected, notes
 
 
@@ -1152,10 +1241,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     rows, problem = _load_rows(args.pr_data)
     selected: Optional[List[PullRequest]] = None
     notes: List[str] = []
+    known: List[PullRequest] = []
+    repo = Path(__file__).resolve().parents[2]
     if rows is not None:
+        known, set_notes = _fixed_set(rows, args, until, repo)
         selected, notes = _select(rows, args, (since, until))
+        notes += set_notes
 
-    scan = scan_transcripts(root, Matcher(selected or []), until, _runs(args))
+    scan = scan_transcripts(root, Matcher(known), until, _runs(args))
     roster = roster_seat_names()
     for run in scan.runs.values():  # a slot the roster does not list yet is still the worker's own seat
         roster[0].setdefault(run.seat, run.seat)
@@ -1164,7 +1257,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     if rows is not None:
         merged, more = _merged_in(rows, costs["since"], args, until)
         notes += more
-    repo = Path(__file__).resolve().parents[2]
     add_cut_metrics(costs, scan, merged, roster[0], lambda lo, hi: changed_lines(lo, hi, repo))
     if args.json:
         Path(args.json).write_text(json.dumps(costs, sort_keys=True) + "\n", encoding="utf-8")

@@ -45,7 +45,7 @@ CLEAR_BASELINE_ITE = 550_000  # study #634 7801916927: 320k crossing to /clear +
 AFTER_REQUESTS = 10
 CHARS_PER_TOKEN = 4
 
-_NOTE_PATH = r"(?:\.claude/handover/[^\s'\"|;&<>]*\.md|rules_in_force\.md)"
+_NOTE_PATH = r"(?:\.claude/handover/[^\s'\"|;&<>]*\.md|rules_in_force(?:_game)?\.md)"
 _NOTE_RE = re.compile(_NOTE_PATH)
 _WRITTEN_TO_RE = re.compile(r">\s*['\"]?[^\s'\"|;&<>]*" + _NOTE_PATH)
 _READER_RE = re.compile(r"^(?:\w+=\S+\s+)*(cat|head|tail|sed)\b")

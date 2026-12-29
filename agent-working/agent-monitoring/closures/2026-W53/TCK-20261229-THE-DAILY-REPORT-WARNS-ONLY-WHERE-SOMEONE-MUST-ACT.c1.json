@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "765faba3fc34da8aa73d745690eace7c417074f6",
+  "close_ts": "2026-12-29T04:41:43Z",
+  "closure_id": "TCK-20261229-THE-DAILY-REPORT-WARNS-ONLY-WHERE-SOMEONE-MUST-ACT#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-7b8c9df611534eea",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261229-THE-DAILY-REPORT-WARNS-ONLY-WHERE-SOMEONE-MUST-ACT",
+    "claude-TCK-20261229-THE-DAILY-REPORT-WARNS-ONLY-WHERE-SOMEONE-MUST-ACT-1798519301115"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261229-THE-DAILY-REPORT-WARNS-ONLY-WHERE-SOMEONE-MUST-ACT",
+  "tier": "hotfix",
+  "writer": "hand"
+}

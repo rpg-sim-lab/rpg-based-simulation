@@ -37,7 +37,7 @@ remains the ground truth for a human; do not relay a `GREEN` as fact without `co
 
 Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when a plan that changes `src/` adds a durable record or field, adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry), or crosses a domain seam (its files route to more than one domain under `tools/sessions/route.py`, or it adds a field that code owned by another domain reads). This holds on every route, R0 and R1 included. Do not run it on any other plan (a bug fix inside one record, a tuning value, or a plan whose files are all outside `src/`). The rule review is a separate run of the same agent; design-fit does not replace it. A triggered plan states its key and lifecycle and its seam list (functions or seams called from outside their module, with signatures); without them the review returns `NOT REVIEWABLE`. Mode, inputs, verdicts and reply shape: `.claude/agents/architecture-reviewer.md`, "Design fit".
 
-The planner sends every reply to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR, the lead seat that hands the owner its merge command checks that it ran (#1093 7799831239). The review stays the planner's.
+The planner sends every reply to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR, the lead seat that hands the owner its merge command checks that it ran (#1093 7799831239). The review stays the planner's. On u24desktop the domain seats take both to the owner themselves, and the planner that asks for the merge makes sure that the review ran ([cross-session messages](cross_session_messages.md), "Who asks the owner").
 
 **Once more on the finished code** (owner, #1093 8112658791). When the plan needed this review, the planner runs the same reviewer again on the finished diff, before the close and the merge ask, whether a seat or a worker built it. The prompt says `design-fit, finished code` and gives the ticket, plan.md, the first reply and a file with the diff. It checks that the code follows the approved design and adds no durable record, shared mechanism or domain seam that the plan does not name. A plan that did not need the first review gets no second one; if the code added such a thing without the plan naming it, the first review is due now. The planner has a deviation fixed or explains it, writes one line in the PR's Review notes (the verdict and what was done), and adds `{"phase":"Architecture-Verify","agent":"architecture-reviewer","status":"ok","summary":"<verdict>"}` to the `--events` of the close. Nothing blocks on it.
 
@@ -143,8 +143,23 @@ Owner, #1093 8024911069, until about 90% of the planned RPG exists.
 `merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
 `data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
 on #1093. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
-merges every PR that changes game code, and decides every design question. Send merge-ready lines to the lead as
-before.
+merges every PR that changes game code, and decides every design question. On ubuntu, send merge-ready lines to the
+lead as before. On u24desktop each planner asks the owner for its own merges and the lead does not read the PR a second
+time ([cross-session messages](cross_session_messages.md), "Who asks the owner"); the review by a fresh reader and
+`merge_ready` stay.
+
+**What the lead does on u24desktop** (owner, #1093 8177692824):
+
+- **Risky changes, before the merge ask.** The planner sends the lead the PR number and the one point when a PR loosens a
+  test or check, touches another domain's files, adds a mechanism that several domains will use, or changes an earlier
+  owner decision. The lead looks only at that point. Every other PR goes straight to the owner.
+- **Conflicts and order.** When open changes of two domains edit the same files, or one should go first, the lead tells the
+  planners before they ask the owner.
+- **One spot check a day** on a merged change: did the review happen, are the tests real, was the owner's decision followed.
+- **After merges.** When main breaks or the daily world run gets worse, the lead finds the change that caused it and tells
+  its planner.
+
+The lead does not judge a domain's logic, reread every change or give a second approval.
 
 ### Closing a ticket with no implementation (`## Disposition`)
 
@@ -192,8 +207,8 @@ check through `include`; for a bare `make docs-registry`, `git add` the closing 
 Closing a ticket also leaves no stale copy behind: `check_ticket_finalized` fails naming a
 same-basename file under `agent-working/tickets/todos/` (any subfolder), and
 `record_hand_orchestrated_closure.py` deletes the `todos/` and `inprogress/` copies of the ticket it
-closes and prints which. This covers tickets filed directly into `todos/`, which CLAUDE.md "After Work"
-does not mention; the CLAUDE.md wording is unchanged because the tooling makes the omission loud.
+closes and prints which. This covers tickets filed directly into `todos/`, which the skill `closing-a-ticket` ("After Work")
+does not mention; its wording is unchanged because the tooling makes the omission loud.
 
 The CLI also prints `[advisory]` lines from `run_advisory_checks()`, currently two (`OK`/`WARN`/`NA`):
 `test_plan_proof_fields` lists the mandatory `## Proof Plan` fields (defined in
@@ -404,7 +419,7 @@ as a lifecycle or clock question that no gate asked.
 frontmatter `date:` (`LIFECYCLE_SECTION_REQUIRED_FROM`); a ticket with no parseable date is also passed. The
 section is rendered into the PR body's `## Verification` (below) and `tools/delivery/pr_body_lint.py` reports (a `::warning::`, exit code unchanged) a
 template-shaped PR body without the line. **Advisory first; promotion to blocking is a later owner decision after the fill-rate baseline** (owner decision, #715 6972698325). `tools/gate_checks/lifecycle_section_fill_rate.py` reports the fill and `N/A`
-rate of tickets dated on or after the landing date. `CLAUDE.md`'s "Ticket Format" required-sections list names the section (owner yes, #715 6972548742).
+rate of tickets dated on or after the landing date. The required-sections list in `.claude/rules/tickets.md` names the section (owner yes, #715 6972548742).
 
 ### Overlap scan on new tickets (advisory)
 
@@ -494,7 +509,7 @@ line in one of those two sections; prose such as "no gaps remain" or "except as 
 not read. A line beginning `Revert evidence` is proof a test catches the bug, not a gap, and is skipped.
 A match is one `Known gap:` line under that ticket's Verification, outside the cap, cut to 160 characters keeping a `FAIL` (the first one outside an id, else the first); it is skipped only when it equals the Result line as rendered (the `Result:` and `Known gap:` prefixes aside), and the same gap stated twice shows once. When nothing matches, the PR-level line says `none stated (no FAIL or Known gap: line in any ticket's
 Test/Completion Summary)`, so it names what was checked rather than asserting nothing exists. A pointer
-to this marker in CLAUDE.md's closure guidance is left for the owner to decide (a governing file).
+to this marker in the closing skill is left for the owner to decide (a governing file).
 
 ---
 

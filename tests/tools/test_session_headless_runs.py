@@ -348,7 +348,9 @@ def _closed_with_denial(tmp_path: Path, command: str) -> hr.RunRecord:
                                                "tool_input": {"command": command}}]})
     _report(tmp_path, record, status="ok")
     hr.reconcile(tmp_path)
-    return hr.find_run(tmp_path, _rid())
+    done = hr.find_run(tmp_path, _rid())
+    assert done is not None
+    return done
 
 
 def test_a_hit_on_our_own_limit_keeps_the_workers_status_and_tells_only_the_planner(tmp_path):
