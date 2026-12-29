@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [cognition, feature-flags]
 ---
@@ -15,7 +15,7 @@ tags: [cognition, feature-flags]
 The approved cognition cuts that change the state hash land together, so it moves once
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -72,6 +72,7 @@ Each cut also removes its tests, its checkpoint fields, its row in the feature f
 - docs/plans/systemic_world/memory_foundation_design.md
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR/ (plan, investigation, test plan, design review, equality_arm.py)
 - agent-working/stored_artifacts/TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS/inventory.md and verdicts.md
 
 ## Related Code Areas
@@ -155,17 +156,12 @@ Run 7 (plan step 9).
 - Second design check on the finished code: FIT_WITH_NOTES, nothing to change in the design.
 
 ## Test Summary
-Run 6: code health (0 new, 0 worse) and import contracts (17 kept) pass. No test under `tests/tools` or `tests/static` changed, so no light run. The queued check over steps 1 to 8 is submitted, result not recorded here.
-
-Run 5: code health (0 new, 0 worse) and import contracts (17 kept) pass; `tests/static/test_trust_is_read_in_one_place.py` ran light (10 passed). The queued check over steps 1 to 7 is submitted, result not recorded here.
-
-Run 4: code health (0 new, 0 worse) and import contracts (17 kept) pass. No test under `tests/tools` or `tests/static` changed, so no light run. The queued check over steps 1 to 6 is submitted, result not recorded here.
-
-Run 1: `test_checkpoint_schema.py` and `test_proof_digest_contract.py` ran queued (q1038: `1 failed, 21 passed` for the proof digest file alone, the one failure being the unrecorded v6 pin that the last commit sets). The shared-runner test ran light and passed (5). The full check line on the last code commit was withdrawn by rpg-planner and replaced by the planner's own job, so it has no result here. `test_live_signal_golden.py` is expected red until the golden is re-recorded (the worker rules allow no form that sets `GOLDEN_RECORD`). Code health and import contracts pass.
-
-Run 2: code health, import contracts and the phase inventory check pass; the shared-runner test ran light and passed (5). The v6 pin test is expected red until re-pinned, and `test_live_signal_golden.py` until re-recorded. The queued check's result is not recorded here.
-
-Run 3: code health (0 new, 0 worse) and import contracts (17 kept) pass; the shared-runner test ran light and passed (5). The v6 pin and live-signal golden tests are expected red. The queued check over steps 1 to 5 is submitted, result not recorded here.
+- Equality of old and new code in a default world: jobs q1151 (before) and q1152 (with the change), frontier_living_world and crowded_frontier, seed 42, 2,000 ticks, a hash every 50 ticks, removed fields left out by name: 82 of 82 hashes equal.
+- Host check over the whole change (q1149, q1150): 10,230 and 4,241 passed, type check clean. Two failures: a list of dormant links that still named a removed step (corrected) and `test_bravery_quartile_combat_rate_2x`, a known red of main.
+- After main with fractions in attack and defence was merged in (q1172): 1,246 passed; the one failure printed the sixth digest of the sample state, which is recorded now. The five older digests are reproduced from the same state.
+- Old-shape checkpoints: a marriage and a trusted source from before the cut load, an undeclared removed field is refused. Not tested with a checkpoint file of a real old run.
+- Code health, 17 import contracts and the phase inventory pass.
+- One scene row that used the removed memory step now asserts a remembered place that is there from the start of the tick; it is weaker than before.
 
 ## Files Changed
 Step 1: `src/engine/{checkpoint_schema,scenario_checkpoint}.py`, `tools/rpg_measure/goal_baseline_common.py`, `tests/unit/engine/test_checkpoint_schema.py`.
@@ -179,6 +175,9 @@ Step 8: deleted `src/domains/emotion/habit_{phase,service}.py` and five test fil
 Step 9: `docs/{mechanics,engine,simulation,world,world_rules,cognition,core,architecture,performance,plans,guidelines,event_ledger}/`, `registries/mechanisms.yaml`, and `equality_arm.py` in the ticket's stored artifacts.
 
 ## Completion Summary
+All nine steps are in one change: the second memory update, the role model, the habits, the second model of perception, the stored guesses with search zones, the five social histories and the smaller unread fields are gone, with their switches, profile keys, tests and documents. The state hash moves once, to its sixth form. An old checkpoint loads and drops the removed values by name. The social memory record no longer checks its own class name (P22).
+
+Lost values: the tick of a marriage and the last outcome of a trusted source; nothing read them. Left for later: `intelligence_tier` has no reader any more; two performance baselines still hold the old step names; the parity rows are listed for the milestone update.
 
 ## Carried From Closed Tickets
 - Carries TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE: item P22: the canonical dict must not check its own class name as an attribute; round-trip test passes, and any moved hash or pinned fixture is an owner ask.
