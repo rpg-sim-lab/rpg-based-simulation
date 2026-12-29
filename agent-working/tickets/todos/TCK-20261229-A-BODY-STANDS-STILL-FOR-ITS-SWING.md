@@ -15,7 +15,7 @@ tags: []
 A body that strikes, shoots or casts stands still for its swing
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 standard
@@ -68,7 +68,7 @@ agent-working/stored_artifacts/TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING/
 src/engine/walking_clock.py, src/engine/combat.py, src/core/updates.py, src/core/navigation_component.py
 
 ## Assumptions / Open Questions
-None open.
+**ON HOLD (rpg-designer, 2026-12-29): no code.** The owner is changing the rule: the swing as a share of the body's own time between blows, and the damage at its END. If he confirms, the blow becomes an entry of the common action record, is built after it, and this plan with its own field is replaced.
 
 ## Durable state, lifecycle and clocks
 One new field on navigation, `feet_held_until` (typed update, present in the saved form only once set, checkpoint rule): the tick until which a blow holds the feet; the walking clock stays the end of the last step, the later of the two counts.

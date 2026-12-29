@@ -11,6 +11,8 @@ tags: []
 
 # Plan: the swing of a blow
 
+**ON HOLD, see the ticket. Do not build this version.**
+
 One step, on top of the walking clock. Version 2, after the design check (FIT_WITH_NOTES, 2026-12-29; all its points are taken in).
 
 1. **Data.** `swing_ticks: 4` in one row with the other common numbers of a blow; the graze change moves the bar's numbers beside it. An optional `swing_ticks` on a skill's row. Checked at load: 0 or more, and shorter than the time between two blows of the QUICKEST body, computed by the function that gives the bar's gain, not the common 11 ticks: else a quick body would stand as long as it keeps striking.
