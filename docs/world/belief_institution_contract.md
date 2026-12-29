@@ -26,7 +26,7 @@ This is the terminal idea in the M5 "Memory, Reputation & Legacy" epic's Fame �
 Belief-Institution chain. As of `TCK-20260907-CHRONICLE-BELIEF-CONSUMER-WIRING` (2026-09-07) it has
 a real live route-scoring consumer via `AdventureRouteScorer.score()`'s `personality_bias`
 mechanism — see "Live Consumer" below. It still has **no live perception/motivation consumer**
-(the `PerceptionFilterService`/`MotivationBiasService` gap idea 57's own `LegendFact` shares and
+(the perception/`MotivationBiasService` gap idea 57's own `LegendFact` shares and
 remains unresolved for, per §2.53's own disclosed scope) — these are two distinct consumer paths,
 and only the route-scoring one is resolved here.
 

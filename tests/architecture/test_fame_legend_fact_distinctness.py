@@ -11,9 +11,8 @@ AC5: this ticket introduces zero references to BeliefEntry, KnowledgeFact, or
 the pre-existing, unrelated LegendaryArrivalEvent/LEGENDARY_ARRIVAL
 faction-reputation concept -- LegendFact must never be confused with it.
 
-AC4: this ticket adds zero new PerceptionUpdatePhase call sites in the live
-pipeline, and zero new MotivationBiasService.compute_bias_multiplier() call
-sites outside its own module.
+AC4: this ticket adds zero new MotivationBiasService.compute_bias_multiplier()
+call sites outside its own module.
 
 Also guards the Mechanics/Engine constraint that src/domains/fame/model.py and
 src/domains/fame/deriver.py stay pure/stateless (no src.engine or
@@ -95,18 +94,7 @@ def test_fame_module_no_belief_entry_knowledge_fact_or_legendary_arrival_referen
     )
 
 
-def test_fame_module_no_perception_update_phase_call_site_increase():
-    phase_text = Path("src/domains/perception/phase.py").read_text(encoding="utf-8")
-    pipeline_text = Path("src/engine/pipeline.py").read_text(encoding="utf-8")
-
-    # PerceptionUpdatePhase( must have zero live pipeline call sites -- confirmed
-    # dormant per docs/simulation/domains/perception_contract.md and
-    # TCK-20260831-DEAD-COGNITION-SCHEMA-DECISION; this ticket must not change that.
-    assert "PerceptionUpdatePhase(" not in pipeline_text, (
-        "AuthoritativeApplyPipeline.refine() now constructs PerceptionUpdatePhase -- "
-        "this ticket must not wire PerceptionUpdatePhase into the live pipeline"
-    )
-
+def test_compute_bias_multiplier_has_no_call_site():
     # compute_bias_multiplier( must have zero call sites anywhere. TCK-20260908-DEAD-DOCTRINE-
     # VALUES-CHAIN-RETIREMENT (2026-09-08) deleted MotivationBiasService entirely (confirmed
     # dead, see docs/guidelines/intentional_divergences.md §2.53) -- this guard now also catches
@@ -119,11 +107,6 @@ def test_fame_module_no_perception_update_phase_call_site_increase():
             "dead and deleted (TCK-20260908-DEAD-DOCTRINE-VALUES-CHAIN-RETIREMENT); it must not "
             "be reintroduced without revisiting that decision"
         )
-
-    # phase.py itself is read here only to confirm it still exists/is unmodified in
-    # spirit -- no assertion needed beyond the pipeline.py scan above, since
-    # PerceptionUpdatePhase's own definition living in phase.py is expected.
-    assert "class PerceptionUpdatePhase" in phase_text
 
 
 def test_coming_of_age_candidate_roles_unchanged():

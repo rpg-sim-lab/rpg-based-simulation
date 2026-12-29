@@ -12,10 +12,10 @@ see agent-working/staging_artifacts/TCK-20260914-COGNITION-BUNDLE-SET-WHOLE-OBJE
 for the full writer enumeration and the structural-options evaluation).
 
 `read_through_cognition()` is the single, sanctioned way to obtain the correct base `CognitionModel`
-to build a new one on top of. Every real writer (src/domains/memory/phase.py,
-src/domains/combat_engagement/phase.py, src/domains/emotion/habit_phase.py,
+to build a new one on top of. Every real writer (src/engine/known_places.py,
+src/domains/combat_engagement/phase.py,
 src/engine/pipeline_phases/hardening.py, src/systems/lifecycle_systems/lifecycle.py,
-src/strategy/role_model_phase.py, src/engine/decision/flight_end.py) calls this instead of
+src/engine/decision/flight_end.py) calls this instead of
 reading `entity.cognition` directly, in priority order: this call's own already-staged write, then
 progressively earlier same-tick writes, then the tick-start snapshot as the final fallback.
 

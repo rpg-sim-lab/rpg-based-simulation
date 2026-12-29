@@ -173,9 +173,8 @@ order.
   invalidate the Rule Catalog; it means the Catalog successfully exposed a real architecture
   mismatch. See `review-exports/knowledge-agency-batch-06-review.md`'s explicit call-outs for
   this and further confirmed gaps, correctly split into CONFLICTING / INERT-OFF / MISSING
-  categories (`knowledge_model` has no decision consumer, INERT/OFF; `PerceptionUpdatePhase`
-  has zero production call sites, INERT/OFF; `MemoryUpdatePhase` is wired but inactive,
-  INERT/OFF; no in-simulation motive-inference mechanism, MISSING; no intermediary-link-failure
+  categories (`knowledge_model` has no decision consumer, INERT/OFF; no salience/attention layer
+  behind `PerceptionGate`, MISSING; no in-simulation motive-inference mechanism, MISSING; no intermediary-link-failure
   or content-distortion modeling, MISSING, reconfirming REACH-05's own already-flagged gap). See
   `tmp/knowledge-agency-batch-06-report.md` (local, not part of this catalog) for the full
   disposition report.
@@ -567,11 +566,8 @@ follow-up):**
 - **Confirmed INERT/OFF.** `entity.cognition.knowledge_model` (`KnowledgeFact`/`UnknownFact`)
   has zero decision-making consumers outside `src/cognition/` itself — decisions that do depend
   on belief-like state read the separate `strategic.leads`/`BeliefEntry` system instead.
-- **Confirmed INERT/OFF (dead in production).** `PerceptionUpdatePhase` (the salience/attention/
-  budget layer) has zero call sites in `AuthoritativeApplyPipeline.refine()`; only the upstream
-  binary `PerceptionGate` is confirmed live.
-- **Confirmed INERT/OFF (wired-but-inactive).** `MemoryUpdatePhase` (causal/spatial/temporal
-  memory) is gated behind `ENABLE_MEMORY_UPDATE`, which defaults OFF.
+- **Confirmed MISSING.** There is no salience/attention/budget layer; only the binary
+  `PerceptionGate` is confirmed live.
 - **Confirmed MISSING.** No in-simulation motive-inference mechanism exists —
   `CognitionPatternMiner` is offline developer/observability tooling, not a world mechanism.
 - **Reconfirmed MISSING, from Batch 02's own REACH-05.** No intermediary-link-failure modeling
@@ -658,9 +654,8 @@ follow-up):**
   of it) into a single ungated read.
 - **Confirmed MISSING.** No social parenthood/adoption tracking; no household/co-residence
   tracking; no derived-kinship (sibling/grandparent) computation exists anywhere.
-- **Confirmed INERT.** `debt_history`, `fear_history`, `salience_history`,
-  `place_attachment`, and (confirmed via the follow-up) `PublicReputationProfile.labels` all
-  have zero consumers outside their own write path.
+- **Confirmed INERT.** (Confirmed via the follow-up) `PublicReputationProfile.labels` has
+  zero consumers outside its own write path.
 
 **From Batch 10 (Organizations/Institutions/Politics/Law, drafted 2026-09-22, PASS — frozen
 2026-09-22 — per the standing direction, `tmp/world-rule-direction.md`, these are

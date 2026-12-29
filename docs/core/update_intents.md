@@ -47,7 +47,7 @@ Intents exist to decouple intent expression (decision logic) from intent applica
 | `lifecycle` | `LifecycleUpdate` | updates.py:415–443 | Age delta, permadeath flag, death tick/reason, heir, heirlooms |
 | `equipment` | `EquipmentUpdate` | updates.py:38–62 | Slot assignments, durability delta/set per slot |
 | `task` | `TaskUpdate` | updates.py:198–216 | Work kind and payload for next tick |
-| `strategic` | `StrategicUpdate` | updates.py:466–559 | Blockers, leads, directives, projects, concerns, hypotheses, beliefs, overload |
+| `strategic` | `StrategicUpdate` | updates.py:466–559 | Blockers, leads, directives, projects, concerns, beliefs, overload |
 | `stamina_update` | `StaminaUpdate` | updates.py:561–578 | Current stamina delta/set, max stamina set |
 | `wound_update` | `WoundUpdate` | updates.py:580–597 | New wounds, wound heals by ID, new scars |
 | `group_id_set` | `Optional[int]` (inline) | updates.py:629 | Group membership change (None = no change) |

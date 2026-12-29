@@ -18,7 +18,6 @@ ACCESSOR = "stored_trust"
 
 WHOLE_RECORD = {
     ("src/systems/social_systems/relationships.py", "RelationshipService.process_update"),
-    ("src/systems/social_systems/relationships.py", "RelationshipService.prune_low_salience"),
     ("src/core/canonical_strata.py", "social_canonical_dict"),
     ("src/api/presenters/state_presenter.py", "StatePresenter.present_entity"),
     ("src/domains/campaigns/social_memory.py", "SocialMemoryRecord.to_dict"),

@@ -15,7 +15,7 @@ last_verified: 2026-06-13
 
 ## Purpose
 
-`NeedInterpretationService.interpret()` converts biological pressure signals and self-awareness weakness labels into **prioritised, named need signals** that the motivation and perception domains can act on. It answers: "Given what this entity knows about itself right now, what does it most urgently need?"
+`NeedInterpretationService.interpret()` converts biological pressure signals and self-awareness weakness labels into **prioritised, named need signals** that the motivation domain can act on. It answers: "Given what this entity knows about itself right now, what does it most urgently need?"
 
 ---
 
@@ -64,8 +64,6 @@ When a survival need is CRITICAL, growth needs are deflated to LOW urgency.
 
 The dominant need is read by:
 - `src/domains/motivation/` → `MotivationBiasService` uses it to compute route bias multiplier
-- `src/domains/perception/` → `AttentionFocusService` uses it to derive attention focus tags for salience scoring
-
 ---
 
 ## NeedInterpretationComponent

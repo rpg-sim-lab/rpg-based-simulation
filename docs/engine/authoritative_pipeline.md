@@ -29,7 +29,6 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | :--- | :--- | :--- |
 | 1 | `trust_boundary` | Strips raw world-side effects from untrusted worker proposals (`RPG-AUTH-001`). |
 | 2 | `actor_validity` | Rejects intents from dead, stunned, or incapacitated actors (`TOWN-001`). |
-| 3 | `memory_update` | Enhanced RPG: updates causal/temporal/spatial memory from prior-tick trigger events (`ENABLE_MEMORY_UPDATE`). |
 | 4 | `self_model` | Enhanced RPG: updates cognitive self-model (`ENABLE_SELF_MODEL_COGNITION`). |
 | 5 | `information_belief` | Enhanced RPG: assimilates new information into entity belief state (`ENABLE_BELIEF_ASSIMILATION`). |
 | 6 | `information_intent_execution` | Enhanced RPG: executes self-model query-routing intents via `ActionIntentAdapter.execute()` (`ENABLE_INFORMATION_INTENT_EXECUTION`). |

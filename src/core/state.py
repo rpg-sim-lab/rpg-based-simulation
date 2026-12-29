@@ -22,7 +22,7 @@ from src.core.guild_state import GuildClosedBy, GuildMembership, GuildState, gui
 from src.core.enums import Faction, EntityRole, DiplomaticState, PassiveDeathCause
 from src.core.governance import RuntimeMode
 from src.core.models.inventory import ItemKind, EquipSlot, ItemStack, InventoryComponent, ItemInstance, AcquiredMethod
-from src.core.models.social import SocialBond, BetrayalRecord, SocialComponent
+from src.core.models.social import SocialBond, SocialComponent
 from src.core.models.world_records import CorpseState, GroundItemState, OwedRecord  # noqa: F401  (re-exported: state.py is where callers import them from)
 from src.core.immutability import shallow_freeze
 from src.core.self_model import SelfModelBundle

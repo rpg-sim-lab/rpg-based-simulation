@@ -28,8 +28,8 @@ subgraph EntityState["EntityState [IMPL] - core actor aggregate"]
   Navigation["NavigationComponent [IMPL]<br/>position, target, path, movement mode,<br/>failure reason, home/leash, wait/oscillation count"]
   Interaction["InteractionComponent [IMPL]<br/>target_node_id, progress, start_tick"]
   Task["TaskComponent [IMPL]<br/>work_kind, payload"]
-  Social["SocialComponent [IMPL]<br/>trust/familiarity/debt/fear/grudge,<br/>bonds, nemesis_ids, place_attachment,<br/>betrayal_records, reputation scores"]
-  Strategic["StrategicComponent [IMPL]<br/>projects, objectives, blockers, leads,<br/>concerns, directives, hypotheses,<br/>contracts, source_trust, turning_points,<br/>cognition_profile"]
+  Social["SocialComponent [IMPL]<br/>trust/familiarity/grudge,<br/>bonds, nemesis_ids,<br/>reputation scores"]
+  Strategic["StrategicComponent [IMPL]<br/>projects, objectives, blockers, leads,<br/>concerns, directives,<br/>contracts, source_trust, turning_points,<br/>cognition_profile"]
 end
 
 class Identity,Attributes,Aptitude,Biological,Lifecycle,Combat,Stamina,Equipment,Inventory,Navigation,Interaction,Task,Social,Strategic impl

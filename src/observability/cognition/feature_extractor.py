@@ -110,7 +110,6 @@ class CognitionFeatureExtractor:
             detour_created_count = 0
             lead_exhaustion_count = 0
             concern_raise_count = 0
-            hypothesis_change_count = 0
 
             for d in diffs:
                 for nid in d.get("added_nodes", []):
@@ -119,8 +118,6 @@ class CognitionFeatureExtractor:
                         blocker_add_count += 1
                     elif kind == "concern":
                         concern_raise_count += 1
-                    elif kind == "hypothesis":
-                        hypothesis_change_count += 1
                     elif kind == "project":
                         label = node_labels.get(nid, "")
                         if "detour" in label.lower() or "detour" in nid.lower():
@@ -217,7 +214,6 @@ class CognitionFeatureExtractor:
                 "unresolved_blocker_count": unresolved_blocker_count,
                 "lead_exhaustion_count": lead_exhaustion_count,
                 "concern_raise_count": concern_raise_count,
-                "hypothesis_change_count": hypothesis_change_count,
                 "detour_created_count": detour_created_count,
                 "overload_count": overload_count,
                 "max_project_age": max_project_age,

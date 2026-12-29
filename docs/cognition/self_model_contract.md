@@ -119,7 +119,6 @@ makes the mechanism correct and reachable, it does not turn the flag on anywhere
 |---|---|
 | `NeedInterpretationService` | `perceived_condition`, `perceived_weaknesses` |
 | `src/domains/motivation/` | `entity.self_model.needs.dominant_need` |
-| `src/domains/perception/` | `entity.self_model.needs` (attention focus) |
 | `src/systems/strategic_systems/intelligence.py` | full `entity.self_model` |
 
 ---

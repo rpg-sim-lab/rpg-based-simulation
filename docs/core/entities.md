@@ -57,7 +57,7 @@ sequence; it focuses on what an entity *is composed of* and how it is spawned.
 | **task** | `TaskComponent`, `src/core/state.py` | `work_kind`, `payload`, `approach` (the quarry and distance at the last closing move, `src/core/approach_memory.py`; divergence 2.270) |
 | **stamina** | `StaminaComponent`, `state.py:56-86` | `current`, `max_stamina`, `regen_rate`, `rest_regen_rate`, `exhaustion_threshold`, `exhaustion_penalty` |
 | **self_model** | `SelfModelBundle`, `src/core/self_model.py:211-244` (imported at `state.py:19`) | `self_awareness`, `needs`, `capabilities`, `knowledge` — 4 sub-components, each its own `@dataclass(frozen=True, slots=True)` |
-| **cognition** | `CognitionModel`, `src/core/cognition.py:548-566` (imported at `state.py:20`) | `subjective`, `memory`, `motivation`, `commitment`, `relationships`, `role_model` |
+| **cognition** | `CognitionModel`, `src/core/cognition.py:548-566` (imported at `state.py:20`) | `subjective`, `memory`, `motivation`, `commitment`, `relationships` |
 
 `self_model` and `cognition` both participate in `EntityState.to_canonical_dict()`
 (`state.py:810-811`), so they are canonically hashed durable state, not debug-only scratch data.

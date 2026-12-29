@@ -124,15 +124,13 @@ def stamina_spent(state: AuthoritativeState, actor_id: int) -> float:
     return state.entities[CONTROL_ID].stamina.current - state.entities[actor_id].stamina.current
 
 
-def combat_state(entities: Iterable[Any], *, combat_learning: bool = False, memory_update: bool = False, tick: int = START_TICK, control: bool = True) -> AuthoritativeState:
+def combat_state(entities: Iterable[Any], *, combat_learning: bool = False, tick: int = START_TICK, control: bool = True) -> AuthoritativeState:
     ents = {e.id: e for e in entities}
     if control:
         ents[CONTROL_ID] = idle_control()
     state = AuthoritativeState(tick=tick, seed=SEED, entities=ents)
     # explicit in both branches: the kernel fills manager defaults and ENABLE_COMBAT_ENGAGEMENT defaults ON (feature_flags.py:42), so "not asked for" must still say OFF
     state.feature_flags["ENABLE_COMBAT_ENGAGEMENT"] = "ON" if combat_learning else "OFF"
-    if memory_update:
-        state.feature_flags["ENABLE_MEMORY_UPDATE"] = "ON"  # defaults OFF: without it memory_update writes nothing
     return state
 
 

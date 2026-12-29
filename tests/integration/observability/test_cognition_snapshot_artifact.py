@@ -17,7 +17,6 @@ from src.core.strategic import (
     StrategicComponent, DirectiveState, DirectivePriority,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
     BlockerState, LeadState, LeadCertainty, ConcernState,
-    HypothesisState
 )
 from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.observability.events import SimulationEvent

@@ -20,7 +20,7 @@ from src.core.strategic import StrategicComponent
 class CognitionGraphNode:
     """A single node in the cognition graph."""
     id: str
-    kind: str  # 'directive', 'project', 'objective', 'blocker', 'lead', 'concern', 'hypothesis'
+    kind: str  # 'directive', 'project', 'objective', 'blocker', 'lead', 'concern'
     label: str
     attributes: Dict[str, Any] = field(default_factory=dict)
 
@@ -30,7 +30,7 @@ class CognitionGraphEdge:
     """A relationship between cognition nodes."""
     source: str
     target: str
-    kind: str  # 'blocks', 'drives', 'suggests', 'supports'
+    kind: str  # 'blocks', 'drives', 'suggests'
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,18 +112,6 @@ class CognitionGraphExporter:
                 label=f"{c.kind}: {c.source}",
                 attributes={"urgency": c.urgency}
             ))
-
-        # Hypotheses
-        for h in strat.hypotheses.values():
-            nodes.append(CognitionGraphNode(
-                id=h.id, kind="hypothesis",
-                label=f"{h.claim}",
-                attributes={"confidence": h.confidence}
-            ))
-            for lead_id in h.supporting_lead_ids:
-                edges.append(CognitionGraphEdge(
-                    source=lead_id, target=h.id, kind="supports"
-                ))
 
         # Metadata
         metadata = {

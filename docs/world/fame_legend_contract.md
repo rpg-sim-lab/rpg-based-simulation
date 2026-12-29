@@ -112,11 +112,6 @@ construction — there is no `CampaignState.legend_facts` field, and `LegendFact
 It is fully and deterministically reconstructible from `FameCarryForward` (the actual durable
 record), so per the Durable State Rule it needs no second persisted record of its own.
 
-`LegendFactService.to_world_signal(fact, position=(0.0, 0.0)) -> WorldSignal` wraps a `LegendFact`
-as a `WorldSignal(kind="legend_fact", base_relevance=fact.fame, danger_level=0.0, is_novel=False)`
-for perception discoverability. `position` is an explicit parameter (default `(0.0, 0.0)`) because
-fame has no location concept of its own.
-
 ### Distinctness from `LEGENDARY_ARRIVAL`
 
 `LegendFact` is never confused with the pre-existing, unrelated `LegendaryArrivalEvent`/
@@ -145,10 +140,7 @@ for the parity citation. This bypasses `MotivationBiasService`/`DoctrineResolver
 integration point idea 56/57's own Culture Drift signal already uses.
 
 **Still not wired, disclosed not fixed by this ticket:**
-- No live pipeline phase constructs `PerceptionUpdatePhase` (unchanged, zero call sites) —
-  `LegendFactService.to_world_signal()` remains unconsumed; discoverability stays verified only at
-  the `PerceptionFilterService.filter()` service level (`"legend_fact"` lands in the existing
-  catch-all `perceived_opportunities` branch), not through a real per-tick perception pipeline call.
+- A body cannot discover a `LegendFact` by perceiving it; only route scoring reads it.
 - No live call site exists for `MotivationBiasService.compute_bias_multiplier()` (unchanged,
   zero call sites outside its own module) — confirmed-dead, not revived (§2.53).
 - Coming of age chooses only among the open jobs (shopkeeper, worker, guard) — no `ADVENTURER`/`HERO` bias exists.
@@ -168,11 +160,10 @@ integration point idea 56/57's own Culture Drift signal already uses.
 Test: `tests/unit/domains/fame/test_fame_deriver.py`
 → `test_fame_deriver_gives_fame_to_a_deed_subject_and_none_to_a_hero_labelled_death`
 
-> A subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact` discoverable via
-> `PerceptionFilterService.filter()`, while one below threshold produces none.
+> A subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact`, while one below
+> threshold produces none.
 
-Test: `tests/unit/domains/fame/test_legend_fact.py`,
-`tests/unit/domains/perception/test_legend_fact_discoverability.py`
+Test: `tests/unit/domains/fame/test_legend_fact.py`
 
 Determinism: `FameDeriver.derive()` called twice with the same `ChronicleHierarchy` input produces
 byte-identical output.
@@ -201,7 +192,7 @@ Test: `tests/unit/domains/adventure/test_legend_fact_route_bias.py`,
 | `FameExporter` | `src/domains/fame/exporter.py` | Episode-end persistence hook |
 | `FameImporter` | `src/domains/fame/exporter.py` | Thin lookup (subject_id → FameState); live caller: `LegendFactService.for_entity()` |
 | `LegendFact` | `src/domains/fame/legend.py` | Lazy, non-durable read-model above `FAME_THRESHOLD` |
-| `LegendFactService` | `src/domains/fame/legend.py` | Query-time construction + `WorldSignal` conversion; called once per episode by `CampaignOrchestrator._build_initial_state()` |
+| `LegendFactService` | `src/domains/fame/legend.py` | Query-time construction; called once per episode by `CampaignOrchestrator._build_initial_state()` |
 | `CampaignState.entity_fame` | `src/domains/campaigns/state.py` | Cross-episode persistence |
 | `CampaignOrchestrator._advance_state()` | `src/domains/campaigns/orchestrator.py` | Episode-boundary wiring, alongside `CultureDriftExporter`/`FidelityExporter` |
 | `AuthoritativeState.entity_legend_facts` | `src/core/state.py` | Per-tick-reachable snapshot, populated once per episode by `CampaignOrchestrator._build_initial_state()` |
