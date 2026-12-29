@@ -44,7 +44,7 @@ def test_spawn_monster_at_tier_5_does_not_fall_back_to_tier_1():
     mults = DIFFICULTY_TIERS[5]
     assert tier5_monster.combat.max_hp == int(50 * mults.hp)
     assert tier5_monster.combat.atk == int(10 * mults.atk)
-    assert tier5_monster.combat.def_stat == int(5 * mults.def_stat)
+    assert tier5_monster.combat.def_stat == 5 * mults.def_stat
 
 
 def test_ancient_core_is_registered():
