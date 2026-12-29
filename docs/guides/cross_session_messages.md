@@ -86,7 +86,9 @@ the ledger. Lines live under the session state root, never in the repo.
   - The ask is in plain words: the point first, what it changes for the owner, one question. A merge ask also says what is
     known to be missing and how it was checked, with the pinned command alone in a code block. The planner runs
     `merge_ready.py` first.
-  - The seat that asks sends the lead one line, and the lead tells the owner which terminal waits.
+  - The seat asks in its terminal first, then sends the lead only "waiting for owner", once per ask, without the question
+    or its content. The lead tells the owner which terminal to look at. It does not poll the seats, so without that line
+    the owner does not know.
   - The seat that hears a decision logs it on the approvals issue at once, in the owner's words, before anyone acts on it.
     A relay is still not an approval.
   - The lead keeps priorities, matters between domains, hosts, cost and the working process. A seat goes to the lead first
