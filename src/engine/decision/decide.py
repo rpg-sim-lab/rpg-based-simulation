@@ -54,7 +54,7 @@ from src.engine.decision.danger_reading import (
     read_as_near,
     within_engaged_reach,
 )
-from src.engine.decision.motive import engage_motive, stamina_share
+from src.engine.decision.motive import engage_motive_against, stamina_share
 from src.engine.decision.strike_candidates import (
     chosen_target,
     may_start_on,
@@ -97,6 +97,7 @@ class _Candidate:
     body: "EntityState"
     standing: ThreatStanding
     band_gap: int
+    motive: float = 0.0  # the motive the chosen body's strike bids; 0 for a body not chosen
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,17 +258,17 @@ def _answers(  # noqa: PLR0913 -- the decision's inputs
     body = _body_inputs(entity, state, reading, [t.body for t in fled], _to_get_clear_of(entity, state, fled, candidates))
     defence = _defence_candidate(entity, state, reading, candidates, body, chosen, tie_break)
     rules = decision_settings()
-    bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, reading, defence, chosen, rules), rules)
+    bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, reading, defence), rules)
     if defence is not None and bids.chance_to_get_away == 0.0 and not _cornered_by(entity, state, reading, defence):
         # With no way to get away the body turns only on a threat that is on it (``_on_me``), at whatever distance: any other gets no share of the danger.
-        bids = answer_bids(0.0, body, _strike_inputs(entity, reading, defence, chosen, rules), rules)
+        bids = answer_bids(0.0, body, _strike_inputs(entity, reading, defence), rules)
     proposals: List[Proposal] = [_flight_proposal(fled, reading.total, bids)] if fled else []
     if defence is not None:
         proposals.append(_strike_proposal(defence.body, bids))
     picked = next((c for c in candidates if c.body.id == chosen), None)
     if picked is not None and (defence is None or defence.body.id != chosen):
         # No danger and no grudge: answered at danger 0, the bid is the motive times the chance to win.
-        inputs = replace(_strike_inputs(entity, reading, picked, chosen, rules), grudge=0.0)
+        inputs = replace(_strike_inputs(entity, reading, picked), grudge=0.0)
         proposals.append(_strike_proposal(picked.body, answer_bids(0.0, body, inputs, rules)))
     return _Answers(tuple(proposals), bids, reading)
 
@@ -337,7 +338,9 @@ def _candidates(entity: "EntityState", state: "AuthoritativeState", reading: Dan
             if other.id == chosen and other.combat.alive:
                 judged = judge_power(entity, other, state, settings=power_settings(), perceived=reading.perceived)
                 found.append(_Candidate(other, ThreatStanding.IN_VIEW, judged.own_band - judged.perceived_band))
-    return [c for c in found if may_start_on(entity, c.body, state, c.band_gap) and pair_permitted(entity, c.body, state)]
+    rules = decision_settings()
+    return [replace(c, motive=_chosen_motive(entity, state, rules, c.body)) if c.body.id == chosen else c
+            for c in found if may_start_on(entity, c.body, state, c.band_gap) and pair_permitted(entity, c.body, state)]
 
 
 def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
@@ -359,7 +362,7 @@ def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
 
     def order(candidate: _Candidate) -> Tuple[Any, ...]:
         other = candidate.body
-        weight = answer_bids(reading.total, body, _strike_inputs(entity, reading, candidate, chosen, rules), rules).strike_weight
+        weight = answer_bids(reading.total, body, _strike_inputs(entity, reading, candidate), rules).strike_weight
         return (not in_swing_reach(state, entity, other), not _cornered_by(entity, state, reading, candidate), other.id != chosen, -weight,
                 other.id not in struck_at, 0 if tie_break is None else tie_break(other), distance_to(entity, other.navigation.position), other.id)
 
@@ -378,21 +381,21 @@ def _one_blow_from_death(entity: "EntityState", reading: DangerReading, target_i
     return felt > 0 and felt >= entity.combat.hp
 
 
-def _strike_inputs(entity: "EntityState", reading: DangerReading, candidate: _Candidate, chosen: Optional[int], rules: BidRules) -> StrikeInputs:
+def _strike_inputs(entity: "EntityState", reading: DangerReading, candidate: _Candidate) -> StrikeInputs:
     other_id = candidate.body.id
     record = entity.combat.fight_record
     taken = 0 if record is None else sum(o.taken for o in record.opponents if o.opponent_id == other_id)
     return StrikeInputs(
         target_id=other_id, standing=candidate.standing, band_gap=candidate.band_gap,
-        motive=_chosen_motive(entity, rules, other_id) if other_id == chosen else 0.0,
+        motive=candidate.motive,
         grudge=entity.social.grudge_history.get(other_id, 0.0), taken_share=taken / max(1, entity.combat.max_hp),
         one_blow_from_death=_one_blow_from_death(entity, reading, other_id),
     )
 
 
-def _chosen_motive(entity: "EntityState", rules: BidRules, chosen: int) -> float:
-    """A hunt bids the hunger project's stored score, capped; any other chosen fight bids the engage motive."""
+def _chosen_motive(entity: "EntityState", state: "AuthoritativeState", rules: BidRules, other: "EntityState") -> float:
+    """A hunt bids the hunger project's stored score, capped; any other chosen fight bids the engage motive against that body."""
     project = _active_project(entity)
-    if project is not None and same_kind(project, GoalKind.HUNGER) and chosen == chosen_target(entity):
+    if project is not None and same_kind(project, GoalKind.HUNGER) and other.id == chosen_target(entity):
         return carry_on_bid(project.kind, project.score, rules)
-    return engage_motive(entity)
+    return engage_motive_against(entity, other, state)
