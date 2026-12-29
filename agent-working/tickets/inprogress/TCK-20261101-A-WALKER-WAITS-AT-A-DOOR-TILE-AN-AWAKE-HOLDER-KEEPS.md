@@ -102,9 +102,26 @@ src/engine (navigation, occupancy), src/ai/goals (fatigue scorer), town services
 Order: after F3 closes and N14 is re-measured on F3 (owner order #715 6543553366). Dispatch needs an owner go.
 
 ## Implementation Notes
+**The rule (plan steps 1 to 3).** `rest_tile.py` answers two questions, `on_a_door` and `tile_off_the_doors`, from the resting rule's tile search, with no one-tile fallback. `step_aside_update` in `tactical_objective.py` is asked where the tactical pass decides to idle; a guard standing on its post is not asked. The trace records `ReflexId.STEP_ASIDE` with the fact `tile_found`. The idle branch is the module helper `_idle` in `tactical.py`. An act is an `ENTITY_ACT` task with a payload that the decision does not end; a leftover `ENTITY_MOVE` task is a walk.
+
+**Unit worlds.** The guard of the unit stands on the inn's north door. The hero of `test_with_no_way_out_an_idle_hostile_beside_it_is_neither_fought_nor_fled` stands on no door tile; its claim is unchanged.
+
+**Scenes (plan steps 4 and 5).**
+- The inn's own tile is walled in the crowd, ring and served scenes. On an open tile a body walks onto the inn and is served there, not from a door.
+- The worker of the "who stays" scene works at a building that pays for shifts; without pay the shift does not hold.
+- Ring bound: 166 ticks, twice the slowest first meal (tick index 83). In a longer run the holders in the control arm find aims of their own.
+- Served scene: 240 ticks, 200 after the meals. Later a served body is hungry again and returns, which is a new aim.
+- "Nobody was pushed" is read as: no body moves more than one tile in a tick.
+- The old-code arm: `test_four_idle_holders_leave_the_doors_and_two_starving_bodies_eat` must fail without the rule, because the four holders keep the doors and neither waiter eats.
 
 ## Test Summary
+- q1223 (commit 8c7d4c05e0): 35 passed, 2 failed, mypy 1 error. The failures were the ring scene's control arm (a meal late in a 400-tick run) and the served scene (a third meal, a new hunger aim, past tick 100). In the ring arm with the rule, all eight waiters ate.
+- The changes for those two failures and the mypy error are NOT yet checked. The ring scene's holder and push assertions have not run.
 
 ## Files Changed
+- `src/engine/rest_tile.py`, `src/engine/tactical_objective.py`, `src/engine/tactical.py`, `src/core/reflex_id.py`
+- `registries/mechanisms.yaml`, `docs/observability/goal_choice_trace_contract.md`
+- `tests/unit/engine/test_rest_tile.py`, `tests/unit/engine/test_idle_body_steps_off_the_door.py`, `tests/unit/tactical/test_held_panic_falls_through.py`
+- `tests/mechanic_scenarios/test_an_idle_body_leaves_the_door.py`
 
 ## Completion Summary

@@ -82,6 +82,9 @@ Update the module docstring: it now serves resting and stepping aside.
 **Change:** scene B. **If a holder or a waiter is stuck, stop.** Report who stands where, who wants which tile and each `wait_count`. Do not tune the setup, the bound or the movement code. By the ruling, changing places then becomes part of this ticket, with its own plan section.
 **Verify:** scene B.
 
+#### Scene setups as built
+The inn's own tile is walled where a meal must be served from a door; the "who stays" worker works at a building that pays for shifts; scene B runs 166 ticks (twice the slowest first meal) and scene D 240.
+
 ### Run 3 — documents and recount (about 5 files)
 
 #### Step 6 — Documents

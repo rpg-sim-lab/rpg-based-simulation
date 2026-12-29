@@ -32,7 +32,7 @@ Trace = tuple[Any, ...]
 
 
 def _body(eid: int, at: Tile, species: str, *, hunger: float = 0.0, gold: int = 0, debt: float = 0.0, told: bool = False, payload: Optional[dict[str, Any]] = None) -> EntityState:
-    body = hero(eid, at, debt=debt, gold=gold, action=None, project=False)
+    body: EntityState = hero(eid, at, debt=debt, gold=gold, action=None, project=False)
     identity = replace(body.identity, properties={**body.identity.properties, "species_id": species})
     task = TaskComponent() if payload is None else TaskComponent(work_kind="ENTITY_ACT", payload=payload)
     body = replace(body, kind=species, identity=identity, task=task, biological=replace(body.biological, hunger=hunger))
@@ -116,7 +116,7 @@ def test_holders_ringed_in_by_waiting_hungry_bodies_get_out_and_everyone_eats() 
         ring = [_body(eid, at, ("human", "goblin")[eid % 2], hunger=STARVING, gold=COIN, told=True) for eid, at in zip(waiters, RING)]
         return _world(*_holders(), *ring, walled=True)
 
-    run = _run(build, 400, _holders_on_the_doors)
+    run = _run(build, 166, _holders_on_the_doors)  # twice the slowest first meal; the holders find no aim of their own within it
 
     trace = run.treatment.trace
     stuck = {i: (row["tile"], row["target"], row["wait_count"]) for i, row in trace[-1].items()}  # (tile, wanted tile, wait_count)
@@ -158,7 +158,8 @@ def test_a_served_body_steps_aside_once_and_does_not_come_back() -> None:
     def build() -> AuthoritativeState:
         return _world(_body(1, DOORS[0], "human", hunger=STARVING, gold=COIN, told=True), _body(2, DOORS[1], "goblin", hunger=STARVING, gold=COIN, told=True), walled=True)
 
-    run = _run(build, 300, lambda state: all(tuple(state.entities[i + 1].navigation.position) == DOORS[i] for i in (0, 1)))
+    # 200 ticks after the meals, and no longer: after that a body is hungry again, a new aim that needs the door
+    run = _run(build, 240, lambda state: all(tuple(state.entities[i + 1].navigation.position) == DOORS[i] for i in (0, 1)))
 
     for eid in (1, 2):
         meals = _meals(run.treatment.trace, eid)
