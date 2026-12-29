@@ -360,7 +360,7 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 | COMB-081 `test_well_rested_effect_application` | Well-Rested buff affects max HP |
 | Parity ledger `progression.yaml` | `xp_threshold_formula` (verified), `level_cap_enforced` (verified) |
 | Parity ledger `progression.yaml` PROG-067–PROG-070 | AP allocation gates |
-| `tests_v2/test_skill_scaling.py` | PHYSICAL/MAGICAL/ELEMENTAL scaling formulas |
+| `tests/unit/combat/test_magic_attack_and_defence.py` | A physical skill uses attack and defence, a magic one magic attack and magic defence |
 | `tests/unit/progression/test_breakthroughs.py` | `apply_bonuses()` sum/empty/unknown/mixed-ID behavior; parity ledger PROG-024 |
 | `tests/unit/core/test_rpg_depth.py` | `active_breakthroughs` wiring through `get_effective_stats()` and the apply path's `stats_dirty` gate |
 | `tests/unit/progression/test_class_tiers.py` | `CLASS_TIER_REGISTRY` branching options; `class_id_set` apply-path wiring (`is_noop()`/`merge()`); tier bonus survives a subsequent unrelated `stats_dirty` event; parity ledger PROG-122 |

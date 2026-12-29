@@ -1,4 +1,4 @@
-"""A skill blow is mitigated like a plain blow, a physical skill is power times attack, and a passive is never an attack
+"""A physical skill blow is mitigated by armour like a plain blow, a magic one by magic defence alone (test_magic_attack_and_defence.py), a physical skill is power times attack, and a passive is never an attack
 (TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE)."""
 from dataclasses import replace
 
@@ -54,8 +54,8 @@ def test_strength_is_not_added_again_to_a_physical_skill(skill_id):
     assert _skill_damage(_body(1, strength=5), _foe(4), skill_id) == _skill_damage(_body(1, strength=50), _foe(4), skill_id)
 
 
-@pytest.mark.parametrize("skill_id", ["power_strike", "HEAVY_STRIKE", "fireball"])
-def test_armour_reduces_every_skill_blow(skill_id):
+@pytest.mark.parametrize("skill_id", ["power_strike", "HEAVY_STRIKE"])
+def test_armour_reduces_every_physical_skill_blow(skill_id):
     assert _skill_damage(_body(1), _foe(4), skill_id) < _skill_damage(_body(1), _foe(0), skill_id)
 
 

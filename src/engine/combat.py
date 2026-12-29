@@ -64,7 +64,7 @@ def _kill_transfer(killer: Any, victim: Any) -> Any:
 
 @dataclass(frozen=True, slots=True)
 class _Strike:
-    """How one blow at one body is struck: ``atk`` is a skill's strength before armour (ch02 section 1), None the attacker's own ATK; ``reach`` is a skill's range, None the attacker's own;
+    """How one blow at one body is struck: ``atk`` is a skill's strength before the defence it meets (ch02 section 1), None the attacker's own ATK; ``reach`` is a skill's range, None the attacker's own;
     ``sort`` decides the defence the blow meets and whether it wears gear."""
     atk: Optional[float] = None
     skill_id: Optional[str] = None
@@ -300,7 +300,7 @@ class CombatResolutionSystem:
         skill_atk: float,
         skill_id: Optional[str] = None,
     ) -> CombatUpdate:
-        """``skill_atk`` is the skill's strength before armour (ch02 section 1): the blow takes the plain blow's tactical modifiers, defence and consequences, and reaches as far as the skill's own range."""
+        """``skill_atk`` is the skill's strength before the defence it meets (ch02 section 1): the blow takes the plain blow's tactical modifiers, defence and consequences, and reaches as far as the skill's own range."""
         row = None if skill_id is None else skill_row(skill_id)
         strike = (_Strike(atk=skill_atk, skill_id=skill_id) if row is None
                   else _Strike(atk=skill_atk, skill_id=skill_id, reach=row.range, sort=row.category))

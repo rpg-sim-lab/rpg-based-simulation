@@ -90,7 +90,9 @@ Revert the PR; no save is touched.
 - `SkillScalingService.calculate_skill_damage` is gone with the magical, elemental and hybrid sums; no tuning-literal row stood for them.
 - The element check is one cross-file check at load (physical row or unknown name). A missing or wrong number in `blow_settings.yaml` stops the load; a missing file raises, naming it, when the numbers are first asked, as for the progression settings.
 - Nothing in `frontend/` or an API schema names the category `elemental`. No page shows skill descriptions from the catalog; Fireball's text already says fire.
-- Old notes left alone (not this ticket's to edit): parity ledger `PROG-019` is named after the removed elemental test, and a note in `registries/mechanisms.yaml` (`derived_stats`) still mentions `calculate_skill_damage`.
+- Old notes left alone (not this ticket's to edit): parity ledger `PROG-019`, `PROG-080` and `PROG-081` describe the removed elemental and hybrid sums, `PROG-079` the old magic one (rewritten with the milestone).
+
+Reviews of 2026-12-29 (planner took these in): one old test still expected armour to weaken a fireball; the older attributes page gave other sums for magic attack and defence; the choice of a blow now asks only the defences its ready blows meet. Finished-code design check: fits, with notes for later users (a third sort of blow would count as magic today; an element with resistances needs one factor shared by choice and landing; a poison bite must relax the element check).
 
 ## Test Summary
 The counts are in the queued check's verdict.
@@ -105,7 +107,7 @@ Tests changed because they stated the old magic sum or the old signature:
 - `tests/unit/core/test_rpg_depth.py`: magical 46 is now (8 + 20 x 0.5) x 2 = 36; the elemental case is removed; physical cases ask `attack_of`.
 - `tests/unit/progression/test_attack_and_defence_hold_fractions.py`: magic 13.2 is now 8 + 3 x 0.5 = 9.5.
 - `tests/unit/combat/test_blow_choice.py`: Fireball is (8 + 2.5) x 2 = 21 whatever the attack, so the crossing points are attack 12/14 fireball, 15 power strike; a defence per sort.
-- `tests/unit/combat/test_skill_blows_take_armour.py`, `tests/unit/engine/test_set_order_follows_no_hash_seed.py`: signatures only.
+- `tests/unit/combat/test_skill_blows_take_armour.py`: signatures, and the fireball leaves the test that armour weakens every skill blow (now: every physical one). `tests/unit/engine/test_set_order_follows_no_hash_seed.py`: signatures only.
 - `tests/unit/content/test_attribute_uses.py`: the appended copy is now row 8 (7 shipped rows + 1).
 
 ## Files Changed

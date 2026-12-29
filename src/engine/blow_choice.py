@@ -90,5 +90,5 @@ def choose_blow(state: AuthoritativeState, entity: EntityState, target: EntitySt
     the legality check asks the reach."""
     if not any(active_skill(skill_id) for skill_id in entity.identity.learned_skills):
         return _plain_blow(entity)
-    defences = {sort: defence_against(target, sort) for sort in SkillCategory}
-    return hardest_blow(blows_ready(known_blows(entity), state, entity, target), defences)
+    ready = blows_ready(known_blows(entity), state, entity, target)
+    return hardest_blow(ready, {blow.sort: defence_against(target, blow.sort) for blow in ready})

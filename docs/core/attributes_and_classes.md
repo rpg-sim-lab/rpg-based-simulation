@@ -27,9 +27,9 @@ Every entity can have an `Attributes` dataclass with **9 primary stats** that fe
 | **STR** | `str_` | Physical ATK (+2%/pt), carry weight |
 | **AGI** | `agi` | SPD (+0.4/pt), crit (+0.4%/pt), evasion (+0.3%/pt) |
 | **VIT** | `vit` | Max HP (+2/pt), physical DEF (+0.3/pt) |
-| **INT** | `int_` | XP gain (+1%/pt), MATK (+0.2/pt), cooldown reduction |
-| **SPI** | `spi` | MATK (+0.6/pt), MDEF (+0.15/pt) — primary magic offense |
-| **WIS** | `wis` | MDEF (+0.4/pt), luck (+0.3/pt), XP gain (+0.5%/pt) |
+| **INT** | `int_` | XP gain (+1%/pt), magic attack (+0.5/pt), cooldown reduction |
+| **SPI** | `spi` | Magic defence (+0.3/pt) |
+| **WIS** | `wis` | Luck (+0.3/pt), XP gain (+0.5%/pt) |
 | **END** | `end` | Max stamina (+2/pt), max HP (+0.5/pt), HP regen |
 | **PER** | `per` | Vision range (+0.3/pt), loot quality, detection |
 | **CHA** | `cha` | Trade prices (+1%/pt), interaction speed, social influence |
@@ -54,8 +54,8 @@ Attributes feed into derived stats via formulas in `attributes.py`:
 | Max HP | `base + VIT×2 + END×0.5` |
 | ATK | `base + STR×0.5` |
 | DEF | `base + VIT×0.3` |
-| MATK | `base + SPI×0.6 + INT×0.2` |
-| MDEF | `base + WIS×0.4 + SPI×0.15` |
+| Magic attack | `8 + INT×0.5`, worked out at the blow (Mechanics Bible 01 section 2) |
+| Magic defence | `2 + SPI×0.3`, worked out at the blow (Mechanics Bible 01 section 2) |
 | SPD | `base + AGI×0.4` |
 | Crit Rate | `base + AGI×0.004` |
 | Evasion | `base + AGI×0.003` |
@@ -326,8 +326,6 @@ Modifiers convert to multipliers: `atk_mod=0.2` → `atk_mult=1.2`. Multiple eff
 | `luck` | int | 0 | Crit/evasion modifier |
 | `crit_rate` / `crit_dmg` | float | 0.05 / 1.5 | Critical hit stats |
 | `evasion` | float | 0.0 | Dodge chance |
-| `matk` | int | 0 | Base magical attack |
-| `mdef` | int | 0 | Base magical defense |
 | `level` / `xp` / `xp_to_next` | int | 1/0/100 | Leveling |
 | `gold` | int | 0 | Currency |
 | `stamina` / `max_stamina` | int | 50 | Action resource |

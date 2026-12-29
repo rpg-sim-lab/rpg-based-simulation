@@ -632,9 +632,8 @@ mechanisms:
         `SkillScalingService.get_effective_stats()` orchestrates the full derived-stat pipeline
         (attribute base via `LevelingService.recalculate_combat_stats()` + breakthrough bonuses +
         class-tier bonuses + wound/scar penalties), called from `src/engine/apply.py:616` inside
-        the `stats_dirty` block -- a real, authoritative-apply-path caller. Method-level binding
-        used because `SkillScalingService` also defines `calculate_skill_damage()`, an unrelated
-        combat-damage-scaling concern, on the same class. `readiness_speed_scaling`'s own binding
+        the `stats_dirty` block -- a real, authoritative-apply-path caller. Method-level binding.
+        `readiness_speed_scaling`'s own binding
         (`LevelingService.recalculate_combat_stats`) computes one specific field within this same
         pipeline; kept as a separate, more specific citation there rather than merged into this
         entry's own binding.
