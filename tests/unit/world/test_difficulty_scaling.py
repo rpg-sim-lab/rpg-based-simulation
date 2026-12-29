@@ -22,7 +22,7 @@ def test_difficulty_tier_4_scaling():
     # Tier 4 multipliers: 4.0 HP, 3.0 ATK, 2.5 DEF, 4.0 Gold
     assert hero.combat.max_hp == 400
     assert hero.combat.atk == 45
-    assert hero.combat.def_stat == 12
+    assert hero.combat.def_stat == 12.5
     assert hero.inventory.gold == 200
     assert 8 <= hero.identity.evolution_level <= 15
 
@@ -47,6 +47,6 @@ def test_goblin_difficulty_scaling():
     # Goblin base: 30 HP, 8 ATK, 2 DEF, 5 Gold
     assert goblin.combat.max_hp == int(30 * 2.5)
     assert goblin.combat.atk == int(8 * 2.0)
-    assert goblin.combat.def_stat == int(2 * 1.8)
+    assert goblin.combat.def_stat == 3.6
     assert goblin.inventory.gold == int(5 * 2.5)
     assert 5 <= goblin.identity.evolution_level <= 10

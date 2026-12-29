@@ -130,8 +130,8 @@ def test_agility_does_not_change_derived_combat_stats():
 
 def test_vitality_and_strength_change_derived_combat_stats_by_the_documented_formula():
     """Positive control, derived_stats: max_hp = base_hp + (vitality * 2) + int(endurance * 0.5);
-    atk = base_atk + int(strength * 0.5). A +10 vitality delta must move max_hp by exactly +20; a
-    +10 strength delta must move atk by exactly +5 (int(10 * 0.5))."""
+    atk = base_atk + strength * 0.5. A +10 vitality delta must move max_hp by exactly +20; a
+    +10 strength delta must move atk by exactly +5 (10 * 0.5)."""
     baseline = _apply_attribute_delta()
     varied = _apply_attribute_delta(vitality_delta=10, strength_delta=10)
 

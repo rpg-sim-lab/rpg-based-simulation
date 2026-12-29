@@ -75,4 +75,4 @@ def test_multi_level_up():
     
     # L3 (+10 Vit, +4 End total): max_hp = 100 + (15*2) + floor(9*0.5) = 134
     assert new_ent.combat.max_hp == 134
-    assert new_ent.combat.atk == 17
+    assert new_ent.combat.atk == 17.5  # 10 + strength 15 * 0.5

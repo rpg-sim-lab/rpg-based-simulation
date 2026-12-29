@@ -26,7 +26,7 @@ The engine uses the **Pillar 3: Fractional Armor Mitigation** model for all dire
 
 - **Formula**: `damage = atk * (atk / (atk + def * 2.0 + 1.0))`
 - **Minimum Damage**: 1 (Unless special immunity applies).
-- **Determinism**: All calculations use `float` precision and are truncated to `int` at the final step.
+- **Determinism**: All calculations use `float` precision and are truncated to `int` at the final step. `atk` and `def` themselves hold fractions; the derivation rounds them to six decimals against computer noise.
 
 ## 3. Outcome Classification
 
