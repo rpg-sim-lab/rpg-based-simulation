@@ -68,15 +68,30 @@ the ledger. Lines live under the session state root, never in the repo.
 
 - **Kinds:** `status`, `question` (needs `--requires-action`), `finding`, `owner_flag`. The legal states per kind
   are in `tools/sessions/status_schema.py`.
-- **Owner flags:** `owner_flag` goes to a lead seat only, and the lead alone turns it into an owner ask. A
-  long-lived seat that is not the lead never asks the owner directly; a Stop-time advisory
-  (`tools/sessions/stop_advisory.py`) tells a seat that does, once the C5 `.claude/settings.json` `Stop` entry lands;
-  until then it does not run.
+- **Owner flags:** `owner_flag` goes to a lead seat only, which turns it into an owner ask. Who may ask the owner
+  without one: "Who asks the owner" below. A Stop-time advisory (`tools/sessions/stop_advisory.py`) sends every seat
+  but the lead to an `owner_flag`; it does not run, and must learn the u24desktop rule before it is switched on.
 - **Urgent:** `--urgent` needs `--urgency` (blocked_work, new_defect, data_loss_or_security, broken_shared_infra
   or real_deadline), `--severity`, `--expected-response` and `--fallback <seat>`. Nothing wakes the recipient by
   itself: `post` prints `WAKE <seat> now: <id>` and the **posting** seat sends that line with `SendMessage`. With
   no live session for the recipient, the line is also posted to the fallback seat; with neither live, message your
   host's lead seat.
+
+## Who asks the owner
+
+- **Host ubuntu:** the lead only. Another long-lived seat raises an `owner_flag` for it.
+- **Host u24desktop** (owner, #1093 8177211410): the domain seats ask the owner themselves, each in its own terminal.
+  - A designer asks about its domain's logic. A planner asks for its own merges, and stands in for the designer while its
+    domain has none.
+  - The ask is in plain words: the point first, what it changes for the owner, one question. A merge ask also says what is
+    known to be missing and how it was checked, with the pinned command alone in a code block. The planner runs
+    `merge_ready.py` first.
+  - The seat that asks sends the lead one line, and the lead tells the owner which terminal waits.
+  - The seat that hears a decision logs it on the approvals issue at once, in the owner's words, before anyone acts on it.
+    A relay is still not an approval.
+  - The lead keeps priorities, matters between domains, hosts, cost and the working process. A seat goes to the lead first
+    when a decision changes the order of work, touches another domain or contradicts an earlier decision.
+  - An implementer or a worker asks its planner, not the owner.
 
 ## Who handles each state
 
@@ -87,7 +102,7 @@ the ledger. Lines live under the session state root, never in the repo.
 | blocked (a denied call, a missing allow) | the planner | next stop | planner fixes the allow request, or asks the lead; never worked around |
 | stalled or died (silent run, dead process) | the planner via reconcile | next planner SessionStart (and `--runs` once run records exist) | resume, restart fresh from files, or split the phase |
 | waiting_host | the runner; the planner only on `waiting_host` past the max wait | queue order | planner resumes with the console path when the job ends |
-| owner_flag | the lead | its next stop | the lead turns it into an owner ask on the approvals log, or answers from existing rules |
+| owner_flag | the lead | its next stop | the lead turns it into an owner ask, or answers from existing rules ("Who asks the owner") |
 | urgent (blocked work, new defect, data loss or security, broken shared infra, deadline) | the named recipient, else the fallback seat | its next prompt | acts, or escalates to the lead |
 
 ## Headless workers
@@ -290,7 +305,7 @@ be durable and both hosts must see it: a Remote Control message to the other lea
 over Remote Control") carries no read receipt and may not survive a `/clear`.
 
 - **Covers:** owner decisions (gameplay and design direction) and rule changes. A merge is the owner's own act, from
-  a pinned command the host lead hands over.
+  a pinned command that the host lead hands over, on u24desktop the domain planner ("Who asks the owner").
 - **Order:** 1. comment on the log issue; 2. message your own host's lead (`lead-planner` on ubuntu, `lead-planner-u24`
   on u24desktop) with the comment link; 3. act.
 - **Comment format,** one per approval:

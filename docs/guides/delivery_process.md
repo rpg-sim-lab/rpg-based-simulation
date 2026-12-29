@@ -37,7 +37,7 @@ remains the ground truth for a human; do not relay a `GREEN` as fact without `co
 
 Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when a plan that changes `src/` adds a durable record or field, adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry), or crosses a domain seam (its files route to more than one domain under `tools/sessions/route.py`, or it adds a field that code owned by another domain reads). This holds on every route, R0 and R1 included. Do not run it on any other plan (a bug fix inside one record, a tuning value, or a plan whose files are all outside `src/`). The rule review is a separate run of the same agent; design-fit does not replace it. A triggered plan states its key and lifecycle and its seam list (functions or seams called from outside their module, with signatures); without them the review returns `NOT REVIEWABLE`. Mode, inputs, verdicts and reply shape: `.claude/agents/architecture-reviewer.md`, "Design fit".
 
-The planner sends every reply to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR, the lead seat that hands the owner its merge command checks that it ran (#1093 7799831239). The review stays the planner's.
+The planner sends every reply to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR, the lead seat that hands the owner its merge command checks that it ran (#1093 7799831239). The review stays the planner's. On u24desktop the domain seats take both to the owner themselves, and the planner that asks for the merge makes sure that the review ran ([cross-session messages](cross_session_messages.md), "Who asks the owner").
 
 **Once more on the finished code** (owner, #1093 8112658791). When the plan needed this review, the planner runs the same reviewer again on the finished diff, before the close and the merge ask, whether a seat or a worker built it. The prompt says `design-fit, finished code` and gives the ticket, plan.md, the first reply and a file with the diff. It checks that the code follows the approved design and adds no durable record, shared mechanism or domain seam that the plan does not name. A plan that did not need the first review gets no second one; if the code added such a thing without the plan naming it, the first review is due now. The planner has a deviation fixed or explains it, writes one line in the PR's Review notes (the verdict and what was done), and adds `{"phase":"Architecture-Verify","agent":"architecture-reviewer","status":"ok","summary":"<verdict>"}` to the `--events` of the close. Nothing blocks on it.
 
@@ -143,8 +143,10 @@ Owner, #1093 8024911069, until about 90% of the planned RPG exists.
 `merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
 `data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
 on #1093. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
-merges every PR that changes game code, and decides every design question. Send merge-ready lines to the lead as
-before.
+merges every PR that changes game code, and decides every design question. On ubuntu, send merge-ready lines to the
+lead as before. On u24desktop each planner asks the owner for its own merges and the lead does not read the PR a second
+time ([cross-session messages](cross_session_messages.md), "Who asks the owner"); the review by a fresh reader and
+`merge_ready` stay.
 
 ### Closing a ticket with no implementation (`## Disposition`)
 

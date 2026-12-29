@@ -351,7 +351,8 @@ limits each hook output to 10,000 characters: the second runs `seat_hook.py --ru
 The same hook also prints the number of unread status lines on `UserPromptSubmit`, once per change, and on `Stop`
 tells a long-lived non-lead seat that ended with a question to the user to raise an `owner_flag` line instead
 ([cross-session messages](../guides/cross_session_messages.md), "Status lines"). The `Stop` entry in
-`.claude/settings.json` is not added yet.
+`.claude/settings.json` is not added yet, and the advisory must first learn that on u24desktop designers and planners ask
+the owner themselves (same guide, "Who asks the owner").
 
 ## Recording coverage for a hand-orchestrated closure
 
