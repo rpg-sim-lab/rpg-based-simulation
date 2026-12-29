@@ -1,6 +1,6 @@
 ---
 status: active
-layer: social
+layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261229-A-BAD-FEELING-LOWERS-A-PARTNERS-TRUST
