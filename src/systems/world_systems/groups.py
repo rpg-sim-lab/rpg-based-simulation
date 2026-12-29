@@ -254,7 +254,7 @@ class GroupSystem:
                         if m_id == leader.id: continue
                         
                         # Only propagate if member trusts leader
-                        member = state.entities.get(m_id)
+                        member = state.entities[m_id]
                         trust = regard_share_in(member, leader.id)
                         
                         if trust >= 0.3:
