@@ -82,7 +82,7 @@ Extend the exemption the needs already have; one function for the count.
 Revert the pull request; no migration.
 
 ## Implementation Notes
-Count before this change (batch 52407962993 on 380d9b03a3, 12 worlds, seeds 42 and 43, 7,200 ticks each): 922 quests created, 885 taken, 892 finished. More finish than are taken, because progress is given on every held quest. highland_traverse has none on both seeds; swamp_border_world finishes 30 of 37 and 30 of 34. This change should let taken quests lead, so read the same three numbers after it.
+Count before this change (batch 52407962993 on 380d9b03a3, 12 worlds, seeds 42 and 43, 7,200 ticks each): 922 quests created, 885 taken, 892 finished. highland_traverse has none on both seeds; swamp_border_world finishes 30 of 37 and 30 of 34. This change should let taken quests lead, so read the same three numbers after it. From the replay records of the same batch: at least 740 of the finished quests were the goal of the moment when they were paid (the rest cannot be told from the coin). Median 32 ticks on the quest and 28 tiles; pursuit takes 0.9% of all goal time. Every quest was the same one, "Survey the Woods": it is the only quest with a progress rule below level 6, and nobody passes level 3.
 
 
 ## Test Summary
