@@ -125,6 +125,14 @@ Run 1:
 - Temp catalogs in three tests gained the sort-weight record.
 - Content fingerprint moves (two new records, species rows); no hash was re-pinned.
 
+### Seventeen existing scenes at the new pace (rpg-planner, 2026-12-29)
+Every one was read tick by tick on the old and the new code.
+- **One real fault, repaired.** A body searching a told region walked round a wall through a tile outside the region and was sent back to the region's centre each time; it went in and out until it gave up (120 of 200 ticks counted at tick 800). Once its look there has begun, it now keeps the cell it was going to. A tick outside still counts nothing. The give-up time is unchanged.
+- **Staged anew, no expectation weakened**: scenes that took one pace for granted (a tile two bodies want, a guard at rest inside its reach, a chase of equals where the quarry is now the quicker or the slower kind, a foe met on the way one tile earlier, a raider who sets out within 25 ticks, a hungry body whose food is now a longer walk away, a holder one bite of the wolf had injured).
+- **Two had passed for the wrong reason on the old code.** The hurt wolf between regions was the stronger one and attacked; its foe ran away. It now meets a foe as strong as itself and the scene also asks that it chose to leave. The asker had been told of the place before it fled, and only had the word replaced by its own sight; under a load it is still on its way when the foe comes.
+- **One known red passes**: small_plant_eater-43 holds its flight, since the wolf no longer reaches it within the window. It is taken off the list; its ticket stays open for the other case.
+- **Seen, not changed**: with a foe beside it that walks as fast, a fleeing body now has a head start of one tile instead of two and takes a free blow at most steps. Running (4c) and the careful step (4a) are the answer.
+
 ## Test Summary
 The queued check on the last commit is not read yet. By acceptance criterion:
 | Criterion | Test |
