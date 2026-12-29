@@ -95,6 +95,7 @@ Revert the PR; the stored numbers keep their meaning if the writer's scale is th
 - Old-code proof (not run): in `evaluators.py` line 139 back to `requester.social.trust_history.get(candidate.id, 0.5)` and line 146 back to `max(trust_score, bond.sentiment)`; in `providers.py` line 147 back to `entity.social.trust_history.get(cand_id, 0.5)`. Expected: `test_the_rescued_body_asks_its_rescuer` red, the betrayal test green.
 
 ## Test Summary
+- The scene on the old code (host job q1081, new tests laid over the base commit): `test_the_rescued_body_asks_its_rescuer` is red for both kinds, hero and wolf, because the body asks the stranger with the lower id; the betrayal rows are green there, so they guard and do not prove. 4 passed, 2 failed.
 
 ## Files Changed
 - New: `src/core/trust.py`, `tests/unit/core/test_trust.py`, `tests/unit/social/test_trust_scale_contract.py`.
