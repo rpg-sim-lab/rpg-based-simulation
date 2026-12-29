@@ -329,6 +329,8 @@ places item (TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY).**
   no building at the start. A region type missing from the table is a loud error. A creature with a home range knows the food places
   within `home_food_radius_tiles` (data, default 10) of its home, **and only a food place THIS subject can use** (rpg-designer Q1(i)): a node whose yield is in its diet; a paid food building (an inn)
   only when the subject keeps coin and its diet takes a prepared meal. The 10 tiles stand in for the range until M1 item 6's tiles table (interim; they equal, but are not, the perception bound).
+  *Added rule (rpg-designer, 2026-12-29):* a body that starts in a region where its own people have a settlement or a camp knows that place and the food there that it can eat.
+  *Reading in code:* one rule for towns and camps. A camp is a region whose bounds hold the body's start tile, that holds a CAMP place and whose declared holder (`controlling_faction`) is the body's side; a wild kind has no camp and keeps the 10 tiles from home. A town keeps the test above, which asks for coin and not the side. It is a starting memory and can be wrong later.
 - **Amendment, service at the door (decided by the owner, 2026-11-17, Q4(a)).** Whether an inn
   serves, a shop buys or work is offered is known on sight or from memory; purse and pay only on
   arrival; a refusal is remembered.

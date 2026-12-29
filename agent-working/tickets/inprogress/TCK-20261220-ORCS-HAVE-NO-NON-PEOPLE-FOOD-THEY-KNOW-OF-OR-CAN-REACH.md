@@ -100,6 +100,8 @@ The next daily batch is read against: orcs and goblins that starved (6), and bod
 **2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** On 12-25 two goblins and two orcs died knowing no way to eat while foraging and work existed. So the cause may be knowledge, not food; search, known places and news landed since (#1424, #1457, #1462). Keep in mind: The four rows go to the 89-bodies trace. Check: goblin and orc hunger deaths in the next daily batch.
 **Build, run A (plan steps 1 to 4):** a resource recipe can say its node's `id` and `position`; `_own_peoples_places` gives towns and camps one starting rule. The tile draws moved to `src/worldbuilding/node_placement.py` to stay inside the code health limits (plan.md, "Changed while building"). No world changes yet.
 
+**Build, run B (plan steps 5, 7 and 8):** the data rows and the ten rebuilt worlds, the food node counts in three test files, the camp scene, KNOW-05, SURV-06 and divergence 2.345.
+
 ## Test Summary
 ## Files Changed
 ## Completion Summary
