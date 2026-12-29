@@ -88,9 +88,9 @@ WANTED = (11.0, 0.0)
 
 @pytest.mark.parametrize("first", [WOLF, TROLL], ids=["the_wolf_started_first", "the_troll_started_first"])
 def test_a_tile_two_kinds_want_goes_to_the_one_that_started_first_whichever_id_it_has(first):
-    """A wolf and a troll of one pack, one on each side of the tile. The one that has already waited 3 ticks for it has it."""
-    bodies = tuple(_walking(eid, kind, "wild_beast_pack", (x, 0.0), WANTED, wait_count=3 if eid == first else 0)
-                   for eid, kind, x in ((WOLF, "wolf", 10.0), (TROLL, "troll", 12.0)))
+    """A wolf and a troll of one pack, one on each side of the tile, each on its way past it. The one that has already waited 3 ticks for it has it."""
+    bodies = tuple(_walking(eid, kind, "wild_beast_pack", (x, 0.0), (beyond, 0.0), wait_count=3 if eid == first else 0)
+                   for eid, kind, x, beyond in ((WOLF, "wolf", 10.0, 20.0), (TROLL, "troll", 12.0, 2.0)))
     state = make_state(entities=bodies, tick=1, seed=42, world_time=DAY_WORLD_TIME)
 
     run = run_scenario(state, ticks=1, observe=lambda s: {eid: s.entities[eid].navigation.position for eid in (WOLF, TROLL)})

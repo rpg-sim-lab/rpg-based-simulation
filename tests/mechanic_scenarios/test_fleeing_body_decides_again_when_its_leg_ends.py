@@ -2,7 +2,7 @@
 
 Both scenes are two bodies of the compiled frontier_extended (seed 42), four tiles apart, in the arena of the live-target scenario:
 a small plant eater at full health hunted by a hungry wolf, and a timid human at full health, with the undead's own numbers, hunted by a brave undead
-that it believes its equal. The human is never injured, so it is not slowed.
+that it believes its equal. The human carries a full load, which makes it as slow as the undead, and is never injured.
 The controls switch the wake off.
 Idle ticks count from the first flight step until the hunted body dies or the window ends.
 A body with no way out is test_a_walled_in_body_fights_the_one_beside_it.py's: it strikes and does not flee."""
@@ -24,7 +24,7 @@ HUNTED = [pytest.param("eater", id="the_plant_eater_flees"), pytest.param("human
 def _state(hunted, monkeypatch):
     """The setup state and the hunted body's id."""
     if hunted == "human":
-        return arena._arena(left=arena.SECOND, distance=arena.CHASE_DISTANCE, timid_equal=True), arena.FIRST
+        return arena._arena(left=arena.SECOND, distance=arena.CHASE_DISTANCE, timid_equal=True, right_loaded=True), arena.FIRST
     compiled = compile_world(arena.WORLD_ID, arena.SEED)
     wolf, eater = pick_body(compiled, species="wolf"), pick_body(compiled, species="small_plant_eater")
     monkeypatch.setattr(arena, "FIRST", wolf)
