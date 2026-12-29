@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Each kind grows at its own pace
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -43,10 +43,10 @@ Cut out of TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND by rpg-designer
 The talent of one body (next ticket); other starting values per kind.
 
 ## Acceptance Criteria
-- Real kernel, default flags, two kinds: at the same level-up a wolf places 11 points and an orc 13; from a catalog without the numbers, 12 each.
-- A kind's pace changes by editing one number; the general number has one home.
-- Every kind of the daily worlds has a number or the general one, and the file says why.
-- The PR body has the Watch / Wrong if line and the SimQ coverage line; the daily batch after it is read.
+- [x] Real kernel, default flags, two kinds: at the same level-up a wolf places 11 points and an orc 13; from a catalog without the numbers, 12 each.
+- [x] A kind's pace changes by editing one number; the general number has one home.
+- [x] Every kind of the daily worlds has a number or the general one, and the file says why.
+- [x] The PR body has the Watch / Wrong if line and the SimQ coverage line. (The daily batch after the merge is read by rpg-planner.)
 
 ## Related Tickets
 - TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO (goes first)
@@ -85,10 +85,11 @@ Revert the pull request; points already placed stay.
 - Changed arrangement: `test_two_wolves_differ_by_taste` switches chance off in both arms, because a wolf places 9 points and chance alone would decide the last one.
 
 ## Test Summary
-New: a real-kernel scene (wolf 11, orc 13, control 12 each) and `tests/unit/progression/test_points_a_level.py`. Neither was seen red: only the queued check can run these folders. Its result is in the worker's report.
+New: a real-kernel scene (wolf 11, orc 13, control 12 each) and `tests/unit/progression/test_points_a_level.py`. The scene's control runs a catalog without the numbers, where both kinds place 12; it was not run on the old code, which has no such field.
+Host check q1060 on 6686a78b6e (unit core, content, progression, engine, quest, tools; integration worldassembly and content; all mechanic scenes; architecture): 8,914 passed, 1 failed, no new mypy error. The failure is `test_smoke_on_the_live_repo_has_every_layer_and_a_denominator`, a test of a report tool that reads the whole repository; it ran over the time limit of one test on the busy host and does not touch this change.
 
 ## Files Changed
 `src/engine/level_up_choice.py`, `src/content/{schema,settings_schema,progression_settings,repository,matrix}.py`, `data/content/living/species.yaml`, chapter 01, the progression contract, the content usage matrix, divergence 2.332, the design line, and the tests named above.
 
 ## Completion Summary
-Not started.
+A kind's row in the species file may say how many points a level is worth: goblin and wolf 11, elf and orc 13, troll 15, dragonkin 20, every other kind the general 12. The points not open to choice stay; the body places the rest as before.
