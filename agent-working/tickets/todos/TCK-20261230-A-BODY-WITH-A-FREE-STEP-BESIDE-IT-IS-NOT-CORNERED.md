@@ -1,7 +1,7 @@
 ---
 status: active
 layer: strategy
-authority: P3
+authority: P2
 audience: agent
 ticket_id: TCK-20261230-A-BODY-WITH-A-FREE-STEP-BESIDE-IT-IS-NOT-CORNERED
 phase: open

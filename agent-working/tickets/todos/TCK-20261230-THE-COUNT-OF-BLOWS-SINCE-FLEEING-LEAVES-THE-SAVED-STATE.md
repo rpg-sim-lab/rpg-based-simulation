@@ -1,7 +1,7 @@
 ---
 status: active
 layer: engine
-authority: P3
+authority: P2
 audience: agent
 ticket_id: TCK-20261230-THE-COUNT-OF-BLOWS-SINCE-FLEEING-LEAVES-THE-SAVED-STATE
 phase: open
