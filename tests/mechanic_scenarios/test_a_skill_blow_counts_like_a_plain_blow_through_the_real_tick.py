@@ -6,6 +6,7 @@ import json
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.creature_cards import card_of
 from src.core.enums import Faction
 from src.core.models.quests import QuestKind, QuestState, QuestStatus
 from src.core.movement_modes import MovementMode
@@ -73,9 +74,9 @@ def test_a_kill_advances_the_hunt_by_exactly_one(kind, blow):
 def test_the_victim_counts_one_defeat_by_its_killer_and_holds_a_grudge(kind, blow):
     killed, hurt = _run(_attacker(kind, blow), _victim(kind, hp=1)), _run(_attacker(kind, blow), _victim(kind, hp=1000))
     assert _down(killed) and not _down(hurt), "the scene needs a kill, and a hit that is survived"
-    assert killed.entities[V].social.combat_loss_counts.get(A, 0) == 1
-    assert hurt.entities[V].social.combat_loss_counts.get(A, 0) == 0
-    assert hurt.entities[V].social.grudge_history.get(A, 0) > 0
+    assert card_of(killed.entities[V].social, A).defeats == 1
+    assert card_of(hurt.entities[V].social, A).defeats == 0
+    assert card_of(hurt.entities[V].social, A).grudge > 0
 
 
 @pytest.mark.parametrize("blow", BLOWS)
@@ -114,8 +115,8 @@ def _standing(state):
     """What a betrayal writes on the victim. Grudge is left out: it follows the damage, which differs between the two blows."""
     v = state.entities[V]
     social, strategic = v.social, v.strategic
-    bond = social.bonds.get(A)
-    return (social.betrayal_count, social.trust_history.get(A, 0.0), None if bond is None else (bond.sentiment, bond.familiarity, bond.role),
+    card = card_of(social, A)
+    return (social.betrayal_count, 0.0 if card.trust is None else card.trust, None if card.feeling is None else (card.feeling, card.familiarity, card.role),
             sorted(t.kind for t in strategic.turning_points), sorted(d for d in strategic.directives if d.startswith("directive_avenge")), v.identity.group_id)
 
 
