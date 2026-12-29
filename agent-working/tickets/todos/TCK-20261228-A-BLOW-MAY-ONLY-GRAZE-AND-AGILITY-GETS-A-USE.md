@@ -44,6 +44,8 @@ Part 4d of the milestone page "Creatures grow and fight in their own way", appro
 6. The rule that keeps two fighters engaged lasts at least the slowest interval in data.
 7. The blow says "grazed" in the record.
 
+Added 2026-12-29 (#1093 8178674240): the swing of a blow (TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING) is divided by the same quickness as the bar's filling: 4 ticks at agility 5, 3.4 at 15, 3.0 at 30.
+
 ## Out of Scope
 Critical hits, other luck, perception and the other closed attributes.
 

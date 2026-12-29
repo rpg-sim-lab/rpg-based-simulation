@@ -42,6 +42,8 @@ A body at work has one small record: what it does, with what, since when, until 
 4. Paid work, pay for the part done, and who comes first at one tree.
 5. What wakes a busy body (one line of data per event), the head start of going on, the scenes and the documents.
 
+The walking clock also runs while a body stands in the swing of its blow (#1093 8178674240), so an action waits for that too.
+
 ## Out of Scope
 Eating, gear, potions, trade, quests, lessons, craft, repair, stamina for work: a small PR per group afterwards. Any use of "others can see that a body is busy".
 
