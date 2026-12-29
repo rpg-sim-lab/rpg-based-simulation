@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import fields
-from typing import Any, List, Literal, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 
 from pydantic import (
     BaseModel,
@@ -14,7 +14,7 @@ from pydantic import (
     model_validator,
 )
 
-from src.content.schema import CatalogBaseDefinition
+from src.content.schema import PROPERTY_BANDS, CatalogBaseDefinition
 from src.core.cognition import CLASS_BUILDING, CLASS_NODE
 from src.core.derived_stats import ATTRIBUTE_USE_TARGETS
 from src.core.skills import SkillCategory, SkillEffect
@@ -150,6 +150,36 @@ def check_skill_elements(skills: Mapping[str, Any], elements: Mapping[str, Any])
 class UpkeepSettingsDefinition(CatalogBaseDefinition):
     """Schema for the period of a town's debts and building upkeep: a one-record family, so the value is part of the catalog fingerprint."""
     period_ticks: int = Field(..., ge=1, strict=True, description="Ticks of game time between two upkeep passes")
+
+
+class ItemSortWeightsDefinition(CatalogBaseDefinition):
+    """Schema for the weight of one unit of an item that declares none, by its sort: a one-record family, so the values are part of the catalog fingerprint."""
+    armor: float = Field(..., ge=0.0, description="Weight of an armour item")
+    weapon: float = Field(..., ge=0.0, description="Weight of a weapon item")
+    consumable: float = Field(..., ge=0.0, description="Weight of a consumable item")
+    currency: float = Field(..., ge=0.0, description="Weight of a unit of currency")
+    other: float = Field(..., ge=0.0, description="Weight of every other item")
+
+
+class WalkingSettingsDefinition(CatalogBaseDefinition):
+    """Schema for what a load does to a step: a one-record family, so the values are part of the catalog fingerprint."""
+    capacity_base: float = Field(..., gt=0.0, description="What a medium body of the floor strength can carry")
+    capacity_per_strength: float = Field(..., ge=0.0, description="Capacity added per point of strength above the floor")
+    capacity_strength_floor: int = Field(..., ge=0, strict=True, description="Strength from which capacity grows")
+    size_factor: Dict[str, float] = Field(..., description="Capacity factor by body model size: small, medium, large")
+    load_free_share: float = Field(..., ge=0.0, description="Share of capacity up to which a load slows nothing")
+    load_full_share: float = Field(..., gt=0.0, description="Share of capacity at which the slowing is complete")
+    load_full_factor: float = Field(..., ge=1.0, description="A step at a full load takes this many times as long")
+    claim_wait_credit_max: int = Field(..., ge=0, strict=True, description="Most ticks of waiting that count towards having started for a contested tile first")
+
+    @model_validator(mode="after")
+    def validate_values(self) -> "WalkingSettingsDefinition":
+        """Reject a size table that misses or adds a size, a factor that is not positive, and a free share that is not below the full one."""
+        if set(self.size_factor) != set(PROPERTY_BANDS) or not all(v > 0 for v in self.size_factor.values()):
+            raise ValueError("size_factor needs exactly small, medium and large, each above 0")
+        if self.load_free_share >= self.load_full_share:
+            raise ValueError("load_free_share must be below load_full_share")
+        return self
 
 
 class BodyStateDefinition(CatalogBaseDefinition):

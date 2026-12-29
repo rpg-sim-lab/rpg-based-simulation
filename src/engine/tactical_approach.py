@@ -14,6 +14,7 @@ from src.core.approach_memory import ApproachMemory
 from src.core.calendar import is_night
 from src.core.enums import Domain
 from src.core.movement_modes import MovementMode
+from src.core.navigation_component import is_walking
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import perceives
@@ -48,13 +49,12 @@ def press_on_chance(bravery: float) -> float:
 
 
 def _quarry_comes_on(state: "AuthoritativeState", entity: "EntityState", quarry: "EntityState", memory: ApproachMemory) -> bool:
-    """True when the subject perceives the quarry in motion (it stepped within the window, or stands elsewhere than remembered) and its motion did not carry it farther from
+    """True when the subject perceives the quarry in motion (``is_walking`` over the window, or it stands elsewhere than remembered) and its motion did not carry it farther from
     where the subject stood when it last looked (the subject's own steps since then are not the quarry's flight)."""
     if not perceives(entity, quarry, night=is_night(state.world_time), tick=state.tick):
         return False
     there = quarry.navigation.position
-    stepped = quarry.navigation.last_moved_tick
-    moving = (stepped is not None and state.tick - stepped <= pursuit_settings().quarry_motion_window_ticks) or (there[0], there[1]) != memory.quarry_position
+    moving = is_walking(quarry.navigation, state.tick, pursuit_settings().quarry_motion_window_ticks) or (there[0], there[1]) != memory.quarry_position
     return moving and manhattan_tile_distance(memory.own_position, there) <= memory.distance
 
 

@@ -20,10 +20,12 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
 )
+from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.policy import GovernorPolicy, RuntimeMode
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 SEED = 42
 KINDS = [("human", Faction.HERO_GUILD, Faction.MONSTER_HORDE), ("wolf", Faction.MONSTER_HORDE, Faction.HERO_GUILD)]
@@ -48,7 +50,9 @@ def _one_cadence(body, foe_faction):
     foe = (V2EntityBuilder(2).kind("deer").location(10.0, 13.0).combat(hp=15, max_hp=15, atk=1).identity(faction=foe_faction)
            .lifecycle(active=True).build())
     state = AuthoritativeState(entities={1: body, 2: foe}, tick=1, seed=SEED, world_time=DAY_WORLD_TIME, town_center=(2.0, 10.0))
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True})
+    # The strategic pass runs at the NORMAL cadence whatever the host's speed: a slow tick would else make the governor skip it.
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True},
+                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
     try:
         for _ in range(GovernorPolicy.from_mode(RuntimeMode.NORMAL).system_cadence.strategic_intelligence):
             object.__setattr__(kernel._state, "entities", {1: kernel._state.entities[1], 2: foe})  # the foe stands still and does nothing

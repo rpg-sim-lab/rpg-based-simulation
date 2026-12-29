@@ -11,17 +11,16 @@ from src.core.arrival import has_arrived
 from src.core.giveup_records import GiveUpRecord
 from src.core.navigation_experience import NavCause, NeedService, RingEvidence, ring_evidence_of
 from src.core.movement_modes import MovementMode
-from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate, LifecycleUpdate
+from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate
 from src.core.enums import ReasonCode
 
-from src.engine.body_states import step_cost
+from src.engine.walking_clock import step_start, step_ticks
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
 from src.engine.mover_checks import verify_mover
 from src.engine.service_reach import service_tile
 from src.systems.world_systems.navigation import NavigationSystem
-from src.world.environment import EnvironmentService
 from src.engine.rpg_depth import TerrainCostService
 
 from src.engine.movement_cache import MovementPlanKey, MovementPlan
@@ -43,11 +42,10 @@ def need_services_at(state_or_context: Any, anchor: Tuple[int, int]) -> FrozenSe
 
 @dataclass(frozen=True, slots=True)
 class StepQuery:
-    """What the sidestep and way-round search asks about: the ``step`` that was rejected (or the looped step), the ``target_pos`` it was walking to, the ``move_speed_mult`` the legality check uses, and, for a move that
+    """What the sidestep and way-round search asks about: the ``step`` that was rejected (or the looped step), the ``target_pos`` it was walking to, and, for a move that
     closes on a body, that body's ``quarry_id`` (else None, and None when it stands on the step). Read only."""
     step: Tuple[float, float]
     target_pos: Tuple[float, float]
-    move_speed_mult: float
     quarry_id: Optional[int] = None
 
 
@@ -117,12 +115,12 @@ class SlidingTick:
     quarry: Optional[Quarry] = None
 
 
-def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], move_speed_mult: float, sliding: Optional[SlidingTick]) -> StepQuery:
+def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], sliding: Optional[SlidingTick]) -> StepQuery:
     """The query of a rejected or looped step, with the id of the body the move closes on when it closes on one. No id when that body stands on the step
     itself: it then counts like any hostile."""
     quarry = None if sliding is None else sliding.quarry
     quarry_id = None if quarry is None or (int(step[0]), int(step[1])) == quarry.at else quarry.body_id
-    return StepQuery(step, target_pos, move_speed_mult, quarry_id)
+    return StepQuery(step, target_pos, quarry_id)
 
 
 class MovementSystem:
@@ -158,7 +156,7 @@ class MovementSystem:
         refusals: Optional[List[ReasonCode]] = None,
     ) -> Optional[Tuple[float, float]]:
         """The first legal orthogonal sidestep around a rejected step (3.1 of the congestion ladder), or None."""
-        effective_target, target_pos, move_speed_mult = query.step, query.target_pos, query.move_speed_mult
+        effective_target, target_pos = query.step, query.target_pos
         x, y = entity.navigation.position
         dx = effective_target[0] - x
         dy = effective_target[1] - y
@@ -174,9 +172,7 @@ class MovementSystem:
             LegalityServiceV2.get_manhattan_dist(p, target_pos)
         ))
         for side_tile in sidesteps:
-            s_ok, why = LegalityServiceV2.verify_movement_legality(
-                entity, side_tile, state_or_context, move_speed_mult=move_speed_mult
-            )
+            s_ok, why = LegalityServiceV2.verify_movement_legality(entity, side_tile, state_or_context)
             if s_ok:
                 return side_tile
             if refusals is not None:
@@ -184,12 +180,12 @@ class MovementSystem:
         return None
 
     @staticmethod
-    def _find_reroute(entity: EntityState, target_pos: Tuple[float, float], state_or_context: Any, move_speed_mult: float) -> Optional[Tuple[float, float]]:
+    def _find_reroute(entity: EntityState, target_pos: Tuple[float, float], state_or_context: Any) -> Optional[Tuple[float, float]]:
         """The legal orthogonal neighbour nearest the target (3.3 of the congestion ladder), or None."""
         x, y = entity.navigation.position
         ring = sorted(((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)), key=lambda t: LegalityServiceV2.get_manhattan_dist(t, target_pos))
         for tile in ring:
-            if LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context, move_speed_mult=move_speed_mult)[0]:
+            if LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context)[0]:
                 return tile
         return None
 
@@ -202,7 +198,7 @@ class MovementSystem:
     ) -> Optional[Tuple[float, float]]:
         """The legal tile that gets an A-B oscillation out of the loop, or None: the sidestep around the looped step (3.1), else the nearest legal orthogonal
         neighbour to the target (3.3), never the tile just left (``query.step``, the looped step) and never the current tile."""
-        looped_step, target_pos, move_speed_mult = query.step, query.target_pos, query.move_speed_mult
+        looped_step, target_pos = query.step, query.target_pos
         here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
         side_tile = MovementSystem._find_sidestep(entity, query, state_or_context, refusals)
         if side_tile is not None and (int(side_tile[0]), int(side_tile[1])) != (int(looped_step[0]), int(looped_step[1])):
@@ -212,7 +208,7 @@ class MovementSystem:
         for tile in ring:
             if (int(tile[0]), int(tile[1])) in {here, (int(looped_step[0]), int(looped_step[1]))}:
                 continue
-            ok, why = LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context, move_speed_mult=move_speed_mult)
+            ok, why = LegalityServiceV2.verify_movement_legality(entity, tile, state_or_context)
             if ok:
                 return tile
             if refusals is not None:
@@ -307,28 +303,11 @@ class MovementSystem:
 
     @staticmethod
     def _step_ready_tick(entity: EntityState, success: bool, effective_target: Optional[Tuple[float, float]], current_tick: int, state_or_context: Any) -> Optional[float]:
-        """Terrain cost is time (D75): entering a tile of cost N holds the next step back N ticks. The carried time is kept only while it is
-        within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain). A body's held states can stretch the time (``step_cost``)."""
+        """Terrain cost is time (D75): entering a tile of cost N holds the next step back N ticks, stretched by the body's kind, load and held states (``step_ticks``). The carried time is kept
+        only while it is within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain for a body that takes one tick a tile)."""
         if not success or effective_target is None or effective_target == entity.navigation.position:
             return None
-        ready = entity.navigation.step_ready_tick
-        base = ready if ready > current_tick - 1 else float(current_tick)
-        return base + step_cost(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
-
-    @staticmethod
-    def _move_speed_mult(entity: EntityState, mode: MovementMode, state_or_context: Any) -> float:
-        """Weather speed factor at the entity's region, times the movement mode's factor (Logic ID: COMB-011)."""
-        region = LegalityServiceV2.get_region_for_position(entity.navigation.position, state_or_context)
-        move_speed_mult = 1.0
-        if region:
-            w_mults = EnvironmentService.get_weather_multipliers(region)
-            move_speed_mult = w_mults.get("move_speed", 1.0)
-        mode_mults = {
-            MovementMode.PURSUE: 1.2, MovementMode.RETREAT: 1.5, MovementMode.WANDER: 0.5,
-            MovementMode.REPOSITION: 1.1, MovementMode.REGROUP: 1.0, MovementMode.GUARD: 1.0,
-            MovementMode.HOLD: 0.0,
-        }
-        return move_speed_mult * mode_mults.get(mode, 1.0)
+        return step_start(entity, current_tick) + step_ticks(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
 
     @staticmethod
     def resolve_move(
@@ -393,17 +372,11 @@ class MovementSystem:
         else:
             effective_target = MovementSystem._route_step(entity, target_pos, state_or_context)
 
-        # 3. Environment & Mode Multipliers (Calculated early for readiness gating)
-        move_speed_mult = MovementSystem._move_speed_mult(entity, mode, state_or_context)
-
         # 4. Decision Ladder
         # VERIFIED v2: collision_rejection
-        # VERIFIED v2: movement_readiness_gating
         reason_code: Optional[ReasonCode]  # the legality verdict is a ReasonCode, but the ladder successes below (sidestep, yield, reroute) set None
-        success, reason_code = LegalityServiceV2.verify_movement_legality(
-            entity, effective_target, state_or_context, move_speed_mult=move_speed_mult
-        )
-        may_step = verify_mover(entity, move_speed_mult)[0]  # a body that may not step does not step and is not counted as blocked
+        success, reason_code = LegalityServiceV2.verify_movement_legality(entity, effective_target, state_or_context)
+        may_step = verify_mover(entity)[0]  # a body that may not step does not step and is not counted as blocked
         
         updates: Dict[int, EntityUpdate] = {}
         wait_delta = 0
@@ -419,7 +392,7 @@ class MovementSystem:
         # A closing body waits out a same-tick claim beside its quarry: no sidestep and no yield (the reroute rung is not reached below that wait count)
         if not success and not waits_for_claim(entity, effective_target, None if sliding is None else sliding.quarry, state_or_context):
             # 3.1 Sidestepping (Orthogonal)
-            side_tile = MovementSystem._find_sidestep(entity, _step_query(effective_target, target_pos, move_speed_mult, sliding), state_or_context)
+            side_tile = MovementSystem._find_sidestep(entity, _step_query(effective_target, target_pos, sliding), state_or_context)
             if side_tile is not None:
                 effective_target = side_tile
                 success = True; reason_code = None
@@ -433,7 +406,7 @@ class MovementSystem:
 
             # 3.3 Reroute (If waiting too long)
             if not success and entity.navigation.wait_count >= REROUTE_WAIT_COUNT:
-                reroute_tile = MovementSystem._find_reroute(entity, target_pos, state_or_context, move_speed_mult)
+                reroute_tile = MovementSystem._find_reroute(entity, target_pos, state_or_context)
                 if reroute_tile is not None:
                     effective_target = reroute_tile
                     success = True; reason_code = None
@@ -447,7 +420,7 @@ class MovementSystem:
             # Oscillation Detection
             if effective_target == entity.navigation.last_position:
                 if entity.navigation.oscillation_count >= 3:
-                    osc = MovementSystem._oscillation_replan(entity, _step_query(effective_target, target_pos, move_speed_mult, sliding), state_or_context)
+                    osc = MovementSystem._oscillation_replan(entity, _step_query(effective_target, target_pos, sliding), state_or_context)
                     effective_target, osc_delta, wait_delta, wayround_set = osc.effective_target, osc.osc_delta, osc.wait_delta, osc.wayround_set
                     early, replan, success, reason_code, wayround_clear, giveup_record = MovementSystem._osc_outcome(entity, osc, success, reason_code)
                     if early is not None:
@@ -489,11 +462,12 @@ class MovementSystem:
 
         nav_upd = NavigationUpdate(
             step_ready_tick_set=MovementSystem._step_ready_tick(entity, success, effective_target, current_tick, state_or_context),
+            step_stamina_paid=entity.stamina.MOVE_COST if success else None,
             moved_recently_set=True,
             last_moved_tick_set=current_tick if success and effective_target != entity.navigation.position else None,  # PERC-02: a move = any position change by the movement apply path: this step, a position swap, a yield displacement (not lodge entry/exit)
             failure_reason=None if success else reason_code,
             failure_reason_clear=bool(success),  # a successful step ends the last failure
-            # VERIFIED v2: movement_priority_tiebreak (a claim goes to the first body routed, lowest id; a tie displaces nobody, #1093 7891135926)
+            # VERIFIED v2: movement_priority_tiebreak (a claim goes to the first body routed, the one that started first, then the lowest id; a tie of priority displaces nobody, #1093 7891135926)
             wait_count_delta=wait_delta,
             # VERIFIED v2: stalemate_breaker
             oscillation_count_delta=osc_delta,

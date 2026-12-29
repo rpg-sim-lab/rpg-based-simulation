@@ -169,7 +169,7 @@ if "Strong" in traits: atk     += 3
 
 **Step 5 — Movement Cost:**
 ```python
-move_cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
+move_cost = 10.0   # read by nothing; stays until the saved form changes. Walking time: ch02 section 8
 ```
 
 **Step 6 — Tactical Role Derivation (with hysteresis):**
@@ -327,7 +327,7 @@ Step 4 (traits — "Strong" present):
   atk += 3 → 28
 
 Step 5 (movement cost):
-  move_cost = max(5.0, 10.0 + (3.0/5.0) - (10*0.1)) = max(5.0, 10.0 + 0.6 - 1.0) = max(5.0, 9.6) = 9.6
+  move_cost = 10.0
 
 Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
   scores = {VANGUARD:20, SKIRMISHER:10, PROTECTOR:15}

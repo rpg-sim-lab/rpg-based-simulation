@@ -7,7 +7,7 @@ import yaml
 import hashlib
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Any, Type, TypeVar, Union
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from src.core.calendar import TICKS_PER_DAY
 from src.core.life_span import LifeStagesError
 
@@ -26,6 +26,10 @@ class QuestTemplateError(ValueError):
 
 class DefendWeightError(ValueError):
     """An entity archetype declares no ``defend_weight``: a content error, never a dropped record or a silent 0."""
+
+
+class WalkTicksError(ValueError):
+    """A species declares no ``walk_ticks``: a content error, never a dropped record or a guessed pace."""
 
 
 class SkillUnlockError(ValueError):
@@ -117,6 +121,8 @@ from src.content.settings_schema import (
     CuriositySettingsDefinition,
     ErrandSettingsDefinition,
     GearSettingsDefinition,
+    ItemSortWeightsDefinition,
+    WalkingSettingsDefinition,
     RecoverSettingsDefinition,
     SkillDefinition,
     StrengthSettingsDefinition,
@@ -192,6 +198,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("world.recipes", "world/recipes.yaml", RecipeDefinition, "recipes"),
     ContentFamilySpec("world.resources", "world/resources.yaml", ResourceDefinition, "resources"),
     ContentFamilySpec("world.items", "world/items.yaml", ItemDefinition, "items"),
+    ContentFamilySpec("world.item_sort_weights", "world/item_sort_weights.yaml", ItemSortWeightsDefinition, "item_sort_weights", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.biomes", "world/biomes.yaml", BiomeDefinition, "biomes"),
     ContentFamilySpec("world.ecologies", "world/ecologies.yaml", EcologyDefinition, "ecologies"),
 
@@ -199,6 +206,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("defaults", "defaults.yaml", DefaultCompileProfile, "defaults", required=False),
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("movement.walking_settings", "movement/walking_settings.yaml", WalkingSettingsDefinition, "walking_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("combat.body_states", "combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
     ContentFamilySpec("strategy.recover_settings", "strategy/recover_settings.yaml", RecoverSettingsDefinition, "recover_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
@@ -239,15 +247,17 @@ from src.core.species import SenseProfileError
 
 
 def _schema_error_text(family: str, item: dict, err: Exception) -> str:
-    """The schema error to record for a rejected record. Two omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
-    (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``) and an entity archetype with no ``defend_weight`` (``DefendWeightError``).
-    A wrong name or number of the attribute table stops every load (``AttributeUsesError``, naming the file and the row)."""
+    """The schema error to record for a rejected record. Three omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
+    (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``), a species with no usable ``walk_ticks`` (``WalkTicksError``; missing, null, zero or below, or no number) and an entity archetype with no ``defend_weight``
+    (``DefendWeightError``). A wrong name or number of the attribute table stops every load (``AttributeUsesError``, naming the file and the row)."""
     if family == "progression.attribute_uses":
         raise AttributeUsesError(attribute_uses_error_text(item, err)) from err
     if family == "combat.blow_settings":
         raise BlowSettingsError(f"{BLOW_SETTINGS_FILE}: {err}") from err
     if family == "living.species" and "sense_profile" in item and item["sense_profile"] is None:
         raise SenseProfileError(f"species {item.get('id')!r} declares no sense profile (sense_profile: null)") from err
+    if family == "living.species" and isinstance(err, ValidationError) and any(e["loc"][:1] == ("walk_ticks",) for e in err.errors()):
+        raise WalkTicksError(f"species {item.get('id')!r} declares no usable walk_ticks (ticks it takes to walk one plain tile, above 0): {item.get('walk_ticks')!r}") from err
     if family == "entities.entity_archetypes" and item.get("defend_weight") is None:
         raise DefendWeightError(f"entity archetype {item.get('id')!r} declares no defend_weight (write 0.0 for one that never answers)") from err
     return str(err)
@@ -500,6 +510,8 @@ class CatalogRepository(ProfileLookups):
         self.blow_settings: Dict[str, BlowSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
+        self.walking_settings: Dict[str, WalkingSettingsDefinition] = {}
+        self.item_sort_weights: Dict[str, ItemSortWeightsDefinition] = {}
         self.body_states: Dict[str, BodyStateDefinition] = {}
         self.skills: Dict[str, SkillDefinition] = {}
         self.recover_settings: Dict[str, RecoverSettingsDefinition] = {}

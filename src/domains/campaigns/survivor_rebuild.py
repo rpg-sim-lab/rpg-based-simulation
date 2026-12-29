@@ -141,7 +141,6 @@ def _recomputed_combat(base: EntityState, equipment: Any) -> Any:
         def_stat=derived_stats["def_stat"],
         evasion=derived_stats["evasion"],
         readiness_speed=derived_stats.get("readiness_speed", base.combat.readiness_speed),
-        move_cost=derived_stats.get("move_cost", base.combat.move_cost),
         range=derived_stats.get("range", base.combat.range),
         tactical_role=derived_stats.get("tactical_role", base.combat.tactical_role),
     )

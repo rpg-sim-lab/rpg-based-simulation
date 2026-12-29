@@ -14,13 +14,17 @@ from src.content.warmup import ContentWarmupService
 from src.engine.behavior_consumers import get_catalog
 from tests.helpers.entities import make_state
 from tests.helpers.scenario import run_with_control
-from tests.mechanic_scenarios.test_a_newborn_answers_for_its_own import _compiled, _with_hit_record
+from tests.mechanic_scenarios.test_a_newborn_answers_for_its_own import (
+    _compiled,
+    _with_hit_record,
+)
 from tests.mechanic_scenarios.test_town_answers_an_attack import _answering_target
 
 SEED = 42
 FLAGS = {"no_frame_pacing": True, "no_replay": True}
 ATTACKER, VICTIM, HOLDER = 1, 2, 3
 VICTIM_AT = (1.0, 0.0)
+TICKS = 25  # the holder reaches the victim within them; from tick 27 on the attacker is the holder's own foe, in both arms
 HOLDER_AT = (13.0, 0.0)  # 12 tiles from the victim: beyond sight, inside hearing
 KINDS = ("goblin_raider", "hungry_wolf")
 
@@ -66,7 +70,7 @@ def _seen(state):
 @pytest.mark.parametrize("archetype", KINDS)
 def test_it_sets_out_for_its_own_and_at_weight_zero_it_hears_and_does_not(archetype):
     run = run_with_control(
-        lambda: _scene(archetype), ticks=60, observe=_seen, trace=_seen, seed=SEED, flags=FLAGS,
+        lambda: _scene(archetype), ticks=TICKS, observe=_seen, trace=_seen, seed=SEED, flags=FLAGS,
         stage_treatment=lambda state: state,
         check_setup=lambda state, arm: state.entities[HOLDER].identity.properties["archetype_id"] == archetype,
         control_rule_off=_weight_zero(archetype),

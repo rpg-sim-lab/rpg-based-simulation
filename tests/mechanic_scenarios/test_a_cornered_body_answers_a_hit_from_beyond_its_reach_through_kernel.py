@@ -45,6 +45,7 @@ from src.engine.tactical_destinations import retreat_destination
 from src.engine.tactical_hold import in_swing_reach
 from src.engine.tile_distance import manhattan_tile_distance
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.mechanic_scenarios.test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel import (
     FIGHT_START,
     LIZARDFOLK_ID,
@@ -356,12 +357,11 @@ def test_in_flight_at_the_edge_the_body_turns_only_on_a_pursuer_that_has_hit_it(
 ) -> None:
     """A pursuer stepping closer holds the flight whether or not it has hit; only a blow makes it one to go for from beyond swing reach.
     Every row has the same place and pursuer; the blow's records on the subject are the only difference. The pursuer has no readiness and regains
-    none, so after the staged blow it neither steps nor strikes."""
+    none, and its next step is never due, so after the staged blow it neither steps nor strikes."""
     state = _fleeing(_scene(kind, NEAR_EDGE, reach=LONG_REACH, stronger=True, hit=landed))
     subject, pursuer = state.entities[SUBJECT_ID], state.entities[LIZARDFOLK_ID]
     x, y = pursuer.navigation.position
-    pursuer = replace(pursuer, navigation=replace(pursuer.navigation, last_position=(x - 1.0, y), last_moved_tick=FIGHT_START),
-                      combat=replace(pursuer.combat, readiness=0.0, readiness_speed=0.0))
+    pursuer = neither_steps_nor_strikes(replace(pursuer, navigation=replace(pursuer.navigation, last_position=(x - 1.0, y), last_moved_tick=FIGHT_START)))
     state = replace(state, entities={**state.entities, LIZARDFOLK_ID: pursuer})
     assert may_start_on(subject, pursuer, state) and pair_permitted(subject, pursuer, state), "the body has no strike to make"
     assert not in_swing_reach(state, subject, pursuer)

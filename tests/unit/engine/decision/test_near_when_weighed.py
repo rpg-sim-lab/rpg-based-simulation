@@ -43,6 +43,7 @@ from src.systems.strategic_systems.entity_target_objective import (
     close_entity_target_project,
 )
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.unit.engine.decision.helpers import FOE, ME, OTHER, fighter, scene
 from tests.unit.engine.test_power_judgement import RULES, templates, world  # noqa: F401 (fixtures)
@@ -198,13 +199,14 @@ def test_whatever_is_newly_picked_passes_the_ending_test(world, templates, pinne
 
 
 def _first_sight(world, templates, *, foe_atk):
-    """A half-hearted human one band above what it believes of a goblin, and has not met the one nine tiles away. The goblin cannot move: it has no readiness and gains none."""
+    """A half-hearted human one band above what it believes of a goblin, and has not met the one nine tiles away. The goblin neither steps nor strikes."""
     goblin = next(e for e in world.entities.values() if species_of(e) == "goblin")
     me = fighter(templates, ME, 20, band=2)
     me = replace(me, identity=replace(me.identity, personality=replace(me.identity.personality, bravery=0.3)),
                  stamina=replace(me.stamina, current=me.stamina.max_stamina))
     foe = fighter(templates, FOE, 29)
-    foe = replace(foe, identity=goblin.identity, combat=replace(foe.combat, atk=foe_atk, readiness=0.0, readiness_speed=0.0))
+    foe = replace(foe, identity=goblin.identity, combat=replace(foe.combat, atk=foe_atk))
+    foe = neither_steps_nor_strikes(foe)
     me, foe = _of(me, "town_council"), _of(foe, "goblin_warband")
     # the scene asks what the belief does, so it gives no other reason to walk east
     memory = me.cognition.memory
@@ -235,7 +237,7 @@ def _run(state, ticks):
 
 def test_a_body_that_sees_the_real_strength_before_it_chooses_never_takes_the_fight_up(world, templates):
     """The first tick writes the memory that shows the real strength before the goal pass weighs the foe, so the kind belief takes up nothing. The
-    foe walks over to the body, so "never walks up" is read on the body's own positions: it is never east of where it stood, towards the foe."""
+    foe stands where it is put; "never walks up" is read on the body's own positions: it is never east of where it stood, towards the foe."""
     state = _first_sight(world, templates, foe_atk=80)  # truly one band above it
     taken, stood, judged = [], [], []
     for tick, me, foe in _run(state, 80):

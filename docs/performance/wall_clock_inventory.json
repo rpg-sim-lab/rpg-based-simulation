@@ -5,7 +5,7 @@
     "source_root": "src",
     "unparsed_files": [],
     "kernel_module": "src.engine.kernel",
-    "modules_reachable_from_kernel": 678
+    "modules_reachable_from_kernel": 681
   },
   "reads": [
     {

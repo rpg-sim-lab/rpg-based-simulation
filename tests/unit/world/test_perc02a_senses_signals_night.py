@@ -34,7 +34,7 @@ TICK = 100  # the test tick: a step is dated relative to it (moving = TICK - 1; 
 
 
 def _body(species_id, *, last_moved_tick=None, asleep=False, lodged=False, alive=True):
-    nav = SimpleNamespace(lodged_in=7 if lodged else None, last_moved_tick=last_moved_tick)
+    nav = SimpleNamespace(lodged_in=7 if lodged else None, last_moved_tick=last_moved_tick, step_ready_tick=0)
     task = SimpleNamespace(work_kind="ENTITY_ACT" if asleep else "", payload={"action": "SLEEP"} if asleep else {})
     return SimpleNamespace(
         kind=species_id, identity=SimpleNamespace(properties={"species_id": species_id}),
@@ -480,7 +480,9 @@ def test_only_the_movement_apply_path_writes_the_step_clock():
     """The writers of last_moved_tick_set in src: the step and the yield displacement in movement.py and the swap builder in the movement phase (any position change by the movement apply path)."""
     root = Path(__file__).resolve().parents[3] / "src"
     writers = sorted(str(p.relative_to(root)) for p in root.rglob("*.py") if "last_moved_tick_set=" in p.read_text() and p.name != "updates.py")
-    assert writers == ["engine/movement.py", "engine/pipeline_phases/movement.py"]
+    assert writers == ["engine/movement.py", "engine/pipeline_phases/movement.py", "engine/pipeline_phases/occupancy.py"]
+    occupancy = (root / "engine" / "pipeline_phases" / "occupancy.py").read_text()
+    assert occupancy.count("last_moved_tick_set=") == occupancy.count("last_moved_tick_set=None") == 1  # it only takes back the stamp of a step it refuses
     movement = (root / "engine" / "movement.py").read_text()
     yield_block = movement[movement.index("def _yield_update"):movement.index("def _step_ready_tick")]
     assert "last_moved_tick_set=current_tick" in yield_block
