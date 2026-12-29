@@ -98,7 +98,7 @@ def has_reason_to_fight(entity: "EntityState", other: "EntityState", *, state: "
         return True
     if not (is_wild_creature(entity) or is_wild_creature(other)):
         return False
-    return recently_fought(entity, other, state.tick) or relation(other, entity, state=state) is Relation.PREDATION
+    return recently_fought(entity, other, state.tick) or appraise(other, entity, state=state) is Relation.PREDATION
 
 
 def is_feeding_kill(state: "AuthoritativeState", attacker_id: Optional[int], victim: "EntityState") -> bool:

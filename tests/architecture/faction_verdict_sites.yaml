@@ -21,6 +21,14 @@ rows:
   pair: true
   reason: 'disclosed per #1093 7836541049: the hunt target must be PREDATION, so a faction verdict can veto a hunt step'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/hostility.py
+  symbol: has_reason_to_fight
+  callee: perceived_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: moved from the goal scorers, where two rows stood for it (rpg-planner, 2026-12-29): the fight goal asks the relation, which reads a faction verdict between peoples and none for a wild creature'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/perceived_neighbours.py
   symbol: perceived_hostiles
   callee: are_entities_hostile
