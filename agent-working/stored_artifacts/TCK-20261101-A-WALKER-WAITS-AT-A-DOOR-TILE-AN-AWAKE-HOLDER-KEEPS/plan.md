@@ -14,7 +14,7 @@ tags: []
 ## Summary
 When a body's decision is to idle and it stands on a door tile, it walks to the nearest allowed tile. The tile comes from the resting rule's search; the walk is an ordinary stored walk; the decision is the existing last line of the tactical pass. No new number, no new saved field, no kind, role or building name. With no allowed tile the body stays, and the trace counts it.
 
-**Not to be built before rpg-designer has read this plan** (ticket, "The rule").
+**Read and accepted by rpg-designer (2026-12-30), all five defaults.** For the recount he adds: the holders of the first question listed by goal, and per world the share of idle bodies without a tile (many of them in urban_political bring the clearance of 2 back to him). The guard stays while its leader is busy there; after that it is an idle body like any other.
 
 ## Behaviour
 | Body on a door tile | What it does |
@@ -120,7 +120,7 @@ No queue, no reservation, no serving from more tiles, no push at equal priority,
 - An aim that arrives and then gives an empty step keeps its tile (question 1).
 - A grouped body on a door at the edge of its group's radius could be called back to that door. Not seen in any count; `STEP_ASIDE` per body would show it.
 
-## Unresolved Questions (rpg-designer; default built if no answer)
+## Questions (answered by rpg-designer: every default stands)
 1. **An aim without need of the door that ends on one.** Resting is covered by 2.319. Company names no place today, so it starts no walk. Default: nothing built now, stated as a limit, and the recount shows whether such holders remain.
 2. **The animal in AC3.** Inns serve only kinds that keep coin. Default: a human and a goblin eat; a wolf stands among the idle holders.
 3. **No tile with 2 tiles of clearance.** Default: stay and be counted, as ruled; not the resting rule's one-step fallback.
