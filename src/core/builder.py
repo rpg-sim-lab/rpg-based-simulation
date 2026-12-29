@@ -3,7 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import fields, is_dataclass, replace
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+)
 
 from src.core.cognition import CognitionModel
 from src.core.derived_stats import AttributeUse
@@ -133,6 +144,7 @@ class V2EntityBuilder:
         self._inventory = InventoryComponent()
         self._combat = CombatComponent()
         self._final_stat_uses: Optional[Sequence[AttributeUse]] = None
+        self._largest_stamina_rule: Optional[Callable[[int], float]] = None
         self._navigation = NavigationComponent()
         self._strategic = StrategicComponent()
         self._social = SocialComponent()
@@ -167,9 +179,12 @@ class V2EntityBuilder:
         self._cognition = component
         return self
 
-    def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse]) -> V2EntityBuilder:
-        """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives."""
+    def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse],
+                                     largest_stamina: Optional[Callable[[int], float]] = None) -> V2EntityBuilder:
+        """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives.
+        ``largest_stamina`` is the rule for the body's largest stamina from its endurance: with it, the body starts full at that maximum."""
         self._final_stat_uses = uses
+        self._largest_stamina_rule = largest_stamina
         return self
 
     def build(self) -> EntityState:
@@ -178,6 +193,9 @@ class V2EntityBuilder:
         self._combat = _with_float_attack_and_defence(self._combat)
         if self._final_stat_uses is not None:
             self._combat = _with_residual_base_terms(self._combat, self._attributes, self._final_stat_uses)
+        if self._largest_stamina_rule is not None:
+            largest = self._largest_stamina_rule(self._attributes.endurance)
+            self._stamina = replace(self._stamina, current=largest, max_stamina=largest)
         navigation = _component(
             NavigationComponent,
             **{

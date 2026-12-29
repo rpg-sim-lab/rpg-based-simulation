@@ -187,14 +187,6 @@ class TestStaminaRegen:
         assert regen == 0.0
 
 
-class TestExhaustion:
-    def test_max_stamina_from_endurance(self):
-        """Max stamina derives from endurance: 50 + endurance * 5."""
-        assert StaminaService.derive_max_stamina(5) == 75.0
-        assert StaminaService.derive_max_stamina(10) == 100.0
-        assert StaminaService.derive_max_stamina(20) == 150.0
-
-
 # ═══════════════════════════════════════════════════════════════════════════════
 # WOUND / SCAR TESTS (Checklist Part 6 Section E)
 # ═══════════════════════════════════════════════════════════════════════════════

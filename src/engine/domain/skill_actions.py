@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from src.content.body_states import skills_barred
 from src.core.enums import ReasonCode
 from src.core.updates import (
     EntityUpdate,
@@ -39,7 +38,7 @@ class SkillActions:
         from src.content.skills import skill_row
         from src.engine.combat import CombatResolutionSystem
         from src.engine.rpg_depth import StaminaService
-        
+
         skill_id = payload.get("skill_id", "")
         target_id = payload.get("target_id")
         skill = skill_row(skill_id)
@@ -61,7 +60,7 @@ class SkillActions:
              )}
         
         # 3. Stamina?
-        if skills_barred(entity) or not StaminaService.can_use_skill(entity.stamina, skill.cost):
+        if not StaminaService.body_can_use_skill(entity, skill.cost):
              return {entity.id: EntityUpdate(
                  entity_id=entity.id, 
                  readiness_delta=-10.0, 

@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import replace as dc_replace
 from typing import Any, Dict
 
+from src.content.progression_settings import largest_stamina
 from src.core.models.inventory import EquipSlot
 from src.core.self_model import LearnedRating
 from src.core.species import SpeciesNotDeclaredError
@@ -15,6 +16,7 @@ from src.core.updates import SocialUpdate
 from src.domains.campaigns.survivor_placement import resolve_survivor_position
 from src.engine.rpg_depth import SkillScalingService
 from src.entities.checked_builder import species_builder
+from src.progression.class_tiers import attributes_in_effect
 from src.systems.social_systems.relationships import RelationshipService
 
 
@@ -178,6 +180,7 @@ def rebuild_survivors(
             compiled_regions,
         )
         navigation = dc_replace(base.navigation, position=resolved_pos)
+        stamina_max = largest_stamina(attributes_in_effect(base.attributes, base.identity.active_breakthroughs, base.identity.class_id).endurance)
 
         entities[eid] = dc_replace(
             base,
@@ -185,4 +188,5 @@ def rebuild_survivors(
             social=social,
             navigation=navigation,
             combat=combat,
+            stamina=dc_replace(base.stamina, current=stamina_max, max_stamina=stamina_max),
         )

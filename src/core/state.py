@@ -3,47 +3,34 @@
 # Compliance IDs: COMB-106, PROG-053, PROG-056, PROG-058, PROG-059, STRAT-042, STRAT-140, STRAT-165, STRAT-167, STRAT-168, STRAT-175, STRAT-176, SUB-123, TOWN-024
 from __future__ import annotations
 
-from dataclasses import InitVar, asdict, dataclass, field, replace
 from enum import Enum, IntEnum, auto
+from dataclasses import dataclass, field, replace, InitVar, asdict
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, ClassVar, Dict, List, Optional, Set, Tuple
-
+from typing import Dict, Any, Set, Optional, List, Tuple, ClassVar, TYPE_CHECKING
 if TYPE_CHECKING:
     from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
-    from src.domains.belief_institution.model import BeliefInstitution
     from src.domains.culture.model import CultureState
     from src.domains.fame.legend import LegendFact
+    from src.domains.belief_institution.model import BeliefInstitution
+from src.core.strategic import StrategicComponent
 from src.core.approach_memory import ApproachMemory, canonical_task
-from src.core.canonical_strata import social_canonical_dict, strategic_canonical_dict  # noqa: F401  (re-exported: callers import them from state)
-from src.core.cognition import CognitionModel
-from src.core.death_cause import DeathRecord
-from src.core.enums import DiplomaticState, EntityRole, Faction, PassiveDeathCause
-from src.core.fight import FightRecord
-from src.core.governance import RuntimeMode
+from src.core.navigation_component import NavigationComponent as NavigationComponent
 from src.core.group_record import GroupBindingError, GroupRecord  # noqa: F401  (re-exported: pickles name src.core.state.GroupRecord)
-from src.core.guild_state import (  # noqa: F401  (re-exported: state.py is where callers import them from)
-    GuildClosedBy,
-    GuildMembership,
-    GuildState,
-    guild_memberships_of,
-)
-from src.core.held_intent import HeldIntent
-from src.core.immutability import shallow_freeze
-from src.core.intent_result import IntentResult
-from src.core.models.inventory import (
-    AcquiredMethod,
-    EquipSlot,
-    InventoryComponent,
-    ItemInstance,
-    ItemKind,
-    ItemStack,
-)
+from src.core.death_cause import DeathRecord
+from src.core.canonical_strata import social_canonical_dict, strategic_canonical_dict  # noqa: F401  (re-exported: callers import them from state)
+from src.core.guild_state import GuildClosedBy, GuildMembership, GuildState, guild_memberships_of  # noqa: F401  (re-exported: state.py is where callers import them from)
+from src.core.enums import Faction, EntityRole, DiplomaticState, PassiveDeathCause
+from src.core.governance import RuntimeMode
+from src.core.models.inventory import ItemKind, EquipSlot, ItemStack, InventoryComponent, ItemInstance, AcquiredMethod
 from src.core.models.social import SocialBond, SocialComponent
 from src.core.models.world_records import CorpseState, GroundItemState, OwedRecord  # noqa: F401  (re-exported: state.py is where callers import them from)
-from src.core.navigation_component import NavigationComponent as NavigationComponent
-from src.core.pregnancy import PregnancyState
+from src.core.immutability import shallow_freeze
 from src.core.self_model import SelfModelBundle
-from src.core.strategic import StrategicComponent
+from src.core.cognition import CognitionModel
+from src.core.intent_result import IntentResult
+from src.core.pregnancy import PregnancyState
+from src.core.fight import FightRecord
+from src.core.held_intent import HeldIntent
 from src.systems.lifecycle_systems.genetics import GeneticProfile
 
 

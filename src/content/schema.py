@@ -760,6 +760,9 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     level_up_bravery_weight: float = Field(..., ge=0.0, le=1.0, strict=True, description="How far bravery moves a clever body's strength gain away from the written one, as a share of it")
     attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
     skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
+    largest_stamina_base: float = Field(..., gt=0.0, strict=True, description="The largest stamina of a body with no endurance above the counted-from point")
+    largest_stamina_per_endurance: float = Field(..., ge=0.0, strict=True, description="Largest stamina per endurance point above the counted-from point")
+    largest_stamina_counted_from: int = Field(..., ge=0, strict=True, description="Endurance above this counts")
 
     @field_validator("band_weight")
     @classmethod

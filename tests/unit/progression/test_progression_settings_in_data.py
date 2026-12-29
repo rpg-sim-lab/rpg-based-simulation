@@ -15,7 +15,12 @@ import yaml
 from pydantic import ValidationError
 
 import src.content.common_knowledge_seed as seed
-from src.content.progression_settings import PROGRESSION_SETTINGS_FILE, PROGRESSION_SETTINGS_ID, ProgressionSettingsError, progression_settings
+from src.content.progression_settings import (
+    PROGRESSION_SETTINGS_FILE,
+    PROGRESSION_SETTINGS_ID,
+    ProgressionSettingsError,
+    progression_settings,
+)
 from src.content.repository import CatalogRepository
 from src.content.schema import ProgressionSettingsDefinition
 from src.core.builder import V2EntityBuilder
@@ -82,6 +87,7 @@ def test_the_data_values_equal_todays_literals(catalog):
     assert s.level_up_bravery_weight == 0.6
     assert dict(s.attribute_gain_per_level) == {"vitality": 5, "strength": 5, "endurance": 2}
     assert dict(s.skill_unlocks) == {2: ("power_strike",), 5: ("swift_reflexes",), 10: ("fireball",)}
+    assert (s.largest_stamina_base, s.largest_stamina_per_endurance, s.largest_stamina_counted_from) == (100, 5, 5)
 
 
 def test_a_catalog_without_the_record_raises_naming_the_file():

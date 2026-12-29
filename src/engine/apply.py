@@ -170,6 +170,13 @@ def _without_a_late_heal(new_hp: int, hp: int, losses: int) -> int:
     return new_hp
 
 
+def _set_largest_stamina(entity: EntityState, changes: Dict[str, Any], largest: float) -> None:
+    """Commit the derived largest stamina: current stamina is cut to a smaller maximum and not raised with a larger one."""
+    stam = changes.get("stamina", entity.stamina)
+    if stam.max_stamina != largest:
+        changes["stamina"] = replace(stam, max_stamina=largest, current=min(stam.current, largest))
+
+
 def _health_after_recompute(comb: Any, level_max_rise: int) -> Any:
     """The combat component with its health settled after the derived-stats recompute: never above ``max_hp``; a level-up adds the rise of the maximum to current health and nothing more.
 
@@ -757,7 +764,9 @@ class ApplyPath:
             if update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level:
                 level_max_rise = new_com.max_hp - entity.combat.max_hp
                 new_stam = changes.get("stamina", entity.stamina)
-                changes["stamina"] = replace(new_stam, current=new_stam.max_stamina)
+                changes["stamina"] = replace(new_stam, max_stamina=derived["max_stamina"], current=derived["max_stamina"])
+            else:
+                _set_largest_stamina(entity, changes, derived["max_stamina"])
             changes["combat"] = _health_after_recompute(new_com, level_max_rise)
 
         return changes
