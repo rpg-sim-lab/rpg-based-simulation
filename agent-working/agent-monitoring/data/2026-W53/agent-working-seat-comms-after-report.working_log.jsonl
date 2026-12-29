@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-29T10:17:04.599408Z", "ticket_id": "TCK-20261229-THE-SEARCH-SERVER-TESTS-WAIT-LONG-ENOUGH-FOR-A-SLOW-START", "title": "The search server tests wait long enough for a slow start", "status": "DONE", "summary": "Start limit of 60 seconds in the test setup only", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
