@@ -91,11 +91,12 @@ def perceived_hostile(entity: "EntityState", other: "EntityState", source: Optio
 
 
 def has_reason_to_fight_wild(entity: "EntityState", other: "EntityState", *, state: "JudgementContext") -> bool:
-    """True when ``entity`` has a reason of its own to go and fight ``other``, for a pair with a wild creature on either side: ``other`` is its perceived hostile (prey, or a known attacker
-    of its side it can stand against), either hit the other lately (``recently_fought``), or ``other`` hunts ``entity``. ``attack_allowed`` is wider (it also permits a blow when only the
-    OTHER has a reason against ``entity``), so the goal layer does not read it. No faction verdict enters: ``faction_hostile`` gives none for such a pair."""
-    return (perceived_hostile(entity, other, state=state) or recently_fought(entity, other, state.tick)
-            or appraise(other, entity, state=state) is Relation.PREDATION)
+    """True when ``entity`` has a reason of its own to go and fight ``other``, for a pair with a wild creature on either side: ``other`` is a known attacker of its side it can stand
+    against, either hit the other lately (``recently_fought``), or ``other`` hunts ``entity``. Prey is no reason here: hunger finds, chases and strikes it, so a second goal for it
+    would send a feeding hunter on to the next body. ``attack_allowed`` is wider (it permits a blow on prey, and one when only the OTHER has a reason), so the goal layer does not
+    read it. No faction verdict enters: a pair with a wild creature gets none."""
+    return ((perceives_attacker_of_my_side(entity, other, state, wild_only=True) and strong_enough_to_stand(entity, other, state))
+            or recently_fought(entity, other, state.tick) or appraise(other, entity, state=state) is Relation.PREDATION)
 
 
 def is_feeding_kill(state: "AuthoritativeState", attacker_id: Optional[int], victim: "EntityState") -> bool:

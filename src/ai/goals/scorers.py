@@ -279,7 +279,7 @@ def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbo
 
 
 def _has_reason_to_fight(entity: EntityState, other: EntityState, state: AuthoritativeState) -> bool:
-    """With a wild creature on either side the reason is what a body did or eats, never a faction verdict (divergence 2.341). Between peoples it is catalog hostility, with the pair's real
+    """With a wild creature on either side the reason is what a body did, or that it hunts the subject, never a faction verdict (divergence 2.341). Between peoples it is catalog hostility, with the pair's real
     distance and engagement, not the raw 4-value Faction enum: a contextual enemy is one in a fight or within 5 tiles, so nobody walks over to start a fight with it (divergence 2.293)."""
     if is_wild_creature(entity) or is_wild_creature(other):
         return has_reason_to_fight_wild(entity, other, state=state)

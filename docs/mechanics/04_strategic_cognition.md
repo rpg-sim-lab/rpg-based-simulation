@@ -329,8 +329,8 @@ means "an enemy in a fight, or within 5 tiles". Choosing a fight reads the row t
 engagement phase do (`COMB-367`): nobody walks over to start a fight with a contextual enemy. "In a fight" is `is_engaged`:
 the body already targets the other, either hit the other lately, or the other is coming for it (a step closer, within 4 tiles). Two peoples that
 should seek each other out are declared hostile. **A wild creature near a body is no reason to fight it** (divergence 2.341), the same for every kind: a wild creature
-(an animal with a body diet) gets no faction verdict, so the fight goal offers it only for one of four reasons: it is prey; it attacked the body's side, seen or
-reported (and the body is strong enough to stand); either hit the other lately; or it hunts the body. A body with no diet, a slime or a spirit, is not a wild creature
+(an animal with a body diet) gets no faction verdict, so the fight goal offers it only for one of three reasons: it attacked the body's side, seen or
+reported (and the body is strong enough to stand); either hit the other lately; or it hunts the body. Prey is not one of them: hunger finds, chases and strikes it. A body with no diet, a slime or a spirit, is not a wild creature
 here and keeps the faction verdict. Noticing the danger, keeping away, fleeing and warning are unchanged. A site that only notices a danger asks as if a fight were on, so it
 counts a contextual **threat** as far as the site looks: a danger is noticed before it strikes. An **intruder** label speaks of ground, not danger,
 so those sites count it only in a real fight: one with the body itself (`is_engaged`), or, as far as the body knows, with its own side (a live danger report, seen or heard, that names the intruder as the attacker of a body on its own side; it ends with the report, and permits no strike). The six sites share one context (`noticing_context`), so they give one answer:

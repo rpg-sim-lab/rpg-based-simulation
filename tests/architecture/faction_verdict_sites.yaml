@@ -29,14 +29,6 @@ rows:
   pair: true
   reason: 'disclosed per #1093 7836541049: goal scoring counts perceived hostiles between peoples (R2: no perception gate); never asked with a wild creature on either side'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
-- file: src/engine/hostility.py
-  symbol: has_reason_to_fight_wild
-  callee: perceived_hostile
-  kind: call
-  count: 1
-  pair: true
-  reason: 'disclosed per #1093 7836541049: replaces the goal scorers relation() row (rpg-planner, 2026-12-29); asked only with a wild creature on either side, where no faction verdict is given'
-  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/perceived_neighbours.py
   symbol: perceived_hostiles
   callee: are_entities_hostile

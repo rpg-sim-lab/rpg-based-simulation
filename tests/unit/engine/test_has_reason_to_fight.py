@@ -81,11 +81,13 @@ def test_a_hit_lately_either_way_is_a_reason(holder, wolf):
     assert _reason(holder, wolf)
 
 
-def test_prey_is_a_reason():
+def test_prey_is_no_reason_to_fight_for_hunger_hunts_it():
     hunter, weak = _wolf(hunger=99.0, hp=300, max_hp=300, atk=60), _holder(hp=10, max_hp=100, atk=1, def_stat=0)
     state = _state(hunter, weak)
     assert relation(hunter, weak, state=state) is Relation.PREDATION, "the staged wolf hunts the staged townsman"
-    assert has_reason_to_fight_wild(hunter, weak, state=state)
+    assert not has_reason_to_fight_wild(hunter, weak, state=state)
+    bitten = _hit_by(hunter, HOLDER)
+    assert has_reason_to_fight_wild(bitten, weak, state=_state(bitten, weak)), "prey that struck back is a reason like any other body"
 
 
 def test_a_beast_that_hunts_the_body_is_a_reason():

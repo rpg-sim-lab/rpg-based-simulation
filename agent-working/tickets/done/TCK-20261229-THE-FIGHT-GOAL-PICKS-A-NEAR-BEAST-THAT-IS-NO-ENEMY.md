@@ -85,6 +85,8 @@ Revert the PR.
 - "It hunts the body" is read as the attack law reads it, from the beast's own appraisal (its hunger included). A reading by its steps alone would give a goal whose blow the law refuses. Limit, shared with the law.
 - Held goal (plan 4): a fight goal already held on a beast is re-asked only for perception, death and keeping away, so it can outlive its last reason (report gone, last hit old, beast not hunting). The goal scorer no longer offers that beast, and a blow without a reason on either side is refused by the attack law. Adding the reason test to the engagement end would also change fights between peoples, so it is a limit, not a change.
 
+- **Prey taken out again (rpg-designer, 2026-12-29, corrects the list above).** An existing scene went red online: a hungry wolf that was eating its kill got a fight goal against an unhurt townsman 8 tiles away, left the meat and bit him; he hit back once. Hunger already finds, chases and strikes prey, so the reason counted twice, and at any distance the wolf saw. The fight goal's reasons with a wild creature are: it attacked the body's side, a hit either way lately, it hunts the body. Two scenes added: the feeding wolf stays, and a hunter whose prey strikes back does not stand still between the two goals.
+
 ## Test Summary
 - Host job q1122 on f4acfe891f, main merged in: 4,334 passed, 3 skipped, 0 failed (units of engine and goals, architecture, the new scene and the three scenes on own-side fights); no new type error. The online checks run the full lanes on the pull request.
 - Written before that run: ruff reports only findings of kinds the ratchet already holds; the code health check (0 new, 0 worse) and the import contracts (17 kept) passed.
@@ -97,4 +99,4 @@ Revert the PR.
 - `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md` (2.341)
 
 ## Completion Summary
-A beast that is only near gives nobody a goal to fight. The goal now asks for the same reasons as the attack law's own side of the pair: prey, an attacker of the body's side, a recent hit, or a beast that hunts the body. Fights between peoples are as before.
+A beast that is only near gives nobody a goal to fight. The goal now asks for a reason: an attacker of the body's side, a recent hit, or a beast that hunts the body. Prey stays hunger's business. Fights between peoples are as before.
