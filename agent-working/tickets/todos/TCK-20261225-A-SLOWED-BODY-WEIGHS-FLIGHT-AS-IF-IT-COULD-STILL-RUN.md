@@ -53,7 +53,7 @@ Decided (rpg-designer, 2026-12-29, after the owner removed the free blow, #1093 
 ## Acceptance Criteria
 - [ ] Real kernel, two kinds: an injured body with a foe it can match turns to fight sooner than the same body unhurt; control with the pace effect off.
 - [ ] An injured body that cannot win still flees.
-- [ ] A healthy body facing an injured foe weighs flight no lower than before.
+- Moved to TCK-20261228-A-BODY-JUDGES-A-FIGHT-WITH-THE-SKILL-IT-WOULD-USE: a healthy body facing an injured foe.
 - Moved to TCK-20261230-A-BODY-WITH-A-FREE-STEP-BESIDE-IT-IS-NOT-CORNERED: the last row of the world, the true corner, a wall, water and a friend that yields.
 
 ## Related Tickets
