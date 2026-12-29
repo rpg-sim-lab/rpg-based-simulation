@@ -1,0 +1,17 @@
+# data/content/movement/walking_settings.yaml
+# What a load does to a body's step (the walking clock, src/engine/walking_clock.py). A one-record catalog family like pursuit_settings.yaml: the values are part of the catalog fingerprint
+# and are read through the warmed catalog by src/content/walking_settings.py. Tuning settings: balance moves do not block.
+#
+# capacity = (capacity_base + capacity_per_strength x points of strength above capacity_strength_floor, never below capacity_base) x size_factor of the body model's size.
+# share = carried weight / capacity. A step is free of load up to load_free_share, then grows evenly to load_full_factor at load_full_share, and never more.
+- id: "walking_settings"
+  display_name: "Walking settings"
+  description: "What a body can carry freely and how much a full load slows its step"
+  schema_version: "walkingsettings.v1"
+  capacity_base: 50.0
+  capacity_per_strength: 3.0
+  capacity_strength_floor: 5
+  size_factor: {small: 0.7, medium: 1.0, large: 1.6}
+  load_free_share: 0.25
+  load_full_share: 1.0
+  load_full_factor: 1.4

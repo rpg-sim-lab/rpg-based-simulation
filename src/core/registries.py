@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Set
 
 from src.core.modes import RuntimeContentMode, AdapterHeuristicUsage
@@ -564,6 +565,20 @@ def _core_item_records(items: Dict[str, ItemDef]) -> Dict[str, Dict[str, Any]]:
     return {row.id: {"id": row.id, "categories": row.tags, "base_value": row.base_value} for row in items.values()}
 
 
+def _sort_weights(catalog_repo: Any) -> Dict[str, float]:
+    """The catalog's item weights by sort (empty when it has no such record: an item that needs one then fails to build)."""
+    record = catalog_repo.item_sort_weights.get("item_sort_weights")
+    return {} if record is None else {sort: getattr(record, sort) for sort in ("armor", "weapon", "consumable", "currency", "other")}
+
+
+def _shipped_sort_weights() -> Dict[str, float]:
+    """The shipped content's item weights by sort, for the path that has no catalog: the same record, read by the same loader."""
+    from src.content.repository import CatalogRepository
+    shipped = CatalogRepository(str(Path(__file__).resolve().parents[2] / "data" / "content"))
+    shipped.load_all()
+    return _sort_weights(shipped)
+
+
 def seed_phase1_content(
     catalog_repo: Optional[Any] = _sentinel,
     required: bool = False,
@@ -619,7 +634,7 @@ def seed_phase1_content(
 
         # Bootstrap ItemRegistry in src.core.items as well
         from src.core.items import ItemRegistry as CoreItemRegistry
-        CoreItemRegistry.bootstrap(catalog_repo.items)
+        CoreItemRegistry.bootstrap(catalog_repo.items, _sort_weights(catalog_repo))
 
         runtime_content_source = "catalog"
         catalog_fingerprint = catalog_repo.fingerprint
@@ -732,7 +747,7 @@ def seed_phase1_content(
         RegionRegistry.bootstrap(regions)
         
         from src.core.items import ItemRegistry as CoreItemRegistry
-        CoreItemRegistry.bootstrap(_core_item_records(items))
+        CoreItemRegistry.bootstrap(_core_item_records(items), _shipped_sort_weights())
 
         runtime_content_source = "legacy_hardcoded"
         catalog_fingerprint = None

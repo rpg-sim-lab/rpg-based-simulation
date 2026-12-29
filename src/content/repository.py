@@ -105,6 +105,8 @@ from src.content.settings_schema import (
     CuriositySettingsDefinition,
     ErrandSettingsDefinition,
     GearSettingsDefinition,
+    ItemSortWeightsDefinition,
+    WalkingSettingsDefinition,
     RecoverSettingsDefinition,
     StrengthSettingsDefinition,
     UpkeepSettingsDefinition,
@@ -179,6 +181,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("world.recipes", "world/recipes.yaml", RecipeDefinition, "recipes"),
     ContentFamilySpec("world.resources", "world/resources.yaml", ResourceDefinition, "resources"),
     ContentFamilySpec("world.items", "world/items.yaml", ItemDefinition, "items"),
+    ContentFamilySpec("world.item_sort_weights", "world/item_sort_weights.yaml", ItemSortWeightsDefinition, "item_sort_weights", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.biomes", "world/biomes.yaml", BiomeDefinition, "biomes"),
     ContentFamilySpec("world.ecologies", "world/ecologies.yaml", EcologyDefinition, "ecologies"),
 
@@ -186,7 +189,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("defaults", "defaults.yaml", DefaultCompileProfile, "defaults", required=False),
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
-    ContentFamilySpec("combat.body_states", "combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
+    ContentFamilySpec("movement.walking_settings", "movement/walking_settings.yaml", WalkingSettingsDefinition, "walking_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("combat.body_states","combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
     ContentFamilySpec("strategy.recover_settings", "strategy/recover_settings.yaml", RecoverSettingsDefinition, "recover_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.hazard_settings", "world/hazard_settings.yaml", HazardSettingsDefinition, "hazard_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
@@ -464,6 +468,8 @@ class CatalogRepository(ProfileLookups):
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
+        self.walking_settings: Dict[str, WalkingSettingsDefinition] = {}
+        self.item_sort_weights: Dict[str, ItemSortWeightsDefinition] = {}
         self.body_states: Dict[str, BodyStateDefinition] = {}
         self.recover_settings: Dict[str, RecoverSettingsDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
