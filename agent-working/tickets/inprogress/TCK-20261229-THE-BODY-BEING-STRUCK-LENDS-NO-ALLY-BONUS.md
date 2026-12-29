@@ -75,9 +75,18 @@ See Scope.
 Revert the commit.
 
 ## Implementation Notes
+The bond part of the attack modifiers now asks `_stands_with` (`src/engine/combat.py`): alive, not the defender, `on_own_side`, and not `is_engaged` with the state's tick. The loop over the bonds is unchanged.
+
+`is_engaged` also reads a body that just stepped closer to the striker as coming for it, friend or not. So a friend that walked up in the last `closing_recent_ticks` (10) ticks lends nothing until it has stood that long, as does one that hit the striker within `engagement_hold_ticks`. A friend that stands lends as before.
 
 ## Test Summary
+On the old code (commit 3b268c56de, job q1211): 9 failed, 4 passed. In the duel the human's plain blow was 12 for 11 blows and 14 after, the goblin's 12 for 10 blows and 14 after; the friend controls passed. The result on the fixed code is in the worker report.
 
 ## Files Changed
+- `src/engine/combat.py`
+- `docs/mechanics/02_combat_laws.md`, `docs/mechanics/damage_formula_contract.md`
+- `tests/unit/combat/test_bond_synergy_needs_the_strikers_side.py` (new)
+- `tests/mechanic_scenarios/test_the_struck_body_lends_no_ally_bonus_through_the_real_tick.py` (new)
+- `tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py` (the line switching the bonus off is gone)
 
 ## Completion Summary
