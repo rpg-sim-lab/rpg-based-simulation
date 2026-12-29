@@ -85,10 +85,11 @@ def test_readiness_failure_keeps_the_task():
 
 
 class TestFailureClassification:
-    def test_out_of_range_ends_only_an_attack(self):
+    def test_out_of_range_ends_a_single_target_blow_and_not_every_action(self):
         reason = ReasonCode.OUT_OF_RANGE.value
         assert _is_unrecoverable_action_failure("ATTACK", "FAILURE", reason) is True
-        assert _is_unrecoverable_action_failure("SKILL", "FAILURE", reason) is False
+        assert _is_unrecoverable_action_failure("SKILL", "FAILURE", reason) is True
+        assert _is_unrecoverable_action_failure("EAT", "FAILURE", reason) is False
         assert _is_unrecoverable_action_failure("ATTACK", "SUCCESS", reason) is False
 
     def test_the_existing_dead_target_and_readiness_classification_is_unchanged(self):

@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from src.core.enums import ReasonCode
 from src.core.updates import (
-    EntityUpdate, NavigationUpdate, IdentityUpdate, 
+    EntityUpdate, NavigationUpdate, IdentityUpdate,
     LifecycleUpdate, StaminaUpdate
 )
 from src.domains.combat_engagement.learning_outcome import with_fight_learning
+from src.engine.domain.combat_actions import defender_update, hunt_step
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -90,7 +92,7 @@ class SkillActions:
         )
         
         combat_up = CombatResolutionSystem.resolve_skill_usage(
-            entity, target, context, skill_atk
+            entity, target, context, skill_atk, skill_id=skill_id
         )
         
         if combat_up.outcome_kind == "REJECTED":
@@ -114,14 +116,11 @@ class SkillActions:
             identity=IdentityUpdate(cooldown_updates={skill_id: next_ready_tick}),
             stamina_update=StaminaUpdate(current_delta=-stamina_cost),
             equipment=combat_up.attacker_equipment_upd,
-            resource_transfers=combat_up.resource_transfers
+            resource_transfers=combat_up.resource_transfers,
+            quest=hunt_step(entity, target, combat_up),
         )
-        
-        defender_up = EntityUpdate(
-            entity_id=target.id,
-            combat=combat_up,
-            wound_update=combat_up.wound_update,
-            equipment=combat_up.equipment_upd,
-        )
-        
+
+        # A skill blow wears the victim's armour, a plain one does not (TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR).
+        defender_up = replace(defender_update(entity, target, combat_up, current_tick), equipment=combat_up.equipment_upd)
+
         return with_fight_learning(entity, target, {entity.id: attacker_up, target.id: defender_up}, current_tick, context)
