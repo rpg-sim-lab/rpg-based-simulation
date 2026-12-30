@@ -53,7 +53,8 @@ def test_the_shipped_rows_give_todays_formulas_at_every_height() -> None:
     for point in range(1, 100):
         other = 100 - point
         body = AttributeComponent(strength=point, agility=point, vitality=point, endurance=other)
-        assert attribute_stat_terms(body, uses) == (point * 2 + int(other * 0.5), point * 0.5, point * 0.3, point * 0.001)
+        chance = min(0.35, 0.01 * max(0, point - 5))
+        assert attribute_stat_terms(body, uses) == (point * 2 + int(other * 0.5), point * 0.5, point * 0.3, pytest.approx(chance))
 
 
 def test_every_stat_profile_comes_back_after_a_derivation() -> None:

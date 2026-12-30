@@ -16,7 +16,7 @@
     - {attribute: endurance, changes: largest_health, how: adds, per_point: 0.5, counted_from: 0}
     - {attribute: strength, changes: physical_attack, how: adds, per_point: 0.5, counted_from: 0}
     - {attribute: vitality, changes: physical_defence, how: adds, per_point: 0.3, counted_from: 0}
-    - {attribute: agility, changes: graze_chance, how: adds, per_point: 0.001, counted_from: 0}
+    - {attribute: agility, changes: graze_chance, how: adds, per_point: 0.01, counted_from: 5, most: 0.35}
     - {attribute: agility, changes: quickness, how: quickens, counted_from: 5, half_at: 49.0, most: 2.0}
     - {attribute: intelligence, changes: magic_attack, how: adds, per_point: 0.5, counted_from: 0}
     - {attribute: spirit, changes: magic_defence, how: adds, per_point: 0.3, counted_from: 0}

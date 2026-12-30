@@ -325,7 +325,7 @@ class SkillScalingService:
         base_hp: int = 100,
         base_atk: float = 10.0,
         base_def: float = 5.0,
-        base_evasion: float = 0.05,
+        base_evasion: Optional[float] = None,
         active_breakthroughs: Optional[Set[str]] = None,
         class_id: Optional[str] = None,
         permanent_max_hp_bonus: int = 0,
@@ -369,8 +369,5 @@ class SkillScalingService:
         # The end of the derivation: one rounding against float noise, after wounds and scars.
         base_stats["atk"] = without_float_noise(base_stats["atk"])
         base_stats["def_stat"] = without_float_noise(base_stats["def_stat"])
-
-        # Clamp evasion
-        base_stats["evasion"] = max(0.0, min(0.95, base_stats["evasion"]))
 
         return base_stats

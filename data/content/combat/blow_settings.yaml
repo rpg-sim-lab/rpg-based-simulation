@@ -7,6 +7,10 @@
 #   readiness_per_tick    readiness gained a tick before quickness (progression/attribute_uses.yaml); also CombatComponent.readiness_speed's default
 #   blow_stamina_cost     stamina a plain blow takes (a skill's cost is on its own row)
 #   area_blow_stamina_cost  stamina an area blow takes
+#   first_graze_chance    chance that a blow only grazes a body, before what attributes (progression/attribute_uses.yaml), gear, skills and traits add
+#   most_graze_chance     the limit of that chance from everything together
+#   grazed_damage_share   share of the damage a graze does (at least 1 is dealt)
+#   never_grazed          conditions under which a body is never grazed, by the names the code knows: asleep (a collapsed body is asleep), frozen, stunned, out_of_breath
 - id: "blow_settings"
   first_magic_attack: 8.0
   first_magic_defence: 2.0
@@ -14,3 +18,7 @@
   readiness_per_tick: 10.0
   blow_stamina_cost: 5.0
   area_blow_stamina_cost: 10.0
+  first_graze_chance: 0.05
+  most_graze_chance: 0.40
+  grazed_damage_share: 0.25
+  never_grazed: ["asleep", "frozen", "stunned", "out_of_breath"]

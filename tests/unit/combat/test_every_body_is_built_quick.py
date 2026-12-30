@@ -1,11 +1,11 @@
-"""A body compiled, spawned, born or rebuilt is as quick from its first tick as after any later derivation.
+"""A body compiled, spawned, born or rebuilt is as quick, and as hard to hit cleanly, from its first tick as after any later derivation.
 
-The quickness row is changed to count from nothing, so every body a path builds with any agility must be quicker than the plain gain."""
+The quickness and graze rows are changed to count from nothing, so every body a path builds with any agility must be above the plain values."""
 from __future__ import annotations
 
 import pytest
 
-from src.content.blow_settings import readiness_gain
+from src.content.blow_settings import graze_chance, readiness_gain
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
@@ -25,6 +25,7 @@ pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 def quickness_from_nothing(monkeypatch, tmp_path):
     def edit(record):
         next(row for row in record["uses"] if row["changes"] == "quickness")["counted_from"] = 0
+        next(row for row in record["uses"] if row["changes"] == "graze_chance")["counted_from"] = 0
 
     warm_changed_content(monkeypatch, tmp_path, USES_FILE, edit)
 
@@ -34,6 +35,8 @@ def _assert_quick(bodies) -> None:
     for body in bodies:
         assert body.attributes.agility > 0, body.id
         assert body.combat.readiness_speed == readiness_gain(body.attributes) > 10.0, (body.id, body.kind)
+        chance = graze_chance(body.attributes, body.equipment, body.identity.learned_skills, body.identity.traits)
+        assert body.combat.evasion == chance > 0.05, (body.id, body.kind)
 
 
 def test_compiled_bodies():

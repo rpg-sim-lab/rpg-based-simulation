@@ -75,9 +75,9 @@ def _from_scratch_max_hp(entity, combat) -> int:
 def test_goblin_scout_spawn_stats_unchanged_and_base_is_residual(goblin_state):
     c = goblin_state.entities[GOBLIN_ID].combat
     assert (c.max_hp, c.atk, c.def_stat, c.evasion) == (35, 8, 2, 0.05)
-    # vitality=endurance=strength=agility=5 -> contributions 12 / 2.5 / 1.5 / 0.005
+    # vitality=endurance=strength=agility=5 -> contributions 12 / 2.5 / 1.5
     assert (c.base_hp, c.base_atk, c.base_def) == (23, 5.5, 0.5)
-    assert c.base_evasion == pytest.approx(0.045)
+    assert c.base_evasion == pytest.approx(0.05)  # the data's first chance to be only grazed, no residual
     assert c.permanent_max_hp_bonus == 0
 
 

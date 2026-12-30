@@ -44,7 +44,7 @@
   description: "Quick reactions that help to dodge blows."
   effect: "evasion"
   category: "physical"
-  power: 0.1
+  power: 0.05
   cost: 0
   cooldown: 0
   range: 1
