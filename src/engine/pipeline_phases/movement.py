@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from src.core.lodging_rules import is_lodged, outside_entity
 from src.core.movement_modes import Gait, MovementMode
-from src.core.navigation_purpose import walk_is_orphaned
+from src.core.navigation_purpose import haste_in_force, walk_is_orphaned
 from src.core.strategic import ContractKind, ContractStatus
 from src.core.updates import (
     EntityUpdate,
@@ -280,7 +280,8 @@ class MovementPhase:
 
             mode = ent_upd.navigation.movement_mode_set if (ent_upd and ent_upd.navigation and ent_upd.navigation.movement_mode_set is not None) else entity.navigation.movement_mode
 
-            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=SlidingTick(quarry_of(entity, mode, state.entities, refined_entity_updates, dead_this_tick)))
+            sliding = SlidingTick(quarry_of(entity, mode, state.entities, refined_entity_updates, dead_this_tick), haste_in_force(entity, ent_upd))
+            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=sliding)
             for u_id, u_upd in move_updates.items():
                 existing = refined_entity_updates.get(u_id)
                 if existing is not None and existing.new_position is not None and u_upd.new_position is not None:

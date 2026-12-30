@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import NamedTuple, Optional, Tuple
 
+from src.content.body_states import is_out_of_breath
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.walking_settings import WalkingSettings, walking_settings
 from src.core.inventory import InventoryService
@@ -50,6 +51,30 @@ def step_ticks(entity: EntityState, tile_cost: float, gait: Gait = Gait.WALK) ->
     if gait is Gait.RUN:
         base = max(base * gait_terms(entity, gait).time_factor, 1.0)
     return _paced(base, load_factor(entity), held_pace(entity))
+
+
+def running_gain(entity: EntityState, tile_cost: float) -> float:
+    """The share of a tile's time this body saves by running it: 0 where walking already takes the least a step can take (a road, a kind that walks a tile a tick) and for a kind whose run factor is 1."""
+    walking = max(step_ticks(entity, tile_cost), 1.0)
+    return 1.0 - max(step_ticks(entity, tile_cost, Gait.RUN), 1.0) / walking
+
+
+def may_run(entity: EntityState) -> bool:
+    """A body that is not out of breath and has the stamina for one more running tile."""
+    return not is_out_of_breath(entity) and entity.stamina.current >= gait_terms(entity, Gait.RUN).price
+
+
+def choose_gait(haste: float, gain: float, breath: float, breath_weight: float, able: bool) -> Gait:
+    """Run when what the move is worth times the time saved outweighs the breath spent. ``breath`` is the share of stamina left AFTER a running tile; numbers only, nothing is read."""
+    return Gait.RUN if able and haste * gain > breath_weight * (1.0 - breath) else Gait.WALK
+
+
+def step_gait(entity: EntityState, tile_cost: float, haste: float) -> Gait:
+    """The gait of the step onto a tile of ``tile_cost``, weighed at that tile for a walk worth ``haste``."""
+    if haste <= 0.0:
+        return Gait.WALK
+    breath = (entity.stamina.current - gait_terms(entity, Gait.RUN).price) / max(1.0, entity.stamina.max_stamina)
+    return choose_gait(haste, running_gain(entity, tile_cost), breath, walking_settings().breath_weight, may_run(entity))
 
 
 def seen_pace(other: EntityState) -> float:

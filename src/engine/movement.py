@@ -14,7 +14,7 @@ from src.core.movement_modes import Gait, MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate
 from src.core.enums import ReasonCode
 
-from src.engine.walking_clock import gait_terms, step_start, step_ticks
+from src.engine.walking_clock import gait_terms, step_gait, step_start, step_ticks
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
@@ -111,8 +111,9 @@ def _place_occupied(target_tile: Tuple[int, int], entity: EntityState, state_or_
 @dataclass(frozen=True, slots=True)
 class SlidingTick:
     """What the movement phase knows about the tick so far, handed to `MovementSystem.resolve_move` beside the tick-start mover: `quarry` is where the body a closing move
-    is after stands now (``quarry_of``). The default keeps every other caller as it was."""
+    is after stands now (``quarry_of``), and ``haste`` what the walk is worth after the tick's pending update (None: the stored one). The default keeps every other caller as it was."""
     quarry: Optional[Quarry] = None
+    haste: Optional[float] = None
 
 
 def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], sliding: Optional[SlidingTick]) -> StepQuery:
@@ -302,6 +303,14 @@ class MovementSystem:
         return NavigationSystem.get_next_step(entity, target_pos, state_or_context)
 
     @staticmethod
+    def _gait_of_step(entity: EntityState, effective_target: Optional[Tuple[float, float]], state_or_context: Any, sliding: Optional[SlidingTick]) -> Gait:
+        """Walk or run, weighed at the tile being stepped onto (``step_gait``); a tick with no step walks."""
+        if effective_target is None or effective_target == entity.navigation.position:
+            return Gait.WALK
+        haste = entity.navigation.haste if sliding is None or sliding.haste is None else sliding.haste
+        return step_gait(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context), haste)
+
+    @staticmethod
     def _step_ready_tick(entity: EntityState, effective_target: Optional[Tuple[float, float]], current_tick: int, state_or_context: Any, gait: Gait = Gait.WALK) -> Optional[float]:
         """Terrain cost is time (D75): entering a tile of cost N holds the next step back N ticks, stretched by the body's kind, gait, load and held states (``step_ticks``). The carried time is kept
         only while it is within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain for a body that takes one tick a tile).
@@ -452,7 +461,7 @@ class MovementSystem:
 
         # Stamina drain on movement (Checklist Part 6 Section E): the gait's price
         # VERIFIED v2: stamina_drain_movement
-        gait = Gait.WALK
+        gait = MovementSystem._gait_of_step(entity, effective_target if success else None, state_or_context, sliding)
         price = gait_terms(entity, gait).price
         stamina_upd = StaminaUpdate(current_delta=-price) if success else None
 
