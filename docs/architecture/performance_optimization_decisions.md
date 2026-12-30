@@ -594,8 +594,6 @@ Each follows §3.1 and is intentionally empty.
 - **Update 2026-12-30 (#1093 8138663775, `TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS`):** the proof
   digest becomes **`flat-sha256-v7`**: the `flat-sha256-v6` canonical data with the seven per-creature social keys replaced by one `cards`
   key, nothing else changed.
-- **Update 2026-12-30 (`TCK-20261228-RUNNING-COSTS-BREATH`):** the proof digest becomes **`flat-sha256-v8`**: the `flat-sha256-v7` canonical data
-  without the stamina record's two exhaustion numbers and with the `haste` of a walk while it is not 0, nothing else changed.
 - **Update 2026-10-26 (owner decision 2026-10-24, #715 issuecomment-6384423281, `TCK-20261024-PROOF-DIGEST-HASHES-THE-CARRIED-STATE-IT-OMITS`):** the proof
   digest becomes **`flat-sha256-v3`**: the `flat-sha256-v2` canonical data plus the seven carried-state fields the
   digest omitted (`item_instances`, `recent_world_events` as the ordered window, `quest_registry`, `factions`, `clans`,

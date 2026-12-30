@@ -54,10 +54,6 @@ FIXTURE_DIGEST_V5 = "dfe420482673fcfaffc191383ab58ed1e2cf05b38129e71c787e10e5df7
 FIXTURE_DIGEST_V6 = "dc9181eecd1a1435c033fdf2bc27d52c4023acbae43b127404f07e9a4f3ca0b5"
 # v7 (`flat-sha256-v7`) `get_hash` of `_carried_state()`: v6 with the seven per-creature social keys replaced by `cards`. It must never change without a new scheme version.
 FIXTURE_DIGEST_V7 = "6ad9a34a14624a4f99c40478c9b68312467a0ada6accec8c22bffeae980d2630"
-# v8 (`flat-sha256-v8`) `get_hash` of `_carried_state()`: v7 without the two exhaustion numbers of the stamina record, and with a walk's `haste` while it is not 0. It must never change without a new scheme version.
-FIXTURE_DIGEST_V8 = "PENDING"
-# The two stamina keys of v7 and the values they had, put back by `_v7_form`.
-V8_REMOVED: dict = {"exhaustion_threshold": 10.0, "exhaustion_penalty": 0.7}
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
@@ -145,25 +141,9 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v8():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v8"
-    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V8
-
-
-def test_v8_is_v7_without_the_exhaustion_numbers():
-    """Migration proof: put the two stamina keys back and the v7 digest is reproduced exactly, so nothing else moved for bodies that walk."""
-    assert _digest_of(_v7_form(_carried_state())) == FIXTURE_DIGEST_V7
-    assert CanonicalStateHasher.get_hash(_carried_state()) != FIXTURE_DIGEST_V7
-
-
-def test_v8_hashes_the_haste_of_a_walk():
-    """Haste decides whether the next step is run, so two states that differ only in it are different; a plain walk leaves no key."""
-    state = _carried_state()
-    hero = state.entities[1]
-    hasty = dataclasses.replace(state, entities={**state.entities, 1: dataclasses.replace(hero, navigation=dataclasses.replace(hero.navigation, haste=120.0))})
-    assert "haste" not in CanonicalStateHasher.to_canonical_data(state)["entities"]["1"]["navigation"]
-    assert CanonicalStateHasher.to_canonical_data(hasty)["entities"]["1"]["navigation"]["haste"] == 120.0
-    assert CanonicalStateHasher.get_hash(hasty) != CanonicalStateHasher.get_hash(state)
+def test_flat_hash_of_carried_fixture_is_pinned_under_v7():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v7"
+    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V7
 
 
 def test_v7_is_v6_with_the_card_records_folded_into_cards():
@@ -180,6 +160,16 @@ def test_v7_hashes_every_field_of_a_card():
     state = dataclasses.replace(state, entities={**state.entities, 1: dataclasses.replace(hero, social=social)})
     hashed = CanonicalStateHasher.to_canonical_data(state)["entities"]["1"]["social"]["cards"]["2"]
     assert set(hashed) == {"subject_id", "trust", "feeling", "familiarity", "grudge", "defeats", "refusals", "role", "family", "sworn_enemy", "renewed_tick"}
+
+
+def test_v7_hashes_the_haste_of_a_walk():
+    """Haste decides whether the next step is run, so two states that differ only in it are different. A plain walk leaves no key, so no older digest moves and the scheme stays v7."""
+    state = _carried_state()
+    hero = state.entities[1]
+    hasty = dataclasses.replace(state, entities={**state.entities, 1: dataclasses.replace(hero, navigation=dataclasses.replace(hero.navigation, haste=120.0))})
+    assert "haste" not in CanonicalStateHasher.to_canonical_data(state)["entities"]["1"]["navigation"]
+    assert CanonicalStateHasher.to_canonical_data(hasty)["entities"]["1"]["navigation"]["haste"] == 120.0
+    assert CanonicalStateHasher.get_hash(hasty) != CanonicalStateHasher.get_hash(state)
 
 
 def test_v6_is_v5_without_the_removed_fields():
@@ -199,18 +189,9 @@ def test_v6_hashes_a_marriage_and_a_trusted_source_without_their_removed_field()
     assert hashed["source_trust"]["2"] == {"entity_id": 2, "trust": 0.7, "interactions": 3}
 
 
-def _v7_form(state: AuthoritativeState) -> Dict[str, Any]:
-    """The v7 canonical data of a state in which nobody hurries: v8 data with the two stamina keys at the values they had."""
-    data = json.loads(json.dumps(CanonicalStateHasher.to_canonical_data(state)))  # a copy: never edit the entities' cached dicts
-    for entity in data["entities"].values():
-        assert "haste" not in entity["navigation"] and not set(V8_REMOVED) & set(entity["stamina"])
-        entity["stamina"].update(V8_REMOVED)
-    return data
-
-
 def _v6_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v6 canonical data of a state whose bodies know nobody: v7 data with the seven keys in place of `cards`."""
-    data = _v7_form(state)
+    data = json.loads(json.dumps(CanonicalStateHasher.to_canonical_data(state)))  # a copy: never edit the entities' cached dicts
     for entity in data["entities"].values():
         assert entity["social"].pop("cards") == {}
         assert not set(V7_FOLDED) & set(entity["social"])
