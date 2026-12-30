@@ -40,7 +40,7 @@ Part 4c of the milestone page "Creatures grow and fight in their own way", appro
 2. Below 10 stamina a body is out of breath: slow and without skills, until it is back at 30.
 3. Today's 30% weaker blows of a tired body go in the SAME change, or tiredness is punished twice.
 4. One exception by data: the wolf's trot costs no breath and is no faster.
-5. Stamina is 100 + 5 per endurance above 5. Endurance rises a fixed 2 a level already; opening it to placed points is a small ticket of its own after the level-up points.
+5. Endurance opens to level-up points; stamina is 100 + 5 per endurance above 5.
 6. When to run is weighed by the brain, in a chase and in a flight.
 7. Out of breath is an event.
 
@@ -72,7 +72,6 @@ None yet.
 the walking clock of 4b; the stamina rules; src/engine/decision
 
 ## Assumptions / Open Questions
-- rpg-designer wants the ticks of first strike and kill for a starving spider beside a small plant eater, measured again with running (2026-12-29). With the walking clock and the keeping-away rule: spider 262 and 283, wolf 66 and 160 (one day scene, up to 400 ticks). An ambush habit is judged on the new numbers.
 Between 4b and 4c a fast archer can back away without tiring; this ends it.
 
 ## Durable state, lifecycle and clocks

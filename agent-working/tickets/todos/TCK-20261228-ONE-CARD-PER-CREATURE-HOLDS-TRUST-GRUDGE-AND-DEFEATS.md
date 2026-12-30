@@ -36,7 +36,7 @@ files 20; src 150-300; layers 3
 Part 3b of the milestone page "Creatures grow and fight in their own way", approved by the owner on 2026-12-28 (#1093 8142743587). Memory design v2, step 2a (#1093 8138663775). Trust, grudge, feelings, defeats and sworn enemies stand in separate records today.
 
 ## Scope
-1. One card per creature: trust, grudge, how well I know it, how often it beat me, what it is to me; when last renewed. ("How sure and from whom" comes with the telling step, which gives it a writer and a reader.)
+1. One card per creature: trust, grudge, how well I know it, how often it beat me, what it is to me; how sure and from whom; when last renewed.
 2. The same numbers are read by the same decisions, through one read function; nothing else walks through the store.
 3. Limit 16, the same for every kind, one row in data. The weakest goes first. Family and sworn enemies are not pushed out by strangers.
 4. The old records go in the same change; an old checkpoint loads and keeps what it held.
@@ -53,7 +53,6 @@ Fading (step 3), the strength estimate (3c), telling others about creatures, any
 - The PR body has the Watch / Wrong if line and the SimQ coverage line; the daily batch after it is read.
 
 ## Related Tickets
-- TCK-20261229-A-LONG-FEUD-MAKES-A-SWORN-ENEMY (its own PR right after this one)
 - TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER (goes first)
 - TCK-20261207-COGNITION-C4-BODIES-HOLD-TYPED-BELIEFS-ABOUT-OTHER-BODIES-AND-TELL-THEM (its record of beliefs becomes this card)
 
@@ -61,16 +60,13 @@ Fading (step 3), the strength estimate (3c), telling others about creatures, any
 docs/plans/systemic_world/memory_foundation_design.md
 
 ## Related Stored Artifacts
-agent-working/stored_artifacts/TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS/
+None yet.
 
 ## Related Code Areas
 src/core/cognition.py; the social and strategic records and their readers (list at the plan)
 
 ## Assumptions / Open Questions
-
-- The choice of a partner takes the higher of trust and feeling, so a body with a bad feeling toward another still counts it as neutral there (seen by lead-planner-u24 at the merge check of the trust change, 2026-12-29). With both on one card, that choice reads the card once and a bad feeling must lower it; one test row for it.
-The decisions are at the end of the plan: how the weakest is ranked, and that "how sure and from whom" waits for the telling step.
-The later "told beliefs" acceptance value 0.3 must say which scale it is on: a stranger passes on the share (0.5) and fails on the stored scale (0).
+How the weakest is ranked before fading exists: at the plan.
 
 ## Durable state, lifecycle and clocks
 A new durable record that replaces the present ones: one owner module, written on a change only, a renewal at most every 50 ticks, limit in data. Needs the design-fit review on the plan.

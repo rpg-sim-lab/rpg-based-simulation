@@ -35,56 +35,19 @@ Designer ruling 2026-11-01 (F3 Q4): awake door-tile holders are not just a side 
 COUNTS FIRST. No fix shape before the designer reads the counts.
 
 ## Scope
-Replaced by rpg-designer on 2026-12-29, after the count in TCK-20261103 showed that a crowd at the inn's door stops exhausted people from eating. First one read-only count, then the rule its largest class asks for.
-
-**The count.** Pinned runs, 7200 ticks: urban_political seeds 44 and 45, frontier_living_world seed 44. For each tick a body that is awake between two collapses, with food as its goal, is within 3 tiles of an inn:
-1. each of the inn's four door tiles: can it be stood on at all, is it free;
-2. each body on a door tile: kind, hostile to the walker or not, hunger, sleep debt, goal, act and last outcome, has a walk target or not;
-3. for the same body: ticks since it came to the tile, ticks since a service last succeeded for it there;
-4. the walker: whether another door tile was free, each failed step with its cause.
-Summed as ticks and spells per class of holder.
-
-**The rule, by the largest class of blocked ticks:**
-- collapsed or asleep: a door tile is no place to lie; the designer rules the shape ("falls where it stands" is the owner's rule);
-- awake with nothing to do, or already served: it steps off by its own decision to the nearest allowed tile, with the resting rule's tile search, no second list;
-- awake, wants the meal, in reach, not served: a defect of the service; repair that;
-- served again and again, or working a shift: turns, the real queue (TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE);
-- awake, wants to leave but shut in: the two change places;
-- none, a door tile was free: a walking defect; aim at the free tile.
-If two classes matter, the larger comes first as its own change.
+Read-only counts, measured AFTER N14 lands on top of F3, on the same 15-run set:
+1. For each awake_walker_waiting tick, what the walker is waiting FOR: which entity holds its target tile and that holder's category (lodger stepping out, awake fatigue idler, awake hunger idler, sleeper, other).
+2. The 153 -> 196 awake idle-fatigue-project holders: why they stand awake on a door tile with a fatigue project current while refused_bed is about 0. Candidates: waiting for the next brain call (cadence), debt below the REST choice line, or something else. Use a per-tick dump of cadence and debt against the REST line.
+3. Repeat the F3 holder categories row for row on the N14-on-F3 arm.
 
 ## Out of Scope
-A real queue as the first step, serving from more tiles, pushing the holder aside. Bed reservation. The non-person door sleepers on frontier (F3 diagnostic (b)). Precedence-family sites (TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED and siblings).
-
-### Who holds the door (count for AC1, q1069, 2026-12-29, throwaway ca0bd3bb8a)
-Counted: every tick in which a body whose goal is food stands near an inn; the holders of the inn's four door tiles in that tick, by class. Code: main before the walking clock.
-
-| holder of a door tile while none is free | town world, seed 44 | town world, seed 45 |
-|---|---|---|
-| awake, nothing to do there | 18,115 (71%) | 15,054 (76%) |
-| collapsed | 4,077 (16%) | 2,495 (13%) |
-| served in the last 20 ticks | 2,974 (12%) | 1,967 (10%) |
-| wants the meal, in reach, not served | 452 (2%) | 313 (2%) |
-| wants to leave | 38 | 27 |
-| **ticks of a walker near the inn with all four tiles held** | 6,414 of 6,525 (98%) | 4,964 of 5,336 (93%) |
-
-Most of the idle holders have no goal at all and have stood there for more than 200 ticks. The mixed frontier (seed 44) has no such crowd: 23 walker ticks, 2 with all tiles held.
-
-### The rule (rpg-designer, 2026-12-29, AC2)
-"A body whose present aim does not need this door does not stay on its door tiles. With nothing to do, it steps aside to the nearest allowed tile." It holds for every place with a door and every kind; nobody reads who waits.
-1. The test is the aim. Using the service, working a shift there and walking through are allowed; once served, the aim is gone.
-2. The tile comes from the search the resting rule has (free, walkable, no draining ground, at least 2 from every service door). With no allowed tile in reach the body stays, and that is counted.
-3. Stepping aside is what a body does when its decision is to idle, not a reflex between two decisions. An aim that does not need the door (company, rest) does not end on a door tile when another tile serves it as well. The rule never blocks an aim.
-4. AC3 gets a second scene: four idle holders ringed in by waiting hungry bodies, with no free tile beside the holders. If they are stuck, the scene goes to the designer, and changing places becomes part of this ticket.
-5. Collapsed holders stay where they fall; decided after the recount of AC4.
-
-The plan goes to the designer before the build. Order: after the walking clock.
+Any fix (the designer rules after the counts). Bed reservation. The non-person door sleepers on frontier (F3 diagnostic (b)). Precedence-family sites (TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED and siblings).
 
 ## Acceptance Criteria
-- AC1: the table of blocked ticks and spells per class of holder stands here, with worlds, seeds and the commit.
-- AC2: the designer's choice of the rule stands here before the plan.
-- AC3: one real-kernel scene: an inn whose door tiles are all held by that class, a starving person and an animal the inn serves two tiles away; both eat within a bounded time. With the rule off, neither eats. A second scene: four idle holders ringed in by waiting hungry bodies; they get out and everyone eats within a bounded time.
-- AC4: the collapses are counted again after the change. If the loop remains, the question about the collapse goes to the owner with numbers.
+- AC1: the waiting-for table (holder category x world, ticks and subjects) on the N14-on-F3 arm, base stated.
+- AC2: the idle-fatigue cause split, from a trace, with how it was measured.
+- AC3: the F3 holder categories reported row for row; the probe leaves the state hash unchanged (smoke shown).
+- AC4: the designer's ruling recorded here before any plan.
 
 ## Related Tickets
 TCK-20261031-A-SLEEPER-HOLDS-A-DOOR-OR-SERVICE-TILE (F3); the N14 nav/sleep ticket (2.153 / 2.154); TCK-20261021-A-CROWDED-SERVICE-DOOR-BLOCKS-A-STARVING-SUBJECT; TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED.
