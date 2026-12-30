@@ -16,7 +16,7 @@ globalThis.fetch = mockFetch
 const REAL_IRON_SWORD = {
   item_id: 'iron_sword', name: 'Iron Sword', item_type: 'weapon', rarity: 'UNCOMMON',
   weight: 0.0, atk_bonus: 0.0, def_bonus: 0.0, spd_bonus: 0.0, max_hp_bonus: 0.0,
-  crit_rate_bonus: 0.0, evasion_bonus: 0.0, luck_bonus: 0.0, matk_bonus: 0.0, mdef_bonus: 0.0,
+  evasion_bonus: 0.0, luck_bonus: 0.0, matk_bonus: 0.0, mdef_bonus: 0.0,
   damage_type: '', element: '', heal_amount: 0.0, mana_restore: 0.0,
   gold_value: 80.0, sell_value: 80.0,
 }
