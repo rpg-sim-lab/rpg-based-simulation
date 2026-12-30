@@ -29,6 +29,7 @@ body at its first stored target and must fail. Reaching and attacking are assert
 control (the eastern body frozen at t0): no chaser here outpaces its quarry by much, so a fleeing quarry in the open is not caught.
 """
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import replace
 
 import pytest
@@ -51,6 +52,7 @@ from src.engine.pipeline_phases.kind_experience import DANGER_ASPECT, HURT_BY
 from src.engine.power_judgement import judge_power
 from src.engine.tile_distance import chebyshev_tile_distance
 from src.platform.rng import DeterministicRNG
+from tests.helpers.chase import nobody_runs
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world, empty_inventories
@@ -224,7 +226,8 @@ def _chase(pursuer, still=False, injured=None):
     FLEEING_HP keeps away before the chaser has started, so the chase would begin too far behind. The undead chaser's quarry has HURT_QUARRY_HP."""
     intercepts, attacks = set(), set()
     quarry = {"timid_equal": True} if pursuer == FIRST and not still else {"right_hp": FLEEING_HP if still else HURT_QUARRY_HP, "right_loaded": pursuer == SECOND}
-    run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, injured=injured, left=pursuer, distance=CHASE_DISTANCE, still=still, **quarry)
+    with nobody_runs() if pursuer == SECOND else nullcontext():  # the slow undead must stay near its quarry, and a hurt human that runs leaves it behind
+        run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, injured=injured, left=pursuer, distance=CHASE_DISTANCE, still=still, **quarry)
     return run, intercepts, attacks
 
 
