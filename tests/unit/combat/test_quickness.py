@@ -41,7 +41,7 @@ def test_blows_over_a_thousand_ticks(agility, blows):
     assert _blows_in(1000, agility) == pytest.approx(blows, abs=1)
 
 
-@pytest.mark.parametrize("field, value, gain", [("half_at", 10.0, 15.0), ("most", 1.1, 11.0), ("counted_from", 10, 10.925926)])
+@pytest.mark.parametrize("field, value, gain", [("half_at", 10.0, 15.0), ("most", 1.1, 11.0), ("counted_from", 0, 12.34375)])
 def test_a_number_of_the_quickness_row_changes_the_gain(monkeypatch, tmp_path, field, value, gain):
     def edit(record):
         next(row for row in record["uses"] if row["changes"] == "quickness")[field] = value
