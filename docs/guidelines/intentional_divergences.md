@@ -113,7 +113,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
 ### 2.8 Omitted Combat Variance/Evasion
 - **Subsystem**: Combat Resolution
 - **Old Behavior**: Combat included evasion checks and ~10% damage variance.
-- **New Behavior**: Combat resolution is currently 100% deterministic (no variance, no evasion).
+- **New Behavior**: Combat resolution is currently 100% deterministic (no variance, no evasion). Superseded in part by 2.338: a blow may now only graze.
 - **Rationale**: **Substrate Clarity**. Ensuring the base damage resolution is bit-identical and stable before layering stochastic noise.
 - **Verification**: `tests/parity/test_combat_parity.py`
 
@@ -4604,6 +4604,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8142743587).
 - **Limits**: a kind that walks a tile a tick gains nothing by running (wolf, dragonkin), and nothing is gained on a road. A badly hurt body out of breath is no slower than before, since the slowest pace counts. The comparison before a flight still counts walking paces. Keeping away, kiting, bracketing and the walk to prey before a strike has won are walked. Supersedes the parts of 2.336 that say running does not exist.
 - **Verification**: `tests/mechanic_scenarios/test_a_chase_after_a_small_plant_eater_ends_when_it_is_out_of_breath.py`, `tests/mechanic_scenarios/test_a_hurt_body_that_flees_runs_until_it_is_out_of_breath.py`, `tests/unit/engine/test_out_of_breath.py`, `tests/unit/movement/test_choose_gait.py`.
+
+### 2.338 A Blow May Only Graze, And Agility Quickens (ch02 §1 and §7, ch01 §2; TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE)
+
+- **Behavior**: Old: a blow had no luck, the stored evasion was never read, a body gained 10 + (agility - 5) readiness a tick and was cut at 100. New: a blow may only graze for a quarter of the damage, with a chance of 0.05 that agility, gear, `swift_reflexes` (now 0.05, was 0.10) and the trait Quick raise to at most 0.40; asleep, frozen, stunned and out-of-breath bodies are never grazed. Readiness a tick is 10 x min(2, 1 + p / (p + 49)), p the agility above 5, never under 10 from low agility. What is left over above 100 counts for the next blow, and blows of one tick go by it. The unread critical-hit fields, combat-profile accuracy and crit bonuses are gone.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8142743587). Supersedes 2.8 on evasion.
+- **Limits**: a body with much agility strikes slower than before (agility 15: 11.7, was 20). Gear `evasion_bonus` works again. The ignored evasion of `fleet_foot` and of the weather stays unread. The older damage event path shows no grazes. A save made before keeps its first chance until the body is built anew.
+- **Verification**: `tests/mechanic_scenarios/test_a_quick_body_is_grazed_more_and_strikes_more.py`, `tests/unit/combat/test_graze.py`, `tests/unit/combat/test_graze_chance.py`, `tests/unit/combat/test_quickness.py`.
 
 ### 2.344 A Body That Keeps Away Goes On Minding A Follower (ch04, "One comparison"; TCK-20261229-A-BODY-THAT-BACKS-OFF-KEEPS-ITS-COURSE)
 

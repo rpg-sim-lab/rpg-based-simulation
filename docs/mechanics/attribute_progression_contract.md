@@ -138,8 +138,8 @@ The amounts per point for health, attack, defence and dodge are rows in the attr
 max_hp          = base_hp + int((vitality * 2) + (endurance * 0.5))
 atk             = base_atk + (strength * 0.5)
 def_stat        = base_def + (vitality * 0.3)
-evasion         = base_evasion + (agility * 0.001)
-readiness_speed = max(1.0, 10.0 + (agility - 5) * 1.0)
+evasion         = base_evasion + 0.01 * max(0, agility - 5)      # base_evasion: the data's first chance, 0.05; agility adds at most 0.35
+readiness_speed = 10.0 * min(2.0, 1 + p / (p + 49))              # p = max(0, agility - 5)
 atk_range       = 1  # default
 ```
 
@@ -163,8 +163,9 @@ for skill_id in sorted(learned_skills):
 **Step 4 — Trait Bonuses:**
 ```python
 if "Tough" in traits:  max_hp  += 20
-if "Quick" in traits:  evasion += 0.02
+if "Quick" in traits:  evasion += 0.02          # the amount is data: trait_graze_chances of the blow settings
 if "Strong" in traits: atk     += 3
+evasion = clamp(evasion, 0.0, 0.40)             # after gear, skills and traits
 ```
 
 **Step 5 — Movement Cost:**
@@ -191,7 +192,7 @@ What a skill's strength is before the defence it meets (the blow itself: `02_com
 |---|---|---|
 | `PHYSICAL` | `atk * skill.power` | `def_stat` |
 | `MAGICAL` | `magic attack * skill.power` | magic defence |
-| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today | none |
+| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` (0.05) to the chance to be only grazed (`02_combat_laws.md` section 1) | none |
 
 A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is 8 plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
 
@@ -312,7 +313,7 @@ Step 1 (base attributes):
   max_hp = 80 + (15*2) + int(8*0.5) = 80 + 30 + 4 = 114
   atk = 10 + 20*0.5 = 10 + 10.0 = 20.0
   def_stat = 5 + 15*0.3 = 5 + 4.5 = 9.5
-  evasion = 0.05 + (10*0.001) = 0.06
+  evasion = 0.05 + (10-5)*0.01 = 0.10
   atk_range = 1
 
 Step 2 (equipment — iron sword MAIN_HAND durability=100, atk_bonus=5, range=1):
@@ -320,8 +321,8 @@ Step 2 (equipment — iron sword MAIN_HAND durability=100, atk_bonus=5, range=1)
   atk_range = 1 (no change from weapon range property)
   total_weight += 3.0
 
-Step 3 (evasion skills — swift_reflexes power=0.1):
-  evasion += 0.1 → 0.16
+Step 3 (evasion skills — swift_reflexes power=0.05):
+  evasion += 0.05 → 0.15
 
 Step 4 (traits — "Strong" present):
   atk += 3 → 28

@@ -4243,18 +4243,19 @@
   divergence_note: null
   support_boundary: null
 - id: COMB-318
-  text: readiness_speed is derived from agility (readiness_speed = max(1.0, 10.0 +
-    (agility - 5) * 1.0)) inside LevelingService.recalculate_combat_stats(), rather
-    than always the flat 10.0 dataclass default. Reference/baseline agility (5) preserves
-    readiness_speed == 10.0 exactly, keeping every existing test fixture that never
-    sets agility valid. The derived value flows through SkillScalingService.get_effective_stats()
-    and ApplyPath's PH8 replace(new_com, ...) call to reach the live CombatComponent.
+  text: 'readiness_speed is derived from agility: 10 x min(2, 1 + p / (p + 49)), p the
+    agility above 5 (TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE), by
+    one function for every body however it is made. Agility 5 or less gives 10. The
+    derived value flows through SkillScalingService.get_effective_stats() and ApplyPath''s
+    PH8 replace(new_com, ...) call to reach the live CombatComponent. What is left over
+    above a full bar counts for the next blow, and blows of one tick go by it.'
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/progression/leveling.py Step 1 block (readiness_speed formula,
-    new line); src/engine/apply.py:533-541 (replace(new_com, ...) now includes readiness_speed=derived.get(''readiness_speed'',
-    new_com.readiness_speed)). Unit/regression evidence is strong (formula direction+exact-value
+  v2_evidence: 'src/content/blow_settings.py readiness_gain with the quickness row of
+    data/content/progression/attribute_uses.yaml; src/engine/pipeline_phases/actions.py
+    blows_by_readiness; src/engine/patches.py _readiness_after. History of the first formula:
+    src/engine/apply.py replace(new_com, ...) includes readiness_speed. Unit/regression evidence is strong (formula direction+exact-value
     asserted, backward-compat asserted, PH8 apply-path drop-prevention asserted --
     see test_path). Corpus validation was attempted per plan Step 6 (hand-orchestrated
     pre/post-code MetamorphicRuleEngine.evaluate_rules() check, agent-working/staging_artifacts/TCK-20260831-READINESS-SPEED-FORMULA/corpus_validation.py,
@@ -4282,8 +4283,9 @@
   proof_type: regression
   test_path: tests/unit/core/test_rpg_depth.py::TestEffectiveStats::test_readiness_speed_derives_from_agility_two_values,
     tests/unit/core/test_rpg_depth.py::TestEffectiveStats::test_readiness_speed_reference_agility_backward_compatible,
-    tests/unit/combat/test_readiness_regen.py::test_readiness_speed_survives_apply_path_replace
-  divergence_note: null
+    tests/unit/combat/test_readiness_regen.py::test_readiness_speed_survives_apply_path_replace,
+    tests/unit/combat/test_quickness.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.338.
   support_boundary: Real-corpus population-level validation of the elder-cohort agility
     effect is currently unsupported by any tested world (unit_faction_tension, crowded_frontier,
     lifecycle_full_coverage_world) because real combat activity ceases before tick
@@ -5276,3 +5278,20 @@
   test_path: tests/unit/engine/test_swaps_and_yields_pay_step_time.py::test_at_equal_hp_no_body_displaces_another
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.279.
   support_boundary: null
+- id: COMB-375
+  text: 'TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE: a blow may only graze
+    and then does a quarter of the damage (share before the one rounding, at least 1). The
+    chance is the struck body''s evasion: 0.05, plus 0.01 a point of agility above 5, plus
+    gear, evasion skills and traits, at most 0.40. An asleep, frozen, stunned or
+    out-of-breath body is never grazed. The draw is keyed by seed, tick, attacker, defender
+    and sort of blow. Estimates and last_hit_damages use the full damage. The blow, the
+    damage event and the fight mark say grazed.'
+  status: verified
+  priority: P1
+  v2_evidence: src/engine/graze.py, src/content/blow_settings.py (graze_chance), src/engine/combat.py,
+    src/observability/hit_events.py, src/observability/review_record.py, data/content/combat/blow_settings.yaml.
+  proof_type: regression
+  test_path: tests/unit/combat/test_graze.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.338.
+  support_boundary: The older damage event path without blows shows no grazes. A save made
+    before keeps its first chance until the body is built anew.

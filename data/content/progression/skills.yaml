@@ -41,7 +41,7 @@
   range: 1
 - id: "swift_reflexes"
   display_name: "Swift Reflexes"
-  description: "Quick reactions that help to dodge blows."
+  description: "Quick reactions: a blow more often only grazes this body."
   effect: "evasion"
   category: "physical"
   power: 0.05
