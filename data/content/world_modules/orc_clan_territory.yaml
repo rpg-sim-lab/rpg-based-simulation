@@ -13,11 +13,21 @@ regions:
     terrain: "plain"
     hazard_level: 3.0
     hazard_kind: "NATURAL_TERRAIN"
+    places:
+      # The clan's camp: its members start out knowing it and the food of its region. creature_kind is left out on purpose, so no
+      # camp growth, spawn or raid starts from it.
+      - id: "orc_stronghold_camp"
+        kind: "camp"
+        position: [180, 80]
 factions: ["orc_clan"]
 populations: ["orc_clan_warband"]
 resources:
   iron_vein: 4
   wood_node: 6
+# Wild food for the clan, on written tiles so that it is always within reach of the camp. First values, untested by a daily batch.
+resource_recipes:
+  - {id: "orc_stronghold_thicket_west", resource_type: "berry_thicket", count: 10, region: "orc_stronghold", position: [170, 80]}
+  - {id: "orc_stronghold_thicket_east", resource_type: "berry_thicket", count: 10, region: "orc_stronghold", position: [190, 80]}
 relationships: ["town_to_orc_clan", "orc_clan_to_town"]
 observability_tags: ["conflict"]
 quest_definitions:

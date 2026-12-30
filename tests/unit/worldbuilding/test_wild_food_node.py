@@ -13,15 +13,19 @@ from src.core.conservation import ResourceTransactionResolver
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
 from src.core.update_models.resources import ResourceTransferIntent
+from src.core.updates import StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import behavior_consumers
 from src.engine.appraisal import kind_can_eat_item
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_paths import need_path_report
 from src.engine.pipeline import AuthoritativeApplyPipeline
-from src.core.updates import StateUpdate
 from src.world.ecology import ResourceEcologyService
-from src.worldbuilding.compiler import RESOURCE_PLACEMENT_ATTEMPTS, WorldCompiler, _draw_tile_owned_by
+from src.worldbuilding.compiler import WorldCompiler
+from src.worldbuilding.node_placement import (
+    RESOURCE_PLACEMENT_ATTEMPTS,
+    draw_tile_owned_by,
+)
 from src.worldbuilding.repository import WorldRepository
 from tests.helpers.entities import make_entity
 
@@ -45,8 +49,9 @@ def _food_nodes(state):
 
 
 def _forest_food_nodes(state):
-    """The wild-land nodes; the berries at the edge of a goblin camp (D57, module goblin_camp_forage) are counted apart."""
-    return [n for n in _food_nodes(state) if LegalityServiceV2.get_region_for_position(n.position, state).id != "goblin_camp_edge"]
+    """The wild-land nodes; the berries of a goblin camp and at its edge (module goblin_camp_forage) are counted apart."""
+    camp = ("goblin_camp", "goblin_camp_edge")
+    return [n for n in _food_nodes(state) if LegalityServiceV2.get_region_for_position(n.position, state).id not in camp]
 
 
 def test_a_forest_region_compiles_exactly_one_food_node_with_the_high_fertility_charges():
@@ -80,7 +85,7 @@ def test_the_need_path_report_counts_the_wild_food_node():
     state = _state(WILD_WORLD)
     rows = need_path_report(state, behavior_consumers._catalog)
     everything = [n for n in state.resource_nodes.values() if food_hunger_recovery(n.yields_item) > 0.0]
-    assert len(_food_nodes(state)) == 2  # the forest's patch and the goblin camp's (D57): what a person can eat
+    assert len(_food_nodes(state)) == 5  # the forest's patch and the goblin camp's four: what a person can eat
     assert len(everything) > 2  # the plant cover (owner row 59) is food too, for a grazing diet
     assert rows and all(row["food_nodes_in_world"] == len(everything) for row in rows)  # the report counts every food node in the world
     person = next(row for row in rows if row["kind"] in ("human", "person"))
@@ -113,8 +118,8 @@ def test_a_stripped_node_regrows_and_reports_recovery_through_the_ecology_proces
 
 WORLDS_WITH_RESOLVED_SPEC = sorted(p.parent.name for p in __import__("pathlib").Path("data/worlds").glob("*/resolved"))
 SETTLEMENT_KINDS = {"TOWN"}
-WILD_FOOD_REGIONS = {"near_forest", "sacred_grove", "swamp_border_territory", "forest_edge", "goblin_camp_edge", "calibration_camp_edge"}  # HIGH, HIGH, LOWER, HIGH (Decision 35); the frontier village biome holds none
-CHARGES_BY_REGION = {"near_forest": 10, "sacred_grove": 10, "swamp_border_territory": 8, "forest_edge": 10, "goblin_camp_edge": 10, "calibration_camp_edge": 10}
+WILD_FOOD_REGIONS = {"near_forest", "sacred_grove", "swamp_border_territory", "forest_edge", "goblin_camp_edge", "calibration_camp_edge", "goblin_camp", "orc_stronghold"}  # HIGH, HIGH, LOWER, HIGH (Decision 35); the frontier village biome holds none
+CHARGES_BY_REGION = {"near_forest": 10, "sacred_grove": 10, "swamp_border_territory": 8, "forest_edge": 10, "goblin_camp_edge": 10, "calibration_camp_edge": 10, "goblin_camp": 10, "orc_stronghold": 10}
 
 
 @pytest.mark.parametrize("world", WORLDS_WITH_RESOLVED_SPEC)
@@ -144,7 +149,8 @@ def test_every_recipe_node_lands_on_a_tile_its_declared_region_owns_and_only_a_m
     identically); a node whose first draw was owned by another region is redrawn onto a tile its own region owns."""
     spec, on = _compile(world, seed, True)
     _, off = _compile(world, seed, False)
-    declared = [r.region for r in spec.resources if r.region in on.regions]
+    # the nodes on written tiles are numbered after all others
+    declared = [r.region for r in sorted(spec.resources, key=lambda r: r.position is not None) if r.region in on.regions]
     assert len(declared) == len(on.resource_nodes) == len(off.resource_nodes)
     for region_id, (nid, node_on), node_off in zip(declared, sorted(on.resource_nodes.items()), [n for _, n in sorted(off.resource_nodes.items())]):
         assert LegalityServiceV2.get_region_for_position(node_on.position, on).id == region_id
@@ -179,12 +185,12 @@ class _Rng:
 
 def test_an_owned_first_draw_is_the_uniform_draw_and_costs_no_extra_draw():
     rng = _Rng()
-    assert _draw_tile_owned_by(rng, 1, [_Region("wild", (0, 0, 9, 9))], "wild", (0, 0, 9, 9)) == (0, 1)  # sub ids 0 and 1: the uniform draw
+    assert draw_tile_owned_by(rng, 1, [_Region("wild", (0, 0, 9, 9))], "wild", (0, 0, 9, 9)) == (0, 1)  # sub ids 0 and 1: the uniform draw
     assert rng.calls == 2
 
 
 def test_a_region_that_owns_no_tile_is_given_up_after_the_bounded_draws_and_places_nothing():
     rng = _Rng()
     ordered = [_Region("town", (0, 0, 9, 9)), _Region("wild", (0, 0, 9, 9))]  # the town owns every tile of the wild box
-    assert _draw_tile_owned_by(rng, 1, ordered, "wild", (0, 0, 9, 9)) is None
+    assert draw_tile_owned_by(rng, 1, ordered, "wild", (0, 0, 9, 9)) is None
     assert rng.calls == 2 * RESOURCE_PLACEMENT_ATTEMPTS
