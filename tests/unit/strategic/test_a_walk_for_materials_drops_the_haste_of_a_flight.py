@@ -13,7 +13,7 @@ from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.engine.cadence import SystemCadence
 from src.systems.strategic_systems import intelligence
 
-pytestmark = pytest.mark.domain("strategy")
+pytestmark = pytest.mark.domain("strategic_cognition")
 
 AWAY, WOOD = (30.0, 30.0), (12.0, 10.0)
 
