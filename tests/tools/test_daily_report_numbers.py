@@ -223,7 +223,8 @@ def test_worker_runs_of_the_day(tmp_path: Path, rules: dict) -> None:
     _run(tmp_path, "r3", started_at=AT_EDGE)
     found = numbers.worker_runs(tmp_path, DAY, rules)
     assert [(r["status"], r["denials"], r["stopped_early"]) for r in found] == [("ok", 0, False), ("question", 2, True)]
-    assert [(r["planner"], r["ticket_runs"]) for r in found] == [("p", 2), ("p", 2)]  # the next day's run is not yet one
+    ends = {"ok": 1, "question": 1}  # the next day's run is not yet one
+    assert [(r["planner"], r["ticket_run_ends"]) for r in found] == [("p", ends), ("p", ends)]
 
 
 def test_prices_are_per_model_version(rules: dict) -> None:

@@ -81,14 +81,29 @@ def _stopped_runs(record: dict, rules: Rules) -> list[Row]:
              "Each stop needs the planner and a new run", _planners(stopped))]
 
 
+_ENDS = {"ok": "finished their step", "waiting_host": "ended while a test waited", "question": "had a question",
+         "running": "still running", "stalled": "still running"}
+
+
+def _ends(by_status: dict[str, int]) -> str:
+    found: Counter[str] = Counter()
+    for status, n in by_status.items():
+        found[_ENDS.get(status, "stopped for another reason")] += n
+    return ", ".join(f"{n} {how}" for how, n in found.most_common())
+
+
 def _many_runs(record: dict, rules: Rules) -> list[Row]:
+    """Runs that ended while a test waited are by design and do not count toward the limit. A day file made before
+    2026-12-30 has no `ticket_run_ends`: nothing is said."""
     runs = _host(record)[1].get("worker_runs") or []
     titles, rows = _titles(record), []
-    for ticket in sorted({r["ticket"] for r in runs if r["ticket_runs"] > rules["limits"]["worker_runs_per_ticket"]}):
-        own = [r for r in runs if r["ticket"] == ticket]
-        rows.append((ORANGE, f"**One ticket needed {own[0]['ticket_runs']} worker runs** "
-                             f"(\"{_clean(titles.get(ticket, ticket))}\")",
-                     "It was cut into steps that were too big", f"{_planners(own)}: smaller steps"))
+    for ticket, ends in sorted({r["ticket"]: r.get("ticket_run_ends") or {} for r in runs}.items()):
+        total = sum(ends.values())
+        if total - ends.get("waiting_host", 0) > rules["limits"]["worker_runs_per_ticket"]:
+            rows.append((ORANGE, f"**One ticket needed {total} worker runs** "
+                                 f"(\"{_clean(titles.get(ticket, ticket))}\"): {_ends(ends)}",
+                         "Each run starts with an empty memory and reads its way in again",
+                         _planners([r for r in runs if r["ticket"] == ticket])))
     return rows
 
 

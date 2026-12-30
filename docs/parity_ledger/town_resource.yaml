@@ -2441,8 +2441,8 @@
   priority: P1
   legacy_evidence: null
   v2_evidence: '`data/content/world/resources.yaml` (`berry_thicket`, `placement`), `data/content/world_modules/wolf_den_near_forest.yaml`,
-    `forest_warden_grove.yaml`, `sunken_swamp_border.yaml`, `src/worldbuilding/compiler.py` (`_draw_tile_owned_by`,
-    `_resource_profile`), `src/content/schema.py` (`ResourceDefinition.placement`); `docs/mechanics/03_economic_laws.md`
+    `forest_warden_grove.yaml`, `sunken_swamp_border.yaml`, `src/worldbuilding/node_placement.py` (`draw_tile_owned_by`),
+    `src/worldbuilding/compiler.py` (`_resource_profile`), `src/content/schema.py` (`ResourceDefinition.placement`); `docs/mechanics/03_economic_laws.md`
     section 3; `docs/guidelines/intentional_divergences.md` section 2.91'
   proof_type: parity
   test_path: tests/unit/worldbuilding/test_wild_food_node.py
@@ -2455,7 +2455,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: '`src/worldbuilding/compiler.py` (`_draw_tile_owned_by`, `RESOURCE_PLACEMENT_UNIFORM`), `src/content/schema.py`
+  v2_evidence: '`src/worldbuilding/node_placement.py` (`draw_tile_owned_by`, `RESOURCE_PLACEMENT_UNIFORM`), `src/content/schema.py`
     (`ResourceDefinition.placement`); `docs/mechanics/03_economic_laws.md` section 3; `docs/guidelines/intentional_divergences.md` section 2.96'
   proof_type: parity
   test_path: tests/unit/worldbuilding/test_wild_food_node.py

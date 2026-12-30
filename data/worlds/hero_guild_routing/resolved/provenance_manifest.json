@@ -1,20 +1,20 @@
 {
-  "manifest_id": "prov_250f3d6f4268226a",
+  "manifest_id": "prov_fc697c4c97203821",
   "world_id": "hero_guild_routing",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "ce547a873b40612ab20e2064c13c02d0a8aa5a16d8671991ea6fe7e82d3636cf",
+  "catalog_fingerprint": "14c0b32c97c563771bfd4822fc47d8390284c3813b91e4d95b3995f3d023a5bc",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
-    "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
+    "goblin_camp_forage": "d2d74ef3e6ebbfebdbfd2b7863a5f80cbc3a58c2851d312f721998b4e82b2338",
     "hero_adventurers": "058697d3dcfca095cf2248c3268b13d1668826726b44d5e62bf7c5b71f121849",
     "mountain_pass": "25529e16619ae519dde6e77d9aade020940ab0b7e78e58b7755be29562d561e6",
     "ruins_mystery_quest": "f3f207173e20af140fa99f881e6c39a94e60a1849f66cd33ad68ea6b6805cf71"
   },
   "composition_fingerprint": "bbd93ea144e4daa4ee19a9c1c06ce12127dca067109e06693cd2d61155246b17",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "250f3d6f4268226a5b121fafa72c8bb2de724ff82309b06623e485648377d70e",
-  "created_at": "2026-12-28T09:10:43.342431Z",
+  "content_fingerprint": "fc697c4c9720382194919cd0ca7738469ddac3a656b781eb9fa2af62f75191fc",
+  "created_at": "2026-12-29T18:51:49.469234Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -730,6 +730,60 @@
         "terrain": "forest",
         "hazard_level": 3.0,
         "ecology_source": []
+      }
+    },
+    "goblin_camp_thicket_north_west": {
+      "element_id": "goblin_camp_thicket_north_west",
+      "element_type": "resource",
+      "source_module": "goblin_camp_forage",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "goblin_camp",
+        "position": [
+          101,
+          27
+        ]
+      }
+    },
+    "goblin_camp_thicket_north_east": {
+      "element_id": "goblin_camp_thicket_north_east",
+      "element_type": "resource",
+      "source_module": "goblin_camp_forage",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "goblin_camp",
+        "position": [
+          119,
+          27
+        ]
+      }
+    },
+    "goblin_camp_thicket_south": {
+      "element_id": "goblin_camp_thicket_south",
+      "element_type": "resource",
+      "source_module": "goblin_camp_forage",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "goblin_camp",
+        "position": [
+          110,
+          50
+        ]
       }
     },
     "goblin_camp_forage__berry_thicket_0": {

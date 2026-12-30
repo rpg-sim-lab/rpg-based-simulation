@@ -1,17 +1,17 @@
 {
-  "manifest_id": "prov_fe13c54f671a777d",
+  "manifest_id": "prov_ac3660f63ce5317b",
   "world_id": "resource_dense_basin",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "ce547a873b40612ab20e2064c13c02d0a8aa5a16d8671991ea6fe7e82d3636cf",
+  "catalog_fingerprint": "14c0b32c97c563771bfd4822fc47d8390284c3813b91e4d95b3995f3d023a5bc",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2",
-    "orc_clan_territory": "ef831c3098410e440c3e67d22c57f9e4ae6ee9cbb7e9ddaaf4bc02020e55f97e"
+    "orc_clan_territory": "02abfce18452995800d8d465805467bd132999ce3253d01d389b1c34ca49fc54"
   },
   "composition_fingerprint": "fff27e15225a18ae52fdb63f067507c68ba7662019105d16eac1b6f6ff8786ee",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "fe13c54f671a777dd94d08a60647422b53d6b104736f6dbe7ac1bdac5a9b6379",
-  "created_at": "2026-12-28T09:10:53.005925Z",
+  "content_fingerprint": "ac3660f63ce5317b1a46d14e93a16068efd6f4cb87276fa0093058e348073e60",
+  "created_at": "2026-12-29T18:51:57.323238Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -686,6 +686,42 @@
         "spawn_region": "orc_stronghold",
         "archetype_source": "orc_brute",
         "population_recipe_source": "orc_clan_warband"
+      }
+    },
+    "orc_stronghold_thicket_west": {
+      "element_id": "orc_stronghold_thicket_west",
+      "element_type": "resource",
+      "source_module": "orc_clan_territory",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "orc_stronghold",
+        "position": [
+          170,
+          80
+        ]
+      }
+    },
+    "orc_stronghold_thicket_east": {
+      "element_id": "orc_stronghold_thicket_east",
+      "element_type": "resource",
+      "source_module": "orc_clan_territory",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "orc_stronghold",
+        "position": [
+          190,
+          80
+        ]
       }
     },
     "orc_clan_territory__iron_vein_0": {

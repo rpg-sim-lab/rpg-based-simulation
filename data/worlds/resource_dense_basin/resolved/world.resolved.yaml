@@ -53,7 +53,12 @@ regions:
   hazard_level: 3.0
   hazard_kind: NATURAL_TERRAIN
   tags: []
-  places: []
+  places:
+  - id: orc_stronghold_camp
+    kind: CAMP
+    position:
+    - 180
+    - 80
 factions:
 - id: hero_guild
   type: defender
@@ -172,6 +177,22 @@ resources:
   count: 2
   region: old_mine
   regen_rate: 1
+- id: orc_stronghold_thicket_west
+  resource_type: berry_thicket
+  count: 10
+  region: orc_stronghold
+  regen_rate: 1
+  position:
+  - 170
+  - 80
+- id: orc_stronghold_thicket_east
+  resource_type: berry_thicket
+  count: 10
+  region: orc_stronghold
+  regen_rate: 1
+  position:
+  - 190
+  - 80
 - id: orc_clan_territory__iron_vein_0
   resource_type: iron_vein
   count: 4

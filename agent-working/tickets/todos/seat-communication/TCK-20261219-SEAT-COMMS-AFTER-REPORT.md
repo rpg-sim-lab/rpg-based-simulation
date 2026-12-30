@@ -73,6 +73,7 @@ Run the C4 tool.
 Delete the report file.
 
 ## Implementation Notes
+C3 and C2 are done, 2026-12-29: agent-working/agent-monitoring/reports/seat-comms-after-2026-12-29.md. C1: planner reading 2026-12-29, its cut is the full switch to workers, 2026-12-26T15:15:42Z (#1093 8096321376); run `--compare-at` with it after 2027-01-01T15:15:42Z, add it to the report, then close this ticket.
 
 ## Test Summary
 

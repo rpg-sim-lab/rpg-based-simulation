@@ -472,6 +472,22 @@
       "regrowth_mode": "none",
       "bare_wait_ticks": 0
     },
+    "orc_stronghold_thicket_west": {
+      "required_ticks": 8,
+      "resource_type": "berry_thicket",
+      "yield_policy": null,
+      "yield_item": "wild_berries",
+      "regrowth_mode": "none",
+      "bare_wait_ticks": 0
+    },
+    "orc_stronghold_thicket_east": {
+      "required_ticks": 8,
+      "resource_type": "berry_thicket",
+      "yield_policy": null,
+      "yield_item": "wild_berries",
+      "regrowth_mode": "none",
+      "bare_wait_ticks": 0
+    },
     "orc_clan_territory__iron_vein_0": {
       "required_ticks": 15,
       "resource_type": "iron_vein",

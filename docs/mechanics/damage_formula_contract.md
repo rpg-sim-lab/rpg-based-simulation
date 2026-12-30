@@ -63,7 +63,7 @@ Combat damage is not random — it is a deterministic function of attacker stats
 | Flanking | additive ATK | `+0.15` | Defender's focus direction not toward attacker |
 | Surrounded | additive ATK | `+0.25` | Multiple enemies adjacent to defender |
 | Cover | additive DEF | `+0.30` | Defender adjacent to cover relative to attacker direction |
-| Bond Synergy | additive ATK | `+0.10` | First adjacent ally of attacker with `familiarity > 0.5` |
+| Bond Synergy | additive ATK | `+0.10` | First adjacent ally of attacker with `familiarity > 0.5`: alive, of the attacker's party or side, not the defender and not one the attacker fights now |
 
 **Multiplicative modifiers (applied after additive, in this order):**
 

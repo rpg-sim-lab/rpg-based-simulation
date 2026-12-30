@@ -1,21 +1,21 @@
 {
-  "manifest_id": "prov_1b9668be943a1fa1",
+  "manifest_id": "prov_7eef66f34f964614",
   "world_id": "generated_frontier_3_42",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "ce547a873b40612ab20e2064c13c02d0a8aa5a16d8671991ea6fe7e82d3636cf",
+  "catalog_fingerprint": "14c0b32c97c563771bfd4822fc47d8390284c3813b91e4d95b3995f3d023a5bc",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
-    "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
+    "goblin_camp_forage": "d2d74ef3e6ebbfebdbfd2b7863a5f80cbc3a58c2851d312f721998b4e82b2338",
     "moon_cult_ruins": "221540c964e3501b5484973b794233e06a5a3217fd9f6398a34c85b9ab9c11ac",
     "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2",
-    "orc_clan_territory": "ef831c3098410e440c3e67d22c57f9e4ae6ee9cbb7e9ddaaf4bc02020e55f97e"
+    "orc_clan_territory": "02abfce18452995800d8d465805467bd132999ce3253d01d389b1c34ca49fc54"
   },
   "composition_fingerprint": "c3c027721a2be107fc829e57a100bfa01ac093445860f681f5bf41518229731a",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "1b9668be943a1fa136a9ad26c0637e21376b5b07ad753a2eff6bbf13ba30716b",
-  "created_at": "2026-12-28T09:10:41.423832Z",
+  "content_fingerprint": "7eef66f34f964614af4a582a20e13d67cfbf509ad3000c9c234ce1d5ae551146",
+  "created_at": "2026-12-29T18:51:45.412474Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -931,6 +931,60 @@
         "ecology_source": []
       }
     },
+    "goblin_camp_thicket_north_west": {
+      "element_id": "goblin_camp_thicket_north_west",
+      "element_type": "resource",
+      "source_module": "goblin_camp_forage",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "goblin_camp",
+        "position": [
+          101,
+          27
+        ]
+      }
+    },
+    "goblin_camp_thicket_north_east": {
+      "element_id": "goblin_camp_thicket_north_east",
+      "element_type": "resource",
+      "source_module": "goblin_camp_forage",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "goblin_camp",
+        "position": [
+          119,
+          27
+        ]
+      }
+    },
+    "goblin_camp_thicket_south": {
+      "element_id": "goblin_camp_thicket_south",
+      "element_type": "resource",
+      "source_module": "goblin_camp_forage",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "goblin_camp",
+        "position": [
+          110,
+          50
+        ]
+      }
+    },
     "goblin_camp_forage__berry_thicket_0": {
       "element_id": "goblin_camp_forage__berry_thicket_0",
       "element_type": "resource",
@@ -1262,6 +1316,42 @@
         "spawn_region": "orc_stronghold",
         "archetype_source": "orc_brute",
         "population_recipe_source": "orc_clan_warband"
+      }
+    },
+    "orc_stronghold_thicket_west": {
+      "element_id": "orc_stronghold_thicket_west",
+      "element_type": "resource",
+      "source_module": "orc_clan_territory",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "orc_stronghold",
+        "position": [
+          170,
+          80
+        ]
+      }
+    },
+    "orc_stronghold_thicket_east": {
+      "element_id": "orc_stronghold_thicket_east",
+      "element_type": "resource",
+      "source_module": "orc_clan_territory",
+      "recipe_type": "resource",
+      "parameters": {},
+      "profiles": {
+        "resource_type": "berry_thicket"
+      },
+      "details": {
+        "count": 10,
+        "region": "orc_stronghold",
+        "position": [
+          190,
+          80
+        ]
       }
     },
     "orc_clan_territory__iron_vein_0": {

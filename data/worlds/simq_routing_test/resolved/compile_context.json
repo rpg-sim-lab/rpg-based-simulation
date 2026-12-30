@@ -753,6 +753,30 @@
       "regrowth_mode": "none",
       "bare_wait_ticks": 0
     },
+    "goblin_camp_thicket_north_west": {
+      "required_ticks": 8,
+      "resource_type": "berry_thicket",
+      "yield_policy": null,
+      "yield_item": "wild_berries",
+      "regrowth_mode": "none",
+      "bare_wait_ticks": 0
+    },
+    "goblin_camp_thicket_north_east": {
+      "required_ticks": 8,
+      "resource_type": "berry_thicket",
+      "yield_policy": null,
+      "yield_item": "wild_berries",
+      "regrowth_mode": "none",
+      "bare_wait_ticks": 0
+    },
+    "goblin_camp_thicket_south": {
+      "required_ticks": 8,
+      "resource_type": "berry_thicket",
+      "yield_policy": null,
+      "yield_item": "wild_berries",
+      "regrowth_mode": "none",
+      "bare_wait_ticks": 0
+    },
     "goblin_camp_forage__berry_thicket_0": {
       "required_ticks": 8,
       "resource_type": "berry_thicket",
