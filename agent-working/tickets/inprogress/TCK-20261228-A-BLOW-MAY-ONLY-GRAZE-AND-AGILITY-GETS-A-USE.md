@@ -101,6 +101,14 @@ Run 3: decisions 1 to 5 (`graze_chance` in `src/content/blow_settings.py`, `src/
 - The share is an argument of `damage_from` only; `calculate_damage` serves full-damage callers.
 - The Bible still shows the old chance formula (`docs/mechanics/attribute_progression_contract.md`, `01_entity_anatomy.md`).
 
+Run 4, done:
+- [x] What the trait Quick adds is data (`trait_graze_chances` of the blow settings); unit row in `test_graze_chance.py`.
+- [x] Decision 6: `accuracy`, `crit_chance`, `crit_multiplier` (schema and 11 rows), `crit_bonus` (equipment) and `crit_rate_bonus` (metadata page, frontend type and three panels) are gone; none had a reader of a value. The panels only showed a constant 0. Left: `crit_rate`, `base_crit_rate`, `crit_mult`, `crit_mod` in frontend types and panels, which the plan does not name and the backend does not send.
+- [x] Scene `tests/mechanic_scenarios/test_a_quick_body_is_grazed_more_and_strikes_more.py` (not run yet).
+- [x] Law text: chapters 02 and 01, the progression contract, the skill description, divergence 2.338 (2.8 points to it), parity rows COMB-318, COMB-375, PROG-127.
+
+Limits: the older damage event path shows no grazes; `fleet_foot`'s `evasion_flat` and the weather's evasion factors are read by nothing; a save made before keeps its first chance until the body is built anew.
+
 ## Test Summary
 Not started.
 
