@@ -34,6 +34,10 @@ Owner direction #715 7130838054 (2): crowding around a free tile is 'like a queu
 2. A waiter's turn comes in order, so nobody waits for as long as its plan lasts while others cycle in.
 3. Designer proposes the model to the owner before code.
 
+
+### Left by the rule that an idle body leaves the door (2026-12-30)
+In the town world, seed 45, four bodies still try to step off a door 46 to 96 times each in 7,200 ticks. One was traced (body 23, ticks 3,796 to 3,831): it has no goal and stands on a door tile, all four tiles beside it are held by bodies with no walk target, and it gives its walk up every ten ticks. Not known: what the four neighbours are doing (asleep, waiting for a tile, or nothing), and how it is with the other three bodies. Write that down first. If the neighbours are idle too, the answer may be only that an idle body does not stop next to a door either, which is simpler than giving way (rpg-designer, 2026-12-30).
+
 ## Out of Scope
 - The OCCUPIED wait itself (done in #996).
 
