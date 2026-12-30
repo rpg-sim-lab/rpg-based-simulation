@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c273f9d93693a222a580a9887719bcd68bc15743",
+  "close_ts": "2026-12-29T19:33:21Z",
+  "closure_id": "TCK-20261230-THE-WORKER-CHECK-KIT-DELETES-ITS-TEMPORARY-FOLDERS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261230-THE-WORKER-CHECK-KIT-DELETES-ITS-TEMPORARY-FOLDERS",
+    "claude-TCK-20261230-THE-WORKER-CHECK-KIT-DELETES-ITS-TEMPORARY-FOLDERS-1798572799286"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261230-THE-WORKER-CHECK-KIT-DELETES-ITS-TEMPORARY-FOLDERS",
+  "tier": "hotfix",
+  "writer": "hand"
+}
