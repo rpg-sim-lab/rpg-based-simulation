@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from src.content.schema import SentimentThreshold
+from src.core.creature_cards import card_of
 from src.core.strategic import MarriageStatus
 from src.systems.social_systems.relationships import RelationshipService
 
@@ -29,5 +30,5 @@ def passes_mate_gate(mother: EntityState, mate: EntityState, profile: Reproducti
     if profile.min_mutual_sentiment is None:  # the loader requires a line with `bond`; none means no bond can pass
         return False
     threshold = _THRESHOLDS[profile.min_mutual_sentiment]
-    toward_mate, toward_mother = mother.social.bonds.get(mate.id), mate.social.bonds.get(mother.id)
-    return toward_mate is not None and toward_mother is not None and toward_mate.sentiment >= threshold and toward_mother.sentiment >= threshold
+    toward_mate, toward_mother = card_of(mother.social, mate.id).feeling, card_of(mate.social, mother.id).feeling
+    return toward_mate is not None and toward_mother is not None and toward_mate >= threshold and toward_mother >= threshold

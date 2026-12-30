@@ -9,14 +9,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.observability.event_shapers import SocialShaper, PHASE2_SHAPER_REGISTRY
 
 
-def _social(trust_history=None, public_reputation=1.0):
-    s = MagicMock()
-    s.trust_history = trust_history or {}
-    s.public_reputation = public_reputation
-    return s
+def _social(trust=None, public_reputation=1.0):
+    cards = [CreatureCard(subject_id=i, trust=v) for i, v in (trust or {}).items()]
+    return V2EntityBuilder(1).social(cards=cards, public_reputation=public_reputation).build().social
 
 
 def _strategic(contracts=None):
@@ -149,7 +149,7 @@ def test_reputation_delta_not_emitted_below_threshold():
 # ── social_memory_created ────────────────────────────────────────────────
 
 def test_social_memory_created_for_new_pair():
-    prior = _prior_state({1: _entity(social=_social(trust_history={}))})
+    prior = _prior_state({1: _entity(social=_social(trust={}))})
     upd = _update({1: _entity_update(social=_social_update(trust_delta={2: 0.1}))})
     events = SocialShaper().shape(prior, upd, tick=10)
     ev = next(e for e in events if e.event_type == "social_memory_created")
@@ -157,7 +157,7 @@ def test_social_memory_created_for_new_pair():
 
 
 def test_social_memory_created_for_significant_change():
-    prior = _prior_state({1: _entity(social=_social(trust_history={2: 0.2}))})
+    prior = _prior_state({1: _entity(social=_social(trust={2: 0.2}))})
     upd = _update({1: _entity_update(social=_social_update(trust_delta={2: 0.5}))})
     events = SocialShaper().shape(prior, upd, tick=10)
     ev = next(e for e in events if e.event_type == "social_memory_created")
@@ -165,14 +165,14 @@ def test_social_memory_created_for_significant_change():
 
 
 def test_social_memory_not_created_for_insignificant_change():
-    prior = _prior_state({1: _entity(social=_social(trust_history={2: 0.2}))})
+    prior = _prior_state({1: _entity(social=_social(trust={2: 0.2}))})
     upd = _update({1: _entity_update(social=_social_update(trust_delta={2: 0.05}))})
     events = SocialShaper().shape(prior, upd, tick=10)
     assert "social_memory_created" not in _types(events)
 
 
 def test_social_memory_not_repeated_for_same_pair():
-    prior = _prior_state({1: _entity(social=_social(trust_history={}))})
+    prior = _prior_state({1: _entity(social=_social(trust={}))})
     upd = _update({1: _entity_update(social=_social_update(trust_delta={2: 0.5}))})
     SocialShaper().shape(prior, upd, tick=10)
     events2 = SocialShaper().shape(prior, upd, tick=11)

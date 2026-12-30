@@ -3,7 +3,7 @@ import dataclasses
 
 import pytest
 
-from src.core.models.social import SocialBond
+from src.core.models.social import CreatureCard
 from src.engine.combat import CombatResolutionSystem
 from tests.helpers.entities import make_entity, make_state, with_social
 
@@ -22,7 +22,7 @@ def _body(eid, x, y, kind_and_faction):
 
 def _lends(striker, struck, familiar, *others):
     """True when the blow of ``striker`` at ``struck`` takes the bonus while ``striker`` is familiar with the body ``familiar``."""
-    striker = with_social(striker, bonds={familiar: SocialBond(target_id=familiar, familiarity=0.8)})
+    striker = with_social(striker, cards=[CreatureCard(subject_id=familiar, familiarity=0.8)])
     state = make_state(entities=[striker, struck, *others], tick=100)
     _atk, _def, trace = CombatResolutionSystem._get_tactical_multipliers(striker, struck, state)
     return "BOND_SYNERGY" in trace

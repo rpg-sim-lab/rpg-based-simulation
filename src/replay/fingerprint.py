@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING, Any, Dict
 
+from src.core.creature_cards import cards_of
 from src.core.state import GROUP_ID_BASE, AuthoritativeState
 
 if TYPE_CHECKING:
@@ -114,7 +115,7 @@ class StateFingerprinter:
                 f"active={ent.lifecycle.active}:"
                 f"skills={len(ent.identity.learned_skills)}:"
                 f"items={StateFingerprinter._inventory_identity(ent)}:"
-                f"bonds={len(ent.social.bonds)}:"
+                f"bonds={sum(1 for card in cards_of(ent.social) if card.feeling is not None)}:"
                 f"reputation={ent.social.public_reputation:.3f}:"
                 f"regional_reputation={'|'.join(f'{k}:{v:.3f}' for k, v in sorted(ent.social.regional_reputation.items()))}:"
                 f"strategic={strategic_ident}"

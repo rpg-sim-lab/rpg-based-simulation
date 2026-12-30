@@ -46,7 +46,7 @@ Before damage is calculated, the base `Atk` and `Def` values are modified by the
 | **Cover** | `+0.30` Def | The tile next to the target on the attacker's side (an obstacle between a non-adjacent attacker and the target; on an exact diagonal, the tile on the vertical axis) is a terrain declared `gives_cover` in content (forest, mountain, ruin, cave). |
 | **Shatter** | `x1.50` Atk | Target is currently in the `Frozen` state. |
 | **Exhaustion** | `x0.80` Atk | Attacker's `Sleep Debt` is greater than 80. |
-| **Bond Synergy** | `+0.10` Atk | Adjacent ally has >0.5 Familiarity with the attacker. An ally is a living body of the attacker's party or side, never the target or one the attacker fights now (its own target, or a recent hit either way). |
+| **Bond Synergy** | `+0.10` Atk | The attacker knows an adjacent ally with >0.5 familiarity (the card about it, 07 §2). An ally is a living body of the attacker's party or side, never the target or one the attacker fights now (its own target, or a recent hit either way). |
 
 *Terrain declares both flags (owner/designer application of D33/D56/D72, divergence 2.129).* `gives_cover` and `high_ground` are required fields of each terrain in `data/content/world/terrain.yaml`; a terrain that omits either fails to load, and code names no terrain. Before this change the two checks named upper-case `WALL`, `FOREST`, `MOUNTAIN` and `HILL`, so on the lower-case catalog ids neither modifier ever fired (this table described behavior that did not run). The modifier sizes are unchanged.
 

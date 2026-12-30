@@ -28,6 +28,7 @@ from src.config.profiles import PROD_SMALL
 from src.platform.rng import DeterministicRNG
 from src.core.state import TaskComponent
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.core.social_constants import ALLY_TRUST_THRESHOLD
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
@@ -98,7 +99,7 @@ def test_grief_trigger_is_the_only_real_trace_a_bonded_observer_receives_on_comb
     """Pins Answer 2/Answer 3's own separation (investigation.md) in code: the grief trigger
     (src/observability/event_extractor.py:1722-1762) is the ONE real trace any runtime consumer
     legitimately receives from a combat death, and only for a BONDED observer
-    (social.trust_history[dead_id] >= ALLY_TRUST_THRESHOLD) -- never for a co-located-but-
+    (the trust on its card for the dead >= ALLY_TRUST_THRESHOLD) -- never for a co-located-but-
     unbonded observer, since the path has zero proximity/perception check. If a future change
     makes the grief trigger proximity-gated, or makes some other path newly perception-routed,
     this test fails loudly instead of the distinction silently eroding (test_plan.md's own
@@ -110,7 +111,7 @@ def test_grief_trigger_is_the_only_real_trace_a_bonded_observer_receives_on_comb
         V2EntityBuilder(BONDED_ALLY_ID)
         .kind("hero")
         .location(2.8, 2.8)  # far corner of the arena's own [0,0,3,3] grid_bounds -- not co-located
-        .social(trust_history={ORC_ID: 0.9})
+        .social(cards=[CreatureCard(subject_id=ORC_ID, trust=0.9)])
         .build()
     )
     assert 0.9 >= ALLY_TRUST_THRESHOLD, "sanity check: the staged trust value must clear the real threshold"

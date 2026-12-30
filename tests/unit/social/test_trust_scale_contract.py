@@ -20,6 +20,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.enums import Faction
 from src.core.grief_triggers import pending_grief_triggers
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState, EntityState, GroupRecord
 from src.core.strategic import AgreedTask, ContractKind, ContractState, ContractStatus, ContractTask, ObjectiveKind, ProjectState, ProjectStatus
 from src.core.updates import StateUpdate
@@ -34,6 +35,7 @@ from src.systems.social_systems.appraisal import SocialAppraisalSystem
 from src.systems.social_systems.party_composition import PartyCompositionScorer
 from src.systems.world_systems.groups import GroupSystem
 from tests.helpers.chosen_fight import struck_by
+from tests.helpers.entities import with_social
 
 Trust = Optional[float]
 SELF, OTHER = 1, 2
@@ -42,7 +44,7 @@ NEED = HelpNeed("combat_support_needed", 0.8, "need")
 
 def _body(eid: int, at: tuple = (0.0, 0.0), *, toward: int = OTHER, trust: Trust = None) -> EntityState:
     body = V2EntityBuilder(eid).kind("hero").location(*at).identity(faction=Faction.HERO_GUILD).combat(readiness=100.0).lifecycle(active=True).build()
-    return replace(body, social=replace(body.social, trust_history={} if trust is None else {toward: trust}))
+    return with_social(body, cards=[] if trust is None else [CreatureCard(subject_id=toward, trust=trust)])
 
 
 def _state(*bodies: EntityState, **fields) -> AuthoritativeState:

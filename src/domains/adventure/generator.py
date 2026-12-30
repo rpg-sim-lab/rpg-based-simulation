@@ -10,9 +10,15 @@ into candidate AdventureRouteOption records.
 from __future__ import annotations
 from typing import Any, List, Sequence, Optional, Dict, Tuple
 
+from src.core.creature_cards import card_of
 from src.core.state import EntityState
 from src.world.providers.resources import Opportunity
 from src.domains.adventure.schema import RouteFamily, AdventureRouteOption
+
+
+def _holds_a_nemesis(entity: EntityState, candidates: Sequence[EntityState], blocker_nemesis_ids: set[int]) -> bool:
+    """True when a candidate is a sworn enemy on ``entity``'s card, or the target of one of its social blockers."""
+    return any(c.id in blocker_nemesis_ids or card_of(entity.social, c.id).sworn_enemy for c in candidates)
 
 
 class AdventureRouteGenerator:
@@ -139,19 +145,15 @@ class AdventureRouteGenerator:
                     trust_term = PartyCompositionScorer.score_trust_bonds(entity, candidates[:8])
                     comp_score = PartyCompositionScorer.score(candidates[:8], actor=entity)
                     # E43G: block FORM_PARTY if any candidate is a nemesis.
-                    # TCK-20260904-SOCIAL-NEMESIS-ROLE-PRECEDENCE: also check the canonical
-                    # SocialComponent.nemesis_ids field, not just the strategic-blocker proxy --
-                    # a candidate promoted to nemesis via real grudge_history (>= 3.0) was
-                    # previously not blocked here at all unless a separate, unrelated SOCIAL
-                    # strategic blocker happened to also exist for the same target.
+                    # TCK-20260904-SOCIAL-NEMESIS-ROLE-PRECEDENCE: the card's sworn enemy
+                    # mark blocks by itself, with or without a SOCIAL strategic blocker.
                     from src.core.strategic import BlockerKind
                     blocker_nemesis_ids = {
                         int(b.subject)
                         for b in entity.strategic.blockers.values()
                         if b.kind == BlockerKind.SOCIAL and b.subject.isdigit()
                     }
-                    all_nemesis_ids = blocker_nemesis_ids | entity.social.nemesis_ids
-                    nemesis_in_candidates = any(c.id in all_nemesis_ids for c in candidates)
+                    nemesis_in_candidates = _holds_a_nemesis(entity, candidates, blocker_nemesis_ids)
                     route_blockers = ("nemesis_block",) if nemesis_in_candidates else ()
                     opts.append(
                         AdventureRouteOption(

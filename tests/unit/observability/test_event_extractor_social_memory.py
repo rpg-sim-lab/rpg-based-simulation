@@ -1,6 +1,6 @@
 """Unit tests for EventExtractor social_memory_created emission (TCK-20260701-SIMQ-EMIT-SOCIAL-MEM).
 
-Verifies that trust_history diff produces social_memory_created events:
+Verifies that a diff of the stored trust produces social_memory_created events:
 - new relationship entry → emit
 - significant delta (≥ 0.3) → emit
 - small delta (< 0.3) → no emit
@@ -12,6 +12,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.observability.config import ObservabilityMode
 from src.observability.event_extractor import EventExtractor
 
@@ -33,10 +35,8 @@ def _entity(eid: int = 1, trust: dict | None = None, reputation: float = 0.0):
     e.strategic.current_project_id = None; e.strategic.concerns = {}
     e.strategic.contracts = {}
     e.group_id = None
-    e.social = MagicMock()
-    e.social.trust_history = dict(trust or {})
-    e.social.public_reputation = reputation
-    e.social.last_cooperation_decision = None
+    cards = [CreatureCard(subject_id=i, trust=v) for i, v in (trust or {}).items()]
+    e.social = V2EntityBuilder(eid).social(cards=cards, public_reputation=reputation).build().social
     e.identity.occupation = "hero"
     return e
 

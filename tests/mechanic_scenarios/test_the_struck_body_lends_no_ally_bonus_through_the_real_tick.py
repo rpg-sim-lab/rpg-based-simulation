@@ -6,7 +6,7 @@ import dataclasses
 
 import pytest
 
-from src.core.models.social import SocialBond
+from src.core.models.social import CreatureCard
 from tests.helpers.entities import make_entity, make_state, with_social
 from tests.helpers.scenario import run_scenario
 
@@ -58,7 +58,7 @@ def test_every_blow_of_a_long_duel_does_the_same_damage():
     blows, final = _blows(run), run.observed
     print(f"DUEL blows={blows}")
     for striker, foe in FOE.items():
-        assert final.entities[striker].social.bonds[foe].familiarity > 0.5, "the duel must be long enough for the two to grow familiar"
+        assert final.entities[striker].social.cards[foe].familiarity > 0.5, "the duel must be long enough for the two to grow familiar"
         assert len(blows[striker]) >= 15, blows
         assert len(set(blows[striker])) == 1, blows
 
@@ -71,7 +71,7 @@ def test_a_familiar_friend_beside_the_striker_still_lends(striker):
     def first_blow(with_friend):
         bodies = _duellists()
         if with_friend:
-            bodies = [with_social(b, bonds={FRIEND: SocialBond(target_id=FRIEND, familiarity=0.8)}) if b.id == striker else b for b in bodies]
+            bodies = [with_social(b, cards=[CreatureCard(subject_id=FRIEND, familiarity=0.8)]) if b.id == striker else b for b in bodies]
             bodies.append(_body(FRIEND, x, *KINDS[striker], readiness=0))
         run = _run(bodies, 30, until=lambda state: state.entities[foe].combat.last_hit_tick is not None)
         return _blows(run)[striker]

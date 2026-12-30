@@ -1,7 +1,11 @@
 from __future__ import annotations
-from typing import Dict, Any, List, Optional
+
+from typing import Any, Dict, List, Optional
+
+from src.core.creature_cards import cards_of
 from src.core.state import EntityState
 from src.core.updates import SocialUpdate
+
 
 class SocialMemoryService:
     """
@@ -12,14 +16,14 @@ class SocialMemoryService:
     @staticmethod
     def check_nemesis_promotion(entity: EntityState) -> Optional[SocialUpdate]:
         """
-        Promotes enemies from grudge_history to nemesis_ids if hostility threshold met.
+        Marks a creature with a high enough grudge as a sworn enemy.
         PH4 Law: Significant history of harm creates a 'Nemesis'.
         """
         nemesis_to_add = []
         # Threshold: 3.0 grudge (e.g. 3 kills or heavy repeated harassment)
-        for eid, grudge in entity.social.grudge_history.items():
-            if eid not in entity.social.nemesis_ids and grudge >= 3.0:
-                nemesis_to_add.append(eid)
+        for card in cards_of(entity.social):
+            if not card.sworn_enemy and card.grudge >= 3.0:
+                nemesis_to_add.append(card.subject_id)
         
         if not nemesis_to_add:
             return None

@@ -367,3 +367,18 @@ class StrengthSettingsDefinition(CatalogBaseDefinition):
     """Schema for the strength goal's ways and acts: a one-record family, so the values are part of the catalog fingerprint."""
     options: List[StrengthOptionRow] = Field(..., min_length=1)
     acts: StrengthActValues
+
+
+class CreatureCardSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the limit on a body's creature cards: a one-record family, so the values are part of the catalog fingerprint."""
+    cards_max: int = Field(..., ge=1, strict=True, description="cards one body keeps")
+    protected_max: int = Field(..., ge=0, strict=True, description="places held for family and sworn enemies")
+    fresh_ticks: int = Field(..., ge=0, strict=True, description="a card changed within this many ticks goes after the older ones")
+    grudge_max: float = Field(..., gt=0, description="the largest grudge a card holds")
+
+    @model_validator(mode="after")
+    def validate_protected(self) -> "CreatureCardSettingsDefinition":
+        """The protected places are part of the cards."""
+        if self.protected_max > self.cards_max:
+            raise ValueError("protected_max must not be above cards_max")
+        return self

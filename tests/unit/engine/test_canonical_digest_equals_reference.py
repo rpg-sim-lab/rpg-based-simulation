@@ -2,8 +2,8 @@
 (TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK).
 
 The reference is `canonical_reference.py`: `EntityState.to_canonical_dict` as it was on origin/main, with the strategic and social blocks inline and no memo of any kind. Every case
-compares the digest, the compact JSON, the pretty JSON and the data dict with it. Real worlds: `frontier_living_world` (bonds on 293 of 300 ticks) and `crowded_frontier` (bonds on 287,
-trust_history on 181); no world produced a betrayal, a nemesis or a marriage in 300 ticks, so those fields are exercised by hand-made components.
+compares the digest, the compact JSON, the pretty JSON and the data dict with it. Real worlds: `frontier_living_world` (feelings on 293 of 300 ticks) and `crowded_frontier` (feelings on 287,
+trust on 181); no world produced a betrayal, a nemesis or a marriage in 300 ticks, so those fields are exercised by hand-made components.
 """
 from __future__ import annotations
 
@@ -21,7 +21,9 @@ import pytest
 from src.core.protocol_validator import ProtocolViolationError
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.grief_triggers import pending_grief_triggers
-from src.core.models.social import SocialBond
+from src.core.creature_cards import card_of, cards_by_id, cards_of
+from src.core.models.social import CreatureCard
+from src.core.trust import known_ids
 from src.core.strategic import ProjectState
 from src.core.state import AuthoritativeState, strategic_canonical_dict, social_canonical_dict
 from src.engine.checkpoint_schema import _SchemaPickler, class_key
@@ -114,8 +116,8 @@ def test_every_tick_of_a_real_world_digests_to_the_reference_warm_and_cold(world
                     _restore_memos(saved)
             assert len(memo) <= 2 * len(state.entities), "the memo outgrew one state"
             assert memo.audit() == []
-            bonds_ticks += any(e.social.bonds for e in state.entities.values())
-            trust_ticks += any(e.social.trust_history for e in state.entities.values())
+            bonds_ticks += any(card.feeling is not None for e in state.entities.values() for card in cards_of(e.social))
+            trust_ticks += any(known_ids(e) for e in state.entities.values())
         assert memo.hits > memo.misses, "the memo hardly hit: the social/strategic components should be reused across ticks"
         assert bonds_ticks > TICKS * 0.5, f"{world}: the social memo was barely exercised ({bonds_ticks} ticks with bonds)"
     finally:
@@ -193,10 +195,14 @@ def _rich(state: AuthoritativeState) -> AuthoritativeState:
     ent = state.entities[eid]
     social = dataclasses.replace(
         ent.social,
-        trust_history={3: 0.5, 10: 0.25, 2: 1.0}, familiarity_history={1: 1e-05, 11: 1e16, 4: -0.0}, grudge_history={6: 0.3},
-        combat_loss_counts={7: 2}, bonds={9: SocialBond(target_id=9, familiarity=0.5, sentiment=-0.25), 12: SocialBond(target_id=12)},
-        nemesis_ids={6, 2, 11}, regional_reputation={"r_b": 0.5, "r_a": 1.5}, betrayal_count=1, public_reputation=0.5, heroism_score=1.5,
-        notoriety_score=2.5, last_offer_tick=4, rejection_count={13: 2, 2: 1},
+        cards=cards_by_id([
+            CreatureCard(subject_id=3, trust=0.5, familiarity=1e-05), CreatureCard(subject_id=10, trust=0.25, familiarity=1e16),
+            CreatureCard(subject_id=2, trust=1.0, sworn_enemy=True, refusals=1), CreatureCard(subject_id=6, grudge=0.3, sworn_enemy=True),
+            CreatureCard(subject_id=7, defeats=2, familiarity=-0.0), CreatureCard(subject_id=9, familiarity=0.5, feeling=-0.25),
+            CreatureCard(subject_id=12, feeling=0.0), CreatureCard(subject_id=11, sworn_enemy=True), CreatureCard(subject_id=13, refusals=2),
+        ]),
+        regional_reputation={"r_b": 0.5, "r_a": 1.5}, betrayal_count=1, public_reputation=0.5, heroism_score=1.5,
+        notoriety_score=2.5, last_offer_tick=4,
     )
     strategic = dataclasses.replace(ent.strategic, boredom={"z_kind": 1e-05, "a_kind": 3.0}, home_region_id="ünïcode-région")
     return dataclasses.replace(state, entities={**state.entities, eid: dataclasses.replace(ent, strategic=strategic, social=social)})
@@ -209,8 +215,10 @@ def test_a_component_with_every_container_filled_equals_the_old_inline_build(wor
     state = _rich(kernel.state)
     memo = CanonicalFragmentMemo()
     _assert_equals_reference(state, memo)
-    ent = max(state.entities.values(), key=lambda e: len(e.social.nemesis_ids))
-    assert ent.social.nemesis_ids and ent.social.regional_reputation
+    def sworn(e):
+        return sum(card.sworn_enemy for card in cards_of(e.social))
+    ent = max(state.entities.values(), key=sworn)
+    assert sworn(ent) and ent.social.regional_reputation
     assert strategic_canonical_dict(ent.strategic) == reference_canonical_data(state)["entities"][str(ent.id)]["strategic"]
     assert social_canonical_dict(ent.social) == reference_canonical_data(state)["entities"][str(ent.id)]["social"]
     assert "ü" not in CanonicalStateHasher.to_canonical_json(state)  # ensure_ascii: the escape, not the character
@@ -247,14 +255,14 @@ def test_a_poisoned_memo_entry_and_a_caller_editing_the_returned_dict_are_found(
     social = next(e.social for e in state.entities.values() if memo._social.get(id(e.social)))
     returned = memo.strategic(strat)  # the shared dict a caller receives
     returned["__caller_edit__"] = 1
-    memo.social(social)["bonds"]["__poison__"] = {}
+    memo.social(social)["cards"]["__poison__"] = {}
     try:
         found = memo.audit()
         assert any("strategic" in m for m in found) and any("social" in m for m in found)
         assert audit_cached_canonical_dicts(state) == [], "the memo path no longer stores its dicts in any entity cache, so only the memo audit sees the edit"
     finally:
         returned.pop("__caller_edit__")
-        memo.social(social)["bonds"].pop("__poison__")
+        memo.social(social)["cards"].pop("__poison__")
     assert memo.audit() == []
     assert audit_cached_canonical_dicts(state) == []
 
@@ -304,8 +312,8 @@ def test_the_replay_form_and_the_fingerprint_do_not_depend_on_the_memo(world_run
     before = state.fingerprint()
     CanonicalStateHasher.get_hash(state, memo)
     assert state.fingerprint() == before
-    payload = {"hash": reference_digest(state), "scheme": "flat-sha256-v6", "digest_status": DigestStatus.COMPUTED.value}
-    assert json.dumps(payload, sort_keys=True) == json.dumps({"hash": CanonicalStateHasher.get_hash(state, memo), "scheme": "flat-sha256-v6", "digest_status": "computed"}, sort_keys=True)
+    payload = {"hash": reference_digest(state), "scheme": "flat-sha256-v8", "digest_status": DigestStatus.COMPUTED.value}
+    assert json.dumps(payload, sort_keys=True) == json.dumps({"hash": CanonicalStateHasher.get_hash(state, memo), "scheme": "flat-sha256-v8", "digest_status": "computed"}, sort_keys=True)
 
 
 def test_without_a_memo_the_old_path_is_unchanged_and_the_hasher_signature_defaults_to_none():
@@ -399,7 +407,8 @@ def test_the_grief_flush_on_a_warm_kernel_digests_to_the_reference():
         dead = st.entities[dead_id]
         griever = st.entities[griever_id]
         dead = dataclasses.replace(dead, lifecycle=dataclasses.replace(dead.lifecycle, active=False, death_record=DeathRecord(cause=DeathCause.COMBAT, tick=st.tick - 1)))
-        griever = dataclasses.replace(griever, social=dataclasses.replace(griever.social, trust_history={**griever.social.trust_history, dead_id: 0.9}))
+        held = dataclasses.replace(card_of(griever.social, dead_id), trust=0.9)
+        griever = dataclasses.replace(griever, social=dataclasses.replace(griever.social, cards={**griever.social.cards, dead_id: held}))
         planted = dataclasses.replace(st, entities={**st.entities, dead_id: dead, griever_id: griever})
         kernel._state = planted
         assert pending_grief_triggers(planted), "the planted death owes a grief trigger"

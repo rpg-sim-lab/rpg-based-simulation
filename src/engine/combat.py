@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from src.cognition.common_knowledge import recognised_species
 from src.content.skills import skill_row
+from src.core.creature_cards import cards_of
 from src.core.skills import SkillCategory
 from src.core.updates import (
     CombatIntent,
@@ -91,9 +92,10 @@ class _Strike:
     is_lethal: bool = True
 
 
-def _blow_social(attacker: Any, defender: Any, damage: int, alive: bool) -> SocialUpdate:
+def _blow_social(attacker: Any, defender: Any, damage: int, alive: bool, tick: int) -> SocialUpdate:
     """What the struck body remembers of one attacker's blow: the bond, the grudge and, when it went down, the defeat."""
     return SocialUpdate(
+        tick_set=tick,
         bond_updates=[SocialBondUpdate(target_id=attacker.id, sentiment_delta=-0.1, familiarity_delta=0.05)],
         grudge_delta={attacker.id: damage / defender.combat.max_hp},
         combat_loss_delta={attacker.id: 1} if not alive else {},
@@ -178,9 +180,9 @@ class CombatResolutionSystem:
             atk_mult *= factor
             trace[name] = factor
             
-        for sid, bond in attacker.social.bonds.items():
-            if bond.familiarity > 0.5:
-                ally = state.entities.get(sid)
+        for card in cards_of(attacker.social):
+            if card.familiarity > 0.5:
+                ally = state.entities.get(card.subject_id)
                 if ally and LegalityServiceV2.is_adjacent(attacker.navigation.position, ally.navigation.position) and _stands_with(attacker, ally, defender, state.tick):
                     atk_mult += CombatResolutionSystem.BOND_SYNERGY_BONUS
                     trace["BOND_SYNERGY"] = CombatResolutionSystem.BOND_SYNERGY_BONUS
@@ -263,7 +265,7 @@ class CombatResolutionSystem:
             trace["WOUND_INFLICTED"] = 1.0
 
         # 7. Social Consequences
-        social_upd = _blow_social(attacker, defender, damage, alive)
+        social_upd = _blow_social(attacker, defender, damage, alive, state.tick)
 
         # 8. Generate Resource Intents
         resource_transfers = []
@@ -336,7 +338,7 @@ class CombatResolutionSystem:
                 
                 att_dur, def_dur = CombatResolutionSystem._get_durability_decay(attacker, defender)
                 
-                social_up = SocialUpdate(
+                social_up = SocialUpdate(tick_set=state.tick,
                     bond_updates=[SocialBondUpdate(target_id=attacker.id, sentiment_delta=-0.1, familiarity_delta=0.05)],
                     grudge_delta={attacker.id: primary_damage / defender.combat.max_hp}
                 )
@@ -384,7 +386,7 @@ class CombatResolutionSystem:
                     
                     _, def_dur = CombatResolutionSystem._get_durability_decay(attacker, other_ent)
 
-                    social_up = SocialUpdate(
+                    social_up = SocialUpdate(tick_set=state.tick,
                         bond_updates=[SocialBondUpdate(target_id=attacker.id, sentiment_delta=-0.05, familiarity_delta=0.02)],
                         grudge_delta={attacker.id: v_damage / other_ent.combat.max_hp}
                     )

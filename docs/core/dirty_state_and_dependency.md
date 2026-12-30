@@ -50,7 +50,7 @@ Expansion is idempotent: calling `expand()` on an already-expanded set returns a
 | `combat_entities` | `combat` | HP delta, damage taken, alive status, wounds |
 | `inventory_entities` | `inventory` | Item add/remove, gold delta, resource transfer |
 | `strategic_entities` | `strategic` | Goal blockers, leads, directives, projects, beliefs, task updates, interaction, quest |
-| `social_entities` | `social` | Trust, familiarity, fear, grudge, bond updates, contracts |
+| `social_entities` | `social` | Creature card updates, contracts |
 | `lifecycle_entities` | `lifecycle` | Age delta, death, permadeath, heir assignment |
 | `biological_entities` | `biological` | Sleep debt, hunger, rest pressure |
 | `attribute_entities` | `attributes` | Base stat delta (STR/AGI/VIT/END/INT/SPI/WIS/PER/CHA) or reward XP |

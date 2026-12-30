@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from math import floor
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 from src.core.ask_memory import ask_key
+from src.core.creature_cards import card_of
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ContractKind, ContractStatus, ObjectiveState, contract_is_due, contract_is_live
 from src.core.trust import known_ids, trust_share_in
@@ -28,7 +29,6 @@ class AskingView:
 @dataclass(frozen=True, slots=True)
 class PartnerCandidate:
     entity_id: int
-    relationship_score: float
     trust_score: float
     role_fit_score: float
     availability_score: float
@@ -147,7 +147,6 @@ class PartnerCandidateProvider:
             trust = trust_share_in(entity, cand_id)
             if not (dist <= budget.spatial_radius or trust > 0.7):
                 continue
-            familiarity = entity.social.familiarity_history.get(cand_id, 0.0)
 
             # One open record is enough, a hostile is never asked, and last, the dearest: only a body that can be told is worth asking.
             relation = RelationContext(distance=float(abs(dx) + abs(dy)), combat_engaged=True)
@@ -165,14 +164,12 @@ class PartnerCandidateProvider:
                 role_fit = 0.7
 
             # Grudge penalty
-            grudge = entity.social.grudge_history.get(cand_id, 0.0)
-            risk_pen = grudge * 0.5
+            risk_pen = card_of(entity.social, cand_id).grudge * 0.5
 
             reason_str = "Within spatial radius" if dist <= budget.spatial_radius else "Highly trusted ally"
 
             candidates.append(PartnerCandidate(
                 entity_id=cand_id,
-                relationship_score=familiarity,
                 trust_score=trust,
                 role_fit_score=role_fit,
                 availability_score=availability,
