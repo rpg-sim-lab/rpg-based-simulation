@@ -24,7 +24,7 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 | **Intelligence (INT)** | Magic attack; mana/skill efficiency. |
 | **Spirit (SPI)** | Magic defence and magical recovery. |
 | **Wisdom (WIS)** | Healing quality and tactical decision-making. |
-| **Perception (PER)** | Critical hit chance and world discovery. |
+| **Perception (PER)** | World discovery. |
 | **Charisma (CHA)** | Social influence and trade prices. |
 
 ---
