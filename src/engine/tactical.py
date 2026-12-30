@@ -295,7 +295,7 @@ class TacticalDecisionSystem:
                 suspension = _suspension_for(entity, None, fled, state.tick) if flees else None
                 move = with_haste(flight_from(state, entity, fled, move_reason, suspension), winner.proposal.bid if flees else 0.0)  # a won flight is worth its bid; keeping away walks
                 return _leave(entity, note_reflex(state, entity, reflex, (ReflexInput("danger", decision.reading.total, None, None),), move), state.tick, action, winner.proposal.subject)
-            if action is HeldAction.STRIKE:
+            if winner is not None and action is HeldAction.STRIKE:
                 target, strike_bid = decision.target, winner.proposal.bid
             elif _holds_act_task(entity, state) and (winner is not None or may_carry_on(entity, reading)):
                 return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)  # carrying on is going on with the act in hand

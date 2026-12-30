@@ -18,7 +18,7 @@ pytestmark = pytest.mark.domain("movement")
 
 def _body(kind: str = "human", *, stamina: float = 100.0, effects: tuple = (), haste: float = 0.0, at: float = 0.0):
     body = V2EntityBuilder(1).kind(kind).location(at, 0.0).navigation(movement_mode=MovementMode.PURSUE, target=(20.0, 0.0)).lifecycle(active=True).build()
-    return replace(body, stamina=replace(body.stamina, current=stamina), combat=replace(body.combat, status_effects=effects),
+    return replace(body, stamina=replace(body.stamina, current=stamina), combat=replace(body.combat, status_effects=list(effects)),
                    navigation=replace(body.navigation, haste=haste))
 
 
@@ -55,11 +55,13 @@ def test_the_step_takes_the_gaits_time_and_price(haste, price):
     assert update.navigation.step_ready_tick_set == pytest.approx(1.0 + (1.0 if haste else 1.25))
 
 
-def _chase(quarry_x: float, previous_x: float, moved: int) -> float:
+def _chase(quarry_x: float, previous_x: float, moved: int) -> float | None:
     quarry = _body(at=quarry_x)
     quarry = replace(quarry, id=2, navigation=replace(quarry.navigation, last_position=(previous_x, 0.0), last_moved_tick=moved))
     update = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(quarry_x, 0.0), movement_mode_set=MovementMode.INTERCEPT))
-    return remember_chase(_body(), quarry, 100, 50.0, update).navigation.haste_set
+    chase = remember_chase(_body(), quarry, 100, 50.0, update).navigation
+    assert chase is not None
+    return chase.haste_set
 
 
 @pytest.mark.parametrize("quarry_x, previous_x, moved, haste", [(3.0, 2.0, 100, 50.0), (3.0, 4.0, 100, None), (3.0, 2.0, 1, None)],
