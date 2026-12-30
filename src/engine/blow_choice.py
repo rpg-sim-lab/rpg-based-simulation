@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from src.content.blow_settings import full_readiness
 from src.content.body_states import skills_barred
 from src.content.skills import SkillRow, active_skill
 from src.core.skills import SkillCategory
@@ -24,7 +25,6 @@ from src.engine.tile_distance import manhattan_tile_distance
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
-_FULL_READINESS = 100.0
 _FLOAT_SLACK = 1e-9  # repeated addition of the recovery per tick may leave the sum a hair under a whole number of ticks
 
 
@@ -62,7 +62,7 @@ def known_blows(entity: EntityState) -> list[Blow]:
 
 def _landing_tick(state: AuthoritativeState, entity: EntityState) -> float:
     """The tick the swing lands: this one when the body is ready, else when its readiness is back at the rate hunger and lost sleep leave it."""
-    missing = _FULL_READINESS - entity.combat.readiness
+    missing = full_readiness() - entity.combat.readiness
     if missing <= 0:
         return state.tick
     bio = entity.biological

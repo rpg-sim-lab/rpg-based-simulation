@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Dict, Optional, Tuple
 
+from src.content.blow_settings import full_readiness
 from src.core.enums import ReasonCode
 from src.core.equipment import EquipmentService
 from src.core.species import species_of
@@ -28,7 +29,7 @@ def wear_update(entity: EntityState) -> EntityUpdate:
     if choice is None:
         return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.SOURCE_MISSING))
     slot, item_id = choice
-    return EntityUpdate(entity_id=entity.id, readiness_delta=-100.0, equipment=EquipmentUpdate(wear={slot: item_id}))
+    return EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), equipment=EquipmentUpdate(wear={slot: item_id}))
 
 
 def take_off_what_left(entity: EntityState, changes: Dict[str, Any]) -> bool:

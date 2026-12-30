@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
+from src.content.blow_settings import full_readiness
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
 from src.core.lodging_rules import awake_rest_is_where_its_goal_is, is_resting_awake
@@ -212,8 +213,8 @@ class DeterministicScheduler:
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 
         # Readiness gate: thinking (brain) is free; only actual actions/movement
-        # require 100.0 readiness (Action Readiness Law, COMB-266).
-        if not is_brain and ent.combat.readiness < 100.0:
+        # require a full readiness bar (Action Readiness Law, COMB-266).
+        if not is_brain and ent.combat.readiness < full_readiness():
             return None
         if not woken and self._throttled(ent, state, policy, focus_points, is_brain):
             return None

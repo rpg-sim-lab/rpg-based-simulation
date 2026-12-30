@@ -4,9 +4,9 @@ import math
 from typing import Any, Dict, Optional, Set
 
 from src.content.attribute_uses import attribute_uses
+from src.content.blow_settings import readiness_gain
 from src.content.progression_settings import ProgressionSettings, progression_settings
 from src.content.skills import skill_row
-from src.core.combat_constants import DEFAULT_READINESS_SPEED
 from src.core.enums import EntityRole
 from src.core.skills import SkillEffect
 from src.core.state import (
@@ -81,7 +81,7 @@ class LevelingService:
         atk = base_atk + atk_term
         def_stat = base_def + def_term
         evasion = base_evasion + evasion_term
-        readiness_speed = max(1.0, DEFAULT_READINESS_SPEED + (attributes.agility - 5) * 1.0)
+        readiness_speed = readiness_gain(attributes)
         atk_range = base_range  # the body's own reach; a worn, unbroken weapon replaces it below
         
         # 2. Add Equipment Bonuses

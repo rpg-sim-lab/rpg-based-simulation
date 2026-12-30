@@ -110,7 +110,12 @@ def test_points_below_the_start_add_nothing() -> None:
     (lambda rows: rows[1].update(attribute="luck"), "row 2"),
     (lambda rows: rows[2].update(changes="mana"), "row 3"),
     (lambda rows: rows[3].update(how="doubles"), "row 4"),
-    (lambda rows: rows.append(dict(rows[0])), "row 8"),  # 7 shipped rows + the copy
+    (lambda rows: rows.append(dict(rows[0])), "row 9"),  # 8 shipped rows + the copy
+    (lambda rows: rows[5].pop("half_at"), "row 6"),
+    (lambda rows: rows[5].update(most=0.5), "row 6"),
+    (lambda rows: rows[5].update(per_point=1.0), "row 6"),
+    (lambda rows: rows[5].update(changes="physical_attack"), "row 6"),
+    (lambda rows: rows[0].update(half_at=49.0), "row 1"),
     (lambda rows: rows[0].update(most=-1.0), "row 1"),
     (lambda rows: rows[4].pop("per_point"), "row 5"),
     (lambda rows: rows[4].pop("counted_from"), "row 5"),

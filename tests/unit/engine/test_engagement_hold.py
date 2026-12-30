@@ -14,13 +14,13 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
+from src.content.blow_settings import blow_settings
 from src.content.repository import CatalogRepository
 from src.content.schema import EngagementSettingsDefinition
 from src.core.builder import V2EntityBuilder
-from src.core.combat_constants import ATTACK_READINESS_COST
 from src.core.enums import Faction
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
-from src.engine.engagement_hold import DEFAULT_READINESS_SPEED, MIN_RECOVERY_SCALE, EngagementHoldError, attack_interval, closing_recent_ticks, engagement_hold_ticks, longest_default_attack_interval
+from src.engine.engagement_hold import MIN_RECOVERY_SCALE, EngagementHoldError, attack_interval, closing_recent_ticks, engagement_hold_ticks, longest_default_attack_interval
 from src.engine.hostility import is_engaged
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
@@ -54,16 +54,16 @@ def _load(root):
     return repo, repo.load_all()
 
 
-def test_the_named_default_speed_is_the_default_of_the_field_the_apply_path_regenerates():
-    from src.core.combat_constants import DEFAULT_READINESS_SPEED as NAMED
+def test_the_neutral_speed_of_a_body_is_the_gain_the_data_names():
     from src.core.state import CombatComponent
 
-    assert CombatComponent().readiness_speed == NAMED == DEFAULT_READINESS_SPEED
+    assert CombatComponent().readiness_speed == blow_settings().readiness_per_tick
 
 
-def test_the_longest_default_interval_is_computed_from_the_constants_the_apply_path_uses():
+def test_the_longest_default_interval_is_computed_from_the_numbers_the_apply_path_uses():
     assert MIN_RECOVERY_SCALE == min(STARVATION.recovery_scale, SLEEP_DEBT.recovery_scale)
-    assert longest_default_attack_interval() == math.ceil(ATTACK_READINESS_COST / (DEFAULT_READINESS_SPEED * MIN_RECOVERY_SCALE)) + 1 == 21
+    numbers = blow_settings()
+    assert longest_default_attack_interval() == math.ceil(numbers.full_readiness / (numbers.readiness_per_tick * MIN_RECOVERY_SCALE)) + 1 == 21
 
 
 def test_the_attack_interval_of_a_default_body_is_eleven_ticks_and_the_weakened_one_is_the_longest():
@@ -85,7 +85,7 @@ def test_a_value_that_is_not_an_integer_of_at_least_one_is_refused_by_the_schema
 
 def test_a_hold_below_the_longest_default_attack_interval_is_refused_naming_the_constants(tmp_path):
     repo, _ = _load(_content_with(tmp_path, engagement_hold_ticks=20))
-    with pytest.raises(EngagementHoldError, match=r"ATTACK_READINESS_COST.*DEFAULT_READINESS_SPEED.*MIN_RECOVERY_SCALE"):
+    with pytest.raises(EngagementHoldError, match=r"full_readiness.*readiness_per_tick.*MIN_RECOVERY_SCALE"):
         engagement_hold_ticks(repo)
     with pytest.raises(EngagementHoldError, match="engagement_settings.yaml"):
         configure_behavior_consumers(repo)  # the load-time check

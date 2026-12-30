@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from src.core.combat_constants import ATTACK_READINESS_COST
+from src.content.blow_settings import blow_settings, full_readiness
 from src.core.updates import (
     EntityUpdate, NavigationUpdate, CombatUpdate,
     LifecycleUpdate, QuestUpdate, SocialUpdate, StaminaUpdate
@@ -96,7 +96,7 @@ class CombatActions:
             # Attacker Update: Cost + Rewards
             attacker_up = EntityUpdate(
                 entity_id=entity.id,
-                readiness_delta=-ATTACK_READINESS_COST,
+                readiness_delta=-full_readiness(),
                 equipment=combat_up.attacker_equipment_upd,
                 resource_transfers=combat_up.resource_transfers,
                 quest=hunt_step(entity, target, combat_up),
@@ -104,7 +104,7 @@ class CombatActions:
             defender_up = defender_update(entity, target, combat_up, current_tick)
 
             # Stamina drain on attack (Checklist Part 6 Section E)
-            stamina_cost = 5.0 # Standard attack cost
+            stamina_cost = blow_settings().blow_stamina_cost
             attacker_up = replace(attacker_up, stamina_update=StaminaUpdate(current_delta=-stamina_cost))
 
             return with_fight_learning(entity, target, {entity.id: attacker_up, target.id: defender_up}, current_tick, context)

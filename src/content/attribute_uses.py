@@ -28,6 +28,6 @@ def attribute_uses(catalog: Optional[Any] = None) -> Tuple[AttributeUse, ...]:
     if not isinstance(record, AttributeUsesDefinition):
         raise AttributeUsesError(f"{ATTRIBUTE_USES_FILE}: no record with id {ATTRIBUTE_USES_ID!r}; the catalog did not load it or it failed its schema")
     if _BOUND is None or _BOUND[0] is not record:
-        rows = tuple(AttributeUse(r.attribute, r.changes, r.how, r.per_point, r.counted_from, r.most) for r in record.uses)
+        rows = tuple(AttributeUse(r.attribute, r.changes, r.how, r.per_point or 0.0, r.counted_from, r.most, r.half_at or 0.0) for r in record.uses)
         _BOUND = (record, rows)
     return _BOUND[1]

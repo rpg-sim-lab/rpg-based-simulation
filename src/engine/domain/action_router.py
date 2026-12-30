@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
+from src.content.blow_settings import full_readiness
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import REST_AWAKE
 from src.core.service_refusals import ServiceRefusal
@@ -30,7 +31,7 @@ def _survival_action(entity: EntityState, action: str, payload: Optional[Dict[st
     own = updates.get(entity.id)
     if action == "EAT" and own is not None and own.navigation is not None and own.navigation.failure_reason == ReasonCode.SOURCE_MISSING:
         # Nothing carried (decision 73: no free meal, either payment law). The failure stands unless the building service delivers the paid meal, which then replaces it.
-        meal_base = {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-100.0)}
+        meal_base = {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness())}
         served = with_service(meal_base, entity, action, current_tick, context)
         if served is not meal_base:
             return served

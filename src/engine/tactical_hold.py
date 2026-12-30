@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
+from src.content.blow_settings import full_readiness
 from src.content.skills import skill_row
 from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
@@ -66,14 +67,14 @@ def held_swing_update(
     """A queued blow with reason ``HOLD_BETWEEN_BLOWS`` when the target is in its reach and only readiness is missing, else None. The blow is the plain ATTACK unless ``carried`` holds a
     chosen skill's ``action`` and ``skill_id`` (``Blow.order``), whose own range then counts.
 
-    The scheduler skips a non-brain entity under 100 readiness, so the swing lands when readiness is back and the entity never
+    The scheduler skips a non-brain entity whose readiness bar is not full, so the swing lands when readiness is back and the entity never
     steps off adjacency. Legality is checked without the readiness bar so any other illegality (permission, line of sight) still pursues.
     """
     skill = skill_row(carried["skill_id"]) if "skill_id" in carried else None
     reach = None if skill is None else skill.range
     if not in_swing_reach(state, entity, target, reach):
         return None
-    if entity.combat.readiness >= 100.0:
+    if entity.combat.readiness >= full_readiness():
         return None
     if not LegalityServiceV2.verify_attack_legality(entity, target, state, ignore_readiness=True, reach=reach)[0]:
         return None

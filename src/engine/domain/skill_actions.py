@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
+from src.content.blow_settings import full_readiness
 from src.core.enums import ReasonCode
 from src.core.updates import (
     EntityUpdate,
@@ -114,7 +115,7 @@ class SkillActions:
         
         attacker_up = EntityUpdate(
             entity_id=entity.id,
-            readiness_delta=-100.0,
+            readiness_delta=-full_readiness(),
             identity=IdentityUpdate(cooldown_updates={skill_id: next_ready_tick}),
             stamina_update=StaminaUpdate(current_delta=-stamina_cost),
             equipment=combat_up.attacker_equipment_upd,

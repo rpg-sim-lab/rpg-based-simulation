@@ -2,25 +2,22 @@
 
 The value is one record of the catalog family ``data/content/strategy/engagement_settings.yaml`` (``EngagementSettingsDefinition``), read from the WARMED catalog (no file read at tick time). It is read by the hit half of ``is_engaged``, by
 the attack permission (``hostility.recently_fought``) and by the danger reading. At load (``configure_behavior_consumers`` and the accessor) it is checked against the constants the apply path uses: it must be at least
-``ceil(ATTACK_READINESS_COST / (DEFAULT_READINESS_SPEED x MIN_RECOVERY_SCALE)) + 1`` ticks, the longest interval between the blows of a default-speed attacker weakened by hunger or lost sleep
-(``apply.py`` regenerates ``readiness_speed x rscale`` a tick; an attack costs ``ATTACK_READINESS_COST``; ``rscale`` is the smaller of ``STARVATION.recovery_scale`` and ``SLEEP_DEBT.recovery_scale``). A lower
-value is refused with the constants named. A slower attacker (levelled with agility below 5, down to the readiness_speed floor) can still outlast it: a disclosed limit.
+``ceil(full_readiness / (readiness_per_tick x MIN_RECOVERY_SCALE)) + 1`` ticks, the longest interval between the blows of a body weakened by hunger or lost sleep
+(``apply.py`` adds ``readiness_speed x rscale`` a tick while the bar is not full; a blow takes ``full_readiness``; ``rscale`` is the smaller of ``STARVATION.recovery_scale`` and ``SLEEP_DEBT.recovery_scale``; both
+numbers are ``data/content/combat/blow_settings.yaml``). A lower value is refused with the numbers named. No body gains less than ``readiness_per_tick``, since low agility does not slow, so this is the longest interval of every body.
 """
 from __future__ import annotations
 
 import math
 from typing import Any, Optional
 
+from src.content.blow_settings import blow_settings
 from src.content.common_knowledge_seed import warmed_catalog
-from src.core.combat_constants import ATTACK_READINESS_COST
-from src.core.state import CombatComponent
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
 
 ENGAGEMENT_SETTINGS_FILE = "data/content/strategy/engagement_settings.yaml"
 ENGAGEMENT_SETTINGS_ID = "engagement_settings"
-# the default speed of a body: what a default body's `readiness_speed` is (the field the apply path regenerates readiness from, src/core/state.py)
-DEFAULT_READINESS_SPEED: float = CombatComponent().readiness_speed
 MIN_RECOVERY_SCALE = min(STARVATION.recovery_scale, SLEEP_DEBT.recovery_scale)
 
 
@@ -28,14 +25,16 @@ class EngagementHoldError(ValueError):
     """The catalog has no valid engagement hold, or its value is below the longest default attack interval; the message names the file and the constants."""
 
 
-def attack_interval(readiness_speed: float = DEFAULT_READINESS_SPEED, recovery_scale: float = 1.0) -> int:
-    """The ticks between two blows: ``ceil(ATTACK_READINESS_COST / (readiness_speed x recovery_scale)) + 1``."""
-    return math.ceil(ATTACK_READINESS_COST / (readiness_speed * recovery_scale)) + 1
+def attack_interval(readiness_speed: Optional[float] = None, recovery_scale: float = 1.0, catalog: Optional[Any] = None) -> int:
+    """The ticks between two blows: ``ceil(full_readiness / (readiness_speed x recovery_scale)) + 1``; with no speed, that of a body that is not quick (``readiness_per_tick``)."""
+    numbers = blow_settings(catalog)
+    speed = numbers.readiness_per_tick if readiness_speed is None else readiness_speed
+    return math.ceil(numbers.full_readiness / (speed * recovery_scale)) + 1
 
 
-def longest_default_attack_interval() -> int:
-    """The longest interval, in ticks, between the blows of a default-speed attacker that is weakened: ``ceil(ATTACK_READINESS_COST / (DEFAULT_READINESS_SPEED x MIN_RECOVERY_SCALE)) + 1``."""
-    return attack_interval(recovery_scale=MIN_RECOVERY_SCALE)
+def longest_default_attack_interval(catalog: Optional[Any] = None) -> int:
+    """The longest interval, in ticks, between the blows of a body that is weakened: ``ceil(full_readiness / (readiness_per_tick x MIN_RECOVERY_SCALE)) + 1``."""
+    return attack_interval(recovery_scale=MIN_RECOVERY_SCALE, catalog=catalog)
 
 
 def engagement_hold_ticks(catalog: Optional[Any] = None) -> int:
@@ -45,11 +44,12 @@ def engagement_hold_ticks(catalog: Optional[Any] = None) -> int:
     if record is None:
         raise EngagementHoldError(f"{ENGAGEMENT_SETTINGS_FILE}: no record with id {ENGAGEMENT_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")
     value = int(record.engagement_hold_ticks)
-    needed = longest_default_attack_interval()
+    needed = longest_default_attack_interval(cat)
     if value < needed:
+        numbers = blow_settings(cat)
         raise EngagementHoldError(
-            f"{ENGAGEMENT_SETTINGS_FILE}: engagement_hold_ticks {value} is below ceil(ATTACK_READINESS_COST {ATTACK_READINESS_COST} / (DEFAULT_READINESS_SPEED {DEFAULT_READINESS_SPEED} x "
-            f"MIN_RECOVERY_SCALE {MIN_RECOVERY_SCALE})) + 1 = {needed}: a weakened default-speed attacker's blows would be further apart than the hold"
+            f"{ENGAGEMENT_SETTINGS_FILE}: engagement_hold_ticks {value} is below ceil(full_readiness {numbers.full_readiness} / (readiness_per_tick {numbers.readiness_per_tick} x "
+            f"MIN_RECOVERY_SCALE {MIN_RECOVERY_SCALE})) + 1 = {needed}: a weakened attacker's blows would be further apart than the hold"
         )
     return value
 

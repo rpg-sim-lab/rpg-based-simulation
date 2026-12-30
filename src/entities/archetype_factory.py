@@ -5,6 +5,7 @@ from dataclasses import replace as dc_replace
 from typing import Any, Optional, Protocol, Tuple
 
 from src.content.attribute_uses import attribute_uses
+from src.content.blow_settings import readiness_gain
 from src.content.common_knowledge_seed import default_self_model
 from src.content.home_range import default_leash, keeps_a_home
 from src.content.life_stages import start_of
@@ -186,7 +187,7 @@ class ArchetypeEntityFactory:
                 alive=spawn.initial_alive,
                 action_style=get_action_style_for_bravery(personality.bravery),
             )
-            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina).replace_self_model(default_self_model())
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain).replace_self_model(default_self_model())
             .life(start_of(contract.kind, origin, f"spawn of entity {entity_id}"))
         )
 
@@ -243,7 +244,7 @@ class ArchetypeEntityFactory:
                 parent_a_genetic_profile=birth.mother_genetics, parent_b_genetic_profile=birth.mate_genetics,
                 world_seed=birth.seed,
             )
-            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina)
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain)
             .replace_self_model(default_self_model())
             .life(start_of(contract.kind, LifeOrigin.NEWBORN, f"birth of entity {entity_id}"))
             .build()
