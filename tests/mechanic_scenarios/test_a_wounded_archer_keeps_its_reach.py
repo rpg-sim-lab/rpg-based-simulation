@@ -23,6 +23,7 @@ from src.core.strategic import StrategicComponent
 from src.progression.leveling import LevelingService
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.graze import with_graze_chance
 from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import ScenarioRun, compile_world, run_scenario
 
@@ -70,7 +71,7 @@ def _the_blow(archer: EntityState) -> AuthoritativeState:
     foe = (V2EntityBuilder(FOE_ID).kind("human").location(*BESIDE).identity(faction=bucket, properties={"species_id": "human", "faction_id": "town_council"})
            .lifecycle(active=True).inventory(gold=0).combat(hp=200, max_hp=200, atk=atk, attack_range=1, alive=True, readiness=100.0).build())
     subject = _placed(replace(archer, id=ARCHER_ID), HERE)
-    subject = replace(subject, combat=replace(subject.combat, readiness=0.0))
+    subject = with_graze_chance(replace(subject, combat=replace(subject.combat, readiness=0.0)))  # the one blow must wound, not graze
     land = RegionState(id="land", name="Land", bounds=(0, 0, 40, 40))
     return AuthoritativeState(tick=START, seed=1, entities={ARCHER_ID: subject, FOE_ID: _fighting(foe, ARCHER_ID)}, world_time=DAY_WORLD_TIME,
                               regions={land.id: land})
