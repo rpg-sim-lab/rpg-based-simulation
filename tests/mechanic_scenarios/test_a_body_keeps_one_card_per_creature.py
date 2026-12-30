@@ -45,6 +45,9 @@ def _state(struck_kind: str, attacker_kind: str) -> AuthoritativeState:
         STRUCK: _body(STRUCK, struck_kind, 5.0, hp=1000, cards=_held()),
         ATTACKER: _body(ATTACKER, attacker_kind, 6.0, hp=1000),
     }
+    # A wild creature is on one side, so the blow is allowed as an answer to one just received; the struck body itself holds no card of the attacker.
+    hit = replace(entities[ATTACKER].combat, last_attacker_id=STRUCK, last_hit_attackers=(STRUCK,), last_hit_tick=NOW)
+    entities[ATTACKER] = replace(entities[ATTACKER], combat=hit)
     return AuthoritativeState(entities=entities, tick=NOW, seed=SEED, world_time=DAY_WORLD_TIME, regions={LAND.id: LAND})
 
 

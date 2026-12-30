@@ -55,7 +55,7 @@ FIXTURE_DIGEST_V6 = "dc9181eecd1a1435c033fdf2bc27d52c4023acbae43b127404f07e9a4f3
 # v7 (`flat-sha256-v7`) `get_hash` of `_carried_state()`: v6 with the seven per-creature social keys replaced by `cards`. It must never change without a new scheme version.
 FIXTURE_DIGEST_V7 = "6ad9a34a14624a4f99c40478c9b68312467a0ada6accec8c22bffeae980d2630"
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
-V7_FOLDED = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
+V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
 V6_REMOVED = (
     (("cognition", "subjective"), "time", {"deadlines": {}, "cooldowns": {}, "stale_facts": {}, "urgency": {}}),
