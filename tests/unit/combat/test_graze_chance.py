@@ -5,12 +5,20 @@ import pytest
 
 from src.content.blow_settings import graze_chance
 from src.core.state import AttributeComponent
+from tests.helpers.changed_blow_data import BLOW_FILE, warm_changed_content
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
 
 @pytest.mark.parametrize(("agility", "chance"), [(3, 0.05), (5, 0.05), (15, 0.15), (60, 0.40)])
 def test_agility_above_five_adds_up_to_the_limit(agility, chance):
+    assert graze_chance(AttributeComponent(agility=agility)) == pytest.approx(chance)
+
+
+@pytest.mark.parametrize(("field", "value", "agility", "chance"), [("first_graze_chance", 0.1, 5, 0.1), ("most_graze_chance", 0.2, 60, 0.2)])
+def test_the_first_chance_and_the_limit_are_data(monkeypatch, tmp_path, field, value, agility, chance):
+    warm_changed_content(monkeypatch, tmp_path, BLOW_FILE, lambda record: record.update({field: value}))
+
     assert graze_chance(AttributeComponent(agility=agility)) == pytest.approx(chance)
 
 

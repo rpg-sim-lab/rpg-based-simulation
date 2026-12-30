@@ -32,6 +32,9 @@ A blow gets one small piece of luck: it may only graze. Agility gets its two use
 ## Steps
 Run 1: 7 to 10 with units (quickness, leftover, order, hold). Run 2: 1 to 6 with units, scene, docs, divergence 2.338 which supersedes 2.8.
 
+As built (decisions 1 to 5): the derivation starts from the stored base, which is the data's first chance; the builder takes a rule that answers (first chance, chance); both
+`last_hit_damage` and `last_hit_damages` keep the full blow; the share is an argument of `damage_from`, not of `calculate_damage`.
+
 ## Scope guards
 No weapon rhythm, no critical hit, no spread of damage, no new attribute use.
 

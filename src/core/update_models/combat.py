@@ -71,6 +71,7 @@ class FightBlow:
     attacker_species: Optional[str] = None
     defender_species: Optional[str] = None
     skill_id: Optional[str] = None  # the skill the blow was struck with, None for a plain blow
+    grazed: bool = False  # the blow only grazed: ``damage`` is what was left of it
 
 
 @dataclass(frozen=True, slots=True)

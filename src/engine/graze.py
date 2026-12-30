@@ -5,7 +5,7 @@ The chance is the struck body's stored ``evasion`` (``src.content.blow_settings.
 the same grazes whatever order or process resolves the blows. Every estimate of a blow uses the full damage: no body foresees luck."""
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from src.content.blow_settings import blow_settings
 from src.content.body_states import is_out_of_breath
@@ -50,8 +50,9 @@ def check_graze_conditions(catalog: Optional[Any] = None) -> None:
         _condition(name)
 
 
-def luck_draw(seed: int, tick: int, actor_id: int, other_id: int, sort: int, purpose: int) -> float:
-    """The keyed number in [0, 1) of one piece of luck between two bodies."""
+def luck_draw(when: Tuple[int, int], actor_id: int, other_id: int, sort: int, purpose: int) -> float:
+    """The keyed number in [0, 1) of one piece of luck between two bodies; ``when`` is (seed, tick)."""
+    seed, tick = when
     sub_id = ((other_id * _BLOW_SORTS + sort) * _PURPOSES + purpose) % _SUB_IDS
     return DeterministicRNG(seed).get_float(Domain.COMBAT, tick, actor_id, sub_id)
 
@@ -61,4 +62,4 @@ def grazes(attacker: Any, defender: Any, seed: int, tick: int, sort: int) -> boo
     chance = defender.combat.evasion
     if chance <= 0.0 or any(_condition(name)(defender) for name in blow_settings().never_grazed):
         return False
-    return luck_draw(seed, tick, attacker.id, defender.id, sort, GRAZE_PURPOSE) < chance
+    return luck_draw((seed, tick), attacker.id, defender.id, sort, GRAZE_PURPOSE) < chance

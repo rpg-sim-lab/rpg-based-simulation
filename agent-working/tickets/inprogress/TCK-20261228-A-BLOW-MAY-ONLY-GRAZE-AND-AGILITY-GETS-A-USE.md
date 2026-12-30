@@ -94,6 +94,13 @@ Run 1 of the plan: decisions 7 (the bar's numbers in `blow_settings`, quickness 
 - `to_export_state` takes the full bar as an argument, because core reads no content.
 - The flight comparison needs no change: it asks `attack_interval()`, which reads the data.
 
+Run 3: decisions 1 to 5 (`graze_chance` in `src/content/blow_settings.py`, `src/engine/graze.py`, the share in `damage_from`, `grazed` on the blow, the damage event and the fight mark) with unit rows. Open: decision 6, the scene, the Bible and divergence 2.338. What the plan did not state:
+- The stored base of the chance (`base_evasion`) is the data's first chance, and the derivation starts from it. A body saved before keeps its old base (a little under 0.05) until it is rebuilt from content.
+- The builder takes `graze_rule`, which answers (first chance, chance).
+- `last_hit_damage` keeps the full blow too, so it stays the sum of `last_hit_damages`.
+- The share is an argument of `damage_from` only; `calculate_damage` serves full-damage callers.
+- The Bible still shows the old chance formula (`docs/mechanics/attribute_progression_contract.md`, `01_entity_anatomy.md`).
+
 ## Test Summary
 Not started.
 

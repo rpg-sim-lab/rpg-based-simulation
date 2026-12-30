@@ -7,7 +7,8 @@ import pytest
 
 from src.content.settings_schema import BlowSettingsError
 from src.core.state import StatusEffectState
-from src.core.updates import TaskUpdate
+from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
+from src.engine.apply import ApplyPath
 from src.engine.combat import CombatResolutionSystem
 from src.engine.graze import (
     PLAIN_BLOW,
@@ -17,9 +18,13 @@ from src.engine.graze import (
     luck_draw,
 )
 from src.engine.sleep_debt import collapse_update
+from src.observability.config import ObservabilityMode
+from src.observability.hit_events import hit_events
+from src.observability.review_record import _fight_marks
 from tests.helpers.changed_blow_data import BLOW_FILE, warm_changed_content
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.graze import with_graze_chance
+from tests.unit.kernel.test_executor_context_parity import _packet
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -91,7 +96,7 @@ def test_the_share_is_applied_before_the_one_rounding_and_the_least_of_one(attac
 
 
 def test_two_blows_of_one_attacker_in_one_tick_are_two_draws():
-    draws = {luck_draw(42, 7, ME, other, sort, 0) for other in (2, 3) for sort in (PLAIN_BLOW, SKILL_BLOW)}
+    draws = {luck_draw((42, 7), ME, other, sort, 0) for other in (2, 3) for sort in (PLAIN_BLOW, SKILL_BLOW)}
 
     assert len(draws) == 4
 
@@ -104,3 +109,29 @@ def test_a_grazed_blow_does_a_quarter_and_is_remembered_at_its_full_size():
     assert plain.damage_taken > 1
     assert grazed.damage_taken == max(1, int(20 * (20 / 21) * 0.25))
     assert grazed.hit_damage_set == plain.damage_taken
+
+
+def test_a_worker_packet_grazes_the_same_blows_as_the_state_view():
+    me, foe = _me(), _foe(0.5)
+    results = []
+    for seed in range(0, 20_000, 1000):  # seeds far apart: neighbouring ones share draws
+        state = make_state(entities=[me, foe], tick=100, seed=seed, world_time=1200)
+        in_process = CombatResolutionSystem.resolve_attack(me, foe, state.readonly_view())
+        in_worker = CombatResolutionSystem.resolve_attack(me, foe, _packet(state))
+        assert in_worker.fight_blows == in_process.fight_blows
+        results.append(in_process.fight_blows[0].grazed)
+
+    assert True in results and False in results
+
+
+def test_a_graze_stands_on_the_damage_event_and_on_the_fight_mark():
+    me, foe = _me(), _foe(1.0)
+    state = make_state(entities=[me, foe], tick=100, seed=1, world_time=1200)
+    blow = CombatResolutionSystem.resolve_attack(me, foe, state)
+    update = StateUpdate(entity_updates={FOE: EntityUpdate(entity_id=FOE, combat=blow)})
+
+    damage_event = hit_events(state, FOE, blow, 100, ObservabilityMode.DEBUG)[0]
+    mark = _fight_marks(state, ApplyPath.apply_generation(state, update), update)[0]
+
+    assert damage_event.payload["grazed"] == 1
+    assert mark["grazed"] == 1
