@@ -256,14 +256,17 @@ def stopped_early(run: dict) -> bool:
 
 def worker_runs(state_root: Path, day: dt.date, rules: Rules) -> list[dict]:
     """The runs started that day. A run stopped early when it ended with a status other than ok or waiting_host.
-    `ticket_runs` is how many runs its ticket had needed up to the end of the day."""
+    `ticket_run_ends` counts, by status, all runs its ticket had needed up to the end of the day."""
     bounds = day_bounds(day, rules)
     every = headless_runs.all_runs(state_root)
-    so_far = Counter(r.ticket_id for r in every if (_moment(r.started_at) or bounds[1]) < bounds[1])
+    ends: dict[str, Counter[str]] = {}
+    for r in every:
+        if (_moment(r.started_at) or bounds[1]) < bounds[1]:
+            ends.setdefault(r.ticket_id, Counter())[r.status] += 1
     return [
         {"ticket": r.ticket_id, "status": r.status, "phase": r.phase, "seat": r.seat, "planner": r.planner,
          "cost_usd": r.cost_usd, "denials": len(r.denials), "stopped_early": bool(r.ended_at) and r.status not in ("ok", "waiting_host"),
-         "ticket_runs": so_far[r.ticket_id]}
+         "ticket_run_ends": dict(ends[r.ticket_id])}
         for r in every if _within(r.started_at, bounds)]
 
 

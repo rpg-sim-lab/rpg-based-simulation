@@ -363,6 +363,30 @@ resources:
   count: 5
   region: hometown
   regen_rate: 1
+- id: goblin_camp_thicket_north_west
+  resource_type: berry_thicket
+  count: 10
+  region: goblin_camp
+  regen_rate: 1
+  position:
+  - 101
+  - 27
+- id: goblin_camp_thicket_north_east
+  resource_type: berry_thicket
+  count: 10
+  region: goblin_camp
+  regen_rate: 1
+  position:
+  - 119
+  - 27
+- id: goblin_camp_thicket_south
+  resource_type: berry_thicket
+  count: 10
+  region: goblin_camp
+  regen_rate: 1
+  position:
+  - 110
+  - 50
 - id: goblin_camp_forage__berry_thicket_0
   resource_type: berry_thicket
   count: 10

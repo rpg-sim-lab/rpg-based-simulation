@@ -25,6 +25,7 @@ ss = importlib.util.module_from_spec(_spec)
 sys.modules["search_shared_under_test"] = ss
 _spec.loader.exec_module(ss)
 
+START_LIMIT_SECONDS = 60.0
 QUERIES = ["damage formula", "goal interruption", "import linter contracts", "working log append helper", "ecology"]
 
 
@@ -65,6 +66,8 @@ def shared_env(tmp_path, monkeypatch):
     monkeypatch.setenv("RPG_SEARCH_IDLE_SECONDS", "30")
     monkeypatch.setenv(ss.CODE_ROOT_ENV, str(_TOOLS.parent))  # the stub server hashes this checkout's tools
     monkeypatch.setattr(ss, "_server_argv", lambda d: [sys.executable, str(stub), str(d)])
+    # these tests check who answers, not how fast a process starts: a busy CI machine took over the client's 12 s
+    monkeypatch.setattr(ss, "SPAWN_WAIT_SECONDS", START_LIMIT_SECONDS)
     yield db
     state = ss._read_state(ss.state_dir(db))
     if state is not None and int(state["pid"]) != os.getpid():  # in-thread servers share the pytest pid
@@ -516,7 +519,7 @@ def _slow_server(tmp_path, monkeypatch, load_seconds: float):
 
 
 def _wait_ready_for_teardown(db):
-    deadline = time.monotonic() + 15
+    deadline = time.monotonic() + START_LIMIT_SECONDS
     while time.monotonic() < deadline and ss._read_state(ss.state_dir(db)) is None:
         time.sleep(0.1)
 

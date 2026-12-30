@@ -9,6 +9,10 @@ from src.content.skills import skill_row
 from src.core.creature_cards import cards_of
 from src.core.skills import SkillCategory
 from src.engine.blow_numbers import defence_against
+from src.engine.body_verdicts import is_engaged
+from src.engine.engagement_hold import engagement_hold_ticks
+from src.engine.observed_acts import attacked_me_recently
+from src.engine.side_defence import on_own_side
 from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent, SocialBondUpdate, SocialUpdate
 import logging
 
@@ -46,6 +50,17 @@ def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int, skill_id:
                       attacker_level=attacker.identity.evolution_level, attacker_band=power_band(attacker),
                       defender_level=defender.identity.evolution_level, defender_band=power_band(defender),
                       attacker_species=recognised_species(attacker), defender_species=recognised_species(defender), skill_id=skill_id),)
+
+
+def _stands_with(attacker: Any, ally: Any, defender: Any, tick: int) -> bool:
+    """True when ``ally`` can back the blow at ``defender``: alive, not the body being struck, of the striker's party or side, and not one the striker fights now.
+
+    A fight is the striker's own target or a recent hit either way. A friend that only steps up is coming to help."""
+    same_party = attacker.identity.group_id is not None and attacker.identity.group_id == ally.identity.group_id
+    if not ally.combat.alive or ally.id == defender.id or not (same_party or on_own_side(attacker, ally)) or is_engaged(attacker, ally):
+        return False
+    hold = engagement_hold_ticks()
+    return not (attacked_me_recently(ally, attacker, tick, hold) or attacked_me_recently(attacker, ally, tick, hold))
 
 
 def _kill_transfer(killer: Any, victim: Any) -> Any:
@@ -165,7 +180,7 @@ class CombatResolutionSystem:
         for card in cards_of(attacker.social):
             if card.familiarity > 0.5:
                 ally = state.entities.get(card.subject_id)
-                if ally and ally.combat.alive and LegalityServiceV2.is_adjacent(attacker.navigation.position, ally.navigation.position):
+                if ally and LegalityServiceV2.is_adjacent(attacker.navigation.position, ally.navigation.position) and _stands_with(attacker, ally, defender, state.tick):
                     atk_mult += CombatResolutionSystem.BOND_SYNERGY_BONUS
                     trace["BOND_SYNERGY"] = CombatResolutionSystem.BOND_SYNERGY_BONUS
                     break

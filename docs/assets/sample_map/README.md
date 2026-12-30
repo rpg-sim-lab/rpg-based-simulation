@@ -67,7 +67,7 @@ frontend's own esbuild and compares overlays on seeded random maps (skipped, wit
 | file (`_exact_`; an `_alias_` crop only where it differs, none now) | world, cells (x0,y0)-(x1,y1) | shows |
 |---|---|---|
 | `frontier_town_*_x1.png` | `frontier_living_world`, (4,8)-(52,40) | Hometown: the town hall, shops, inn, blacksmith, healer hut and CITY plate scattered on one flat terrain: no town terrain, no structures |
-| `frontier_camp_ruin_*_x1.png` | `frontier_living_world`, (108,26)-(148,52) | the goblin camp (CAMP place, berry thicket) and the haunted battlefield (RUIN place, `ruin` terrain) |
+| `frontier_camp_ruin_*_x1.png` | `frontier_living_world`, (108,26)-(148,52) | the goblin camp (CAMP place, berry thickets) and the haunted battlefield (RUIN place, `ruin` terrain) |
 | `highland_pass_*_x1.png` | `highland_traverse`, (84,86)-(124,112) | the mountain pass: mountain and forest with fringes, an iron vein, a frost shard cluster and the highland buildings (`icon.node.*` and `icon.building.*` tiles) |
 | `highland_river_*_x1.png` | `highland_traverse`, (124,26)-(172,58) | River Ford: `river` is one rectangle of one terrain name (no key) |
 | `dungeon_ruin_*_x1.png` | `dungeon_crawl`, (60,80)-(98,112) | the ruin block (`ruin`, no key), its RUIN marker and the forest edge |

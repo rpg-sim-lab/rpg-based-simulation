@@ -4605,6 +4605,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: a follower that stops longer than the recent-step bound, or is no longer perceived, is read by the ordinary rules at once. A pressing need can still outbid the near danger. No event records the rule, so SimQ cannot see it.
 - **Verification**: `tests/unit/engine/decision/test_keep_away_follower.py`, `tests/mechanic_scenarios/test_a_body_that_backs_off_keeps_its_course.py`.
 
+### 2.345 A Body Knows The Food Of The Town Or Camp Its Own People Hold (ch04, "Known places"; KNOW-05; TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH)
+
+- **Behavior**: Old: at the start only a body that keeps coin knew its settlement's buildings, and a homed creature knew food within 10 tiles of home, so a goblin or orc of a camp knew no food farther off. New: a body that starts in a region where its own people have a settlement or a camp knows the food there that it can eat and, if it keeps coin, the buildings there. The orc stronghold holds a camp place and two berry thickets, the goblin camp four thickets.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a camp's side is the one declared in content, so a camp that changes hands keeps it. In a town the test is coin, not the side. A body a camp spawns during play starts with no such memory. The thicket counts are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_camp_member_walks_to_the_food_its_people_know.py`, `tests/unit/engine/test_own_peoples_places.py`.
+
 ### 2.335 A Body Keeps One Card Per Creature And At Most 16, And The Proof Digest Is `flat-sha256-v7` (ch07 §2; TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS)
 
 - **Behavior**: Old: trust, familiarity, grudge, defeats, bonds, sworn enemies and refusals stood in separate records, most without a limit. New: one card per known creature, at most 16 (data), with up to 12 places (data) for family and sworn enemies, the strongest first; the others are forgotten by: not changed lately, then weaker, then met only in this change, then changed longer ago, then higher id. The cut happens at the next write that names a creature. The campaign import is cut the same way. Of two heirs with exactly equal scores, the one whose card changed later wins, and every write now counts as a change. The digest scheme is v7: v6 with the seven per-creature keys replaced by `cards`. A checkpoint with the old records loads with what it held.

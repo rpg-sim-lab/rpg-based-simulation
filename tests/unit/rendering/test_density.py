@@ -191,7 +191,7 @@ def test_does_not_mutate_authoritative_state():
 
 
 def test_live_frontier_living_world_cv():
-    """Live corpus guard (see docs/visual_quality/scoring_contract.md). 2026-10-28 pin; rebaseline owner: rpg-planner (u24), which holds the data/worlds release."""
+    """Live corpus guard (see docs/visual_quality/scoring_contract.md). 2026-12-30 pin (one goblin starts elsewhere: its tile holds a camp thicket now); rebaseline owner: rpg-planner (u24), which holds the data/worlds release."""
     state, _report = WorldCompiler.compile(WorldRepository("data/worlds").load_world("frontier_living_world"), seed=42)
 
-    assert round(compute_density_cv(state.entities).cv, 3) == 0.659
+    assert round(compute_density_cv(state.entities).cv, 3) == 0.675
