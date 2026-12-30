@@ -23,7 +23,7 @@ class ReflexClass(str, Enum):
     GROUP_DUTY = "group_duty"  # contract guard, regroup, guarding an ally
     COMBAT_POSITIONING = "combat_positioning"  # cover, bracketing, intercept, chokepoint, kiting
     COMBAT_ENGAGE = "combat_engage"  # attack, skill, held swing, pursuit
-    OBJECTIVE_STEP = "objective_step"  # walking the current objective, need-first steps
+    OBJECTIVE_STEP = "objective_step"  # walking the current objective, need-first steps, stepping aside when idle
 
 
 class ReflexId(str, Enum):
@@ -53,6 +53,7 @@ class ReflexId(str, Enum):
     SKILL_ENGAGE = "SKILL_ENGAGE"
     HOLD_BETWEEN_BLOWS = "HOLD_BETWEEN_BLOWS"
     PURSUIT = "PURSUIT"
+    STEP_ASIDE = "STEP_ASIDE"  # an idle body on a door tile walks off it, or finds no tile to walk to
 
 
 REFLEX_CLASS: dict[ReflexId, ReflexClass] = {
@@ -80,6 +81,7 @@ REFLEX_CLASS: dict[ReflexId, ReflexClass] = {
     ReflexId.HOLD_BETWEEN_BLOWS: ReflexClass.COMBAT_ENGAGE,
     ReflexId.PURSUIT: ReflexClass.COMBAT_ENGAGE,
     ReflexId.OBJECTIVE_STEP: ReflexClass.OBJECTIVE_STEP,
+    ReflexId.STEP_ASIDE: ReflexClass.OBJECTIVE_STEP,
 }
 
 

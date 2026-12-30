@@ -1,7 +1,9 @@
-"""Where a tired or hurt body with no usable bed rests (TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR, divergence 2.319).
+"""Where a body with no usable bed rests (TCK-20261227-A-BODY-THAT-CANNOT-PAY-FOR-A-BED-DOES-NOT-SLEEP-ON-THE-INNS-DOOR, divergence 2.319), and where an idle body on a door tile steps to
+(TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS).
 
 A body is never sent to rest where its rest is refused, nor onto a door tile (an orthogonal neighbour of a building tile), nor onto land that harms it (`land_hazard.hazard_rate`).
-The goals ask `rest_tile_for`; the REST act asks `may_rest_at`, so both read the one refusal test (`building_services.no_bed_in_reach`). Reads only: no state is written and no RNG drawn.
+The goals ask `rest_tile_for`; the REST act asks `may_rest_at`, so both read the one refusal test (`building_services.no_bed_in_reach`). The tactical pass asks `on_a_door` and `tile_off_the_doors`,
+which use the same tile search. Reads only: no state is written and no RNG drawn.
 """
 from __future__ import annotations
 
@@ -10,7 +12,11 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from src.content_semantics.land_hazard import hazard_rate
 from src.core.cognition import CLASS_BUILDING, known_places_of
 from src.core.lodging_rules import is_lodged
-from src.core.navigation_purpose import objective_walk_purpose
+from src.core.navigation_purpose import (
+    TargetPurpose,
+    objective_walk_purpose,
+    stored_purpose,
+)
 from src.core.strategic import REST_SPOT_TARGET_ID, ObjectiveStatus
 from src.engine.building_services import no_bed_in_reach
 from src.engine.legality import static_obstruction
@@ -63,6 +69,11 @@ def may_rest_at(state: Any, entity: Any, tile: Tile, clearance: int = HARD_CLEAR
     )
 
 
+def on_a_door(state: Any, tile: Tile) -> bool:
+    """True when ``tile`` is a door tile: one step from a building."""
+    return not _clear_of(tile, _true_buildings_near(state, tile, HARD_CLEARANCE), HARD_CLEARANCE)
+
+
 class _Elsewhere:
     """The test of a tile to walk to. It knows only what the subject does: the buildings it remembers and the bodies it perceives (the true map for what can never be stood on, as every walk)."""
 
@@ -90,6 +101,19 @@ class _Elsewhere:
 
     def nearest(self, here: Tile, clearance: int) -> Optional[Tile]:
         return nearest_tile(here, lambda t: self.allows(t, clearance), 1, SLEEP_DEBT.rest_search)
+
+
+def tile_off_the_doors(state: Any, entity: Any, purpose: TargetPurpose) -> Optional[Position]:
+    """The allowed tile with the data clearance from every door that ``entity`` steps to for a ``purpose`` walk: the one it already walks to for that purpose, else the nearest. None when the search
+    has none; there is no fallback to a smaller clearance."""
+    here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
+    search = _Elsewhere(state, entity, here, purpose.project_kind)
+    clearance = SLEEP_DEBT.door_clearance
+    walked = entity.navigation.target
+    if walked is not None and stored_purpose(entity) == purpose and search.allows((int(walked[0]), int(walked[1])), clearance):
+        return (float(walked[0]), float(walked[1]))
+    found = search.nearest(here, clearance)
+    return None if found is None else (float(found[0]), float(found[1]))
 
 
 def _walked_to(entity: Any, kind: Any) -> Optional[Tile]:
