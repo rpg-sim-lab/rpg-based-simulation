@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import replace
-from typing import Dict, Iterator, NamedTuple, Optional, Sequence, Tuple
+from typing import Dict, Iterator, NamedTuple, Optional, Tuple
 from unittest import mock
 
 from src.content.body_states import is_out_of_breath
@@ -19,6 +19,7 @@ from src.core.state import (
 )
 from src.engine import walking_clock
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.scenario import ScenarioRun
 
 RUN_DROP = 3.0  # stamina points: a run tile takes more than this in one tick, a walked tile less
 
@@ -63,12 +64,14 @@ def apart(row: Dict[int, Legs], a: int, b: int) -> float:
     return abs(row[a].position[0] - row[b].position[0]) + abs(row[a].position[1] - row[b].position[1])
 
 
-def read_trace(start: AuthoritativeState, rows: Sequence[Dict[int, Legs]], eid: int) -> Trace:
-    before = legs_of(start)[eid]
+def read_trace(played: ScenarioRun, eid: int) -> Trace:
+    """What one body did with its legs and its breath over a run whose trace is `legs_of`."""
+    assert played.initial_state is not None
+    before = legs_of(played.initial_state)[eid]
     first = before
     walked = run = ran_out = 0
     lowest, out_at, hurt_at = before.stamina, None, None
-    for index, row in enumerate(rows):
+    for index, row in enumerate(played.trace):
         now = row[eid]
         tiles = int(abs(now.position[0] - before.position[0]) + abs(now.position[1] - before.position[1]))
         if tiles and before.stamina - now.stamina > RUN_DROP:
