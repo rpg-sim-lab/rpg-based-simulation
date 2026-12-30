@@ -36,9 +36,12 @@ The owner approved the milestone page on 2026-12-28 (#1093 8142743587): "I appro
 2. 2a level-up points: TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO.
 3. 2b skills into data: TCK-20261227-THE-FOUR-SKILLS-MOVE-FROM-CODE-TO-DATA. 2c skills by nature and need: TCK-20261227-SKILLS-BY-NATURE-AND-NEED.
 4. 3a memory clean-up: TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR. 3b: TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER, then TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS. 3c: TCK-20261228-HOW-STRONG-A-CREATURE-SEEMED-IS-KEPT-ON-ITS-CARD.
-5. The three small fight fixes before 4a, not counted in the 15: friends near the enemy count (TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO), own side alone is no reason to fight, ties. Then 4a TCK-20261228-A-CAREFUL-STEP-OUT-OF-REACH-FOR-ANY-BODY; 4b TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS; 4c TCK-20261228-RUNNING-COSTS-BREATH; 4d TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE.
+5. The three small fight fixes before 4a, not counted in the 15: friends near the enemy count (TCK-20261228-FRIENDS-NEAR-THE-ENEMY-COUNT-AS-COMPANY-TOO), own side alone is no reason to fight, ties. 4a (the careful step) is dropped: the free blow is removed instead, TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP (#1093 8178325408), before the walking clock; the swing of a blow and the first area spell moved to TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC (#1093 8180056589); 4b TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS; 4c TCK-20261228-RUNNING-COSTS-BREATH; 4d TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE.
 6. 5a TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND; 5b TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR. The scene of 5b carries the finish line.
 7. Right after the milestone, as its own change: TCK-20261228-A-KINDS-BLUEPRINT-LISTS-WHO-IT-IS-HOSTILE-TO.
+8. What an attribute gives (the owner's page of 2026-12-29, #1093 8171585807), before 2a merges (#1093 8170315719): TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS; TCK-20261229-WHAT-AN-ATTRIBUTE-POINT-GIVES-IS-ONE-DATA-TABLE; TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE; then 4c and 4d of point 5.
+9. After 2a merges, one small change each: TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS first; TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES; TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS; TCK-20261229-INTELLIGENCE-AND-WISDOM-TAKE-POINTS-FROM-A-BODY-WITH-MAGIC last, after bodies judge a fight with magic in it. Charisma waits for a feature that uses it.
+10. Quest pay at the hall and the length of every other action: TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC.
 
 ## Out of Scope
 Gear, bows, practice, ambitions, life paths, the levelling pace, one SimQ rebalance. "No broader scope expansion is needed."
@@ -51,6 +54,7 @@ Gear, bows, practice, ambitions, life paths, the levelling pace, one SimQ rebala
 - The "before" is three batches on main right after part 1, with the seed pairs 42 43, 44 45 and 46 47; 2a does not merge until they are kept. The "after" is the same three on the commit with 5b. Worlds, limits, target and run count stay. No merge has to wait between the runs.
 
 ## Related Tickets
+- TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
 - TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1
 
 ## Related Docs

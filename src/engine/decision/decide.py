@@ -55,6 +55,7 @@ from src.engine.decision.danger_reading import (
     read_as_near,
     within_engaged_reach,
 )
+from src.engine.decision.flight_loss import flight_loss
 from src.engine.decision.motive import engage_motive_against, stamina_share
 from src.engine.decision.strike_candidates import (
     chosen_target,
@@ -246,7 +247,7 @@ def _compare_answers(entity: "EntityState", state: "AuthoritativeState", reading
 def _answers(  # noqa: PLR0913 -- the decision's inputs
     entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, chosen: Optional[int], tie_break: Optional[TieBreak] = None,
 ) -> _Answers:
-    """Everything about danger beyond the reading: the way out, caution, the hits counted, and the strikes. A strike answers only the danger of the
+    """Everything about danger beyond the reading: the way out, caution, what a flight would cost, and the strikes. A strike answers only the danger of the
     kind of threat it is aimed at: the defence strike (an engaged or closing body, or the chosen target when it is near) takes the danger's share, and
     a chosen target that is another body bids its motive alone. ``chosen`` (the body chosen to fight, or the one being asked about) is read as near
     whenever it is in view, for the danger and the strike alike; the reading so weighed is returned."""
@@ -254,7 +255,7 @@ def _answers(  # noqa: PLR0913 -- the decision's inputs
         reading = read_as_near(reading, chosen)
     fled = tuple(t for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW)
     candidates = _candidates(entity, state, reading, chosen)
-    body = _body_inputs(entity, state, reading, [t.body for t in fled], _to_get_clear_of(entity, state, fled, candidates))
+    body = _body_inputs(entity, state, fled, _to_get_clear_of(entity, state, fled, candidates))
     defence = _defence_candidate(entity, state, reading, candidates, body, chosen, tie_break)
     rules = decision_settings()
     bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, reading, defence), rules)
@@ -306,19 +307,18 @@ def _to_get_clear_of(
 
 
 def _body_inputs(
-    entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, fled: Sequence["EntityState"], clear_of: Sequence["EntityState"],
+    entity: "EntityState", state: "AuthoritativeState", fled: Sequence[DangerThreat], clear_of: Sequence["EntityState"],
 ) -> BodyInputs:
     trauma = SimulationDomainLogic.get_region_trauma(state, entity.navigation.position)
+    bodies = [t.body for t in fled]
     point = None
-    if fled and _can_step(entity, state):
-        point = retreat_destination(state, entity, fled, purpose_of(entity, None, MovementMode.RETREAT))
-    way_out = not fled or (point is not None and not any(within_engaged_reach(point, a, decision_settings()) for a in clear_of))
-    living = {body.id for body in reading.perceived if body.combat.alive}
-    record = entity.combat.fight_record
-    hits = 0 if record is None else sum(o.hits_since_fleeing for o in record.opponents if o.opponent_id in living)
+    if bodies and _can_step(entity, state):
+        point = retreat_destination(state, entity, bodies, purpose_of(entity, None, MovementMode.RETREAT))
+    way_out = not bodies or (point is not None and not any(within_engaged_reach(point, a, decision_settings()) for a in clear_of))
+    on_me = {t.body.id for t in fled if _on_me(entity, state, t)}
     return BodyInputs(
         bravery=entity.identity.personality.bravery, stamina_share=stamina_share(entity), safety=get_pressure_resolver().caution_safety(entity),
-        dread=regional_dread(trauma) / REGIONAL_DREAD_MAX, counted_hits=hits, way_out=way_out,
+        dread=regional_dread(trauma) / REGIONAL_DREAD_MAX, flight_loss=flight_loss(entity, state, fled, on_me, decision_settings()), way_out=way_out,
     )
 
 

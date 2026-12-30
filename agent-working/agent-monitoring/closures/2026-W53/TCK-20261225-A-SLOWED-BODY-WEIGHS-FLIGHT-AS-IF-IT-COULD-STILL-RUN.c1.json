@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0f495adc03e6660cec2d98e1d6e275c442f6e36f",
+  "close_ts": "2026-12-30T01:15:53Z",
+  "closure_id": "TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN",
+    "claude-TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN-1798593346849"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN",
+  "tier": "standard",
+  "writer": "hand"
+}
