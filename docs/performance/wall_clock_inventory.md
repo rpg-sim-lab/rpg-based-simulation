@@ -72,7 +72,7 @@ per module. §6 says how the scan was checked and what it cannot see.
 
 <!-- BEGIN GENERATED: tools/perf/wall_clock_inventory.py -->
 
-Generated from commit `2f7c0fad38a1c78b1b23b06db8205c92c3283f86` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
+Generated from commit `838d2b6b0ce2bd000b0ca016244246e9500ee120` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/wall_clock_inventory.py --update-doc docs/performance/wall_clock_inventory.md
@@ -80,7 +80,7 @@ python3 tools/perf/wall_clock_inventory.py --format json > docs/performance/wall
 python3 tools/perf/wall_clock_inventory.py --check docs/performance/wall_clock_inventory.json
 ```
 
-Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 680.
+Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 681.
 
 ### G1. Reads in modules reachable from the kernel (guards are the conditions inside the enclosing function, as written)
 

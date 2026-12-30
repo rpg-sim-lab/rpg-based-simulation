@@ -21,6 +21,7 @@ from typing import (
 
 from src.content.decision_settings import decision_settings
 from src.content.power_settings import power_settings
+from src.core.creature_cards import card_of
 from src.core.decision_bids import (
     AnswerBids,
     BidRules,
@@ -385,7 +386,7 @@ def _strike_inputs(entity: "EntityState", reading: DangerReading, candidate: _Ca
     return StrikeInputs(
         target_id=other_id, standing=candidate.standing, band_gap=candidate.band_gap,
         motive=candidate.motive,
-        grudge=entity.social.grudge_history.get(other_id, 0.0), taken_share=taken / max(1, entity.combat.max_hp),
+        grudge=card_of(entity.social, other_id).grudge, taken_share=taken / max(1, entity.combat.max_hp),
         one_blow_from_death=_one_blow_from_death(entity, reading, other_id),
     )
 

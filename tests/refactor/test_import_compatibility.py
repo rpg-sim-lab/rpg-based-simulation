@@ -1,20 +1,20 @@
 def test_core_import_compatibility():
     # Old paths should still work due to re-exports
-    from src.core.state import ItemStack, InventoryComponent, ItemKind, EquipSlot, SocialBond, SocialComponent
+    from src.core.state import ItemStack, InventoryComponent, ItemKind, EquipSlot, CreatureCard, SocialComponent
     from src.core.updates import InventoryUpdate, QuestUpdate, ResourceTransferIntent
     from src.core.quests import QuestKind, QuestStatus, RewardState, QuestState
     
     # Check that they are the same classes as in the new paths
     from src.core.models.inventory import ItemStack as NewItemStack
     from src.core.update_models.inventory import InventoryUpdate as NewInventoryUpdate
-    from src.core.models.social import SocialBond as NewSocialBond
+    from src.core.models.social import CreatureCard as NewCreatureCard
     from src.core.models.quests import QuestState as NewQuestState
     from src.core.update_models.quests import QuestUpdate as NewQuestUpdate
     from src.core.update_models.resources import ResourceTransferIntent as NewResourceTransferIntent
     
     assert ItemStack is NewItemStack
     assert InventoryUpdate is NewInventoryUpdate
-    assert SocialBond is NewSocialBond
+    assert CreatureCard is NewCreatureCard
     assert QuestState is NewQuestState
     assert QuestUpdate is NewQuestUpdate
     assert ResourceTransferIntent is NewResourceTransferIntent

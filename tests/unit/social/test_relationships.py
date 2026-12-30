@@ -3,12 +3,88 @@ Social relationship and reputation tests.
 - RPG-0056: social_reputation_vs_meaning
 """
 import pytest
+
+from src.content.creature_card_settings import creature_card_settings
+from src.core.builder import V2EntityBuilder, build_parent_bond_updates_for_birth
+from src.core.creature_cards import card_of, cards_of
+from src.core.models.social import CreatureCard, RelationshipRole
 from src.core.state import AuthoritativeState
-from src.core.models.social import RelationshipRole
-from src.core.updates import EntityUpdate, SocialUpdate, SocialBondUpdate, StateUpdate
+from src.core.updates import EntityUpdate, SocialBondUpdate, SocialUpdate, StateUpdate
 from src.engine.apply import ApplyPath
-from src.core.builder import V2EntityBuilder
 from src.systems.social_systems.relationships import RelationshipService
+
+
+def _fresh_social():
+    return V2EntityBuilder(entity_id=1).identity(role=0).build().social
+
+
+def test_one_blow_leaves_a_bond_and_a_grudge_and_no_trust():
+    blow = SocialUpdate(
+        tick_set=7,
+        bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=-0.1, familiarity_delta=0.05)],
+        grudge_delta={99: 0.25},
+    )
+    card = card_of(RelationshipService.process_update(_fresh_social(), blow), 99)
+
+    assert (card.feeling, card.familiarity, card.grudge, card.trust) == (-0.1, 0.05, 0.25, None)
+
+
+def test_one_update_with_more_new_creatures_than_the_limit_leaves_the_limit():
+    limit = creature_card_settings().cards_max
+    update = SocialUpdate(tick_set=1, grudge_delta={other: 0.5 for other in range(100, 100 + limit + 3)})
+
+    social = RelationshipService.process_update(_fresh_social(), update)
+
+    assert [card.subject_id for card in cards_of(social)] == list(range(100, 100 + limit))
+
+
+def test_a_body_that_holds_more_than_the_limit_is_cut_at_its_next_write():
+    limit = creature_card_settings().cards_max
+    held = [CreatureCard(subject_id=other, trust=0.5) for other in range(100, 100 + limit + 4)]
+    social = V2EntityBuilder(entity_id=1).social(cards=held).build().social
+
+    unnamed = RelationshipService.process_update(social, SocialUpdate(heroism_delta=0.1))
+    named = RelationshipService.process_update(social, SocialUpdate(tick_set=1, trust_delta={100: 0.1}))
+
+    assert unnamed.cards is social.cards
+    assert len(list(cards_of(named))) == limit
+
+
+def test_every_touched_card_is_stamped_with_the_tick_and_no_other():
+    social = V2EntityBuilder(entity_id=1).social(cards=[CreatureCard(subject_id=5, trust=0.1)]).build().social
+
+    after = RelationshipService.process_update(social, SocialUpdate(tick_set=42, combat_loss_delta={6: 1}))
+
+    assert (card_of(after, 5).renewed_tick, card_of(after, 6).renewed_tick) == (0, 42)
+
+
+@pytest.mark.parametrize("field", [
+    {"trust_delta": {9: 0.1}},
+    {"grudge_delta": {9: 0.1}},
+    {"bond_updates": [SocialBondUpdate(target_id=9, familiarity_delta=0.1)]},
+    {"nemesis_promotion": [9]},
+    {"combat_loss_delta": {9: 1}},
+    {"rejection_increment": {9: 1}},
+])
+def test_an_update_that_names_a_creature_without_a_tick_is_refused(field):
+    with pytest.raises(ValueError, match="creature 9 brings no tick_set"):
+        RelationshipService.process_update(_fresh_social(), SocialUpdate(**field))
+
+
+def test_a_merge_keeps_the_later_tick():
+    early, late = SocialUpdate(tick_set=3, trust_delta={1: 0.1}), SocialUpdate(tick_set=8, trust_delta={2: 0.1})
+
+    assert (early.merge(late).tick_set, late.merge(early).tick_set) == (8, 8)
+
+
+def test_a_birth_marks_the_child_as_family_and_a_later_blow_keeps_the_mark():
+    born = build_parent_bond_updates_for_birth([1], child_entity_id=99, birth_tick=5)[0].social
+    social = RelationshipService.process_update(_fresh_social(), born)
+    blow = SocialUpdate(tick_set=6, bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=-0.1)])
+
+    assert card_of(social, 99).family
+    assert card_of(RelationshipService.process_update(social, blow), 99).family
+
 
 def test_relationship_familiarity_gain():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
@@ -17,14 +93,14 @@ def test_relationship_familiarity_gain():
     # Increase familiarity with entity 99
     update = EntityUpdate(
         entity_id=1,
-        social=SocialUpdate(familiarity_delta={99: 0.1})
+        social=SocialUpdate(tick_set=1, bond_updates=[SocialBondUpdate(target_id=99, familiarity_delta=0.1)])
     )
     state_upd = StateUpdate(entity_updates={1: update})
-    
+
     new_state = ApplyPath.apply_generation(state, state_upd)
     social = new_state.entities[1].social
-    
-    assert social.familiarity_history[99] == 0.1
+
+    assert card_of(social, 99).familiarity == 0.1
 
 def test_relationship_trust_evidence():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
@@ -33,14 +109,14 @@ def test_relationship_trust_evidence():
     # Increase trust with entity 99
     update = EntityUpdate(
         entity_id=1,
-        social=SocialUpdate(trust_delta={99: 0.5})
+        social=SocialUpdate(tick_set=1, trust_delta={99: 0.5})
     )
     state_upd = StateUpdate(entity_updates={1: update})
     
     new_state = ApplyPath.apply_generation(state, state_upd)
     social = new_state.entities[1].social
     
-    assert social.trust_history[99] == 0.5
+    assert card_of(social, 99).trust == 0.5
 
 def test_public_reputation_impact():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
@@ -67,33 +143,36 @@ def test_social_bond_role_set_via_authoritative_update_only():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, role_set=RelationshipRole.RIVAL)]
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].role == RelationshipRole.RIVAL
+    assert card_of(new_social, 99).role == RelationshipRole.RIVAL
 
 
 def test_process_update_role_set_none_preserves_existing_role():
     """
     A None role_set is a no-op for role -- it leaves the existing bond's role
-    untouched, exactly like last_interaction_tick_set. Logic ID: SOC-247.
+    untouched. Logic ID: SOC-247.
     """
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     first_update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, role_set=RelationshipRole.FRIEND)]
     )
     social_after_first = RelationshipService.process_update(entity.social, first_update)
-    assert social_after_first.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_first, 99).role == RelationshipRole.FRIEND
 
     second_update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, familiarity_delta=0.1)]
     )
     social_after_second = RelationshipService.process_update(social_after_first, second_update)
 
-    assert social_after_second.bonds[99].role == RelationshipRole.FRIEND
-    assert social_after_second.bonds[99].familiarity == pytest.approx(0.1)
+    assert card_of(social_after_second, 99).role == RelationshipRole.FRIEND
+    assert card_of(social_after_second, 99).familiarity == pytest.approx(0.1)
 
 
 def test_public_reputation_locality_differs_by_region_after_region_scoped_event():
@@ -205,12 +284,13 @@ def test_sustained_positive_sentiment_derives_role_to_friend():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.85)]
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].sentiment == pytest.approx(0.85)
-    assert new_social.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(new_social, 99).feeling == pytest.approx(0.85)
+    assert card_of(new_social, 99).role == RelationshipRole.FRIEND
 
 
 def test_sustained_negative_sentiment_derives_role_to_rival():
@@ -219,12 +299,13 @@ def test_sustained_negative_sentiment_derives_role_to_rival():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=-0.85)]
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].sentiment == pytest.approx(-0.85)
-    assert new_social.bonds[99].role == RelationshipRole.RIVAL
+    assert card_of(new_social, 99).feeling == pytest.approx(-0.85)
+    assert card_of(new_social, 99).role == RelationshipRole.RIVAL
 
 
 def test_mid_band_sentiment_change_does_not_derive_a_role():
@@ -234,12 +315,13 @@ def test_mid_band_sentiment_change_does_not_derive_a_role():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.3)]
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].sentiment == pytest.approx(0.3)
-    assert new_social.bonds[99].role == RelationshipRole.NEUTRAL
+    assert card_of(new_social, 99).feeling == pytest.approx(0.3)
+    assert card_of(new_social, 99).role == RelationshipRole.NEUTRAL
 
 
 def test_derived_friend_role_is_not_demoted_by_a_later_mid_band_sentiment_update():
@@ -250,18 +332,20 @@ def test_derived_friend_role_is_not_demoted_by_a_later_mid_band_sentiment_update
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     first_update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.9)]
     )
     social_after_first = RelationshipService.process_update(entity.social, first_update)
-    assert social_after_first.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_first, 99).role == RelationshipRole.FRIEND
 
     second_update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=-0.3)]
     )
     social_after_second = RelationshipService.process_update(social_after_first, second_update)
 
-    assert social_after_second.bonds[99].sentiment == pytest.approx(0.6)
-    assert social_after_second.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_second, 99).feeling == pytest.approx(0.6)
+    assert card_of(social_after_second, 99).role == RelationshipRole.FRIEND
 
 
 def test_extreme_negative_sentiment_can_flip_an_existing_friend_role_to_rival():
@@ -272,18 +356,20 @@ def test_extreme_negative_sentiment_can_flip_an_existing_friend_role_to_rival():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     first_update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.9)]
     )
     social_after_first = RelationshipService.process_update(entity.social, first_update)
-    assert social_after_first.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_first, 99).role == RelationshipRole.FRIEND
 
     second_update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=-1.8)]
     )
     social_after_second = RelationshipService.process_update(social_after_first, second_update)
 
-    assert social_after_second.bonds[99].sentiment == pytest.approx(-0.9)
-    assert social_after_second.bonds[99].role == RelationshipRole.RIVAL
+    assert card_of(social_after_second, 99).feeling == pytest.approx(-0.9)
+    assert card_of(social_after_second, 99).role == RelationshipRole.RIVAL
 
 
 def test_explicit_role_set_overrides_a_contradicting_derived_sentiment():
@@ -293,32 +379,35 @@ def test_explicit_role_set_overrides_a_contradicting_derived_sentiment():
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.9, role_set=RelationshipRole.RIVAL)]
     )
     new_social = RelationshipService.process_update(entity.social, update)
 
-    assert new_social.bonds[99].sentiment == pytest.approx(0.9)
-    assert new_social.bonds[99].role == RelationshipRole.RIVAL
+    assert card_of(new_social, 99).feeling == pytest.approx(0.9)
+    assert card_of(new_social, 99).role == RelationshipRole.RIVAL
 
 
 def test_zero_sentiment_delta_bond_update_does_not_touch_role():
     """SOC-248: a bond_update with sentiment_delta left at its 0.0 default (e.g. a pure
-    familiarity or last_interaction_tick touch) must not evaluate role derivation at all --
+    familiarity touch) must not evaluate role derivation at all --
     this is TCK-20260824-RELATIONSHIP-ROLE-FIELD's own established
     test_process_update_role_set_none_preserves_existing_role guarantee, re-asserted here
     directly against the new derivation code path added by this ticket."""
     entity = V2EntityBuilder(entity_id=1).identity(role=0).build()
 
     first_update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, sentiment_delta=0.9)]
     )
     social_after_first = RelationshipService.process_update(entity.social, first_update)
-    assert social_after_first.bonds[99].role == RelationshipRole.FRIEND
+    assert card_of(social_after_first, 99).role == RelationshipRole.FRIEND
 
     second_update = SocialUpdate(
+        tick_set=1,
         bond_updates=[SocialBondUpdate(target_id=99, familiarity_delta=0.1)]
     )
     social_after_second = RelationshipService.process_update(social_after_first, second_update)
 
-    assert social_after_second.bonds[99].role == RelationshipRole.FRIEND
-    assert social_after_second.bonds[99].familiarity == pytest.approx(0.1)
+    assert card_of(social_after_second, 99).role == RelationshipRole.FRIEND
+    assert card_of(social_after_second, 99).familiarity == pytest.approx(0.1)

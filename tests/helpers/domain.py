@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from src.core.state import SocialBond
+from dataclasses import replace
+
+from src.core.models.social import CreatureCard
 from src.core.strategic import ContractState, ProjectState, SourceTrustEntry
 from tests.helpers.entities import make_hero
 
@@ -16,34 +18,22 @@ def make_social_actor(
     betrayal_count: int | None = None,
     **kwargs,
 ):
-    trust_history = None
-    bonds = None
+    cards: dict[int, CreatureCard] = {}
 
     if trust_target_id is not None and trust is not None:
-        trust_history = {trust_target_id: trust}
+        cards[trust_target_id] = CreatureCard(subject_id=trust_target_id, trust=trust)
 
     if sentiment_target_id is not None and sentiment is not None:
-        bonds = {
-            sentiment_target_id: SocialBond(
-                target_id=sentiment_target_id,
-                sentiment=sentiment,
-                familiarity=0.5,
-            )
-        }
+        held = cards.get(sentiment_target_id, CreatureCard(subject_id=sentiment_target_id))
+        cards[sentiment_target_id] = replace(held, feeling=sentiment, familiarity=0.5)
 
-    actor = make_hero(
+    return make_hero(
         entity_id,
         gold=gold,
-        trust_history=trust_history,
+        cards=list(cards.values()) if cards else None,
         betrayal_count=betrayal_count,
         **kwargs,
     )
-
-    if bonds is not None:
-        from tests.helpers.entities import with_social
-        actor = with_social(actor, bonds=bonds)
-
-    return actor
 
 
 def with_project(entity, project: ProjectState, *, current: bool = True):

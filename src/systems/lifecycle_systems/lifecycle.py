@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional
 from dataclasses import replace
 from src.ai.job_eligibility import may_take_open_job
 from src.content.open_job import open_job_of
+from src.core.creature_cards import cards_of
 from src.core.updates import StateUpdate, EntityUpdate, LifecycleUpdate, InventoryUpdate, IdentityUpdate
 from src.core.update_models.combat import CombatUpdate
 from src.core.update_models.strategic import StrategicUpdate
@@ -84,7 +85,7 @@ class LifecycleSystem:
         Explicitly scoped to entity.strategic.blockers['nemesis_*'] -- the
         Campaign-mode signal populated by NemesisRelationImporter from
         CampaignState.nemesis_relations (src/domains/campaigns/grief_urgency.py) --
-        NOT the always-live legacy SocialComponent.nemesis_ids/grudge_history
+        NOT the sworn enemy mark and grudge of the social cards
         mechanism, which this ticket does not touch (tracked separately by
         TCK-20260824-NEMESIS-MEMORY-UNIT-TESTS). Most default single-episode
         Kernel runs never populate the Campaign-mode signal, so this handler is
@@ -190,14 +191,15 @@ class LifecycleSystem:
     @staticmethod
     def _select_default_heir(state: AuthoritativeState, deceased: EntityState) -> Optional[int]:
         candidates = []
-        for target_id, bond in deceased.social.bonds.items():
-            if target_id == deceased.id:
+        for card in cards_of(deceased.social):
+            target_id = card.subject_id
+            if card.feeling is None or target_id == deceased.id:
                 continue
             candidate = state.entities.get(target_id)
             if candidate is None or not candidate.lifecycle.active:
                 continue
-            score = 0.6 * bond.familiarity + 0.4 * ((bond.sentiment + 1.0) / 2.0)
-            candidates.append((score, bond.last_interaction_tick, target_id))
+            score = 0.6 * card.familiarity + 0.4 * ((card.feeling + 1.0) / 2.0)
+            candidates.append((score, card.renewed_tick, target_id))
         if not candidates:
             return None
         candidates.sort(key=lambda c: (-c[0], -c[1], c[2]))

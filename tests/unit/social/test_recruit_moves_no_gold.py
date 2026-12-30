@@ -8,6 +8,7 @@ difference, and the two sides were not tied together. The payout is not a transf
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.core.strategic import ContractKind, ContractStatus
 from src.engine.domain.core_actions import CoreActions
@@ -17,7 +18,7 @@ pytestmark = [pytest.mark.domain("social"), pytest.mark.domain("economy"), pytes
 
 def _recruit(*, payer_gold, trust):
     recruiter = V2EntityBuilder(2).kind("HERO").location(0.0, 0.0).inventory(gold=payer_gold).build()
-    target = V2EntityBuilder(1).kind("HERO").location(0.0, 0.0).social(trust_history={2: trust}).build()
+    target = V2EntityBuilder(1).kind("HERO").location(0.0, 0.0).social(cards=[CreatureCard(subject_id=2, trust=trust)]).build()
     state = AuthoritativeState(tick=5, seed=1, entities={1: target, 2: recruiter})
     return CoreActions.execute_recruit(recruiter, {"target_id": 1, "payout": 100}, 5, [(1, target)], state)
 

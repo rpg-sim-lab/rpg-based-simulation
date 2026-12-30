@@ -107,7 +107,7 @@ class TestSocialContracts:
         entity = V2EntityBuilder(1).strategic(contracts={contract.id: contract}).build()
         
         strat_up, bond_updates = ContractService.resolve_contract_outcome(
-            entity, contract.id, success=True
+            entity, contract.id, success=True, tick=100
         )
         # Bond updates for both source and target
         assert len(bond_updates) == 2
@@ -125,7 +125,7 @@ class TestSocialContracts:
         entity = V2EntityBuilder(1).strategic(contracts={contract.id: contract}).build()
 
         strat_up, bond_updates = ContractService.resolve_contract_outcome(
-            entity, contract.id, success=False, betrayal=True, betrayer_id=1
+            entity, contract.id, success=False, betrayal=True, betrayer_id=1, tick=100
         )
         # Trust drops for all parties
         assert all(bu.bond_updates[0].sentiment_delta < -0.8 for bu in bond_updates)

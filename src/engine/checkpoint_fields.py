@@ -167,6 +167,11 @@ def _tasks(state: Any) -> Iterable[Any]:
         yield (f"entity {e.id}", e.task)
 
 
+def _socials(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        yield (f"entity {e.id}", e.social)
+
+
 def _state_itself(state: Any) -> Iterable[Any]:
     yield ("state", state)
 
@@ -263,6 +268,8 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("species", _fight_opponents, "species", fill=lambda state, owner: None, ruling="M1 item 2 plan v2 (design-fit F4): an opponent that predates the species copy teaches nothing", record="FightOpponent"),
     FieldRule("hits_since_fleeing", _fight_opponents, "hits_since_fleeing", fill=lambda state, owner: 0, ruling="TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER: a state that predates the held flight had counted no hit since one", record="FightOpponent"),
     FieldRule("moves", _fight_records, "moves", fill=lambda state, owner: (), ruling="M1 item 2 plan v2 (design-fit F4): a fight that predates the moves had made none", record="FightRecord"),
+    # No fill: the cards of an older checkpoint are built from its seven records while it is read (checkpoint_schema.CONVERTERS), so a file that brings neither form is refused.
+    FieldRule("cards", _socials, "cards", ruling="TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS: what a body holds about others cannot be derived from the rest of the state", record="SocialComponent"),
 ]
 
 

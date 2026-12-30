@@ -3,7 +3,7 @@ status: authoritative
 layer: mechanics
 authority: P0
 audience: developer
-last_verified: 2026-09-07
+last_verified: 2026-12-30
 ---
 
 # Chapter 7: Social & Political Dynamics
@@ -37,10 +37,10 @@ state changes. Social systems do not call back into a domain.
 The trust score is computed in one of two ways, then two hard-reject gates apply before kind-specific
 dispatch:
 
-1. **Private bond override** — if a `SocialBond` exists between the entities: `trust_score =
-   (bond.sentiment + 1.0) / 2.0` (sentiment −1.0..1.0 mapped to 0.0..1.0). Private sentiment always
+1. **Private feeling override** — if the judging body's card about the other holds a feeling (§2):
+   `trust_score = (feeling + 1.0) / 2.0` (feeling −1.0..1.0 mapped to 0.0..1.0). A private feeling always
    overrides the blended fallback below.
-2. **Blended fallback** (no bond) — three additive terms:
+2. **Blended fallback** (no feeling) — three additive terms:
    ```
    public_trust  = source_entity.social.public_reputation / 2.0        # 0.0-1.0
    history_trust = (trust + 1) / 2                                     # trust stored -1..1, a stranger 0, so 0.5
@@ -52,7 +52,7 @@ dispatch:
    `TCK-20260904-CLAN-REPUTATION-ASSOCIATION`) — it is exactly `0.0` at the neutral/no-clan default
    (`clan_trust == 0.5`), so it strictly extends the older two-term formula rather than reweighting it.
 3. **Hard-reject gates**, evaluated after the score above: `trust_score < 0.2` **or**
-   `bond.sentiment < -0.8` → `CANCELLED, TOTAL_DISTRUST`; else if `betrayal_count > 0 and trust_score
+   `feeling < -0.8` → `CANCELLED, TOTAL_DISTRUST`; else if `betrayal_count > 0 and trust_score
    < 0.4` → `CANCELLED, BETRAYAL_HISTORY`.
 
 ### Contract Kinds
@@ -86,43 +86,50 @@ with **no `ResourceTransferIntent`** for TEAM_UP — no gold changes hands on pa
 
 ---
 
-## 2. Relationship Dimensions & Bonds
+## 2. One Card Per Creature
 
-`RelationshipService.process_update()` (`relationships.py`) applies `SocialUpdate` deltas to
-`SocialComponent`, clamping every field on write:
+A body holds everything it thinks of another creature on **one card** about that creature. A creature
+it has never dealt with has an empty card. `RelationshipService.process_update()` is the one writer. It
+applies `SocialUpdate` deltas and clamps the values on write:
 
-| Field | Range | What it tracks |
+| On the card | Range | What it tracks |
 |---|---|---|
-| `trust_history` | −1.0 to 1.0 | Per-entity trust accumulation |
-| `familiarity_history` | 0.0 to 1.0 | Interaction frequency |
-| `grudge_history` | 0.0 to 5.0 | Accumulated harm |
-| `regional_reputation` | 0.0 to 2.0 | Per-region reputation (§4) |
+| trust | −1.0 to 1.0, or none | How far I trust it |
+| feeling | −1.0 to 1.0, or none | How much I like it |
+| familiarity | 0.0 to 1.0 | How well I know it |
+| grudge | 0.0 to 5.0 (data) | Harm it did me |
+| defeats | count | How often it beat me |
+| refusals | count | Its offers I counted as rejected |
+| role | `NEUTRAL` default / `FRIEND` / `RIVAL` | What it is to me |
+| family | yes / no | Set at a birth, never taken away |
+| sworn enemy | yes / no | See §3 |
+| renewed tick | tick | When the card last changed |
 
-`SocialBond` is a richer directional relationship: `familiarity` (0.0-1.0), `sentiment` (−1.0 to
-1.0), `last_interaction_tick`, `role` (`RelationshipRole`: `NEUTRAL` default / `FRIEND` / `RIVAL`).
-Bond sentiment takes priority over `trust_history` wherever both exist (§1's own rule).
+A feeling takes priority over trust wherever both exist (§1's own rule).
+
+**Limit.** A body keeps at most 16 cards (data), the same for every kind. When an update that names a
+creature leaves more, the body forgets the weakest:
+
+1. Family and sworn enemies hold up to 12 places (data), the strongest first.
+2. All other cards, and family or sworn enemies beyond those places, rank by: not changed within the
+   last 300 ticks (data) goes first; then the weaker; then the one met only in this change; then the one
+   changed longer ago; then the higher id.
+
+Strength is the largest of: trust without its sign, feeling without its sign, and grudge as a share of
+the largest grudge. A limit that follows from this: a child or a sworn enemy is safe only within the
+protected places, and the dead keep theirs. Whoever is struck by more enemies at once than it has places
+remembers those that struck first or hardest. The cut happens only at a write that names a creature.
+
+Per-region reputation (§4, 0.0 to 2.0) is not part of a card.
 
 The trust scale has one home, `src/core/trust.py`. Rules that work from 0 to 1 ask it for the share, `(trust + 1) / 2`; grief and party composition ask for the stored value.
 
-**`role` write path, corrected 2026-09-07 (`TCK-20260907-SOCIALBOND-ROLE-WRITE-PATH`):** the explicit
-`SocialBondUpdate.role_set` override always existed, but had **zero real (non-test) callers**
-anywhere in `src/` — every live `SocialBond.role` was permanently `NEUTRAL` until this ticket, despite
-a real, already-live consumer (§9's `role_affinity_term`, reached via
-`AdventureRouteGenerator`'s `FORM_PARTY` route) silently always reading `NEUTRAL`. Fixed by deriving
-`role` directly inside `RelationshipService.process_update()` from the bond's own resulting
-`sentiment` whenever a real `sentiment_delta` is applied (already a live signal — flows from
-`contracts.py`, `combat.py`, `appraisal.py`): `sentiment >= 0.8` → `FRIEND`, `sentiment <= -0.8` →
-`RIVAL` (mirroring §1's own real `TOTAL_DISTRUST` bound, not an invented threshold), else the
-existing `role` is left untouched (a familiarity-only or zero-`sentiment_delta` update never touches
-`role` — sticky, one-crossing-per-real-sentiment-change, matching `last_interaction_tick_set`'s own
-set-if-provided precedent). `role_set` itself remains a real, honored explicit override, evaluated
-first. Deliberately kept independent of `nemesis_ids`/`grudge_history` (per this field's own original
-design intent, `TCK-20260824-RELATIONSHIP-ROLE-FIELD`) — **`nemesis_ids`'s own promotion mechanism,
-`SocialMemoryService.check_nemesis_promotion()`, was found to have zero real callers either** during
-this investigation (a separate, undisclosed dormancy on an adjacent field, out of this ticket's own
-scope — not corrected here, flagged for a future ticket).
+**Role.** A change of feeling sets the role: a feeling of 0.8 or more makes `FRIEND`, one of −0.8 or
+less makes `RIVAL` (the same bound as §1's distrust). Otherwise the role stays as it was. An update
+that changes only familiarity never touches it. An explicit role in the update always wins. The role is
+independent of the sworn enemy mark and the grudge.
 
-**Decay:** live `SocialComponent`/`SocialBond` fields have **no passive decay of any kind** — once
+**Decay:** a card has **no passive decay of any kind** — once
 set, a value stays exactly where it was left until a new interaction changes it. The only real decay
 mechanism, `SocialMemoryDecay.apply_decay()` (`FRIENDSHIP_DECAY=0.40`/episode,
 `GRUDGE_DECAY=0.10`/episode), operates on a separate cross-episode structure
@@ -130,7 +137,8 @@ mechanism, `SocialMemoryDecay.apply_decay()` (`FRIENDSHIP_DECAY=0.40`/episode,
 `docs/simulation/domains/social_memory_contract.md`. It never affects live-tick `SocialComponent`
 state.
 
-**Implementing code:** `src/systems/social_systems/relationships.py`.
+**Implementing code:** `src/systems/social_systems/relationships.py`, `src/core/creature_cards.py`;
+the limit in `data/content/social/creature_card_settings.yaml`.
 
 ---
 
@@ -140,21 +148,13 @@ state.
 (`TCK-20260907-SOCIALBOND-ROLE-WRITE-PATH`): it is dormant, not "per-tick" as previously stated.**
 Direct verification found zero real (non-test) callers anywhere in `src/` of the method:
 
-- **Nemesis promotion:** `check_nemesis_promotion()` would promote an entity into `nemesis_ids` when
-  `grudge_history[eid] >= 3.0` — real, correct, and unit-tested, but with no live caller.
-  `SocialComponent.nemesis_ids` can still be seeded once at entity construction
-  (`V2EntityBuilder(nemesis_ids=...)`), so a non-empty `nemesis_ids` set is possible in a hand-built
-  scenario, but no real per-tick gameplay path grows it from `grudge_history` today.
+- **Nemesis promotion:** `check_nemesis_promotion()` would set the sworn enemy mark on a card whose
+  grudge is 3.0 or more — real and unit-tested, but with no live caller. A hand-built scenario can set
+  the mark when a body is built, but no gameplay path sets it from a grudge today.
 
-Per §1's own rule, `RIVAL` bond role and `nemesis_ids` are independently-driven signals by design —
-`nemesis_ids` is documented as taking precedence over a stale `FRIEND` bond role in
-`PartyCompositionScorer` (§9, `TCK-20260904-SOCIAL-NEMESIS-ROLE-PRECEDENCE`) on the theory that it's
-backed by sustained real harm history — but since neither side of that precedence rule currently has
-a live per-tick producer, this specific interaction is not yet reachable in real gameplay. Not
-corrected here — this ticket's own scope was `SocialBond.role`'s write path (§2), not
-`SocialMemoryService`'s; flagged for a future ticket to wire real callers, matching this chapter's
-own `route_new_query` (§4) and contract-betrayal (§5) precedent for disclosing a dormant-but-real
-mechanism rather than silently describing it as live.
+The sworn enemy mark and the `RIVAL` role are independent signals by design. The mark takes precedence
+over a stale `FRIEND` role in `PartyCompositionScorer` (§9). Since the mark has no live writer, this
+precedence is not yet reachable in play.
 
 **Distinction from other memory types:** social memory (this layer, nemesis) is
 separate from the cognition knowledge model (`src/cognition/knowledge_model.py`, factual world knowledge with
@@ -376,12 +376,11 @@ score      = clamp(base_score + 0.15 * trust_term + 0.10 * role_affinity_term, 0
   pool, `0.0`–`1.0`.
 - `ocean_compatibility`: mean of normalized bravery/sociability variance across the pool (higher
   variance → more complementary personalities).
-- `trust_term` (optional, `actor` supplied): mean directed trust/bond sentiment the actor holds
-  toward each candidate — bond sentiment takes priority over `trust_history` (§1's rule), `0.0`
-  default for no prior relationship.
-- `role_affinity_term` (optional): mean directed `RelationshipRole` affinity — `FRIEND` → `+1.0`,
-  `RIVAL` → `−1.0`, neutral/no bond → `0.0`. A candidate in the actor's `nemesis_ids` scores `−1.0`
-  regardless of bond role — `nemesis_ids` takes precedence over a stale `FRIEND` tag (§3).
+- `trust_term` (optional, `actor` supplied): mean of the actor's feeling, else trust, on its card about
+  each candidate (§2), `0.0` for a stranger.
+- `role_affinity_term` (optional): mean role on those cards — `FRIEND` → `+1.0`, `RIVAL` → `−1.0`,
+  neutral or stranger → `0.0`. A candidate marked sworn enemy scores `−1.0` whatever its role: the mark
+  takes precedence over a stale `FRIEND` role (§3).
 
 Used by `AdventureRouteGenerator`'s `FORM_PARTY` route and `GroupSystem`'s ally-cohesion formation
 (`src/systems/world_systems/groups.py`, which never passes `actor`).

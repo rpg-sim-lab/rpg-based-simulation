@@ -12,7 +12,7 @@ is also no PROPOSED->ACCEPTED transition to observe: `execute_propose_marriage()
 from __future__ import annotations
 
 from src.core.builder import V2EntityBuilder
-from src.core.models.social import SocialBond
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.core.strategic import ContractKind, ContractState, ContractStatus
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
@@ -28,7 +28,7 @@ def _marriage_contract(source_id: int, target_id: int) -> ContractState:
 def test_marriage_accepted_once_shared_trust_prelude_passes():
     # bond.sentiment = 0.0 -> trust_score = 0.5, well above the 0.2 distrust floor.
     proposer = V2EntityBuilder(2).location(0.0, 0.0).social(
-        bonds={1: SocialBond(target_id=1, sentiment=0.0, familiarity=0.1)}
+        cards=[CreatureCard(subject_id=1, feeling=0.0, familiarity=0.1)]
     ).build()
     state = AuthoritativeState(tick=0, seed=1, entities={1: V2EntityBuilder(1).location(0.0, 0.0).build(), 2: proposer})
 
@@ -41,7 +41,7 @@ def test_marriage_accepted_once_shared_trust_prelude_passes():
 def test_marriage_cancelled_when_target_holds_total_distrust():
     # bond.sentiment = -0.9 -> trust_score = 0.05 < 0.2 distrust floor.
     distrustful = V2EntityBuilder(2).location(0.0, 0.0).social(
-        bonds={1: SocialBond(target_id=1, sentiment=-0.9, familiarity=0.9)}
+        cards=[CreatureCard(subject_id=1, feeling=-0.9, familiarity=0.9)]
     ).build()
     state = AuthoritativeState(tick=0, seed=1, entities={1: V2EntityBuilder(1).location(0.0, 0.0).build(), 2: distrustful})
 

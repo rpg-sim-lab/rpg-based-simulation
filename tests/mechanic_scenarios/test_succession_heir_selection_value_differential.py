@@ -12,10 +12,10 @@ guaranteed-death staging (`age_ticks >= max_age_ticks`). No §5.1 horizon concer
 
 World: `crowded_frontier` (a real, multi-entity corpus world already used elsewhere in this arc's
 own corpus instrumentation, e.g. `xp_leveling`'s own registry note) -- reused for its real entity
-count (38, all real content-spawned, all with empty `social.bonds` at compile time, since bonds
+count (38, all real content-spawned, none with a feeling on a card at compile time, since bonds
 accumulate through play rather than being authored at spawn). Three real entities used: one staged
 to die of old age (reusing `aging_death`'s own technique), two staged as real bond candidates.
-Only the deceased entity's own `social.bonds` component is touched -- the two candidates
+Only the deceased entity's own cards are touched -- the two candidates
 themselves are untouched, real, content-spawned entities.
 
 Two real arms:
@@ -36,7 +36,8 @@ from src.worldbuilding.repository import WorldRepository
 from src.engine.kernel import Kernel
 from src.config.profiles import PROD_SMALL
 from src.platform.rng import DeterministicRNG
-from src.core.models.social import SocialBond
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 
 WORLD_ID = "crowded_frontier"
 SEED = 42
@@ -52,14 +53,14 @@ def _compile_world():
     return state
 
 
-def _run_arm(*, bond_a: SocialBond, bond_b: SocialBond):
+def _run_arm(*, bond_a: CreatureCard, bond_b: CreatureCard):
     state = _compile_world()
     deceased = state.entities[DECEASED_ID]
     deceased = replace(
         deceased,
         lifecycle=replace(deceased.lifecycle, age_ticks=1000, max_age_ticks=999),
-        social=replace(deceased.social, bonds={CANDIDATE_A_ID: bond_a, CANDIDATE_B_ID: bond_b}),
     )
+    deceased = with_social(deceased, cards=[replace(bond_a, subject_id=CANDIDATE_A_ID), replace(bond_b, subject_id=CANDIDATE_B_ID)])
     new_entities = dict(state.entities)
     new_entities[DECEASED_ID] = deceased
     object.__setattr__(state, "entities", new_entities)
@@ -77,8 +78,8 @@ def test_higher_scored_candidate_becomes_heir_in_either_direction():
     """Positive control: run twice, swapping which candidate has the higher bond score, and
     confirm the heir selection swaps with it -- proving familiarity/sentiment's own value, not a
     fixed candidate or iteration order, decides the outcome."""
-    high = SocialBond(target_id=0, familiarity=0.9, sentiment=0.9, last_interaction_tick=10)
-    low = SocialBond(target_id=0, familiarity=0.1, sentiment=-0.5, last_interaction_tick=10)
+    high = CreatureCard(subject_id=0, familiarity=0.9, feeling=0.9, renewed_tick=10)
+    low = CreatureCard(subject_id=0, familiarity=0.1, feeling=-0.5, renewed_tick=10)
 
     deceased_after_a_wins = _run_arm(bond_a=high, bond_b=low)
     deceased_after_b_wins = _run_arm(bond_a=low, bond_b=high)
@@ -101,9 +102,9 @@ def test_last_interaction_tick_does_not_override_a_decisive_score_gap():
     """Negative control: last_interaction_tick is a tie-break field only (read after score in the
     sort key) -- with a decisive score gap already in place, varying it (giving the LOWER-scored
     candidate the more recent interaction) must not flip the outcome."""
-    winner_bond = SocialBond(target_id=0, familiarity=0.9, sentiment=0.9, last_interaction_tick=1)
-    loser_bond_with_more_recent_interaction = SocialBond(
-        target_id=0, familiarity=0.1, sentiment=-0.5, last_interaction_tick=9999
+    winner_bond = CreatureCard(subject_id=0, familiarity=0.9, feeling=0.9, renewed_tick=1)
+    loser_bond_with_more_recent_interaction = CreatureCard(
+        subject_id=0, familiarity=0.1, feeling=-0.5, renewed_tick=9999
     )
 
     deceased_after = _run_arm(bond_a=winner_bond, bond_b=loser_bond_with_more_recent_interaction)

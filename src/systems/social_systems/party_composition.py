@@ -9,7 +9,7 @@ Logic ID: SOC-247 (RelationshipRole affinity term, TCK-20260824-RELATIONSHIP-ROL
 Score combines:
 - Role diversity (TANK/HEALER/DPS/SUPPORT coverage): 60% weight
 - OCEAN complementarity (bravery + sociability variance): 40% weight
-- Trust/bonds directed sentiment (optional, when actor supplied): weight 0.15, additive
+- Directed trust or feeling (optional, when actor supplied): weight 0.15, additive
 - RelationshipRole affinity (optional, when actor supplied): weight 0.10, additive
 
 Result (0.0–1.0) feeds into the FORM_PARTY route's expected_benefit so that
@@ -20,6 +20,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import TYPE_CHECKING, List, Optional
 
+from src.core.creature_cards import card_of
 from src.core.models.social import RelationshipRole
 from src.core.species import occupation_of
 from src.core.trust import regard_in
@@ -113,13 +114,13 @@ class PartyCompositionScorer:
 
     @staticmethod
     def _candidate_trust_value(actor: "EntityState", candidate: "EntityState") -> float:
-        """Bond sentiment, else trust, toward one candidate on the stored -1.0..1.0 scale; a stranger is 0."""
+        """The feeling, else trust, toward one candidate on the stored -1.0..1.0 scale; a stranger is 0."""
         return regard_in(actor, candidate.id)
 
     @staticmethod
     def score_trust_bonds(actor: "EntityState", entities: "List[EntityState]") -> float:
         """
-        Mean directed trust/bond sentiment the acting entity holds toward each
+        Mean directed trust or feeling the acting entity holds toward each
         candidate in the pool, read from the acting entity's own SocialComponent
         only (never global/omniscient state). Range: -1.0 to 1.0. Empty pool -> 0.0.
         """
@@ -134,25 +135,23 @@ class PartyCompositionScorer:
     def _candidate_role_value(actor: "EntityState", candidate: "EntityState") -> float:
         """
         Directed RelationshipRole value the acting entity holds toward one specific
-        candidate: FRIEND -> +1.0, RIVAL -> -1.0, NEUTRAL or no bond -> 0.0.
+        candidate: FRIEND -> +1.0, RIVAL -> -1.0, NEUTRAL or a stranger -> 0.0.
 
-        `nemesis_ids` takes precedence over a `FRIEND` bond.role when both are set for
-        the same candidate (TCK-20260904-SOCIAL-NEMESIS-ROLE-PRECEDENCE, resolving the
-        Social/Relationship axis brainstorm's flagged open question): `nemesis_ids` is
-        promoted only from sustained real grudge_history (>= 3.0, SocialMemoryService.
-        check_nemesis_promotion()) -- a stronger, harm-history-backed signal than the
-        coarser categorical bond.role tag, which is written independently and never
-        automatically downgraded when a bond later turns hostile. A stale FRIEND tag
-        must not silently outweigh a confirmed nemesis.
+        The sworn enemy mark takes precedence over a `FRIEND` role when a card holds
+        both (TCK-20260904-SOCIAL-NEMESIS-ROLE-PRECEDENCE, resolving the
+        Social/Relationship axis brainstorm's flagged open question): the mark is meant
+        to come only from a sustained real grudge (>= 3.0, SocialMemoryService.
+        check_nemesis_promotion(), which has no live caller) -- a stronger,
+        harm-history-backed signal than the coarser categorical role, which is written
+        independently and never automatically downgraded when a feeling later turns
+        hostile. A stale FRIEND tag must not silently outweigh a confirmed nemesis.
         """
-        if candidate.id in actor.social.nemesis_ids:
+        card = card_of(actor.social, candidate.id)
+        if card.sworn_enemy:
             return -1.0
-        bond = actor.social.bonds.get(candidate.id)
-        if bond is None:
-            return 0.0
-        if bond.role == RelationshipRole.FRIEND:
+        if card.role == RelationshipRole.FRIEND:
             return 1.0
-        if bond.role == RelationshipRole.RIVAL:
+        if card.role == RelationshipRole.RIVAL:
             return -1.0
         return 0.0
 

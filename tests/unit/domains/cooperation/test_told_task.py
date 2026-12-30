@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     CONGESTION_BLOCKER_ID,
@@ -35,6 +36,7 @@ from src.domains.cooperation.services import (
     CooperationIntentBridge,
 )
 from src.engine.agreed_task_phase import asking_view
+from tests.helpers.entities import with_social
 
 MIDDAY = 1200
 ASKER, HELPER = 1, 2
@@ -75,7 +77,7 @@ def _state(*bodies: EntityState, tick: int = 10) -> AuthoritativeState:
 
 
 def _decide(asker: EntityState, needs: Tuple[HelpNeed, ...] = (NEED,)) -> CooperationDecisionResult:
-    candidate = PartnerCandidate(entity_id=HELPER, relationship_score=0.5, trust_score=0.8, role_fit_score=0.8, availability_score=0.9)
+    candidate = PartnerCandidate(entity_id=HELPER, trust_score=0.8, role_fit_score=0.8, availability_score=0.9)
     fit = PartnerFitReport(candidate_id=HELPER, fit_score=0.8, trust_score=0.8, capability_match=0.8, objective_alignment=0.5, risk=0.1, reasons=())
     return CooperationDecisionService.select_for_own_needs(asker, needs, (candidate,), (fit,), asking_view(_state(asker, _body(HELPER))))
 
@@ -128,8 +130,7 @@ def test_the_candidates_are_bodies_with_no_open_record_that_can_be_told(asker: E
 
 def test_a_trusted_body_out_of_sight_is_no_candidate() -> None:
     """Trust reaches past the radius but not past sight."""
-    asker = _asker()
-    asker.social.trust_history[HELPER] = 0.9
+    asker = with_social(_asker(), cards=[CreatureCard(subject_id=HELPER, trust=0.9)])
     assert _candidate_ids(asker, _body(HELPER, x=500)) == []
 
 

@@ -4,7 +4,9 @@ from dataclasses import replace
 from typing import Any, Iterable
 
 from src.core.builder import V2EntityBuilder
+from src.core.creature_cards import cards_by_id
 from src.core.enums import EntityRole, Faction
+from src.core.models.social import CreatureCard
 from src.core.movement_modes import MovementMode
 from src.core.state import (
     AuthoritativeState,
@@ -99,14 +101,11 @@ def make_entity(
     current_project_id: str | None = None,
     current_objective_id: str | None = None,
     boredom: dict[str, float] | None = None,
-    trust_history: dict[int, float] | None = None,
-    familiarity_history: dict[int, float] | None = None,
-    grudge_history: dict[int, float] | None = None,
+    cards: list[CreatureCard] | None = None,
     betrayal_count: int | None = None,
     public_reputation: float | None = None,
     heroism_score: float | None = None,
     notoriety_score: float | None = None,
-    rejection_count: dict[int, int] | None = None,
     properties: dict[str, Any] | None = None,
 ) -> EntityState:
     builder = V2EntityBuilder(entity_id).kind(kind).location(*pos)
@@ -274,25 +273,19 @@ def make_entity(
     if any(
         value is not None
         for value in [
-            trust_history,
-            familiarity_history,
-            grudge_history,
+            cards,
             betrayal_count,
             public_reputation,
             heroism_score,
             notoriety_score,
-            rejection_count,
         ]
     ):
         builder.social(
-            trust_history=trust_history,
-            familiarity_history=familiarity_history,
-            grudge_history=grudge_history,
+            cards=cards,
             betrayal_count=betrayal_count,
             public_reputation=public_reputation,
             heroism_score=heroism_score,
             notoriety_score=notoriety_score,
-            rejection_count=rejection_count,
         )
 
     return builder.build()
@@ -466,7 +459,10 @@ def with_strategic(entity: EntityState, **changes) -> EntityState:
     return replace(entity, strategic=replace(entity.strategic, **changes))
 
 
-def with_social(entity: EntityState, **changes) -> EntityState:
+def with_social(entity: EntityState, *, cards: list[CreatureCard] | None = None, **changes) -> EntityState:
+    """``entity`` with the social fields replaced. ``cards`` replaces the whole card store, as ``social(cards=...)`` of the builder does."""
+    if cards is not None:
+        changes["cards"] = cards_by_id(cards)
     return replace(entity, social=replace(entity.social, **changes))
 
 

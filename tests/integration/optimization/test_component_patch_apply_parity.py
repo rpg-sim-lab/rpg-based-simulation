@@ -1,5 +1,8 @@
 # Compliance IDs: PERF-015
 import pytest
+from src.core.creature_cards import card_of
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 from src.core.state import (
     AuthoritativeState, EntityState, NavigationComponent, CombatComponent,
     BiologicalComponent, LifecycleComponent, StaminaComponent, StrategicComponent,
@@ -162,7 +165,7 @@ def test_birth_record_writes_genetic_profile_via_authoritative_apply_path():
 
 def test_parent_bond_updates_for_birth_apply_through_authoritative_path():
     """TCK-20260902-REPRODUCTION-HUMANOID-CADENCE-PHASE: the reciprocal parent-side
-    SocialBond updates produced by build_parent_bond_updates_for_birth() for both real
+    bond updates produced by build_parent_bond_updates_for_birth() for both real
     parent entities must survive a full ApplyPath.apply_generation() round-trip, landing
     at familiarity=0.8/sentiment=0.8 -- never a direct mutation."""
     from src.core.builder import build_parent_bond_updates_for_birth
@@ -179,23 +182,20 @@ def test_parent_bond_updates_for_birth_apply_through_authoritative_path():
     new_state = ApplyPath.apply_generation(state, update, next_tick=11, cadence=SystemCadence())
 
     for parent_id in (1, 2):
-        bond = new_state.entities[parent_id].social.bonds[99]
-        assert bond.familiarity == 0.8
-        assert bond.sentiment == 0.8
-        assert bond.last_interaction_tick == 10
+        card = card_of(new_state.entities[parent_id].social, 99)
+        assert card.familiarity == 0.8
+        assert card.feeling == 0.8
+        assert card.renewed_tick == 10
 
 
 def test_birth_commits_through_authoritative_apply_path(monkeypatch):
     """The full StateUpdate produced by BirthService.process_births() -- new child entity plus both
-    parents' cooldown and reciprocal SocialBond updates -- must survive a full
+    parents' cooldown and reciprocal bond updates -- must survive a full
     ApplyPath.apply_generation() round-trip (birth chance forced to 1).
 
     Under the births rules a pair of people first CONCEIVES (the mate gate `bond` needs reciprocal sentiment at the FRIEND line) and the
     child is born at the pregnancy's due tick, so this runs the two real steps (stale since TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
     febf43bb9 retargeted it before the gestation split and the mate gate landed)."""
-    import dataclasses
-
-    from src.core.state import SocialBond
     from src.systems.social_systems.relationships import RelationshipService
     from src.systems.world_systems.generator import EntityGenerator
     from src.world import births
@@ -214,14 +214,14 @@ def test_birth_commits_through_authoritative_apply_path(monkeypatch):
     line = RelationshipService.FRIEND_SENTIMENT_THRESHOLD
 
     def _person(entity_id, position, partner_id):
-        return EntityState(
+        body = EntityState(
             id=entity_id, kind="human",
             navigation=NavigationComponent(position=position),
             combat=CombatComponent(hp=100, max_hp=100, alive=True),
             identity=IdentityComponent(role="CITIZEN", life_stage=LifeStage.ADULT),
             lifecycle=LifecycleComponent(age_ticks=5000, max_age_ticks=20000, active=True),
-            social=dataclasses.replace(EntityState(id=entity_id, kind="human").social, bonds={partner_id: SocialBond(target_id=partner_id, sentiment=line)}),
         )
+        return with_social(body, cards=[CreatureCard(subject_id=partner_id, feeling=line)])
 
     parent_a, parent_b = _person(101, (10.0, 10.0), 102), _person(102, (10.5, 10.5), 101)
     state = AuthoritativeState(tick=100, seed=42, world_time=1000, entities={101: parent_a, 102: parent_b})
@@ -259,9 +259,9 @@ def test_birth_commits_through_authoritative_apply_path(monkeypatch):
     assert new_state.entities[101].lifecycle.reproduction_cooldowns[102] == due + 12000
 
     for parent_id in (101, 102):
-        bond = new_state.entities[parent_id].social.bonds[child.id]
-        assert bond.familiarity == 0.8
-        assert bond.sentiment == 0.8
+        card = card_of(new_state.entities[parent_id].social, child.id)
+        assert card.familiarity == 0.8
+        assert card.feeling == 0.8
 
 
 def test_self_model_patch_apply_parity_durable_materialization():

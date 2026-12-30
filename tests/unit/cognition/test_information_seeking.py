@@ -474,10 +474,10 @@ class TestPaidInformationTransaction:
         (sentiment < -0.8) toward the provider is suppressed by the shared
         appraise_contract() prelude -- no intent, no state mutation.
         """
-        from dataclasses import replace as dc_replace
+        from src.core.models.social import CreatureCard
         from src.engine.pipeline_phases.paid_information import PaidInformationTransactionSystem
-        from src.core.state import SocialBond
         from src.core.updates import StateUpdate
+        from tests.helpers.entities import with_social
 
         seeker = self._make_seeker(entity_id=1, gold=50)
         provider = self._make_provider(entity_id=2, reliability=0.9)
@@ -485,10 +485,7 @@ class TestPaidInformationTransaction:
         update = PaidInformationTransactionSystem.enforce(state, StateUpdate())
         assert len(update.entity_updates[1].resource_transfers) == 1
 
-        hostile_seeker = dc_replace(
-            seeker,
-            social=dc_replace(seeker.social, bonds={2: SocialBond(target_id=2, sentiment=-0.9)}),
-        )
+        hostile_seeker = with_social(seeker, cards=[CreatureCard(subject_id=2, feeling=-0.9)])
         hostile_state = self._make_state(entities={1: hostile_seeker}, providers={2: provider})
         hostile_update = PaidInformationTransactionSystem.enforce(hostile_state, StateUpdate())
         assert 1 not in hostile_update.entity_updates or not hostile_update.entity_updates[1].resource_transfers
