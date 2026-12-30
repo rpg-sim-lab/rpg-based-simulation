@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE
-phase: open
+phase: inprogress
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A blow may only graze, and agility gets a use
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
