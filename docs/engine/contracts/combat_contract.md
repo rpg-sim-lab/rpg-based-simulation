@@ -44,6 +44,6 @@ Combat results are emitted as `CombatUpdate` objects with specific semantic kind
 - **Getting away**: a flight that ended well is noticed by the decision, not by movement (chapter 2 of the Mechanics Bible, "Action Legality & the Readiness Gate").
 
 ## 5. Known Divergences / Exclusions
-- **Evasion**: Currently assume 100% hit rate in the contract baseline (RNG integration not yet implemented).
+- **Evasion**: Every blow lands. `evasion` is the chance that it only grazes, by a keyed draw (Mechanics Bible 02).
 - **LoS**: Line-of-sight obstructions are not yet enforced in the legality service.
-- **Critical Hits**: Not yet implemented.
+- **Critical Hits**: There are none.
