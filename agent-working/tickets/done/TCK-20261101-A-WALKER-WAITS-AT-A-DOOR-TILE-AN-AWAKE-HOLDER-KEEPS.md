@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS
-phase: inprogress
+phase: done
 date: 2026-11-01
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A walker waits at a door or service tile that an awake holder keeps
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -93,7 +93,7 @@ TCK-20261031-A-SLEEPER-HOLDS-A-DOOR-OR-SERVICE-TILE (F3); the N14 nav/sleep tick
 docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergences.md 2.153, 2.155; registries/mechanisms.yaml town_services.
 
 ## Related Stored Artifacts
-Lane B F3 run files n14/out/f3new_*.json (sleeper-lodges worktree).
+agent-working/stored_artifacts/TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS/
 
 ## Related Code Areas
 src/engine (navigation, occupancy), src/ai/goals (fatigue scorer), town services admission.
@@ -128,14 +128,35 @@ Order: after F3 closes and N14 is re-measured on F3 (owner order #715 6543553366
 The company limit has no test: no goal names a place for company today.
 
 ## Test Summary
-- q1223 (commit 8c7d4c05e0): 35 passed, 2 failed, mypy 1 error. The failures were the ring scene's control arm (a meal late in a 400-tick run) and the served scene (a third meal, a new hunger aim, past tick 100). In the ring arm with the rule, all eight waiters ate.
-- q1231 (e0ce80b662): 252 passed, mypy 0. q1232 (e0ce80b662, all scenes and the strategic and observability integration tests): 1,210 passed, 3 failed. One is a slow test that is red on main (its own ticket). Two older scenes assumed that a body with no goal leaves a door only to sleep, or never: one now waits for the walk to the tile it chooses, whatever the walk is for; the other allows the few steps off a door and still refuses any other walk.
+- q1223, q1231, q1232, q1243: scenes and units while building; the two older scenes that assumed a body with no goal never leaves a door were changed (named in the pull request).
+- q1272 (254b5a09b4, main merged): 5,154 passed, 3 skipped, mypy 0.
+- Each scene runs with the rule off as control.
+
+Three game days, old code against new code, same seeds (q1234, q1235, q1270, q1271; 7,200 ticks each):
+
+| world, seed | collapses | meals | deaths | door tiles empty, of 1,152 looks |
+|---|---|---|---|---|
+| urban_political 44 | 596 > 10 | 125 > 176 | 4 > 6, all in fights | 687 > 866 |
+| urban_political 45 | 89 > 20 | 161 > 159 | 5 > 4 | 615 > 833 |
+| frontier_living_world 44 | 63 > 27 | 271 > 253 | 43 > 36, all in fights or on harmful ground | 944 > 1,015 |
+
+- Small plant eaters in the frontier: 73 > 44 meals, because they lived 11.6 > 7.6 days in all; per day lived 6.3 > 5.8. No body starved in either arm.
+- Four bodies in urban_political 45 still try to step off a door 46 to 96 times each. One was traced: its four neighbours stand still and shut it in. rpg-designer (2026-12-30): the rule ships, the crowd goes to TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE.
 
 ## Files Changed
-- `src/engine/rest_tile.py`, `src/engine/tactical_objective.py`, `src/engine/tactical.py`, `src/core/reflex_id.py`
-- `registries/mechanisms.yaml`, `docs/observability/goal_choice_trace_contract.md`
-- `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md`
-- `tests/unit/engine/test_rest_tile.py`, `tests/unit/engine/test_idle_body_steps_off_the_door.py`, `tests/unit/tactical/test_held_panic_falls_through.py`
-- `tests/mechanic_scenarios/test_an_idle_body_leaves_the_door.py`
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/observability/goal_choice_trace_contract.md
+- registries/mechanisms.yaml
+- src/core/reflex_id.py
+- src/engine/rest_tile.py
+- src/engine/tactical.py
+- src/engine/tactical_objective.py
+- tests/mechanic_scenarios/test_a_body_with_goods_and_no_goal_stays_where_it_is.py
+- tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py
+- tests/mechanic_scenarios/test_an_idle_body_leaves_the_door.py
+- tests/unit/engine/test_idle_body_steps_off_the_door.py
+- tests/unit/engine/test_rest_tile.py
 
 ## Completion Summary
+A body with nothing to do no longer stays on a door tile: it walks to the nearest free tile two away from the doors it knows. Sleepers, lodgers, bodies that are busy, guards on their post and bodies that weigh a danger stay. Collapses at the crowded inns nearly end. A door inside a standing crowd stays a case of its own (the queue ticket).
