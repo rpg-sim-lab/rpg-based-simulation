@@ -18,6 +18,7 @@ from src.engine.engagement_hold import (
     closing_recent_ticks,
     engagement_hold_ticks,
 )
+from src.engine.graze import check_graze_conditions
 from src.engine.perception_signals import emitted_signals
 
 _perception_gate = None
@@ -38,6 +39,8 @@ def configure_behavior_consumers(catalog: Any) -> None:
     _validate_engagement_hold(catalog)
     _validate_guild_settings(catalog)
     _validate_decision_settings(catalog)
+    if getattr(catalog, "blow_settings", None):  # a test fixture catalog with no record is not refused here: the accessor refuses when the numbers are read
+        check_graze_conditions(catalog)
     _catalog, _perception_gate, _pressure_resolver = catalog, gate, resolver
 
 

@@ -448,7 +448,7 @@ class CombatComponent:
     # Every body that took hp from this one by that same hit, in attacker-list order (a simultaneous group hit has several; every other hit has one), and the share each took: parallel to
     # last_hit_attackers, summing to last_hit_damage. The next damaging hit replaces both; empty until first hit. last_attacker_id stays the primary (first) attacker.
     last_hit_attackers: Tuple[int, ...] = ()
-    last_hit_damages: Tuple[int, ...] = ()
+    last_hit_damages: Tuple[int, ...] = ()  # the full damage of that blow, after armour and before a graze (as last_hit_damage): a body just grazed does not take the enemy for weak
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
     # The open fight (src/core/fight.py), or None; appended after _canonical_cache with its FIELD_RULES row, and hashed only when set (the pregnancy precedent).
     fight_record: Optional[FightRecord] = None
