@@ -11,7 +11,7 @@ from src.core.state import EntityState
 
 
 def _an_input_moved(entity: EntityState, changes: Dict[str, Any]) -> bool:
-    """True when ``changes`` moves a field some measure reads: the cheap test that keeps a tick's readiness and stamina writes out of the rule."""
+    """True when ``changes`` moves a field some measure reads: the cheap test that keeps a tick's other writes, such as readiness, out of the rule."""
     for measure in MEASURES.values():
         new = changes.get(measure.component)
         if new is None:
