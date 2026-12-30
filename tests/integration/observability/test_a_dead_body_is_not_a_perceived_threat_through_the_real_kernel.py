@@ -34,10 +34,10 @@ def _knowing(entity, state):
     return with_known_places(entity, [_building_place(state, inn, int(state.tick), perception_settings())], 8)
 
 
-def _run_raider(run_id, *, alive, hunger, ticks, struck_from_x=None, guard_kind=None):
+def _run_raider(run_id, *, alive, hunger, ticks, struck_from_x=None, guard_kind=None, health=(2, 70)):
     """The ticks of a flight or keep-away, the lowest hunger of raider 27 and its trail of (tick, x, task reason) over `ticks` ticks, with the three townsfolk pinned
     alive or dead on its walk. ``struck_from_x``: the first time the raider is at or west of it, the guard has just hit it for 1.
-    ``guard_kind``: the guard has the legs of this kind."""
+    ``guard_kind``: the guard has the legs of this kind. ``health``: the raider's hp and max_hp."""
     from tools.test_architecture.rpg_gate_run import build_kernel
 
     kernel = build_kernel("crowded_frontier", 45, run_id)
@@ -46,7 +46,7 @@ def _run_raider(run_id, *, alive, hunger, ticks, struck_from_x=None, guard_kind=
         state = kernel.state
         entities = dict(state.entities)
         raider = entities[27]
-        entities[27] = replace(raider, navigation=replace(raider.navigation, position=(54.0, 40.0)), combat=replace(raider.combat, hp=2, max_hp=70),
+        entities[27] = replace(raider, navigation=replace(raider.navigation, position=(54.0, 40.0)), combat=replace(raider.combat, hp=health[0], max_hp=health[1]),
                                biological=replace(raider.biological, hunger=hunger, sleep_debt=0.0), inventory=replace(raider.inventory, gold=10))
         entities[27] = _knowing(entities[27], state)
         object.__setattr__(state, "entities", entities)
@@ -103,8 +103,8 @@ def test_the_same_raider_very_hungry_walks_for_food_past_the_idle_townsfolk():
 
 
 def test_the_very_hungry_raider_flees_once_one_of_the_townsfolk_is_engaged_with_it():
-    """The guard has a slime's slow legs: from one as fast as itself a body this badly hurt does not run, it strikes."""
-    away_ticks, _, trail = _run_raider("live_raider_struck", alive=True, hunger=80.0, ticks=40, struck_from_x=48.0, guard_kind="slime")
+    """The guard has a slime's slow legs and the raider is small but unhurt: an injured one would be hardly faster than the guard, and it strikes."""
+    away_ticks, _, trail = _run_raider("live_raider_struck", alive=True, hunger=80.0, ticks=40, struck_from_x=48.0, guard_kind="slime", health=(20, 20))
     near = [tick for tick, x, _ in trail if x <= 48.0]
     assert near, f"setup: it walks to within the guard's reach: {trail}"
     assert [t for t in away_ticks if t < near[0]] == [], "it walked until then"
