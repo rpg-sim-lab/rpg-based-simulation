@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "de98b4e8b415a954f6d6f25d16c2f9844ff487d0",
+  "close_ts": "2026-12-30T09:05:51Z",
+  "closure_id": "TCK-20261228-RUNNING-COSTS-BREATH#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261228-RUNNING-COSTS-BREATH",
+    "claude-TCK-20261228-RUNNING-COSTS-BREATH-1798621546309"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261228-RUNNING-COSTS-BREATH",
+  "tier": "standard",
+  "writer": "hand"
+}

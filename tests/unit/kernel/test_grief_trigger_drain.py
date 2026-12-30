@@ -18,9 +18,11 @@ from dataclasses import replace
 
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.grief_triggers import pending_grief_triggers
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
+from tests.helpers.entities import with_social
 
 
 def _profile(name: str = "test-grief-drain") -> RuntimeProfile:
@@ -45,7 +47,7 @@ def _make_kernel(entities=None, tick: int = 5, world_time: int = 500, seed: int 
 
 def _griever(entity_id: int = 1, ally_id: int = 99, trust: float = 0.75):
     e = V2EntityBuilder(entity_id).kind("worker").location(0.0, 0.0).combat(hp=80, max_hp=80).build()
-    return replace(e, social=replace(e.social, trust_history={ally_id: trust}))
+    return with_social(e, cards=[CreatureCard(subject_id=ally_id, trust=trust)])
 
 
 def _dead_ally(ally_id: int = 99, death_tick: int = 4):

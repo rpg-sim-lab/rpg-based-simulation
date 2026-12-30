@@ -8,6 +8,8 @@ from src.systems.social_systems.appraisal import SocialAppraisalSystem
 from src.core.updates import StrategicUpdate, SocialUpdate
 from src.core.builder import V2EntityBuilder
 from src.core.enums import ReasonCode
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 
 @pytest.fixture
 def base_entity():
@@ -54,9 +56,7 @@ def test_recruitment_appraisal_trust_impact(base_entity):
                .location(0, 0)
                .build())
     
-    social = base_entity.social
-    social = replace(social, trust_history={offerer_id: 0.9})
-    entity = replace(base_entity, social=social)
+    entity = with_social(base_entity, cards=[CreatureCard(subject_id=offerer_id, trust=0.9)])
     
     state = AuthoritativeState(entities={1: entity, offerer_id: offerer}, tick=0, seed=42)
     
@@ -76,9 +76,7 @@ def test_recruitment_appraisal_low_trust(base_entity):
     # Set low public reputation
     offerer = replace(offerer, social=replace(offerer.social, public_reputation=0.1))
     
-    social = base_entity.social
-    social = replace(social, trust_history={offerer_id: -0.8})
-    entity = replace(base_entity, social=social)
+    entity = with_social(base_entity, cards=[CreatureCard(subject_id=offerer_id, trust=-0.8)])
     
     state = AuthoritativeState(entities={1: entity, offerer_id: offerer}, tick=0, seed=42)
     

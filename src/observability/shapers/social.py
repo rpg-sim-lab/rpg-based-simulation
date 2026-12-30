@@ -26,7 +26,7 @@ class SocialShaper:
     - `reputation_delta`: `SocialUpdate.reputation_set: Optional[float]` — absolute new value
       (`_set` suffix convention, consistent with every other such field this epic has confirmed).
     - `social_memory_created`: `SocialUpdate.trust_delta: Dict[int, float]` — a genuine delta
-      (unlike `reputation_set`), reconstructed against `prior_ent.social.trust_history` for both
+      (unlike `reputation_set`), reconstructed against the trust `prior_ent` holds for both
       the "is new" and "significant change" checks and the absolute score the payload needs.
     - Contract lifecycle events: `StrategicUpdate.contracts_add_or_update: list[ContractState]` —
       each entry's `.status` is the new value (frozen dataclass, same pattern as `LeadState`),

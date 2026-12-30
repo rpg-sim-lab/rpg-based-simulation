@@ -5,11 +5,13 @@ Phase 7 unit tests for PartnerCandidateProvider.
 """
 
 import pytest
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.core.builder import V2EntityBuilder
 from src.domains.cooperation.providers import PartnerCandidateProvider, CandidateBudget
 from src.domains.cooperation.evaluators import HelpNeed
 from src.engine.agreed_task_phase import asking_view
+from tests.helpers.entities import with_social
 
 
 def test_provider_excludes_dead_entities():
@@ -36,8 +38,10 @@ def test_provider_prefers_trusted_nearby_candidate():
     cand_b = (V2EntityBuilder(3).kind("HERO").location(1.0, 1.0).lifecycle(active=True).build())
     
     # Set relationship values
-    req.social.trust_history[2] = 0.9 # Trusted
-    req.social.trust_history[3] = -0.6 # Untrusted
+    req = with_social(req, cards=[
+        CreatureCard(subject_id=2, trust=0.9),  # Trusted
+        CreatureCard(subject_id=3, trust=-0.6),  # Untrusted
+    ])
     
     # Midday: by night neither side of a 7-tile pair is in sight, and only a body that can be told is a candidate.
     state = AuthoritativeState(entities={1: req, 2: cand_a, 3: cand_b}, tick=1, seed=123, world_time=1200)

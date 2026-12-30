@@ -7,6 +7,8 @@ Phase 7 Scenario-Driven Integration Tests.
 import pytest
 from src.core.state import AuthoritativeState, GroupRecord
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 from src.core.strategic import RiskLevel, ProjectState, ProjectKind, ObjectiveState, ObjectiveKind
 from src.core.updates import StateUpdate
 from src.domains.cooperation.phase import CooperationPhase
@@ -42,7 +44,7 @@ def test_scenario_7_1_risky_objective_creates_help_request():
     object.__setattr__(a.strategic, "current_objective_id", "obj_wolf")
     
     # A trusts B
-    a.social.trust_history[2] = 0.8
+    a = with_social(a, cards=[CreatureCard(subject_id=2, trust=0.8)])
     
     state = AuthoritativeState(entities={1: a, 2: b}, tick=1, seed=123)
     
@@ -89,7 +91,7 @@ def test_scenario_7_2_no_good_partner_causes_defer():
     object.__setattr__(a.strategic, "current_objective_id", "obj_wolf")
     
     # Low trust in B
-    a.social.trust_history[2] = -0.8
+    a = with_social(a, cards=[CreatureCard(subject_id=2, trust=-0.8)])
     
     state = AuthoritativeState(entities={1: a, 2: b}, tick=1, seed=123)
     

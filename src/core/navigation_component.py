@@ -99,6 +99,8 @@ class NavigationComponent:
             res["wayround_anchor"] = self.wayround_anchor  # F1 (2.213): present only while a count is open
         if self.wayround_last_tick is not None:
             res["wayround_last_tick"] = self.wayround_last_tick
+        if self.haste:
+            res["haste"] = self.haste  # present only while the walk is worth running for, so the form of every other walk is unchanged
         if self.home_fed_tick is not None:
             res["home_fed_tick"] = self.home_fed_tick  # present only once set, so the form of a body without the fact is unchanged
         res.update({**giveup_canonical(self.giveup_records), **purpose_canonical(self.target_purpose, self.target_gated), **({"arrived_this_attempt": True} if self.arrived_this_attempt else {}), **service_refusal_canonical(self.service_refusals)})  # F2: the give-up records only while one is held; the #996 rework: the target's purpose and gate flag only while set

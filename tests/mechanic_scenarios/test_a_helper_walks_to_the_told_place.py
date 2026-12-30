@@ -10,6 +10,7 @@ import pytest
 
 from src.core.arrival import has_arrived
 from src.core.builder import V2EntityBuilder
+from src.core.creature_cards import card_of
 from src.core.state import AuthoritativeState, EntityState, ItemStack, RegionState
 from src.core.strategic import (
     ContractStatus,
@@ -196,8 +197,8 @@ def _asker_dies(state: AuthoritativeState, *, body_at: Tuple[float, float]) -> A
 
 
 def _trust(state: AuthoritativeState) -> Tuple[Any, Any]:
-    social = state.entities[HELPER].social
-    return social.trust_history.get(ASKER), social.bonds.get(ASKER)
+    card = card_of(state.entities[HELPER].social, ASKER)
+    return card.trust, (card.feeling, card.familiarity, card.role, card.renewed_tick)
 
 
 @pytest.mark.parametrize("seen_dead", [True, False])

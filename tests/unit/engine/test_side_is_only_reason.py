@@ -10,6 +10,7 @@ from src.content.danger_settings import danger_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.fight import FightOpponent, FightRecord
 from src.core.held_intent import HeldAction
+from src.core.models.social import CreatureCard
 from src.core.species import species_of
 from src.core.state import EntityState, LifeStage, RegionState
 from src.core.strategic import (
@@ -29,7 +30,7 @@ from src.engine.decision.motive import engage_motive, engage_motive_against, fig
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.hostility import Relation, relation, side_is_only_reason
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.entities import make_entity, make_state
+from tests.helpers.entities import make_entity, make_state, with_social
 from tests.helpers.scenario import compile_world
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
@@ -234,7 +235,7 @@ def _strike_terms(holder: EntityState) -> dict:
 
 def test_the_bid_scales_the_motive_and_neither_the_danger_share_nor_the_grudge():
     holder = _with_project(_holder(), GoalKind.COMBAT_ENGAGE)
-    holder = replace(holder, social=replace(holder.social, grudge_history={ATTACKER: 0.5}))
+    holder = with_social(holder, cards=[CreatureCard(subject_id=ATTACKER, grudge=0.5)])
     scaled = _strike_terms(holder)
     full = _strike_terms(replace(holder, identity=replace(holder.identity, properties={"faction_id": TOWN, "archetype_id": "frontier_guard"})))
     assert scaled["motive"] == pytest.approx(full["motive"] * _weight("village_worker") / _weight("frontier_guard"))

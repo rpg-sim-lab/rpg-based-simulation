@@ -270,20 +270,21 @@ def test_strategic_profile_excluded_from_canonical_hash():
 def test_social_later_covered_fields_participate_in_canonical_hash():
     """
     TCK-20260902-SOCIAL-CANONICAL-HASH-GAP: SocialComponent's canonical hash previously
-    omitted nemesis_ids, last_offer_tick and rejection_count -- real, actively-consumed
-    durable state (e.g. nemesis_ids gates cognition target evaluation, rejection_count
+    omitted the sworn enemy mark, last_offer_tick and the refusal count -- real, actively-consumed
+    durable state (e.g. the mark gates cognition target evaluation, the count
     feeds contract appraisal). Confirms each field independently changes
     to_canonical_dict() output when it diverges.
     """
     from dataclasses import replace as dataclass_replace
+    from src.core.models.social import CreatureCard
 
     base = EntityState(id=1, kind="hero", combat=CombatComponent(hp=100, max_hp=100, alive=True))
     base_dict = base.to_canonical_dict()
 
     variants = {
-        "nemesis_ids": dataclass_replace(base.social, nemesis_ids={5, 9}),
+        "sworn_enemy": dataclass_replace(base.social, cards={5: CreatureCard(subject_id=5, sworn_enemy=True)}),
         "last_offer_tick": dataclass_replace(base.social, last_offer_tick=42),
-        "rejection_count": dataclass_replace(base.social, rejection_count={5: 3}),
+        "refusals": dataclass_replace(base.social, cards={5: CreatureCard(subject_id=5, refusals=3)}),
     }
 
     for field_name, changed_social in variants.items():
@@ -352,7 +353,7 @@ def test_social_public_reputation_locality_participates_in_fingerprint():
 
 def test_social_nemesis_ids_participates_in_canonical_hash_end_to_end():
     """
-    TCK-20260902-SOCIAL-CANONICAL-HASH-GAP: nemesis_ids specifically gates cognition
+    TCK-20260902-SOCIAL-CANONICAL-HASH-GAP: the sworn enemy mark specifically gates cognition
     target evaluation (src/engine/cognition.py) -- confirms the fix propagates all the
     way to CanonicalStateHasher.get_hash(), the hash src/engine/kernel.py uses for its
     per-tick and final-run determinism checks (same consumer chain as the parallel
@@ -361,12 +362,13 @@ def test_social_nemesis_ids_participates_in_canonical_hash_end_to_end():
     from dataclasses import replace as dataclass_replace
     from src.core.state import AuthoritativeState
     from src.engine.checkpoint import CanonicalStateHasher
+    from src.core.models.social import CreatureCard
 
     base = EntityState(id=1, kind="hero", combat=CombatComponent(hp=100, max_hp=100, alive=True))
-    assert base.social.nemesis_ids == set()
+    assert base.social.cards == {}
 
     with_nemesis = dataclass_replace(
-        base, social=dataclass_replace(base.social, nemesis_ids={5, 9}),
+        base, social=dataclass_replace(base.social, cards={i: CreatureCard(subject_id=i, sworn_enemy=True) for i in (5, 9)}),
     )
 
     state_base = AuthoritativeState(tick=1, seed=1, world_time=0, entities={1: base})

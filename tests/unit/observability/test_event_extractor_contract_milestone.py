@@ -10,6 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.core.models.social import SocialComponent
 from src.observability.config import ObservabilityMode
 from src.observability.event_extractor import EventExtractor
 
@@ -44,10 +45,7 @@ def _entity(eid: int = 1, contracts: dict | None = None):
     e.strategic.current_project_id = None; e.strategic.concerns = {}
     e.strategic.contracts = dict(contracts or {})
     e.group_id = None
-    e.social = MagicMock()
-    e.social.trust_history = {}
-    e.social.public_reputation = 0.0
-    e.social.last_cooperation_decision = None
+    e.social = SocialComponent(public_reputation=0.0)
     e.identity.occupation = "hero"
     return e
 

@@ -2,6 +2,7 @@
 # TCK-20260902-REPRODUCTION-MAGICAL-DEMONIC-PATH
 import inspect
 
+from src.core.creature_cards import cards_of
 from src.core.state import AuthoritativeState, RegionState, LifeStage
 from src.systems.world_systems.generator import EntityGenerator
 from src.world.calamity import CalamityService
@@ -66,7 +67,7 @@ def test_magical_demonic_entity_has_parentless_birth_record():
     assert entity.lifecycle.parent_b_entity_id is None
     assert entity.lifecycle.birth_tick == 5000
     assert entity.lifecycle.birth_city_id is None
-    assert entity.social.bonds == {}
+    assert [c for c in cards_of(entity.social) if c.feeling is not None] == []
     assert entity.navigation.position == (10.0, 20.0)
 
 

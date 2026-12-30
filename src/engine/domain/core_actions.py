@@ -242,7 +242,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: attacker_up, target_id: target_up}
 
@@ -315,7 +315,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: attacker_up, target_id: target_up}
 
@@ -390,7 +390,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: attacker_up, target_id: target_up}
 
@@ -496,7 +496,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: attacker_up, target_id: target_up}
 
@@ -563,7 +563,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: proposer_up, target_id: target_up}
 

@@ -14,16 +14,18 @@ import inspect
 from dataclasses import replace
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, ClanState, SocialBond
+from src.core.models.social import CreatureCard
+from src.core.state import AuthoritativeState, ClanState
 from src.core.strategic import ContractKind, ContractState, ContractStatus
 from src.core.enums import ReasonCode
 from src.engine.domain.action_router import ActionRouter
 from src.engine.domain.core_actions import CoreActions
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
+from tests.helpers.entities import with_social
 
 
 def _trusting_bond(entity, toward_id, sentiment=0.8):
-    return replace(entity, social=replace(entity.social, bonds={toward_id: SocialBond(target_id=toward_id, sentiment=sentiment)}))
+    return with_social(entity, cards=[CreatureCard(subject_id=toward_id, feeling=sentiment)])
 
 
 def test_clan_join_routes_through_appraise_contract():

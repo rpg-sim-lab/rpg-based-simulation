@@ -183,7 +183,8 @@ class ContractService:
         success: bool,
         betrayal: bool = False,
         betrayer_id: Optional[int] = None,
-        tick: int = 0
+        *,
+        tick: int,
     ) -> Tuple[StrategicUpdate, List[SocialUpdate]]:
         """
         Resolve an ACTIVE contract and update social relationships.
@@ -209,19 +210,15 @@ class ContractService:
         if betrayal:
             sentiment_delta = -1.0 # Immediate max distrust
             
-        bond_updates_source = [
-            SocialBondUpdate(target_id=contract.target_id, sentiment_delta=sentiment_delta, familiarity_delta=familiarity_delta)
-        ]
-        bond_updates_target = [
-            SocialBondUpdate(target_id=contract.source_id, sentiment_delta=sentiment_delta, familiarity_delta=familiarity_delta)
-        ]
+        bond_updates_source = [SocialBondUpdate(target_id=contract.target_id, sentiment_delta=sentiment_delta, familiarity_delta=familiarity_delta)]
+        bond_updates_target = [SocialBondUpdate(target_id=contract.source_id, sentiment_delta=sentiment_delta, familiarity_delta=familiarity_delta)]
         
         # Reputation impact
         heroism_delta = 0.05 if success else 0.0
         notoriety_delta = 0.0 if success else 0.1
         
-        source_up = SocialUpdate(bond_updates=bond_updates_source, heroism_delta=heroism_delta, notoriety_delta=notoriety_delta)
-        target_up = SocialUpdate(bond_updates=bond_updates_target, heroism_delta=heroism_delta, notoriety_delta=notoriety_delta)
+        source_up = SocialUpdate(bond_updates=bond_updates_source, heroism_delta=heroism_delta, notoriety_delta=notoriety_delta, tick_set=tick)
+        target_up = SocialUpdate(bond_updates=bond_updates_target, heroism_delta=heroism_delta, notoriety_delta=notoriety_delta, tick_set=tick)
 
         if betrayal and betrayer_id:
              if betrayer_id == contract.source_id:

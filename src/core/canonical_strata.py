@@ -69,17 +69,11 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
 def social_canonical_dict(social: "SocialComponent") -> Dict[str, Any]:
     """The canonical dict of an entity's social stratum (moved verbatim out of `EntityState.to_canonical_dict`, TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK; the same value, so the digest is unchanged)."""
     return {
-        "trust_history": {str(k): v for k, v in sorted(social.trust_history.items())},
-        "familiarity_history": {str(k): v for k, v in sorted(social.familiarity_history.items())},
-        "grudge_history": {str(k): v for k, v in sorted(social.grudge_history.items())},
-        "combat_loss_counts": {str(k): v for k, v in sorted(social.combat_loss_counts.items())},
-        "bonds": {str(k): asdict(v) for k, v in sorted(social.bonds.items())},
-        "nemesis_ids": sorted(social.nemesis_ids),
+        "cards": {str(k): asdict(v) for k, v in sorted(social.cards.items())},
         "regional_reputation": dict(sorted(social.regional_reputation.items())),
         "betrayal_count": social.betrayal_count,
         "public_reputation": social.public_reputation,
         "heroism_score": social.heroism_score,
         "notoriety_score": social.notoriety_score,
         "last_offer_tick": social.last_offer_tick,
-        "rejection_count": {str(k): v for k, v in sorted(social.rejection_count.items())},
     }

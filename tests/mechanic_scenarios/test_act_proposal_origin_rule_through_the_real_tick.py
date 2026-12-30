@@ -15,12 +15,14 @@ import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.enums import Faction
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.engine.kernel import Kernel
 from src.engine.pipeline import AuthoritativeApplyPipeline as Pipeline
 from src.engine.pipeline_phases import trust
 from src.platform.rng import DeterministicRNG
 from tests.helpers import act_proposal_scenes as S
+from tests.helpers.entities import with_social
 
 pytestmark = [pytest.mark.domain("engine"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
 
@@ -90,7 +92,7 @@ def test_an_act_body_with_an_owed_grief_trigger_keeps_the_kernels_strategic_writ
     ally = replace(S.victim(20, (11.0, 12.0), 1), combat=replace(S.victim(20, (11.0, 12.0), 1).combat, alive=False, hp=0))
     ally = replace(ally, lifecycle=replace(ally.lifecycle, active=False, death_record=DeathRecord(cause=DeathCause.COMBAT, tick=4)))
     griever = S.attacker(1, (10.0, 10.0), {"action": "ATTACK", "target_id": 10})
-    griever = replace(griever, social=replace(griever.social, trust_history={20: 0.9}))
+    griever = with_social(griever, cards=[CreatureCard(subject_id=20, trust=0.9)])
     state = AuthoritativeState(tick=5, seed=S.SEED, entities={1: griever, 10: S.victim(10, (11.0, 10.0), 1000), 20: ally})
     after = S.tick(state, route)._state
     assert "grief_ally_20" in after.entities[1].strategic.concerns, "the owed grief write must survive the ACT body's strip (the call sits before the kernel's drain)"

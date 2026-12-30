@@ -14,6 +14,7 @@ from __future__ import annotations
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
     ContractState, ContractKind, ContractStatus, GoalKind, ProjectKind, ObjectiveKind,
@@ -24,11 +25,11 @@ from src.systems.strategic import StrategicIntelligenceSystem
 from src.systems.strategic_systems.intelligence import _score_scale_max, _ADVENTURE_ROUTE_SCORE_MAX
 
 
-def _entity(eid=1, pos=(0.0, 0.0), trust_history=None, contracts=None,
+def _entity(eid=1, pos=(0.0, 0.0), trust=None, contracts=None,
             projects=None, current_project_id=None, hp=None, max_hp=None):
     builder = V2EntityBuilder(eid).kind("hero").location(*pos)
-    if trust_history is not None:
-        builder = builder.social(trust_history=trust_history)
+    if trust is not None:
+        builder = builder.social(cards=[CreatureCard(subject_id=i, trust=v) for i, v in trust.items()])
     if contracts is not None or projects is not None or current_project_id is not None:
         builder = builder.strategic(
             contracts=contracts or {},
@@ -55,7 +56,7 @@ _LOAN_CONTRACT = ContractState(
 
 
 def test_active_contract_wins_arbitration_with_no_current_project():
-    entity = _entity(trust_history={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
+    entity = _entity(trust={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
     state = _state(entities={1: entity}, tick=0)
 
     result = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=True)
@@ -70,7 +71,7 @@ def test_social_contract_winner_materializes_with_raw_score_not_utility():
     """AC4/AC6: ProjectState.score must equal the RAW score (2.2), never the normalized
     utility ((2.2/2.9)*100 ~= 75.8621) -- a regression here silently reproduces
     TCK-20260811-INTERRUPTION-BYPASS-RETENTION-MARGIN-SCALE-BUG's defect class."""
-    entity = _entity(trust_history={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
+    entity = _entity(trust={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
     state = _state(entities={1: entity}, tick=0)
 
     result = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=True)
@@ -91,7 +92,7 @@ def test_social_contract_recruitment_spawns_no_project_loan_maps_to_social_proje
         terms={"daily_pay": 20, "duration": 100, "risk_level": "NORMAL"},
         status=ContractStatus.ACTIVE, expiry_tick=50,
     )
-    recruit_entity = _entity(eid=1, trust_history={2: 0.8}, contracts={"c_recruit": recruitment})
+    recruit_entity = _entity(eid=1, trust={2: 0.8}, contracts={"c_recruit": recruitment})
     recruit_state = _state(entities={1: recruit_entity}, tick=0)
     recruit_result = StrategicIntelligenceSystem.evaluate_strategic_intent(
         recruit_state, recruit_entity, force=True
@@ -103,7 +104,7 @@ def test_social_contract_recruitment_spawns_no_project_loan_maps_to_social_proje
         terms={"amount": 100, "duration": 200},
         status=ContractStatus.ACTIVE, expiry_tick=100,
     )
-    loan_entity = _entity(eid=1, trust_history={3: 0.9}, contracts={"c_loan": loan_contract})
+    loan_entity = _entity(eid=1, trust={3: 0.9}, contracts={"c_loan": loan_contract})
     loan_state = _state(entities={1: loan_entity}, tick=0)
     loan_result = StrategicIntelligenceSystem.evaluate_strategic_intent(
         loan_state, loan_entity, force=True
@@ -139,7 +140,7 @@ def test_high_lock_current_project_retains_against_low_urgency_contract():
         score=90.0, lock_until_tick=150,
     )
     entity = _entity(
-        trust_history={2: -0.4},
+        trust={2: -0.4},
         contracts={"c_low": low_urgency_contract},
         projects={"current": current},
         current_project_id="current",
@@ -182,8 +183,6 @@ def test_high_urgency_contract_interrupts_locked_current_project():
     Final raw check: effective_current_score = 1.0+0.3 = 1.3; candidate.score(2.9) > 1.3 ->
     switch succeeds.
     """
-    from src.core.models.social import SocialBond
-
     high_urgency_contract = ContractState(
         id="c_high", kind=ContractKind.LOAN, source_id=2, target_id=1,
         terms={"amount": 1000, "duration": 100},
@@ -195,7 +194,7 @@ def test_high_urgency_contract_interrupts_locked_current_project():
     )
     entity = (
         V2EntityBuilder(1).kind("hero").location(0.0, 0.0)
-        .social(bonds={2: SocialBond(target_id=2, sentiment=1.0)})
+        .social(cards=[CreatureCard(subject_id=2, feeling=1.0)])
         .strategic(
             contracts={"c_high": high_urgency_contract},
             projects={"current": current},
@@ -217,7 +216,7 @@ def test_high_urgency_contract_interrupts_locked_current_project():
 
 
 def test_social_contract_target_position_is_tactically_resolvable_not_a_stall():
-    entity = _entity(trust_history={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
+    entity = _entity(trust={2: 0.6}, contracts={"c1": _LOAN_CONTRACT})
     counterparty = _entity(eid=2, pos=(15.0, 20.0))
     state = _state(entities={1: entity, 2: counterparty}, tick=0)
 
@@ -257,7 +256,7 @@ def test_social_contract_winner_preserves_dedup_lookup_inert_behavior():
         score=1.0,
     )
     entity = _entity(
-        trust_history={2: 0.6},
+        trust={2: 0.6},
         contracts={"c1": _LOAN_CONTRACT},
         projects={"proj_contract_old_t0": suspended},
     )

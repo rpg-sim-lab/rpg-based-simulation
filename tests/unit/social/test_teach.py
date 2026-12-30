@@ -15,14 +15,16 @@ from __future__ import annotations
 from dataclasses import replace
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, SocialBond
+from src.core.models.social import CreatureCard
+from src.core.state import AuthoritativeState
 from src.core.strategic import BlockerState
 from src.engine.domain.action_router import ActionRouter
 from src.engine.domain.core_actions import CoreActions
+from tests.helpers.entities import with_social
 
 
 def _trusting_bond(entity, toward_id, sentiment=0.8):
-    return replace(entity, social=replace(entity.social, bonds={toward_id: SocialBond(target_id=toward_id, sentiment=sentiment)}))
+    return with_social(entity, cards=[CreatureCard(subject_id=toward_id, feeling=sentiment)])
 
 
 def test_teach_action_requires_teacher_and_target():

@@ -156,7 +156,7 @@ investigation and reconfirmed rather than re-investigated here; SUPPORTED for th
 eligibility-determination half, a new finding this batch's own investigation adds.**
 `LifecycleSystem._select_default_heir()` (`src/systems/lifecycle_systems/lifecycle.py`) is the
 real, live eligibility-determination mechanism — but checked directly, it selects purely by
-**social bond strength** (`score = 0.6 * bond.familiarity + 0.4 * ((bond.sentiment + 1.0) /
+**social bond strength** (`score = 0.6 * familiarity + 0.4 * ((feeling + 1.0) /
 2.0)`), never reading `parent_a_entity_id`/`parent_b_entity_id` or any other kinship fact at
 all. This is a real, clean confirmation that this Rule's own boundary holds correctly in this
 repository — kinship does not automatically determine, or even factor into, the default
@@ -201,7 +201,7 @@ they are collected here together, each with its own cross-reference:
 
 1. **Social state materially changes decisions.** `social-relations.md`'s own decision-layer
    Inherited entry (Batch 06's AGENCY-01/02), evidenced by `cooperation/evaluators.py`,
-   `party_composition.py`, `appraisal.py`, `nemesis_ids`'s several real consumers, and
+   `party_composition.py`, `appraisal.py`, the several real consumers of the sworn enemy mark, and
    [SL-S17](../scenarios/social-lineage-batch-09.md#sl-s17).
 2. **Social parenthood/adoption tracking is missing.** `family-kinship.md`'s FAM-01 — no
    `social_parent_id`-equivalent field exists anywhere on `EntityState`.

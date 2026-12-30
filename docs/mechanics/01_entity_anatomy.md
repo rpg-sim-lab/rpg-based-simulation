@@ -270,7 +270,7 @@ These fields are populated only at entity-construction time, via
 which reproduction-trigger logic updates through `LifecycleUpdate.reproduction_cooldowns_add`
 and the normal `LifecyclePatch.apply` authoritative path (Section 1's frozen-state law applies
 here identically to `heir_entity_id`). `birth_record()` also seeds the new entity's own
-`SocialBond` toward each parent at `familiarity=0.8`, `sentiment=0.8` (`role` stays at its
+card about each parent at familiarity 0.8, feeling 0.8, marked family (07 §2; role stays at its
 `NEUTRAL` default) — the module-level `build_parent_bond_updates_for_birth()` helper produces
 the parents' reciprocal `EntityUpdate`s at the same 0.8/0.8 values, for a caller to apply through
 the standard `SocialUpdate.bond_updates` path.
@@ -278,7 +278,7 @@ the standard `SocialUpdate.bond_updates` path.
 This schema carries no marriage or contract field. Whether a pair may conceive is decided by the
 species' declared mate gate (05, Births Law): for a species whose reproduction profile declares
 `mate_gate: bond`, an ACCEPTED `MarriageState` between the two, or both directed
-`SocialBond.sentiment` values at or above the profile's `min_mutual_sentiment`, passes the gate.
+feelings at or above the profile's `min_mutual_sentiment`, passes the gate.
 This reverses the 2026-08-29 decoupling of Reproduction (idea 32) from Marriage (idea 33);
 see `docs/guidelines/intentional_divergences.md` 2.225.
 

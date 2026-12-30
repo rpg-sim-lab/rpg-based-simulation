@@ -25,7 +25,6 @@ if TYPE_CHECKING:
     from src.scenarios.schema import SimulationScenarioDefinition
     from src.observability.event_recorder import EventRecorder
 
-from src.core.trust import stored_trust
 from src.domains.campaigns.survivor_rebuild import rebuild_survivors
 from src.domains.campaigns.state import (
     CampaignState,
@@ -345,7 +344,7 @@ class CampaignOrchestrator:
             except (ValueError, TypeError):
                 continue
             for eid, mem in self._state.social_memories.items():
-                trust = stored_trust(mem.relationship_scores, dead_id)
+                trust = mem.relationship_scores.get(dead_id, 0.0)
                 if trust >= ALLY_TRUST_THRESHOLD:
                     urgency = round(min(1.0, trust * 0.8), 6)
                     gum = GriefUrgencyModifier(
@@ -792,12 +791,12 @@ class CampaignOrchestrator:
         rebuild_survivors(alive_carry_forwards, compiled_regions, world_spec, entities, reconstruction_ctx)
 
         # Apply social memory import for entities that have a prior record.
-        # SocialMemoryImporter.apply() merges trust history and reputation
+        # SocialMemoryImporter.apply() merges carried trust and reputation
         # additively — it does not overwrite fields set above.
         for eid, entity in list(entities.items()):
             if eid in self._state.social_memories:
                 entities[eid] = SocialMemoryImporter.apply(
-                    entity, self._state.social_memories[eid]
+                    entity, self._state.social_memories[eid], tick=0  # a new episode starts at tick 0
                 )
 
         # Apply grief urgency modifiers (E43F): inject SOCIAL_THREAT concern for
