@@ -48,10 +48,6 @@ def readiness_gain(attributes: AttributeComponent) -> float:
     return without_float_noise(blow_settings().readiness_per_tick * quickness_factor(attribute_uses(), attributes))
 
 
-#: What the trait ``Quick`` adds to the chance to be only grazed.
-QUICK_TRAIT_GRAZE_CHANCE = 0.02
-
-
 def _gear_graze_chance(equipment: Optional[EquipmentComponent]) -> float:
     """What worn, unbroken gear adds (its ``evasion_bonus``)."""
     total = 0.0
@@ -80,8 +76,8 @@ def graze_chance(
         skill = skill_row(skill_id)
         if skill is not None and skill.effect is SkillEffect.EVASION:
             chance += skill.power
-    if traits and "Quick" in traits:
-        chance += QUICK_TRAIT_GRAZE_CHANCE
+    for trait in sorted(traits or ()):
+        chance += settings.trait_graze_chances.get(trait, 0.0)
     return without_float_noise(max(0.0, min(settings.most_graze_chance, chance)))
 
 

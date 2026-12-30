@@ -22,6 +22,12 @@ def test_the_first_chance_and_the_limit_are_data(monkeypatch, tmp_path, field, v
     assert graze_chance(AttributeComponent(agility=agility)) == pytest.approx(chance)
 
 
+def test_what_a_trait_adds_is_data(monkeypatch, tmp_path):
+    warm_changed_content(monkeypatch, tmp_path, BLOW_FILE, lambda record: record.update(trait_graze_chances={"Quick": 0.1}))
+
+    assert graze_chance(AttributeComponent(agility=15), traits={"Quick"}) == pytest.approx(0.25)
+
+
 def test_the_limit_holds_after_skills_and_traits():
     body = AttributeComponent(agility=15)
 

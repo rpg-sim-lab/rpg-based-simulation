@@ -146,6 +146,7 @@ class BlowSettingsDefinition(CatalogBaseDefinition):
     most_graze_chance: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="the limit of that chance from everything together")
     grazed_damage_share: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="share of a blow's damage a graze does")
     never_grazed: Tuple[str, ...] = Field(..., description="conditions, by the names the code knows (src/engine/graze.py), under which a body is never grazed")
+    trait_graze_chances: Dict[str, float] = Field(..., description="what a trait, by name, adds to the chance to be only grazed")
 
 
 class SkillElementError(ValueError):
