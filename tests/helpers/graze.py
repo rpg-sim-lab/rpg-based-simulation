@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from src.core.state import EntityState
 
 
-def with_graze_chance(body: Any, chance: float = 0.0) -> Any:
+def with_graze_chance(body: EntityState, chance: float = 0.0) -> EntityState:
     """``body`` with the stored chance ``chance``."""
     return dataclasses.replace(body, combat=dataclasses.replace(body.combat, evasion=chance))
