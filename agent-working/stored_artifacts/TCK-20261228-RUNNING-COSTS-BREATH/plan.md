@@ -43,6 +43,8 @@ Run 1: 5, 6, 7 (state, penalty, largest stamina) with units. Run 2: 1 to 4, 8 an
 
 Decision 7, as built: the formula lives in `src/content/progression_settings.largest_stamina` (the world builders may not import `progression`); a body being made takes it from its own endurance, a recompute and a rebuilt survivor from the endurance it acts with.
 
+Run 3, as built: the review record's `body` row is written once per body, so the breath is a per-body field (`out_of_breath`) of its key and tick rows, and counts and lengths are read from its changes.
+
 ## Scope guards
 No charge, guard, bow, careful step. No new goal and no change to who starts or gives up a chase: the chase ends because a hunter falls behind and the comparison picks something else, or its target is caught.
 

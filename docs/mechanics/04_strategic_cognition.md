@@ -398,6 +398,8 @@ The harm of a threat is set by its power band against the subject's own (weaker 
 
 So a cornered body turns on the attacker that is hitting it, and goes to it if it stands off, and a rested body stronger than its attacker strikes. A weaker body with a way out mostly flees, and always from a slower pursuer whose reach it is not inside. A body that cannot outrun its foe weighs what the way out would cost it: a slowed or badly hurt one turns to fight a foe it can match sooner than the same body unhurt. Between equals bravery, health and a chosen fight decide. A body that has turned to fight may still leave when the picture changes.
 
+**Running in a flight and a chase (divergence 2.337, ch02 section 8).** A won flight is worth its bid, and so is a strike that won while the quarry chased moved lately and is not closing in. That worth goes with the walk, and each tile is run or walked by it and by the breath left. Keeping away walks. The chance to get away above counts walking paces: it does not yet count a run.
+
 Limits of the chance to get away:
 *   A body does not see that a limping foe cannot catch it: it reckons with the pace of the foe's kind.
 *   A grudge may hold a brave body against a foe one band stronger, because flight looks bad.

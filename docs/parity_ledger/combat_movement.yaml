@@ -870,13 +870,13 @@
 - id: COMB-075
   text: "`test_exhaustion_penalty_application`: Exhaustion penalty application \u2014\
     \ Verify that ActionSystem applies fatigue effect when stamina is low.."
-  status: verified
+  status: divergent
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
-  proof_type: null
-  test_path: null
-  divergence_note: null
+  v2_evidence: A body low on stamina strikes with its full attack; below 10 it holds out_of_breath (slower, no skills) until 30.
+  proof_type: regression
+  test_path: tests/unit/engine/test_out_of_breath.py
+  divergence_note: "See intentional_divergences.md \xA72.337"
   support_boundary: null
 - id: COMB-076
   text: "`test_entity_field_integrity`: Entity field integrity \u2014 Ensure Entity\
@@ -1320,13 +1320,13 @@
   support_boundary: null
 - id: COMB-116
   text: '`test_exhaustion_penalty_application`: exhaustion penalty'
-  status: verified
+  status: divergent
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
-  proof_type: null
-  test_path: null
-  divergence_note: null
+  v2_evidence: Spent stamina does not change a blow; out_of_breath is its one penalty.
+  proof_type: regression
+  test_path: tests/unit/engine/test_out_of_breath.py
+  divergence_note: "See intentional_divergences.md \xA72.337"
   support_boundary: null
 - id: COMB-117
   text: '`test_best_ready_skill_skips_insufficient_stamina`: skill gating by stamina'

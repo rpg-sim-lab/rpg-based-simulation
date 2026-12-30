@@ -96,8 +96,12 @@ Run 2 (gait, haste, the choice at each tile) is in. Choices the plan did not sta
 - The re-emission of a held move carries the stored haste, so a chase keeps it when the tracked position moves.
 - "Moved lately" is the walking test over the window the danger reading uses for "closing".
 
+Run 3 (review record, scenes, docs). Choices the plan did not state:
+- The review record's `body` row is written once, when a body is first seen, so it cannot hold counts. `out_of_breath` is a per-body field of the key and tick rows instead: how often is the number of times it turns true, how long the ticks it stays true. The daily report does not sum it yet.
+- The scenes build their bodies by hand. The hunter is hungry and has also chosen the fight, and each fleeing or hunted body has just been struck. The control patches the one function that says a body may run.
+
 ## Test Summary
-Not started.
+The two scene files have not run yet; their tiles, stamina, who ran out and end for each side, with the control, are to be read from the scene output.
 
 ## Files Changed
 None yet.
