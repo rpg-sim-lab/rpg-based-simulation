@@ -35,9 +35,9 @@ def _rules() -> dict:
     return loaded
 
 
-def _run(ticket: str = "TCK-A", status: str = "ok", *, denials: int = 0, ticket_runs: int = 1) -> dict:
+def _run(ticket: str = "TCK-A", status: str = "ok", *, denials: int = 0, ends: dict[str, int] | None = None) -> dict:
     return {"ticket": ticket, "status": status, "phase": "build", "seat": "a-implementer-slot", "planner": "a-planner",
-            "cost_usd": 1.0, "denials": denials, "stopped_early": status not in ("ok", "waiting_host"), "ticket_runs": ticket_runs}
+            "cost_usd": 1.0, "denials": denials, "stopped_early": status not in ("ok", "waiting_host"), "ticket_run_ends": ends or {status: 1}}
 
 
 def _ticket(ticket: str, *, tier: str = "standard", layer: str = "ai", age: int = 0, days: int = 0) -> dict:
@@ -200,7 +200,7 @@ def test_each_warning_starts_at_its_limit(rules: dict) -> None:
         return _warned(rules, lambda here, _: here["transcripts"].update(compactions={"a-planner": n}))
 
     def runs(n: int) -> str:
-        return _warned(rules, lambda here, _: here.update(worker_runs=[_run("TCK-C", ticket_runs=n)]))
+        return _warned(rules, lambda here, _: here.update(worker_runs=[_run("TCK-C", ends={"waiting_host": 9, "question": n - 1, "ok": 1})]))
 
     def stuck(days: int) -> str:
         return _warned(rules, lambda _, project: project["tickets"].update(in_progress=[_ticket("T", days=days)]))
@@ -211,11 +211,19 @@ def test_each_warning_starts_at_its_limit(rules: dict) -> None:
     assert compacted(limits["compactions_per_seat_day"]) == ""
     assert "a-planner filled its memory 9 times" in compacted(limits["compactions_per_seat_day"] + 1)
     assert runs(limits["worker_runs_per_ticket"]) == ""
-    assert 'needed 6 worker runs** ("Title of TCK-C")' in runs(limits["worker_runs_per_ticket"] + 1)
+    assert ('needed 15 worker runs** ("Title of TCK-C"): 9 ended while a test waited, 5 had a question, 1 finished their step'
+            in runs(limits["worker_runs_per_ticket"] + 1))
     assert stuck(limits["stale_in_progress_days"] - 1) == ""
     assert "for 10 days or more**, the oldest since 2026-02-01" in stuck(limits["stale_in_progress_days"])
     assert free(limits["disk_free_gb"]) == ""
     assert "The system disk is 97% full**, 4.9 GB free" in free(limits["disk_free_gb"] - 0.1)
+
+
+def test_a_day_file_without_the_ends_of_the_runs_gives_no_warning_about_them(rules: dict) -> None:
+    """Day files made before the ends were counted hold only a total, and the total says nothing about the cause."""
+    old = {**_run("TCK-C"), "ticket_runs": 7}
+    del old["ticket_run_ends"]
+    assert _warned(rules, lambda here, _: here.update(worker_runs=[old])) == ""
 
 
 def test_stopped_runs_and_failed_checks_are_warned(rules: dict) -> None:
@@ -246,7 +254,7 @@ def test_a_waiting_run_is_no_stopped_run_in_an_old_day_file_too(rules: dict) -> 
 def test_written_text_fills_the_empty_cells_and_titles_are_escaped(rules: dict) -> None:
     """The text is used where nothing is counted; a title cannot break a table or mention anyone."""
     record = _record()
-    record["hosts"][HOST]["worker_runs"] = [_run("TCK-A", ticket_runs=9)]
+    record["hosts"][HOST]["worker_runs"] = [_run("TCK-A", ends={"ok": 9})]
     record["project"]["tickets"]["closed"][0]["title"] = "a | b @c <d>\ne"
     text = {"summary": "A calm day. Ten PRs.", "notes": {"merged_prs": "steady"}, "built": {"Agent working": "one report"}}
     report = render.render(record, _usual(rules), rules, text)

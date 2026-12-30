@@ -127,9 +127,10 @@ if [ -n "${MEASURE_WANT:-}" ]; then
   echo "--- measure rc=$measure_rc"; tail -n 60 "$job/measure.log"
 fi
 
-# the logs stay in the job folder; the clone goes
+# the logs and what a measurement script wrote to /tmp stay in the job folder; the clone, the caches and the folders of pytest go
 if rpg_host_gate; then
-  systemd-run --user --scope --quiet --collect -p MemoryMax=512M -p MemorySwapMax=0 -- rm -rf -- "$tree"
+  systemd-run --user --scope --quiet --collect -p MemoryMax=512M -p MemorySwapMax=0 -- \
+    rm -rf -- "$tree" "$work/mypy_cache" "$work/pytest_cache" "$work"/tmp/pytest-of-*
 fi
 rc=0
 for part in "$ruff_rc" "$mypy_rc" "$tests_rc" "$measure_rc"; do

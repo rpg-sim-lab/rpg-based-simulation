@@ -295,7 +295,8 @@ and the tickets: warnings, how tickets moved, the numbers beside the average of 
 - **Rules:** limits, prices, seat groups and domains are in `tools/agent-monitoring/daily_report_rules.json`. A host
   under `switched_off` there (with the day) gets a plain line and no warning; take it out when the host is back.
 - **Worker runs:** a run that ended while its test waited in the host queue is done by design. It is a number of its
-  own and does not count as stopped early.
+  own and does not count as stopped early, nor toward the limit of runs per ticket. The warning about many runs says how the
+  runs of that ticket ended and names no cause.
 - **Host files,** in `<git common dir>/session-roles/daily-agent-report/`: one day file per day (a cache that can be
   made again), `last-run.json` (outcome of the last `--post`) and `target.json`, written by hand:
   `{"repo": "<owner>/<private repository>", "issue": <number>}`, optionally with `quota_history`.
