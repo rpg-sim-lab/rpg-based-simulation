@@ -7,6 +7,7 @@ same with the trace on, off or failing, each comparison is recorded once beside 
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, List, Tuple
 
@@ -51,9 +52,9 @@ def _slot():
 
 
 def _equal_scene(hp):
-    """The raider made the merchant's equal, so the flight wins the comparison."""
+    """The raider made the merchant's equal and given a troll's slow legs (1.75 ticks a tile to 1.25, so no blow on the way), so the flight wins the comparison."""
     state, m = _scene(hp=hp, damage=17)
-    return _equalise(state, m, state.entities[HUNTER], worn=True)
+    return _equalise(state, m, replace(state.entities[HUNTER], kind="troll"), worn=True)
 
 
 def _decide(state, entity):

@@ -23,9 +23,16 @@ NO_KIND_SIZE = "medium"
 def step_ticks(entity: EntityState, tile_cost: float) -> float:
     """The ticks a step onto a tile of ``tile_cost`` takes this body: ``tile_cost`` times its kind's ticks, never under one tick, then times its load and its held states. With neither load nor
     state the result is ``tile_cost`` times the kind's ticks as it is, so the part of a tick a road saves counts, up to the one step a tick movement allows."""
-    base = tile_cost * _kind(entity)[0]
-    load = load_factor(entity)
-    wounds = held_pace(entity)
+    return _paced(tile_cost * _kind(entity)[0], load_factor(entity), held_pace(entity))
+
+
+def seen_pace(other: EntityState) -> float:
+    """What another body may know about ``other``'s legs: its kind's ticks for a plain tile. It never asks the load or the held states."""
+    return _paced(_kind(other)[0], 1.0, None)
+
+
+def _paced(base: float, load: float, wounds: Optional[float]) -> float:
+    """``base`` ticks, never under one tick once a load or a held state slows the body, then times both."""
     if load == 1.0 and wounds is None:
         return base
     return max(base, 1.0) * load * (1.0 if wounds is None else wounds)
