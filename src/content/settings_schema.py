@@ -171,6 +171,10 @@ class WalkingSettingsDefinition(CatalogBaseDefinition):
     load_full_share: float = Field(..., gt=0.0, description="Share of capacity at which the slowing is complete")
     load_full_factor: float = Field(..., ge=1.0, description="A step at a full load takes this many times as long")
     claim_wait_credit_max: int = Field(..., ge=0, strict=True, description="Most ticks of waiting that count towards having started for a contested tile first")
+    walk_price: float = Field(..., ge=0.0, description="Stamina a walked tile costs, and each body of a swap of places")
+    run_price: float = Field(..., gt=0.0, description="Stamina a running tile costs")
+    run_factor: float = Field(..., gt=0.0, le=1.0, description="A running tile takes this many times the walking ticks, never under one tick")
+    breath_weight: float = Field(..., gt=0.0, description="How much spent breath weighs against the haste of a move when a body chooses to run a tile")
 
     @model_validator(mode="after")
     def validate_values(self) -> "WalkingSettingsDefinition":

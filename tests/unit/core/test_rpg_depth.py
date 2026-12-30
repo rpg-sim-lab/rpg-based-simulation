@@ -25,7 +25,7 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
-from src.core.movement_modes import MovementMode
+from src.core.movement_modes import Gait, MovementMode
 from src.core.skills import SkillCategory
 from src.core.state import (
     AttributeComponent,
@@ -52,6 +52,7 @@ from src.core.updates import (
 )
 from src.engine.blow_numbers import attack_of
 from src.engine.combat import CombatResolutionSystem
+from src.engine.walking_clock import gait_terms
 from src.engine.rpg_depth import (
     ATTRIBUTE_CAP,
     LEASH_CHASE_MULTIPLIER,
@@ -116,12 +117,11 @@ class TestStaminaDrainOnAttack:
     # Logic ID: COMB-110
 
     def test_stamina_decreases_on_move(self):
-        """test_stamina_decreases_on_move: movement drains stamina by MOVE_COST."""
+        """A walked tile and a running tile cost their gait's price."""
         # VERIFIED v2: stamina_drain_movement
-        stamina = StaminaComponent(current=100.0)
-        cost = StaminaService.drain_move(stamina)
-        assert cost == stamina.MOVE_COST
-        assert cost == 3.0
+        entity = V2EntityBuilder(1).kind("HERO").location(5, 5).build()
+        assert gait_terms(entity, Gait.WALK).price == 1.0
+        assert gait_terms(entity, Gait.RUN).price == 6.0
 
     # Logic ID: COMB-111
 

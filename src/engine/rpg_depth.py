@@ -60,12 +60,6 @@ class StaminaService:
         return stamina.ATTACK_COST
 
     @staticmethod
-    def drain_move(stamina: StaminaComponent) -> float:
-        """Returns the stamina cost for a movement action."""
-        # VERIFIED v2: stamina_drain_movement
-        return stamina.MOVE_COST
-
-    @staticmethod
     def drain_harvest(stamina: StaminaComponent) -> float:
         """Returns the stamina cost for a harvest tick."""
         # VERIFIED v2: stamina_drain_harvest

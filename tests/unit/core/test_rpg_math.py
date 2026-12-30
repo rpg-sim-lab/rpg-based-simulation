@@ -9,10 +9,9 @@ from src.core.state import (
     EquipmentComponent,
     EquipSlot,
     IdentityComponent,
-    StaminaComponent,
     WoundState,
 )
-from src.engine.rpg_depth import SkillScalingService, StaminaService, WoundService
+from src.engine.rpg_depth import SkillScalingService, WoundService
 from src.progression.leveling import LevelingService
 from tests.helpers.invented_items import HEAVY_PLATE, declare_item
 
@@ -120,12 +119,6 @@ def test_neither_weight_nor_agility_moves_the_gate():
     assert stats["move_cost"] == 10.0
 
 def test_stamina_and_wounds():
-    stamina = StaminaComponent(current=100.0, max_stamina=100.0)
-    
-    # Drain move
-    cost = StaminaService.drain_move(stamina)
-    assert cost == 3.0
-
     # Wound impact
     attrs = AttributeComponent(strength=10, vitality=10, agility=10, endurance=10)
     wound = WoundState(id="w1", kind="SLASH", severity=0.5, tick_inflicted=100, atk_penalty=5, def_penalty=3, max_hp_penalty=20)

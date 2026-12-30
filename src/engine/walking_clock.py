@@ -1,15 +1,16 @@
 """The walking clock: the body's kind, the ground, its load and its wounds give one number, the ticks it takes for a tile.
 
-The kind's ticks are ``walk_ticks`` of its species row, the load numbers ``data/content/movement/walking_settings.yaml``, the wounds the pace of the held body states. Movement carries the
-result on ``navigation.step_ready_tick``, so the unused part of a tick is kept. Nothing is stored here."""
+The kind's ticks are ``walk_ticks`` of its species row, the load numbers ``data/content/movement/walking_settings.yaml``, the wounds the pace of the held body states. A gait adds one factor
+on the time and a price in stamina (``gait_terms``). Movement carries the result on ``navigation.step_ready_tick``, so the unused part of a tick is kept. Nothing is stored here."""
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import NamedTuple, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.walking_settings import WalkingSettings, walking_settings
 from src.core.inventory import InventoryService
 from src.core.items import ItemRegistry
+from src.core.movement_modes import Gait
 from src.core.species import species_of
 from src.core.state import EntityState
 from src.engine.body_states import held_pace
@@ -20,15 +21,40 @@ NO_KIND_WALK_TICKS = 1.0
 NO_KIND_SIZE = "medium"
 
 
-def step_ticks(entity: EntityState, tile_cost: float) -> float:
-    """The ticks a step onto a tile of ``tile_cost`` takes this body: ``tile_cost`` times its kind's ticks, never under one tick, then times its load and its held states. With neither load nor
-    state the result is ``tile_cost`` times the kind's ticks as it is, so the part of a tick a road saves counts, up to the one step a tick movement allows."""
-    return _paced(tile_cost * _kind(entity)[0], load_factor(entity), held_pace(entity))
+class GaitTerms(NamedTuple):
+    """What a gait does to one tile: the factor on the walking ticks and the stamina it costs."""
+    time_factor: float
+    price: float
+
+
+class Legs(NamedTuple):
+    """What a body's species row says about its movement."""
+    walk_ticks: float
+    size: str
+    run_factor: Optional[float]
+
+
+def gait_terms(entity: EntityState, gait: Gait) -> GaitTerms:
+    """A gait's time and price for this body, together: the step, the swap of places and every later gait read them here."""
+    settings = walking_settings()
+    if gait is Gait.WALK:
+        return GaitTerms(1.0, settings.walk_price)
+    own = _kind(entity).run_factor
+    return GaitTerms(settings.run_factor if own is None else own, settings.run_price)
+
+
+def step_ticks(entity: EntityState, tile_cost: float, gait: Gait = Gait.WALK) -> float:
+    """The ticks a step onto a tile of ``tile_cost`` takes this body: ``tile_cost`` times its kind's ticks and the gait's factor, never under one tick, then times its load and its held states.
+    A walked tile with neither load nor state is ``tile_cost`` times the kind's ticks as it is, so the part of a tick a road saves counts, up to the one step a tick movement allows."""
+    base = tile_cost * _kind(entity).walk_ticks
+    if gait is Gait.RUN:
+        base = max(base * gait_terms(entity, gait).time_factor, 1.0)
+    return _paced(base, load_factor(entity), held_pace(entity))
 
 
 def seen_pace(other: EntityState) -> float:
     """What another body may know about ``other``'s legs: its kind's ticks for a plain tile. It never asks the load or the held states."""
-    return _paced(_kind(other)[0], 1.0, None)
+    return _paced(_kind(other).walk_ticks, 1.0, None)
 
 
 def _paced(base: float, load: float, wounds: Optional[float]) -> float:
@@ -87,16 +113,16 @@ def carry_capacity(entity: EntityState, settings: Optional[WalkingSettings] = No
     identity = entity.identity
     strength = attributes_in_effect(entity.attributes, identity.active_breakthroughs, identity.class_id).strength
     capacity = numbers.capacity_base + numbers.capacity_per_strength * max(0, strength - numbers.capacity_strength_floor)
-    return capacity * numbers.size_factor[_kind(entity)[1]]
+    return capacity * numbers.size_factor[_kind(entity).size]
 
 
-def _kind(entity: EntityState) -> Tuple[float, str]:
-    """(ticks a plain tile takes the kind, its body size) from the species row; a body model that declares no size counts as medium."""
+def _kind(entity: EntityState) -> Legs:
+    """The kind's ticks for a plain tile, its body size and its own run factor from the species row; a body model that declares no size counts as medium."""
     catalog = warmed_catalog()
     species_id = species_of(entity)
     species = catalog.get_species(species_id) if species_id else None
     if species is None:
-        return NO_KIND_WALK_TICKS, NO_KIND_SIZE
+        return Legs(NO_KIND_WALK_TICKS, NO_KIND_SIZE, None)
     body = catalog.get_body_model(species.body_model)
     size = body.size if body is not None else None
-    return species.walk_ticks, size or NO_KIND_SIZE
+    return Legs(species.walk_ticks, size or NO_KIND_SIZE, species.run_factor)

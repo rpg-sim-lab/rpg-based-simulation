@@ -1,9 +1,10 @@
 import pytest
 from dataclasses import replace
 from src.core.state import AuthoritativeState, EntityState, NavigationComponent, CombatComponent
-from src.core.movement_modes import MovementMode
+from src.core.movement_modes import Gait, MovementMode
 from src.core.updates import StateUpdate, EntityUpdate, NavigationUpdate
 from src.engine.movement import MovementSystem
+from src.engine.walking_clock import gait_terms
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.core.builder import V2EntityBuilder
 
@@ -101,4 +102,4 @@ def test_successful_move_no_longer_costs_readiness():
     assert updates[1].new_position == (6.0, 5.0)
     assert updates[1].readiness_delta == 0.0
     assert updates[1].stamina_update is not None
-    assert updates[1].stamina_update.current_delta == -hero.stamina.MOVE_COST
+    assert updates[1].stamina_update.current_delta == -gait_terms(hero, Gait.WALK).price

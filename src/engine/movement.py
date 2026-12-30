@@ -10,11 +10,11 @@ from src.content.wayround_settings import WayroundSettings, wayround_settings
 from src.core.arrival import has_arrived
 from src.core.giveup_records import GiveUpRecord
 from src.core.navigation_experience import NavCause, NeedService, RingEvidence, ring_evidence_of
-from src.core.movement_modes import MovementMode
+from src.core.movement_modes import Gait, MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, StaminaUpdate
 from src.core.enums import ReasonCode
 
-from src.engine.walking_clock import step_start, step_ticks
+from src.engine.walking_clock import gait_terms, step_start, step_ticks
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
@@ -284,7 +284,7 @@ class MovementSystem:
                 return EntityUpdate(
                     entity_id=occupant.id, new_position=yield_tile, moved_this_tick=True,
                     navigation=NavigationUpdate(moved_recently_set=True, last_moved_tick_set=current_tick, failure_reason_clear=True,
-                                                step_ready_tick_set=MovementSystem._step_ready_tick(occupant, True, yield_tile, current_tick, state_or_context))
+                                                step_ready_tick_set=MovementSystem._step_ready_tick(occupant, yield_tile, current_tick, state_or_context))
                 )
         return None
 
@@ -302,12 +302,13 @@ class MovementSystem:
         return NavigationSystem.get_next_step(entity, target_pos, state_or_context)
 
     @staticmethod
-    def _step_ready_tick(entity: EntityState, success: bool, effective_target: Optional[Tuple[float, float]], current_tick: int, state_or_context: Any) -> Optional[float]:
-        """Terrain cost is time (D75): entering a tile of cost N holds the next step back N ticks, stretched by the body's kind, load and held states (``step_ticks``). The carried time is kept
-        only while it is within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain for a body that takes one tick a tile)."""
-        if not success or effective_target is None or effective_target == entity.navigation.position:
+    def _step_ready_tick(entity: EntityState, effective_target: Optional[Tuple[float, float]], current_tick: int, state_or_context: Any, gait: Gait = Gait.WALK) -> Optional[float]:
+        """Terrain cost is time (D75): entering a tile of cost N holds the next step back N ticks, stretched by the body's kind, gait, load and held states (``step_ticks``). The carried time is kept
+        only while it is within the last tick, so the entity never takes more than one step per tick (a road, cost 0.5, is no faster than plain for a body that takes one tick a tile).
+        ``effective_target`` None (no step is taken) gives None."""
+        if effective_target is None or effective_target == entity.navigation.position:
             return None
-        return step_start(entity, current_tick) + step_ticks(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context))
+        return step_start(entity, current_tick) + step_ticks(entity, TerrainCostService.get_tile_cost((int(effective_target[0]), int(effective_target[1])), state_or_context), gait)
 
     @staticmethod
     def resolve_move(
@@ -449,9 +450,11 @@ class MovementSystem:
         # 5. Final Subject Execution. Stepping away from an adjacent enemy is an ordinary step: it draws no blow.
         actor_up = updates.get(entity.id, EntityUpdate(entity_id=entity.id))
 
-        # Stamina drain on movement (Checklist Part 6 Section E)
+        # Stamina drain on movement (Checklist Part 6 Section E): the gait's price
         # VERIFIED v2: stamina_drain_movement
-        stamina_upd = StaminaUpdate(current_delta=-entity.stamina.MOVE_COST) if success else None
+        gait = Gait.WALK
+        price = gait_terms(entity, gait).price
+        stamina_upd = StaminaUpdate(current_delta=-price) if success else None
 
         # Navigation Update Payload
         new_region_id = None
@@ -461,8 +464,8 @@ class MovementSystem:
                  new_region_id = new_region.id
 
         nav_upd = NavigationUpdate(
-            step_ready_tick_set=MovementSystem._step_ready_tick(entity, success, effective_target, current_tick, state_or_context),
-            step_stamina_paid=entity.stamina.MOVE_COST if success else None,
+            step_ready_tick_set=MovementSystem._step_ready_tick(entity, effective_target if success else None, current_tick, state_or_context, gait),
+            step_stamina_paid=price if success else None,
             moved_recently_set=True,
             last_moved_tick_set=current_tick if success and effective_target != entity.navigation.position else None,  # PERC-02: a move = any position change by the movement apply path: this step, a position swap, a yield displacement (not lodge entry/exit)
             failure_reason=None if success else reason_code,

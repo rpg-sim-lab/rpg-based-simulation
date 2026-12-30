@@ -89,7 +89,6 @@ class StaminaComponent:
 
     # Drain constants
     ATTACK_COST: ClassVar[float] = 8.0
-    MOVE_COST: ClassVar[float] = 3.0
     HARVEST_COST: ClassVar[float] = 5.0
     SKILL_COST_MULT: ClassVar[float] = 1.0  # Multiplied by skill.cost
 
