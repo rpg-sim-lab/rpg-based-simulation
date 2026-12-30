@@ -210,12 +210,8 @@ class ContractService:
         if betrayal:
             sentiment_delta = -1.0 # Immediate max distrust
             
-        bond_updates_source = [
-            SocialBondUpdate(target_id=contract.target_id, sentiment_delta=sentiment_delta, familiarity_delta=familiarity_delta)
-        ]
-        bond_updates_target = [
-            SocialBondUpdate(target_id=contract.source_id, sentiment_delta=sentiment_delta, familiarity_delta=familiarity_delta)
-        ]
+        bond_updates_source = [SocialBondUpdate(target_id=contract.target_id, sentiment_delta=sentiment_delta, familiarity_delta=familiarity_delta)]
+        bond_updates_target = [SocialBondUpdate(target_id=contract.source_id, sentiment_delta=sentiment_delta, familiarity_delta=familiarity_delta)]
         
         # Reputation impact
         heroism_delta = 0.05 if success else 0.0
