@@ -49,8 +49,8 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
 def test_a_bad_row_is_refused_and_there_is_no_silent_default(tmp_path, values):
     repo, report = _load(_content_with(tmp_path, "bad", **values))
     assert FILE in report.schema_errors
-    with pytest.raises(BodyStatesError, match="body_states.yaml"):
-        body_state_rows(repo)
+    with pytest.raises(BodyStatesError, match="body_states.yaml"):  # the other rows still load
+        wounded_health_share(repo)
 
 
 def test_a_second_row_with_the_same_id_is_reported(tmp_path):

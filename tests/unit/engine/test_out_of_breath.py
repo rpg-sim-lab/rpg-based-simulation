@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from src.content.body_states import is_out_of_breath, skills_barred
-from src.core.enums import ReasonCode
+from src.core.enums import Faction, ReasonCode
 from src.core.state import StaminaComponent, StatusEffectState
 from src.core.updates import EntityUpdate, StaminaUpdate, StateUpdate
 from src.engine.apply import ApplyPath
@@ -28,8 +28,8 @@ SKILL = "power_strike"
 def _body(stamina: float, *, held: bool = False, max_stamina: float = 100.0):
     body = make_entity(BODY, kind="goblin", pos=(1.0, 0.0))
     return replace(body, stamina=StaminaComponent(current=stamina, max_stamina=max_stamina),
-                   identity=replace(body.identity, learned_skills=frozenset({SKILL})),
-                   combat=replace(body.combat, status_effects=(BREATHLESS,) if held else ()))
+                   identity=replace(body.identity, learned_skills={SKILL}),
+                   combat=replace(body.combat, status_effects=[BREATHLESS] if held else []))
 
 
 def _kinds(body) -> list:
@@ -82,11 +82,13 @@ def test_it_is_slow_without_skills_and_told_by_the_held_state():
 @pytest.mark.parametrize("stamina, held", [(0.0, True), (100.0, False)], ids=["tired", "rested"])
 def test_a_tired_body_strikes_with_its_full_attack(stamina, held):
     body = _body(stamina, held=held)
-    target = make_entity(TARGET, kind="goblin", pos=(2.0, 0.0))
+    body = replace(body, combat=replace(body.combat, readiness=100.0), identity=replace(body.identity, faction=Faction.MONSTER_HORDE))
+    target = make_entity(TARGET, kind="human", faction=Faction.HERO_GUILD, pos=(2.0, 0.0))
     state = make_state(entities=(body, target))
 
     update = CombatResolutionSystem.resolve_attack(body, target, state)
 
+    assert update.outcome_kind != "REJECTED", update.failure_reason
     assert update.trace["FINAL_ATK_MULT"] == 1.0
 
 
