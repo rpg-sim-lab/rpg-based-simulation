@@ -275,6 +275,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
 
     danger: Optional[str] = Field(None, description="How dangerous the kind is in truth: small, medium, large or extreme (absent = its power band); no reader yet")
     walk_ticks: float = Field(..., gt=0.0, description="Ticks a body of this kind takes to walk one plain tile (read by src.engine.walking_clock); required, so a kind without it fails at load")
+    run_factor: Optional[float] = Field(None, gt=0.0, le=1.0, description="A running tile of this kind takes this many times its walking ticks (absent = the walking settings' run_factor; 1.0 = it never runs)")
     temperament: Optional[str] = Field(None, description="timid, steady or aggressive (absent = undeclared); no reader yet")
     group_habit: Optional[str] = Field(None, description="solitary, group or pack (absent = undeclared); no reader yet")
 
@@ -760,6 +761,9 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     level_up_bravery_weight: float = Field(..., ge=0.0, le=1.0, strict=True, description="How far bravery moves a clever body's strength gain away from the written one, as a share of it")
     attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
     skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
+    largest_stamina_base: float = Field(..., gt=0.0, strict=True, description="The largest stamina of a body with no endurance above the counted-from point")
+    largest_stamina_per_endurance: float = Field(..., ge=0.0, strict=True, description="Largest stamina per endurance point above the counted-from point")
+    largest_stamina_counted_from: int = Field(..., ge=0, strict=True, description="Endurance above this counts")
 
     @field_validator("band_weight")
     @classmethod

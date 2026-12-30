@@ -72,7 +72,7 @@ per module. §6 says how the scan was checked and what it cannot see.
 
 <!-- BEGIN GENERATED: tools/perf/wall_clock_inventory.py -->
 
-Generated from commit `838d2b6b0ce2bd000b0ca016244246e9500ee120` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
+Generated from commit `c59ed0431f27cf065c42c474ab4cfe9577e857b1` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/wall_clock_inventory.py --update-doc docs/performance/wall_clock_inventory.md
@@ -80,7 +80,7 @@ python3 tools/perf/wall_clock_inventory.py --format json > docs/performance/wall
 python3 tools/perf/wall_clock_inventory.py --check docs/performance/wall_clock_inventory.json
 ```
 
-Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 681.
+Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 684.
 
 ### G1. Reads in modules reachable from the kernel (guards are the conditions inside the enclosing function, as written)
 
@@ -244,8 +244,8 @@ Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the 
 | 371 | `src/simulation_quality/quality_hub.py` | 117 | `QualityHub.__init__` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |
 | 372 | `src/simulation_quality/quality_report.py` | 175 | `QualityReportBuilder.build` | datetime.datetime.now | wall-clock | - | none in this function |
 | 373 | `src/simulation_quality/wiring.py` | 33 | `build_quality_wiring` | os.environ.get | environment | QUALITY_PROFILE | try |
-| 388 | `src/worldbuilding/compiler.py` | 511 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
-| 389 | `src/worldbuilding/compiler.py` | 968 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
+| 388 | `src/worldbuilding/compiler.py` | 527 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
+| 389 | `src/worldbuilding/compiler.py` | 954 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
 | 390 | `src/worldbuilding/repository.py` | 209 | `WorldRepository._update_index_entry` | datetime.datetime.now | wall-clock | - | none in this function |
 | 391 | `src/worldbuilding/repository.py` | 281 | `WorldRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | try; if yaml_file.is_file(); if path.is_dir(); if self.worlds_dir.is_dir() |
 | 392 | `src/worldbuilding/repository.py` | 297 | `WorldRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | if yaml_file.is_file(); if path.is_dir(); if self.worlds_dir.is_dir() |
@@ -452,11 +452,11 @@ Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the 
 | 346 | `src/perf/bench_harness.py` | 318 | `BenchHarness._collect_and_read` | time.perf_counter | wall-clock | - | none in this function |
 | 347 | `src/perf/bench_harness.py` | 320 | `BenchHarness._collect_and_read` | time.perf_counter | wall-clock | - | none in this function |
 | 348 | `src/perf/bench_harness.py` | 328 | `BenchHarness._rss_mb` | psutil.Process.memory_info | memory | - | none in this function |
-| 349 | `src/perf/benchmark_record.py` | 655 | `collect_runtime` | psutil.cpu_count | CPU/host topology | - | none in this function |
-| 350 | `src/perf/benchmark_record.py` | 656 | `collect_runtime` | psutil.virtual_memory | memory | - | none in this function |
-| 351 | `src/perf/benchmark_record.py` | 714 | `utc_now` | datetime.datetime.now | wall-clock | - | none in this function |
-| 352 | `src/perf/benchmark_record.py` | 719 | `default_samples_dir` | os.environ.get | environment | - | none in this function |
-| 353 | `src/perf/benchmark_record.py` | 736 | `write_samples_file` | uuid.uuid4 | entropy | - | none in this function |
+| 349 | `src/perf/benchmark_record.py` | 657 | `collect_runtime` | psutil.cpu_count | CPU/host topology | - | none in this function |
+| 350 | `src/perf/benchmark_record.py` | 658 | `collect_runtime` | psutil.virtual_memory | memory | - | none in this function |
+| 351 | `src/perf/benchmark_record.py` | 716 | `utc_now` | datetime.datetime.now | wall-clock | - | none in this function |
+| 352 | `src/perf/benchmark_record.py` | 721 | `default_samples_dir` | os.environ.get | environment | - | none in this function |
+| 353 | `src/perf/benchmark_record.py` | 738 | `write_samples_file` | uuid.uuid4 | entropy | - | none in this function |
 | 354 | `src/perf/long_run_harness.py` | 184 | `LongRunStabilityHarness.__init__` | psutil.Process | CPU/host topology | - | none in this function |
 | 355 | `src/perf/long_run_harness.py` | 344 | `LongRunStabilityHarness._warm_up` | psutil.Process.memory_info | memory | - | none in this function |
 | 356 | `src/perf/long_run_harness.py` | 356 | `LongRunStabilityHarness._sample` | time.perf_counter | wall-clock | - | none in this function |
@@ -482,7 +482,7 @@ Reads found: 394 (163 in modules reachable from `src.engine.kernel` through the 
 | 384 | `src/simulation_quality/worker.py` | 113 | `QualityWorker.run` | os.environ.get | environment | QUALITY_STALE_WARNING_SECONDS | none in this function |
 | 385 | `src/testing/scenario_runner.py` | 35 | `ScenarioRunner.execute` | time.perf_counter | wall-clock | - | none in this function |
 | 386 | `src/testing/scenario_runner.py` | 145 | `ScenarioRunner.execute` | time.perf_counter | wall-clock | - | none in this function |
-| 387 | `src/worldassembly/resolver.py` | 705 | `WorldAssemblyResolver.assemble` | datetime.datetime.now | wall-clock | - | none in this function |
+| 387 | `src/worldassembly/resolver.py` | 706 | `WorldAssemblyResolver.assemble` | datetime.datetime.now | wall-clock | - | none in this function |
 | 393 | `src/worldgeneration/generator.py` | 341 | `WorldProceduralGenerator.generate` | datetime.datetime.now | wall-clock | - | none in this function |
 | 394 | `src/worldgeneration/generator.py` | 608 | `ProceduralCompositionGenerator.generate` | datetime.datetime.now | wall-clock | - | none in this function |
 

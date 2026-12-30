@@ -121,7 +121,7 @@ destination.
 - **Rules invoked:** MOV-04 (cost may be incurred per step, even when the overall attempt is
   later interrupted), COST-03 (reused directly).
 - **Result: covered — the explicit cross-batch challenge the instruction required.**
-  `StaminaUpdate(current_delta=-entity.stamina.MOVE_COST) if success else None` ties cost to
+  the stamina price of the step's gait is charged only for a successful step, which ties cost to
   *this tick's* step succeeding, not the overall journey completing — an earlier successful
   step's cost is never revisited when a later step in the same journey fails.
 

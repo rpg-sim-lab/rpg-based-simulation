@@ -3,55 +3,64 @@
 from __future__ import annotations
 
 from dataclasses import fields, is_dataclass, replace
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
-
-from src.core.derived_stats import AttributeUse
-from src.core.state import (
-    EntityState,
-    IdentityComponent,
-    CombatComponent,
-    InventoryComponent,
-    LifecycleComponent,
-    BiologicalComponent,
-    SocialComponent,
-    NavigationComponent,
-    InteractionComponent,
-    TaskComponent,
-    AptitudeComponent,
-    AttributeComponent,
-    EquipmentComponent,
-    EquipSlot,
-    ItemStack,
-    StaminaComponent,
-    PersonalityComponent,
-    LifeStage,
-    WoundState,
-    ScarState,
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
 )
 
-from src.core.strategic import (
-    StrategicComponent,
-    CognitionProfile,
-    ProjectState,
-    BlockerState,
-    LeadState,
-    DirectiveState,
-    ConcernState,
-    SourceTrustEntry,
-    TurningPointState,
-    ContractState,
-    CommittedIntention,
-)
-
-from src.core.enums import EntityRole, Faction, PassiveDeathCause
-from src.core.movement_modes import MovementMode
-from src.core.self_model import SelfModelBundle
-from src.core.life_span import LifeStart
 from src.core.cognition import CognitionModel
 from src.core.creature_cards import cards_by_id
+from src.core.derived_stats import AttributeUse
+from src.core.enums import EntityRole, Faction, PassiveDeathCause
+from src.core.life_span import LifeStart
 from src.core.models.social import CreatureCard
-from src.core.updates import EntityUpdate, SocialUpdate, SocialBondUpdate
-from src.systems.lifecycle_systems.genetics import GeneticsSystem, GeneticProfile
+from src.core.movement_modes import MovementMode
+from src.core.self_model import SelfModelBundle
+from src.core.state import (
+    AptitudeComponent,
+    AttributeComponent,
+    BiologicalComponent,
+    CombatComponent,
+    EntityState,
+    EquipmentComponent,
+    EquipSlot,
+    IdentityComponent,
+    InteractionComponent,
+    InventoryComponent,
+    ItemStack,
+    LifecycleComponent,
+    LifeStage,
+    NavigationComponent,
+    PersonalityComponent,
+    ScarState,
+    SocialComponent,
+    StaminaComponent,
+    TaskComponent,
+    WoundState,
+)
+from src.core.strategic import (
+    BlockerState,
+    CognitionProfile,
+    CommittedIntention,
+    ConcernState,
+    ContractState,
+    DirectiveState,
+    LeadState,
+    ProjectState,
+    SourceTrustEntry,
+    StrategicComponent,
+    TurningPointState,
+)
+from src.core.updates import EntityUpdate, SocialBondUpdate, SocialUpdate
+from src.systems.lifecycle_systems.genetics import GeneticProfile, GeneticsSystem
 from src.systems.social_systems.reputation import ReputationService
 
 
@@ -136,6 +145,7 @@ class V2EntityBuilder:
         self._inventory = InventoryComponent()
         self._combat = CombatComponent()
         self._final_stat_uses: Optional[Sequence[AttributeUse]] = None
+        self._largest_stamina_rule: Optional[Callable[[int], float]] = None
         self._navigation = NavigationComponent()
         self._strategic = StrategicComponent()
         self._social = SocialComponent()
@@ -170,9 +180,12 @@ class V2EntityBuilder:
         self._cognition = component
         return self
 
-    def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse]) -> V2EntityBuilder:
-        """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives."""
+    def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse],
+                                     largest_stamina: Optional[Callable[[int], float]] = None) -> V2EntityBuilder:
+        """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives.
+        ``largest_stamina`` is the rule for the body's largest stamina from its endurance: with it, the body starts full at that maximum."""
         self._final_stat_uses = uses
+        self._largest_stamina_rule = largest_stamina
         return self
 
     def build(self) -> EntityState:
@@ -181,6 +194,9 @@ class V2EntityBuilder:
         self._combat = _with_float_attack_and_defence(self._combat)
         if self._final_stat_uses is not None:
             self._combat = _with_residual_base_terms(self._combat, self._attributes, self._final_stat_uses)
+        if self._largest_stamina_rule is not None:
+            largest = self._largest_stamina_rule(self._attributes.endurance)
+            self._stamina = replace(self._stamina, current=largest, max_stamina=largest)
         navigation = _component(
             NavigationComponent,
             **{
@@ -757,8 +773,6 @@ class V2EntityBuilder:
         max_stamina: Optional[float] = None,
         regen_rate: Optional[float] = None,
         rest_regen_rate: Optional[float] = None,
-        exhaustion_threshold: Optional[float] = None,
-        exhaustion_penalty: Optional[float] = None,
     ) -> V2EntityBuilder:
         current_values = self._stamina_to_dict()
 
@@ -767,8 +781,6 @@ class V2EntityBuilder:
             "max_stamina": max_stamina,
             "regen_rate": regen_rate,
             "rest_regen_rate": rest_regen_rate,
-            "exhaustion_threshold": exhaustion_threshold,
-            "exhaustion_penalty": exhaustion_penalty,
         }
 
         for key, value in updates.items():

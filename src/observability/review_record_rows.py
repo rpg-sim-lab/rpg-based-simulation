@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence
 
+from src.content.body_states import is_out_of_breath
 from src.content.common_knowledge_seed import warmed_catalog
 from src.core.governance import RuntimeMode
 from src.core.spawn_source import SpawnKind
@@ -57,7 +58,8 @@ def body_fields(entity: EntityState) -> Dict[str, Any]:
     return {"position": point(nav.position), "target": point(nav.target), "movement_mode": _value(nav.movement_mode), "lodged_in": nav.lodged_in,
             "gold": number(entity.inventory.gold), "hp": number(entity.combat.hp), "max_hp": number(entity.combat.max_hp), "alive": entity.combat.alive,
             "level": entity.identity.evolution_level,
-            "faction_id": entity.identity.properties.get("faction_id"), "work_kind": entity.task.work_kind, "goal": goal_of(entity)}
+            "faction_id": entity.identity.properties.get("faction_id"), "work_kind": entity.task.work_kind, "goal": goal_of(entity),
+            "out_of_breath": is_out_of_breath(entity)}
 
 
 def body_facts(entity: EntityState) -> Dict[str, Any]:

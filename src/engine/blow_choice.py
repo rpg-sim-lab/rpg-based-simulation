@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from src.content.body_states import skills_barred
 from src.content.skills import SkillRow, active_skill
 from src.core.skills import SkillCategory
 from src.engine.blow_numbers import attack_of, defence_against
@@ -70,13 +71,14 @@ def _landing_tick(state: AuthoritativeState, entity: EntityState) -> float:
 
 
 def blows_ready(blows: Sequence[Blow], state: AuthoritativeState, entity: EntityState, target: EntityState) -> list[Blow]:
-    """Those whose own reach holds the target, that the body can afford now, and that will have rested by the tick the swing lands."""
+    """Those whose own reach holds the target, that the body can afford now, and that will have rested by the tick the swing lands. A body whose state bars skills has its plain blow alone."""
     distance = manhattan_tile_distance(entity.navigation.position, target.navigation.position)
     lands = _landing_tick(state, entity)
+    barred = skills_barred(entity)
     return [
         blow for blow in blows
         if LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state, blow.reach))
-        and (blow.skill is None or (StaminaService.can_use_skill(entity.stamina, blow.skill.cost) and entity.identity.cooldowns.get(blow.skill.id, 0) <= lands))
+        and (blow.skill is None or (not barred and StaminaService.can_use_skill(entity.stamina, blow.skill.cost) and entity.identity.cooldowns.get(blow.skill.id, 0) <= lands))
     ]
 
 

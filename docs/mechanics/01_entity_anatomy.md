@@ -39,7 +39,7 @@ Combat stats are recalculated whenever attributes or equipment change.
 ```python
 # Health & Stamina
 Max_HP = base_hp + (vitality * 2) + int(endurance * 0.5) + gear_hp
-Max_Stamina = 50.0 + (endurance * 5.0)
+Max_Stamina = 100.0 + 5.0 * max(0, endurance - 5)
 
 # Offense & Defense
 Attack = base_atk + (strength * 0.5) + gear_atk
@@ -137,7 +137,7 @@ The simulation tracks biological "Pressures" that degrade over time.
 | :--- | :--- | :--- | :--- |
 | **Hunger** | `+0.1` base per tick, scaled by the kind's need profile (`humanoid_survival` is "low": `+0.05`, owner decision 33) | 100.0 | **85.0**: Weakened (stamina and readiness recover at half rate, attack x0.8). **95.0**: Starving (1 HP lost every `round(6000 / max_hp)` ticks, so a full-health body dies about 6000 ticks, 2.5 days, after the line) |
 | **Sleep Debt** | `+0.05` (scaled by the kind's need profile) | 100.0 | **80**: Weakened (recovery at half rate, attack x0.8). **98**: Collapse (the subject falls asleep where it stands, takes no action until its debt is below the wake line, and loses no health: owner decision 41) |
-| **Stamina** | `-3.0` (per move) | `Max_Stamina` | **< Exhaustion Threshold**: Exhausted state |
+| **Stamina** | `-1.0` a walked tile, `-6.0` a run tile | `Max_Stamina` | **Below 10, until back at 30**: Out of breath (ch02 section 8) |
 
 ### Staged Sleep Debt (SURV-02, owner decision 41)
 Lack of sleep ends in collapse, never in lost health. The stages derive from `sleep_debt` alone (no extra state) and are tuned in one table, `src/engine/sleep_debt.py::SLEEP_DEBT`:
@@ -171,7 +171,8 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ### Stamina Service
 *   **Attack Cost**: `stamina.ATTACK_COST` (Base: 8.0)
 *   **Harvest Cost**: `stamina.HARVEST_COST` (Base: 5.0)
-*   **Regeneration**: `min(rate, headroom)` (2.0 per tick, 8.0 when resting: 4.0x faster)
+*   **Regeneration**: `min(rate, headroom)` (2.0 per tick, 8.0 when resting: 4.0x faster; half while weakened by hunger or sleep debt)
+*   **Movement**: walking costs 1 a tile and never tires a body, because a body takes at most one tile a tick and the weakest wins back 1 a tick. Running costs 6 a tile.
 
 ---
 

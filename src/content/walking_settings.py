@@ -28,6 +28,10 @@ class WalkingSettings:
     load_full_share: float
     load_full_factor: float
     claim_wait_credit_max: int
+    walk_price: float
+    run_price: float
+    run_factor: float
+    breath_weight: float
 
 
 _BOUND: Optional[Tuple[object, WalkingSettings]] = None

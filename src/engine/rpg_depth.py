@@ -15,12 +15,15 @@ checklist's sections:
 - Z10 (Skill scaling math, attribute caps)
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, Dict, Any, List, Set, Tuple
+
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
+
+from src.content.body_states import skills_barred
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
 from src.core.derived_stats import without_float_noise
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState, AuthoritativeState, StaminaComponent
+    from src.core.state import AuthoritativeState, EntityState, StaminaComponent
 
 # ─── Attribute Caps ───────────────────────────────────────────────────────────
 
@@ -51,21 +54,10 @@ class StaminaService:
     """Authoritative stamina drain and regeneration logic."""
 
     @staticmethod
-    def derive_max_stamina(endurance: int) -> float:
-        """Max stamina = 50 + endurance * 5."""
-        return 50.0 + endurance * 5.0
-
-    @staticmethod
     def drain_attack(stamina: StaminaComponent) -> float:
         """Returns the stamina cost for an attack action."""
         # VERIFIED v2: stamina_drain_attack
         return stamina.ATTACK_COST
-
-    @staticmethod
-    def drain_move(stamina: StaminaComponent) -> float:
-        """Returns the stamina cost for a movement action."""
-        # VERIFIED v2: stamina_drain_movement
-        return stamina.MOVE_COST
 
     @staticmethod
     def drain_harvest(stamina: StaminaComponent) -> float:
@@ -86,17 +78,9 @@ class StaminaService:
         return stamina.current >= StaminaService.drain_skill(stamina, skill_cost)
 
     @staticmethod
-    def is_exhausted(stamina: StaminaComponent) -> bool:
-        """Check if entity is in exhaustion state."""
-        return stamina.current < stamina.exhaustion_threshold
-
-    @staticmethod
-    def get_exhaustion_multiplier(stamina: StaminaComponent) -> float:
-        """Combat damage multiplier when exhausted."""
-        # VERIFIED v2: exhaustion_penalty_combat
-        if StaminaService.is_exhausted(stamina):
-            return stamina.exhaustion_penalty
-        return 1.0
+    def body_can_use_skill(entity: EntityState, skill_cost: int) -> bool:
+        """``can_use_skill``, and no held state bars the body from its skills."""
+        return not skills_barred(entity) and StaminaService.can_use_skill(entity.stamina, skill_cost)
 
     @staticmethod
     def tick_regen(stamina: StaminaComponent, is_resting: bool = False) -> float:
@@ -354,8 +338,9 @@ class SkillScalingService:
         """
         # VERIFIED v2: stat_recalculation_parity
         # VERIFIED v2: scar_detection_logic
-        from src.progression.leveling import LevelingService
+        from src.content.progression_settings import largest_stamina
         from src.progression.class_tiers import attributes_in_effect
+        from src.progression.leveling import LevelingService
         effective_attributes = attributes_in_effect(attributes, active_breakthroughs, class_id)
         base_stats = LevelingService.recalculate_combat_stats(
             effective_attributes, equipment, learned_skills, traits,
@@ -365,6 +350,8 @@ class SkillScalingService:
             permanent_max_hp_bonus=permanent_max_hp_bonus,
             base_range=base_range
         )
+
+        base_stats["max_stamina"] = largest_stamina(effective_attributes.endurance)
 
         # Apply wound penalties
         if wounds:

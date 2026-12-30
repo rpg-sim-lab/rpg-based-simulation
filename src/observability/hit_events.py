@@ -22,7 +22,7 @@ from src.observability.extraction.combat import (
 # WOUND_INFLICTED (wound tracking) -- all real CombatUpdate.trace keys, none a "tactical modifier" in the mechanics-bible sense.
 _TACTICAL_MODIFIER_ORDER = (
     "HIGH_GROUND", "FLANKING", "SURROUNDED", "COVER_REDUCTION",
-    "SHATTER", "EXHAUSTION", "STAMINA_EXHAUSTION", "BOND_SYNERGY",
+    "SHATTER", "EXHAUSTION", "BOND_SYNERGY",
 )
 
 

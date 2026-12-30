@@ -63,6 +63,8 @@
   power: "medium"
   wits: "small"
   walk_ticks: 1.0
+  # The wolf's trot is no faster than its walk: it never runs and pays only the walk.
+  run_factor: 1.0
   temperament: "steady"
   group_habit: "pack"
   home_range: "medium"

@@ -174,7 +174,8 @@ def reaffirm_move_update(subject: EntityState, target: Tuple[float, float], tick
     purpose = stored_purpose(subject)
     if purpose is None or propose_target(subject, target, tick, purpose) is None:
         return suppressed_move_end(subject.id)
-    return EntityUpdate(entity_id=subject.id, navigation=NavigationUpdate(target_set=target, target_purpose_set=purpose, target_gated_set=subject.navigation.target_gated))
+    return EntityUpdate(entity_id=subject.id, navigation=NavigationUpdate(
+        target_set=target, target_purpose_set=purpose, target_gated_set=subject.navigation.target_gated, haste_set=subject.navigation.haste or None))  # the held walk keeps its haste though its tracked position moved
 
 
 def suppressed_move_to(entity: EntityState, intent_kind: str, position: Optional[Tuple[float, float]], tick: int, purpose: TargetPurpose) -> Optional[Dict[int, EntityUpdate]]:

@@ -29,7 +29,12 @@ class BodyMeasure:
     read: Callable[[Any], float]
 
 
-MEASURES: Dict[str, BodyMeasure] = {"health_share": BodyMeasure("combat", ("hp", "max_hp", "alive"), lambda combat: combat.hp / max(1, combat.max_hp))}
+STAMINA_MEASURE = "stamina_points"
+
+MEASURES: Dict[str, BodyMeasure] = {
+    "health_share": BodyMeasure("combat", ("hp", "max_hp", "alive"), lambda combat: combat.hp / max(1, combat.max_hp)),
+    STAMINA_MEASURE: BodyMeasure("stamina", ("current",), lambda stamina: stamina.current),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +46,7 @@ class BodyStateRow:
     enter: float
     leave: float
     pace: float
+    bars_skills: bool
 
 
 _BOUND: Optional[Tuple[object, Tuple[BodyStateRow, ...]]] = None
@@ -73,6 +79,25 @@ def wounded_health_share(catalog: Optional[Any] = None) -> float:
 def recovered_health_share(catalog: Optional[Any] = None) -> float:
     """The health share at which an injured body is no longer injured: the injured row's ``leave``."""
     return _injured_row(catalog).leave
+
+
+def _holds_a_row(entity: Any, matches: Callable[[BodyStateRow], bool]) -> bool:
+    """Whether the body holds a state whose row ``matches``. A body with no effect costs no catalog read."""
+    effects = entity.combat.status_effects
+    if not effects:
+        return False
+    held = {effect.kind for effect in effects}
+    return any(row.id in held and matches(row) for row in body_state_rows())
+
+
+def skills_barred(entity: Any) -> bool:
+    """Whether a held state bars the body from its skills (the rows' ``bars_skills``)."""
+    return _holds_a_row(entity, lambda row: row.bars_skills)
+
+
+def is_out_of_breath(entity: Any) -> bool:
+    """Whether the body holds a state entered by its stamina."""
+    return _holds_a_row(entity, lambda row: row.measure == STAMINA_MEASURE)
 
 
 def _is_held(row: BodyStateRow, value: float, held: bool) -> bool:

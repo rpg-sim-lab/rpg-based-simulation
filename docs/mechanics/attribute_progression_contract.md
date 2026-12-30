@@ -205,7 +205,7 @@ Biological pressures affect combat multipliers but do **not** alter base stat va
 |---|---|
 | `sleep_debt > 80.0` | `atk_mult *= 0.80` in combat resolution only |
 | Hunger = 100.0 (starvation) | 5 damage per tick — no stat reduction on attributes |
-| Stamina exhaustion | `exhaust_mult < 1.0` applied to atk in combat via `StaminaService` |
+| Out of breath (stamina below 10, until 30) | No stat or attack change; a slower step and no skills (ch02 section 8) |
 
 ---
 

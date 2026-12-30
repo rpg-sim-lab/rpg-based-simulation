@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.content.body_states import is_out_of_breath
 from src.observability.config import ObservabilityMode
 from src.observability.events import EventSeverity, SimulationEvent
 from src.observability.extraction.context import ExtractContext
@@ -71,7 +72,8 @@ def _stamina_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) 
     events: list[SimulationEvent] = []
     stam, prior_stam = entity.stamina, prior_ent.stamina
     if _is_real_number(stam.current, prior_stam.current) and stam.current != prior_stam.current:
-        severity: EventSeverity = "WARNING" if stam.current < stam.exhaustion_threshold else "INFO"
+        out_of_breath = is_out_of_breath(entity)
+        severity: EventSeverity = "WARNING" if out_of_breath else "INFO"
         events.append(SimulationEvent(
             event_type="stamina_changed", event_category="lifecycle",
             tick=tick, entity_id=eid, severity=severity,
@@ -79,7 +81,7 @@ def _stamina_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) 
             payload={
                 "current": stam.current, "max_stamina": stam.max_stamina,
                 "delta": stam.current - prior_stam.current,
-                "exhausted": stam.current < stam.exhaustion_threshold,
+                "exhausted": out_of_breath,
             },
         ))
     return events
@@ -149,7 +151,7 @@ def _attribute_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any
     # coverage by design, same rationale as the vitals events above. Severity is
     # direction-based (WARNING on any decline, INFO otherwise) rather than
     # magnitude-based -- no existing numeric "significant attribute change" threshold
-    # exists anywhere in the repo to reuse, unlike exhaustion_threshold/WoundState.
+    # exists anywhere in the repo to reuse, unlike the body states and wounds.
     # severity above.
     attrs, prior_attrs = entity.attributes, prior_ent.attributes
     if _is_real_number(*(getattr(attrs, f) for f in _ATTR_FIELDS)) and _is_real_number(

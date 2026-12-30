@@ -72,8 +72,6 @@ class StaminaComponent:
     max_stamina: float = 100.0  # Derived from endurance
     regen_rate: float = 2.0     # Per-tick passive regen
     rest_regen_rate: float = 8.0  # Regen rate when resting
-    exhaustion_threshold: float = 10.0  # Below this, exhaustion penalty applies
-    exhaustion_penalty: float = 0.7     # Combat multiplier when exhausted
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
@@ -84,8 +82,6 @@ class StaminaComponent:
             "max_stamina": self.max_stamina,
             "regen_rate": self.regen_rate,
             "rest_regen_rate": self.rest_regen_rate,
-            "exhaustion_threshold": self.exhaustion_threshold,
-            "exhaustion_penalty": self.exhaustion_penalty
         }
         object.__setattr__(self, "_canonical_cache", res)
         return res
@@ -93,7 +89,6 @@ class StaminaComponent:
 
     # Drain constants
     ATTACK_COST: ClassVar[float] = 8.0
-    MOVE_COST: ClassVar[float] = 3.0
     HARVEST_COST: ClassVar[float] = 5.0
     SKILL_COST_MULT: ClassVar[float] = 1.0  # Multiplied by skill.cost
 

@@ -7,7 +7,7 @@ from src.core.approach_memory import approach_after
 from src.core.agreed_task import merged_agreed_tasks
 from src.core.ask_memory import merged_ask_memory
 from src.core.health_rule import settle_health
-from src.core.navigation_purpose import purpose_and_gate_after
+from src.core.navigation_purpose import haste_after, purpose_and_gate_after
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
 from src.core.strategic import with_project_scores
@@ -334,6 +334,7 @@ class NavigationPatch(ComponentPatch):
                 target_purpose=final_purpose,
                 target_gated=final_gated,
                 arrived_this_attempt=_arrived_flag(u_nav, new_nav, final_target),
+                haste=haste_after(u_nav, new_nav, final_target),
                 movement_mode=u_nav.movement_mode_set if u_nav.movement_mode_set is not None else new_nav.movement_mode,
                 path=final_path,
                 moved_recently=u_nav.moved_recently_set if u_nav.moved_recently_set is not None else new_nav.moved_recently,

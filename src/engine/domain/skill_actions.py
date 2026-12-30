@@ -5,8 +5,11 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from src.core.enums import ReasonCode
 from src.core.updates import (
-    EntityUpdate, NavigationUpdate, IdentityUpdate,
-    LifecycleUpdate, StaminaUpdate
+    EntityUpdate,
+    IdentityUpdate,
+    LifecycleUpdate,
+    NavigationUpdate,
+    StaminaUpdate,
 )
 from src.domains.combat_engagement.learning_outcome import with_fight_learning
 from src.engine.blow_numbers import attack_of
@@ -33,9 +36,9 @@ class SkillActions:
         Handle the SKILL action.
         """
         from src.content.skills import skill_row
-        from src.engine.rpg_depth import StaminaService
         from src.engine.combat import CombatResolutionSystem
-        
+        from src.engine.rpg_depth import StaminaService
+
         skill_id = payload.get("skill_id", "")
         target_id = payload.get("target_id")
         skill = skill_row(skill_id)
@@ -57,7 +60,7 @@ class SkillActions:
              )}
         
         # 3. Stamina?
-        if not StaminaService.can_use_skill(entity.stamina, skill.cost):
+        if not StaminaService.body_can_use_skill(entity, skill.cost):
              return {entity.id: EntityUpdate(
                  entity_id=entity.id, 
                  readiness_delta=-10.0, 

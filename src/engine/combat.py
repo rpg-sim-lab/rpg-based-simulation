@@ -2,24 +2,34 @@
 # Compliance IDs: COMB-118, COMB-119, COMB-120, COMB-122, COMB-200, COMB-278, COMB-279, COMB-280, COMB-281, PROG-064
 # Compliance IDs: COMB-118, COMB-119, COMB-120, COMB-122
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, Tuple, Dict, Any
-from dataclasses import dataclass, replace, field
+
+import logging
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
+
 from src.cognition.common_knowledge import recognised_species
 from src.content.skills import skill_row
 from src.core.creature_cards import cards_of
 from src.core.skills import SkillCategory
+from src.core.updates import (
+    CombatIntent,
+    CombatUpdate,
+    EquipmentUpdate,
+    FightBlow,
+    ResourceTransferIntent,
+    SocialBondUpdate,
+    SocialUpdate,
+)
 from src.engine.blow_numbers import defence_against
 from src.engine.body_verdicts import is_engaged
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.observed_acts import attacked_me_recently
 from src.engine.side_defence import on_own_side
-from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent, SocialBondUpdate, SocialUpdate
-import logging
 
 logger = logging.getLogger(__name__)
-from src.core.enums import EntityRole
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
+from src.core.enums import EntityRole
 from src.core.lodging_rules import is_lodged
 from src.core.state import EquipSlot
 from src.engine.sleep_debt import is_weakened
@@ -27,7 +37,7 @@ from src.engine.starvation import attack_scale
 from src.progression.combat_xp import kill_xp, power_band
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState, AuthoritativeState
+    from src.core.state import AuthoritativeState, EntityState
 
 def _biological_attack_modifiers(bio: Any) -> Dict[str, float]:
     """Attack multipliers from the attacker's body, in application order: exhaustion (sleep debt above 80, x0.8) and, compounding with it,
@@ -169,13 +179,6 @@ class CombatResolutionSystem:
         for name, factor in _biological_attack_modifiers(attacker.biological).items():
             atk_mult *= factor
             trace[name] = factor
-            
-        # Stamina exhaustion penalty
-        from src.engine.rpg_depth import StaminaService
-        exhaust_mult = StaminaService.get_exhaustion_multiplier(attacker.stamina)
-        if exhaust_mult < 1.0:
-            atk_mult *= exhaust_mult
-            trace["STAMINA_EXHAUSTION"] = exhaust_mult
             
         for card in cards_of(attacker.social):
             if card.familiarity > 0.5:

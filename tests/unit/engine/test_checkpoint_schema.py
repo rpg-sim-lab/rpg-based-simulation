@@ -14,7 +14,13 @@ from src.core import cognition
 from src.core.cognition import PlaceSign
 from src.core.group_record import GroupRecord
 from src.core.models.social import CreatureCard
-from src.core.state import AuthoritativeState, BuildingState, NavigationComponent, SocialComponent
+from src.core.state import (
+    AuthoritativeState,
+    BuildingState,
+    NavigationComponent,
+    SocialComponent,
+    StaminaComponent,
+)
 from src.core.strategic import MarriageState, MarriageStatus, SourceTrustEntry
 from src.engine import checkpoint_schema, scenario_checkpoint
 from src.engine.checkpoint import CanonicalStateHasher
@@ -343,6 +349,8 @@ _BEFORE_THE_CUT = (
       "trust_history": {9: 0.5}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": set(), "rejection_count": {}}),
     (cognition.SpatialMemory, ["visited_regions", "safe_routes", "dangerous_routes", "known_resource_sites", "failed_search_locations", "home_base", "known_places", "swept_cells", "area_searches"],
      {"visited_regions": {}, "safe_routes": {}, "dangerous_routes": {}, "known_resource_sites": {}, "failed_search_locations": {}, "home_base": "town"}),
+    (StaminaComponent, ["current", "max_stamina", "regen_rate", "rest_regen_rate", "exhaustion_threshold", "exhaustion_penalty", "_canonical_cache"],
+     {"exhaustion_threshold": 10.0, "exhaustion_penalty": 0.7}),
 )
 
 

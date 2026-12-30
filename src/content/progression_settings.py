@@ -42,6 +42,9 @@ class ProgressionSettings:
     level_up_bravery_weight: float
     attribute_gain_per_level: Mapping[str, int]
     skill_unlocks: Mapping[int, Tuple[str, ...]]
+    largest_stamina_base: float
+    largest_stamina_per_endurance: float
+    largest_stamina_counted_from: int
 
 
 def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
@@ -66,6 +69,15 @@ def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
         band_factor_min=record.band_factor_min,
         band_factor_max=record.band_factor_max,
         level_up_bravery_weight=record.level_up_bravery_weight,
+        largest_stamina_base=record.largest_stamina_base,
+        largest_stamina_per_endurance=record.largest_stamina_per_endurance,
+        largest_stamina_counted_from=record.largest_stamina_counted_from,
         attribute_gain_per_level=MappingProxyType(dict(record.attribute_gain_per_level)),
         skill_unlocks=MappingProxyType({level: tuple(skills) for level, skills in record.skill_unlocks.items()}),
     )
+
+
+def largest_stamina(endurance: int, settings: Optional[ProgressionSettings] = None) -> float:
+    """The largest stamina of a body acting with ``endurance`` (data: ``largest_stamina_*``)."""
+    s = progression_settings() if settings is None else settings
+    return float(s.largest_stamina_base + s.largest_stamina_per_endurance * max(0, endurance - s.largest_stamina_counted_from))

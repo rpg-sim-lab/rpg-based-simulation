@@ -18,7 +18,9 @@ from src.core.navigation_component import is_walking
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import perceives
+from src.engine.engagement_hold import closing_recent_ticks
 from src.engine.legality import LegalityServiceV2
+from src.engine.observed_acts import closed_the_distance
 from src.engine.tactical_reflex import note_reflex
 from src.engine.tile_distance import manhattan_tile_distance
 from src.platform.rng import DeterministicRNG
@@ -39,6 +41,20 @@ def remember_approach(entity: "EntityState", quarry: "EntityState", update: Enti
     if task is None:  # no move task staged: nothing for the memory to live on
         return update
     return replace(update, task=replace(task, approach_set=memory))
+
+
+def with_haste(update: EntityUpdate, haste: float) -> EntityUpdate:
+    """``update`` (a walk a decision sets) with how much that walk is worth. 0 states nothing: a new walk without haste means 0."""
+    if haste <= 0.0 or update.navigation is None:
+        return update
+    return replace(update, navigation=replace(update.navigation, haste_set=haste))
+
+
+def remember_chase(entity: "EntityState", quarry: "EntityState", tick: int, strike_bid: float, update: EntityUpdate) -> EntityUpdate:
+    """``remember_approach`` for a chase after a strike won (pursuit or intercept): worth the strike's bid while the quarry moved lately and is not closing in, both as the danger reading sees them.
+    The quarry's destination is not read."""
+    fleeing = is_walking(quarry.navigation, tick, closing_recent_ticks()) and not closed_the_distance(quarry, entity, tick)
+    return with_haste(remember_approach(entity, quarry, update), strike_bid if fleeing else 0.0)
 
 
 def press_on_chance(bravery: float) -> float:

@@ -6,9 +6,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
-from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_gives_cover, terrain_is_high_ground
-from src.core.standable_tile import static_obstruction
-from src.core.species import species_of
+from src.content.body_states import skills_barred
+from src.content.skills import skill_row
+from src.content.terrain_cost import (
+    DEFAULT_TERRAIN_ID,
+    terrain_gives_cover,
+    terrain_is_high_ground,
+)
 from src.content_semantics.faction import (
     are_entities_hostile,
     get_faction_id_str,
@@ -17,11 +21,12 @@ from src.content_semantics.faction import (
 from src.content_semantics.relation import RelationContext
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import is_lodged
-from src.content.skills import skill_row
+from src.core.species import species_of
+from src.core.standable_tile import static_obstruction
 from src.engine.domain.view import DomainView
 from src.engine.hostility import attack_allowed
-from src.engine.spatial_query import SpatialQueryService
 from src.engine.mover_checks import verify_mover
+from src.engine.spatial_query import SpatialQueryService
 from src.engine.tile_distance import manhattan_tile_distance
 from src.world.environment import EnvironmentService
 
@@ -347,7 +352,7 @@ class LegalityServiceV2:
             
         # 3. Cost check
         skill = skill_row(skill_id)
-        if skill and actor.stamina.current < skill.cost:
+        if skills_barred(actor) or (skill and actor.stamina.current < skill.cost):
             return False, ReasonCode.ACTION_EXHAUSTION
             
         return True, ReasonCode.LEGAL

@@ -41,7 +41,7 @@ checking movement specifically doesn't have to re-derive the boundary from five 
 **Repository evidence: SUPPORTED, across the distinct checks.** `entity.lifecycle.active`
 (capability-adjacent), `LegalityServiceV2.verify_occupancy`/`get_region_for_position` (reach/
 destination), `NavigationSystem.get_next_step` (path accessibility, `location-topology.md`'s
-LOC-05), `StaminaService.drain_move`/`MOVE_COST` (cost) are all independent checks inside
+LOC-05) and the stamina price of the step's gait (cost) are all independent checks inside
 `MovementSystem.resolve_move()`, never collapsed into one combined gate.
 
 **Scenarios:** [SPC-S06](../scenarios/space-environment-batch-04.md#spc-s06),
@@ -111,8 +111,8 @@ implementation choice, kept as evidence, not elevated to the general Rule.
 
 **Repository evidence: SUPPORTED for the per-step instance; this is one instance of the
 general rule, not proof the general rule requires per-step accrual specifically.**
-`MovementSystem.resolve_move()` applies `StaminaUpdate(current_delta=-entity.stamina.
-MOVE_COST)` conditioned on `success` — meaning *this tick's step* succeeding, not the entity's
+`MovementSystem.resolve_move()` charges the step's gait price in stamina (walking 1 a tile,
+running 6) conditioned on `success` — meaning *this tick's step* succeeding, not the entity's
 overall multi-tick destination being reached. An earlier tick's step can genuinely succeed (cost
 paid) while a later tick's step toward the same ultimate destination is blocked (arrival never
 occurs) — the earlier cost is never revisited or refunded. This confirms the general principle

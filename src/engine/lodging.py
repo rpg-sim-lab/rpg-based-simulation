@@ -198,7 +198,7 @@ def _current_project(entity: Any) -> Any:
 
 def _without_walk(nav: Any) -> Any:
     """``nav`` with the walk target, mode and path dropped and cleared (the typed clear fields, not just unset)."""
-    return replace(nav, target_set=None, movement_mode_set=None, path_set=None, target_clear=True, clear_path=True)
+    return replace(nav, target_set=None, movement_mode_set=None, path_set=None, haste_set=None, target_clear=True, clear_path=True)
 
 
 class _DropLog:
@@ -320,7 +320,7 @@ def suppress_stayer_movement(entity: Any, update: Any) -> Any:
     payload = task.payload_set if task is not None and task.payload_set is not None else entity.task.payload
     if not keeps_lodging(work_kind, payload):
         return update
-    return replace(update, navigation=replace(nav, target_set=None, movement_mode_set=None, path_set=None))
+    return replace(update, navigation=replace(nav, target_set=None, movement_mode_set=None, path_set=None, haste_set=None))
 
 
 @lru_cache(maxsize=None)

@@ -71,7 +71,6 @@ rows:
 - {file: src/core/state.py, symbol: GROUP_ID_BASE, value: 10000, count: 1, class: unruled}
 - {file: src/core/state.py, symbol: StaminaComponent.ATTACK_COST, value: 8.0, count: 1, class: unruled}
 - {file: src/core/state.py, symbol: StaminaComponent.HARVEST_COST, value: 5.0, count: 1, class: unruled}
-- {file: src/core/state.py, symbol: StaminaComponent.MOVE_COST, value: 3.0, count: 1, class: unruled}
 - {file: src/core/state.py, symbol: StaminaComponent.SKILL_COST_MULT, value: 1.0, count: 1, class: unruled}
 - {file: src/core/strategic.py, symbol: BLOCKER_BACKOFF_BASE_TICKS, value: 100, count: 1, class: unruled}
 - {file: src/core/strategic.py, symbol: BLOCKER_BACKOFF_CAP_TICKS, value: 800, count: 1, class: unruled}

@@ -162,6 +162,16 @@ def test_v7_hashes_every_field_of_a_card():
     assert set(hashed) == {"subject_id", "trust", "feeling", "familiarity", "grudge", "defeats", "refusals", "role", "family", "sworn_enemy", "renewed_tick"}
 
 
+def test_v7_hashes_the_haste_of_a_walk():
+    """Haste decides whether the next step is run, so two states that differ only in it are different. A plain walk leaves no key, so no older digest moves and the scheme stays v7."""
+    state = _carried_state()
+    hero = state.entities[1]
+    hasty = dataclasses.replace(state, entities={**state.entities, 1: dataclasses.replace(hero, navigation=dataclasses.replace(hero.navigation, haste=120.0))})
+    assert "haste" not in CanonicalStateHasher.to_canonical_data(state)["entities"]["1"]["navigation"]
+    assert CanonicalStateHasher.to_canonical_data(hasty)["entities"]["1"]["navigation"]["haste"] == 120.0
+    assert CanonicalStateHasher.get_hash(hasty) != CanonicalStateHasher.get_hash(state)
+
+
 def test_v6_is_v5_without_the_removed_fields():
     """Migration proof: put the removed keys back with their default values and the v5 digest is reproduced exactly, so only the named keys moved."""
     assert _digest_of(_v5_form(_carried_state())) == FIXTURE_DIGEST_V5
