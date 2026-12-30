@@ -2,7 +2,7 @@
 module_id: "goblin_camp_forage"
 module_type: "ecology"
 display_name: "Goblin Camp Forage"
-description: "Wild berries growing at the edge of the goblin camp, inside the range its warriors keep to (their leash). Berries and nothing else: no den, no beasts, no faction, no building. The camp stands in a forest, so the land bears fruit (D33: the amount follows the land, never a starvation count)."
+description: "Wild berries at the goblin camp: one thicket close to the camp place and three on written tiles across the camp's region. Berries and nothing else: no den, no beasts, no faction, no building. The camp stands in a forest, so the land bears fruit (D33: the amount follows the land, never a starvation count)."
 version: "1.0.0"
 requires: ["goblin_camp_conflict"]
 provides: ["camp_wild_food"]
@@ -22,3 +22,8 @@ regions:
 resources:
   # HIGH fertility (a forest): the same charges as wild_edge_forage (Decision 35) and the wood_node default (Decision 29).
   berry_thicket: 10
+# Three more thickets in the camp's own region, on written tiles. First values, untested by a daily batch.
+resource_recipes:
+  - {id: "goblin_camp_thicket_north_west", resource_type: "berry_thicket", count: 10, region: "goblin_camp", position: [101, 27]}
+  - {id: "goblin_camp_thicket_north_east", resource_type: "berry_thicket", count: 10, region: "goblin_camp", position: [119, 27]}
+  - {id: "goblin_camp_thicket_south", resource_type: "berry_thicket", count: 10, region: "goblin_camp", position: [110, 50]}

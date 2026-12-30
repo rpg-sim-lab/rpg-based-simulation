@@ -500,6 +500,7 @@ the world, which contradicts SURV-03 (a need is modeled for its real, causal con
       **Gaps, disclosed:** wolf nests are meat-only camps, reported rather than filled with
       berries (hunting closes them), and the food is a per-module line until grazing moves it
       to the biome (row 59).
+    - **First values for camps of people-kinds (rpg-designer, 2026-12-29):** the orc stronghold holds a camp place and two berry thickets, and the goblin camp four thickets in all. Members know them from the start (KNOW-05). The counts are untuned; a camp should not live on berries alone.
   - **Unchanged guardrails:** wild food enters by harvest and leaves by eating (Bible 03
     conservation); it is its own declared item and node kind, never herb; and the integrity
     check (`need_paths.py`) counts a wild-food node within reach as a hunger way for the kinds
