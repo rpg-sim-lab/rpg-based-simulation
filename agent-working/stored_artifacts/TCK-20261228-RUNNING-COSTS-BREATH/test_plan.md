@@ -17,7 +17,9 @@ Nothing here has been run.
 | Check | Expected |
 |---|---|
 | ticks a tile, running | person 1, orc 1.2, troll 1.4, person at full load 1.4 |
-| a running tile | 6 stamina; a walking tile 2; a wolf never runs |
+| a running tile | 6 stamina; a walking tile 1; a wolf never runs |
+| a body weak from hunger walks a tile every tick for 100 ticks | its stamina does not fall (the law, not the number) |
+| the starving spider and the plant eater, same start and seed (the hunt project grid) | the spider strikes it within the test's 300 ticks |
 | 100 plain tiles walked by a person | no downward trend (a full body stands at 98 right after a step) |
 | the same, weak from hunger | lower |
 | running from 100 | a person is out of breath after about 22 tiles |
