@@ -1,4 +1,5 @@
-"""TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: a hurt body on ground in no region still gets away from what hurts it.
+"""TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: a hurt body on ground in no region still gets away from what hurts it,
+when that foe is slower. From a foe as fast on its heels a body this badly hurt does not run: it strikes.
 
 frontier_living_world with the real kernel and default flags. Both arms print (-s) the tile, walk target and distance to the foe per tick. The control is the same body inside a region."""
 from __future__ import annotations
@@ -56,10 +57,13 @@ def _arrange(species: str, in_region: bool):
     def alone(world: AuthoritativeState) -> AuthoritativeState:
         body, foe = world.entities[body_id], world.entities[foe_id]
         hp, max_hp = max(1, body.combat.max_hp // 5), body.combat.max_hp
+        # The foe has a slime's slow legs, which the body can see, and a full load, so it falls behind.
+        foe = replace(foe, kind="slime", inventory=replace(foe.inventory, items=[ItemStack("iron_ore", FULL_LOAD)]))
         if species == "wolf":  # more health than a blow, at the same low share
             hp, max_hp = 30, 150  # and no more than that: a wolf of 1000 health is a match for any human it meets, even hurt, and stays to fight
-            foe = replace(foe, combat=replace(foe.combat, hp=1000, max_hp=1000),  # strong enough to follow the wolf, and under a full load, so a hurt wolf is the quicker one
-                          inventory=replace(foe.inventory, items=[ItemStack("iron_ore", FULL_LOAD)]))
+            foe = replace(foe, combat=replace(foe.combat, hp=1000, max_hp=1000))  # strong enough to follow the wolf
+        else:  # timid: one blow is still expected from a foe on its heels, and a bolder one would strike
+            body = replace(body, identity=replace(body.identity, personality=replace(body.identity.personality, bravery=0.0)))
         body = replace(body, combat=replace(body.combat, hp=hp, max_hp=max_hp, last_attacker_id=foe_id, last_hit_attackers=(foe_id,),
                                             last_hit_tick=world.tick),
                        strategic=replace(body.strategic, home_region_id=None))

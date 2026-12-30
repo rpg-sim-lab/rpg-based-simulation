@@ -72,6 +72,7 @@ def _arrange(species: str, place: str):
         hp, max_hp = max(1, body.combat.max_hp // 5), body.combat.max_hp
         if species == "wolf":  # more health than a blow, at the same low share
             hp, max_hp = 100, 1000
+            foe = replace(foe, kind="slime")  # slower than a hurt wolf by its kind, so no blow is expected on the way
         body = replace(body, combat=replace(body.combat, hp=hp, max_hp=max_hp, last_attacker_id=foe_id, last_hit_attackers=(foe_id,),
                                             last_hit_tick=world.tick),
                        strategic=replace(body.strategic, home_region_id=None))

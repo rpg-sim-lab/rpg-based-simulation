@@ -20,7 +20,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.combat_constants import ATTACK_READINESS_COST
 from src.core.enums import Faction
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
-from src.engine.engagement_hold import DEFAULT_READINESS_SPEED, MIN_RECOVERY_SCALE, EngagementHoldError, closing_recent_ticks, engagement_hold_ticks, longest_default_attack_interval
+from src.engine.engagement_hold import DEFAULT_READINESS_SPEED, MIN_RECOVERY_SCALE, EngagementHoldError, attack_interval, closing_recent_ticks, engagement_hold_ticks, longest_default_attack_interval
 from src.engine.hostility import is_engaged
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
@@ -64,6 +64,11 @@ def test_the_named_default_speed_is_the_default_of_the_field_the_apply_path_rege
 def test_the_longest_default_interval_is_computed_from_the_constants_the_apply_path_uses():
     assert MIN_RECOVERY_SCALE == min(STARVATION.recovery_scale, SLEEP_DEBT.recovery_scale)
     assert longest_default_attack_interval() == math.ceil(ATTACK_READINESS_COST / (DEFAULT_READINESS_SPEED * MIN_RECOVERY_SCALE)) + 1 == 21
+
+
+def test_the_attack_interval_of_a_default_body_is_eleven_ticks_and_the_weakened_one_is_the_longest():
+    assert attack_interval() == 11  # ceil(100 / 10) + 1
+    assert attack_interval(recovery_scale=MIN_RECOVERY_SCALE) == longest_default_attack_interval() == 21
 
 
 def test_the_shipped_catalog_says_21_and_loads_without_a_schema_error():

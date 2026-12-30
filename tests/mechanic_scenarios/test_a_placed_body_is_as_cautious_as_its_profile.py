@@ -18,7 +18,7 @@ pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("mech
 
 WORLD, SEED, TICKS, AT = "frontier_living_world", 42, 12, (90.0, 50.0)
 HERO_WORLD = "hero_guild_routing"  # it places a `town_hero`; WORLD places none
-BRAVERY = 0.75  # between the two cautions: it stands without the id and leaves with it
+BRAVERY = 0.4  # between the two cautions, against an equal that is as fast (two blows on the way): it stands without the id and leaves with it
 
 
 def _left_the_fight(picks, *, with_ids: bool, world_id: str = WORLD) -> bool:

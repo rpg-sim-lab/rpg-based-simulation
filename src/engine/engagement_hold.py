@@ -28,9 +28,14 @@ class EngagementHoldError(ValueError):
     """The catalog has no valid engagement hold, or its value is below the longest default attack interval; the message names the file and the constants."""
 
 
+def attack_interval(readiness_speed: float = DEFAULT_READINESS_SPEED, recovery_scale: float = 1.0) -> int:
+    """The ticks between two blows: ``ceil(ATTACK_READINESS_COST / (readiness_speed x recovery_scale)) + 1``."""
+    return math.ceil(ATTACK_READINESS_COST / (readiness_speed * recovery_scale)) + 1
+
+
 def longest_default_attack_interval() -> int:
     """The longest interval, in ticks, between the blows of a default-speed attacker that is weakened: ``ceil(ATTACK_READINESS_COST / (DEFAULT_READINESS_SPEED x MIN_RECOVERY_SCALE)) + 1``."""
-    return math.ceil(ATTACK_READINESS_COST / (DEFAULT_READINESS_SPEED * MIN_RECOVERY_SCALE)) + 1
+    return attack_interval(recovery_scale=MIN_RECOVERY_SCALE)
 
 
 def engagement_hold_ticks(catalog: Optional[Any] = None) -> int:

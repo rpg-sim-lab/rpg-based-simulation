@@ -212,6 +212,7 @@ mechanisms:
     implemented_by:
       - src/engine/tactical.py::TacticalDecisionSystem
       - src/engine/decision/flight_end.py::with_flight_ended
+      - src/engine/decision/flight_loss.py::flight_loss
       - src/engine/tactical_objective.py::pursue_objective
       - src/engine/tactical_objective.py::step_aside_update
       - src/engine/decision/threat_reading.py::read_threats

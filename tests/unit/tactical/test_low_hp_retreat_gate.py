@@ -25,11 +25,11 @@ HP = 8  # of 85 in the decide rows: under 15%
 OPEN_GROUND = {"open": RegionState(id="open", name="open", bounds=(0, 0, 80, 80))}
 
 
-def _hurt_beside_an_acting_hostile(regions, struck=False):
+def _hurt_beside_an_acting_hostile(regions, struck=False, foe_kind="MONSTER"):
     """A badly hurt, hungry hero at the inn with a far stronger hostile adjacent that has just stepped closer, or, ``struck``, has just hit it."""
     state, me = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 30.0), hostile_task=ATTACKS_THE_HERO)
     me = replace(me, combat=replace(me.combat, hp=HP))
-    state = replace(state, entities={**state.entities, me.id: me}, regions=regions)
+    state = replace(state, entities={**state.entities, me.id: me, 2: replace(state.entities[2], kind=foe_kind)}, regions=regions)
     if struck:
         state, me = _struck(state, me)
     reading = read_danger(me, state)
@@ -53,9 +53,17 @@ def test_a_hungry_badly_hurt_body_with_no_way_out_strikes_a_hostile_engaged_with
 
 
 def test_a_hungry_badly_hurt_body_with_a_way_out_flees_an_acting_hostile_and_does_not_eat():
-    payload, answers = _hurt_beside_an_acting_hostile(regions=OPEN_GROUND)
+    """The hostile is a troll, slower than the hero (1.75 ticks a tile to 1.25), so no blow is expected on the way."""
+    payload, answers = _hurt_beside_an_acting_hostile(regions=OPEN_GROUND, foe_kind="troll")
     assert answers.chance_to_get_away > 0.0, "the row must have a way out"
     assert payload.get("reason") == "FLEE_THREAT" and payload.get("action") != "EAT", f"got {payload}"
+
+
+def test_a_hungry_badly_hurt_body_strikes_an_acting_hostile_that_is_not_slower():
+    """A way out, but blows on the way against 8 health: flight looks worse than the strike."""
+    payload, answers = _hurt_beside_an_acting_hostile(regions=OPEN_GROUND)
+    assert answers.chance_to_get_away > 0.0, "the row must have a way out"
+    assert payload.get("action") == "ATTACK" and payload.get("target_id") == 2, f"got {payload}"
 
 
 def test_a_badly_hurt_body_with_no_way_out_beside_an_acting_hostile_does_not_walk_its_stored_target():
