@@ -113,6 +113,7 @@ class ActorValidityPhase:
                 target_set=None,
                 path_set=None,
                 movement_mode_set=None,
+                haste_set=None,
                 clear_target=True,
                 clear_path=True,
                 failure_reason=reason,

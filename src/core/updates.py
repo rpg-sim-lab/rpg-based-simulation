@@ -109,6 +109,7 @@ class NavigationUpdate:
     home_position_set: Optional[Tuple[float, float]] = None  # own land: a moved home (written by the transfer resolution only, from own_land.after_meal)
     home_fed_tick_set: Optional[int] = None  # own land: the land fed the body on this tick
     target_gated_set: Optional[bool] = None  # the #996 rework: True when the target_set position passed a gate call, False for a by-value own-tile write that skipped it; None = not stated (a re-emission keeps the stored flag)
+    haste_set: Optional[float] = None  # how much a walk is worth, written by the decision that sets it; a new target or a mode without one means 0, a re-affirmed target keeps the stored one (navigation_purpose.haste_after)
 
     def __post_init__(self) -> None:
         """The anchors are always the sorted, de-duplicated tuple, whoever built the update (so a merge, or a no-op merge, returns the normalised form)."""
@@ -125,7 +126,7 @@ class NavigationUpdate:
                 self.wait_count_delta == 0 and self.oscillation_count_delta == 0 and 
                 self.last_position_set is None and self.region_id_set is None and self.lodged_in_set is None and not self.lodged_in_clear and self.last_moved_tick_set is None and
                 self.wayround_count_set is None and self.wayround_best_distance_set is None and self.wayround_anchor_set is None and
-                self.wayround_last_tick_set is None and not self.wayround_clear and self.giveup_record_add is None and not self.giveup_records_clear and self.service_refusal_add is None and self.service_refusal_clear is None and not self.target_clear_anchors and self.target_purpose_set is None and self.target_gated_set is None and not self.arrived_this_attempt_set and self.home_position_set is None and self.home_fed_tick_set is None)
+                self.wayround_last_tick_set is None and not self.wayround_clear and self.giveup_record_add is None and not self.giveup_records_clear and self.service_refusal_add is None and self.service_refusal_clear is None and not self.target_clear_anchors and self.target_purpose_set is None and self.target_gated_set is None and not self.arrived_this_attempt_set and self.home_position_set is None and self.home_fed_tick_set is None and self.haste_set is None)
 
     def merge(self, other: NavigationUpdate) -> NavigationUpdate:
         if not other or other.is_noop():
@@ -142,9 +143,15 @@ class NavigationUpdate:
         changes.update(other._giveup_changes())
         changes.update(other._service_refusal_changes())
         changes.update(other._purpose_changes())
+        changes.update(self._haste_changes(other))
         if other.arrived_this_attempt_set: changes["arrived_this_attempt_set"] = True  # True wins
         if other.target_clear_anchors: changes["target_clear_anchors"] = tuple(sorted(set(self.target_clear_anchors) | set(other.target_clear_anchors)))  # the union, sorted and de-duplicated: the same whatever the writer order
         return replace(self, **changes)
+
+    def _haste_changes(self, later: NavigationUpdate) -> Dict[str, Any]:
+        """What a merge takes from ``later`` for the haste: a later mode or a later other target brings ITS OWN haste (even None, never the earlier walk's), else the one it names."""
+        new_walk = later.movement_mode_set is not None or (later.target_set is not None and later.target_set != self.target_set)
+        return {"haste_set": later.haste_set} if new_walk or later.haste_set is not None else {}
 
     def _failure_changes(self) -> Dict[str, Any]:
         """What a merge takes from this update for the failure fields: the code if one is set, and the clear flag (a successful step; ``NavigationPatch`` lets a code win over the clear)."""
