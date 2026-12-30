@@ -15,7 +15,7 @@ tags: []
 A blow may only graze, and agility gets a use
 
 ## Status
-IN_PROGRESS
+INPROGRESS
 
 ## Tier
 standard
