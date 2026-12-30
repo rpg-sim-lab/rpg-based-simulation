@@ -31,6 +31,7 @@ A region stores its owner as one of four legacy groups. The swamp tribe, the orc
 1. A region stores the id of the faction that holds it. The declared holder (`controlling_faction` in the content) starts as the owner for the swamp regions too, not for towns only.
 2. One home for the fact. The faction's own territory list starts empty and is a second record of the same thing: remove it, or derive it from the regions.
 3. State in the plan what else ownership changes, reader by reader: whom a building there serves, who pays its upkeep and takes tax, suppression, conquest and liberation at -50 / +50 influence.
+   One more reader (2026-12-29): the starting knowledge of a camp's members (TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH) asks whom the content declares as the holder. Then it asks the stored owner, so camps too must start with their declared owner, and towns can ask for the side instead of coin.
 4. The build stops refusing a town declared for a faction of the monster horde.
 5. The people's half of the intruder rule, here or right after: a people's ground is a region it holds.
 ## Out of Scope
