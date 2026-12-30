@@ -6,6 +6,7 @@ import logging
 # from dataclasses import replace
 from typing import Any, Dict, List, Optional
 
+from src.content.blow_settings import full_readiness
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
 
@@ -274,8 +275,10 @@ class ApplyPath:
             # readiness_speed (passive)"). Movement/action costs already drain readiness via
             # readiness_delta; this is the missing passive counterpart.
             comb = changes.get("combat", entity.combat)
-            if comb.readiness < 100.0 and comb.readiness_speed > 0:
-                new_readiness = min(100.0, comb.readiness + comb.readiness_speed * rscale)
+            # Below the full bar the whole gain is added and nothing is cut, so what is left over counts towards the next blow; at or above it nothing is
+            # gained, so what is left over stays under one tick's gain and nobody saves up a second blow.
+            if comb.readiness < full_readiness() and comb.readiness_speed > 0:
+                new_readiness = comb.readiness + comb.readiness_speed * rscale
                 if new_readiness != comb.readiness:
                     changes["combat"] = replace(comb, readiness=new_readiness)
 

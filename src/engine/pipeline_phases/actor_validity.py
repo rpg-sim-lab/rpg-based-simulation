@@ -134,7 +134,7 @@ class ActorValidityPhase:
                 resource_transfers=[],
                 interaction=clean_interaction,
                 combat=None,
-                readiness_delta=0.0,
+                readiness_delta=0.0, readiness_bonus=0.0,
             )
 
             reason_key = reason.value if hasattr(reason, "value") else str(reason)

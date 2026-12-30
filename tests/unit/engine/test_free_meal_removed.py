@@ -146,7 +146,7 @@ def test_a_paid_bed_gives_hp_and_readiness_and_takes_the_full_price():
     _, state, upd = _act("REST", REST_PRICE_GOLD)
     assert upd.readiness_delta == 0.0  # the bed's effects ride on the transfer, none on the update itself
     out = _resolve(state, upd)
-    assert out.inventory.gold_delta == -REST_PRICE_GOLD and out.combat.hp_delta == 5 and out.readiness_delta == 10.0
+    assert out.inventory.gold_delta == -REST_PRICE_GOLD and out.combat.hp_delta == 5 and out.readiness_bonus == 10.0
     assert _purse_change(state, upd) == (REST_PRICE_GOLD, -REST_PRICE_GOLD)
 
 
