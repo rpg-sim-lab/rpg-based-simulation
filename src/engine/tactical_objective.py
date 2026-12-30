@@ -16,8 +16,15 @@ from src.core.arrival import has_arrived
 from src.core.calendar import is_night
 from src.core.enums import ReasonCode
 from src.core.held_intent import IntentSubject, SubjectKind
-from src.core.lodging_rules import REST_AWAKE, SLEEP_ACTIONS
-from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, TargetPurpose, purpose_of
+from src.core.lodging_rules import REST_AWAKE, SLEEP_ACTIONS, is_lodged
+from src.core.navigation_purpose import (
+    NO_PROJECT_KIND,
+    OBJECTIVE_WALK_MODE,
+    TargetPurpose,
+    purpose_of,
+    stored_purpose,
+    walk_is_orphaned,
+)
 from src.core.strategic import (
     REST_SPOT_TARGET_ID,
     SEARCH_TARGET_ID,
@@ -47,6 +54,8 @@ from src.engine.errand_ways import way_of
 from src.engine.intent.action_intent import ActionIntentAdapter
 from src.engine.interruption import woke_last_tick
 from src.engine.lodging import rest_would_lodge, uses_a_bed
+from src.engine.rest_tile import on_a_door, tile_off_the_doors
+from src.engine.sleep_debt import is_asleep
 from src.engine.tactical_avoid import eat_at_hunger_corpse
 from src.engine.tactical_rest import Meal, in_danger, recover_rest_update
 from src.strategy.destination_suppression import (
@@ -64,6 +73,23 @@ Resolver = Callable[["AuthoritativeState", "ObjectiveState"], Tuple[Optional[Tup
 def _walk_to(entity: "EntityState", target_pos: Tuple[float, float], purpose: TargetPurpose) -> EntityUpdate:
     """Still en route: set the nav target (stored with ``purpose``, the caller's bound name, as gated) and stay idle so the brain re-evaluates on each cadence tick."""
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=OBJECTIVE_WALK_MODE, target_purpose_set=purpose, target_gated_set=True))
+
+
+def step_aside_update(state: "AuthoritativeState", entity: "EntityState", ends_task: bool) -> Optional[EntityUpdate]:
+    """What a body that decided to idle does about the door tile it stands on: the walk off it, or an empty update when there is no tile to walk to. None when there is nothing to say: it is not on a
+    door tile, it sleeps or lodges, it holds an act (``ends_task``: the held task is one this decision ends, so it is none) or it walks elsewhere for a project it still holds."""
+    here = entity.navigation.position
+    if not on_a_door(state, (int(here[0]), int(here[1]))) or is_asleep(entity) or is_lodged(entity):
+        return None
+    if not ends_task and entity.task.work_kind == "ENTITY_ACT" and entity.task.payload:
+        return None
+    walk, walked_for = entity.navigation.target, stored_purpose(entity)
+    if walk is not None and walk != here and walked_for is not None and walked_for.project_kind != NO_PROJECT_KIND and not walk_is_orphaned(entity):
+        return None
+    purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
+    tile = tile_off_the_doors(state, entity, purpose)
+    target = None if tile is None else propose_target(entity, tile, state.tick, purpose)
+    return EntityUpdate(entity_id=entity.id) if target is None else _walk_to(entity, target, purpose)
 
 
 def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", resolve: Resolver, hostiles: Sequence["EntityState"]) -> bool:
