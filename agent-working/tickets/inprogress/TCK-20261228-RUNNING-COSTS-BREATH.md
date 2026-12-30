@@ -91,6 +91,11 @@ Run 1 (state, penalty, largest stamina) is in. Two choices the plan did not stat
 - A body being made is given its largest stamina from its own endurance, through a rule handed to the builder: the world builders may not import `progression` (layer contract), and neither a spawn table's classes nor a newborn give a class or breakthrough bonus. A recompute and a rebuilt survivor count both.
 - Body states gained `is_out_of_breath` (a held state entered by stamina) beside `skills_barred`, for the vitals report.
 
+Run 2 (gait, haste, the choice at each tile) is in. Choices the plan did not state:
+- The old mode factors (1.2, 1.5, 0.5) were already gone with the walking clock; nothing was removed.
+- The re-emission of a held move carries the stored haste, so a chase keeps it when the tracked position moves.
+- "Moved lately" is the walking test over the window the danger reading uses for "closing".
+
 ## Test Summary
 Not started.
 
