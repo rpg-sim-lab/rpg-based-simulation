@@ -17,9 +17,9 @@ A body that starts in a region where its own people have a settlement or a camp 
 
 Nothing in this plan has been run. Behaviour was read from source, and positions were checked with a small script over the committed resolved worlds.
 
-**Size.** About 20 written files, plus generated ones. That is over the 15 of one worker run, so there are two runs on one branch, for one PR:
-- Run A (steps 1-2): written node positions. No world changes.
-- Run B (steps 3-8): the rule, the data, the generated files, the scene, the docs.
+**Size.** Two worker runs on one branch, for one PR:
+- Run A (steps 1 to 4): written node positions and the rule. No world changes.
+- Run B (steps 5, 7 and 8): the data, the counts in tests, the scene, the docs. The planner writes the generated files anew (step 6) after step 5.
 
 ## Design decisions
 
@@ -113,7 +113,7 @@ There is no new state on a body, no checkpoint field and no hash scheme change. 
 
 **Verify:** rows A5-A9.
 
-### Step 3 — Read the declared side of a region (run B)
+### Step 3 — Read the declared side of a region (run A)
 **Files:** `src/content_semantics/faction.py`
 
 **Change:** add `declared_holder(region_id)` to `FactionSemanticsService`: the `controlling_faction` of the region's content row, or None when there is no row or no value. `region_holder` reads the same value through it, with the same result.
@@ -122,7 +122,7 @@ There is no new state on a body, no checkpoint field and no hash scheme change. 
 
 **Verify:** row B1; existing faction and town-holder tests.
 
-### Step 4 — One rule for towns and camps (run B)
+### Step 4 — One rule for towns and camps (run A)
 **Files:** `src/engine/known_places.py`, new `tests/unit/engine/test_own_peoples_places.py`, `tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py`
 
 **Change:** replace `_person_places` with `_own_peoples_places`, called from `starting_places` in its place.
@@ -149,7 +149,7 @@ The allowlist test names each function that may read the true map. Its row for `
 
 **Do NOT touch:** `home_food_radius_tiles` (10), `is_settlement`, `settlement_region_types`, `births.py`, any reader of known places.
 
-**Verify:** rows B2-B8; `tests/unit/engine/test_known_places_writer.py` stays green unedited.
+**Verify:** rows B2-B9 (B9 compiles the daily worlds; no camp row there yet); `tests/unit/engine/test_known_places_writer.py` stays green unedited.
 
 ### Step 5 — The orc camp and the thickets (run B)
 **Files:** `data/content/world_modules/orc_clan_territory.yaml`, `data/content/world_modules/goblin_camp_forage.yaml`
@@ -249,6 +249,12 @@ On reach: hunger rises 0.05 a tick for ordinary people (comment in `need_profile
 rpg-designer, 2026-12-29: both readings are right.
 1. Designer: "4 in the goblin camp" is read as 4 in all, with the existing one. If 4 new ones are meant, step 5 gets one more row.
 2. Designer: "ground without hazard" is read as harmless to the camp's own side, since both camps are hazard 3.0 throughout.
+
+## Changed while building (run A)
+
+- Steps 1-2: the written-tile checks and the tile draws are in the new `src/worldbuilding/node_placement.py` (`draw_tile_owned_by`, `draw_free_tile`, the placement constants), and the compiler's resource step is its own function, `_compile_resources`. Left where they were, the module, class and function length limits of the code health check were passed. `test_wild_food_node.py` changes its import only.
+- Parity ledger rows in `town_resource.yaml` still name `_draw_tile_owned_by` in `compiler.py`; the ledger is updated once per milestone.
+- Step 4: the known places section of Bible 04 is written in run A; step 8 keeps the scene, KNOW-05, SURV-06 and the divergence row.
 
 ## Design check
 2026-12-29, architecture-reviewer: FIT_WITH_NOTES, no new durable record. Its notes are in the steps: ordering in the compiler, no neutral holder, one caller of the declared side, a check that every camp region has a declared side.

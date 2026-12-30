@@ -128,6 +128,11 @@ class FactionSemanticsService:
         except KeyError:
             return Faction.NEUTRAL
 
+    def declared_holder(self, region_id: str) -> Optional[str]:
+        """The ``controlling_faction`` of the region's content row, or None when there is no row or no value."""
+        declared = self.repo.get_region(region_id)
+        return (declared.controlling_faction or None) if declared is not None else None
+
     def region_holder(self, region_id: str, is_town: bool) -> str:
         """The catalog faction that holds a region at build (towns only) and after a liberation: a town's declared ``controlling_faction``, else
         the default town owner. A region with no town never returns to its declared owner, which may be the very faction it was liberated from.
@@ -135,8 +140,7 @@ class FactionSemanticsService:
         Raises ValueError for a town whose owner reads as an invader once stored as its bucket: the influence law clears an invader's ownership at
         high influence, where a town starts, so the town would keep changing hands. A storage limit until M2's typed owner, not a rule of the world:
         an orc town is refused because orc_clan is stored as MONSTER_HORDE."""
-        declared = self.repo.get_region(region_id) if is_town else None
-        holder = declared.controlling_faction if declared is not None else None
+        holder = self.declared_holder(region_id) if is_town else None
         if not holder:
             holder = DefaultSemanticsService(self.repo).get_default_town_owner()
         stored_as = self.get_legacy_faction_bucket(holder).name.lower()

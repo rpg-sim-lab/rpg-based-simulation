@@ -121,7 +121,7 @@ class WorldAssemblyValidator:
                     for idx, p in enumerate(module.population_recipes)
                 ],
                 resources=[
-                    ResourceNodeSpec(id=getattr(r, 'id', f"res_{idx}"), resource_type=r.resource_type, count=ModuleParameterEvaluator.evaluate_field(r.count, default_param_vals), region=r.region)
+                    ResourceNodeSpec(id=r.id or f"res_{idx}", resource_type=r.resource_type, count=ModuleParameterEvaluator.evaluate_field(r.count, default_param_vals), region=r.region)
                     for idx, r in enumerate(module.resource_recipes)
                 ],
                 buildings=[
@@ -497,7 +497,7 @@ class WorldAssemblyResolver:
 
             # Merge v1 resources
             for res_idx, res in enumerate(spec.resource_recipes):
-                res_id = f"{prefix}{getattr(res, 'id', f'res_{res_idx}')}"
+                res_id = f"{prefix}{res.id or f'res_{res_idx}'}"
                 if res_id in resources:
                     raise ValueError(f"Duplicate resource ID collision '{res_id}' detected during merge.")
                 
@@ -508,7 +508,8 @@ class WorldAssemblyResolver:
                     id=res_id,
                     resource_type=res.resource_type,
                     count=resolved_count,
-                    region=spawn_region
+                    region=spawn_region,
+                    position=res.position
                 )
                 entity_origins[res_id] = m_id
                 prov_records[res_id] = ProvenanceRecord(
@@ -518,7 +519,7 @@ class WorldAssemblyResolver:
                     recipe_type="resource",
                     parameters=param_vals,
                     profiles={"resource_type": res.resource_type},
-                    details={"count": resolved_count, "region": spawn_region}
+                    details={"count": resolved_count, "region": spawn_region, **({"position": list(res.position)} if res.position else {})}
                 )
 
             # Merge count-map resources (unified path for all modules)
