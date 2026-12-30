@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-CAREFUL-STEP-OUT-OF-REACH-FOR-ANY-BODY
-phase: open
+phase: done
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Any body may leave an enemy's reach with a careful step
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -95,3 +95,5 @@ None yet.
 
 ## Completion Summary
 Not started.
+
+Closed without code on 2026-12-29: the owner removed the free blow (#1093 8178325408), so there is nothing a careful step would avoid. The end of the timid body's free retreat goes with TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP; keeping the course goes to TCK-20261229-A-BODY-THAT-BACKS-OFF-KEEPS-ITS-COURSE.

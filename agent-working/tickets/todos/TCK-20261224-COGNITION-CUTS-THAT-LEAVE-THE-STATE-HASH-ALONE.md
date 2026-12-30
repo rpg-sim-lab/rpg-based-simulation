@@ -79,6 +79,7 @@ Each cut also removes its row in the feature flag guide and any profile, corpus 
 - Cognition code: not dispatched until the merges named in #1093 8024823309 are done.
 - The flag settings themselves are not part of the state hash (read in the state record, 2026-12-24).
 - It may be split by scope number if one PR gets too large to review.
+- Left by the other cut ticket: the `COMBAT_LOSS` world events lose their last readers there. They are hashed content, so they are not cut in either ticket; decide on them with the next change that moves the hash (rpg-planner, 2026-12-29).
 - Tickets for P5 and D1 close with this one if both are fully covered.
 
 ## Durable state, lifecycle and clocks
