@@ -30,7 +30,7 @@ GAP = 3.0
 def _scene(seed: int) -> AuthoritativeState:
     hunter = body(HUNTER, "wolf", "wild_beast_pack", (100.0, 100.0), hp=200, max_hp=200, atk=10)
     hunter = choosing(replace(hunter, biological=replace(hunter.biological, hunger=85.0)), QUARRY)
-    quarry = body(QUARRY, "small_plant_eater", "wild_beast_pack", (100.0 + GAP, 100.0), hp=200, max_hp=200, atk=2)
+    quarry = body(QUARRY, "small_plant_eater", "wild_fauna", (100.0 + GAP, 100.0), hp=130, max_hp=130, atk=2)
     return open_ground(seed, hunter, struck_by(quarry, HUNTER, tick=1))
 
 

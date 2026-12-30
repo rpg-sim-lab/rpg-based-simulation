@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import Dict, Iterator, NamedTuple, Optional, Tuple
 from unittest import mock
 
+from src.cognition.common_knowledge import default_self_model
 from src.content.body_states import is_out_of_breath
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
@@ -46,7 +47,7 @@ def body(entity_id: int, kind: str, faction_id: str, position: Tuple[float, floa
     built = (V2EntityBuilder(entity_id).kind(kind).location(*position)
              .identity(faction=bucket, properties={"species_id": kind, "faction_id": faction_id}, personality=PersonalityComponent(bravery=0.5))
              .lifecycle(active=True).inventory(gold=0)
-             .combat(hp=hp, max_hp=max_hp, atk=atk, def_stat=0, attack_range=1, alive=True, readiness=100.0).build())
+             .combat(hp=hp, max_hp=max_hp, atk=atk, def_stat=0, attack_range=1, alive=True, readiness=100.0).replace_self_model(default_self_model()).build())
     return replace(built, stamina=replace(built.stamina, current=built.stamina.max_stamina))
 
 
