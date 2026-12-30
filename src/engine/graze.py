@@ -62,4 +62,4 @@ def grazes(attacker: Any, defender: Any, seed: int, tick: int, sort: int) -> boo
     chance = defender.combat.evasion
     if chance <= 0.0 or any(_condition(name)(defender) for name in blow_settings().never_grazed):
         return False
-    return luck_draw((seed, tick), attacker.id, defender.id, sort, GRAZE_PURPOSE) < chance
+    return bool(luck_draw((seed, tick), attacker.id, defender.id, sort, GRAZE_PURPOSE) < chance)
