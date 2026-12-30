@@ -51,9 +51,7 @@ rows:
 - {file: src/core/calendar.py, symbol: NIGHT_START_TICK, value: 1800, count: 1, class: unruled}
 - {file: src/core/calendar.py, symbol: SEASONS_PER_YEAR, value: 4, count: 1, class: unruled}
 - {file: src/core/calendar.py, symbol: TICKS_PER_DAY, value: 2400, count: 1, class: unruled}
-- {file: src/core/combat_constants.py, symbol: ATTACK_READINESS_COST, value: 100.0, count: 1, class: unruled}
 - {file: src/core/combat_constants.py, symbol: CLEAR_TICKS, value: 200, count: 1, class: unruled}
-- {file: src/core/combat_constants.py, symbol: DEFAULT_READINESS_SPEED, value: 10.0, count: 1, class: unruled}
 - {file: src/core/combat_constants.py, symbol: ENTITY_TARGET_PERCEPTION_RADIUS, value: 10.0, count: 1, class: unruled}
 - {file: src/core/combat_constants.py, symbol: NEAR_DEATH_HP_RATIO, value: 0.2, count: 1, class: unruled}
 - {file: src/core/combat_constants.py, symbol: RETREAT_ARRIVAL_RADIUS, value: 1.0, count: 1, class: unruled}
@@ -193,7 +191,6 @@ rows:
 - {file: src/engine/biological_needs.py, symbol: BASE_HUNGER_RATE, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/biological_needs.py, symbol: BASE_SLEEP_DEBT_RATE, value: 0.05, count: 1, class: unruled}
 - {file: src/engine/blow_choice.py, symbol: _FLOAT_SLACK, value: 1.0e-09, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice"}
-- {file: src/engine/blow_choice.py, symbol: _FULL_READINESS, value: 100.0, count: 1, class: law, bible: "02_combat_laws, Action Legality & the Readiness Gate"}
 - {file: src/engine/building_arrival.py, symbol: HUNGER_NEED_FLOOR, value: 20.0, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.EXACT_DIRTY_STARVED_CADENCE_MODULO, value: 20, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.unengaged_adjacent_hostile, value: 1.5, count: 1, class: unruled}
