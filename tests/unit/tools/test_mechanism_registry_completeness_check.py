@@ -356,7 +356,9 @@ def test_wider_scope_numbers_pinned():
     # 295 -> 294 on 2026-12-29 (TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR): strategy/role_model_imitation.py, which no mechanism cited, is deleted.
     # 294 -> 295 (TCK-20261229-MAGIC-HAS-ITS-OWN-ATTACK-AND-DEFENCE): +src/content/blow_settings.py, a settings loader, unbound like pursuit_settings; src/engine/blow_numbers.py is cited beside `CombatResolutionSystem`.
     # 295 -> 296 (TCK-20261228-ONE-WALKING-CLOCK-FOR-KIND-GROUND-LOAD-AND-WOUNDS): +src/content/walking_settings.py, a settings loader, unbound like pursuit_settings; src/engine/walking_clock.py is cited by `movement`.
-    assert wider["unbound_files"] == 296
+    # 296 -> 297 (TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH): +src/worldbuilding/node_placement.py, the tile draws and
+    # written-tile checks moved out of compiler.py, a building step of the world compiler, which no mechanism cites.
+    assert wider["unbound_files"] == 297
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

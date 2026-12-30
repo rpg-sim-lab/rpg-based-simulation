@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A slowed body weighs flight as if it could still run
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -51,8 +51,8 @@ Decided (rpg-designer, 2026-12-29, after the owner removed the free blow, #1093 
 - Judging another body's strength (cognition C5b).
 
 ## Acceptance Criteria
-- [ ] Real kernel, two kinds: an injured body with a foe it can match turns to fight sooner than the same body unhurt; control with the pace effect off.
-- [ ] An injured body that cannot win still flees.
+- [x] Real kernel, two kinds: an injured body with a foe it can match turns to fight sooner than the same body unhurt; control with the pace effect off.
+- [x] An injured body that cannot win still flees.
 - Moved to TCK-20261228-A-BODY-JUDGES-A-FIGHT-WITH-THE-SKILL-IT-WOULD-USE: a healthy body facing an injured foe.
 - Moved to TCK-20261230-A-BODY-WITH-A-FREE-STEP-BESIDE-IT-IS-NOT-CORNERED: the last row of the world, the true corner, a wall, water and a friend that yields.
 
@@ -64,7 +64,7 @@ Decided (rpg-designer, 2026-12-29, after the owner removed the free blow, #1093 
 - docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN/
 
 ## Related Code Areas
 - The answer bids in the decision core and the function that fills their inputs.
@@ -89,8 +89,39 @@ Run 2 (plan step 4): restaged; the claims stay, but the human arm of the between
 Run 3 (plan step 5): the scene `test_a_slowed_body_turns_to_fight_sooner.py`, the law text (Bible 04 "One comparison"), an engineering note under AGENCY-07's "fight back" amendment (the owner-approved wording is untouched), `docs/core/state.md` and divergence 2.347. Two stagings differ from test_plan.md, claims unchanged: attack is 10, not 30, because at 30 a body that knows nothing of the foe's kind reads an equal as one band stronger (the felt blow of 30 is staged as written); the two-bands-stronger row stages the foe as believed highly dangerous. No parity row names the replaced value.
 
 ## Test Summary
-Step 4 check (q1224, 07367f6ee0): 766 passed, 3 xfailed; mypy named lines of `test_walking_clock.py` (21, 23, 94) and of the region-edge scene (55), none of them a line this ticket changed.
+- q1224 (07367f6ee0): 766 passed, 3 expected failures. q1236: the new scene, 6 passed.
+- q1238 (948579279d; all scenes, strategic and observability integration, the engine, tactical, movement, combat, core, ai, tools and static units): 8,636 passed, 2 failed. One is a slow test that is red on main (its own ticket). In the other, an old scene, a raider with 2 of 70 health fled from a guard as fast as itself; by the new rule it strikes. The guard now has slow legs there.
+- q1250 (dcc48497ca, that scene after the repair): 5 passed, no type error.
+- Code health, import contracts and the static registry scans: clean.
 
 ## Files Changed
+- data/content/strategy/decision_settings.yaml
+- docs/core/state.md
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/world_rules/knowledge-agency/agency-decision.md
+- registries/mechanisms.yaml
+- src/content/schema.py
+- src/core/decision_bids.py
+- src/engine/decision/decide.py
+- src/engine/decision/flight_loss.py
+- src/engine/engagement_hold.py
+- src/engine/walking_clock.py
+- tests/integration/observability/test_a_dead_body_is_not_a_perceived_threat_through_the_real_kernel.py
+- tests/mechanic_scenarios/test_a_body_at_its_region_edge_flees_past_it.py
+- tests/mechanic_scenarios/test_a_hurt_body_between_regions_flees_the_threat.py
+- tests/mechanic_scenarios/test_a_placed_body_is_as_cautious_as_its_profile.py
+- tests/mechanic_scenarios/test_a_slowed_body_turns_to_fight_sooner.py
+- tests/unit/content/test_decision_settings.py
+- tests/unit/core/test_decision_bids.py
+- tests/unit/engine/decision/test_flight_loss.py
+- tests/unit/engine/decision/test_two_enemies.py
+- tests/unit/engine/test_engagement_hold.py
+- tests/unit/engine/test_reflex_trace_sites.py
+- tests/unit/engine/test_walking_clock.py
+- tests/unit/tactical/test_low_hp_retreat_gate.py
+- tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py
+- tests/unit/tactical/test_starving_hit_left_behind.py
 
 ## Completion Summary
+The chance to get away is now the health left against the blows expected on the way out, from the body's own pace and the ordinary pace of the enemy's kind. A hurt, slowed body turns on an equal enemy sooner; near death it strikes one that is as fast, and still runs from a slower one. The numbers are in data. Law: Bible chapter 04 and divergence 2.347.
