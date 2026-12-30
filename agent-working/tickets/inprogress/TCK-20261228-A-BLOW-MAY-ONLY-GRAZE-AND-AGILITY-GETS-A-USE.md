@@ -88,7 +88,8 @@ One step after the damage, before rounding; the Bible's chapter 02 changes in th
 Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
-Run 1, part done: plan decision 7 (the bar's numbers in `blow_settings`, quickness as a row with the way `quickens`), decision 8 (what is left over counts) and the numbers half of decision 10. Open: decision 9 (order of blows in one tick) and the new unit rows of the test plan.
+Run 1 of the plan: decisions 7 (the bar's numbers in `blow_settings`, quickness as a row with the way `quickens`), 8 (what is left over counts), 9 (`blows_by_readiness` in the action phase: only blows change places) and 10, with their unit rows. Open: decisions 1 to 6, the scene and the docs.
+- The page and the export show readiness at most at the full bar.
 - A cost and a bonus stay apart until the patch, so the cost is taken first: `EntityUpdate.readiness_bonus`, written by the paid-service path.
 - `to_export_state` takes the full bar as an argument, because core reads no content.
 - The flight comparison needs no change: it asks `attack_interval()`, which reads the data.
