@@ -149,6 +149,7 @@ data/runs/{run_id}/reflex_trace_summary.json   {"schema_version", "records_writt
 ```
 
 - `preempted_goal` is **what the body held** (the current project's kind and id), not the result of a new competition; none is run. To see which goal the strategic pass would have chosen, join with `goal_choice_trace.jsonl` at the same `(tick, entity_id)`.
+- **`STEP_ASIDE`** is an idle decision of a body on a door tile. Its one input is the plain fact `tile_found`: true when the update walks the body to an allowed tile, false when the search has none and the body stays. The record changes nothing.
 - **A won flight is recorded** as `FLEE_THREAT` or `KEEP_DISTANCE` with the danger as its input; a flight that loses the comparison (a felt lethal free swing included) is not a reflex record, it shows in the comparison record.
 
 ### Comparison records (same file, same flag)

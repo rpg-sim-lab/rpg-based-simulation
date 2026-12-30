@@ -32,7 +32,7 @@ from src.engine.sleep_debt import COLLAPSE_LINE, SLEEP_DEBT, collapse_update, mu
 from src.engine.tactical_approach import await_quarry_update, remember_approach, remember_chase, with_haste
 from src.engine.tactical_hold import held_swing_update, leash_return_update, stalemate_break_update
 from src.engine.hostility import source_identity
-from src.engine.tactical_objective import arrived_meal, pursue_objective
+from src.engine.tactical_objective import arrived_meal, pursue_objective, step_aside_update
 from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
@@ -197,6 +197,14 @@ def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Opt
     return others, meal
 
 
+def _idle(state: "AuthoritativeState", entity: "EntityState", stands: bool) -> EntityUpdate:
+    """The decision to idle: a body on a door tile steps aside unless it ``stands`` (a guard on its post, a body that weighs a danger); any other stays where it is."""
+    aside = None if stands else step_aside_update(state, entity, _is_decided_task(entity.task))
+    if aside is None:
+        return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)
+    return _leave(entity, note_reflex(state, entity, ReflexId.STEP_ASIDE, (ReflexInput("tile_found", aside.navigation is not None, None, None),), aside), state.tick)
+
+
 class TacticalDecisionSystem:
     """
     Authoritative logic for bounded local tactical decisions.
@@ -316,6 +324,7 @@ class TacticalDecisionSystem:
                 return _carried_on(entity, note_reflex(state, entity, ReflexId.OBJECTIVE_STEP, (), objective_update), under_danger, state.tick)
 
             # 4.1 Role-Based Obligation (Phase 7)
+            on_post = False  # a guard standing where it guards from is not idle
             if group:
                 leader = state.entities.get(group.leader_id)
                 if leader and leader.combat.alive:
@@ -326,6 +335,7 @@ class TacticalDecisionSystem:
                             # Guard position near leader
                             guard_pos = PositioningService.find_guard_position(entity, leader, None, state)
                             purpose = purpose_of(entity, None, MovementMode.GUARD)
+                            on_post = guard_pos == entity.navigation.position
                             if guard_pos != entity.navigation.position and propose_target(entity, guard_pos, state.tick, purpose) is not None:
                                 return _leave(entity, note_reflex(state, entity, ReflexId.CONTRACT_OBLIGATION_GUARD, (ReflexInput("leader_id", leader.id, None, None), ReflexInput("role", role, None, None)), EntityUpdate(
                                     entity_id=entity.id,
@@ -352,7 +362,7 @@ class TacticalDecisionSystem:
                         )
                     )), state.tick)
 
-            return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)
+            return _idle(state, entity, on_post or due)
 
         # 4. The strike's way of being carried out. Nothing below picks another body or another action.
         in_play = [t.body for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW and t.body.id != target.id]
