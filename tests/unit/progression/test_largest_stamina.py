@@ -12,6 +12,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.state import StaminaComponent
 from src.core.updates import AttributeUpdate, EntityUpdate, IdentityUpdate
 from src.engine.apply import ApplyPath
+from src.systems.world_systems import generator
 from tests.helpers.entities import make_entity
 
 pytestmark = pytest.mark.domain("progression")
@@ -52,3 +53,12 @@ def test_a_level_sets_the_new_maximum_and_fills_it():
     level = IdentityUpdate(evolution_level_set=body.identity.evolution_level + 1)
 
     assert _stamina(body, identity=level, attributes=AttributeUpdate(endurance_delta=2)) == (110.0, 110.0)
+
+
+def test_bodies_spawned_during_a_run_get_their_largest_stamina_from_the_rule(monkeypatch):
+    monkeypatch.setattr(generator, "largest_stamina", lambda endurance: 130.0)
+    spawner = generator.EntityGenerator(seed=1)
+    bodies = [spawner.spawn_hero((1.0, 1.0)), spawner.spawn_monster((3.0, 1.0), species="wolf", occupation=None),
+              spawner.spawn_magical_demonic_entity((5.0, 1.0)), spawner.spawn_goblin((7.0, 1.0))]
+
+    assert [body.stamina.max_stamina for body in bodies] == [130.0] * 4

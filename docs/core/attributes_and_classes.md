@@ -30,7 +30,7 @@ Every entity can have an `Attributes` dataclass with **9 primary stats** that fe
 | **INT** | `int_` | XP gain (+1%/pt), magic attack (+0.5/pt), cooldown reduction |
 | **SPI** | `spi` | Magic defence (+0.3/pt) |
 | **WIS** | `wis` | Luck (+0.3/pt), XP gain (+0.5%/pt) |
-| **END** | `end` | Max stamina (+2/pt), max HP (+0.5/pt), HP regen |
+| **END** | `end` | Max stamina (+5/pt above 5), max HP (+0.5/pt), HP regen |
 | **PER** | `per` | Vision range (+0.3/pt), loot quality, detection |
 | **CHA** | `cha` | Trade prices (+1%/pt), interaction speed, social influence |
 
@@ -60,7 +60,7 @@ Attributes feed into derived stats via formulas in `attributes.py`:
 | Crit Rate | `base + AGI×0.004` |
 | Evasion | `base + AGI×0.003` |
 | Luck | `base + WIS×0.3` |
-| Max Stamina | `base + END×2` |
+| Max Stamina | `100`, `+5` per point of endurance above 5 (Mechanics Bible 01) |
 | HP Regen | `1.0 + END×0.15 + VIT×0.05` |
 | Cooldown Reduction | `max(0.5, 1.0 - INT×0.005 - WIS×0.003)` |
 

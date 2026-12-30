@@ -391,7 +391,8 @@ Weather is not a factor of the walking clock.
 
 **Running (divergence 2.337).** A run tile takes a fifth less time than a walked one (gait 0.8, never under one tick) and costs 6 stamina where a walked
 tile costs 1. A species may name its own run factor: the wolf's is 1.0, so its trot costs no breath and is no faster. Whether to run is weighed at every
-tile. A walk carries what it is worth: the bid of a flight that won, or of a strike that won while the quarry chased moved lately and is not coming closer.
+tile. A walk carries what it is worth: the bid of a flight that won, or of a strike that won while the quarry chased moved lately and is not coming closer
+(as the danger reading sees it, within its four tiles; farther off, a moving quarry always counts as leaving).
 Every other walk is worth 0 and is walked. A body runs the tile when that worth times the share of time saved is more than 15 times the share of its
 stamina it has spent once the tile is paid, and it is neither out of breath nor short of the price. A road saves nothing, because walking there already
 takes the least a step can take.
