@@ -43,5 +43,8 @@ The placing of the points one by one, the height part, aptitude, the event and i
 ## Behaviour to disclose
 Strength and vitality together get about 8 points a level, not 10, so a typical body gains about 4 health and 0.9 attack and defence together less a level, and more breath, quickness and grazes instead. Fights between high levels last about as long or a little shorter.
 
+## What proves it
+Creatures with different lives place their points differently, for reasons the event names (owner, #1093 8243248614). Which build wins a fight is not tested or tuned; a poor or one-sided plan is allowed.
+
 ## Design review
 Not due: no durable record, no shared mechanism, no seam; one more row in a data table and one name in an enum. Checked against the later steps: perception and spirit are again a row each.
