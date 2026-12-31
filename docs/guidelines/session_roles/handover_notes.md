@@ -19,7 +19,7 @@ shows at most 8000 characters; a write that leaves a note over that warns at onc
 # Handover — <seat>
 Role: <role id> · Domain/worktree: <domain> / <worktree>
 Updated: <date and time>
-Reconciled against: main <sha>, rules_in_force <main commit that last changed one of your rules pages, or its date>, newest #1093 <comment id>
+Reconciled against: main <sha>, rules_in_force <main commit that last changed one of your rules pages, or its date>, newest rpg-private#2 <comment id>
 
 ## NOW
 - <item>: owner <seat>, <work status>. Branch: <name> · PR: #<n> or none. Blocker: <what, or none>. Next: <action>.
@@ -50,7 +50,7 @@ There are two. Every seat reads `agent-working/lead/rules_in_force.md`. Seats of
 whoever changes game code, also read `rules_in_force_game.md` beside it. SessionStart and the text after a compaction name
 and print the pages of the seat; a session whose seat cannot be told gets both.
 
-Each page has one table, `| id | rule | date | status |`. `id` is `#<issue> <comment id>`; `rule` is one line; `date` is `YYYY-MM-DD`;
+Each page has one table, `| id | rule | date | status |`. `id` is `#<issue> <comment id>`, or `rpg-private#<issue> <comment id>` for the private owner log; `rule` is one line; `date` is `YYYY-MM-DD`;
 `status` is `IN FORCE`. A replaced rule leaves the table: its id goes to the list under `## Replaced rules`, on the page of
 the rule that holds now, as `- <old id>, <old id> -> <id that holds now>`, so a note that still cites it is flagged. Two rows
 that became one are written the same way. `python3 tools/sessions/seat_notes.py rules` checks the format; add `--fetch` when rows are added, to check

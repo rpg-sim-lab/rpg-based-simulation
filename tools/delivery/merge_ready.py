@@ -248,7 +248,7 @@ def render(number: str, checks: list, head: str, owner_text: list) -> tuple[list
     failed = [c.name for c in checks if c.state == FAIL]
     verdict = f"VERDICT: NOT READY ({', '.join(failed)})" if failed else "VERDICT: READY"
     if owner_text:
-        verdict += f"; owner-text files: {', '.join(owner_text)}; cite the owner's #1093 comment id in the merge ask"
+        verdict += f"; owner-text files: {', '.join(owner_text)}; cite the owner's comment id on the approvals issue in the merge ask"
     lines.append(verdict)
     if not failed:
         lines.append(f"gh pr merge {number} --squash --match-head-commit {head}")

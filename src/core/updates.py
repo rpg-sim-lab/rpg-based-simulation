@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from src.engine.policy import GovernorPolicy
 from src.core.action_record import ActionUpdate
 from src.core.dirty import DirtySet
+from src.core.enums import LevelUpReason
 from src.core.giveup_records import GiveUpRecord
 from src.core.group_update_merge import merge_group_fields
 from src.core.movement_modes import MovementMode
@@ -183,13 +184,19 @@ class NavigationUpdate:
 
     
 @dataclass(frozen=True, slots=True)
+class GrowthReason:
+    """One reason a level-up's points went where they did, and the attribute it spoke for."""
+    reason: LevelUpReason
+    attribute: str
+
+
+@dataclass(frozen=True, slots=True)
 class LevelGrowth:
-    """One level's attribute points as granted, before aptitude and the attribute cap, with the bravery read and whether the body chose."""
-    strength: int
-    vitality: int
-    endurance: int
+    """A level-up's attribute points as granted, totals of all ``levels_gained``, before aptitude and the attribute cap, with the bravery read and at most two reasons."""
+    points: Tuple[Tuple[str, int], ...]
     bravery: float
-    chose: bool
+    levels_gained: int
+    reasons: Tuple[GrowthReason, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

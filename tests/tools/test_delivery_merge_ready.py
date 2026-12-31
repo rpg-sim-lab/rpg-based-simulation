@@ -179,7 +179,7 @@ def test_behind_main_and_owner_text_never_change_the_verdict(capsys, green):
     code, out = run_main(capsys, fake)
     assert code == 0
     assert "ahead-behind: INFO - 40 behind and 1 ahead of origin/main" in out
-    assert out[-2] == ("VERDICT: READY; owner-text files: CLAUDE.md; cite the owner's #1093 comment id in the merge ask")
+    assert out[-2] == ("VERDICT: READY; owner-text files: CLAUDE.md; cite the owner's comment id on the approvals issue in the merge ask")
 
 
 def test_unreadable_pr_and_usage_errors_exit_2(capsys):

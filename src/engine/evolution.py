@@ -4,6 +4,7 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
+from src.content.settings_schema import APTITUDE_OF
 from src.engine.level_up_choice import choose_level_up_growth
 from src.core.state import EntityState
 from src.core.updates import EntityUpdate, IdentityUpdate, CombatUpdate, RewardUpdate
@@ -97,13 +98,12 @@ class EvolutionSystem:
                 # produces a digit (the step-4 inventory, Table 1), so it never assigned a slot; with `kind` now the species id it would have matched "goblin"
                 # and still assigned nothing. It is removed (a goblin evolution tier is not authored in content, so there is nothing to read).
                 from src.core.updates import AttributeUpdate
-                growth = choose_level_up_growth(entity, settings)
+                growth = choose_level_up_growth(entity, settings, state.seed, levels_gained)
                 attr_upd = ent_upd.attributes or AttributeUpdate()
-                ent_upd = replace(ent_upd, attributes=replace(attr_upd,
-                    vitality_delta=attr_upd.vitality_delta + int(growth.vitality * entity.aptitude.vit_apt * levels_gained),
-                    strength_delta=attr_upd.strength_delta + int(growth.strength * entity.aptitude.str_apt * levels_gained),
-                    endurance_delta=attr_upd.endurance_delta + int(growth.endurance * entity.aptitude.end_apt * levels_gained)
-                ))
+                ent_upd = replace(ent_upd, attributes=replace(attr_upd, **{
+                    f"{attribute}_delta": getattr(attr_upd, f"{attribute}_delta") + int(total * getattr(entity.aptitude, APTITUDE_OF[attribute]))
+                    for attribute, total in growth.points
+                }))
                 id_upd = replace(id_upd, level_growth=growth)
 
                 # Skills by level are still the hero role's alone, until skill blows respect armour (TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE).
