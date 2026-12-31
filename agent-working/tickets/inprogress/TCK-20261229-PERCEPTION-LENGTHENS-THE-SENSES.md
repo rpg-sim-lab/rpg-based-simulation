@@ -103,9 +103,9 @@ Rule: the gains are 3, 3, 2, 2, 2 (were 4, 4, 2, 2), perception is open, leads a
 | chance alone | moves a point at 0.15 | moves none at 0.15; the test stages 0.5 |
 | `test_leveling` one and two levels: max health, attack | 121, 14.5 and 130, 16.5 | 119, 14.0 and 126, 15.5 |
 
-## Open findings (two tests are red)
-- `test_a_human_that_fled_its_fights_builds_more_endurance_than_one_that_won_them`: with the gains 3, 3, 2, 2, 2 the flights push no longer moves a point for this body. Not changed: it is an earlier ticket's behaviour.
-- `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` (slow): fails, also when run with few other files. The message was not seen; whether it fails without this change is not known. Its own rule: report, do not widen the window.
+## Findings, settled by rpg-planner
+- The scene of a human that fled its fights had one body, and whole points hid its push over a single level. A calculation of 3,000 bodies with their own tastes shows that a life counts as much as before (a remembered flight adds about 1.4 endurance in five levels, a won fight about 2.2 strength), so no number changes. The scene now compares twelve humans, each with both lives.
+- `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` is a known red of main (`tools/test_architecture/slow_known_reds.yaml`, ticket TCK-20261229-NO-BLOW-ENDS-IN-A-DEFEAT-ANY-MORE).
 
 ## Test Summary
 Unit tests of the gate, leads, content rows and level-up; one scene (two kinds, night, control by day).
