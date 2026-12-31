@@ -28,15 +28,10 @@ def _run(kind: str, *, hunger: float) -> tuple:
     kernel = work._kernel(replace(state, entities={1: one}, resource_nodes={gather.NODE_ID: node}))
     request = one.task
     try:
-        seen = None
-        for n in range(TICKS):
+        for _ in range(TICKS):
             kernel.tick_once()
             body = kernel.state.entities[1]
             plan = body.strategic.projects.get(body.strategic.current_project_id or "")
-            key = (body.action, getattr(plan, "kind", None), body.biological.hunger >= 40, body.biological.hunger >= 57, body.task.payload.get("action"))
-            if hunger and key != seen:
-                seen = key
-                print("TRACE", n, round(body.biological.hunger, 1), getattr(plan, "score", None), key)
             if body.action is None and body.task.payload.get("action") != "EAT" and (plan is None or plan.kind != "hunger"):
                 work._change(kernel, task=request)
         return work._wood(kernel.state), 3 - _carried(kernel.state, FOOD)
