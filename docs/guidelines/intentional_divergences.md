@@ -4660,3 +4660,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
 - **Limits**: strength and vitality together get about 8 points a level, not 10, so a typical body gains about 2 health and 0.8 attack and defence together less a level, and more breath, quickness and grazes instead. A body whose agility has grown well above its other attributes can now take the skirmisher's tactical role by levels. Fights between high levels are expected to last about as long or a little shorter (not measured). Being out of breath and blows taken are not stored on a body, so they are no reasons. All numbers are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py`, `tests/unit/progression/test_level_up_growth.py`.
+
+### 2.350 Perception Lengthens The Senses And Takes Level-Up Points (ch01 §2 and Level Up Rewards; owner #1093 8171585807; TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES; amends 2.348)
+- **Legacy Behavior**: perception changed no sense; its points did not grow by levels.
+- **New Behavior**: every scored sense divides a distance by 1 + 0.01 per point above 5, at most 0.25; touch and the ten tiles of the search are unchanged. Perception is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 2; bravery pushes it -0.2.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: levels now raise perception, so a body that grows it is also surer about an opponent's strength (that rule is unchanged). Perception does not change how many leads a body holds: the code that would derive that limit has no caller. At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over a level. All numbers are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_keen_body_notices_an_enemy_at_night_through_kernel.py`, `tests/unit/world/test_perception_reach.py`.

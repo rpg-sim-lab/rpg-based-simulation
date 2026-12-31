@@ -94,6 +94,7 @@ call once Part 1's numbers are in.
 - src/engine/starvation.py
 
 ## Assumptions / Open Questions
+- Perception (2026-12-31): the same uncalled code also derives the number of leads from perception. Whether a sharper body should hold more leads is decided here, not in the ticket that gave perception its use for the senses.
 - Part 1 needs a heavy slot. Part 2 must not start before its two prerequisites land.
 
 ## Implementation Notes

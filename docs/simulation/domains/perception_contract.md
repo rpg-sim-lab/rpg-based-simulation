@@ -28,6 +28,7 @@ The gate is called per neighbour, as a detectability check, from `src/engine/bod
 | Signal keys | `visibility`, `noise`, `scent`, `magic_signal`, `life_signal`, `vibration`, `social_signal` |
 | Detection threshold | Score ≥ 0.2 on any channel → `perceived: True` |
 | Score formula | `sense_strength × signal_strength × distance_factor × terrain_mod × (0.5 + alertness × 0.5)` |
+| Reach of the body | The distance is divided by 1 + what the body's perception adds (at most a quarter; nothing at 5 or below) before the fall-off; touch is left out (divergence 2.350) |
 | Output | `PerceptionResult(perceived, confidence, signals_used, profile_source)` |
 | Mutation | None — read-only, deterministic |
 

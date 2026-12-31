@@ -60,7 +60,9 @@ binary filter over 7 sense channels (`vision`, `hearing`, `smell`, `magic_sense`
 `vibration`, `social_reading`), a detection threshold (score ≥ 0.2 on any channel), and a score
 formula (`sense_strength × signal_strength × distance_factor × terrain_mod × (0.5 + alertness ×
 0.5)`) — one legitimate way to declare the bound, not evidence that every future mechanism must
-combine the same four dimensions. There is no salience, attention or budget layer behind the
+combine the same four dimensions. The body's own perception attribute is one more declared
+constraint: above 5 it divides the distance, so the scored senses reach up to a quarter farther,
+and touch does not (Mechanics Bible 01 §2). There is no salience, attention or budget layer behind the
 gate. `PerceptionGate` itself is live in production
 only as a per-target combat-targeting filter (`src/engine/tactical.py:199`, its sole production
 call site; verified 2026-09-30), not in the general perception-pipeline role described above.
