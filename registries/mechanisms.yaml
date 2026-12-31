@@ -533,7 +533,7 @@ mechanisms:
         file's only class) is called from `src/engine/pipeline.py:333`
         (`run_phase("interaction_enforcement", ..., InteractionSystem.enforce)`), a real per-tick
         pipeline phase. Five real progress-advancing call sites confirm active use:
-        `systems/social_systems/guilds.py`, `systems/world_systems/harvesting.py`,
+        `systems/social_systems/guilds.py`, a harvest module (deleted since),
         `systems/economy_systems/{chests,town_service}.py`, `systems/economy_systems/loot.py`.
         **Corrected 2026-10-27 (TCK-20261027-FIVE-DEAD-SYSTEMS-CLASSES-STILL-CITED-AS-PROOF):** `guilds.py`, `town_service.py` and `loot.py` were dead classes with no caller and are deleted; the loot, inn and town-service channeling steps now run through `InteractionSystem.enforce()` itself, covered by `tests/unit/resource/test_loot_live_path.py`. Re-traced 2026-10-27 on the tree merged with origin/main 4a12f08f6: `chests.py` is also deleted (#757) and `harvesting.py`'s `HarvestSystem` has no caller in `src/` (the `resource_harvesting` entry is `orphan`), so none of the five named files is a live call site. What advances progress live: `CoreActions.execute_interact` (`src/engine/domain/core_actions.py`, `InteractionUpdate(progress_delta=1)`), reached by `action_router.py` for the `INTERACT` action that `src/engine/tactical.py` and `ActionIntentAdapter` (`src/engine/intent/action_intent.py`) emit, and `InteractionPhase` (`src/engine/pipeline_phases/interactions.py`, run from `src/engine/pipeline.py`), which fills the target and a positive delta before `InteractionSystem.enforce()`.
   - id: conversation
@@ -3197,16 +3197,18 @@ mechanisms:
         scarce even once this gate opens, on top of the flag being off today.
   - id: resource_harvesting
     layer: world
-    summary: "Creatures gather wild food and materials from the land, which grows back. The gathering itself runs through the general interact action; the older dedicated harvest routine is unused."
+    summary: "Creatures gather wild food and materials from the land, which grows back. Gathering is an action with its own length: it is stopped by a hard hit, a step or another choice, and gives its goods at the end."
     systems: [economy]
     depends_on: []
-    state: orphan
-    implemented_by: [src/systems/world_systems/harvesting.py::HarvestSystem]
-    # src/systems/world_systems/harvesting.py: HarvestSystem ("Processes harvesting progress,
-    # yields, and node depletion", Compliance ID TOWN-073) -- checked directly, zero real callers
-    # found anywhere in src/ outside its own defining file and the src/systems/harvest_system.py
-    # backward-compat re-export shim. Reads/writes InventoryUpdate/ResourceNodeUpdate directly, so
-    # depends_on inventory_trade_conservation is real even though the system itself never runs.
+    state: done
+    implemented_by:
+      - src/engine/pipeline_phases/body_actions.py::BodyActionPhase
+      - src/engine/action_apply.py
+      - src/core/action_record.py
+      - src/core/busy.py
+      - src/content/actions.py
+      - src/content/action_schema.py
+    # TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: the older harvest routine, which had no caller, is deleted.
     verified:
       instrument: code_trace
       verdict: observed
