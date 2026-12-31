@@ -60,7 +60,8 @@ def test_a_goblin_on_its_way_to_a_node_takes_up_a_hunt_it_sees(offset, prey_in_s
             kernel.tick_once()
         assert _project(kernel).kind == GoalKind.HARVESTING and kernel._state.entities[1].navigation.target
         x, y = kernel._state.entities[1].navigation.position
-        deer = (V2EntityBuilder(2).kind("deer").location(x + offset[0], y + offset[1]).combat(hp=15, max_hp=15, atk=1)
+        print("TRACE deer", offset, kernel._state.entities[1].action, (x, y), _stone(kernel))
+        deer= (V2EntityBuilder(2).kind("deer").location(x + offset[0], y + offset[1]).combat(hp=15, max_hp=15, atk=1)
                 .identity(faction=Faction.HERO_GUILD).lifecycle(active=True).build())
         cadence = GovernorPolicy.from_mode(RuntimeMode.NORMAL).system_cadence.strategic_intelligence
         kinds = set()
@@ -85,6 +86,7 @@ def test_a_human_hurt_on_its_way_breaks_off_the_harvest_to_recover():
         for _ in range(SETTLED):
             kernel.tick_once()
         body = kernel._state.entities[1]
+        print("TRACE hurt", body.action, body.navigation.position, _stone(kernel))
         object.__setattr__(kernel._state, "entities", {1: replace(body, combat=replace(body.combat, hp=20))})
         cadence = GovernorPolicy.from_mode(RuntimeMode.NORMAL).system_cadence.strategic_intelligence
         for _ in range(cadence):
