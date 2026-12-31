@@ -41,7 +41,7 @@ def test_automatic_level_up():
     assert new_ent.identity.evolution_points == 50
     
     # V2 Law: Stats are derived from attributes (defaults to all 5).
-    # L2 (+3 Vit, +3 Str, +2 End, +2 Agi, +2 Per; divergence 2.350): max_hp = 100 + (8*2) + floor(7*0.5) = 119
+    # L2 (+3 Vit, +3 Str, +2 End, +2 Agi, +1 Per, +1 Spi; divergence 2.351): max_hp = 100 + (8*2) + floor(7*0.5) = 119
     assert new_ent.combat.max_hp == 119
     assert new_ent.combat.atk == 14.0  # 10 + strength 8 * 0.5
     assert new_ent.combat.def_stat == pytest.approx(7.4)  # 5 + vitality 8 * 0.3

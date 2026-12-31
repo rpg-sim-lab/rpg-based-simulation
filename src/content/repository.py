@@ -36,6 +36,10 @@ class SkillUnlockError(ValueError):
     """A level unlock names a skill no row declares."""
 
 
+class KindWordError(ValueError):
+    """The level-up choice reads a kind's word under a name no species row may use."""
+
+
 class ContentHotPathViolation(RuntimeError):
     """Raised when CatalogRepository.load_all() is called while a kernel tick is active.
 
@@ -335,6 +339,17 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_hunt_targets(repo)
     check_skill_unlocks(repo)
     check_skill_elements(repo.skills, repo.elements)
+    check_kind_words(repo)
+
+
+def check_kind_words(repo: "CatalogRepository") -> None:
+    """A species row names its tendencies by the foundation attributes, so the level-up choice may read an open attribute under no other name."""
+    for settings in repo.progression_settings.values():
+        choice = settings.level_up_choice
+        for attribute in choice.open_attributes:
+            word = choice.kind_word.get(attribute, attribute)
+            if word not in repo.attributes:
+                raise KindWordError(f"the kind's word for {attribute!r} is read as {word!r}, which foundation/attributes.yaml does not declare")
 
 
 def check_skill_unlocks(repo: "CatalogRepository") -> None:

@@ -21,7 +21,7 @@ from src.content.progression_settings import (
     ProgressionSettingsError,
     progression_settings,
 )
-from src.content.repository import CatalogRepository
+from src.content.repository import CatalogRepository, KindWordError, check_kind_words
 from src.content.settings_schema import ProgressionSettingsDefinition
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction, LevelUpReason
@@ -69,7 +69,7 @@ def changed(catalog, monkeypatch):
         band_weight={"small": 1.0, "medium": 2.0, "large": 4.0}, band_factor_min=0.2, band_factor_max=4.0,
         # bravery alone, at a changed push: kind, taste and chance at 0
         level_up_choice={**values["level_up_choice"], "taste": 0.0, "chance": 0.0, "kind_push": dict.fromkeys(values["level_up_choice"]["kind_push"], 0.0),
-                         "open_attributes": ["strength", "vitality"],
+                         "open_attributes": ["strength", "vitality"], "kind_word": {},
                          "push": {**{reason: {a: row[a] for a in ("strength", "vitality")} for reason, row in values["level_up_choice"]["push"].items()},
                                   "temperament": {"strength": 0.2, "vitality": -0.2}}},
         attribute_gain_per_level={"vitality": 6, "strength": 4, "endurance": 9},
@@ -90,16 +90,17 @@ def test_the_data_values_equal_todays_literals(catalog):
     assert (s.fight_xp_base, s.fight_quiet_ticks, s.fight_xp_max_opponents, s.kill_xp_bonus) == (40, 40, 3, 8)
     assert dict(s.band_weight) == {"small": 1.0, "medium": 1.5, "large": 2.25}
     rules = s.level_up_choice
-    # TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES: five open attributes, 12 points a level.
-    assert rules.open_attributes == ("strength", "vitality", "endurance", "agility", "perception")
-    assert dict(rules.push[LevelUpReason.TEMPERAMENT]) == {"strength": 0.6, "vitality": -0.4, "endurance": 0.0, "agility": -0.3, "perception": -0.2}
-    assert dict(rules.push[LevelUpReason.FIGHTS]) == {"strength": 0.3, "vitality": -0.3, "endurance": 0.0, "agility": 0.0, "perception": 0.0}
-    assert dict(rules.push[LevelUpReason.FLIGHTS]) == {"strength": -0.15, "vitality": 0.0, "endurance": 0.3, "agility": 0.15, "perception": 0.0}
-    assert dict(rules.push[LevelUpReason.WOUNDS]) == {"strength": -0.3, "vitality": 0.3, "endurance": 0.0, "agility": 0.0, "perception": 0.0}
+    # TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS: six open attributes, 12 points a level.
+    assert rules.open_attributes == ("strength", "vitality", "endurance", "agility", "perception", "spirit")
+    assert dict(rules.push[LevelUpReason.TEMPERAMENT]) == {"strength": 0.6, "vitality": -0.4, "endurance": 0.0, "agility": -0.3, "perception": -0.2, "spirit": 0.0}
+    assert dict(rules.push[LevelUpReason.FIGHTS]) == {"strength": 0.3, "vitality": -0.3, "endurance": 0.0, "agility": 0.0, "perception": 0.0, "spirit": 0.0}
+    assert dict(rules.push[LevelUpReason.FLIGHTS]) == {"strength": -0.15, "vitality": 0.0, "endurance": 0.3, "agility": 0.15, "perception": 0.0, "spirit": 0.0}
+    assert dict(rules.push[LevelUpReason.WOUNDS]) == {"strength": -0.3, "vitality": 0.3, "endurance": 0.0, "agility": 0.0, "perception": 0.0, "spirit": 0.0}
+    assert dict(rules.kind_word) == {"spirit": "willpower"}
     assert {band: row[LevelUpReason.FLIGHTS] for band, row in rules.wits.items()} == {"small": 0.0, "medium": 0.5, "large": 1.0}
     assert (rules.kind_push["none"], rules.kind_push["very_low"]) == (-0.3, -0.3)
     assert (rules.taste, rules.chance, rules.least_weight, rules.height_ratio, rules.fights_full_at, rules.wounds_full_at, rules.least_reason) == (0.5, 0.15, 0.2, 3.0, 3, 3, 0.1)
-    assert dict(s.attribute_gain_per_level) == {"vitality": 3, "strength": 3, "endurance": 2, "agility": 2, "perception": 2}
+    assert dict(s.attribute_gain_per_level) == {"vitality": 3, "strength": 3, "endurance": 2, "agility": 2, "perception": 1, "spirit": 1}
     assert dict(s.skill_unlocks) == {2: ("power_strike",), 5: ("swift_reflexes",), 10: ("fireball",)}
     assert (s.largest_stamina_base, s.largest_stamina_per_endurance, s.largest_stamina_counted_from) == (100, 5, 5)
 
@@ -140,7 +141,7 @@ def test_the_schema_refuses_a_missing_or_out_of_range_field(catalog, bad):
 
 def test_another_total_of_gains_is_accepted(catalog):
     values = _record(catalog).model_dump()
-    values["attribute_gain_per_level"] = {"strength": 8, "vitality": 7, "endurance": 2, "agility": 2, "perception": 2}
+    values["attribute_gain_per_level"] = {"strength": 8, "vitality": 7, "endurance": 2, "agility": 2, "perception": 2, "spirit": 2}
     assert ProgressionSettingsDefinition(**values).attribute_gain_per_level["strength"] == 8
 
 
@@ -183,8 +184,25 @@ def test_a_wrong_wits_band_or_a_push_row_short_of_an_attribute_is_refused(catalo
 
 def test_every_species_word_for_an_open_attribute_has_a_push(catalog):
     rules = progression_settings(catalog).level_up_choice
-    words = {species.attribute_tendencies[a] for species in catalog.species.values() for a in rules.open_attributes if a in species.attribute_tendencies}
+    names = [rules.kind_word.get(a, a) for a in rules.open_attributes]
+    words = {species.attribute_tendencies[a] for species in catalog.species.values() for a in names if a in species.attribute_tendencies}
     assert words and words <= set(rules.kind_push)
+
+
+def test_a_kind_word_for_an_attribute_that_is_not_open_is_refused(catalog):
+    choice = _record(catalog).model_dump()["level_up_choice"]
+    choice["kind_word"] = {"wisdom": "willpower"}
+    _refused(catalog, choice)
+
+
+@pytest.mark.parametrize("words,read_as", [({"spirit": "soul"}, "soul"), ({}, "spirit")], ids=["an unknown name", "no name given"])
+def test_a_kind_word_no_species_row_may_use_stops_the_load(catalog, words, read_as):
+    values = _record(catalog).model_dump()
+    values["level_up_choice"]["kind_word"] = words
+    record = ProgressionSettingsDefinition(**values)
+    with pytest.raises(KindWordError, match=f"'spirit' is read as '{read_as}'"):
+        check_kind_words(SimpleNamespace(progression_settings={PROGRESSION_SETTINGS_ID: record}, attributes=catalog.attributes))
+    check_kind_words(catalog)
 
 
 def test_a_tendency_word_that_is_no_signal_level_stops_the_load_naming_the_kind_and_attribute(catalog):
