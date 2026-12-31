@@ -1,7 +1,7 @@
 """A body of high perception senses farther (TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES; Bible ch01).
 
 Real kernel, default flags. A hostile that cannot act stands seven tiles from an idle body: inside the night sight of a person of perception 25
-(8.1 tiles), outside that of its twin at 5 (6.5). Two kinds without night vision. Control: by day both see it and end alike.
+(7.8 tiles), outside that of its twin at 5 (6.5). Two kinds without night vision. Control: by day both see it and end alike.
 """
 from __future__ import annotations
 

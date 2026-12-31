@@ -260,7 +260,7 @@ Progression evaluation runs in the **lifecycle systems phase** after combat reso
 **What changes on level-up:**
 - `identity.evolution_level` (raised by one for each threshold crossed)
 - `identity.evolution_points` (carry-over XP only)
-- Strength, vitality, endurance and agility (the split of rule 5, times aptitude)
+- Strength, vitality, endurance, agility and perception (the split of rule 5, times aptitude)
 - `identity.learned_skills` (new unlocks appended)
 - All derived combat stats (via `recalculate_combat_stats()`)
 
@@ -299,11 +299,11 @@ Threshold for level 4: int(100 * 3**1.5) = int(100 * 5.196) = 519
 523 > 519 → level-up fires
 new_level = 4
 rem_xp = 523 - 519 = 4 XP carry-over
-growth = strength 4, vitality 4, endurance 2, agility 2 (here: no reason moves a point), times aptitude
+growth = strength 3, vitality 3, endurance 2, agility 2, perception 2 (here: no reason moves a point), times aptitude
 unlocked = []  (level 4 has no skill unlock)
 
 IdentityUpdate(evolution_level_set=4, evolution_points_delta=4-523=-519, level_growth=growth)
-AttributeUpdate(strength_delta=4, vitality_delta=4, endurance_delta=2, agility_delta=2)   # aptitude 1.0
+AttributeUpdate(strength_delta=3, vitality_delta=3, endurance_delta=2, agility_delta=2, perception_delta=2)   # aptitude 1.0
 ```
 
 ### Stat recalculation after leveling STR to 20 (vitality=15, agility=10, endurance=8)

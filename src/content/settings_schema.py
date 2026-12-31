@@ -95,7 +95,7 @@ class AttributeUseRow(BaseModel):
             raise ValueError("adds needs per_point, and no half_at")
         if self.most is not None and self.most * self.per_point < 0:
             raise ValueError(f"most {self.most} has the other sign than per_point {self.per_point}")
-        if self.changes in ("sense_reach", "leads_kept") and self.per_point < 0:
+        if self.changes == "sense_reach" and self.per_point < 0:
             raise ValueError(f"{self.changes} is never taken away: per_point {self.per_point} is below 0")
         return self
 

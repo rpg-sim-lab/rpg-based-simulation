@@ -24,7 +24,7 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 | **Intelligence (INT)** | Magic attack; mana/skill efficiency. |
 | **Spirit (SPI)** | Magic defence and magical recovery. |
 | **Wisdom (WIS)** | Healing quality and tactical decision-making. |
-| **Perception (PER)** | World discovery: how far the senses reach, and how many leads are kept. |
+| **Perception (PER)** | World discovery: how far the senses reach. |
 | **Charisma (CHA)** | Social influence and trade prices. |
 
 ---
@@ -54,11 +54,10 @@ Move_Cost = 10.0
 Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
 
-**The senses and the leads** (divergence 2.350; owner #1093 8171585807). Two more rows of the same table, both from perception above 5, neither taking anything away:
+**The senses** (divergence 2.350; owner #1093 8171585807). One more row of the same table, from perception above 5; it takes nothing away:
 
 ```python
 Sense_Reach = 1 + min(0.25, 0.01 * max(0, perception - 5))     # the senses divide a distance by this before the fall-off; touch keeps the real distance
-Leads_Kept = 5 + int(min(1, 0.05 * max(0, perception - 5)))    # 6 from perception 25; then cut by fatigue like the other limits, never below 2
 ```
 
 At perception 5 or below a body senses exactly as before. At night a person sees another at 6.5 tiles at perception 5, 7.2 at 15 and at most 8.1. The ten tiles anybody looks around for a place do not grow.

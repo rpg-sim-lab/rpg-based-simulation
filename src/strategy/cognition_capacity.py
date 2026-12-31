@@ -1,7 +1,5 @@
 # Compliance IDs: STRAT-010
 from __future__ import annotations
-from src.content.attribute_uses import attribute_uses
-from src.core.derived_stats import attribute_amount, without_float_noise
 from src.core.state import EntityState
 from src.core.strategic import CognitionProfile
 
@@ -24,8 +22,8 @@ class CapacityService:
         avg_mind = (attrs.intelligence + attrs.wisdom) / 2
         max_active_projects = int(1 + (avg_mind // 5))
         
-        # 2. Leads: Base 5, plus what the attribute rows add (perception; data/content/progression/attribute_uses.yaml)
-        max_leads = 5 + int(without_float_noise(attribute_amount(attribute_uses(), "leads_kept", attrs)))
+        # 2. Leads: Base 4, +1 per 3 points of PER (Perception)
+        max_leads = int(4 + (attrs.perception // 3))
         
         # 3. Concerns: Base 3, +1 per 4 points of WIS
         max_concerns = int(3 + (attrs.wisdom // 4))

@@ -77,12 +77,12 @@ One factor in the one gate, for every body alike.
 Revert the PR.
 
 ## Implementation Notes
-Built as planned: two rows and two words in the attribute uses table (neither takes a negative amount), the factor asked for in the gate alone, leads 5 and what the row adds, perception open with its pushes and gains. No new event: `level_up` carries every grown attribute.
+Built as planned: one row and one word in the attribute uses table (it takes no negative amount), the factor asked for in the gate alone, perception open with its pushes and gains. No new event: `level_up` carries every grown attribute.
 
-Below perception 3 a body now holds 5 leads where it held 4. At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over one level, so those two unit tests use a large-wits kind.
+At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over one level, so those two unit tests use a large-wits kind.
 
 ## Changed expectations
-Rule: the gains are 3, 3, 2, 2, 2 (were 4, 4, 2, 2), perception is open, leads are 5 and one more from perception 25 (were 4 and one per three points), the table has ten rows (was eight). Order: strength, vitality, endurance, agility[, perception].
+Rule: the gains are 3, 3, 2, 2, 2 (were 4, 4, 2, 2), perception is open, the table has nine rows (was eight). Order: strength, vitality, endurance, agility[, perception].
 
 | Where | Old | New |
 |---|---|---|
@@ -95,20 +95,20 @@ Rule: the gains are 3, 3, 2, 2, 2 (were 4, 4, 2, 2), perception is open, leads a
 | flights named for endurance | endurance = strength | that equality is dropped |
 | height test, strength without the height part | 7 | 5 |
 | fights and wounds alone | a human | a dragonkin |
-| leads at perception 10 | 7 | 5 |
 | data: open attributes, push rows, gains | four | five, as in Approach |
 | another total of gains (two tests) | no perception | perception added |
-| a copied attribute-use row is refused as | row 9 | row 11 |
+| a copied attribute-use row is refused as | row 9 | row 10 |
 | kind word alone, the staged push for "medium" | 0.3 | 0.6 (0.3 no longer moves a point) |
 | chance alone | moves a point at 0.15 | moves none at 0.15; the test stages 0.5 |
 | `test_leveling` one and two levels: max health, attack | 121, 14.5 and 130, 16.5 | 119, 14.0 and 126, 15.5 |
 
 ## Findings, settled by rpg-planner
+- **Leads left out** (fresh review): the limit on leads by perception is computed by code that nothing calls (TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER); every body holds the default 8. The planned row changed nothing in play, so it, its code and its sentences are out again. Whether perception should decide the number of leads belongs to that ticket.
 - The scene of a human that fled its fights had one body, and whole points hid its push over a single level. A calculation of 3,000 bodies with their own tastes shows that a life counts as much as before (a remembered flight adds about 1.4 endurance in five levels, a won fight about 2.2 strength), so no number changes. The scene now compares twelve humans, each with both lives.
 - `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` is a known red of main (`tools/test_architecture/slow_known_reds.yaml`, ticket TCK-20261229-NO-BLOW-ENDS-IN-A-DEFEAT-ANY-MORE).
 
 ## Test Summary
-Unit tests of the gate, leads, content rows and level-up; one scene (two kinds, night, control by day).
+Unit tests of the gate, content rows and level-up; one scene (two kinds, night, control by day).
 
 ## Files Changed
 Gate, capacity, derived-stat targets, content schema, two content files, tests, ch01, ch04, progression contract, perception and bounded-cognition contracts, world rule, divergence 2.350.

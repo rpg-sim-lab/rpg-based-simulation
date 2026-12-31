@@ -15,9 +15,9 @@ if TYPE_CHECKING:
     from src.core.state import AttributeComponent
 
 #: What a row may change. A new name comes with the code that asks for it. ``graze_chance`` is the dodge number; ``sense_reach`` is how much farther
-#: the senses reach (a share of the plain distance) and ``leads_kept`` the leads a body holds over the plain number.
+#: the senses reach (a share of the plain distance).
 ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance", "magic_attack", "magic_defence", "quickness",
-                                          "sense_reach", "leads_kept")
+                                          "sense_reach")
 
 
 @dataclass(frozen=True, slots=True)

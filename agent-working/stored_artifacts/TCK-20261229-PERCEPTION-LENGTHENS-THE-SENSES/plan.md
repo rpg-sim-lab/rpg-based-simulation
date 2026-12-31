@@ -27,4 +27,7 @@ Opponent strength certainty; stealth; new senses; spirit.
 Not due: no new record, field, shared mechanism or cross-domain seam. Two words join a list made for this.
 
 ## 6. Risk
-A sharper body notices more enemies and more food, so it wakes and flees more often. Watch: how often bodies with perception above 5 notice something their kind would not. Wrong if: nothing is noticed beyond the usual distance, or somebody reacts to a thing more than ten tiles away.
+A sharper body notices more enemies and more food, so it wakes and flees more often. Watch: how often bodies with perception above 5 notice something their kind would not. Wrong if: nothing is noticed beyond the usual distance, or somebody sees or smells a thing more than ten tiles away (cries already carry farther).
+
+## Changed after the fresh review
+The leads part (row `leads_kept` and point 4 above) is left out: the limit it would change has no live caller. See the ticket.

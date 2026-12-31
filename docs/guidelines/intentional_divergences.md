@@ -4662,8 +4662,8 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Verification**: `tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py`, `tests/unit/progression/test_level_up_growth.py`.
 
 ### 2.350 Perception Lengthens The Senses And Takes Level-Up Points (ch01 §2 and Level Up Rewards; owner #1093 8171585807; TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES; amends 2.348)
-- **Legacy Behavior**: perception changed no sense; a body held 4 leads and one more per three points of it; its points did not grow by levels.
-- **New Behavior**: every scored sense divides a distance by 1 + 0.01 per point above 5, at most 0.25; touch and the ten tiles of the search are unchanged. A body holds 5 leads and one more from perception 25. Perception is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 2; bravery pushes it -0.2.
+- **Legacy Behavior**: perception changed no sense; its points did not grow by levels.
+- **New Behavior**: every scored sense divides a distance by 1 + 0.01 per point above 5, at most 0.25; touch and the ten tiles of the search are unchanged. Perception is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 2; bravery pushes it -0.2.
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
-- **Limits**: below perception 25 a body holds 5 leads where it held up to 12 before (and 5 where it held 4 below perception 3). At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over a level. All numbers are first values.
+- **Limits**: levels now raise perception, so a body that grows it is also surer about an opponent's strength (that rule is unchanged). Perception does not change how many leads a body holds: the code that would derive that limit has no caller. At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over a level. All numbers are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_keen_body_notices_an_enemy_at_night_through_kernel.py`, `tests/unit/world/test_perception_reach.py`.
