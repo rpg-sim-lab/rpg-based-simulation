@@ -82,7 +82,8 @@ def test_the_length_the_price_and_the_bar_follow_the_changed_row(monkeypatch, tm
 
     assert (shipped["ticks"], shipped["bar"]) == (gather.TICKS, gather.BAR), "control: the shipped row takes the node's ticks and the bar stands"
     assert changed["ticks"] == 5, "10 ticks, ten points of agility at 5 % each, 50 % at most"
-    assert changed["stamina"] - shipped["stamina"] == pytest.approx(2.5), "0.5 for each of 5 ticks"
+    assert changed["stamina"] == pytest.approx(2.5), "0.5 for each of 5 ticks, and nothing comes back while it lasts"
+    assert shipped["stamina"] < 0, "control: with no price, stamina comes back during the work"
     assert changed["bar"] > gather.BAR, "the bar fills"
 
 
