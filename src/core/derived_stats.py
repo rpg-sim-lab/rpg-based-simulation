@@ -14,8 +14,10 @@ from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 if TYPE_CHECKING:
     from src.core.state import AttributeComponent
 
-#: What a row may change. A new name comes with the code that asks for it. ``graze_chance`` is the dodge number.
-ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance", "magic_attack", "magic_defence", "quickness")
+#: What a row may change. A new name comes with the code that asks for it. ``graze_chance`` is the dodge number; ``sense_reach`` is how much farther
+#: the senses reach (a share of the plain distance).
+ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance", "magic_attack", "magic_defence", "quickness",
+                                          "sense_reach")
 
 
 @dataclass(frozen=True, slots=True)

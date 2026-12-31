@@ -97,10 +97,10 @@ def test_a_wolf_grows_the_same_whatever_its_fights():
     assert all(named["reason"] in ("kind", "taste") for payload in payloads for named in payload["reasons"]), payloads
 
 
-def _placed(kind: str, outcomes: Tuple[str, ...], bravery: float = 0.5) -> Dict[str, int]:
+def _placed(kind: str, outcomes: Tuple[str, ...], bravery: float = 0.5, actor: int = 1) -> Dict[str, int]:
     """What the staged level added to each of the four open attributes."""
-    run = run_scenario(_scene(kind, outcomes, bravery=bravery), ticks=1, observe=lambda s: None, seed=42)
-    before, after = run.initial_state.entities[1], run.final_state.entities[1]
+    run = run_scenario(_scene(kind, outcomes, actor, bravery), ticks=1, observe=lambda s: None, seed=42)
+    before, after = run.initial_state.entities[actor], run.final_state.entities[actor]
     assert after.identity.evolution_level == 2, f"the staged kill did not reach level 2: {after.identity.evolution_level}"
     return {name: getattr(after.attributes, name) - getattr(before.attributes, name) for name in OPEN}
 
@@ -110,12 +110,17 @@ def _close_the_two(patch: pytest.MonkeyPatch) -> None:
     patch.setattr("src.engine.evolution.progression_settings", lambda: closed)
 
 
-def test_a_human_that_fled_its_fights_builds_more_endurance_than_one_that_won_them(monkeypatch):
-    fled, won = _placed("human", FLED), _placed("human", WON)
+#: Whole points hide a push of one level in some bodies and show it in others, by their taste, so the claim is about several humans.
+HUMANS = range(3, 15)
+
+
+def test_humans_that_fled_their_fights_build_more_endurance_than_the_same_ones_that_won_them(monkeypatch):
+    fled, won = ([_placed("human", life, actor=actor)["endurance"] for actor in HUMANS] for life in (FLED, WON))
     _close_the_two(monkeypatch)
     closed_fled, closed_won = _placed("human", FLED), _placed("human", WON)
     print(f"human: fled {fled}; won {won}; closed: fled {closed_fled}; won {closed_won}")
-    assert fled["endurance"] > won["endurance"], (fled, won)
+    assert sum(fled) > sum(won), (fled, won)
+    assert sum(1 for f, w in zip(fled, won) if f > w) >= 3, (fled, won)
     assert all((arm["endurance"], arm["agility"]) == (2, 0) for arm in (closed_fled, closed_won)), (closed_fled, closed_won)
 
 

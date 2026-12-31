@@ -7,6 +7,7 @@ Design constraints:
 - Data-driven: all sense strengths come from catalog sense profiles, no species scripts
 - Upstream of relation projection: gates raw detection capability only
 - Senses come from the body's SPECIES only (PERC-02, derived at read: catalog.species[species_of(entity)].sense_profile); nothing is stored on the body
+- A body's own attributes lengthen every scored sense (the ``sense_reach`` rows of the attribute uses table); touch is not lengthened
 - A species in content always has a profile (a missing one is a typed error); a body whose species is not in content at all (test fixtures only) is
   `unprofiled`: it perceives with the baseline senses, is counted per species (`unprofiled_counts`, observability, not durable state) and logged at DEBUG
 """
@@ -18,6 +19,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.content.attribute_uses import attribute_uses
 from src.content.perception_settings import (
     PerceptionSettings,
     PerceptionSettingsError,
@@ -25,7 +27,9 @@ from src.content.perception_settings import (
 )
 from src.content.repository import CatalogRepository
 from src.content.species_senses import species_sense_profile
+from src.core.derived_stats import attribute_amount
 from src.core.species import SenseProfileError, species_of  # noqa: F401  (SenseProfileError is re-exported for callers of the gate)
+from src.core.state import AttributeComponent
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.perception_signals import LIVING_SCENT_LEVEL, STILL_ACTIVITY_LEVEL
 
@@ -216,9 +220,9 @@ class PerceptionGate:
         terrain_mod = max(0.0, min(1.0, terrain_mod))
         alertness = max(0.0, min(1.0, alertness))
 
-        # Distance factor: linear falloff with a floor (both data: perception_settings)
+        # Distance factor: linear falloff with a floor (both data: perception_settings), over the distance as this body's senses have it
         settings = self.settings
-        distance_factor = max(settings.distance_factor_min, 1.0 - distance * settings.distance_falloff_per_tile)
+        distance_factor = max(settings.distance_factor_min, 1.0 - distance / self._reach_factor(source_entity) * settings.distance_falloff_per_tile)
 
         # Load sense profile
         sense_strengths, profile_source, night_vision = self._load_sense_strengths(source_entity)
@@ -260,6 +264,13 @@ class PerceptionGate:
             signals_used=signals_used,
             profile_source=profile_source,
         )
+
+    def _reach_factor(self, entity: Any) -> float:
+        """How many times as far this body's senses reach: 1 and what the ``sense_reach`` rows add. A source without attributes (a test stand-in) has 1."""
+        attributes = getattr(entity, "attributes", None)
+        if not isinstance(attributes, AttributeComponent):
+            return 1.0
+        return 1.0 + attribute_amount(attribute_uses(self._catalog), "sense_reach", attributes)
 
     def _load_sense_strengths(
         self,
