@@ -28,9 +28,14 @@ def _person(eid: int, kind: str, pos, faction: Faction, readiness: float, percep
     return replace(body, attributes=replace(body.attributes, perception=perception))
 
 
+#: kind -> (its own side, the side of the human enemy): each body is put on the side hostile to the human it sees.
+SIDES = {"human": (Faction.HERO_GUILD, Faction.MONSTER_HORDE), "orc": (Faction.MONSTER_HORDE, Faction.HERO_GUILD)}
+
+
 def _scene(kind: str, perception: int, world_time: int) -> AuthoritativeState:
-    bodies = [_person(BODY, kind, AT, Faction.HERO_GUILD, 100.0, perception),
-              _person(ENEMY, "human", ENEMY_AT, Faction.MONSTER_HORDE, -1_000_000.0)]
+    own, other = SIDES[kind]
+    bodies = [_person(BODY, kind, AT, own, 100.0, perception),
+              _person(ENEMY, "human", ENEMY_AT, other, -1_000_000.0)]
     return AuthoritativeState(tick=1, seed=1, world_time=world_time, entities={b.id: b for b in bodies},
                               regions={"r1": RegionState(id="r1", name="R", kind="FOREST", bounds=(0, 0, 100, 100), hazard_level=0.0)},
                               next_entity_id=ENEMY + 1, next_node_id=1000, terrain={(x, y): "plain" for x in range(30) for y in range(30)})

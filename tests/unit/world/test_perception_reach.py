@@ -64,7 +64,7 @@ def test_a_cry_is_heard_farther(catalog):
     assert farthest(25) > farthest(5) == farthest(3)
 
 
-@pytest.mark.parametrize("perception,seen", [(5, 6), (15, 7), (25, 8)])
+@pytest.mark.parametrize("perception,seen", [(5, 6), (15, 7), (25, 7), (30, 8)])  # 6.5, 7.2, 7.8 and 8.1 tiles
 def test_a_person_at_night_sees_another_this_far(catalog, perception, seen):
     gate = PerceptionGate(catalog)
     sight = {"visibility": "high"}

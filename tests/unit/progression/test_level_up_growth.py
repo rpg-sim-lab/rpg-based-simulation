@@ -202,7 +202,8 @@ def _with_kind_push(settings, **words: float):
 
 
 def test_the_kinds_word_alone_moves_points():
-    on = _with_kind_push(settings_with_only(LevelUpReason.KIND), medium=0.3)  # a wolf's strength row is "medium", it has none for vitality
+    # A wolf's strength row is "medium", it has none for vitality. 0.3 alone no longer tells the two apart at five open attributes.
+    on = _with_kind_push(settings_with_only(LevelUpReason.KIND), medium=0.6)
     strength, vitality = _split(_body("wolf"), on)
     assert strength > vitality
     assert _split(_body("wolf"), _with_kind_push(on, medium=0.0)) == (3, 3)
@@ -211,6 +212,10 @@ def test_the_kinds_word_alone_moves_points():
 @pytest.mark.parametrize("reason,field", [(LevelUpReason.TASTE, "taste"), (LevelUpReason.CHANCE, "chance")])
 def test_taste_and_chance_alone_move_points(reason, field):
     on = settings_with_only(reason)
+    if reason is LevelUpReason.CHANCE:
+        # The data's 0.15 alone can no longer move a point: the last point placed leads the next by 1.4, and 1.15 / 0.85 is less.
+        assert all(_four(_body(entity_id=i), on) == AS_WRITTEN for i in range(1, 21))
+        on = replace(on, level_up_choice=replace(on.level_up_choice, chance=0.5))
     zero = replace(on, level_up_choice=replace(on.level_up_choice, **{field: 0.0}))
     bodies = [_body(entity_id=i) for i in range(1, 21)]
     assert any(_four(body, on) != AS_WRITTEN for body in bodies)
