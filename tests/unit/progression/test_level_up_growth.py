@@ -210,16 +210,19 @@ def test_the_kinds_word_alone_moves_points():
     assert _split(_body("wolf"), _with_kind_push(on, medium=0.0)) == (3, 3)
 
 
-def _kind_only(settings=None, **rules):
-    on = _with_kind_push(settings_with_only(LevelUpReason.KIND, base=settings), high=1.0, medium=0.0)
+def _kind_only(**rules):
+    on = _with_kind_push(settings_with_only(LevelUpReason.KIND), high=1.0, medium=0.0)
     return replace(on, level_up_choice=replace(on.level_up_choice, **rules))
 
 
 def test_the_kinds_word_for_spirit_is_read_under_the_name_in_the_data():
     """A dwarf's willpower is high and no species row has a word for spirit, so only the map lets the kind push it."""
     spirit = OPEN.index("spirit")
-    named = _four(_body("dwarf"), _kind_only(), levels=5)
-    unnamed = _four(_body("dwarf"), _kind_only(kind_word={}), levels=5)
+    on = _kind_only()
+    # Whole points hide the push at a dwarf's medium wits, so the test stages it larger: the kind reads at full strength.
+    wits = {band: {**row, LevelUpReason.KIND: 1.0} for band, row in on.level_up_choice.wits.items()}
+    named = _four(_body("dwarf"), replace(on, level_up_choice=replace(on.level_up_choice, wits=wits)), levels=5)
+    unnamed = _four(_body("dwarf"), replace(on, level_up_choice=replace(on.level_up_choice, wits=wits, kind_word={})), levels=5)
     assert named[spirit] > unnamed[spirit], (named, unnamed)
 
 
