@@ -6,3 +6,6 @@ from __future__ import annotations
 from src.engine.cadence import SystemCadence
 
 NEED_WAKE_CADENCE: int = SystemCadence.model_fields["strategic_intelligence"].default
+
+# Ticks between the brain wakes of an entity beside an unengaged hostile (decision 32), and of a busy body while a threat stays; the decision comes within this bound.
+ADJACENCY_WAKE_COOLDOWN = 2

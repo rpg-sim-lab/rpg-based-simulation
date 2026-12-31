@@ -16,3 +16,13 @@
   stimuli:
     hunger: {check_every_ticks: 10}
     hit: {check_every_ticks: 1, strength: 100}
+  # What wakes a body with a running action (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING, `src.engine.action_wake`); on or off per event.
+  #   hit: any hit that took health. threat: one engaged or closing, by its own senses. cry: a danger report it has just made, or one that won its plan.
+  #   need: a need that came to press during the action, never the one the row serves. target_gone, action_ended: it thinks in the next tick.
+  busy_wakes:
+    hit: true
+    threat: true
+    cry: true
+    need: true
+    target_gone: true
+    action_ended: true

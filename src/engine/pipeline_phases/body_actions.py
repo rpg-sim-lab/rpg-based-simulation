@@ -19,7 +19,7 @@ from src.core.action_record import (
     TargetSort,
 )
 from src.core.arrival import has_arrived
-from src.core.busy import STOP_ACTION_KEY, last_working_tick
+from src.core.busy import ENDED_ACTION_KEY, STOP_ACTION_KEY, last_working_tick
 from src.core.inventory import InventoryService
 from src.core.state import ItemStack
 from src.core.updates import (
@@ -113,6 +113,7 @@ class _Turn:
     price: float = 0.0
     chest: Optional[ChestUpdate] = None
     taken: Optional[ActionTarget] = None  # the thing this body took from: a later body finds that much less
+    ended: Optional[str] = None  # the wake event the body is left with in its task: its action ended, or its target went
 
     def applied_to(self, ent_upd: Optional[EntityUpdate], e_id: int) -> Optional[EntityUpdate]:
         """``ent_upd`` with this turn staged on it, or None when the turn changes nothing."""
@@ -121,8 +122,9 @@ class _Turn:
         staged = ent_upd or EntityUpdate(entity_id=e_id)
         if not self.change.is_noop():
             staged = replace(staged, action=staged.action.merge(self.change) if staged.action else self.change)
-        if self.answered:  # the record, not the task, says the body is at work
-            staged = replace(staged, task=replace(staged.task or TaskUpdate(), work_kind_set="ENTITY_ACT", payload_set={}))
+        if self.answered or self.ended:  # the record, not the task, says the body is at work
+            payload = {} if self.ended is None else {ENDED_ACTION_KEY: self.ended}
+            staged = replace(staged, task=replace(staged.task or TaskUpdate(), work_kind_set="ENTITY_ACT", payload_set=payload))
         if self.transfers:
             staged = replace(staged, resource_transfers=[*staged.resource_transfers, *self.transfers])
         if self.price:
@@ -358,6 +360,7 @@ def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, 
     turn.price, turn.answered = row.stamina_per_tick, True
     if record.until_tick <= state.tick:  # an action of one tick ends in the tick it starts
         sort.end(state, turn, thing, record, None)
+        turn.ended = "action_ended"
     else:
         turn.change = turn.change.merge(ActionUpdate(set_record=record))
     return update
@@ -384,7 +387,8 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
         if reason is ActionClearReason.TARGET_GONE:
             update = _name_unknown(state, update, entity, record.target)
         turn = _Turn(entity, answered=asked, may_start=reason is ActionClearReason.CHOSE_OTHER and not asked,
-                     change=ActionUpdate(clear=True, clear_reason=reason))
+                     change=ActionUpdate(clear=True, clear_reason=reason),
+                     ended="target_gone" if reason is ActionClearReason.TARGET_GONE else None)
         if row.when_stopped == "part" and reason is not ActionClearReason.DIED and thing is not None:  # a thing that is gone pays nothing
             sort.end(state, turn, thing, record, _part_done(state, record, row))
         return update, turn
@@ -392,6 +396,7 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
     if state.tick >= record.until_tick and thing is not None:
         turn.change = ActionUpdate(clear=True, clear_reason=ActionClearReason.FINISHED)
         sort.end(state, turn, thing, record, None)
+        turn.ended = "action_ended"
         update = _name_unknown(state, update, entity, record.target)
     return update, turn
 

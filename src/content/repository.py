@@ -56,6 +56,10 @@ from src.content.action_schema import (
     ActionSettingsDefinition,
     action_error_text,
 )
+from src.content.interruption_schema import (
+    InterruptionSettingsDefinition,
+    InterruptionSettingsError,
+)
 from src.content.profile_lookups import ProfileLookups
 from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.schema import (
@@ -96,7 +100,6 @@ from src.content.schema import (
     BlockerSettingsDefinition,
     EngagementSettingsDefinition,
     ActivitySettingsDefinition,
-    InterruptionSettingsDefinition,
     NavigationExperienceSettingsDefinition,
     OwnLandSettingsDefinition,
     PerceptionSettingsDefinition,
@@ -263,6 +266,8 @@ def _schema_error_text(family: str, item: dict, err: Exception) -> str:
     if family.startswith("actions."):
         path = ACTION_ROWS_FILE if family == "actions.action_rows" else ACTION_SETTINGS_FILE
         raise ActionContentError(action_error_text(path, item, err)) from err
+    if family == "strategy.interruption_settings":
+        raise InterruptionSettingsError(f"data/content/strategy/interruption_settings.yaml: {err}") from err
     if family == "progression.attribute_uses":
         raise AttributeUsesError(attribute_uses_error_text(item, err)) from err
     if family == "combat.blow_settings":

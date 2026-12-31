@@ -132,6 +132,16 @@ Step 4b: the old part is removed and the saved form is `flat-sha256-v8`.
 - Check q1348 on c7b264c4d8: 7140 passed, 1 failed (the v8 digest placeholder, pinned after it); mypy clean in q1347.
 - Lists left to their owners: `codebase/baselines/*` rows for `InteractionSystem.enforce`, `registries/mechanisms.yaml` (`InteractionSystem`), `docs/performance/phase_inventory.{md,json}` (generated), `tuning_literal_baseline.yaml` (frozen), `docs/compliance/checklist.md`, `docs/parity_ledger/infrastructure.yaml`, `docs/guidelines/intentional_divergences.md`, `docs/entity/entity_aspect_relationship_diagram.mmd`, `docs/simulation_quality/quality_scoring_contract.md`.
 
+Step 5a: wakes and the head start.
+- One list in `interruption_settings.yaml` (`busy_wakes`: hit, threat, cry, need, target_gone, action_ended), one question in `src/engine/action_wake.py`, asked for every running action. The schema moved to `src/content/interruption_schema.py` (length limit).
+- `cry` is a danger report first learnt on the tick before, or one that won the project switch (`report_wants_brain`).
+- "Ended last tick" is a mark in the task payload (`ended_action`), as a finished swing leaves its outcome; no new stored field.
+- A need wakes on the tick it comes to press and the next, and is weighed by the strategic pass on the first.
+- Head start: carry on stands for "go on" and gets the row's `head_start` in `choose`, the one place. A busy body is compared with or without danger.
+- Dropped for busy bodies: the gatherer's cadence hunger wake, and the wake when the strategic pass starts an engagement.
+- Open (rpg-planner): when the woken plan has moved to another project, carry on is that project, not the running action; no bid stands for the old one. A gathering is then stopped by `ask_stop`; a shift goes on.
+- Expectations changed (old -> new, rule): a held shift was woken by a threat on every tick -> every second tick (a lasting threat does not wake every tick); its wake is asked of `action_woken`.
+
 ## Test Summary
 Step 4, job q1330 on d431fc7f17: 5191 passed, 8 failed, mypy clean. Four were follow-ups and are repaired (access row, place-lookup allowlist, my treasury test; in q1332 they pass). Open:
 - `test_an_exhausted_hungry_body_eats_between_its_shifts` (3 cases): **question for rpg-planner, not patched.** With no inn the body now starts 26 shifts where it started one (ticks 40, 159, then every 30). Inferred, not proven: it is near the collapse line, a collapse now stops a shift (rule 14, plan section 3) where a held shift ran on, and after each short sleep it starts another.

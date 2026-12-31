@@ -151,7 +151,7 @@ def test_a_present_threat_at_a_hiring_inn_never_makes_a_shift_that_ends_after_on
     def scripted(entity, state):
         return state.tick < window_end
 
-    for module in ("src.engine.scheduler", "src.engine.work_shift", "src.engine.building_arrival"):
+    for module in ("src.engine.scheduler", "src.engine.action_wake", "src.engine.work_shift", "src.engine.building_arrival"):
         monkeypatch.setattr(f"{module}.held_work_is_threatened", scripted)
     kernel = _kernel(monkeypatch, hunger=70.0)
     object.__setattr__(kernel._state, "buildings", {INN_ID: kernel._state.buildings[INN_ID]})

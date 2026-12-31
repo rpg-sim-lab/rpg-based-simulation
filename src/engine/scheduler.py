@@ -6,12 +6,13 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 from src.content.blow_settings import full_readiness
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
-from src.core.busy import gathering
+from src.core.busy import ENDED_ACTION_KEY
 from src.core.lodging_rules import awake_rest_is_where_its_goal_is, is_resting_awake
 from src.core.calendar import is_night
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState
 from src.core.work import WorkClass, WorkItem
+from src.engine.action_wake import action_woken
 from src.engine.appraisal import can_eat_item
 from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
@@ -21,14 +22,10 @@ from src.engine.interruption import fight_was_started, hit_wakes, swing_is_over,
 from src.engine.tactical_hold import in_swing_reach, just_left_swing_reach, swing_target_left
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
-from src.engine.need_wake import NEED_WAKE_CADENCE
+from src.engine.need_wake import ADJACENCY_WAKE_COOLDOWN, NEED_WAKE_CADENCE
 from src.content.pursuit_settings import pursuit_settings
 from src.engine.sleep_debt import is_asleep
-from src.engine.work_shift import shift_held
 from src.engine.work_wake import held_work_is_threatened
-
-# Ticks between the brain wakes of an entity beside an unengaged hostile (decision 32); the decision comes within this bound.
-ADJACENCY_WAKE_COOLDOWN = 2
 
 # Ticks between the brain wakes of a holder of a move while a need is pressing: the strategic cadence, the rate at which an idle
 # entity already decides, so a held mover is no slower to decide than an idle one.
@@ -101,12 +98,8 @@ class DeterministicScheduler:
             return (not awake_rest_is_where_its_goal_is(ent)
                     or (need_is_pressing(ent.biological.hunger, ent.biological.sleep_debt) and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
                     or held_work_is_threatened(ent, state))
-        if work_kind == "ENTITY_ACT" and shift_held(ent):
-            # A body at work runs no brain, and hunger does not interrupt a shift the subject can finish (it was only taken if it fits before the starvation line).
-            # Only a present threat to life outranks it (tier 1): the brain re-decides, the new task stops the shift and the part done is paid.
-            return held_work_is_threatened(ent, state)
-        if work_kind == "ENTITY_ACT" and (gathering(ent) or ent.task.payload.get("action") == "INTERACT"):
-            # A gatherer (its action record, or a request not yet started) runs no brain, so a grazer on a regrowing patch is never released to eat
+        if work_kind == "ENTITY_ACT" and ent.task.payload.get("action") == "INTERACT":
+            # A request to gather that has not started runs no brain, so a grazer on a regrowing patch is never released to eat
             # (TCK-20261012-A-HELD-GATHERER-ON-A-REGROWING-PATCH-IS-NEVER-RELEASED-TO-EAT). Hunger wakes it on the same cadence only when it carries food its
             # diet can eat: waking is a re-decision, so the hunger goal then decides EAT; with nothing to eat the gathering is the way to meet the need.
             return (hunger_is_pressing(ent.biological.hunger) and _carries_edible_food(ent)
@@ -182,6 +175,14 @@ class DeterministicScheduler:
             and ent.action is None
         )
 
+    def _is_free_body_woken(self, ent: "EntityState", state: AuthoritativeState, work_kind: str, wake_index: Dict[Any, List[int]]) -> bool:
+        """True when an event hands a body with no running action to its brain ahead of its turn."""
+        return (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
+                or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
+                or self._is_decided_walk_turn(ent, state, work_kind) or self._is_fight_woken(ent, state, work_kind)
+                or MovementCandidateSelector.flight_leg_done(ent, state.tick)
+                or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
+
     @staticmethod
     def _throttled(ent: "EntityState", state: AuthoritativeState, policy: "GovernorPolicy", focus_points: List[Tuple[float, float]], is_brain: bool) -> bool:
         """True when level of detail or the brain cadence keeps the entity out of this tick (a decision-32 wake is never asked: it is an event,
@@ -207,12 +208,10 @@ class DeterministicScheduler:
 
         # Milestone 3: Staggered Entity Execution
         # Gating non-critical work items based on strategic cadence.
-        is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload and ent.action is None)
-        woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
-                or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
-                or self._is_decided_walk_turn(ent, state, work_kind) or self._is_fight_woken(ent, state, work_kind)
-                or MovementCandidateSelector.flight_leg_done(ent, state.tick)
-                or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
+        # A body whose action has just ended is idle, whether or not that event wakes it.
+        is_idle_act = (work_kind == "ENTITY_ACT" and ent.action is None and (not ent.task.payload or ENDED_ACTION_KEY in ent.task.payload))
+        # A running action has one list of wakes (`action_wake`); the others are for bodies without one.
+        woken = action_woken(ent, state) or (ent.action is None and self._is_free_body_woken(ent, state, work_kind, wake_index))
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 
         # A body with a running action is not scheduled to act or walk: the action step carries it on.

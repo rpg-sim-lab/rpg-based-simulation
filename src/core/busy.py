@@ -14,6 +14,9 @@ from src.core.updates import TaskUpdate
 #: The key of a task payload that asks for a running action to stop (a new long-term plan asks; only the action step clears the record).
 STOP_ACTION_KEY = "stop_action"
 
+#: The key of a task payload the action step leaves when an action ends or its target goes: the event's name in the data. The body's next decision empties it.
+ENDED_ACTION_KEY = "ended_action"
+
 
 #: What a ``take`` action takes from.
 _TAKEN_FROM = (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)

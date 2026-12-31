@@ -38,7 +38,7 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
-from src.core.busy import gathering
+from src.core.busy import ENDED_ACTION_KEY, gathering
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -131,7 +131,7 @@ def _suspension_for(entity: "EntityState", struck: Optional[int], hostiles: List
 def _is_decided_task(task: "TaskComponent") -> bool:
     """True for a held task the brain's comparison issued: a swing, a meal, a move at or away from a body, or the walk that won over them."""
     payload = task.payload
-    if payload.get("action") in ("ATTACK", "SKILL", "EAT"):
+    if payload.get("action") in ("ATTACK", "SKILL", "EAT") or ENDED_ACTION_KEY in payload:  # an ended action's mark is emptied by the next decision
         return True
     reason = payload.get("reason")
     return task.work_kind == "ENTITY_MOVE" and (payload.get("target_id") is not None or reason in ("KEEP_DISTANCE", CARRY_ON_DECIDED) or reason in MovementCandidateSelector.FLIGHT_REASONS)
@@ -255,8 +255,9 @@ class TacticalDecisionSystem:
         if leash is not None and not under_danger:  # at no danger the leash stays ahead of a meal and of a chosen fight
             return _leave(entity, note_reflex(state, entity, ReflexId.LEASH_RETURN, (), leash), state.tick)
         due = comparison_due(entity, reading)
+        compare = due or entity.action is not None  # a woken busy body weighs going on against the rest, danger or not
         at_hand = food_at_hand(state, entity)
-        if not due and (done := _act_at_hand(state, entity, at_hand)) is not None:
+        if not compare and (done := _act_at_hand(state, entity, at_hand)) is not None:
             return done
 
         _src_identity_source = source_identity(entity)[1]
@@ -289,7 +290,7 @@ class TacticalDecisionSystem:
 
         # 2. The comparison: flight or keeping away, the strike, eating here and carrying on, chosen once.
         target, strike_bid = None, 0.0
-        if due:
+        if compare:
             others, meal = _ready_proposals(entity, reading, at_hand, arrived_meal(state, entity, TacticalDecisionSystem._resolve_target_position))
             decision = decide(entity, state, reading, others, target_score)
             note_comparison(lambda: comparison_row(entity.id, state.tick, decision))
