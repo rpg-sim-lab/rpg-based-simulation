@@ -292,8 +292,8 @@ _REDIRECTION_OPERATOR = re.compile(r"^\d*>{1,2}$")  # `> log`: the target is the
 _QUOTED_REDIRECTION_TARGET = re.compile(r"(>[ \t]*)''")
 _READABLE_PUSH_OPTS = frozenset({"-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "-f", "--force", "--force-with-lease",
                                  "-n", "--dry-run", "--no-verify", "--progress", "--porcelain", "--atomic"})
-# The command word, not a part of a folder, file or branch name (`/x/small-push/`, `push.sh`); `git-push` is git's own.
-PUSH_WORD = re.compile(r"(?<![\w./-])push(?![\w./-])|\bgit-push\b")
+# The command word, not a part of a folder, file or branch name (`/x/small-push/`, `push.sh`); `git-push` is git's own, and a `--push` option pushes.
+PUSH_WORD = re.compile(r"(?<![\w./-])push(?![\w./-])|\bgit-push\b|(?<!\S)--push\b")
 _HEAD_SOURCE = re.compile(r"^\$\{?(\w+)\}?(:[^$`]+)$")  # `$H:refs/heads/x`: only the commit is in a variable
 _CONDITIONAL = re.compile(r"\b(?:if|then|else|case|do)\b|[(){}]")
 _SIMPLE_VALUE = re.compile(r"\$\([^()]*\)|\$\{\w+\}")

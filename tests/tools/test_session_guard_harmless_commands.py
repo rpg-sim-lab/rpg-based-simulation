@@ -194,6 +194,7 @@ def test_a_push_in_a_name_and_a_push_of_a_known_commit_to_a_named_branch_do_not_
     "H=$(git rev-parse HEAD); for H in '' a; do git push origin $H:refs/heads/my-feature; done",
     "H=$(git rev-parse HEAD); git push origin $H:refs/heads/my-feature $X", "cd /w/small-push; S=$(git log -1); git push origin $B",
     "cd /w/small-push; S=$(git log -1); gh pr merge 5", "S=$(git log -1); git-push origin main",
+    "S=$(git log -1); gh repo create x --push", "S=$(git log -1); bash resync.sh --push",
 ])
 def test_a_push_whose_commit_or_branch_is_not_known_still_asks(command):
     assert _asks(command)

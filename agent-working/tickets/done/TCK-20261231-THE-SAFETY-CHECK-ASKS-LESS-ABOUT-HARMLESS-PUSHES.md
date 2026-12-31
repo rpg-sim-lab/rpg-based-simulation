@@ -68,16 +68,16 @@ N/A: no src change.
 Of the 44 questions the check asked from 2026-12-27 to 12-31, 24 were about commands that could not merge, push to main or delete anything (tools/sessions/guard.py:83, tools/sessions/classify.py:295 before this change).
 
 ## Approach
-"push" counts only as a word of its own. `$H:refs/heads/x` is read as `HEAD:refs/heads/x` when `H` is set exactly once, to `$(git rev-parse HEAD)` or a written-out sha, by a plain statement before the push, with no change of folder between. An empty variable would delete the branch, so every other form still asks.
+"push" counts only as a word of its own or as the option `--push`. `$H:refs/heads/x` is read as `HEAD:refs/heads/x` when `H` is set exactly once, to `$(git rev-parse HEAD)` or a written-out sha, by a plain statement before the push, with no change of folder between. An empty variable would delete the branch, so every other form still asks.
 
 ## Revert Path
 Revert the commit; nothing is stored.
 
 ## Implementation Notes
-The word pattern now has one home, in the classifier; the guard uses the same one. Known limit: a script whose name holds "push" is no longer asked about because of its name.
+The word pattern now has one home, in the classifier; the guard uses the same one. Known limit: a script whose name holds "push" is no longer asked about because of its name. The lead's read of the PR found that the first version also let `--push` pass; fixed, with tests.
 
 ## Test Summary
-The 15 test files in tests/tools that name the check: 1732 passed, 2 skipped. The 44 recorded questions replayed: 20 remain, of which 13 are worktree removals.
+The 15 test files in tests/tools that name the check: 1734 passed, 2 skipped. The 44 recorded questions replayed: 20 remain, of which 13 are worktree removals.
 
 ## Files Changed
 tools/sessions/classify.py, tools/sessions/guard.py, tests/tools/test_session_guard_harmless_commands.py
