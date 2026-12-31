@@ -422,6 +422,7 @@ class LevelUpChoiceValues(BaseModel):
     taste: Share = Field(..., description="The most the inborn taste pushes either way, for each attribute by itself")
     chance: Share = Field(..., description="The most chance pushes either way, for each attribute by itself")
     kind_push: Dict[str, Push] = Field(..., description="A species' attribute tendency word -> its push")
+    kind_word: Dict[str, str] = Field(default_factory=dict, description="Open attribute -> the name a species' attribute_tendencies uses for it, when that is not the attribute's own")
     wits: Dict[str, Dict[LevelUpReason, Share]] = Field(..., description="Wits band -> reason -> the multiplier of that reason")
     least_weight: float = Field(..., gt=0.0, le=1.0, strict=True, description="The least 1 + pushes can come to")
     height_ratio: float = Field(..., gt=0.0, strict=True, description="An attribute over this many times the average of the other open ones is slowed")
@@ -435,6 +436,8 @@ class LevelUpChoiceValues(BaseModel):
         opened = set(self.open_attributes)
         if len(opened) != len(self.open_attributes):
             raise ValueError(f"open_attributes repeats a name: {self.open_attributes}")
+        if set(self.kind_word) - opened:
+            raise ValueError(f"kind_word names attributes that are not open: {sorted(set(self.kind_word) - opened)}")
         if set(self.push) != set(SIGNAL_REASONS) or any(set(row) != opened for row in self.push.values()):
             raise ValueError(f"push needs one row for each of {[r.value for r in SIGNAL_REASONS]}, each covering exactly {sorted(opened)}")
         if set(self.wits) != set(PROPERTY_BANDS) or any(set(row) != set(LevelUpReason) for row in self.wits.values()):

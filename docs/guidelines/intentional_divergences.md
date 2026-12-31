@@ -4684,3 +4684,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171370268).
 - **Limits**: eating, gear, trade and the other actions still take no time of their own. Nothing chooses to loot. All numbers are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_at_work_through_the_kernel.py`, `tests/mechanic_scenarios/test_the_game_follows_a_changed_action_row.py`, `tests/mechanic_scenarios/test_gathering_takes_the_rows_ticks.py`, `tests/mechanic_scenarios/test_a_shift_stopped_halfway_pays_its_part.py`.
+
+### 2.351 Spirit Takes Level-Up Points (ch01 Level Up Rewards; owner #1093 8171585807; TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS; amends 2.350)
+- **Legacy Behavior**: spirit, the defence against magic, did not grow by levels.
+- **New Behavior**: spirit is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 1, spirit 1. No signal reason pushes it; kind, taste and chance do. A species row names the kind's word `willpower`, and the settings say which name is read.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: perception gets half of what it got before (1 of 12 by weight). No body stores that magic hurt it, so that is no reason. Points already placed are not moved. All numbers are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_that_grew_spirit_takes_less_from_a_fireball.py`, `tests/unit/progression/test_level_up_growth.py`.

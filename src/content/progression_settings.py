@@ -32,6 +32,7 @@ class LevelUpChoice:
     taste: float
     chance: float
     kind_push: Mapping[str, float]
+    kind_word: Mapping[str, str]
     wits: Mapping[str, Mapping[LevelUpReason, float]]
     least_weight: float
     height_ratio: float
@@ -76,6 +77,7 @@ def _choice(record: ProgressionSettingsDefinition) -> LevelUpChoice:
         taste=values.taste,
         chance=values.chance,
         kind_push=MappingProxyType(dict(values.kind_push)),
+        kind_word=MappingProxyType(dict(values.kind_word)),
         wits=_read_only_rows(values.wits),
         least_weight=values.least_weight,
         height_ratio=values.height_ratio,

@@ -76,6 +76,14 @@ def combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
     }
 
 
+def _start_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
+    """The snapshot at a fight's start, with the two final stats the other events do not name: quickness (the readiness speed) and graze (the chance to be only grazed)."""
+    snapshot = combat_entity_snapshot(ent)
+    if ent is None or snapshot is None:
+        return None
+    return {**snapshot, "quickness": ent.combat.readiness_speed, "graze": ent.combat.evasion}
+
+
 def _damage_by_attacker(combat_upd: Any, eid: int) -> Dict[int, int]:
     """The damage each attacker's blows of this tick did to body ``eid``, in the order of their first blow."""
     damage: Dict[int, int] = {}
@@ -137,8 +145,8 @@ def hit_events(prior_state: AuthoritativeState, eid: int, combat_upd: Any, tick:
             severity="INFO", source_system="event_shapers", message="",
             payload={
                 "trigger_reason": "GOAL_ENGAGE",
-                "defender_snapshot": combat_entity_snapshot(prior_ent),
-                "attacker_snapshot": combat_entity_snapshot(prior_state.entities.get(attacker_id)),
+                "defender_snapshot": _start_snapshot(prior_ent),
+                "attacker_snapshot": _start_snapshot(prior_state.entities.get(attacker_id)),
             },
         ))
     if new_hp < prior_max_hp * _NEAR_DEATH_THRESHOLD <= prior_hp and alive:
