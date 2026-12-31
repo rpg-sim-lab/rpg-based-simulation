@@ -252,6 +252,7 @@ mechanisms:
       - src/core/reflex_id.py::ReflexId
       - src/observability/cognition/reflex_trace.py::build_reflex_record
       - src/engine/interruption.py::is_interrupted
+      - src/engine/action_wake.py::action_woken
     verified:
       instrument: corpus_run
       verdict: contradicted
