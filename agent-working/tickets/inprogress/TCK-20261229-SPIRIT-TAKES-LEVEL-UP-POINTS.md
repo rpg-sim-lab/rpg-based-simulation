@@ -96,7 +96,10 @@ Rule for all: spirit is open and the gains of a level are 3, 3, 2, 2, 1, 1 (was 
 | scene: bravery splits the points | 2,4,2,2,2 and 4,2,2,2,2; wolf 3,3,2,2,2 | 2,4,2,2,1,1 and 4,2,2,2,1,1; wolf 3,3,2,2,1,1 |
 
 ## Test Summary
-Pending the queued check.
+- Queued check on 81e953504052: progression, content, core and observability unit folders, the quest progression regression and seven scenes: 3314 passed, 1 failed, 1 skipped; mypy passed. The failure was the new test of the kind's word, whose push was hidden by whole points.
+- After the fix, on 57de08cf670f, the progression unit folder: 355 passed.
+- tests/static and the shared-runner tool test: 259 passed. Code health and import contracts passed.
+- Not run here: the wide checks (all units, architecture, all scenes, integration, simulation quality).
 
 ## Files Changed
 `data/content/progression/progression_settings.yaml`, `src/content/settings_schema.py`, `src/content/progression_settings.py`, `src/content/repository.py`, `src/engine/level_up_choice.py`, the progression and quest unit tests, the two level-up scenes (one new), and the documents (Bible chapter 01, the attribute progression contract, divergence 2.351).
