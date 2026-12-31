@@ -2,10 +2,12 @@
 # Compliance IDs: SOC-044, SOC-141-DUP1, STRAT-071, STRAT-073, STRAT-080, STRAT-143, STRAT-144
 
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, Dict, Any
+from typing import TYPE_CHECKING, Tuple, Dict, Any, Optional
 from dataclasses import replace
 from src.core.strategic import ContractState, ContractKind, ContractStatus
 from src.core.enums import ReasonCode
+from src.core.creature_cards import card_of
+from src.core.trust import as_share, regard_share_in, trust_share_in
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
@@ -38,19 +40,19 @@ class SocialAppraisalSystem:
         # 1. Trust Check
         source_id = contract.source_id
         source_entity = state.entities.get(source_id)
-        bond = entity.social.bonds.get(source_id)
-        
+        feeling = card_of(entity.social, source_id).feeling
+
         # Public Reputation Bias (Phase 9 Hardening)
         public_trust = 0.5
         if source_entity:
             public_trust = source_entity.social.public_reputation / 2.0 # 0.0 to 1.0
         
-        if bond:
-            # Private sentiment takes priority: sentiment=1.0 -> 1.0, -1.0 -> 0.0
-            trust_score = (bond.sentiment + 1.0) / 2.0
+        if feeling is not None:
+            # Private feeling takes priority: 1.0 -> 1.0, -1.0 -> 0.0
+            trust_score = as_share(feeling)
         else:
             # Blend history with public reputation
-            history_trust = entity.social.trust_history.get(source_id, 0.5)
+            history_trust = trust_share_in(entity, source_id)
 
             # Idea 54/M5: guilt-by-association -- a stranger's clan_reputation
             # informs the trust prior of an observer with no direct history.
@@ -70,7 +72,7 @@ class SocialAppraisalSystem:
             )
         
         # Persistent Distrust for betrayers
-        if trust_score < 0.2 or (bond and bond.sentiment < -0.8):
+        if trust_score < 0.2 or (feeling is not None and feeling < -0.8):
             return ContractStatus.CANCELLED, ReasonCode.TOTAL_DISTRUST, {}
             
         # Betrayal history check
@@ -122,7 +124,7 @@ class SocialAppraisalSystem:
     ) -> Tuple[ContractStatus, ReasonCode, Dict[str, Any]]:
         # Domain 7 Hardening: Social Fatigue
         # Repeated offers within a short window increase rejection probability
-        recent_rejections = entity.social.rejection_count.get(contract.source_id, 0)
+        recent_rejections = card_of(entity.social, contract.source_id).refusals
         fatigue_penalty = 0.0
         if recent_rejections > 0:
             # -0.1 per recent rejection
@@ -189,7 +191,8 @@ class SocialAppraisalSystem:
         observer_social: SocialComponent,
         subject_id: int,
         outcome_quality: float = 0.0,
-        harm_ratio: float = 0.0
+        harm_ratio: float = 0.0,
+        current_tick: Optional[int] = None,
     ) -> SocialUpdate:
         """
         Recalculate trust based on a concrete interaction outcome.
@@ -202,6 +205,7 @@ class SocialAppraisalSystem:
             trust_delta -= harm_ratio * 0.5
             
         return SocialUpdate(
+            tick_set=current_tick,
             trust_delta={subject_id: trust_delta},
             bond_updates=[SocialBondUpdate(
                 target_id=subject_id,
@@ -414,11 +418,11 @@ class SocialAppraisalSystem:
         trust_delta = -0.3 - (salience * 0.4)
 
         social_update = SocialUpdate(
+            tick_set=current_tick,
             trust_delta={betrayer_id: trust_delta},
             bond_updates=[SocialBondUpdate(
                 target_id=betrayer_id,
                 sentiment_delta=trust_delta * 2.0,
-                last_interaction_tick_set=current_tick
             )],
             betrayal_increment=1
         )
@@ -472,8 +476,7 @@ class SocialAppraisalSystem:
         updated = SourceTrustEntry(
             entity_id=source_id,
             trust=new_trust,
-            interactions=current_interactions + 1,
-            last_outcome=outcome
+            interactions=current_interactions + 1
         )
 
         return StrategicUpdate(source_trust_updates=[updated])
@@ -496,11 +499,11 @@ class SocialAppraisalSystem:
         sentiment_shift = interaction_quality * 0.1
 
         return SocialUpdate(
+            tick_set=current_tick,
             bond_updates=[SocialBondUpdate(
                 target_id=subject_id,
                 familiarity_delta=familiarity_gain,
                 sentiment_delta=sentiment_shift,
-                last_interaction_tick_set=current_tick
             )]
         )
 
@@ -518,13 +521,8 @@ class SocialAppraisalSystem:
         level_mult = candidate.identity.evolution_level
         
         # Bond sentiment preference
-        bond = candidate.social.bonds.get(recruiter.id)
-        if bond:
-            # sentiment=1.0 -> trust=1.0, sentiment=-1.0 -> trust=0.0
-            trust = (bond.sentiment + 1.0) / 2.0
-        else:
-            trust = candidate.social.trust_history.get(recruiter.id, 0.5)
-            
+        trust = regard_share_in(candidate, recruiter.id)
+
         # trust=1.0 -> mult=0.5, trust=0.5 -> mult=1.0, trust=0.0 -> mult=1.5
         trust_mult = 1.5 - trust
         

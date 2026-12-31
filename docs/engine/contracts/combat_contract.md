@@ -26,7 +26,7 @@ The engine uses the **Pillar 3: Fractional Armor Mitigation** model for all dire
 
 - **Formula**: `damage = atk * (atk / (atk + def * 2.0 + 1.0))`
 - **Minimum Damage**: 1 (Unless special immunity applies).
-- **Determinism**: All calculations use `float` precision and are truncated to `int` at the final step.
+- **Determinism**: All calculations use `float` precision and are truncated to `int` at the final step. `atk` and `def` themselves hold fractions; the derivation rounds them to six decimals against computer noise.
 
 ## 3. Outcome Classification
 
@@ -38,13 +38,12 @@ Combat results are emitted as `CombatUpdate` objects with specific semantic kind
 | **DEFEAT** | Target HP <= 0 AND `is_lethal=False`. | `active=False`, `alive=False`. Non-permanent. |
 | **KILL** | Target HP <= 0 AND `is_lethal=True`. | `active=False`, `alive=False`. Permanent removal. |
 
-## 4. Opportunity Attacks (OA)
+## 4. Leaving a Fight
 
-- **Legality**: Triggered by adjacent movement in an engaged state (See `LegalityServiceV2.get_engaged_hostiles`). Only a step actually taken triggers one: a refused or blocked move is not struck.
-- **Semantics**: OAs are by default **Non-Lethal** (`DEFEAT` outcome).
-- **Formula**: Same as standard attack.
+- **No free blow**: a step away from an adjacent enemy draws no attack. Every attack is paid from the attacker's readiness bar.
+- **Getting away**: a flight that ended well is noticed by the decision, not by movement (chapter 2 of the Mechanics Bible, "Action Legality & the Readiness Gate").
 
 ## 5. Known Divergences / Exclusions
-- **Evasion**: Currently assume 100% hit rate in the contract baseline (RNG integration not yet implemented).
+- **Evasion**: Every blow lands. `evasion` is the chance that it only grazes, by a keyed draw (Mechanics Bible 02).
 - **LoS**: Line-of-sight obstructions are not yet enforced in the legality service.
-- **Critical Hits**: Not yet implemented.
+- **Critical Hits**: There are none.

@@ -18,13 +18,13 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 | Attribute | Impact |
 | :--- | :--- |
 | **Strength (STR)** | Physical damage and carrying capacity. |
-| **Agility (AGI)** | Evasion, movement speed, and attack speed (readiness). |
+| **Agility (AGI)** | The chance to be only grazed (evasion) and quickness (readiness a tick). It does not change walking speed. |
 | **Vitality (VIT)** | Maximum Health (HP) and Physical Defense. |
 | **Endurance (END)** | Maximum Stamina and HP scaling. |
-| **Intelligence (INT)** | Magical damage and mana/skill efficiency. |
-| **Spirit (SPI)** | Elemental resistance and magical recovery. |
+| **Intelligence (INT)** | Magic attack; mana/skill efficiency. |
+| **Spirit (SPI)** | Magic defence and magical recovery. |
 | **Wisdom (WIS)** | Healing quality and tactical decision-making. |
-| **Perception (PER)** | Critical hit chance and world discovery. |
+| **Perception (PER)** | World discovery. |
 | **Charisma (CHA)** | Social influence and trade prices. |
 
 ---
@@ -33,22 +33,39 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 Combat stats are recalculated whenever attributes or equipment change.
 
 ### Primary Formulas
+
+**Source of the amounts:** what an attribute point gives in health, attack, defence and dodge is a row in the attribute uses table, one content file read through the warmed catalog with no amount in code. A row names the attribute, what it changes and how. The one way today, "adds", gives the amount per point for the points above where counting starts (0 or 5), and at most the row's limit if it has one. A wrong name or number stops the load. Health is cut to a whole number once, after its rows are summed; attack and defence hold fractions. The amounts below are the table's values.
+
 ```python
 # Health & Stamina
 Max_HP = base_hp + (vitality * 2) + int(endurance * 0.5) + gear_hp
-Max_Stamina = 50.0 + (endurance * 5.0)
+Max_Stamina = 100.0 + 5.0 * max(0, endurance - 5)
 
 # Offense & Defense
-Attack = base_atk + int(strength * 0.5) + gear_atk
-Defense = base_def + int(vitality * 0.3) + gear_def
-Evasion = base_evasion + (agility * 0.001) + gear_evasion
+Attack = base_atk + (strength * 0.5) + gear_atk
+Defense = base_def + (vitality * 0.3) + gear_def
+Evasion = clamp(base_evasion + 0.01 * max(0, agility - 5) + gear_evasion + skills + traits, 0, 0.40)   # chance to be only grazed (ch02 section 1)
+Readiness_Speed = 10 * min(2, 1 + p / (p + 49))   # p = max(0, agility - 5)
 
-# Movement
-Move_Cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
+# Movement: nothing reads Move_Cost any more; it stays in the saved form until a later change of that form. Walking time is the walking clock (ch02 section 8).
+Move_Cost = 10.0
 
 # Reach
 Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
+
+**Magic attack and magic defence** are not stored: they are worked out when a blow is chosen and when it lands, from the attributes in effect (the body's own plus what its class and breakthroughs give).
+
+```python
+Magic_Attack = 8 + (intelligence * 0.5)     # no strength, no weapon
+Magic_Defense = 2 + (spirit * 0.3)          # no vitality, no armour
+```
+
+The amounts per point are rows of the attribute uses table. The two first numbers are one content record of the numbers of a blow; a missing or wrong number stops the load. Which blow uses which: chapter 02, section 1.
+
+Attack, Defense and their two base terms hold fractions: nothing on the way from the attributes to the damage sum cuts them, so a point of strength is
+always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
+with one rounding to six decimals against computer noise. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
 
 `base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
 profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a
@@ -68,14 +85,14 @@ reach than the body's own earns nothing.
 component, written once at spawn and never mutated afterwards. A stat profile declares the FINAL
 spawned stat, so for a profile-spawned entity each base is the residual `spawned stat - attribute
 contribution` (it may be negative); entities built without a profile keep the generic baseline
-`100 / 10 / 5 / 0.05`. Near-death hardening (surviving a combat hit at or below 10% of max HP) adds its permanent max-HP grant to a separate
+`100 / 10 / 5 / 0.05`. `base_evasion` is no residual: it holds the first graze chance of the data, and agility counts from birth. Near-death hardening (surviving a combat hit at or below 10% of max HP) adds its permanent max-HP grant to a separate
 `permanent_max_hp_bonus` accumulator, which enters `Max_HP` as a plain additive term. The recalculation
 is the sole definition of the four derived stats; the formulas above are unchanged. The recalculation
 is currently unreachable in corpus play and must not be activated before spawn and derivation agree on
 `Move_Cost`, attack range, readiness speed and tactical role (see parity ledger `PROG-127`).
 
 Limits (TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH): attack range now agrees between spawn and recalculation.
-`Move_Cost` still does not: a spawned body carries the component default 10.0 until its first recalculation.
+`Move_Cost` agrees too, at 10.0; a saved body may hold an older derived value until its next recalculation.
 A campaign survivor is rebuilt from a carry-forward record that holds no reach, so it comes back with reach 1
 unless a weapon it wears states another.
 
@@ -121,7 +138,7 @@ The simulation tracks biological "Pressures" that degrade over time.
 | :--- | :--- | :--- | :--- |
 | **Hunger** | `+0.1` base per tick, scaled by the kind's need profile (`humanoid_survival` is "low": `+0.05`, owner decision 33) | 100.0 | **85.0**: Weakened (stamina and readiness recover at half rate, attack x0.8). **95.0**: Starving (1 HP lost every `round(6000 / max_hp)` ticks, so a full-health body dies about 6000 ticks, 2.5 days, after the line) |
 | **Sleep Debt** | `+0.05` (scaled by the kind's need profile) | 100.0 | **80**: Weakened (recovery at half rate, attack x0.8). **98**: Collapse (the subject falls asleep where it stands, takes no action until its debt is below the wake line, and loses no health: owner decision 41) |
-| **Stamina** | `-3.0` (per move) | `Max_Stamina` | **< Exhaustion Threshold**: Exhausted state |
+| **Stamina** | `-1.0` a walked tile, `-6.0` a run tile | `Max_Stamina` | **Below 10, until back at 30**: Out of breath (ch02 section 8) |
 
 ### Staged Sleep Debt (SURV-02, owner decision 41)
 Lack of sleep ends in collapse, never in lost health. The stages derive from `sleep_debt` alone (no extra state) and are tuned in one table, `src/engine/sleep_debt.py::SLEEP_DEBT`:
@@ -146,7 +163,7 @@ A death records exactly one `death_reason`: the first cause, in declared pipelin
 - Hazard drain can cause death only where `EnvironmentService.calculate_hazard_drain()` returns a nonzero drain after the subject's immunities.
 - Hunger's 1 HP is applied after the hits and the land of the same tick: a body they leave above 0 HP and hunger then empties is dead on that tick, of `STARVATION` (`intentional_divergences.md` §2.291).
 - A starved body is ruled dead on the tick after hunger empties it, and its corpse is made then, after its heir has taken what it can (ch05, Succession). For that one tick it lies dead with its goods and no corpse.
-- Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause, including a movement-phase opportunity attack after a non-lethal actions-phase hit (`DEFEAT`, one reward to that group's primary attacker; `intentional_divergences.md` §2.255).
+- Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause (`intentional_divergences.md` §2.255).
 Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). Declared by `TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND`.
 
 ### Death Record (Typed, Durable)
@@ -155,7 +172,8 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ### Stamina Service
 *   **Attack Cost**: `stamina.ATTACK_COST` (Base: 8.0)
 *   **Harvest Cost**: `stamina.HARVEST_COST` (Base: 5.0)
-*   **Regeneration**: `min(rate, headroom)` (2.0 per tick, 8.0 when resting: 4.0x faster)
+*   **Regeneration**: `min(rate, headroom)` (2.0 per tick, 8.0 when resting: 4.0x faster; half while weakened by hunger or sleep debt)
+*   **Movement**: walking costs 1 a tile and never tires a body, because a body takes at most one tile a tick and the weakest wins back 1 a tick. Running costs 6 a tile.
 
 ---
 
@@ -216,6 +234,7 @@ XP_Required = int(100 * (level ** 1.5))
     *   Level 2: `power_strike`
     *   Level 5: `swift_reflexes`
     *   Level 10: `fireball`
+    *   What each skill does and its numbers: its row in `data/content/progression/skills.yaml`. An unlock that names no row is refused at load.
 
 ### Breakthroughs (Passive Perks)
 Breakthroughs are milestone-earned passive perks, keyed by breakthrough ID rather than
@@ -270,7 +289,7 @@ These fields are populated only at entity-construction time, via
 which reproduction-trigger logic updates through `LifecycleUpdate.reproduction_cooldowns_add`
 and the normal `LifecyclePatch.apply` authoritative path (Section 1's frozen-state law applies
 here identically to `heir_entity_id`). `birth_record()` also seeds the new entity's own
-`SocialBond` toward each parent at `familiarity=0.8`, `sentiment=0.8` (`role` stays at its
+card about each parent at familiarity 0.8, feeling 0.8, marked family (07 §2; role stays at its
 `NEUTRAL` default) — the module-level `build_parent_bond_updates_for_birth()` helper produces
 the parents' reciprocal `EntityUpdate`s at the same 0.8/0.8 values, for a caller to apply through
 the standard `SocialUpdate.bond_updates` path.
@@ -278,7 +297,7 @@ the standard `SocialUpdate.bond_updates` path.
 This schema carries no marriage or contract field. Whether a pair may conceive is decided by the
 species' declared mate gate (05, Births Law): for a species whose reproduction profile declares
 `mate_gate: bond`, an ACCEPTED `MarriageState` between the two, or both directed
-`SocialBond.sentiment` values at or above the profile's `min_mutual_sentiment`, passes the gate.
+feelings at or above the profile's `min_mutual_sentiment`, passes the gate.
 This reverses the 2026-08-29 decoupling of Reproduction (idea 32) from Marriage (idea 33);
 see `docs/guidelines/intentional_divergences.md` 2.225.
 

@@ -1,0 +1,22 @@
+# data/content/progression/attribute_uses.yaml
+# What an attribute point gives (catalog family `attribute_uses`, schema AttributeUsesDefinition): one row per use. The amounts are part of the catalog
+# fingerprint (the run's identity) and are read through the warmed catalog by src/content/attribute_uses.py. A wrong name or number stops the load.
+#   attribute     an attribute of the body
+#   changes       what the point changes: largest_health | physical_attack | physical_defence | graze_chance | magic_attack | magic_defence | quickness
+#   how           adds: per_point times the points above counted_from, at most `most`
+#                 quickens (quickness only): quicker, each further point a little less: a factor 1 + p / (p + half_at), p the points above counted_from, at most `most`
+#   per_point     adds: the amount one point adds
+#   counted_from  0 or 5: the points up to here add nothing
+#   most          adds, optional: the most the row may add (the sign of per_point); quickens: the most the factor may be
+#   half_at       quickens: the points at which half of one whole factor is added
+# A pair of attribute and changes stands once. Health is cut to a whole number after its rows are summed.
+- id: "attribute_uses"
+  uses:
+    - {attribute: vitality, changes: largest_health, how: adds, per_point: 2.0, counted_from: 0}
+    - {attribute: endurance, changes: largest_health, how: adds, per_point: 0.5, counted_from: 0}
+    - {attribute: strength, changes: physical_attack, how: adds, per_point: 0.5, counted_from: 0}
+    - {attribute: vitality, changes: physical_defence, how: adds, per_point: 0.3, counted_from: 0}
+    - {attribute: agility, changes: graze_chance, how: adds, per_point: 0.01, counted_from: 5, most: 0.35}
+    - {attribute: agility, changes: quickness, how: quickens, counted_from: 5, half_at: 49.0, most: 2.0}
+    - {attribute: intelligence, changes: magic_attack, how: adds, per_point: 0.5, counted_from: 0}
+    - {attribute: spirit, changes: magic_defence, how: adds, per_point: 0.3, counted_from: 0}

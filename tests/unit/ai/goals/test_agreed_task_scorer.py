@@ -12,11 +12,11 @@ from src.ai.goals.agreed_task import AgreedTaskScorer
 from src.ai.goals.base import GoalScore
 from src.content.ask_settings import AskSettings, ask_settings
 from src.core.agreed_task import agreed_target_id
-from src.core.models.social import SocialBond
+from src.core.models.social import CreatureCard
 from src.core.navigation_purpose import objective_walk_purpose
 from src.core.state import EntityState
 from src.core.strategic import AgreedTask, ContractTask, GoalKind, ObjectiveKind
-from tests.helpers.entities import make_entity, make_state
+from tests.helpers.entities import make_entity, make_state, with_social
 from tests.unit.strategic.experience_fixture import refuse
 
 HELPER, ASKER = 1, 2
@@ -72,16 +72,15 @@ def test_a_walk_the_body_has_given_up_on_is_not_bid() -> None:
     assert _score(body).utility == 0.0
 
 
-@pytest.mark.parametrize("bond, history, trust", [
-    (SocialBond(target_id=ASKER, sentiment=1.0), {ASKER: 0.1}, 1.0),
-    (SocialBond(target_id=ASKER, sentiment=-1.0), {ASKER: 0.9}, 0.0),
-    (None, {ASKER: 0.8}, 0.8),
-    (None, {}, 0.5),
+@pytest.mark.parametrize("card, trust", [
+    (CreatureCard(subject_id=ASKER, feeling=1.0, trust=0.1), 1.0),
+    (CreatureCard(subject_id=ASKER, feeling=-1.0, trust=0.9), 0.0),
+    (CreatureCard(subject_id=ASKER, trust=0.6), 0.8),
+    (CreatureCard(subject_id=ASKER), 0.5),
 ])
-def test_the_bid_rises_with_the_helpers_own_trust_in_the_asker(bond: Optional[SocialBond],history: dict, trust: float) -> None:
-    """The bond is read first, then the trust history, else one half."""
-    body = _helper(_entry())
-    body = dataclasses.replace(body, social=dataclasses.replace(body.social, bonds={} if bond is None else {ASKER: bond}, trust_history=history))
+def test_the_bid_rises_with_the_helpers_own_trust_in_the_asker(card: CreatureCard, trust: float) -> None:
+    """The feeling is read first, then the stored trust, else one half."""
+    body = with_social(_helper(_entry()), cards=[card])
     settings = ask_settings()
     assert _score(body).utility == pytest.approx(settings.help_bid_base + settings.help_bid_per_trust * trust)
 

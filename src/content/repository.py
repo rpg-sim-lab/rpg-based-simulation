@@ -7,7 +7,7 @@ import yaml
 import hashlib
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Any, Type, TypeVar, Union
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from src.core.calendar import TICKS_PER_DAY
 from src.core.life_span import LifeStagesError
 
@@ -26,6 +26,14 @@ class QuestTemplateError(ValueError):
 
 class DefendWeightError(ValueError):
     """An entity archetype declares no ``defend_weight``: a content error, never a dropped record or a silent 0."""
+
+
+class WalkTicksError(ValueError):
+    """A species declares no ``walk_ticks``: a content error, never a dropped record or a guessed pace."""
+
+
+class SkillUnlockError(ValueError):
+    """A level unlock names a skill no row declares."""
 
 
 class ContentHotPathViolation(RuntimeError):
@@ -99,13 +107,24 @@ from src.content.schema import (
 )
 from src.content.settings_schema import (
     AskSettingsDefinition,
+    AttributeUsesDefinition,
+    AttributeUsesError,
+    attribute_uses_error_text,
+    BLOW_SETTINGS_FILE,
+    BlowSettingsDefinition,
+    BlowSettingsError,
+    check_skill_elements,
     BodyStateDefinition,
     CoinSettingsDefinition,
+    CreatureCardSettingsDefinition,
     CuriositySettingsDefinition,
     ErrandSettingsDefinition,
     GearSettingsDefinition,
+    ItemSortWeightsDefinition,
     ProgressionSettingsDefinition,
+    WalkingSettingsDefinition,
     RecoverSettingsDefinition,
+    SkillDefinition,
     StrengthSettingsDefinition,
     UpkeepSettingsDefinition,
 )
@@ -179,6 +198,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("world.recipes", "world/recipes.yaml", RecipeDefinition, "recipes"),
     ContentFamilySpec("world.resources", "world/resources.yaml", ResourceDefinition, "resources"),
     ContentFamilySpec("world.items", "world/items.yaml", ItemDefinition, "items"),
+    ContentFamilySpec("world.item_sort_weights", "world/item_sort_weights.yaml", ItemSortWeightsDefinition, "item_sort_weights", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.biomes", "world/biomes.yaml", BiomeDefinition, "biomes"),
     ContentFamilySpec("world.ecologies", "world/ecologies.yaml", EcologyDefinition, "ecologies"),
 
@@ -186,6 +206,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("defaults", "defaults.yaml", DefaultCompileProfile, "defaults", required=False),
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("movement.walking_settings", "movement/walking_settings.yaml", WalkingSettingsDefinition, "walking_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("combat.body_states", "combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
     ContentFamilySpec("strategy.recover_settings", "strategy/recover_settings.yaml", RecoverSettingsDefinition, "recover_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
@@ -205,9 +226,13 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.curiosity_settings", "strategy/curiosity_settings.yaml", CuriositySettingsDefinition, "curiosity_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("strategy.gear_settings", "strategy/gear_settings.yaml", GearSettingsDefinition, "gear_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("strategy.strength_settings", "strategy/strength_settings.yaml", StrengthSettingsDefinition, "strength_settings", required=False),  # one record, in the catalog fingerprint
-    ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
+    ContentFamilySpec("social.creature_card_settings", "social/creature_card_settings.yaml", CreatureCardSettingsDefinition, "creature_card_settings", required=False),  # one record, in the catalog fingerprint
+    ContentFamilySpec("living.own_land","living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("progression.attribute_uses", "progression/attribute_uses.yaml", AttributeUsesDefinition, "attribute_uses", required=False),  # what a point gives, one record of rows; in the catalog fingerprint
+    ContentFamilySpec("combat.blow_settings", "combat/blow_settings.yaml", BlowSettingsDefinition, "blow_settings", required=False),  # the numbers of a blow, one record; in the catalog fingerprint
+    ContentFamilySpec("progression.skills", "progression/skills.yaml", SkillDefinition, "skills", required=False),  # one row per skill; in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("spawn_tables", "spawn_tables.yaml", SpawnTableDefinition, "spawn_tables", required=False,
                       schema_version_map={"spawntabledefinition.v1": SpawnTableDefinition, "classtable.v1": ClassTableDefinition}),
@@ -222,10 +247,17 @@ from src.core.species import SenseProfileError
 
 
 def _schema_error_text(family: str, item: dict, err: Exception) -> str:
-    """The schema error to record for a rejected record. Two omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
-    (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``) and an entity archetype with no ``defend_weight`` (``DefendWeightError``)."""
+    """The schema error to record for a rejected record. Three omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
+    (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``), a species with no usable ``walk_ticks`` (``WalkTicksError``; missing, null, zero or below, or no number) and an entity archetype with no ``defend_weight``
+    (``DefendWeightError``). A wrong name or number of the attribute table stops every load (``AttributeUsesError``, naming the file and the row)."""
+    if family == "progression.attribute_uses":
+        raise AttributeUsesError(attribute_uses_error_text(item, err)) from err
+    if family == "combat.blow_settings":
+        raise BlowSettingsError(f"{BLOW_SETTINGS_FILE}: {err}") from err
     if family == "living.species" and "sense_profile" in item and item["sense_profile"] is None:
         raise SenseProfileError(f"species {item.get('id')!r} declares no sense profile (sense_profile: null)") from err
+    if family == "living.species" and isinstance(err, ValidationError) and any(e["loc"][:1] == ("walk_ticks",) for e in err.errors()):
+        raise WalkTicksError(f"species {item.get('id')!r} declares no usable walk_ticks (ticks it takes to walk one plain tile, above 0): {item.get('walk_ticks')!r}") from err
     if family == "entities.entity_archetypes" and item.get("defend_weight") is None:
         raise DefendWeightError(f"entity archetype {item.get('id')!r} declares no defend_weight (write 0.0 for one that never answers)") from err
     return str(err)
@@ -301,6 +333,17 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_life_stages(repo)
     check_risen_profiles(repo)
     check_hunt_targets(repo)
+    check_skill_unlocks(repo)
+    check_skill_elements(repo.skills, repo.elements)
+
+
+def check_skill_unlocks(repo: "CatalogRepository") -> None:
+    """A level unlock teaches a declared skill: a body never learns an id that has no row. A missing skills file shows up here."""
+    for settings in repo.progression_settings.values():
+        for level, skill_ids in settings.skill_unlocks.items():
+            for skill_id in skill_ids:
+                if skill_id not in repo.skills:
+                    raise SkillUnlockError(f"the level {level} unlock names skill {skill_id!r}, for which progression/skills.yaml has no valid row")
 
 
 def check_hunt_targets(repo: "CatalogRepository") -> None:
@@ -460,11 +503,17 @@ class CatalogRepository(ProfileLookups):
         self.curiosity_settings: Dict[str, CuriositySettingsDefinition] = {}
         self.gear_settings: Dict[str, GearSettingsDefinition] = {}
         self.strength_settings: Dict[str, StrengthSettingsDefinition] = {}
+        self.creature_card_settings: Dict[str, CreatureCardSettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
+        self.attribute_uses: Dict[str, AttributeUsesDefinition] = {}
+        self.blow_settings: Dict[str, BlowSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
+        self.walking_settings: Dict[str, WalkingSettingsDefinition] = {}
+        self.item_sort_weights: Dict[str, ItemSortWeightsDefinition] = {}
         self.body_states: Dict[str, BodyStateDefinition] = {}
+        self.skills: Dict[str, SkillDefinition] = {}
         self.recover_settings: Dict[str, RecoverSettingsDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
         self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
@@ -809,11 +858,15 @@ class CatalogRepository(ProfileLookups):
             "curiosity_settings": self.curiosity_settings,
             "gear_settings": self.gear_settings,
             "strength_settings": self.strength_settings,
+            "creature_card_settings": self.creature_card_settings,
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
+            "attribute_uses": self.attribute_uses,
+            "blow_settings": self.blow_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
             "body_states": self.body_states,
+            "skills": self.skills,
             "recover_settings": self.recover_settings,
             "power_settings": self.power_settings,
             "hazard_settings": self.hazard_settings,

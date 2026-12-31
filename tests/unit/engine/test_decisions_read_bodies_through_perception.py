@@ -20,12 +20,12 @@ ROOT = Path(__file__).resolve().parents[3]
 DECISION_PATHS: Tuple[str, ...] = (
     "src/engine/tactical.py", "src/engine/tactical_threat.py", "src/engine/tactical_objective.py", "src/engine/tactical_avoid.py",
     "src/engine/tactical_hold.py", "src/engine/tactical_rest.py", "src/engine/tactical_destinations.py",
-    "src/engine/appraisal.py", "src/engine/body_verdicts.py", "src/engine/observed_acts.py", "src/engine/power_judgement.py", "src/engine/engagement_candidates.py", "src/engine/hostility.py", "src/engine/cognition.py", "src/engine/work_wake.py",
+    "src/engine/appraisal.py", "src/engine/body_verdicts.py", "src/engine/observed_acts.py", "src/engine/power_judgement.py", "src/engine/engagement_candidates.py", "src/engine/hostility.py", "src/engine/side_defence.py", "src/engine/cognition.py", "src/engine/work_wake.py",
     "src/engine/domain/cognition.py", "src/engine/positioning.py",
     "src/engine/decision",
     "src/ai/goals", "src/ai/coming_of_age.py",
     "src/systems/strategic_systems", "src/systems/world_systems/intake.py",
-    "src/domains/combat_engagement/phase.py", "src/strategy/role_model_phase.py",
+    "src/domains/combat_engagement/phase.py",
     "src/domains/cooperation/providers.py", "src/domains/cooperation/phase.py", "src/domains/cooperation/services.py",
     "src/observability/run_ledger.py",
 )
@@ -44,6 +44,7 @@ ALLOWED: Dict[str, Allowed] = {
     "src/engine/tactical.py": Allowed("A10", "group leader and allies are told, not seen (the group channel; limits line: Item 5); the held-target check is followed by `perceives`; the objective position is guarded by tactical_objective._held_target_unperceived"),
     "src/engine/tactical_objective.py": Allowed("D20", "reads the held target only to ask `perceives` about it"),
     "src/engine/hostility.py": Allowed("A5", "is_feeding_kill: after-the-fact accounting of a typed kill"),
+    "src/engine/side_defence.py": Allowed("A10", "a report's victim is told, not seen: only whose side it is on is read, and the attacker itself is asked through `perceives`", functions=frozenset({"perceives_attacker_of_my_side"})),
     "src/engine/tactical_rest.py": Allowed("A7", "the kind of a carcass's original body: a place read (Item 4)"),
     # 2026-12-07, owner yes #1045 7487299303: the opening_steps A7 entry is gone: scavenging reads the carcass key, not the original body (the allowlist only shrinks).
     "src/ai/goals/social_contract_scorer.py": Allowed("A10", "a contract's source is known by the contract (told)"),
@@ -57,7 +58,6 @@ ALLOWED: Dict[str, Allowed] = {
     "src/systems/strategic_systems/redirection.py": Allowed("A8", "own-entity pass"),
     "src/systems/strategic_systems/entity_target_objective.py": Allowed("D21", "reads the held target only to ask `perceives` about it"),
     "src/domains/combat_engagement/phase.py": Allowed("D22/K4", "DEFERRED K-row (designer ruling b): the risk-belief scan sits below the engine layer; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES (D22 first); witnesses stay (K4, limits line)"),
-    "src/strategy/role_model_phase.py": Allowed("D24", "DEFERRED K-row (designer ruling b): below the engine layer; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
     "src/domains/cooperation/providers.py": Allowed("D25", "DEFERRED K-row (designer ruling b): trust memory path plus a cell-grid radius; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
     "src/domains/cooperation/phase.py": Allowed("D25", "DEFERRED K-row, as providers.py; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
     "src/domains/cooperation/services.py": Allowed("D25", "DEFERRED K-row, as providers.py; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
@@ -148,7 +148,7 @@ DEFERRED_FOLLOW_UP = "TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHA
 
 
 def test_the_deferred_domain_phase_rows_are_named_and_cite_their_follow_up():
-    """P1 is reported as "0 unlisted, 3 deferred (D22, D24, D25; <follow-up>)": the deferred rows are exactly these, each citing the follow-up."""
+    """P1 is reported as "0 unlisted, 2 deferred (D22, D25; <follow-up>)": the deferred rows are exactly these, each citing the follow-up."""
     deferred = {rel: e for rel, e in ALLOWED.items() if e.reason.startswith("DEFERRED")}
-    assert {e.item.split("/")[0] for e in deferred.values()} == {"D22", "D24", "D25"}
+    assert {e.item.split("/")[0] for e in deferred.values()} == {"D22", "D25"}
     assert all(DEFERRED_FOLLOW_UP in e.reason for e in deferred.values())

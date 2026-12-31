@@ -258,8 +258,8 @@ A legendary fighter ages or is injured; capability declines; historical signific
 ## CP-S18 — A fighter holds between blows (CONFLICT-04) (added 2026-10-08)
 
 A non-cautious fighter stands beside a hostile it is fighting and has just swung, so it cannot
-strike again yet. It stays on its tile, takes no opportunity attack, and strikes again when it
-is ready. It leaves only by a decision to leave, and then it pays the cost.
+strike again yet. It stays on its tile and strikes again when it
+is ready. It leaves only by a decision to leave, and the step costs it no health.
 
 - **Rules invoked:** CONFLICT-04, AGENCY-07 (the control arm's way out), MOV-07 (adjacency is
   orthogonal, so any step from the fighter's tile leaves the hostile's reach).
@@ -271,21 +271,20 @@ is ready. It leaves only by a decision to leave, and then it pays the cost.
     and at full health, with readiness well under 100 (as after a swing). Both have HP high
     enough that neither dies inside the window. The window covers at least one full readiness
     refill for F.
-  - **Main arm (F non-cautious):** on every tick of the window, F's position is unchanged, and
-    no opportunity attack lands on F. The effect is read from the authoritative combat outcome,
-    not a log line. While F's readiness is under 100 its task is the held swing (an ATTACK
-    against H, reason `HOLD_BETWEEN_BLOWS`). When readiness reaches 100, F's swing resolves
+  - **Main arm (F non-cautious):** on every tick of the window, F's position is unchanged. The
+    effect is read from the authoritative combat outcome, not a log line. While F's readiness is under 100 its task is the held swing (an ATTACK,
+    or a SKILL F knows, against H, reason `HOLD_BETWEEN_BLOWS`). When readiness reaches 100, F's swing resolves
     against H and H's HP falls.
   - **Control arm (F cautious, `safety_pressure` above 0.75):** the same adjacent hostile is a
-    present threat under AGENCY-07 (ADJACENT), so F decides to flee. F's position changes, and at
-    least one opportunity attack lands on F.
+    present threat under AGENCY-07 (ADJACENT), so F decides to flee. F's position changes, and F
+    loses no health by the step.
   - **Why the control:** it proves the main arm holds because of the decision, not because F
-    cannot move. It also proves that leaving is a decision, and that leaving pays the cost.
+    cannot move.
 - **Result: covered since #439 (`86b77abca`, 2026-10-08).**
   `tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py`: the main arm holds,
-  takes no opportunity attack, and its swing lowers H's HP; the cautious control leaves and pays.
+  and its swing lowers H's HP; the cautious control leaves and loses no health.
   The main arm fails on pre-merge main. Before #439 this was a revealed contradiction: F stepped
-  toward H on every tick between blows and took one opportunity attack per step.
+  toward H on every tick between blows.
 
 ## CP-S19 — A long exchange of blows is not a stalemate (CONFLICT-04) (added 2026-10-08)
 

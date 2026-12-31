@@ -20,7 +20,7 @@ from src.core.death_cause import DeathCause, DeathRecord
 from src.core.enums import EntityRole, Faction
 from src.core.governance import RuntimeMode
 from src.core.spawn_source import SpawnKind, SpawnSource
-from src.core.state import AuthoritativeState, EntityState
+from src.core.state import AuthoritativeState, EntityState, StatusEffectState
 from src.core.strategic import ObjectiveKind, ObjectiveState, ProjectKind, ProjectState
 from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate
 from src.engine import behavior_consumers
@@ -367,6 +367,19 @@ def test_when_the_review_record_refuses_to_start_the_cause_record_opened_before_
     assert set(threading.enumerate()) == before  # no drain thread left
     (cause_file,) = causes_dir.iterdir()
     assert _read(str(cause_file))[-1]["type"] == "footer"
+
+
+def test_out_of_breath_is_written_when_it_starts_and_ends_and_repeated_in_a_key(tmp_path):
+    fresh = _body(1)
+    spent = replace(fresh, combat=replace(fresh.combat, status_effects=(StatusEffectState(kind="out_of_breath", source="stamina_points"),)))
+    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=3, size_cap_mb=200))
+    for tick, (before, after) in enumerate(((fresh, spent), (spent, spent), (spent, spent), (spent, fresh))):
+        run.tick(_state(tick, [before]), _state(tick + 1, [after]))
+    rows = run.close()
+    assert _at(rows, 0)["bodies"]["1"]["out_of_breath"] is False
+    assert _at(rows, 1)["bodies"] == {"1": {"out_of_breath": True}} and _at(rows, 2)["bodies"] == {}
+    assert _at(rows, 3)["type"] == "key" and _at(rows, 3)["bodies"]["1"]["out_of_breath"] is True
+    assert _at(rows, 4)["bodies"] == {"1": {"out_of_breath": False}}
 
 
 def test_the_header_names_every_faction_and_a_body_carries_its_own_written_again_only_when_it_changes(tmp_path):

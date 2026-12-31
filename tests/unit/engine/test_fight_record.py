@@ -269,7 +269,7 @@ MAIN_COMBAT_KEYS = ["base_hp", "base_atk", "base_def", "base_evasion", "permanen
 
 
 def test_a_body_with_no_open_fight_has_main_s_canonical_shape_byte_for_byte():
-    # rpg-planner's ruling (b), the pregnancy precedent: the record is hashed only when set, so the digest scheme stays flat-sha256-v5.
+    # rpg-planner's ruling (b), the pregnancy precedent: the record is hashed only when set, so it needs no scheme change of its own.
     import json
     from src.engine.checkpoint import PROOF_DIGEST_SCHEME
     body = _body(GOBLIN, "goblin").combat
@@ -277,7 +277,7 @@ def test_a_body_with_no_open_fight_has_main_s_canonical_shape_byte_for_byte():
     assert list(d) == MAIN_COMBAT_KEYS
     with_record = dataclasses.replace(body, fight_record=_record(FightOpponent(ORC, 1, "large"))).to_canonical_dict()
     assert json.dumps({k: v for k, v in with_record.items() if k != "fight_record"}, default=str) == json.dumps(d, default=str)
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v5"
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v7"
 
 
 def _events(shaper, state, update):

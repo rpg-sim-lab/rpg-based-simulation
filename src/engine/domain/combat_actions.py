@@ -3,10 +3,10 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from src.core.combat_constants import ATTACK_READINESS_COST
+from src.content.blow_settings import blow_settings, full_readiness
 from src.core.updates import (
     EntityUpdate, NavigationUpdate, CombatUpdate,
-    LifecycleUpdate, SocialUpdate, StaminaUpdate
+    LifecycleUpdate, QuestUpdate, SocialUpdate, StaminaUpdate
 )
 # Module-level, not lazy like this file's own src.engine.* imports below (LegalityServiceV2,
 # CombatResolutionSystem): src.domains.combat_engagement.learning_outcome only imports from
@@ -17,6 +17,34 @@ from src.domains.combat_engagement.learning_outcome import with_fight_learning
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
+
+
+def hunt_step(attacker: EntityState, target: EntityState, combat_up: CombatUpdate) -> Optional[QuestUpdate]:
+    """The HUNT quest progress of a landed blow at one body: None unless it killed and a hunt of ``attacker`` matches."""
+    if combat_up.alive_set is not False:
+        return None
+    from src.engine.quests import QuestResolutionSystem
+    merged: Optional[QuestUpdate] = None
+    for q_update in QuestResolutionSystem.evaluate_combat_victory(attacker, target.kind, victim_entity=target):
+        merged = q_update if merged is None else merged.merge(q_update)
+    return merged
+
+
+def defender_update(attacker: EntityState, target: EntityState, combat_up: CombatUpdate, current_tick: int) -> EntityUpdate:
+    """What a landed blow at one body does to it: damage, wound, the victim's memory of the blow, and the betrayal of a group mate.
+
+    ``equipment`` is not set: whether the victim's armour wears is the caller's."""
+    social_up = combat_up.social_upd or SocialUpdate()
+    strat_up = None
+    group_dissolve_upd = None
+    if attacker.identity.group_id is not None and attacker.identity.group_id == target.identity.group_id:
+        from src.systems.social_systems.appraisal import SocialAppraisalSystem
+        s_up, st_up = SocialAppraisalSystem.process_betrayal(target, attacker.id, salience=0.8, current_tick=current_tick)
+        social_up = social_up.merge(s_up)
+        strat_up = st_up if st_up.directives_add_or_update else None
+        group_dissolve_upd = -1  # None/Reset
+    return EntityUpdate(entity_id=target.id, combat=combat_up, wound_update=combat_up.wound_update, social=social_up,
+                        strategic=strat_up, group_id_set=group_dissolve_upd)
 
 
 class CombatActions:
@@ -68,49 +96,15 @@ class CombatActions:
             # Attacker Update: Cost + Rewards
             attacker_up = EntityUpdate(
                 entity_id=entity.id,
-                readiness_delta=-ATTACK_READINESS_COST,
+                readiness_delta=-full_readiness(),
                 equipment=combat_up.attacker_equipment_upd,
-                resource_transfers=combat_up.resource_transfers
+                resource_transfers=combat_up.resource_transfers,
+                quest=hunt_step(entity, target, combat_up),
             )
-            
-            # Check HUNT quests if target was killed
-            if combat_up.alive_set is False:
-                from src.engine.quests import QuestResolutionSystem
-                q_updates = QuestResolutionSystem.evaluate_combat_victory(entity, target.kind, victim_entity=target)
-                if q_updates:
-                    merged_qu = q_updates[0]
-                    for i in range(1, len(q_updates)):
-                        merged_qu = merged_qu.merge(q_updates[i])
-                    attacker_up = replace(attacker_up, quest=merged_qu)
-
-            # Defender Update: Damage + Mortality
-            # Phase 7: Social Consequences & Betrayal Check
-            from src.core.updates import StrategicUpdate
-            social_up = combat_up.social_upd or SocialUpdate()
-            strat_up = StrategicUpdate()
-            group_dissolve_upd = None
-            
-            if entity.identity.group_id is not None and entity.identity.group_id == target.identity.group_id:
-                from src.systems.social_systems.appraisal import SocialAppraisalSystem
-                s_up, st_up = SocialAppraisalSystem.process_betrayal(
-                    target, entity.id, salience=0.8, current_tick=current_tick
-                )
-                # Merge s_up with social_up
-                social_up = social_up.merge(s_up)
-                strat_up = st_up
-                group_dissolve_upd = -1 # None/Reset
-            
-            defender_up = EntityUpdate(
-                entity_id=target.id,
-                combat=combat_up,
-                wound_update=combat_up.wound_update,
-                social=social_up,
-                strategic=strat_up if strat_up.directives_add_or_update else None,
-                group_id_set=group_dissolve_upd,
-            )
+            defender_up = defender_update(entity, target, combat_up, current_tick)
 
             # Stamina drain on attack (Checklist Part 6 Section E)
-            stamina_cost = 5.0 # Standard attack cost
+            stamina_cost = blow_settings().blow_stamina_cost
             attacker_up = replace(attacker_up, stamina_update=StaminaUpdate(current_delta=-stamina_cost))
 
             return with_fight_learning(entity, target, {entity.id: attacker_up, target.id: defender_up}, current_tick, context)

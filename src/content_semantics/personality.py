@@ -69,8 +69,7 @@ def get_action_style_for_bravery(bravery: float) -> int:
     the real thresholds in personality_bias.yaml. Entity-construction paths previously left
     action_style at its class default (BALANCED) for every entity, leaving 2 real, already-wired
     code hooks entirely dormant: kiting distance for SKIRMISHER-role entities
-    (src/engine/tactical.py, AGGRESSIVE kites less, EVASIVE kites more) and opportunity-attack
-    suppression on a deliberate EVASIVE retreat (src/engine/movement.py)
+    (src/engine/tactical.py, AGGRESSIVE kites less, EVASIVE kites more)
     (TCK-20260809-COMBAT-ACTIONSTYLE-WIRING).
     """
     from src.core.enums import ActionStyle

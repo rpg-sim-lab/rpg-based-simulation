@@ -15,10 +15,22 @@ import pytest
 
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
-from src.core.state import AuthoritativeState, InventoryComponent, StatusEffectState, TaskComponent
+from src.core.state import (
+    AuthoritativeState,
+    InventoryComponent,
+    StatusEffectState,
+    TaskComponent,
+)
 from src.engine import body_states as engine_body_states
+from tests.helpers.chase import nobody_runs
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.scenario import Arm, Stage, compile_world, run_scenario, run_with_control
+from tests.helpers.scenario import (
+    Arm,
+    Stage,
+    compile_world,
+    run_scenario,
+    run_with_control,
+)
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
 
 pytestmark = [pytest.mark.domain("movement"), pytest.mark.level("mechanic_scenario")]
@@ -144,8 +156,9 @@ def _first(rows, start: int, holds) -> Optional[int]:
 
 def _run(scene: Stage, hunter_id: int, quarry_id: int, ticks: int, check_setup):
     read = _reader(hunter_id, quarry_id)
-    result = run_with_control(_compiled, ticks=ticks, observe=read, trace=read, stage_treatment=scene,
-                              control_rule_off=_no_movement_effect, check_setup=check_setup)
+    with nobody_runs():  # the scene is about the injury: a hunter that runs a healthy quarry out of breath is another scene's subject
+        result = run_with_control(_compiled, ticks=ticks, observe=read, trace=read, stage_treatment=scene,
+                                  control_rule_off=_no_movement_effect, check_setup=check_setup)
     return result.treatment.trace, result.control.trace
 
 
@@ -215,7 +228,7 @@ def test_a_blow_gets_the_quarry_run_down_only_when_it_leaves_it_injured(species,
 
 @pytest.mark.parametrize("species", HUNTERS)
 def test_an_injured_hunter_falls_behind_a_healthy_quarry(species):
-    gap = 3
+    gap = 6  # wide enough that the healthy hunter, whose kind may walk faster than the quarry's, is still behind it when the window ends
     hunter_id, quarry_id, ground = _scene(species, gap=gap)
     scene = stage(ground, _changed(hunter_id, _hurt(0.6), _pursuing(quarry_id, SPOT)), _changed(quarry_id, _fleeing))
 

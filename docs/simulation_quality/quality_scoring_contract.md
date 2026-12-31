@@ -685,7 +685,7 @@ ready scorer handler since this pillar's own original design, but no real produc
 `src/` until this ticket — `event_shapers.py`'s `CombatShaper` now emits it for exactly the
 `KILL`/`ESCAPED` outcomes of `combat_engagement_ended` (`TCK-20260809-COMBAT-LIFECYCLE-
 OBSERVABILITY`), both literal matches for this row's own "clear winner, loser retreats or dies"
-wording. `CAUGHT_FLEEING`/`PURSUIT_ABANDONED` deliberately excluded. See
+wording. `PURSUIT_ABANDONED` deliberately excluded. See
 `docs/simulation_quality/event_type_coverage.md` §3.10 for the full mapping.
 
 **Real producer (`TCK-20260809-COMBAT-TACTICAL-VARIETY-SCORER-GAP-FIX`):** the same class of gap
@@ -697,7 +697,8 @@ attack. `event_shapers.py`'s `CombatShaper` now selects the first real tactical-
 present in that trace (mechanics-bible table order: `HIGH_GROUND`, `FLANKING`, `SURROUNDED`,
 `COVER_REDUCTION`, `SHATTER`, `EXHAUSTION`, `STAMINA_EXHAUSTION`, `BOND_SYNERGY`) into
 `combat_damage`'s own payload. Confirmed real in live corpus runs (`STAMINA_EXHAUSTION`
-observed).
+observed). `STAMINA_EXHAUSTION` no longer exists: being out of breath slows a body and bars its skills
+instead of weakening its blows.
 
 **Real, confirmed finding (`TCK-20260808-COMBAT-PILLAR-OPPORTUNITY-ATTACK-CREDIT-GAP`, corrected
 by `TCK-20260809-COMBAT-KILL-LIFECYCLE-CREDIT-GAP-INVESTIGATION`):** `entity_killed` is emitted

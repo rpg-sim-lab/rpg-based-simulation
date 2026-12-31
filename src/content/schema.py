@@ -75,7 +75,6 @@ COMMON_KNOWLEDGE_DANGER_LEVELS = ("low", "medium", "high", "extreme")
 # Decisions 46 and 50: a kind declares PROPERTIES in coarse bands, never a label (no predator/prey/grazer/hunter flag).
 PROPERTY_BANDS = ("small", "medium", "large")
 DANGER_BANDS = PROPERTY_BANDS + ("extreme",)  # the four-step power and danger scale; the index is the step
-SPEED_BANDS = PROPERTY_BANDS
 TEMPERAMENTS = ("timid", "steady", "aggressive")
 GROUP_HABITS = ("solitary", "group", "pack")
 HOME_RANGE_BANDS = ("none",) + PROPERTY_BANDS  # a kind's home range: none keeps no home, else the coarse band (the tiles table is Item 6 stage R1)
@@ -207,9 +206,6 @@ class StatsProfileDefinition(CatalogBaseDefinition):
 
 class CombatProfileDefinition(CatalogBaseDefinition):
     """Schema for extra combat-specific coefficients and parameters."""
-    accuracy: float = Field(1.0, ge=0.0, description="Base hit chance multiplier")
-    crit_chance: float = Field(0.05, ge=0.0, le=1.0, description="Critical strike chance")
-    crit_multiplier: float = Field(1.5, ge=1.0, description="Critical damage multiplier")
     damage_tags: List[str] = Field(default_factory=list, description="Damage type semantic tags")
 
 
@@ -220,8 +216,7 @@ class InventoryProfileDefinition(CatalogBaseDefinition):
 
 
 class SkillProfileDefinition(CatalogBaseDefinition):
-    """Schema for skill levels and cooldown triggers."""
-    skills: List[str] = Field(default_factory=list)
+    """A skill profile is the id an archetype names; a body keeps it in its saved properties. It lists no skills (the skills are ``SkillDefinition`` rows)."""
 
 
 class CommonKnowledgeDefinition(BaseModel):
@@ -276,15 +271,16 @@ class SpeciesDefinition(CatalogBaseDefinition):
     home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
 
     danger: Optional[str] = Field(None, description="How dangerous the kind is in truth: small, medium, large or extreme (absent = its power band); no reader yet")
-    speed: Optional[str] = Field(None, description="Coarse speed band of the kind: small, medium or large (absent = undeclared); no reader yet")
+    walk_ticks: float = Field(..., gt=0.0, description="Ticks a body of this kind takes to walk one plain tile (read by src.engine.walking_clock); required, so a kind without it fails at load")
+    run_factor: Optional[float] = Field(None, gt=0.0, le=1.0, description="A running tile of this kind takes this many times its walking ticks (absent = the walking settings' run_factor; 1.0 = it never runs)")
     temperament: Optional[str] = Field(None, description="timid, steady or aggressive (absent = undeclared); no reader yet")
     group_habit: Optional[str] = Field(None, description="solitary, group or pack (absent = undeclared); no reader yet")
 
-    @field_validator("danger", "speed", "temperament", "group_habit")
+    @field_validator("danger", "temperament", "group_habit")
     @classmethod
     def validate_kind_word(cls, v: Optional[str], info: ValidationInfo) -> Optional[str]:
         """Reject a kind property outside its closed vocabulary."""
-        words = {"danger": DANGER_BANDS, "speed": SPEED_BANDS, "temperament": TEMPERAMENTS, "group_habit": GROUP_HABITS}[str(info.field_name)]
+        words = {"danger": DANGER_BANDS, "temperament": TEMPERAMENTS, "group_habit": GROUP_HABITS}[str(info.field_name)]
         if v is not None and v not in words:
             raise ValueError(f"{info.field_name} must be one of {words}")
         return v
@@ -432,7 +428,7 @@ class EntityArchetypeDefinition(CatalogBaseDefinition):
     skill_profile: Optional[str] = Field(None, description="Referenced SkillProfileDefinition ID")
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
-    defend_weight: float = Field(..., ge=0.0, le=1.0, description="How strongly a body of this archetype answers a reported attack (0 = it does not)")
+    defend_weight: float = Field(..., ge=0.0, le=1.0, description="How strongly a body of this archetype stands for its side: answers a reported attack, and fights a body whose only offence is that it attacked its side (0 = it does neither)")
     newborn_role: Optional[Literal["MONSTER", "CITIZEN"]] = Field(
         None,
         description="M1 births: the role a child of a mother built from this archetype is born with (a child has no job, so a job role is refused here). Required when the species has a reproduction profile (checked at load); absent otherwise",
@@ -785,7 +781,8 @@ class DecisionSettingsDefinition(CatalogBaseDefinition):
     caution_base: float = Field(..., gt=0.0)
     caution_safety_weight: float = Field(..., ge=0.0)
     dread_caution_max: float = Field(..., ge=0.0)
-    flight_chance_lost_per_hit: float = Field(..., ge=0.0, le=1.0)
+    flight_way_tiles: float = Field(..., gt=0.0)
+    flight_blow_share: float = Field(..., ge=0.0, le=1.0)
     resolve_bravery_base: float = Field(..., ge=0.0)
     resolve_bravery_weight: float = Field(..., ge=0.0)
     resolve_stamina_base: float = Field(..., ge=0.0)
@@ -817,7 +814,7 @@ class DangerSettingsDefinition(CatalogBaseDefinition):
     defend_far_factor: float = Field(..., ge=0.0, le=1.0, description="Closeness factor at the hearing edge")
     relation_factor: Dict[str, float] = Field(..., description="Factor by how the holder stands to the victim: same_faction, trusted, other, hostile; each in [0, 1]")
     cannot_win_factor: float = Field(..., ge=0.0, le=1.0, description="Factor when the attacker is known and judged impossible to overcome")
-    life_stage_answer_factor: LifeStageFactors = Field(..., description="Factor on the answer by the hearer's life stage: CHILD, ADULT, ELDER; each in [0, 1]")
+    life_stage_answer_factor: LifeStageFactors = Field(..., description="Factor on standing for one's side by life stage (the answer to a report, and the motive against a body whose only offence is that it attacked one's side): CHILD, ADULT, ELDER; each in [0, 1]")
 
     @model_validator(mode="after")
     def validate_values(self) -> "DangerSettingsDefinition":

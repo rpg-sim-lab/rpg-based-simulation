@@ -141,16 +141,14 @@ def test_a_level_up_adds_only_its_rise_and_the_state_follows_the_new_share(perce
     assert _events(before, after, update) == ([("body_state_left", BODY, "injured")] if leaves else [])
 
 
-def test_step_cost_names_no_state_and_takes_the_slowest_pace(monkeypatch):
-    assert engine_body_states.step_cost(_body(30), 0.5) == 0.5
-    assert engine_body_states.step_cost(_body(30, effects=(FROZEN,)), 0.5) == 0.5
-    injured = _body(30, effects=(INJURED,))
-    assert engine_body_states.step_cost(injured, 0.5) == engine_body_states.step_cost(injured, 1.0) == 1.4
-    assert engine_body_states.step_cost(injured, 4.0) == pytest.approx(5.6)
-    rows = (*body_state_rows(), BodyStateRow("slower", "health_share", "below", 0.5, 0.5, 2.0))
+def test_the_pace_names_no_state_and_takes_the_slowest_held_one(monkeypatch):
+    assert engine_body_states.held_pace(_body(30)) is None
+    assert engine_body_states.held_pace(_body(30, effects=(FROZEN,))) is None
+    assert engine_body_states.held_pace(_body(30, effects=(INJURED,))) == 1.4
+    rows = (*body_state_rows(), BodyStateRow("slower", "health_share", "below", 0.5, 0.5, 2.0, False))
     monkeypatch.setattr(engine_body_states, "body_state_rows", lambda: rows)
     both = _body(30, effects=(INJURED, StatusEffectState(kind="slower")))
-    assert engine_body_states.step_cost(both, 1.0) == 2.0
+    assert engine_body_states.held_pace(both) == 2.0
 
 
 def _step_ticks(terrain_id: str, effects: tuple, steps: int = 10) -> list:

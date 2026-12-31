@@ -40,6 +40,7 @@ Owner approved the one simulation plan on 2026-12-28 (#1093 8152485659). Point 8
 2. The end names its outcome: one died, one fled and got away, both left, stopped by something else.
 3. An act that failed and is tried again at the same place records that once per repeat, with the reason of the failure.
 4. The daily report shows fight starts per 100 creature-days, by reason. testing-planner owns the report; it gets the record and the wording.
+- One function returns why a body has a reason against another (hit it, enemy, prey, its side's attacker). The event reads it, and `side_is_only_reason` becomes a question to it, so no reason is worked out twice (design check of the own-side change, 2026-12-29).
 
 ## Out of Scope
 - Any change of who fights.

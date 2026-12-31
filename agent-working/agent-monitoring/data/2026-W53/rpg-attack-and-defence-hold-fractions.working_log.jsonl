@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-29T09:44:34.764771Z", "ticket_id": "TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS", "title": "Attack and defence may hold fractions", "status": "DONE", "summary": "Attack and defence hold fractions; only the final damage is cut to a whole number", "artifacts_path": "agent-working/stored_artifacts/TCK-20261229-ATTACK-AND-DEFENCE-HOLD-FRACTIONS"}

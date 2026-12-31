@@ -791,12 +791,12 @@ class CampaignOrchestrator:
         rebuild_survivors(alive_carry_forwards, compiled_regions, world_spec, entities, reconstruction_ctx)
 
         # Apply social memory import for entities that have a prior record.
-        # SocialMemoryImporter.apply() merges trust history and reputation
+        # SocialMemoryImporter.apply() merges carried trust and reputation
         # additively — it does not overwrite fields set above.
         for eid, entity in list(entities.items()):
             if eid in self._state.social_memories:
                 entities[eid] = SocialMemoryImporter.apply(
-                    entity, self._state.social_memories[eid]
+                    entity, self._state.social_memories[eid], tick=0  # a new episode starts at tick 0
                 )
 
         # Apply grief urgency modifiers (E43F): inject SOCIAL_THREAT concern for

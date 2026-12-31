@@ -14,7 +14,8 @@ from src.core.builder import V2EntityBuilder
 from src.core.decision_bids import ThreatStanding
 from src.core.enums import Faction
 from src.core.held_intent import HeldAction
-from src.core.state import AuthoritativeState, GroupRecord, SocialBond
+from src.core.models.social import CreatureCard
+from src.core.state import AuthoritativeState, GroupRecord
 from src.engine.decision.danger_reading import read_danger
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.tactical import TacticalDecisionSystem
@@ -32,7 +33,7 @@ def _scene(*, attackers=(ATTACKER,), hit_tick=TICK - 1, shared=SHARED, hp=None, 
     at = {SHARED: (2.0, 1.0), ATTACKER: (1.0, 2.0), SECOND: (0.0, 1.0), **(at or {})}
     leader = V2EntityBuilder(10).kind("human").location(10, 10).identity(faction=Faction.HERO_GUILD).combat(readiness=100.0).build()
     member = (V2EntityBuilder(1).kind("human").location(1, 1).identity(faction=Faction.HERO_GUILD, group_id=100)
-              .social(bonds={10: SocialBond(target_id=10, sentiment=0.6)}).combat(readiness=100.0, tactical_role="VANGUARD").build())
+              .social(cards=[CreatureCard(subject_id=10, feeling=0.6)]).combat(readiness=100.0, tactical_role="VANGUARD").build())
     if attackers:
         member = replace(member, combat=replace(member.combat, last_attacker_id=attackers[0], last_hit_tick=hit_tick,
                                                 last_hit_attackers=tuple(attackers), last_hit_damages=tuple(1 for _ in attackers), last_hit_damage=len(attackers)))

@@ -2,7 +2,7 @@
 Tests for unconditional cognition capacity enforcement.
 
 Covers:
-- enforce_bandwidth trims leads, concerns, hypotheses, and projects over profile limits
+- enforce_bandwidth trims leads, concerns, and projects over profile limits
 - enforce_bandwidth returns noop when all under capacity
 - enforce_bandwidth prioritises the active project when trimming projects
 - fused_strategic_pass calls enforce_bandwidth unconditionally every tick
@@ -17,7 +17,7 @@ from src.core.state import AuthoritativeState
 from src.core.updates import StateUpdate, EntityUpdate
 from src.core.strategic import (
     LeadState, LeadCertainty, ConcernState, ConcernKind,
-    HypothesisState, ProjectState, ProjectStatus, ProjectKind,
+    ProjectState, ProjectStatus, ProjectKind,
     ObjectiveState, ObjectiveStatus, ObjectiveKind, CognitionProfile,
 )
 from src.systems.strategic_systems.detour import DetourSuggestionSystem
@@ -46,15 +46,6 @@ def _make_concern(concern_id: str, urgency: float = 0.5) -> ConcernState:
     )
 
 
-def _make_hypothesis(hyp_id: str, confidence: float = 0.5) -> HypothesisState:
-    return HypothesisState(
-        id=hyp_id,
-        subject=f"topic_{hyp_id}",
-        claim=f"claim_{hyp_id}",
-        confidence=confidence,
-    )
-
-
 def _make_project(proj_id: str, status: ProjectStatus = ProjectStatus.ACTIVE) -> ProjectState:
     obj = ObjectiveState(
         id=f"obj_{proj_id}",
@@ -70,7 +61,7 @@ def _make_project(proj_id: str, status: ProjectStatus = ProjectStatus.ACTIVE) ->
     )
 
 
-def _entity_with_profile(max_leads=3, max_concerns=2, max_hypotheses=2, max_projects=2):
+def _entity_with_profile(max_leads=3, max_concerns=2, max_projects=2):
     """Build a minimal entity whose cognition profile has known limits."""
     return (
         V2EntityBuilder(1)
@@ -79,7 +70,6 @@ def _entity_with_profile(max_leads=3, max_concerns=2, max_hypotheses=2, max_proj
         .cognition(
             max_leads=max_leads,
             max_concerns=max_concerns,
-            max_hypotheses=max_hypotheses,
             max_active_projects=max_projects,
         )
         .build()
@@ -143,23 +133,6 @@ class TestEnforceBandwidthConcerns:
         assert "high" not in result.concerns_remove
 
 
-class TestEnforceBandwidthHypotheses:
-    """enforce_bandwidth correctly trims hypotheses exceeding max_hypotheses."""
-
-    def test_over_limit_removes_lowest_confidence(self):
-        entity = _entity_with_profile(max_hypotheses=1)
-        hypotheses = {
-            "strong": _make_hypothesis("strong", confidence=0.9),
-            "weak":   _make_hypothesis("weak",   confidence=0.1),
-        }
-        entity = replace(entity, strategic=replace(entity.strategic, hypotheses=hypotheses))
-
-        result = DetourSuggestionSystem.enforce_bandwidth(entity, current_tick=1)
-
-        assert "weak" in result.hypotheses_remove
-        assert "strong" not in result.hypotheses_remove
-
-
 class TestEnforceBandwidthProjects:
     """enforce_bandwidth correctly trims projects exceeding max_active_projects."""
 
@@ -194,7 +167,7 @@ class TestEnforceBandwidthAllClear:
     """enforce_bandwidth is a noop when all collections are within limits."""
 
     def test_empty_collections_noop(self):
-        entity = _entity_with_profile(max_leads=5, max_concerns=5, max_hypotheses=5, max_projects=5)
+        entity = _entity_with_profile(max_leads=5, max_concerns=5, max_projects=5)
 
         result = DetourSuggestionSystem.enforce_bandwidth(entity, current_tick=1)
 
@@ -210,7 +183,7 @@ class TestFusedPassCapacityEnforcement:
 
     def _make_state_with_overcrowded_entity(self):
         """Entity has 5 leads but max_leads=2 — over capacity."""
-        entity = _entity_with_profile(max_leads=2, max_concerns=10, max_hypotheses=10, max_projects=10)
+        entity = _entity_with_profile(max_leads=2, max_concerns=10, max_projects=10)
         leads = {f"l{i}": _make_lead(f"l{i}") for i in range(5)}
         entity = replace(entity, strategic=replace(entity.strategic, leads=leads))
         state = AuthoritativeState(tick=1, seed=0, entities={1: entity})
@@ -243,7 +216,7 @@ class TestFusedPassCapacityEnforcement:
 
     def test_no_false_removals_when_under_limit(self):
         """fused_strategic_pass produces no capacity removals for an entity under all limits."""
-        entity = _entity_with_profile(max_leads=10, max_concerns=10, max_hypotheses=10, max_projects=10)
+        entity = _entity_with_profile(max_leads=10, max_concerns=10, max_projects=10)
         state = AuthoritativeState(tick=1, seed=0, entities={1: entity})
         update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1)})
 
@@ -253,5 +226,4 @@ class TestFusedPassCapacityEnforcement:
             ent_up = result.entity_updates[1].strategic
             assert len(ent_up.leads_remove) == 0
             assert len(ent_up.concerns_remove) == 0
-            assert len(ent_up.hypotheses_remove) == 0
             assert len(ent_up.projects_remove) == 0

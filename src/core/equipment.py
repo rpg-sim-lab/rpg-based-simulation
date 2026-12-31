@@ -28,7 +28,6 @@ class EquipmentService:
         "speed_bonus",
         "int_bonus",
         "range_bonus",
-        "crit_bonus",
         "evasion_bonus",
     }
 

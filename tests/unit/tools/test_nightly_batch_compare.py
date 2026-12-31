@@ -9,6 +9,7 @@ TPD = 100
 
 def _cell(seed, deaths=10, ticks=1000, alive=1, world=WORLD, **extra):
     checks = {"hard_rules": {rule: {"count": 0, "examples": []} for rule in ("V1", "V2", "V6", "V8")}, "repeated_moves": {"count": 0, "examples": []},
+              "quests": {"created": 0, "taken": 0, "finished": 0},
               "state_digests": {"terrain": "t"}, "hash_seed": "0", "wall_seconds": 30.0, "compute_seconds": 10.0, "ticks": 100}
     return {**checks, "world": world, "seed": seed, "people_deaths": deaths, "person_ticks": ticks, "species": {"wolf": {"at_start": 2, "alive_end": alive, "body_ticks": 50}},
             "deaths": [["COMBAT", "human/a", "wolf/b", deaths]], "person_pairs": [], "person_ate_person": 0, "hard_law": [], "final_hash": f"h{seed}",

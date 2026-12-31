@@ -14,10 +14,13 @@ from src.core.approach_memory import ApproachMemory
 from src.core.calendar import is_night
 from src.core.enums import Domain
 from src.core.movement_modes import MovementMode
+from src.core.navigation_component import is_walking
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import perceives
+from src.engine.engagement_hold import closing_recent_ticks
 from src.engine.legality import LegalityServiceV2
+from src.engine.observed_acts import closed_the_distance
 from src.engine.tactical_reflex import note_reflex
 from src.engine.tile_distance import manhattan_tile_distance
 from src.platform.rng import DeterministicRNG
@@ -40,6 +43,20 @@ def remember_approach(entity: "EntityState", quarry: "EntityState", update: Enti
     return replace(update, task=replace(task, approach_set=memory))
 
 
+def with_haste(update: EntityUpdate, haste: float) -> EntityUpdate:
+    """``update`` (a walk a decision sets) with how much that walk is worth. 0 states nothing: a new walk without haste means 0."""
+    if haste <= 0.0 or update.navigation is None:
+        return update
+    return replace(update, navigation=replace(update.navigation, haste_set=haste))
+
+
+def remember_chase(entity: "EntityState", quarry: "EntityState", tick: int, strike_bid: float, update: EntityUpdate) -> EntityUpdate:
+    """``remember_approach`` for a chase after a strike won (pursuit or intercept): worth the strike's bid while the quarry moved lately and is not closing in, both as the danger reading sees them.
+    The quarry's destination is not read."""
+    fleeing = is_walking(quarry.navigation, tick, closing_recent_ticks()) and not closed_the_distance(quarry, entity, tick)
+    return with_haste(remember_approach(entity, quarry, update), strike_bid if fleeing else 0.0)
+
+
 def press_on_chance(bravery: float) -> float:
     """The chance to press on when an approach does not close: the braver, the more likely (data: ``pursuit_settings``)."""
     settings = pursuit_settings()
@@ -48,13 +65,12 @@ def press_on_chance(bravery: float) -> float:
 
 
 def _quarry_comes_on(state: "AuthoritativeState", entity: "EntityState", quarry: "EntityState", memory: ApproachMemory) -> bool:
-    """True when the subject perceives the quarry in motion (it stepped within the window, or stands elsewhere than remembered) and its motion did not carry it farther from
+    """True when the subject perceives the quarry in motion (``is_walking`` over the window, or it stands elsewhere than remembered) and its motion did not carry it farther from
     where the subject stood when it last looked (the subject's own steps since then are not the quarry's flight)."""
     if not perceives(entity, quarry, night=is_night(state.world_time), tick=state.tick):
         return False
     there = quarry.navigation.position
-    stepped = quarry.navigation.last_moved_tick
-    moving = (stepped is not None and state.tick - stepped <= pursuit_settings().quarry_motion_window_ticks) or (there[0], there[1]) != memory.quarry_position
+    moving = is_walking(quarry.navigation, state.tick, pursuit_settings().quarry_motion_window_ticks) or (there[0], there[1]) != memory.quarry_position
     return moving and manhattan_tile_distance(memory.own_position, there) <= memory.distance
 
 

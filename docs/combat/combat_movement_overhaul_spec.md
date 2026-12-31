@@ -29,9 +29,8 @@ This document serves as the final, consolidated rulebook for the Combat and Move
 - **Orthogonal Engagement**: An entity is considered "engaged" if it is orthogonally adjacent to one or more hostiles.
 - **Engagement Stickiness**: AI evaluators apply a utility bonus (`STICKINESS_UTILITY_BONUS`) to prioritize the current target, preventing unnecessary target jitter.
 
-### Opportunity Attacks (OA)
-- **Trigger**: Any movement from an engaged tile to a position NOT adjacent to the same hostile triggers an Opportunity Attack.
-- **Constraint**: OAs are free attacks executed by the engine, not requiring readiness from the attacker.
+### Leaving a Fight
+- A step away from an adjacent hostile draws no attack; every attack needs the attacker's readiness.
 
 ### Anti-Stalemate Logic
 - **Oscillation Detection**: The system tracks the recent position history. If a two-tile oscillation (A -> B -> A -> B) is detected, the AI is forced to break the loop or the engine intervenes.
@@ -42,7 +41,7 @@ This document serves as the final, consolidated rulebook for the Combat and Move
 
 ### Intention-Driven Movement
 - **MovementIntention**: Every move must carry an intention (e.g., `RETREAT`, `PURSUIT`, `GUARD`).
-- **Claiming an empty tile**: movers are routed in ascending `entity_id`; the first claims the tile and a later one of equal priority is refused it for that tick. The movement intention gives no priority.
+- **Claiming an empty tile**: the mover that started towards it first claims the tile (earlier by the ticks it has waited, at most 5; between equals the lower `entity_id`; Mechanics Bible, Combat Laws, "Who gets a contested tile"), and a later one of equal priority is refused it for that tick at no cost. The movement intention gives no priority.
 - **Priority Yielding**: a blocked body never pushes an occupant of equal priority aside; it sidesteps, waits or reroutes. Only a body under 30% hp displaces a healthier one (owner, #1093 7891135926).
 
 ### Congestion Responses
@@ -101,7 +100,7 @@ This document serves as the final, consolidated rulebook for the Combat and Move
 ### Feature Flags (Rollout Hardening)
 - **Granular Control**: Major system families can be toggled via `overhaul_features` in `SimulationConfig`:
     - `use_legality_v2`: Enforces refined spatial/timing legality.
-    - `use_combat_interaction_v2`: Enforces engagement and opportunity attack rules.
+    - `use_combat_interaction_v2`: Enforces engagement rules.
     - `use_movement_model_v2`: Enforces intention-driven movement and congestion logic.
     - `use_tactical_evaluator_v2`: Enforces heuristic tactical roles and safe-shot logic.
 

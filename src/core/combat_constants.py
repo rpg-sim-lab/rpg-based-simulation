@@ -23,15 +23,12 @@ NEAR_DEATH_HP_RATIO: float = 0.2
 # `_DEFEATED_OUTCOME_KINDS` is this same set, derived from it so the two cannot drift.
 TERMINAL_COMBAT_OUTCOME_KINDS = ("KILL", "DEFEAT")
 
+# The actions that are a blow at one body. What follows such a blow (its world event, the end of a held swing, the end of the killer's task) asks this, not ``== "ATTACK"``.
+SINGLE_TARGET_BLOWS = ("ATTACK", "SKILL")
+
 # Perception radius an entity-targeted objective is held to: the radius CombatEngageScorer chooses its target within (get_neighbor_view radius) and the radius the
 # threat reads (`perceived_hostiles`) use. A foundation constant so the objective lifecycle (systems) and the goal scorers (ai) share it without importing each other.
 ENTITY_TARGET_PERCEPTION_RADIUS = 10.0
-
-# The readiness an attack spends, and the readiness a body regains per tick by default (`CombatComponent.readiness_speed`; level-up recomputes it as DEFAULT + (agility - 5)). Together
-# they set the shortest default interval between a body's blows: ceil(COST / SPEED) + 1 ticks, the figure the engagement hold must cover (`src.engine.engagement_hold`). The one source
-# for combat_actions.py (the cost), state.py and leveling.py (the speed).
-ATTACK_READINESS_COST: float = 100.0
-DEFAULT_READINESS_SPEED: float = 10.0
 
 # A COMBAT_RETREAT project ends THREAT_CLEARED (divergence 2.156, STRAT-295) when `present_threat_to` is false AND the subject has reached the retreat's destination (within
 # RETREAT_ARRIVAL_RADIUS, Manhattan: the same "arrived" line a detour's reach-location objective uses) OR the threat has stayed absent for CLEAR_TICKS consecutive ticks

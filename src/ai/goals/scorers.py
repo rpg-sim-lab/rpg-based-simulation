@@ -4,10 +4,15 @@ import contextlib
 from typing import Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
-from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
+from src.ai.goals.opening_steps import (
+    NO_SEARCHABLE_FOOD,
+    SEARCHED_OUT,
+    TOO_DARK,
+    opening_steps,
+)
 from src.ai.goals.present_threat import (
     acting_threat_to,
-    nearest_worth_engaging,
+    most_wanted_worth_engaging,
     present_threat_to,
     still_worth_engaging,
 )
@@ -28,8 +33,9 @@ from src.content_semantics.relation import RelationContext
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.cognition import KnownPlace
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
-from src.core.state import AuthoritativeState, EntityState
+from src.core.danger_report_objective import report_target_id
 from src.core.lodging_rules import active_recover_project
+from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
     REST_SPOT_TARGET_ID,
@@ -44,17 +50,21 @@ from src.core.strategic import (
 )
 from src.engine.appraisal import can_gather_item
 from src.engine.biological_needs import need_rates
-from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
-from src.engine.decision.motive import engage_motive, fight_wish
-from src.engine.hostility import Relation, is_engaged, relation
-from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
+from src.engine.decision.motive import engage_motive_against, fight_wish
+from src.engine.hostility import has_reason_to_fight_wild, is_engaged, is_wild_creature
+from src.engine.known_places import (
+    CLASS_NODE,
+    is_settlement,
+    known_place,
+    known_place_of,
+)
 from src.engine.need_pull import (
     hunger_pull,
     sleep_pull,
-    step_travel_tiles,
+    step_travel_ticks,
 )
 from src.engine.rest_tile import rest_tile_for
 from src.engine.serves import held_against, keeps_coin, serves
@@ -62,6 +72,7 @@ from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
+from src.engine.walking_clock import own_pace
 
 
 def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
@@ -110,6 +121,11 @@ def _travel_tiles(entity: EntityState, target_pos: Tuple[float, float]) -> float
     return abs(entity.navigation.position[0] - target_pos[0]) + abs(entity.navigation.position[1] - target_pos[1])
 
 
+def _travel_ticks(entity: EntityState, target_pos: Tuple[float, float]) -> float:
+    """The ticks the body's own legs take for that walk (the estimate leaves out the ground)."""
+    return _travel_tiles(entity, target_pos) * own_pace(entity)
+
+
 def _escalated_unless_threatened(entity: EntityState, state: AuthoritativeState, raw: float, escalated: float) -> float:
     """SURV-07: the escalated utility, or the raw one while a hostile ACTS on the subject (only a present threat outranks a pressing need, and a threat
     is acting by an act, not a state: memo row 88, `acting_threat_to`)."""
@@ -152,13 +168,13 @@ class SleepScorer(GoalScorer):
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
         if bed:
-            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, bed.position)))
+            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_ticks(entity, bed.position)))
             return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=bed.place_id.split(":", 1)[1], target_pos=bed.position)
 
         spot = rest_tile_for(state, entity, GoalKind.FATIGUE)
         if spot is None:  # never a goal that the act will refuse
             return GoalScore(kind=GoalKind.FATIGUE, utility=0.0)
-        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, spot)))
+        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_ticks(entity, spot)))
         return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=_rest_target_id(entity, spot), target_pos=spot)
 
 
@@ -176,7 +192,7 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
             access = NeedAccess.NO_SEARCHABLE_FOOD   # nothing in its diet is searchable: it holds; the typed info count (owner #1045 7539420806)
         return GoalScore(kind=GoalKind.HUNGER, utility=utility, need_access=access, no_open_step=True)
     # Standing Needs Escalate over the whole step: the walk to it, what is spent at it (a shift) and the walk on to the meal it is for (one sum, need_pull).
-    travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)
+    travel = step_travel_ticks(entity.navigation.position, step.target_pos, own_pace(entity), step.ticks_at_target, step.onward_pos)
     pull = hunger_pull(utility, entity.biological.hunger, need_rates(entity)[0], travel)
     scored = _hunger_escalated_unless_threatened(entity, state, utility, pull)
     if step.night:   # worth less than a day search: a body with a high sleep debt rests only in its rest hours and near the collapse line, else it searches on
@@ -203,7 +219,7 @@ class EatScorer(GoalScorer):
             return _hunger_without_open_way(entity, state, utility, NeedAccess.NO_WAY_WITHIN_REACH)
         # SURV-07: the pull grows with the hunger the subject will have on arrival at the inn.
         rate = need_rates(entity)[0]
-        pulled = _hunger_escalated_unless_threatened(entity, state, utility, hunger_pull(utility, bio.hunger, rate, _travel_tiles(entity, best_bldg.position)))
+        pulled = _hunger_escalated_unless_threatened(entity, state, utility, hunger_pull(utility, bio.hunger, rate, _travel_ticks(entity, best_bldg.position)))
         return GoalScore(kind=GoalKind.HUNGER, utility=pulled, escalation=pulled - utility, target_id=str(best_bldg.id), target_pos=best_bldg.position, need_access=NeedAccess.WAY_WITHIN_REACH)
 
 
@@ -259,48 +275,35 @@ class CombatEngageScorer(GoalScorer):
         neighbors = perceived_neighbours(entity, state, ENTITY_TARGET_PERCEPTION_RADIUS)
         hostiles = _bodies_it_may_fight(entity, state, neighbors)
         
-        base = _engage_base(entity)
-        worth = nearest_worth_engaging(entity, hostiles, state, reading)
-        return _seen_or_reported(entity, state, _seen_engage(entity, base, [] if worth is None else [worth]), neighbors, reading)
+        worth = most_wanted_worth_engaging(entity, hostiles, state, reading)
+        return _seen_or_reported(entity, state, _seen_engage(entity, state, worth), neighbors, reading)
 
 
 def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
-    """The living perceived bodies the engage goal weighs: the catalog hostiles, and a body ``relation`` calls SIDE_ATTACKER (it attacked the
-    subject's own side and the subject can overcome it; the one reading tactics fights on)."""
-    # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
-    # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
-    # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
-    # The pair's REAL engagement, as tactics reads it: a contextual enemy is one in a fight or within 5 tiles,
-    # so nobody walks over to start a fight with it (divergence 2.293). Noticing danger stays wide on purpose.
+    """The living perceived bodies the engage goal weighs: those the subject has a reason to fight. Noticing danger stays wide on purpose."""
+    return [n for n in neighbors if n.combat.alive and _has_reason_to_fight(entity, n, state)]
+
+
+def _has_reason_to_fight(entity: EntityState, other: EntityState, state: AuthoritativeState) -> bool:
+    """With a wild creature on either side the reason is what a body did, or that it hunts the subject, never a faction verdict (divergence 2.341). Between peoples it is catalog hostility, with the pair's real
+    distance and engagement, not the raw 4-value Faction enum: a contextual enemy is one in a fight or within 5 tiles, so nobody walks over to start a fight with it (divergence 2.293)."""
+    if is_wild_creature(entity) or is_wild_creature(other):
+        return has_reason_to_fight_wild(entity, other, state=state)
     ex, ey = entity.navigation.position
-    return [
-        n for n in neighbors
-        if n.combat.alive and (are_entities_hostile(entity, n, RelationContext(
-            distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
-            combat_engaged=is_engaged(entity, n, state.tick))) or relation(entity, n, state=state) is Relation.SIDE_ATTACKER)
-    ]
+    distance = abs(other.navigation.position[0] - ex) + abs(other.navigation.position[1] - ey)
+    return are_entities_hostile(entity, other, RelationContext(distance=distance, combat_engaged=is_engaged(entity, other, state.tick)))
 
 
-def _engage_base(entity: EntityState) -> float:
-    """The engage score of a hostile the subject sees: the motive a chosen fight bids, so one data row moves both."""
-    return engage_motive(entity)
-
-
-def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
-    """The candidate on the nearest hostile the subject sees, or a zero score."""
-    if not hostiles:
+def _seen_engage(entity: EntityState, state: AuthoritativeState, target: Optional[EntityState]) -> GoalScore:
+    """The candidate on the body the subject sees and picked, or a zero score. Its score is the motive a chosen fight bids, so one data row moves both."""
+    if target is None:
         return GoalScore(kind=GoalKind.COMBAT_ENGAGE, utility=0.0)
-    nearest = min(
-        hostiles,
-        key=lambda n: abs(n.navigation.position[0] - entity.navigation.position[0]) +
-                      abs(n.navigation.position[1] - entity.navigation.position[1])
-    )
     return GoalScore(
         kind=GoalKind.COMBAT_ENGAGE,
-        utility=base,
-        target_id=str(nearest.id),
-        target_pos=nearest.navigation.position,
-        target_entity_id=nearest.id,
+        utility=engage_motive_against(entity, target, state),
+        target_id=str(target.id),
+        target_pos=target.navigation.position,
+        target_entity_id=target.id,
         metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY},
     )
 

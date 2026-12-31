@@ -4,8 +4,9 @@ from dataclasses import replace
 from src.core.state import (
     AuthoritativeState, EntityState, IdentityComponent, 
     SocialComponent, CombatComponent, NavigationComponent, TaskComponent,
-    InteractionComponent, SocialBond, AttributeComponent, LifecycleComponent
+    InteractionComponent, AttributeComponent, LifecycleComponent
 )
+from src.core.models.social import CreatureCard
 from src.core.enums import Faction, EntityRole
 from src.core.strategic import (
     StrategicComponent, ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
@@ -50,10 +51,10 @@ def test_recruitment_logic_evaluation():
     state = AuthoritativeState(tick=0, seed=42)
     
     # Low payout + betrayal history = rejection (via TOTAL_DISTRUST if trust < 0.4)
-    bond_low = SocialBond(target_id=2, sentiment=-0.5) # trust 0.25
+    card_low = CreatureCard(subject_id=2, feeling=-0.5) # trust 0.25
     candidate_low = (V2EntityBuilder(1)
         .kind("actor")
-        .social(betrayal_count=1, bonds={2: bond_low})
+        .social(betrayal_count=1, cards=[card_low])
         .build())
     
     c_low = ContractState(id="c_low", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,
@@ -62,10 +63,10 @@ def test_recruitment_logic_evaluation():
     assert status != ContractStatus.ACCEPTED
     
     # Higher payout (100) + high trust (sentiment 0.8 -> trust 0.9) = acceptance
-    bond_high = SocialBond(target_id=2, sentiment=0.8)
+    card_high = CreatureCard(subject_id=2, feeling=0.8)
     candidate_high = (V2EntityBuilder(1)
         .kind("actor")
-        .social(betrayal_count=1, bonds={2: bond_high})
+        .social(betrayal_count=1, cards=[card_high])
         .build())
     
     c_high = ContractState(id="c_high", kind=ContractKind.RECRUITMENT, source_id=2, target_id=1,

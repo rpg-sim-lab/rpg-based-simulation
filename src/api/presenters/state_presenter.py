@@ -2,11 +2,13 @@
 from __future__ import annotations
 from dataclasses import asdict
 from typing import Dict, Any, List, Optional
+from src.content.blow_settings import full_readiness
 from src.core.state import AuthoritativeState, EntityState, PlaceState, RegionState
 from src.api.schemas import PlaceReadModel, PlaceTiles
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.enums import Faction
 from src.core.species import species_of
+from src.core.trust import known_ids, trust_in
 from src.core.lodging_rules import lodged_in_field
 from src.core.strategic import ContractStatus, StrategicComponent, is_live_project
 
@@ -198,12 +200,12 @@ class StatePresenter:
             "occupation": entity.identity.occupation,  # M1: the role label; kind is the species id
             **_species_and_size(entity),
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
-            "readiness": entity.readiness, "conditions": _conditions(entity),
+            "readiness": min(entity.readiness, full_readiness()), "conditions": _conditions(entity),  # shown up to the full bar; what is left over is not shown
             "combat": {
                 "hp": entity.combat.hp,
                 "max_hp": entity.combat.max_hp,
-                "atk": entity.combat.atk,
-                "def": entity.combat.def_stat,
+                "atk": round(entity.combat.atk, 1),
+                "def": round(entity.combat.def_stat, 1),
                 "alive": entity.combat.alive,
                 "tactical_role": entity.combat.tactical_role,
                 "last_legality_result": entity.combat.latest_result.reason if entity.combat.latest_result else None,
@@ -243,7 +245,7 @@ class StatePresenter:
             "quests_total": len(all_quests),
             "learned_danger": _learned_danger(entity),
             "social": {
-                "trust": {str(k): v for k, v in entity.social.trust_history.items()},
+                "trust": {str(i): trust_in(entity, i) for i in known_ids(entity)},
                 "public_reputation": entity.social.public_reputation,
                 "heroism": entity.social.heroism_score,
                 "notoriety": entity.social.notoriety_score,

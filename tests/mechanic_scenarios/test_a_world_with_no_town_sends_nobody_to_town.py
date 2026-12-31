@@ -2,7 +2,7 @@
 
 frontier_living_world with the real kernel and default flags, one subject (a human, the one kind here a town serves, or a wolf, which has no use for one) away from the origin with a full bag.
 The result is judged over a window longer than the wait before an idle body is next asked: with a town the human ends nearer to it (the control), without one nobody takes a town goal or walks to
-where the town was. The buildings stay, only the town is gone (the hungry human walks to the shop at (10, 14)): a walk to a former town tile is allowed only as the adopted goal's own target. Each body has more health than a blow, so the free-swing rule does not hold it. Each tick's tile, goal and target are printed (-s)."""
+where the town was. The buildings stay, only the town is gone (the hungry human walks to the shop at (10, 14)): a walk to a former town tile is allowed only as the own target of the goal it holds, or held one tick before. Each body has more health than a blow, so the free-swing rule does not hold it. Each tick's tile, goal and target are printed (-s)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -107,7 +107,7 @@ def _run_pair(species: str, hp_percent: int, hunger: float, *, foe: bool, foe_at
                             stage_treatment=_without_town, check_setup=check_setup)
 
 
-SCENES = {"hurt_beside_a_foe": (20, 0.0, True), "hurt_and_hungry": (30, 65.0, False)}
+SCENES = {"hurt_beside_a_foe": (20, 0.0, True), "hurt_and_hungry": (30, 61.0, False)}  # as hungry as it can be and still go home first; the pull counts the walk to the food at the hurt body's own pace
 GONE_SCENE = {"hurt_by_a_foe_now_gone": (20, 0.0, True)}
 WITH_TOWN = {**GONE_SCENE, "hurt_and_hungry": SCENES["hurt_and_hungry"]}  # a foe beside the body does not decide where it walks
 ALL_SCENES = {**SCENES, **GONE_SCENE}
@@ -127,9 +127,9 @@ def test_without_a_town_nobody_takes_a_town_goal_or_walks_to_where_the_town_was(
 
     assert not (_adopted(rows) & TOWN_GOALS)
     _assert_no_sentinel(rows, result.treatment.final_state)
-    for row in rows:
+    for before, row in zip([None, *rows], rows):  # a goal taken up this tick moves the walk target in the next one
         walk = row["walk_target"]
-        for_a_goal = row["goal"] is not None and row["goal"] not in TOWN_GOALS and walk == row["goal_target"]
+        for_a_goal = any(r is not None and r["goal"] is not None and r["goal"] not in TOWN_GOALS and walk == r["goal_target"] for r in (row, before))
         assert walk is None or (int(walk[0]), int(walk[1])) not in town_tiles or for_a_goal, f"a walk to the missing town: {row}"
     if not foe:
         assert GoalKind.HUNGER in _adopted(rows), "with no town goal a hungry body goes on to look for food"

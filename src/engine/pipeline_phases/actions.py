@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Optional, cast
+from typing import TYPE_CHECKING, Any, Mapping, Optional, cast
 
+from src.content.blow_settings import full_readiness
 from src.content.recover_settings import is_recovered
+from src.core.combat_constants import SINGLE_TARGET_BLOWS
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import REST_AWAKE, active_recover_project, is_resting_awake, projects_after
 from src.core.movement_modes import MovementMode
@@ -33,7 +35,7 @@ _UNRECOVERABLE_ANY_ACTION_REASONS = frozenset({
 })
 
 
-# Failure reasons that end a held ATTACK: retrying the same swing cannot land. The target is dead or inactive, or it
+# Failure reasons that end a held ATTACK or SKILL: retrying the same swing cannot land. The target is dead or inactive, or it
 # is out of reach, and only a fresh decision (the brain pursues when an attack is not legal) can change either.
 _ENDS_HELD_ATTACK_REASONS = frozenset({
     ReasonCode.TARGET_INCAPACITATED.value,
@@ -70,7 +72,7 @@ _ENDS_HELD_BUY_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.
 # Every failure the router reports for a LESSON ends the task: the teacher is gone or out of reach, has nothing to teach, the coin is short or today's lesson was taken.
 _ENDS_HELD_LESSON_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.TARGET_INVALID.value, ReasonCode.INSUFFICIENT_GOLD.value, ReasonCode.IDEMPOTENCY_VIOLATION.value})
 
-_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
+_ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_ATTACK_REASONS), "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
@@ -86,8 +88,7 @@ def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_up
 
 def _combat_loss_events(state: AuthoritativeState, actor_id: int, action_updates: dict) -> list:
     """A COMBAT_LOSS world event for each defender who survives an attack and takes damage (TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING: deliberately
-    NOT tied to NearDeathHardeningPhase's hp_pct<=10% threshold, which would structurally guarantee hp_pct<0.3 on every firing and starve
-    CausalAttributionService's avoid_enemy fallback branch)."""
+    NOT tied to NearDeathHardeningPhase's hp_pct<=10% threshold)."""
     from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
     events = []
     for defender_id, defender_upd in action_updates.items():
@@ -165,8 +166,8 @@ def _held_rest_or_sleep_ends(update: EntityUpdate, began: EntityState, working: 
 
 
 def _killing_blow(action: str, outcome: str, actor_id: int, action_updates: dict) -> bool:
-    """True when a successful ATTACK by ``actor_id`` killed its target this tick (the target's combat update sets it not alive)."""
-    return action == "ATTACK" and outcome == "SUCCESS" and any(
+    """True when a successful blow at one body by ``actor_id`` killed its target this tick (the target's combat update sets it not alive)."""
+    return action in SINGLE_TARGET_BLOWS and outcome == "SUCCESS" and any(
         other_id != actor_id and upd.combat is not None and upd.combat.alive_set is False for other_id, upd in action_updates.items())
 
 
@@ -213,6 +214,24 @@ def _with_refusal(update: StateUpdate, event: RejectionEvent) -> StateUpdate:
     return replace(update, rejection_events=[*update.rejection_events, event], rejections_delta=counts)
 
 
+_BLOW_ACTIONS = (*SINGLE_TARGET_BLOWS, "AOE_ATTACK")
+
+
+def blows_by_readiness(actors: list, entities: Mapping[int, EntityState], full_bar: float) -> list:
+    """``actors`` (``(id, update)`` with a task, in id order) as they act in one tick: only the blows change places, among the places blows already hold, the one with more left over
+    above ``full_bar`` in ``entities`` first, then the lower id. Every other act keeps its place, so eating, resting, selling and working stay in id order."""
+    places = [place for place, (_, upd) in enumerate(actors) if (upd.task.payload_set or {}).get("action") in _BLOW_ACTIONS]
+
+    def rank(actor: tuple) -> tuple:
+        entity = entities.get(actor[0])
+        return (-max(0.0, entity.combat.readiness - full_bar) if entity else 0.0, actor[0])
+
+    ordered = list(actors)
+    for place, actor in zip(places, sorted((actors[place] for place in places), key=rank)):
+        ordered[place] = actor
+    return ordered
+
+
 class ActionRoutingPhase:
     """
     Routes ENTITY_ACT task intents through authoritative domain logic.
@@ -221,7 +240,7 @@ class ActionRoutingPhase:
         - sliding state awareness
         - task outcome annotation
         - rejection audit
-        - deterministic entity ordering
+        - deterministic entity ordering (id order; blows of one tick by what is left over, ``blows_by_readiness``)
     """
 
     @staticmethod
@@ -299,7 +318,7 @@ class ActionRoutingPhase:
         # Create a sliding state proxy that updates its entity map.
         sliding_state = replace(state, entities=working_entities)
 
-        for eid, ent_upd in sorted(actors_with_tasks):
+        for eid, ent_upd in blows_by_readiness(sorted(actors_with_tasks), state.entities, full_readiness()):
             entity = state.entities.get(eid)
             if not entity or not entity.lifecycle.active:
                 continue
@@ -350,10 +369,8 @@ class ActionRoutingPhase:
 
             # TCK-20260824-CAUSAL-MEMORY-ROUTE-SCORING: emit a COMBAT_LOSS WorldEvent for a
             # defender who survives and takes damage -- deliberately NOT tied to
-            # NearDeathHardeningPhase's hp_pct<=10% threshold, which would structurally
-            # guarantee hp_pct<0.3 on every firing and starve CausalAttributionService's
-            # avoid_enemy fallback branch (see plan.md Step 4).
-            if action == "ATTACK":
+            # NearDeathHardeningPhase's hp_pct<=10% threshold.
+            if action in SINGLE_TARGET_BLOWS:
                 new_world_events_add.extend(_combat_loss_events(state, eid, action_updates))
 
             actor_action_upd = action_updates.get(eid)

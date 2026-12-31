@@ -23,6 +23,8 @@ from src.core.strategic import StrategicComponent
 from src.progression.leveling import LevelingService
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.graze import with_graze_chance
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import ScenarioRun, compile_world, run_scenario
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
@@ -69,14 +71,14 @@ def _the_blow(archer: EntityState) -> AuthoritativeState:
     foe = (V2EntityBuilder(FOE_ID).kind("human").location(*BESIDE).identity(faction=bucket, properties={"species_id": "human", "faction_id": "town_council"})
            .lifecycle(active=True).inventory(gold=0).combat(hp=200, max_hp=200, atk=atk, attack_range=1, alive=True, readiness=100.0).build())
     subject = _placed(replace(archer, id=ARCHER_ID), HERE)
-    subject = replace(subject, combat=replace(subject.combat, readiness=0.0))
+    subject = with_graze_chance(replace(subject, combat=replace(subject.combat, readiness=0.0)))  # the one blow must wound, not graze
     land = RegionState(id="land", name="Land", bounds=(0, 0, 40, 40))
     return AuthoritativeState(tick=START, seed=1, entities={ARCHER_ID: subject, FOE_ID: _fighting(foe, ARCHER_ID)}, world_time=DAY_WORLD_TIME,
                               regions={land.id: land})
 
 
 def _afar(state: AuthoritativeState, *, foe_hp: int, points: int | None = None) -> AuthoritativeState:
-    """The wounded archer, whole again in health, chooses the townsperson that now stands 3 tiles off and takes no turn."""
+    """The wounded archer, whole again in health, chooses the townsperson that now stands 3 tiles off and neither steps nor strikes."""
     archer, foe = state.entities[ARCHER_ID], state.entities[FOE_ID]
     unhit: dict[str, Any] = {"last_attacker_id": None, "last_hit_tick": None, "last_hit_damage": None, "last_hit_attackers": (), "last_hit_damages": ()}
     archer = _fighting(_placed(archer, HERE), FOE_ID)
@@ -84,7 +86,7 @@ def _afar(state: AuthoritativeState, *, foe_hp: int, points: int | None = None) 
     if points is not None:
         archer = replace(archer, identity=replace(archer.identity, evolution_points=points))
     foe = _placed(foe, AFAR)
-    foe = replace(foe, combat=replace(foe.combat, hp=foe_hp, max_hp=foe_hp, atk=1, readiness=0.0, readiness_speed=0.0, **unhit))
+    foe = neither_steps_nor_strikes(replace(foe, combat=replace(foe.combat, hp=foe_hp, max_hp=foe_hp, atk=1, **unhit)))
     return replace(state, entities={**state.entities, ARCHER_ID: archer, FOE_ID: foe})
 
 

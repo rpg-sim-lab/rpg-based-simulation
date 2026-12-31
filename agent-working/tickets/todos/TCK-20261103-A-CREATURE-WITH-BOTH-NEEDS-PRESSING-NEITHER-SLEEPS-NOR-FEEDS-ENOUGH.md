@@ -48,12 +48,39 @@ Added 2026-11-15 from HOLD stage 2 (TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-
 - Base fm s44, e64: also in a live collapse SLEEP at t5000 under HOLD, per lane A's field check. So the loop is very likely present without the HOLD fix too [I]; the trace should confirm.
 - Trace questions from rpg-designer (read-only, later, not blocking HOLD): (a) does it ever actually EAT inside the loop? (b) is the same loop in base s44?
 
+Added 2026-12-29 (rpg-planner; recording q1015 on throwaway 1c6f54471e, urban_political seed 44, 7200 ticks, pinned). The loop is not only the wild creatures': townspeople fall into it too, and it is most of what the daily run counts as collapses.
+- 463 collapses from 14 bodies; the four worst have 78, 71, 65 and 65. Each of the 12 worst shown began after tick 2,500, and nine of them still collapsed in the last 100 ticks or so of the run.
+- The cycle, read tick by tick for two people (ids 28 and 12): collapse at debt 98, woken after about 10 ticks at debt 97, awake for 20 to 30 ticks within a tile or two of the same spot, collapse again. Hunger is 88 to 100 throughout; health falls from 93 to 69 and from 80 to 60.
+- Id 12 held 144 coins and 4 items during all of it. So coin was not what it lacked; what it carried and whether food was for sale in reach were not recorded.
+- Cause of the waking: the hold of a sleep is 57 for a chosen sleep, a rest and a collapse alike, and hunger's strength is its own value, checked every 10 ticks (divergence 2.115). A collapsed body whose hunger is above 57 therefore wakes long before its debt lets it do anything.
+- Not known: why the awake 20 to 30 ticks end without a meal. That is the root question; a longer collapse alone would only make the starving quieter.
+
+Proposed rule (rpg-designer and rpg-planner, 2026-12-29; narrows divergence 2.115, so it needs the owner's yes; count first, then build). Hunger cannot end a collapse until the sleep debt is under 80, the weakened line. A blow still wakes the body at once; a chosen sleep and a rest stay as they are.
+- Data: the holds get a row for a collapse above anything hunger reaches (101), the hit's strength goes above that (200), and one number, 80, below which a collapse is held like any other sleep. The collapse mark on the task already exists: nothing new is stored.
+- Why it may cure and not only quiet the loop (read and computed, not run): at debt 97 the sleep goal scores about 153 to 156 and hunger its value plus 60, so a woken body with hunger under about 93 to 96 chooses sleep again. At debt 80 hunger wins for roughly 300 ticks.
+- Hazards: the function that rebuilds the previous tick for a woken body must rebuild the debt too; the unit test that pins waking just under 98 changes with the rule; the scenes that start from a collapse are checked; 2.115, chapters 01 and 04 change in the same PR.
+- To disclose: a starving person loses about 3% of full health during the roughly 180 ticks, and one already below that can die asleep; kinds that gain debt more slowly sleep longer.
+- Scene: a person and an animal, both collapsed at hunger 90 with food in reach, wake under 80 and eat before the next collapse; control with the collapse hold at 57; a third body hit while collapsed wakes at once.
+
+Count 5 for people, 2026-12-29 (rpg-planner; recording q1025 on throwaway 1c91150ed8, the same world, seed and length; 146 awake spells of 7 people between two collapses, shown below by the hunger at the waking).
+| hunger at the waking | spells | food was the main goal | ended without a meal |
+|---|---|---|---|
+| under 93 | 22 | 20 | 21 |
+| 93 to 96 | 11 | 11 | 11 |
+| over 96 | 113 | 113 | 111 |
+- The reading in the proposed rule is wrong for these people: with hunger under 93 they still choose food in 20 of 22 spells, not sleep.
+- What stops the meal is the last step. The inn is 1 or 2 tiles away (median), and the walk to it fails: a body stands on the tile in 102 of 146 spells, or the walker gives up its way round in 62 (a spell can have both). In no spell was the meal refused at the counter.
+- So the crowd at the inn's door is the cause here, and the short collapse only repeats it. Sleeping longer would not make the door free; the same crowd belongs to TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS and TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE.
+- Limits: one world, one seed, people only. Who stands on the tiles was not recorded.
+
 ## Scope
 Counts first:
 1. Fatigue vs forage goal scores at each tick with both needs pressing (the probe recorded actions, not scores).
 2. What "insufficient readiness" refuses, and why it repeats.
 3. How often each creature completes a sleep or a meal between collapses; whether collapse resets anything that restarts the loop.
 4. Seeds beyond s43 and s45; base vs ENG head.
+5. For people in a town: during the awake part of the cycle, what the body tries, what food is for sale within its reach, whether it can pay, and what refuses the meal. Per awake stretch: the goal chosen, hunger under or over 96, day or night, the act tried and its refusal. If the stretches with less hunger mostly chose food, the reading in the proposed rule is wrong.
+6. The rule, after 5: what a collapse holds against (rpg-designer).
 
 ## Out of Scope
 - ENG's gate: rpg-designer counts its wild_creature watch as answered, not cleared, and ENG's row discloses this.

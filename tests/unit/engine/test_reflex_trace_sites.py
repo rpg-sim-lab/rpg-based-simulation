@@ -7,6 +7,7 @@ same with the trace on, off or failing, each comparison is recorded once beside 
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, List, Tuple
 
@@ -18,7 +19,7 @@ from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_reflex import note_reflex
 from src.core.updates import EntityUpdate
-from tests.unit.tactical.test_flight_weighs_free_swing import MERCHANT, _scene
+from tests.unit.tactical.test_no_strike_on_sight_and_the_lethal_blow import HUNTER, MERCHANT, _equalise, _scene
 
 ENGINE = Path(__file__).resolve().parents[3] / "src" / "engine"
 
@@ -50,6 +51,12 @@ def _slot():
     set_active_goal_choice_writer(None)
 
 
+def _equal_scene(hp):
+    """The raider made the merchant's equal and given a troll's slow legs (1.75 ticks a tile to 1.25, so no blow on the way), so the flight wins the comparison."""
+    state, m = _scene(hp=hp, damage=17)
+    return _equalise(state, m, replace(state.entities[HUNTER], kind="troll"), worn=True)
+
+
 def _decide(state, entity):
     return TacticalDecisionSystem.evaluate_entity_intent(state, entity)
 
@@ -78,8 +85,7 @@ def test_note_reflex_passes_tick_entity_reflex_inputs_and_the_current_project():
 
 
 def test_the_decision_is_identical_with_the_trace_off_on_and_failing():
-    for hp in (15, 18):  # withheld flight, and a flight that stands
-        state, m = _scene(hp=hp, damage=17)
+    for state, m in (_equal_scene(18), _scene(hp=18, damage=17)):  # a flight, and a strike
         off = _decide(state, m)
         set_active_goal_choice_writer(_Spy())
         on = _decide(state, m)
@@ -97,7 +103,7 @@ def _traced(state, entity):
 
 
 def test_a_won_flight_writes_one_comparison_and_the_flight_reflex():
-    state, m = _scene(hp=18, damage=17, equal=True)
+    state, m = _equal_scene(18)
     spy = _traced(state, m)
     assert [c[2] for c in spy.calls] == [ReflexId.FLEE_THREAT]
     (row,) = spy.rows
@@ -107,8 +113,8 @@ def test_a_won_flight_writes_one_comparison_and_the_flight_reflex():
     assert all({"action", "terms", "head_start", "bid", "total"} <= set(p) for p in row["proposals"])
 
 
-def test_a_lethal_felt_blow_writes_one_comparison_with_the_strike_as_winner():
-    state, m = _scene(hp=15, damage=17, equal=True)
+def test_a_won_strike_writes_one_comparison_with_the_strike_as_winner():
+    state, m = _scene(hp=18, damage=17)
     spy = _traced(state, m)
     assert [c[2] for c in spy.calls] == [ReflexId.ATTACK_ENGAGE]
     (row,) = spy.rows

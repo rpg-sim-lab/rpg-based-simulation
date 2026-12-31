@@ -9,7 +9,7 @@ import datetime as dt
 from collections import Counter
 from typing import Any
 
-from daily_report_numbers import Rules, metrics
+from daily_report_numbers import Rules, metrics, stopped_early
 
 NONE = "not available"
 ORANGE, RED, GREEN, GREY = "🟠", "🔴", "🟢", "⚪"
@@ -48,8 +48,6 @@ def _planners(runs: list[dict]) -> str:
 
 def _reason(run: dict) -> str:
     """Why one stopped run stopped, in plain words."""
-    if run["status"] == "waiting_host":
-        return "waited for a test"
     if run["status"] == "question":
         return "had a question"
     if run["denials"]:
@@ -58,7 +56,7 @@ def _reason(run: dict) -> str:
 
 
 def _reasons(runs: list[dict]) -> str:
-    found = Counter(_reason(r) for r in runs if r["stopped_early"])
+    found = Counter(_reason(r) for r in runs if stopped_early(r))
     return ", ".join(f"{n} {why}" for why, n in found.most_common())
 
 
@@ -76,21 +74,36 @@ Row = tuple[str, str, str, str]
 
 def _stopped_runs(record: dict, rules: Rules) -> list[Row]:
     runs = _host(record)[1].get("worker_runs") or []
-    stopped = [r for r in runs if r["stopped_early"]]
+    stopped = [r for r in runs if stopped_early(r)]
     if not stopped:
         return []
     return [(ORANGE, f"**{len(stopped)} of {len(runs)} worker runs stopped early:** {_reasons(runs)}",
              "Each stop needs the planner and a new run", _planners(stopped))]
 
 
+_ENDS = {"ok": "finished their step", "waiting_host": "ended while a test waited", "question": "had a question",
+         "running": "still running", "stalled": "still running"}
+
+
+def _ends(by_status: dict[str, int]) -> str:
+    found: Counter[str] = Counter()
+    for status, n in by_status.items():
+        found[_ENDS.get(status, "stopped for another reason")] += n
+    return ", ".join(f"{n} {how}" for how, n in found.most_common())
+
+
 def _many_runs(record: dict, rules: Rules) -> list[Row]:
+    """Runs that ended while a test waited are by design and do not count toward the limit. A day file made before
+    2026-12-30 has no `ticket_run_ends`: nothing is said."""
     runs = _host(record)[1].get("worker_runs") or []
     titles, rows = _titles(record), []
-    for ticket in sorted({r["ticket"] for r in runs if r["ticket_runs"] > rules["limits"]["worker_runs_per_ticket"]}):
-        own = [r for r in runs if r["ticket"] == ticket]
-        rows.append((ORANGE, f"**One ticket needed {own[0]['ticket_runs']} worker runs** "
-                             f"(\"{_clean(titles.get(ticket, ticket))}\")",
-                     "It was cut into steps that were too big", f"{_planners(own)}: smaller steps"))
+    for ticket, ends in sorted({r["ticket"]: r.get("ticket_run_ends") or {} for r in runs}.items()):
+        total = sum(ends.values())
+        if total - ends.get("waiting_host", 0) > rules["limits"]["worker_runs_per_ticket"]:
+            rows.append((ORANGE, f"**One ticket needed {total} worker runs** "
+                                 f"(\"{_clean(titles.get(ticket, ticket))}\"): {_ends(ends)}",
+                         "Each run starts with an empty memory and reads its way in again",
+                         _planners([r for r in runs if r["ticket"] == ticket])))
     return rows
 
 
@@ -151,12 +164,18 @@ def _full_disks(record: dict, rules: Rules) -> list[Row]:
     return rows
 
 
+def _switched_off(record: dict, rules: Rules) -> dict[str, str]:
+    """The hosts of the rules that were off on purpose that day, with the day they were switched off."""
+    return {h: since for h, since in rules["switched_off"].items()
+            if h not in record["hosts"] and since <= record["day"]}
+
+
 def _missing(record: dict, rules: Rules) -> list[Row]:
     rows = []
     if record["missing"]:
         parts = ", ".join(sorted({m["part"] for m in record["missing"]}))
         rows.append((ORANGE, f"**These parts could not be read:** {parts}", "The report is not complete", _CHECKER))
-    absent = [h for h in rules["hosts"] if h not in record["hosts"]]
+    absent = [h for h in rules["hosts"] if h not in record["hosts"] and h not in _switched_off(record, rules)]
     if absent:
         rows.append((ORANGE, f"**No numbers from {', '.join(absent)}**",
                      "Its cost, worker runs and disk are not in this report", "lead"))
@@ -272,6 +291,7 @@ NUMBERS = (
     ("Messages per merged PR", "messages_per_pr", True),
     ("PRs that failed a check", "failed_check_prs", True),
     ("Worker runs that stopped early", "stopped_runs", True),
+    ("Worker runs that ended while a test waited", "waited_runs", False),
     ("Full memories, all seats", "compactions", True),
     ("Checks done to merge, middle PR", "wait_minutes_middle", True),
 )
@@ -393,10 +413,12 @@ def _summary(text: dict) -> str:
     return f"**{first}{'.' if stop else ''}** {rest}".rstrip()
 
 
-def _footnotes(record: dict) -> list[str]:
+def _footnotes(record: dict, rules: Rules) -> list[str]:
     host, here = _host(record)
     lines = [f"¹ Estimate from list prices. PRs from both computers, cost only of {_clean(host)}: good for comparing "
              "days, not a real price."]
+    for name, since in _switched_off(record, rules).items():
+        lines += ["", f"The computer {_clean(name)} is switched off since {since}."]
     unpriced = (here.get("transcripts") or {}).get("models_without_price")
     if unpriced:
         lines += ["", f"The cost leaves out models without a price: {', '.join(_clean(m) for m in unpriced)}."]
@@ -425,5 +447,5 @@ def render(record: dict, usual: dict, rules: Rules, text: dict | None = None) ->
     lines += [f"| {label} | {value} | {note} |" for label, value, note in _moves(record, rules)] + [""]
     lines += _number_lines(record, usual, rules, written, short_day)
     lines += _built_lines(record, rules, written)
-    lines += _footnotes(record)
+    lines += _footnotes(record, rules)
     return "\n".join(lines) + "\n"

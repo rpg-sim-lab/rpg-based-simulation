@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
+from src.content.blow_settings import full_readiness
 from src.core.arrival import has_arrived
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
@@ -75,7 +76,7 @@ def interact_start(entity: EntityState, state: Any, target_id: Any) -> Dict[int,
     refusal = start_refusal(entity, state, target_id)
     if refusal is not None:
         return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=refusal))}
-    return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-100.0, interaction=InteractionUpdate(target_node_id=target_id, progress_delta=0))}
+    return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), interaction=InteractionUpdate(target_node_id=target_id, progress_delta=0))}
 
 
 def carried_meal(entity: EntityState, current_tick: int) -> List[ResourceTransferIntent]:
@@ -96,7 +97,7 @@ def eat_update(entity: EntityState, current_tick: int) -> EntityUpdate:
     `building_services.service_delta`, and `action_router._survival_action` applies this failure only when no service delivers one."""
     carried = carried_meal(entity, current_tick)
     if carried:
-        return EntityUpdate(entity_id=entity.id, readiness_delta=-100.0, resource_transfers=carried)
+        return EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), resource_transfers=carried)
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.SOURCE_MISSING))
 
 
@@ -131,7 +132,7 @@ def eat_at_corpse_update(entity: EntityState, corpse_id: Any, context: Any, curr
     meal = [] if dead is not None and refuses_body_kind(entity, species_of(dead) or None) else corpse_meal(entity, corpse, current_tick)
     if not meal:
         return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.SOURCE_MISSING if corpse is None else ReasonCode.SOURCE_DEPLETED))
-    return EntityUpdate(entity_id=entity.id, readiness_delta=-100.0, resource_transfers=meal)
+    return EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), resource_transfers=meal)
 
 
 class CoreActions:
@@ -148,7 +149,7 @@ class CoreActions:
         if action == "SLEEP":
             return {entity.id: EntityUpdate(
                 entity_id=entity.id,
-                readiness_delta=-100.0,
+                readiness_delta=-full_readiness(),
                 biological=BiologicalUpdate(
                     rest_pressure_delta=-10.0,
                     last_sleep_tick_set=current_tick
@@ -226,7 +227,7 @@ class CoreActions:
             # No gold moves on a recruitment: the payout is not a transfer until RECRUIT is wired (a conserving one, see
             # docs/mechanics/resource_conservation_contract.md). The contract is created on both sides.
             bound = StrategicUpdate(contracts_add_or_update=[contract])
-            attacker_up = EntityUpdate(entity_id=entity.id, readiness_delta=-100.0, strategic=bound)
+            attacker_up = EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), strategic=bound)
             target_up = EntityUpdate(
                 entity_id=target_id,
                 social=SocialUpdate(last_offer_tick_set=current_tick),
@@ -241,7 +242,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: attacker_up, target_id: target_up}
 
@@ -297,7 +298,7 @@ class CoreActions:
 
             attacker_up = EntityUpdate(
                 entity_id=entity.id,
-                readiness_delta=-100.0,
+                readiness_delta=-full_readiness(),
                 strategic=StrategicUpdate(contracts_add_or_update=[contract])
             )
             target_up = EntityUpdate(
@@ -314,7 +315,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: attacker_up, target_id: target_up}
 
@@ -372,7 +373,7 @@ class CoreActions:
 
             attacker_up = EntityUpdate(
                 entity_id=entity.id,
-                readiness_delta=-100.0,
+                readiness_delta=-full_readiness(),
                 strategic=StrategicUpdate(contracts_add_or_update=[contract])
             )
             target_up = EntityUpdate(
@@ -389,7 +390,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: attacker_up, target_id: target_up}
 
@@ -479,7 +480,7 @@ class CoreActions:
 
             teacher_up = EntityUpdate(
                 entity_id=entity.id,
-                readiness_delta=-100.0
+                readiness_delta=-full_readiness()
             )
             student_up = EntityUpdate(
                 entity_id=target_id,
@@ -495,7 +496,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: attacker_up, target_id: target_up}
 
@@ -543,8 +544,7 @@ class CoreActions:
                 id=f"marriage_{entity.id}_{target_id}_{current_tick}",
                 proposer_entity_id=entity.id,
                 target_entity_id=target_id,
-                status=MarriageStatus.ACCEPTED,
-                married_tick=current_tick
+                status=MarriageStatus.ACCEPTED
             )
             proposer_up = EntityUpdate(
                 entity_id=entity.id,
@@ -563,7 +563,7 @@ class CoreActions:
             )
             target_up = EntityUpdate(
                 entity_id=target_id,
-                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick)
+                social=SocialUpdate(rejection_increment={entity.id: 1}, last_offer_tick_set=current_tick, tick_set=current_tick)
             )
             return {entity.id: proposer_up, target_id: target_up}
 

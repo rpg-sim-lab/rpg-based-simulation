@@ -41,13 +41,13 @@ Intents exist to decouple intent expression (decision logic) from intent applica
 | `identity` | `IdentityUpdate` | updates.py:218–262 | Role, faction, recipes, skills, traits, evolution level, cooldowns |
 | `attributes` | `AttributeUpdate` | updates.py:381–413 | Base stat deltas: STR, AGI, VIT, END, INT, SPI, WIS, PER, CHA |
 | `biological` | `BiologicalUpdate` | updates.py:349–379 | Sleep debt, hunger, rest pressure, meal/sleep tick stamps |
-| `social` | `SocialUpdate` | updates.py:272–347 | Trust, familiarity, fear, grudge, bonds, reputation, contracts, nemesis |
+| `social` | `SocialUpdate` | updates.py:272–347 | Creature card deltas (trust, grudge, bond, defeats, refusals, sworn enemy), reputation |
 | `quest` | `QuestUpdate` | update_models/quests.py:8–68 | Progress delta, status set, multi-quest container |
 | `reward` | `RewardUpdate` | updates.py:445–464 | XP gain and evolution points (non-inventory only) |
 | `lifecycle` | `LifecycleUpdate` | updates.py:415–443 | Age delta, permadeath flag, death tick/reason, heir, heirlooms |
 | `equipment` | `EquipmentUpdate` | updates.py:38–62 | Slot assignments, durability delta/set per slot |
 | `task` | `TaskUpdate` | updates.py:198–216 | Work kind and payload for next tick |
-| `strategic` | `StrategicUpdate` | updates.py:466–559 | Blockers, leads, directives, projects, concerns, hypotheses, beliefs, overload |
+| `strategic` | `StrategicUpdate` | updates.py:466–559 | Blockers, leads, directives, projects, concerns, beliefs, overload |
 | `stamina_update` | `StaminaUpdate` | updates.py:561–578 | Current stamina delta/set, max stamina set |
 | `wound_update` | `WoundUpdate` | updates.py:580–597 | New wounds, wound heals by ID, new scars |
 | `group_id_set` | `Optional[int]` (inline) | updates.py:629 | Group membership change (None = no change) |
@@ -105,7 +105,7 @@ Workers must always emit `ResourceTransferIntent` for item and gold transfers. N
 
 ### `CombatIntent` — sub-record within `CombatUpdate`
 
-`CombatIntent` (updates.py:83–92) is a single-attack record embedded within `CombatUpdate.simultaneous_intents`. It is not applied independently — it is a sub-record within the combat resolution result, used to record simultaneous attacker contributions. Fields: `attacker_id`, `damage`, `is_opportunity_attack`, `is_lethal`, `splash_radius`, `splash_damage`, `impact_pos`.
+`CombatIntent` (updates.py:83–92) is a single-attack record embedded within `CombatUpdate.simultaneous_intents`. It is not applied independently — it is a sub-record within the combat resolution result, used to record simultaneous attacker contributions. Fields: `attacker_id`, `damage`, `is_lethal`, `splash_radius`, `splash_damage`, `impact_pos`.
 
 ## Intent lifecycle
 

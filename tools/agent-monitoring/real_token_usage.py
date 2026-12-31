@@ -37,16 +37,22 @@ from __future__ import annotations
 
 import datetime as dt
 import glob
+import itertools
 import json
 import os
 import re
+import subprocess
+import sys
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Tuple
+from typing import Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
 DEFAULT_TRANSCRIPT_ROOT = Path(os.path.expanduser("~/.claude/projects"))
-PROJECT_GLOB_HINT = "*rpg-based-simulation*"
+REPO_NAME_HINT = "rpg-based-simulation"
+_NOT_A_SEAT_FOLDER = ("scratchpad", "probe")
+_HEAD_ROWS = 100
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 _PROJECT_DIR_STRIP = "-home-u24desktop-Working-rpg-based-simulation"
 
 _CONTEXT_BUCKETS = [
@@ -87,17 +93,133 @@ class RequestRecord:
                            "cache_read_input_tokens": self.cache_read})
 
 
-def iter_transcript_files(
-    root: Path = DEFAULT_TRANSCRIPT_ROOT, since: Optional[str] = None,
-) -> Iterator[Path]:
-    """Yields this repo's transcript JSONL files under `root`, coarsely pre-filtered by file mtime
+def roster_seat_names() -> Tuple[Dict[str, str], int]:
+    """Every name a roster seat's session may carry, mapped to its role id; and how many seats there are."""
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+    from tools.sessions.roster import load_roster  # noqa: PLC0415 - reads YAML; the context hook must not pay for it
+
+    names: Dict[str, str] = {}
+    roles = load_roster().roles
+    for role in roles:
+        aliases = [n for n in (role.role, role.session_name, role.legacy_session_name) if n]
+        for alias in aliases:
+            names.setdefault(alias, role.role)
+            for number in range(2, role.max_sessions + 1):
+                names.setdefault(f"{alias}-{number}", f"{role.role}-{number}")
+    return names, len(roles)
+
+
+def _worktree_paths() -> Set[str]:
+    """This repository's working folders from `git worktree list`; empty when git does not answer."""
+    try:
+        done = subprocess.run(["git", "-C", str(_REPO_ROOT), "worktree", "list", "--porcelain"],
+                              capture_output=True, text=True, timeout=30, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {line[len("worktree "):] for line in done.stdout.splitlines() if line.startswith("worktree ")}
+
+
+def _run_record_session_ids() -> Set[str]:
+    """Session ids of the headless run records; empty when there is no record directory."""
+    for entry in (_REPO_ROOT, _REPO_ROOT / "tools" / "agent-monitoring"):
+        if str(entry) not in sys.path:
+            sys.path.insert(0, str(entry))
+    from token_report_runs import load_runs  # noqa: PLC0415
+
+    from tools.sessions.state import StateError, state_root  # noqa: PLC0415
+
+    try:
+        return set(load_runs(state_root(_REPO_ROOT) / "_runs"))
+    except StateError:
+        return set()
+
+
+def _head_facts(path: Path) -> Tuple[str, Set[str]]:
+    """(working folder, session names) from the first rows of a transcript; no message text is kept."""
+    cwd, names = "", set()
+    try:
+        with open(path, "r", errors="replace") as handle:
+            for line in itertools.islice(handle, _HEAD_ROWS):
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                cwd = cwd or str(row.get("cwd") or "")
+                if row.get("type") in ("agent-name", "custom-title"):
+                    names.add(str(row.get("agentName") or row.get("customTitle") or ""))
+    except OSError:
+        pass
+    return cwd, names
+
+
+class RepoSessions:
+    """Says which sessions belong to this repository. A probe or scratch start folder never does. Else the start
+    folder has the repository's name, or the run records hold the session id, or the transcript names a roster
+    seat, or its working folder is a worktree. The sources are read only when a folder name does not decide."""
+
+    def __init__(self, worktrees: Optional[Iterable[str]] = None, seat_names: Optional[Iterable[str]] = None,
+                 run_ids: Optional[Iterable[str]] = None) -> None:
+        self._worktrees = None if worktrees is None else set(worktrees)
+        self._seat_names = None if seat_names is None else set(seat_names)
+        self._run_ids = None if run_ids is None else set(run_ids)
+        self._decided: Dict[Tuple[str, str], bool] = {}
+
+    def belongs(self, root: Path, path: Path) -> bool:
+        """Whether the transcript at `path` under `root` counts; a subagent's file follows its parent session."""
+        parts = path.relative_to(root).parts
+        folder = parts[0]
+        if any(mark in folder for mark in _NOT_A_SEAT_FOLDER):
+            return False
+        if REPO_NAME_HINT in folder:
+            return True
+        session = parts[1].removesuffix(".jsonl")
+        key = (folder, session)
+        if key not in self._decided:
+            parent = root / folder / f"{session}.jsonl"
+            self._decided[key] = self._by_content(session, parent if parent.is_file() else path)
+        return self._decided[key]
+
+    def _by_content(self, session: str, path: Path) -> bool:
+        if self._run_ids is None:
+            self._run_ids = _run_record_session_ids()
+        if session in self._run_ids:
+            return True
+        cwd, names = _head_facts(path)
+        if self._seat_names is None:
+            self._seat_names = set(roster_seat_names()[0])
+        if names & self._seat_names:
+            return True
+        if not cwd:
+            return False
+        if self._worktrees is None:
+            self._worktrees = _worktree_paths()
+        return any(cwd == tree or cwd.startswith(tree + os.sep) for tree in self._worktrees)
+
+
+@dataclass
+class Selection:
+    """The transcripts that count, and per start folder how many were read and how many left out."""
+
+    files: List[Path] = field(default_factory=list)
+    read: Dict[str, int] = field(default_factory=dict)
+    left_out: Dict[str, int] = field(default_factory=dict)
+
+
+def select_transcripts(
+    root: Path = DEFAULT_TRANSCRIPT_ROOT, since: Optional[str] = None, sessions: Optional[RepoSessions] = None,
+) -> Selection:
+    """This repo's transcript JSONL files under `root`, coarsely pre-filtered by file mtime
     (an efficiency filter only -- the authoritative per-request filter is each row's own
     `timestamp`, applied in `parse_transcript_file`). `since` is an ISO date string "YYYY-MM-DD";
-    None means no filter. Yields nothing (not an error) if `root` does not exist."""
+    None means no filter. Empty (not an error) if `root` does not exist."""
+    found = Selection()
     if not root.is_dir():
-        return
-    pattern = str(root / PROJECT_GLOB_HINT / "**" / "*.jsonl")
-    for f in glob.glob(pattern, recursive=True):
+        return found
+    sessions = sessions or RepoSessions()
+    for f in glob.glob(str(root / "*" / "**" / "*.jsonl"), recursive=True):
         if since is not None:
             try:
                 mtime_day = dt.datetime.fromtimestamp(os.path.getmtime(f)).strftime("%Y-%m-%d")
@@ -105,7 +227,21 @@ def iter_transcript_files(
                 continue
             if mtime_day < since:
                 continue
-        yield Path(f)
+        path = Path(f)
+        folder = path.relative_to(root).parts[0]
+        if sessions.belongs(root, path):
+            found.files.append(path)
+            found.read[folder] = found.read.get(folder, 0) + 1
+        else:
+            found.left_out[folder] = found.left_out.get(folder, 0) + 1
+    return found
+
+
+def iter_transcript_files(
+    root: Path = DEFAULT_TRANSCRIPT_ROOT, since: Optional[str] = None, sessions: Optional[RepoSessions] = None,
+) -> Iterator[Path]:
+    """The files of `select_transcripts`."""
+    yield from select_transcripts(root, since, sessions).files
 
 
 def _bash_family(command: str) -> str:
@@ -499,5 +635,4 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 
 if __name__ == "__main__":
-    import sys
     sys.exit(main())

@@ -1,75 +1,16 @@
+"""The words of a skill the code knows. The skills themselves are rows of data/content/progression/skills.yaml, read by ``src.content.skills``."""
 from __future__ import annotations
-from dataclasses import dataclass
-from enum import Enum, auto
-from typing import Dict, Optional
 
-class SkillKind(Enum):
-    ACTIVE = auto()
-    PASSIVE = auto()
+from enum import Enum
+
+
+class SkillEffect(Enum):
+    """What a skill does (``effect`` of its row)."""
+    BLOW = "blow"
+    EVASION = "evasion"
+
 
 class SkillCategory(Enum):
-    PHYSICAL = auto()
-    MAGICAL = auto()
-    ELEMENTAL = auto()
-
-@dataclass(frozen=True)
-class SkillDefinition:
-    id: str
-    name: str
-    kind: SkillKind
-    power: float
-    cost: int
-    cooldown: int
-    description: str
-    category: SkillCategory = SkillCategory.PHYSICAL
-    range: int = 1
-
-SKILL_REGISTRY: Dict[str, SkillDefinition] = {
-    "power_strike": SkillDefinition(
-        id="power_strike",
-        name="Power Strike",
-        kind=SkillKind.ACTIVE,
-        power=1.5,
-        cost=10,
-        cooldown=3,
-        description="A heavy blow at 150% attack.",
-        category=SkillCategory.PHYSICAL
-    ),
-    "HEAVY_STRIKE": SkillDefinition(
-        id="HEAVY_STRIKE",
-        name="Heavy Strike",
-        kind=SkillKind.ACTIVE,
-        power=2.0,
-        cost=15,
-        cooldown=4,
-        description="A massive blow at 200% attack.",
-        category=SkillCategory.PHYSICAL,
-        range=1
-    ),
-    "fireball": SkillDefinition(
-        id="fireball",
-        name="Fireball",
-        kind=SkillKind.ACTIVE,
-        power=2.0,
-        cost=25,
-        cooldown=5,
-        description="Launch a ball of fire dealing 200% magic damage.",
-        category=SkillCategory.MAGICAL
-    ),
-    "swift_reflexes": SkillDefinition(
-        id="swift_reflexes",
-        name="Swift Reflexes",
-        kind=SkillKind.PASSIVE,
-        power=0.1, # +10% evasion
-        cost=0,
-        cooldown=0,
-        description="Increases evasion by 10%.",
-        category=SkillCategory.PHYSICAL # Evasion is physical/agility
-    ),
-}
-
-
-def active_skill(skill_id: str) -> Optional[SkillDefinition]:
-    """The skill a body can strike with: the registry's definition when it is ACTIVE, else None (a passive is never an attack)."""
-    skill = SKILL_REGISTRY.get(skill_id)
-    return skill if skill is not None and skill.kind is SkillKind.ACTIVE else None
+    """``category`` of a skill's row: the sort of its blow, which decides the attack it starts from and the defence it meets."""
+    PHYSICAL = "physical"
+    MAGICAL = "magical"

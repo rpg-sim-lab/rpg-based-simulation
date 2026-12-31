@@ -22,7 +22,7 @@ from src.core.guild_state import GuildClosedBy, GuildMembership, GuildState, gui
 from src.core.enums import Faction, EntityRole, DiplomaticState, PassiveDeathCause
 from src.core.governance import RuntimeMode
 from src.core.models.inventory import ItemKind, EquipSlot, ItemStack, InventoryComponent, ItemInstance, AcquiredMethod
-from src.core.models.social import SocialBond, BetrayalRecord, SocialComponent
+from src.core.models.social import CreatureCard, SocialComponent  # noqa: F401  (CreatureCard is re-exported)
 from src.core.models.world_records import CorpseState, GroundItemState, OwedRecord  # noqa: F401  (re-exported: state.py is where callers import them from)
 from src.core.immutability import shallow_freeze
 from src.core.self_model import SelfModelBundle
@@ -72,8 +72,6 @@ class StaminaComponent:
     max_stamina: float = 100.0  # Derived from endurance
     regen_rate: float = 2.0     # Per-tick passive regen
     rest_regen_rate: float = 8.0  # Regen rate when resting
-    exhaustion_threshold: float = 10.0  # Below this, exhaustion penalty applies
-    exhaustion_penalty: float = 0.7     # Combat multiplier when exhausted
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
@@ -84,8 +82,6 @@ class StaminaComponent:
             "max_stamina": self.max_stamina,
             "regen_rate": self.regen_rate,
             "rest_regen_rate": self.rest_regen_rate,
-            "exhaustion_threshold": self.exhaustion_threshold,
-            "exhaustion_penalty": self.exhaustion_penalty
         }
         object.__setattr__(self, "_canonical_cache", res)
         return res
@@ -93,7 +89,6 @@ class StaminaComponent:
 
     # Drain constants
     ATTACK_COST: ClassVar[float] = 8.0
-    MOVE_COST: ClassVar[float] = 3.0
     HARVEST_COST: ClassVar[float] = 5.0
     SKILL_COST_MULT: ClassVar[float] = 1.0  # Multiplied by skill.cost
 
@@ -422,8 +417,8 @@ class CombatComponent:
     """State for authoritative combat resolution."""
     hp: int = 100
     max_hp: int = 100
-    atk: int = 10
-    def_stat: int = 5
+    atk: float = 10.0  # attack and defence (and their base terms) hold fractions; only the final damage is cut to a whole number
+    def_stat: float = 5.0
     speed: int = 10
     range: int = 1
     evasion: float = 0.05
@@ -432,7 +427,7 @@ class CombatComponent:
     action_style: int = 0 # ActionStyle.BALANCED
     alive: bool = True
     readiness: float = 0.0
-    readiness_speed: float = 10.0  # the default speed; `combat_constants.DEFAULT_READINESS_SPEED` is the same value (pinned equal by tests/unit/engine/test_engagement_hold.py)
+    readiness_speed: float = 10.0  # the neutral start value; `readiness_per_tick` of data/content/combat/blow_settings.yaml is the same number (pinned equal by tests/unit/engine/test_engagement_hold.py)
     wounds: List[WoundState] = field(default_factory=list)
     scars: List[ScarState] = field(default_factory=list)
     status_effects: List[StatusEffectState] = field(default_factory=list)
@@ -441,8 +436,8 @@ class CombatComponent:
     # contribution` (see src.core.derived_stats.residual_base_terms), never mutated afterwards. NOT declared stats; may be negative. Defaults equal the
     # derivation's historical generic baseline, so an entity constructed without the builder behaves as before.
     base_hp: int = 100
-    base_atk: int = 10
-    base_def: int = 5
+    base_atk: float = 10.0
+    base_def: float = 5.0
     base_evasion: float = 0.05
     # Accumulated permanent max-HP grants (near-death hardening), kept apart from base_hp so the grant stays traceable (CAUSE-05 / HP-02).
     permanent_max_hp_bonus: int = 0
@@ -453,7 +448,7 @@ class CombatComponent:
     # Every body that took hp from this one by that same hit, in attacker-list order (a simultaneous group hit has several; every other hit has one), and the share each took: parallel to
     # last_hit_attackers, summing to last_hit_damage. The next damaging hit replaces both; empty until first hit. last_attacker_id stays the primary (first) attacker.
     last_hit_attackers: Tuple[int, ...] = ()
-    last_hit_damages: Tuple[int, ...] = ()
+    last_hit_damages: Tuple[int, ...] = ()  # the full damage of that blow, after armour and before a graze (as last_hit_damage): a body just grazed does not take the enemy for weak
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
     # The open fight (src/core/fight.py), or None; appended after _canonical_cache with its FIELD_RULES row, and hashed only when set (the pregnancy precedent).
     fight_record: Optional[FightRecord] = None
@@ -688,8 +683,8 @@ class AptitudeComponent:
 class FactionSentiment:
     """A first-class directed faction-to-faction relationship record (E53-sentiment).
 
-    Mirrors SocialBond (src/core/models/social.py) exactly in shape -- same field set,
-    same [-1,1]/[0,1] ranges -- deliberately omitting SocialBond's own `role` field:
+    Mirrors the liking part of CreatureCard (src/core/models/social.py): familiarity, feeling,
+    last change, same [-1,1]/[0,1] ranges -- deliberately without the card's `role` field:
     FactionState.diplomatic_relations[target] already plays that categorical role at
     faction scope (docs/plans/rpg_design_roadmap/faction_war_drivers_proposal.md §3.2.1).
     """

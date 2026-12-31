@@ -67,7 +67,7 @@ Collective faction-level hostility record. Frozen dataclass. Persists regardless
 
 ### `SocialMemoryExporter.export(entity, episode_index) -> SocialMemoryRecord`
 
-- Pure read of `entity.social.trust_history` and `entity.social.public_reputation`
+- Pure read of the stored trust on the entity's creature cards and of `entity.social.public_reputation`
 - Called at episode end by `CampaignOrchestrator._advance_state()`
 - Stores result in `CampaignState.social_memories[entity_id]`
 - **Does not read `entity.social.regional_reputation`** (added by
@@ -75,9 +75,9 @@ Collective faction-level hostility record. Frozen dataclass. Persists regardless
   part of this export today; only the flat global `public_reputation` scalar crosses episode
   boundaries, via the same `faction_reputation["default"]` proxy key as before.
 
-### `SocialMemoryImporter.apply(entity, record, episode_index)`
+### `SocialMemoryImporter.apply(entity, record, tick)`
 
-- Merges `record.relationship_scores` into `entity.social.trust_history` (additive)
+- Adds `record.relationship_scores` to the trust on the entity's creature cards (the sum clamped to -1..1), through the one social writer, so the card limit (mechanics 07 §2) applies
 - Seeds `entity.social.public_reputation` from `record.faction_reputation["default"]`
 - Applies `SocialMemoryDecay` before merging (see E43C below)
 - Called at episode start by `CampaignOrchestrator._build_initial_state()`

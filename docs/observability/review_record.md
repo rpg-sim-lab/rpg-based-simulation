@@ -40,7 +40,7 @@ JSON lines with sorted keys. Every row has `seq` (0, 1, 2, ... with no gap when 
 | `mark` | as below | `kind` and its fields |
 | `footer` | close | `t`, `seq`, `rows_enqueued`, `rows_written`, `dropped`, `errors`, `write_failures`, `flush_failures`, `keys_forced`, `reason` (`shutdown` or `size_cap`) |
 
-Body fields: `position` and `target` (`[x, y]`, target null with none), `movement_mode`, `lodged_in` (building id or null), `gold`, `hp`, `max_hp`, `alive`, `level`, `faction_id`, `work_kind`, `goal`. `goal` is null with no current project, else `{project_kind, objective_kind, target_body}`: the current project's kind and its active objective's kind and target body (null when the objective has none). A float that is a whole number is written as an integer. `mode` is the governor mode by name (`NORMAL`, `CONSTRAINED`, `DEGRADED`, `SURVIVAL`).
+Body fields: `position` and `target` (`[x, y]`, target null with none), `movement_mode`, `lodged_in` (building id or null), `gold`, `hp`, `max_hp`, `alive`, `level`, `faction_id`, `work_kind`, `goal`, `out_of_breath`. `out_of_breath` is true while the body holds the body state entered by its stamina: how often a body was out of breath is the number of times it turns true, how long is the number of ticks it stays true, and a key that repeats a true value starts no new spell. `goal` is null with no current project, else `{project_kind, objective_kind, target_body}`: the current project's kind and its active objective's kind and target body (null when the objective has none). A float that is a whole number is written as an integer. `mode` is the governor mode by name (`NORMAL`, `CONSTRAINED`, `DEGRADED`, `SURVIVAL`).
 
 Terrain: `{width, height, names, runs}`, row-major from tile (0, 0); `runs` is a flat list of a name index then a run length; index -1 is a tile with no terrain.
 
@@ -49,7 +49,7 @@ Marks:
 - `arrival`: a body not in the state before the tick. `how` is the source the update declares (`StateUpdate.entity_spawn_sources`): `{kind: BIRTH, parents}`, `{kind: AUTHORED_ARRIVAL, rule_kind, rule_id}` or `{kind: RISEN, source_corpse, original_body}`, else `"unknown"`. It is never inferred from place or faction.
 - `death`: a body's death record appears (`death_fact`): `cause`, `hazard_kind`, `last_attacker`, `killer` (set only for a COMBAT or DEFEAT death whose attacker was in the state before the tick).
 - `gone`: a body alive before the tick, absent after it, with no death record (`removal_fact`): `last_attacker`. Nothing fills `entities_remove` today.
-- `fight`: every entity-on-entity combat hit of the tick (`tick_facts.attacks`, the gate's attack rows): `attacker`, `victim`, `outcome` (`hit` or `kill`), `damage`. There is one row per victim a tick: a victim hit by several bodies in one tick is credited to the first attacker, with the total damage.
+- `fight`: every entity-on-entity combat hit of the tick (`tick_facts.attacks`, the gate's attack rows): `attacker`, `victim`, `outcome` (`hit` or `kill`), `damage`, and `skills` (the ids of the skills that attacker struck with; absent for plain blows only). There is one row per victim a tick: a victim hit by several bodies in one tick is credited to the last attacker (a group's opportunity blow: to its first), with the total damage, and only that attacker's skills are named.
 
 On its death tick a body's changed fields are written as for any body (`hp` 0, `alive` false, at the place it fell); after that tick it gets no field rows. A `gone` body gets none after its mark.
 

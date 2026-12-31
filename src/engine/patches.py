@@ -3,11 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 
+from src.content.blow_settings import full_readiness
 from src.core.approach_memory import approach_after
 from src.core.agreed_task import merged_agreed_tasks
 from src.core.ask_memory import merged_ask_memory
 from src.core.health_rule import settle_health
-from src.core.navigation_purpose import purpose_and_gate_after
+from src.core.navigation_purpose import haste_after, purpose_and_gate_after
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
 from src.core.strategic import with_project_scores
@@ -334,6 +335,7 @@ class NavigationPatch(ComponentPatch):
                 target_purpose=final_purpose,
                 target_gated=final_gated,
                 arrived_this_attempt=_arrived_flag(u_nav, new_nav, final_target),
+                haste=haste_after(u_nav, new_nav, final_target),
                 movement_mode=u_nav.movement_mode_set if u_nav.movement_mode_set is not None else new_nav.movement_mode,
                 path=final_path,
                 moved_recently=u_nav.moved_recently_set if u_nav.moved_recently_set is not None else new_nav.moved_recently,
@@ -376,24 +378,29 @@ class NavigationPatch(ComponentPatch):
 
 
 def _hit_attackers_and_damages(u_com: Any) -> tuple:
-    """The attackers of a hit and the share each took, from a CombatUpdate: the group fields when set, else one attacker holding the whole damage (none when the update names no attacker)."""
-    attackers = u_com.hit_attackers_set
-    if attackers is None:
-        attackers = (u_com.attacker_id,) if u_com.attacker_id is not None else ()
-    damages = u_com.hit_damages_set
-    if damages is None:
-        whole = u_com.hit_damage_set if u_com.hit_damage_set is not None else u_com.damage_taken
-        damages = (whole,) if u_com.attacker_id is not None else ()
-    return attackers, damages
+    """The attacker of a hit and the damage it took, as the component's two tuples: the attacker holds the whole damage (both empty when the update names no attacker)."""
+    if u_com.attacker_id is None:
+        return (), ()
+    whole = u_com.hit_damage_set if u_com.hit_damage_set is not None else u_com.damage_taken
+    return (u_com.attacker_id,), (whole,)
+
+
+def _readiness_after(readiness: float, cost: float, bonus: float) -> float:
+    """The cost first, never under none. A bonus then fills at most to the full bar and takes nothing from what was left over above it."""
+    after = max(0.0, readiness + cost)
+    if bonus == 0.0:
+        return after
+    return max(after, min(full_readiness(), after + bonus))
 
 
 @dataclass(frozen=True, slots=True)
 class CombatPatch(ComponentPatch):
     combat: Optional[Any] = None # CombatUpdate
-    readiness_delta: float = 0.0
+    readiness_delta: float = 0.0  # what an act takes
+    readiness_bonus: float = 0.0  # what a paid service gives, after the cost, up to the full bar
 
     def is_noop(self) -> bool:
-        return (self.combat is None or self.combat.is_noop()) and self.readiness_delta == 0.0
+        return (self.combat is None or self.combat.is_noop()) and self.readiness_delta == 0.0 and self.readiness_bonus == 0.0
 
     def merge(self, other: CombatPatch) -> CombatPatch:
         if not other or other.is_noop():
@@ -402,7 +409,8 @@ class CombatPatch(ComponentPatch):
         return CombatPatch(
             entity_id=self.entity_id,
             combat=merged_com,
-            readiness_delta=self.readiness_delta + other.readiness_delta
+            readiness_delta=self.readiness_delta + other.readiness_delta,
+            readiness_bonus=self.readiness_bonus + other.readiness_bonus
         )
 
     def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
@@ -435,8 +443,8 @@ class CombatPatch(ComponentPatch):
                 def_stat=new_combat.def_stat + u_com.def_delta,
                 speed=new_combat.speed + u_com.speed_delta,
             )
-        if self.readiness_delta != 0.0:
-            new_combat = replace(new_combat, readiness=max(0.0, min(100.0, new_combat.readiness + self.readiness_delta)))
+        if self.readiness_delta != 0.0 or self.readiness_bonus != 0.0:
+            new_combat = replace(new_combat, readiness=_readiness_after(new_combat.readiness, self.readiness_delta, self.readiness_bonus))
         
         if new_combat is not entity.combat:
             changes["combat"] = new_combat
@@ -578,8 +586,6 @@ class StrategicPatch(ComponentPatch):
             np = merge_dict(new_strat.projects, u_strat.projects_add_or_update, u_strat.projects_remove)
             np = with_project_scores(np, u_strat.project_scores_set, replace)
             nc = merge_dict(new_strat.concerns, u_strat.concerns_add_or_update, u_strat.concerns_remove)
-            ncz = merge_dict(new_strat.candidate_zones, u_strat.candidate_zones_add_or_update, u_strat.candidate_zones_remove)
-            nh = merge_dict(new_strat.hypotheses, u_strat.hypotheses_add_or_update, u_strat.hypotheses_remove)
             ncon = merge_dict(new_strat.contracts, u_strat.contracts_add_or_update, u_strat.contracts_remove)
             nmar = merge_dict(new_strat.marriages, u_strat.marriages_add_or_update, u_strat.marriages_remove)
             nbel = merge_dict(new_strat.beliefs, u_strat.beliefs_add_or_update, u_strat.beliefs_remove)
@@ -607,8 +613,8 @@ class StrategicPatch(ComponentPatch):
 
             new_strat = replace(new_strat,
                 blockers=shallow_freeze(nb), leads=shallow_freeze(nl), directives=shallow_freeze(nd),
-                projects=shallow_freeze(np), concerns=shallow_freeze(nc), candidate_zones=shallow_freeze(ncz),
-                hypotheses=shallow_freeze(nh), contracts=shallow_freeze(ncon), marriages=shallow_freeze(nmar), turning_points=tuple(ntp),
+                projects=shallow_freeze(np), concerns=shallow_freeze(nc),
+                contracts=shallow_freeze(ncon), marriages=shallow_freeze(nmar), turning_points=tuple(ntp),
                 boredom=shallow_freeze(nbor), source_trust=shallow_freeze(ntrust), beliefs=shallow_freeze(nbel),
                 committed_intentions=nci,
                 ask_again_at=shallow_freeze(nask),
@@ -943,8 +949,8 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
     if update.navigation is not None or update.new_position is not None or update.moved_this_tick:
         p = NavigationPatch(entity_id, navigation=update.navigation, new_position=update.new_position, moved_this_tick=update.moved_this_tick)
         if not p.is_noop(): patches.append(p)
-    if update.combat is not None or update.readiness_delta != 0.0:
-        p = CombatPatch(entity_id, combat=update.combat, readiness_delta=update.readiness_delta)
+    if update.combat is not None or update.readiness_delta != 0.0 or update.readiness_bonus != 0.0:
+        p = CombatPatch(entity_id, combat=update.combat, readiness_delta=update.readiness_delta, readiness_bonus=update.readiness_bonus)
         if not p.is_noop(): patches.append(p)
     learned = _fight_patches(entity_id, update, patches)  # after CombatPatch: it reads the staged combat component
     if update.stamina_update is not None:

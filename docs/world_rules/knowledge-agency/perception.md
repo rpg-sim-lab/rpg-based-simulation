@@ -60,16 +60,8 @@ binary filter over 7 sense channels (`vision`, `hearing`, `smell`, `magic_sense`
 `vibration`, `social_reading`), a detection threshold (score ≥ 0.2 on any channel), and a score
 formula (`sense_strength × signal_strength × distance_factor × terrain_mod × (0.5 + alertness ×
 0.5)`) — one legitimate way to declare the bound, not evidence that every future mechanism must
-combine the same four dimensions. By design (per
-`docs/simulation/domains/perception_contract.md`), only signals clearing this gate would reach
-the downstream salience/attention/budget pipeline (`AttentionFocusService` → `SignalSalienceEvaluator` →
-`PerceptionFilterService`, which further partitions cleared signals into perceived /
-recorded-ignored / silently-dropped under a hard budget of `max_perceived=10`,
-`max_ignored_to_record=5`). **Checked directly: `PerceptionUpdatePhase` — the stage that runs
-this downstream pipeline and writes `entity.cognition.subjective.perception` — has zero call
-sites in `AuthoritativeApplyPipeline.refine()` and does not run in any production tick today**
-(confirmed via `docs/simulation/domains/perception_contract.md`'s own explicit note, citing
-`TCK-20260831-DEAD-COGNITION-SCHEMA-DECISION`). `PerceptionGate` itself is live in production
+combine the same four dimensions. There is no salience, attention or budget layer behind the
+gate. `PerceptionGate` itself is live in production
 only as a per-target combat-targeting filter (`src/engine/tactical.py:199`, its sole production
 call site; verified 2026-09-30), not in the general perception-pipeline role described above.
 General runtime awareness is the 10.0-unit radius query of Mechanics Bible 04 §5; the richer
@@ -142,7 +134,7 @@ gate formula stays an implementation choice (the scope boundary below).
   declare night sight; other senses are unchanged.
 - **Amendment, hunger does not change sight (owner, 2026-12-12, #1093 7651419538; withdraws the rpg-designer ruling of the same day).** The night rule has no hunger exception: only a kind's natural night vision changes its sight at
   night. A body at hunger 95+ may still search at night (#1093 7607115406), with the senses it normally has in the dark.
-- **Implementation note (PERC-02b, divergence 2.211, STRAT-353; TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION).** One query, `perceived_neighbours` (radius, sense gate, saliency cap; `include_dead` for a body lying in reach), is how a decision sees another body; "coming for me" is a closing step made within `closing_recent_ticks` (10) of the decision tick, or a hit within the window, never the other's task (divergence 2.253: a hostile that closed and then stands still or sleeps stops acting). Not yet on the query: the combat risk scan, the role model and the cooperation radius (TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES), the group channel (Item 5), combat witnesses, the whole-world censuses (Item 4), grief from memory (Item 4/5); a held target lost from sight is not searched for (TCK-20261127-A-HERO-WHO-LOSES-SIGHT-OF-A-HELD-TARGET-SEARCHES-ITS-LAST-SEEN-PLACE).
+- **Implementation note (PERC-02b, divergence 2.211, STRAT-353; TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION).** One query, `perceived_neighbours` (radius, sense gate, saliency cap; `include_dead` for a body lying in reach), is how a decision sees another body; "coming for me" is a closing step made within `closing_recent_ticks` (10) of the decision tick, or a hit within the window, never the other's task (divergence 2.253: a hostile that closed and then stands still or sleeps stops acting). Not yet on the query: the combat risk scan and the cooperation radius (TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES), the group channel (Item 5), combat witnesses, the whole-world censuses (Item 4), grief from memory (Item 4/5); a held target lost from sight is not searched for (TCK-20261127-A-HERO-WHO-LOSES-SIGHT-OF-A-HELD-TARGET-SEARCHES-ITS-LAST-SEEN-PLACE).
 - **Implementation note (PERC 3a, divergence 2.229, STRAT-360).** The gate's threshold, fall-off, night steps and size visibility are one data record (`data/content/perception/perception_settings.yaml`), calibrated so an ordinary observer sees a still small body by day and a still medium one at night within a few Manhattan tiles, while a still body is never heard or smelled; the load checks keep the threshold above that still-body ceiling.
 - **Repository evidence: CONFLICTING (2026-11-17, main bb26e4e5f).** Senses are declared
   (`data/content/living/sense_profiles.yaml`) but compiled worlds never wire them
@@ -193,10 +185,8 @@ nothing because nothing runs; a **MISSING** finding is a permitted mechanism tha
 built at all. This distinction matters — the follow-up review explicitly required not
 collapsing an active violation into the same bucket as a dormant or unbuilt one.
 
-- **INERT/OFF — the salience/attention/budget layer never runs.** `PerceptionUpdatePhase` (the
-  layer that actually produces `entity.cognition.subjective.perception`) has zero call sites in
-  the production pipeline — see PERC-01 above. Only the upstream binary `PerceptionGate` is
-  confirmed live. Nothing actively violates PERC-01 here; the richer layer is simply dormant.
+- **MISSING — there is no salience/attention/budget layer.** Only the binary `PerceptionGate` is
+  confirmed live — see PERC-01 above. Nothing actively violates PERC-01 here.
 - **CONFLICTING — the most load-bearing finding in this family, and one of the most significant
   in the whole Rule Catalog to date.** `ResourceOpportunityProvider.get_opportunities()`
   (`src/world/providers/resources.py`) and `HarvestScorer.score()` (`src/ai/goals/scorers.py`)
@@ -234,9 +224,9 @@ to produce.
 
 ## Open questions carried forward
 
-1. Whether `PerceptionUpdatePhase` should be wired into production (closing the dead-code gap)
-   is an implementation/rollout decision, not a semantic one — this family states what
-   perception *should* look like when live; whether or when to wire it is not decided here.
+1. Whether a salience/attention/budget layer should be built is an implementation decision, not a
+   semantic one — this family states what perception *should* look like; whether or when to build
+   it is not decided here.
 2. Whether `ResourceOpportunityProvider` and `HarvestScorer` (and any other omniscience-reading
    decision path not enumerated here) should be re-scoped to read through perception/knowledge
    instead of raw world state is a real, load-bearing design question for a future batch or

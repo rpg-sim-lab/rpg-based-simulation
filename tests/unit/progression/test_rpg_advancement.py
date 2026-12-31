@@ -246,7 +246,7 @@ def test_xp_granted_even_if_inventory_full():
 
 def test_equipment_stat_injection_move_cost():
     """
-    Verify that effective movement cost is derived from agility and equipment.
+    Verify that neither agility nor equipment moves the movement gate: it is the plain 10, and a saved 11.9 is replaced by the next derivation.
 
     This is a direct stat-scaling test, not a movement-system test.
     """
@@ -267,7 +267,7 @@ def test_equipment_stat_injection_move_cost():
         hero.attributes,
         hero.equipment,
     )
-    assert derived["move_cost"] == pytest.approx(9.5)
+    assert derived["move_cost"] == 10.0
 
     from src.core.state import EquipmentComponent, EquipSlot
     from src.core.items import ItemRegistry as CoreItemRegistry, ItemDefinition, ItemKind
@@ -289,7 +289,16 @@ def test_equipment_stat_injection_move_cost():
         hero.attributes,
         plate_equip,
     )
-    assert derived_heavy["move_cost"] == pytest.approx(11.9)
+    assert derived_heavy["move_cost"] == 10.0
+
+    from dataclasses import replace
+
+    from src.core.updates import AttributeUpdate, EntityUpdate
+    from src.engine.apply import ApplyPath
+
+    saved = replace(hero, combat=replace(hero.combat, move_cost=11.9))
+    after = ApplyPath._apply_entity_update(saved, EntityUpdate(entity_id=hero.id, attributes=AttributeUpdate()))
+    assert after.combat.move_cost == 10.0
 
 
 def test_skill_cooldown_gating():
@@ -298,8 +307,8 @@ def test_skill_cooldown_gating():
 
     Scenario:
     - a hero that knows `power_strike` uses it successfully at tick 10
-    - the skill writes cooldown tick 13
-    - the same hero cannot use the skill again before tick 13
+    - the skill writes cooldown tick 70 (Power Strike rests 60 ticks)
+    - the same hero cannot use the skill again before tick 70
 
     Fraud this catches:
     - skill cooldown is not emitted on successful use
@@ -330,13 +339,13 @@ def test_skill_cooldown_gating():
     assert 1 in results
     hero_up = results[1]
     assert hero_up.identity is not None
-    assert hero_up.identity.cooldown_updates["power_strike"] == 13
+    assert hero_up.identity.cooldown_updates["power_strike"] == 70
 
     hero_on_cooldown = make_hero(
         1,
         pos=(0.0, 0.0),
         learned_skills={"power_strike"},
-        cooldowns={"power_strike": 13},
+        cooldowns={"power_strike": 70},
     )
 
     state = AuthoritativeState(

@@ -22,7 +22,7 @@ from src.observability.extraction.combat import (
 # WOUND_INFLICTED (wound tracking) -- all real CombatUpdate.trace keys, none a "tactical modifier" in the mechanics-bible sense.
 _TACTICAL_MODIFIER_ORDER = (
     "HIGH_GROUND", "FLANKING", "SURROUNDED", "COVER_REDUCTION",
-    "SHATTER", "EXHAUSTION", "STAMINA_EXHAUSTION", "BOND_SYNERGY",
+    "SHATTER", "EXHAUSTION", "BOND_SYNERGY",
 )
 
 
@@ -36,6 +36,11 @@ def _select_tactical_modifier(trace: Optional[Dict[str, Any]]) -> Optional[str]:
         if key in trace:
             return key
     return None
+
+
+def _one_decimal(value: Optional[float]) -> Optional[float]:
+    """Attack and defence are shown with at most one decimal; the review record keeps the full number."""
+    return None if value is None else round(value, 1)
 
 
 def combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
@@ -61,8 +66,8 @@ def combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
         "level": getattr(identity, "evolution_level", None),
         "hp": getattr(combat, "hp", None),
         "max_hp": getattr(combat, "max_hp", None),
-        "atk": getattr(combat, "atk", None),
-        "def_stat": getattr(combat, "def_stat", None),
+        "atk": _one_decimal(getattr(combat, "atk", None)),
+        "def_stat": _one_decimal(getattr(combat, "def_stat", None)),
         "role": role_name,
         "faction_id": properties.get("faction_id"),
         "species_id": species_of(ent),
@@ -81,7 +86,8 @@ def _damage_by_attacker(combat_upd: Any, eid: int) -> Dict[int, int]:
 
 
 def _damage_events(combat_upd: Any, eid: int, damage_by_attacker: Dict[int, int], is_lethal: bool, tick: int) -> List[SimulationEvent]:
-    """One ``combat_damage`` row per attacker. The merged update keeps one attacker (the last hit's) and its trace, so that attacker's row carries the tactical modifier."""
+    """One ``combat_damage`` row per attacker. The merged update keeps one attacker (the last hit's) and its trace, so that attacker's row carries the tactical modifier.
+    ``grazed`` counts the attacker's blows that only grazed, left out when none."""
     modifier_row = combat_upd.attacker_id if combat_upd.attacker_id in damage_by_attacker else next(reversed(damage_by_attacker))
     tactical_modifier = _select_tactical_modifier(combat_upd.trace)
     events: List[SimulationEvent] = []
@@ -89,6 +95,9 @@ def _damage_events(combat_upd: Any, eid: int, damage_by_attacker: Dict[int, int]
         payload: Dict[str, Any] = {"attacker_id": hitter_id, "damage": int(damage), "is_lethal": is_lethal}
         if tactical_modifier is not None and hitter_id == modifier_row:
             payload["tactical_modifier"] = tactical_modifier
+        grazes = sum(b.grazed for b in combat_upd.fight_blows if b.defender_id == eid and b.attacker_id == hitter_id)
+        if grazes:
+            payload["grazed"] = grazes
         events.append(SimulationEvent(
             event_type="combat_damage", event_category="combat", tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="", payload=payload,
@@ -122,23 +131,12 @@ def hit_events(prior_state: AuthoritativeState, eid: int, combat_upd: Any, tick:
             event_type="combat_initiated", event_category="combat", tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="", payload={"attacker_id": attacker_id},
         ))
-        # trigger_reason: a legal attack that is not an opportunity attack only comes from tactical.py's own ATTACK/SKILL emission branch.
+        # trigger_reason: a legal attack only comes from tactical.py's own ATTACK/SKILL emission branch.
         events.append(SimulationEvent(
             event_type="combat_engagement_started", event_category="combat", tick=tick, entity_id=eid, target_id=attacker_id,
             severity="INFO", source_system="event_shapers", message="",
             payload={
-                "trigger_reason": "OPPORTUNITY_ATTACK" if combat_upd.is_opportunity_attack else "GOAL_ENGAGE",
-                "defender_snapshot": combat_entity_snapshot(prior_ent),
-                "attacker_snapshot": combat_entity_snapshot(prior_state.entities.get(attacker_id)),
-            },
-        ))
-    # An opportunity attack only fires on a hostile's own disengagement movement (movement.py), so this is "caught while fleeing"; a kill has its own outcome.
-    if combat_upd.is_opportunity_attack and combat_upd.outcome_kind != "KILL":
-        events.append(SimulationEvent(
-            event_type="combat_engagement_ended", event_category="combat", tick=tick, entity_id=eid, target_id=attacker_id,
-            severity="INFO", source_system="event_shapers", message="",
-            payload={
-                "outcome": "CAUGHT_FLEEING",
+                "trigger_reason": "GOAL_ENGAGE",
                 "defender_snapshot": combat_entity_snapshot(prior_ent),
                 "attacker_snapshot": combat_entity_snapshot(prior_state.entities.get(attacker_id)),
             },

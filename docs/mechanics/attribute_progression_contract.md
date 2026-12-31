@@ -131,12 +131,15 @@ first and passes the result in. `recalculate_combat_stats()` itself has no break
 Step 1 below reads whatever `attributes` it is given.
 
 **Step 1 — Base Attributes:**
+
+The amounts per point for health, attack, defence and dodge are rows in the attribute uses table (Mechanics Bible 01, derived combat stats); the values below are that table's values. Health is cut to a whole number once; attack and defence hold fractions.
+
 ```python
-max_hp          = base_hp + (vitality * 2) + int(endurance * 0.5)
-atk             = base_atk + int(strength * 0.5)
-def_stat        = base_def + int(vitality * 0.3)
-evasion         = base_evasion + (agility * 0.001)
-readiness_speed = max(1.0, 10.0 + (agility - 5) * 1.0)
+max_hp          = base_hp + int((vitality * 2) + (endurance * 0.5))
+atk             = base_atk + (strength * 0.5)
+def_stat        = base_def + (vitality * 0.3)
+evasion         = base_evasion + 0.01 * max(0, agility - 5)      # base_evasion: the data's first chance, 0.05; agility adds at most 0.35
+readiness_speed = 10.0 * min(2.0, 1 + p / (p + 49))              # p = max(0, agility - 5)
 atk_range       = 1  # default
 ```
 
@@ -150,23 +153,24 @@ atk_range  = MAIN_HAND.properties["range"]   # overrides default if present
 total_weight += item.weight
 ```
 
-**Step 3 — Passive Skill Bonuses (`SkillKind.PASSIVE` only):**
+**Step 3 — Evasion Skill Bonuses (skills whose `effect` is `evasion`):**
 ```python
-# swift_reflexes:
-evasion += skill.power
-# other passives added as new skills registered
+for skill_id in sorted(learned_skills):
+    if skill.effect == evasion:    # today: swift_reflexes
+        evasion += skill.power
 ```
 
 **Step 4 — Trait Bonuses:**
 ```python
 if "Tough" in traits:  max_hp  += 20
-if "Quick" in traits:  evasion += 0.02
+if "Quick" in traits:  evasion += 0.02          # the amount is data: trait_graze_chances of the blow settings
 if "Strong" in traits: atk     += 3
+evasion = clamp(evasion, 0.0, 0.40)             # after gear, skills and traits
 ```
 
 **Step 5 — Movement Cost:**
 ```python
-move_cost = max(5.0, 10.0 + (total_weight / 5.0) - (agility * 0.1))
+move_cost = 10.0   # read by nothing; stays until the saved form changes. Walking time: ch02 section 8
 ```
 
 **Step 6 — Tactical Role Derivation (with hysteresis):**
@@ -182,15 +186,15 @@ if scores[new_role] > scores[current_role] + 5:
 
 ## Skill Advancement Scaling
 
-What a skill's strength is before armour (the blow itself: `02_combat_laws.md` section 1, "Skill Blows"):
+What a skill's strength is before the defence it meets (the blow itself: `02_combat_laws.md` section 1, "Skill Blows"):
 
-| Skill Type | Strength before armour |
-|---|---|
-| `PHYSICAL` | `atk * skill.power` |
-| `MAGICAL` | `atk + intelligence * 0.9 * skill.power`, cast to `int` |
-| `ELEMENTAL` | `atk + (spirit * 0.5 + intelligence * 0.4) * skill.power`, cast to `int` |
-| `HYBRID` | `atk + (strength * 0.4 + intelligence * 0.4) * skill.power`, cast to `int`; no registered skill is hybrid today |
-| `PASSIVE` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today |
+| Skill Type | Strength before defence | Defence it meets |
+|---|---|---|
+| `PHYSICAL` | `atk * skill.power` | `def_stat` |
+| `MAGICAL` | `magic attack * skill.power` | magic defence |
+| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` (0.05) to the chance to be only grazed (`02_combat_laws.md` section 1) | none |
+
+A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is 8 plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
 
 ---
 
@@ -202,7 +206,7 @@ Biological pressures affect combat multipliers but do **not** alter base stat va
 |---|---|
 | `sleep_debt > 80.0` | `atk_mult *= 0.80` in combat resolution only |
 | Hunger = 100.0 (starvation) | 5 damage per tick — no stat reduction on attributes |
-| Stamina exhaustion | `exhaust_mult < 1.0` applied to atk in combat via `StaminaService` |
+| Out of breath (stamina below 10, until 30) | No stat or attack change; a slower step and no skills (ch02 section 8) |
 
 ---
 
@@ -307,9 +311,9 @@ AttributeUpdate(strength_delta=5, vitality_delta=5, endurance_delta=2)   # aptit
 ```
 Step 1 (base attributes):
   max_hp = 80 + (15*2) + int(8*0.5) = 80 + 30 + 4 = 114
-  atk = 10 + int(20*0.5) = 10 + 10 = 20
-  def_stat = 5 + int(15*0.3) = 5 + 4 = 9
-  evasion = 0.05 + (10*0.001) = 0.06
+  atk = 10 + 20*0.5 = 10 + 10.0 = 20.0
+  def_stat = 5 + 15*0.3 = 5 + 4.5 = 9.5
+  evasion = 0.05 + (10-5)*0.01 = 0.10
   atk_range = 1
 
 Step 2 (equipment — iron sword MAIN_HAND durability=100, atk_bonus=5, range=1):
@@ -317,14 +321,14 @@ Step 2 (equipment — iron sword MAIN_HAND durability=100, atk_bonus=5, range=1)
   atk_range = 1 (no change from weapon range property)
   total_weight += 3.0
 
-Step 3 (passives — swift_reflexes power=0.02):
-  evasion += 0.02 → 0.08
+Step 3 (evasion skills — swift_reflexes power=0.05):
+  evasion += 0.05 → 0.15
 
 Step 4 (traits — "Strong" present):
   atk += 3 → 28
 
 Step 5 (movement cost):
-  move_cost = max(5.0, 10.0 + (3.0/5.0) - (10*0.1)) = max(5.0, 10.0 + 0.6 - 1.0) = max(5.0, 9.6) = 9.6
+  move_cost = 10.0
 
 Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
   scores = {VANGUARD:20, SKIRMISHER:10, PROTECTOR:15}
@@ -357,7 +361,7 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 | COMB-081 `test_well_rested_effect_application` | Well-Rested buff affects max HP |
 | Parity ledger `progression.yaml` | `xp_threshold_formula` (verified), `level_cap_enforced` (verified) |
 | Parity ledger `progression.yaml` PROG-067–PROG-070 | AP allocation gates |
-| `tests_v2/test_skill_scaling.py` | PHYSICAL/MAGICAL/ELEMENTAL scaling formulas |
+| `tests/unit/combat/test_magic_attack_and_defence.py` | A physical skill uses attack and defence, a magic one magic attack and magic defence |
 | `tests/unit/progression/test_breakthroughs.py` | `apply_bonuses()` sum/empty/unknown/mixed-ID behavior; parity ledger PROG-024 |
 | `tests/unit/core/test_rpg_depth.py` | `active_breakthroughs` wiring through `get_effective_stats()` and the apply path's `stats_dirty` gate |
 | `tests/unit/progression/test_class_tiers.py` | `CLASS_TIER_REGISTRY` branching options; `class_id_set` apply-path wiring (`is_noop()`/`merge()`); tier bonus survives a subsequent unrelated `stats_dirty` event; parity ledger PROG-122 |
@@ -372,9 +376,9 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 
 To add a new skill unlock:
 1. Add the level and skill ID to `skill_unlocks` in `data/content/progression/progression_settings.yaml`
-2. Register the skill in the skill registry with correct `SkillKind` (PASSIVE or ACTIVE)
-3. If PASSIVE: add stat contribution logic to Step 3 of `recalculate_combat_stats()`
-4. If ACTIVE: add to `SkillScalingService` with the correct type formula
+2. Add the skill's row to `data/content/progression/skills.yaml` with its `effect` (`blow` or `evasion`); a new effect is a new word of `SkillEffect` and the code that reads it
+3. An `evasion` row needs no code: Step 3 of `recalculate_combat_stats()` reads the effect
+4. A `blow` row needs no code either; a new `category` formula goes in `SkillScalingService`
 5. Add regression tests covering: unlock fires at correct level, stat contribution applies, scaling formula verified
 6. Update this doc and `01_entity_anatomy.md` if the skill changes progression gameplay
 

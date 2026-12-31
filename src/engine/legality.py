@@ -6,9 +6,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
-from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_gives_cover, terrain_is_high_ground
-from src.core.standable_tile import static_obstruction
-from src.core.species import species_of
+from src.content.blow_settings import full_readiness
+from src.content.body_states import skills_barred
+from src.content.skills import skill_row
+from src.content.terrain_cost import (
+    DEFAULT_TERRAIN_ID,
+    terrain_gives_cover,
+    terrain_is_high_ground,
+)
 from src.content_semantics.faction import (
     are_entities_hostile,
     get_faction_id_str,
@@ -17,11 +22,12 @@ from src.content_semantics.faction import (
 from src.content_semantics.relation import RelationContext
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import is_lodged
-from src.core.skills import SKILL_REGISTRY
+from src.core.species import species_of
+from src.core.standable_tile import static_obstruction
 from src.engine.domain.view import DomainView
 from src.engine.hostility import attack_allowed
-from src.engine.spatial_query import SpatialQueryService
 from src.engine.mover_checks import verify_mover
+from src.engine.spatial_query import SpatialQueryService
 from src.engine.tile_distance import manhattan_tile_distance
 from src.world.environment import EnvironmentService
 
@@ -184,41 +190,22 @@ class LegalityServiceV2:
     @staticmethod
     def verify_readiness(entity: EntityState) -> Tuple[bool, ReasonCode]:
         """
-        Action Readiness Law: Every ENTITY_ACT requires 100.0 readiness.
+        Action Readiness Law: Every ENTITY_ACT requires a full readiness bar (``full_readiness``, data/content/combat/blow_settings.yaml).
         Logic ID: COMB-266 (Readiness/cooldown affects tactical choice)
         Logic ID: COMB-289 (Combat tests cover exhaustion/readiness rejection)
         """
-        if entity.combat.readiness < 100.0:
+        if entity.combat.readiness < full_readiness():
             return False, ReasonCode.INSUFFICIENT_READINESS
         return True, ReasonCode.LEGAL
 
     @staticmethod
-    def verify_movement_legality(
-        entity: EntityState,
-        target_pos: Tuple[float, float],
-        state_or_context: Any,
-        move_speed_mult: float = 1.0
-    ) -> Tuple[bool, ReasonCode]:
-        """
-        V2 Authoritative Movement Law:
-        Validates if entity has enough readiness for the specific terrain cost of the target tile.
-        VERIFIED v2: movement_readiness_gating
-        """
-        # 0. The mover's own checks: status refuses before occupancy, readiness after it
-        mover_ok, mover_reason = verify_mover(entity, move_speed_mult)
-        if mover_reason == ReasonCode.ATTACKER_STATUS_BLOCKED:
-            return False, mover_reason
-        # 1. Occupancy Check
-        ok, reason = LegalityServiceV2.verify_occupancy(target_pos, state_or_context, ignore_entity_id=entity.id)
-        if not ok:
-            return False, reason
-
-        # 2. Readiness cost. The terrain's cost is NOT here (D75): it is time, not a readiness charge. A step onto a tile of cost N takes
-        # N ticks (MovementSystem.resolve_move, NavigationComponent.step_ready_tick).
+    def verify_movement_legality(entity: EntityState, target_pos: Tuple[float, float], state_or_context: Any) -> Tuple[bool, ReasonCode]:
+        """V2 Authoritative Movement Law: a frozen or stunned body does not step, and nobody steps onto a taken or blocked tile. How long the step takes
+        is time (the walking clock, NavigationComponent.step_ready_tick), never a charge on readiness."""
+        mover_ok, mover_reason = verify_mover(entity)
         if not mover_ok:
             return False, mover_reason
-            
-        return True, ReasonCode.LEGAL
+        return LegalityServiceV2.verify_occupancy(target_pos, state_or_context, ignore_entity_id=entity.id)
 
     @staticmethod
     def _declares(repo: Any, source: str, target: str) -> bool:
@@ -244,11 +231,12 @@ class LegalityServiceV2:
 
     # VERIFIED v2: melee_engagement_rules
     @staticmethod
-    def effective_attack_range(attacker: "EntityState", state_or_context: Any) -> float:
-        """The attacker's range after its region's weather/perception penalty, which never takes adjacency away (none without region or context)."""
+    def effective_attack_range(attacker: "EntityState", state_or_context: Any, reach: Optional[float] = None) -> float:
+        """``reach`` (default: the attacker's own range; a skill's blow passes its range) after the region's weather/perception penalty, which never takes adjacency away (none without region or context)."""
+        base = attacker.combat.range if reach is None else reach
         region = LegalityServiceV2.get_region_for_position(attacker.navigation.position, state_or_context) if getattr(state_or_context, "regions", None) else None
         mult = EnvironmentService.get_weather_multipliers(region).get("perception", 1.0) if region else 1.0
-        return max(attacker.combat.range * mult, min(attacker.combat.range, 1.0))
+        return max(base * mult, min(base, 1.0))
 
     @staticmethod
     def in_attack_reach(dist: float, effective_range: float) -> bool:
@@ -260,10 +248,10 @@ class LegalityServiceV2:
         attacker: EntityState,
         target: EntityState,
         state_or_context: Any,
-        is_opportunity_attack: bool = False,
+        ignore_readiness: bool = False, reach: Optional[float] = None,
     ) -> Tuple[bool, ReasonCode]:
         """
-        Authoritative validation for a combat interaction.
+        Authoritative validation for a combat interaction. ``reach`` is the blow's own range (a skill's); None is the attacker's.
         Logic ID: COMB-004 (Melee legality depends on adjacency/engagement)
         Logic ID: COMB-005 (Ranged legality depends on range and line-of-sight)
         Logic ID: COMB-256 (Melee attack requires valid adjacency/engagement)
@@ -282,8 +270,8 @@ class LegalityServiceV2:
             return False, ReasonCode.SELF_ATTACK_ILLEGAL
 
         # 2. Readiness / Status Law
-        # Opportunity Attacks bypass readiness (Milestone 8 P0)
-        if not is_opportunity_attack and attacker.combat.readiness < 100.0:
+        # ``ignore_readiness`` judges the pair apart from the bar (which body to strike, whether to keep holding); no blow is struck with it.
+        if not ignore_readiness and attacker.combat.readiness < full_readiness():
             return False, ReasonCode.INSUFFICIENT_READINESS
         
         if any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
@@ -299,7 +287,7 @@ class LegalityServiceV2:
         dist = LegalityServiceV2.get_manhattan_dist(attacker.navigation.position, target.navigation.position)
         
         # VERIFIED v2: ranged_legality_matrix (and the melee law); the weather/perception penalty is in the effective range
-        if not LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(attacker, state_or_context)):
+        if not LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(attacker, state_or_context, reach)):
             return False, ReasonCode.OUT_OF_RANGE
 
 
@@ -327,7 +315,7 @@ class LegalityServiceV2:
         # 1. Attacker Validity
         if not attacker.lifecycle.active or not attacker.combat.alive:
             return False, ReasonCode.ATTACKER_INCAPACITATED
-        if attacker.combat.readiness < 100.0:
+        if attacker.combat.readiness < full_readiness():
             return False, ReasonCode.INSUFFICIENT_READINESS
         if any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
             return False, ReasonCode.ATTACKER_STATUS_BLOCKED
@@ -364,8 +352,8 @@ class LegalityServiceV2:
             return False, ReasonCode.SKILL_ON_COOLDOWN
             
         # 3. Cost check
-        skill = SKILL_REGISTRY.get(skill_id)
-        if skill and actor.stamina.current < skill.cost:
+        skill = skill_row(skill_id)
+        if skills_barred(actor) or (skill and actor.stamina.current < skill.cost):
             return False, ReasonCode.ACTION_EXHAUSTION
             
         return True, ReasonCode.LEGAL
@@ -523,8 +511,8 @@ class LegalityServiceV2:
     @staticmethod
     def _is_engagement_hostile(entity: EntityState, other: EntityState) -> bool:
         """
-        Real, catalog-driven hostility test for melee-engagement purposes (opportunity-attack
-        triggering, escape-tag observability, and sidestep-avoidance pathing -- the only 3 real
+        Real, catalog-driven hostility test for melee-engagement purposes (who counts as engaged,
+        and sidestep-avoidance pathing -- the
         consumers of get_engaged_hostiles_at_pos, all of which want the same answer per
         TCK-20260919-COMBAT-HOSTILITY-SOURCE-DIVERGENCE-UNIFICATION).
 

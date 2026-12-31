@@ -217,6 +217,17 @@ def _gone_marks(prior: AuthoritativeState, current: AuthoritativeState, ended: S
 
 
 def _fight_marks(prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> List[Dict[str, Any]]:
-    """Every entity-on-entity combat hit of the tick, as the gate's attack rows count them."""
-    return [{"type": "mark", "kind": "fight", "t": current.tick, "attacker": attacker.id, "victim": victim.id, "outcome": outcome, "damage": damage}
-            for attacker, victim, outcome, damage in attacks(prior, current, update)]
+    """Every entity-on-entity combat hit of the tick, as the gate's attack rows count them; ``skills`` names the skills that attacker struck that victim with and ``grazed`` counts
+    the blows of those that only grazed, each left out when none."""
+    marks = []
+    for attacker, victim, outcome, damage in attacks(prior, current, update):
+        mark = {"type": "mark", "kind": "fight", "t": current.tick, "attacker": attacker.id, "victim": victim.id, "outcome": outcome, "damage": damage}
+        blows = [b for b in update.entity_updates[victim.id].combat.fight_blows if b.attacker_id == attacker.id]
+        skills = [b.skill_id for b in blows if b.skill_id]
+        if skills:
+            mark["skills"] = skills
+        grazes = sum(b.grazed for b in blows)
+        if grazes:
+            mark["grazed"] = grazes
+        marks.append(mark)
+    return marks

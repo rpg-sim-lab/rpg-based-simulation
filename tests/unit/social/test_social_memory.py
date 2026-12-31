@@ -28,6 +28,10 @@ import dataclasses
 import json
 import pytest
 
+from src.core.creature_cards import card_of
+from src.core.models.social import CreatureCard
+from src.core.trust import known_ids, trust_in
+from tests.helpers.entities import with_social
 from src.domains.campaigns.social_memory import (
     InteractionRecord,
     SocialMemoryRecord,
@@ -256,7 +260,7 @@ def test_social_memory_record_is_immutable():
 
 def _make_entity_with_social(
     entity_id: int = 1,
-    trust_history: dict | None = None,
+    trust: dict | None = None,
     public_reputation: float = 1.0,
     alive: bool = True,
 ):
@@ -264,13 +268,14 @@ def _make_entity_with_social(
     from src.core.state import EntityState
 
     base = EntityState(id=entity_id, kind="entity")
-    social = dataclasses.replace(
-        base.social,
-        trust_history=trust_history or {},
-        public_reputation=public_reputation,
-    )
     lifecycle = dataclasses.replace(base.lifecycle, active=alive)
-    return dataclasses.replace(base, social=social, lifecycle=lifecycle)
+    base = dataclasses.replace(base, lifecycle=lifecycle)
+    cards = [CreatureCard(subject_id=i, trust=value) for i, value in (trust or {}).items()]
+    return with_social(base, cards=cards, public_reputation=public_reputation)
+
+
+def _stored_trust(entity):
+    return {i: trust_in(entity, i) for i in known_ids(entity)}
 
 
 @pytest.mark.v2_contract
@@ -278,7 +283,7 @@ def test_exporter_produces_record_from_entity_state():
     """Exporter reads trust_history + public_reputation from entity social."""
     entity = _make_entity_with_social(
         entity_id=10,
-        trust_history={5: 0.7, 20: -0.3},
+        trust={5: 0.7, 20: -0.3},
         public_reputation=1.5,
     )
     record = SocialMemoryExporter.export(entity, episode=0)
@@ -305,13 +310,13 @@ def test_exporter_empty_social_state():
 @pytest.mark.v2_contract
 def test_exporter_does_not_mutate_entity():
     """Export must be a pure read — original entity.social must not change."""
-    entity = _make_entity_with_social(trust_history={7: 0.5}, public_reputation=1.2)
-    original_trust = dict(entity.social.trust_history)
+    entity = _make_entity_with_social(trust={7: 0.5}, public_reputation=1.2)
+    original_trust = _stored_trust(entity)
     original_rep = entity.social.public_reputation
 
     SocialMemoryExporter.export(entity, episode=0)
 
-    assert entity.social.trust_history == original_trust
+    assert _stored_trust(entity) == original_trust
     assert entity.social.public_reputation == original_rep
 
 
@@ -333,10 +338,10 @@ def test_importer_applies_trust_history():
         entity_id=1,
         relationship_scores={5: 0.8, 10: -0.4},
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
-    assert result.social.trust_history[5] == pytest.approx(0.48)
-    assert result.social.trust_history[10] == pytest.approx(-0.36)
+    assert card_of(result.social, 5).trust == pytest.approx(0.48)
+    assert card_of(result.social, 10).trust == pytest.approx(-0.36)
 
 
 @pytest.mark.v2_contract
@@ -351,7 +356,7 @@ def test_importer_applies_reputation():
         entity_id=1,
         faction_reputation={"default": 1.7},
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     assert result.social.public_reputation == pytest.approx(1.02)
 
@@ -364,7 +369,7 @@ def test_importer_no_default_reputation_leaves_original():
         entity_id=1,
         faction_reputation={"guild_a": 0.5},  # no "default" key
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     assert result.social.public_reputation == pytest.approx(1.3)
 
@@ -378,16 +383,27 @@ def test_importer_additive_merge_trust():
     """
     entity = _make_entity_with_social(
         entity_id=1,
-        trust_history={5: 0.3},  # entity already has trust for entity 5
+        trust={5: 0.3},  # entity already has trust for entity 5
     )
     record = SocialMemoryRecord(
         entity_id=1,
         relationship_scores={5: 0.5},  # carried: +0.5 for entity 5, decays to 0.3
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     # 0.3 (existing) + 0.3 (decayed carried: 0.5×0.6) = 0.6
-    assert result.social.trust_history[5] == pytest.approx(0.6)
+    assert card_of(result.social, 5).trust == pytest.approx(0.6)
+
+
+@pytest.mark.v2_contract
+def test_importer_stops_at_the_ends_of_the_trust_scale():
+    """An import on top of existing trust stays on -1..1 (decayed carried values: +0.48 and -0.72)."""
+    entity = _make_entity_with_social(entity_id=1, trust={5: 0.9, 10: -0.9})
+    record = SocialMemoryRecord(entity_id=1, relationship_scores={5: 0.8, 10: -0.8})
+
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
+
+    assert _stored_trust(result) == {5: 1.0, 10: -1.0}
 
 
 @pytest.mark.v2_contract
@@ -404,15 +420,15 @@ def test_importer_returns_new_entity_state():
         relationship_scores={42: 0.9},
         faction_reputation={"default": 1.5},
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
 
     # Original must be unchanged
     assert entity.social.public_reputation == pytest.approx(1.0)
-    assert 42 not in entity.social.trust_history
+    assert 42 not in known_ids(entity)
     # Result must be a distinct object with the decayed values
     assert result is not entity
     assert result.social.public_reputation == pytest.approx(0.9)   # 1.5 × 0.6
-    assert result.social.trust_history[42] == pytest.approx(0.54)  # 0.9 × 0.6
+    assert card_of(result.social, 42).trust == pytest.approx(0.54)  # 0.9 × 0.6
 
 
 # ---------------------------------------------------------------------------
@@ -527,9 +543,9 @@ def test_importer_applies_decay_before_merge():
         entity_id=1,
         relationship_scores={99: 1.0},
     )
-    result = SocialMemoryImporter.apply(entity, record)
+    result = SocialMemoryImporter.apply(entity, record, tick=0)
     # Decay applied: 1.0 × 0.6 = 0.6; no existing trust → final = 0.6
-    assert result.social.trust_history[99] == pytest.approx(0.6)
+    assert card_of(result.social, 99).trust == pytest.approx(0.6)
 
 
 # ---------------------------------------------------------------------------

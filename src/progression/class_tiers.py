@@ -1,8 +1,16 @@
 from __future__ import annotations
 import dataclasses
-from typing import Dict, Optional
+from typing import Dict, Optional, Set
 from src.core.state import AttributeComponent
 from src.core.classes import CLASS_TIER_REGISTRY
+from src.progression.breakthroughs import BreakthroughService
+
+
+def attributes_in_effect(attributes: AttributeComponent, active_breakthroughs: Optional[Set[str]], class_id: Optional[str]) -> AttributeComponent:
+    """The attributes a body acts with: its own plus what its breakthroughs and its class give (never stored). The one place the two gifts are added."""
+    with_breakthroughs = BreakthroughService.apply_bonuses(active_breakthroughs or set(), attributes)
+    return ClassTierService.apply_bonuses(class_id, with_breakthroughs)
+
 
 class ClassTierService:
     """

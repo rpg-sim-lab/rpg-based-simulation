@@ -1,6 +1,6 @@
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, EntityState, GroupRecord, SocialBond
+from src.core.state import AuthoritativeState, EntityState, GroupRecord
 from src.core.strategic import ContractState, ContractKind, ContractStatus
 from src.core.updates import StateUpdate, EntityUpdate
 from src.systems.social_systems.contracts import ContractService
@@ -167,7 +167,7 @@ def test_social_phase7_betrayal_consequences():
     leader = replace(leader, strategic=replace(leader.strategic, contracts={"c1": contract}))
     
     # 2. Resolve with Betrayal by Leader (1)
-    strat_up, social_ups = ContractService.resolve_contract_outcome(leader, contract.id, success=False, betrayal=True, betrayer_id=1)
+    strat_up, social_ups = ContractService.resolve_contract_outcome(leader, contract.id, success=False, betrayal=True, betrayer_id=1, tick=100)
     
     assert strat_up.contracts_add_or_update[0].status == ContractStatus.BETRAYED
     

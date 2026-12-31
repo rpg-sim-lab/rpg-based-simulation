@@ -1,12 +1,18 @@
 from dataclasses import replace
+
 import pytest
+
 from src.core.state import (
-    EntityState, IdentityComponent, AttributeComponent, 
-    EquipmentComponent, EquipSlot, CombatComponent, StaminaComponent,
-    WoundState
+    AttributeComponent,
+    CombatComponent,
+    EntityState,
+    EquipmentComponent,
+    EquipSlot,
+    IdentityComponent,
+    WoundState,
 )
+from src.engine.rpg_depth import SkillScalingService, WoundService
 from src.progression.leveling import LevelingService
-from src.engine.rpg_depth import SkillScalingService, StaminaService, WoundService
 from tests.helpers.invented_items import HEAVY_PLATE, declare_item
 
 
@@ -30,8 +36,8 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     # HP: 100 + 10*2 + 10*0.5 = 125
     # ATK: 10 + 10*0.5 = 15
     # DEF: 5 + 10*0.3 = 8
-    # Evasion: 0.05 + 10*0.001 = 0.06
-    # Move Cost: 10 + 0 - 1 = 9
+    # Evasion (the chance to be only grazed): 0.05 + (10 - 5)*0.01 = 0.10
+    # Move Cost: the plain 10, whatever the agility or the gear (load slows a step on the walking clock)
     
     attrs = AttributeComponent(strength=10, vitality=10, agility=10, endurance=10)
     
@@ -40,9 +46,9 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     assert stats["max_hp"] == 125
     assert stats["atk"] == 15
     assert stats["def_stat"] == 8
-    assert stats["evasion"] == pytest.approx(0.06)
-    assert stats["move_cost"] == 9.0
-    
+    assert stats["evasion"] == pytest.approx(0.10)
+    assert stats["move_cost"] == 10.0
+
     # 2. With Gear (the content's Iron Sword + an invented Iron Plate)
     # Iron Sword: Atk +10, Weight 3.0
     # Iron Plate: Def +15, Weight 12.0
@@ -50,7 +56,7 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     # HP: 125
     # ATK: 15 + 10 = 25
     # DEF: 8 + 15 = 23
-    # Move Cost (docs/mechanics/01_entity_anatomy.md, Movement): 10 + (15/5) - 1 = 10 + 3.0 - 1 = 12.0
+    # Move Cost: unchanged by the weight, see above
     
     equip = EquipmentComponent(slots={
         EquipSlot.MAIN_HAND: "iron_sword",
@@ -60,7 +66,7 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     stats_gear = LevelingService.recalculate_combat_stats(attrs, equipment=equip)
     assert stats_gear["atk"] == 25
     assert stats_gear["def_stat"] == 23
-    assert stats_gear["move_cost"] == 12.0
+    assert stats_gear["move_cost"] == 10.0
     
     print("\nSuccessfully verified Stat Recalculation (Attributes + Gear).")
 
@@ -98,14 +104,11 @@ def test_combat_stats_stay_within_bounds_after_normal_recalculation():
 
     print("\nSuccessfully verified CombatComponent/derived-stat invariants (SUB-051).")
 
-def test_encumbrance_scaling():
-    attrs = AttributeComponent(agility=10) # -1.0 cost
-    
-    # 50kg weight -> +10.0 cost
-    # Base 10.0 + 10.0 - 1.0 = 19.0
-    
+def test_neither_weight_nor_agility_moves_the_gate():
+    attrs = AttributeComponent(agility=10)
+
     # We need to mock ItemRegistry or use real items
-    from src.core.items import ItemRegistry, ItemDefinition, ItemKind
+    from src.core.items import ItemDefinition, ItemKind, ItemRegistry
     # Create a heavy item
     heavy_item = ItemDefinition(id="heavy_anvil", name="Anvil", kind=ItemKind.MATERIAL, weight=50.0)
     ItemRegistry._items["heavy_anvil"] = heavy_item
@@ -113,21 +116,9 @@ def test_encumbrance_scaling():
     equip = EquipmentComponent(slots={EquipSlot.OFF_HAND: "heavy_anvil"})
     stats = LevelingService.recalculate_combat_stats(attrs, equipment=equip)
     
-    assert stats["move_cost"] == 19.0
-    print("\nSuccessfully verified Encumbrance scaling.")
+    assert stats["move_cost"] == 10.0
 
 def test_stamina_and_wounds():
-    stamina = StaminaComponent(current=100.0, max_stamina=100.0)
-    
-    # Drain move
-    cost = StaminaService.drain_move(stamina)
-    assert cost == 3.0
-    
-    # Exhaustion check
-    stamina_low = replace(stamina, current=5.0)
-    assert StaminaService.is_exhausted(stamina_low)
-    assert StaminaService.get_exhaustion_multiplier(stamina_low) == 0.7
-    
     # Wound impact
     attrs = AttributeComponent(strength=10, vitality=10, agility=10, endurance=10)
     wound = WoundState(id="w1", kind="SLASH", severity=0.5, tick_inflicted=100, atk_penalty=5, def_penalty=3, max_hp_penalty=20)

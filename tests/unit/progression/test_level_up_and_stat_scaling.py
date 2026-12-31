@@ -66,7 +66,7 @@ def test_passive_skill_bonus():
               .build())
     state = AuthoritativeState(entities={1: entity}, tick=0, seed=0)
     
-    # Learn swift_reflexes (+0.1 evasion)
+    # Learn swift_reflexes (+0.05 evasion)
     update = StateUpdate(entity_updates={
         1: EntityUpdate(entity_id=1, identity=IdentityUpdate(learned_skills=["swift_reflexes"]))
     })
@@ -74,7 +74,7 @@ def test_passive_skill_bonus():
     final_state = ApplyPath.apply_generation(state, update)
     hero = final_state.entities[1]
     
-    assert pytest.approx(hero.combat.evasion) == 0.16 # 0.06 base + 0.1 skill
+    assert pytest.approx(hero.combat.evasion) == 0.15 # 0.05 first chance (the derivation's base) + 0.05 agility 10 + 0.05 skill
 
 def test_attribute_stat_scaling():
     """Verify that increasing attributes updates combat stats."""

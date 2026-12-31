@@ -57,7 +57,6 @@ export interface ItemEntry {
   def_bonus: number;
   spd_bonus: number;
   max_hp_bonus: number;
-  crit_rate_bonus: number;
   evasion_bonus: number;
   luck_bonus: number;
   matk_bonus: number;

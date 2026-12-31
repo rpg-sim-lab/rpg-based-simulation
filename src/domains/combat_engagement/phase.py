@@ -92,22 +92,21 @@ def _read_through_cognition(
     tick_update: Optional[StateUpdate],
 ):
     """
-    TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER (real, disclosed cross-phase bug found via
-    tests/integration/scenarios/test_causal_memory_route_scoring_e2e.py, not the ticket's own
-    unit suite): `EntityUpdate.merge()`'s own `cognition_bundle_set` field is a whole-object
-    REPLACE, not a per-subfield merge (src/core/updates.py). `memory_update` runs BEFORE
+    TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER (real, disclosed cross-phase bug):
+    `EntityUpdate.merge()`'s own `cognition_bundle_set` field is a whole-object
+    REPLACE, not a per-subfield merge (src/core/updates.py). An earlier phase may run BEFORE
     `combat_engagement` in the same tick's pipeline (src/engine/pipeline.py) -- if this phase built
     its own updated CognitionModel from `entity.cognition` (the tick-START snapshot) and staged it
     via `cognition_bundle_set`, merging that into the tick's already-accumulated `update` silently
-    DISCARDED whatever MemoryUpdatePhase (or any other earlier phase) had already written for that
-    same entity this same tick -- e.g. a real `causal.entries` write vanishing the instant
+    DISCARDED whatever an earlier phase had already written for that
+    same entity this same tick the instant
     `ENABLE_COMBAT_ENGAGEMENT` went live, with no error, because "replace" doesn't merge sub-trees.
 
     Priority order for the base cognition to build on top of: (1) this phase's OWN
     already-accumulated write for this entity this call (`entity_updates` -- covers a witness who
     is also separately evaluated by the main per-actor loop in this same `apply()` invocation),
-    (2) an EARLIER pipeline phase's write THIS SAME TICK (`tick_update` -- covers memory_update and
-    any other phase that runs before combat_engagement), (3) the tick-start snapshot on the entity
+    (2) an EARLIER pipeline phase's write THIS SAME TICK (`tick_update` -- covers
+    any phase that runs before combat_engagement), (3) the tick-start snapshot on the entity
     itself (no prior write this tick at all).
     """
     from src.core.cognition_write import read_through_cognition
@@ -131,7 +130,7 @@ def _merge_observation_into_updates(
     into `entity_updates[observer.id]` in place -- reads any `cognition_bundle_set` an earlier
     write THIS SAME tick already staged for `observer`, whether from this same phase call (a
     witness who is also, separately, evaluating its own nearest hostile this tick) or from an
-    earlier pipeline phase such as memory_update (`_read_through_cognition`'s own docstring).
+    earlier pipeline phase (`_read_through_cognition`'s own docstring).
     """
     subject_key = opponent_subject_key(target_id)
     base_cognition = _read_through_cognition(observer.id, observer.cognition, entity_updates, tick_update)
@@ -284,9 +283,8 @@ class CombatEngagementPhase:
         if not actors:
             return update
 
-        # Lazy import matching RoleModelSelectionPhase's own precedent for the identical query
-        # shape (src/strategy/role_model_phase.py) -- avoids a module-level import cycle risk
-        # between src.engine and src.domains.combat_engagement.
+        # Lazy import: avoids a module-level import cycle risk between src.engine and
+        # src.domains.combat_engagement.
         from src.engine.spatial_query import SpatialQueryService
 
 
@@ -306,10 +304,9 @@ class CombatEngagementPhase:
             # 1000 entities before this fix (flat regardless of real combat-event count, ruling out
             # witnessed-combat as the cost driver). Fixed by using the same real, populated,
             # cached spatial index (`SpatialQueryService.nearby_entities()`,
-            # `src/engine/spatial_query.py`, backed by `WorldIndexService.get_indexes()`) that
-            # `RoleModelSelectionPhase` already uses for an identical radius-query shape
-            # (`src/strategy/role_model_phase.py`) -- not a design choice, a working replacement
-            # for a check that was never wired to anything real.
+            # `src/engine/spatial_query.py`, backed by `WorldIndexService.get_indexes()`)
+            # -- not a design choice, a working replacement for a check that was never wired
+            # to anything real.
             nearby_ids = SpatialQueryService.nearby_entities(state, actor.navigation.position, 10.0)
             nearby = [
                 e
@@ -420,8 +417,7 @@ class CombatEngagementPhase:
 
             # TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER: persist this tick's passive
             # observation into the actor's own durable OpponentModel collection -- read-through-
-            # then-replace, following MemoryUpdatePhase.apply()'s own precedent
-            # (src/domains/memory/phase.py) for writing a nested cognition sub-model via
+            # then-replace, the shape an earlier phase uses for writing a nested cognition sub-model via
             # EntityUpdate.cognition_bundle_set. Salience uses outcome_severity=0.0 here: no
             # combat occurred this tick, only observation (Sec 13.6's own combat-vs-observation
             # distinction; a real combat outcome's higher severity is Step 5's own concern).

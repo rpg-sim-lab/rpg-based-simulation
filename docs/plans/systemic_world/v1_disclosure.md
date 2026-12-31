@@ -72,9 +72,9 @@ row or roadmap item in `owner_decision_memo.md` / `roadmap.md`) and what happens
 
 | # | Disclosure | Source | After v1 |
 |---|---|---|---|
-| S1 | VERBATIM: "Trust never rises within an episode (its positive writers are unwired). Grief and trust-gated party composition therefore never fire. The other social rules run on bond sentiment, or on a fixed 0.5 trust default that is a constant, not earned trust." | designer, 2026-10-17 | step (ii): trust rises only from real outcome records, never from the per-tick cooperation posture |
+| S1 | VERBATIM: "Trust never rises within an episode (its positive writers are unwired). Grief and trust-gated party composition therefore never fire. The other social rules run on bond sentiment, or on a fixed 0.5 trust default that is a constant, not earned trust." | designer, 2026-10-17 | step (ii): trust rises only from real outcome records, never from the per-tick cooperation posture. The starting value is fixed since divergence 2.334: a stranger is 0 stored, 0.5 as a share, for every reader; trust still never rises |
 | S2 | One abandonment cuts trust every tick until the group dissolves (to -1.0 after about 4 hits, 1-3 ticks apart, 3-56 hits per pair measured on seed 42; grudge to its 5.0 cap after about 17 hits, counted from the code, not measured). Partner fit and group-objective propagation read the result. | owner, 2026-10-18 | step (i): one cut per abandonment episode, as a typed episode record |
-| S3 | Rules with no bond to fall back on read trust (stored -1..1) as if it were 0..1. | owner, 2026-10-18 | step (i): one trust scale contract for every reader |
+| S3 | Rules with no bond to fall back on read trust (stored -1..1) as if it were 0..1. | owner, 2026-10-18 | done, divergence 2.334 (`TCK-20261228-TRUST-IS-STORED-ON-ONE-SCALE-AND-READ-ON-ANOTHER`): one scale, `src/core/trust.py` |
 | S4 | Faction pairwise tension never rises within an episode (0.0 in 3 of 4 corpus worlds). | #636 triage, 2026-10-18 | merged into "faction tension from real acts", after the Q1 override removal |
 
 ## N. Needs and survival

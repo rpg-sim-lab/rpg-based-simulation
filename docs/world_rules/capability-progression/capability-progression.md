@@ -421,8 +421,8 @@ real trigger, never an unconditional or arbitrary kind edit.
   repository. Only combat/quest XP and injury/scars durably change capability.
 - **MISSING — no combat outcome beyond kill/defeat/survive/withdrawal exists.** Confirmed real
   `outcome_kind` values: `KILL`/`DEFEAT`/`SURVIVE`/`REJECTED` (`src/engine/combat.py`; `REBIRTH`/
-  `PERMADEATH` retired 2026-10-01), plus a real, separately-produced `FLED` (withdrawal,
-  `src/engine/movement.py`'s `combat_escape="EVASIVE_SUCCESS"`). No surrender, capture, or
+  `PERMADEATH` retired 2026-10-01), plus a real, separately-produced `FLED` (withdrawal, the
+  `combat_escape` record the decision writes when a flight ends well). No surrender, capture, or
   forced-displacement-as-a-combat-outcome exists. `src/world/displacement.py` exists but is a
   calamity-driven, World-Evolution-domain population-relocation mechanism, unrelated to combat
   defeat — a naming near-collision worth flagging, not a semantic overlap.

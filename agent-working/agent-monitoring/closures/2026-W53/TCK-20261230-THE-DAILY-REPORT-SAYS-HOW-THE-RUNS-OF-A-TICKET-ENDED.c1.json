@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0f495adc03e6660cec2d98e1d6e275c442f6e36f",
+  "close_ts": "2026-12-30T01:19:03Z",
+  "closure_id": "TCK-20261230-THE-DAILY-REPORT-SAYS-HOW-THE-RUNS-OF-A-TICKET-ENDED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261230-THE-DAILY-REPORT-SAYS-HOW-THE-RUNS-OF-A-TICKET-ENDED",
+    "claude-TCK-20261230-THE-DAILY-REPORT-SAYS-HOW-THE-RUNS-OF-A-TICKET-ENDED-1798593541543"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261230-THE-DAILY-REPORT-SAYS-HOW-THE-RUNS-OF-A-TICKET-ENDED",
+  "tier": "hotfix",
+  "writer": "hand"
+}

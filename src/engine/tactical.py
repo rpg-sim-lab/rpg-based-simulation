@@ -12,25 +12,28 @@ from src.engine.positioning import PositioningService
 from src.core.held_intent import HeldAction, IntentSubject, SubjectKind
 from src.core.strategic import GoalKind, ProjectStatus, gives_direction, same_kind, suspend_record
 from src.core.movement_modes import MovementMode
+from src.core.trust import regard_share_in
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
-from src.core.skills import SkillDefinition, active_skill
+from src.content.blow_settings import full_readiness
 from src.content.decision_settings import decision_settings
+from src.engine.blow_choice import choose_blow
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.rpg_depth import WoundService
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import carry_on_proposal, comparison_due, comparison_row, decide, eat_here_proposal, may_carry_on, with_intent
+from src.engine.decision.flight_end import notes_flight_end
 from src.engine.decision.strike_candidates import chosen_target
 from src.engine.tactical_destinations import wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
 from src.engine.tactical_threat import attacked_me_recently
 from src.engine.tactical_rest import Meal, food_at_hand, gear_at_hand, rest_in_place_update
 from src.engine.sleep_debt import COLLAPSE_LINE, SLEEP_DEBT, collapse_update, must_collapse
-from src.engine.tactical_approach import await_quarry_update, remember_approach
+from src.engine.tactical_approach import await_quarry_update, remember_approach, remember_chase, with_haste
 from src.engine.tactical_hold import held_swing_update, leash_return_update, stalemate_break_update
 from src.engine.hostility import source_identity
-from src.engine.tactical_objective import arrived_meal, pursue_objective
+from src.engine.tactical_objective import arrived_meal, pursue_objective, step_aside_update
 from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
@@ -195,12 +198,12 @@ def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Opt
     return others, meal
 
 
-def pick_highest_power_skill(available_skills: List[SkillDefinition]) -> SkillDefinition:
-    """Choice Bias (COMB-264/265): the highest-power skill; deterministic tie-break: power, then skill id.
-
-    ``learned_skills`` is a set, so without the id key an equal-power tie would follow PYTHONHASHSEED.
-    """
-    return min(available_skills, key=lambda skill: (-skill.power, skill.id))
+def _idle(state: "AuthoritativeState", entity: "EntityState", stands: bool) -> EntityUpdate:
+    """The decision to idle: a body on a door tile steps aside unless it ``stands`` (a guard on its post, a body that weighs a danger); any other stays where it is."""
+    aside = None if stands else step_aside_update(state, entity, _is_decided_task(entity.task))
+    if aside is None:
+        return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)
+    return _leave(entity, note_reflex(state, entity, ReflexId.STEP_ASIDE, (ReflexInput("tile_found", aside.navigation is not None, None, None),), aside), state.tick)
 
 
 class TacticalDecisionSystem:
@@ -218,6 +221,7 @@ class TacticalDecisionSystem:
     """
 
     @staticmethod
+    @notes_flight_end
     def evaluate_entity_intent(
         state: AuthoritativeState,
         entity: EntityState,
@@ -228,6 +232,7 @@ class TacticalDecisionSystem:
         Determines the next tactical intent for an entity.
         Bounded to local visibility and immediate combat state.
         Optimized v2.5: Accepts pre-calculated neighbours from cognition domain; ``region_trauma`` is not read here (the danger reading takes its own).
+        A choice that ends a held flight well notes it in the same update (``notes_flight_end``).
         """
 
         # 0. Global Legality Guard
@@ -263,8 +268,7 @@ class TacticalDecisionSystem:
             # Domain 7 Hardening: Trust-based focus fire bias
             group_bias = 1.0
             if group and group.shared_target_id == h.id:
-                bond = entity.social.bonds.get(group.leader_id)
-                trust = (bond.sentiment + 1.0) / 2.0 if bond else entity.social.trust_history.get(group.leader_id, 0.5)
+                trust = regard_share_in(entity, group.leader_id)
                 
                 # Trust mapping:
                 # If trust is < 0.2, bias is 1.0 (neutral, ignoring leader).
@@ -284,7 +288,7 @@ class TacticalDecisionSystem:
             return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, h.combat.hp / max(1, h.combat.max_hp), dist, h.id)
 
         # 2. The comparison: flight or keeping away, the strike, eating here and carrying on, chosen once.
-        target = None
+        target, strike_bid = None, 0.0
         if due:
             others, meal = _ready_proposals(entity, reading, at_hand, arrived_meal(state, entity, TacticalDecisionSystem._resolve_target_position))
             decision = decide(entity, state, reading, others, target_score)
@@ -298,10 +302,10 @@ class TacticalDecisionSystem:
                 flees = action is HeldAction.FLEE
                 move_reason, reflex = ("FLEE_THREAT", ReflexId.FLEE_THREAT) if flees else ("KEEP_DISTANCE", ReflexId.KEEP_DISTANCE)
                 suspension = _suspension_for(entity, None, fled, state.tick) if flees else None
-                move = flight_from(state, entity, fled, move_reason, suspension)
+                move = with_haste(flight_from(state, entity, fled, move_reason, suspension), winner.proposal.bid if flees else 0.0)  # a won flight is worth its bid; keeping away walks
                 return _leave(entity, note_reflex(state, entity, reflex, (ReflexInput("danger", decision.reading.total, None, None),), move), state.tick, action, winner.proposal.subject)
-            if action is HeldAction.STRIKE:
-                target = decision.target
+            if winner is not None and action is HeldAction.STRIKE:
+                target, strike_bid = decision.target, winner.proposal.bid
             elif _holds_act_task(entity, state) and (winner is not None or may_carry_on(entity, reading)):
                 return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)  # carrying on is going on with the act in hand
             elif winner is None and not may_carry_on(entity, reading):
@@ -321,6 +325,7 @@ class TacticalDecisionSystem:
                 return _carried_on(entity, note_reflex(state, entity, ReflexId.OBJECTIVE_STEP, (), objective_update), under_danger, state.tick)
 
             # 4.1 Role-Based Obligation (Phase 7)
+            on_post = False  # a guard standing where it guards from is not idle
             if group:
                 leader = state.entities.get(group.leader_id)
                 if leader and leader.combat.alive:
@@ -331,6 +336,7 @@ class TacticalDecisionSystem:
                             # Guard position near leader
                             guard_pos = PositioningService.find_guard_position(entity, leader, None, state)
                             purpose = purpose_of(entity, None, MovementMode.GUARD)
+                            on_post = guard_pos == entity.navigation.position
                             if guard_pos != entity.navigation.position and propose_target(entity, guard_pos, state.tick, purpose) is not None:
                                 return _leave(entity, note_reflex(state, entity, ReflexId.CONTRACT_OBLIGATION_GUARD, (ReflexInput("leader_id", leader.id, None, None), ReflexInput("role", role, None, None)), EntityUpdate(
                                     entity_id=entity.id,
@@ -357,14 +363,13 @@ class TacticalDecisionSystem:
                         )
                     )), state.tick)
 
-            return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)
+            return _idle(state, entity, on_post or due)
 
         # 4. The strike's way of being carried out. Nothing below picks another body or another action.
         in_play = [t.body for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW and t.body.id != target.id]
         hostiles = [target, *in_play]
         strat_up = _suspension_for(entity, target.id, hostiles, state.tick)
         strike = partial(_leave, entity, tick=state.tick, action=HeldAction.STRIKE, subject=IntentSubject(SubjectKind.BODY, (target.id,)))
-        is_attack_legal, _ = LegalityServiceV2.verify_attack_legality(entity, target, state)  # Logic ID: COMB-254
 
         # 5. Decision: Attack vs Positioning (Kiting/Closing)
         dist_to_target = abs(target.navigation.position[0] - entity.navigation.position[0]) + abs(target.navigation.position[1] - entity.navigation.position[1])
@@ -404,22 +409,6 @@ class TacticalDecisionSystem:
         # Tactical Role Logic
         role = entity.combat.tactical_role
         style = entity.combat.action_style
-        # TCK-20260831-HABIT-BIAS-WIRING: live re-derivation from habit-biased bravery, flag-
-        # gated OFF by default (bit-identical to the frozen construction-time field above).
-        # Must stay synchronized with the identical re-derivation in movement.py:resolve_move --
-        # wiring only one creates a flag-ON inconsistency between the two real ActionStyle
-        # consumers named by SUB-381.
-        flags = getattr(state, "feature_flags", None) or {}
-        if flags.get("ENABLE_HABIT_BIAS_ACTION_STYLE", "OFF") == "ON":
-            from src.domains.emotion.habit_service import HabitBiasService, HABIT_PATTERN_COMBAT_ENGAGEMENT
-            from src.content_semantics.personality import get_action_style_for_bravery
-            effective_bravery = HabitBiasService.apply_habit_bias(
-                entity.cognition.memory.habit,
-                [HABIT_PATTERN_COMBAT_ENGAGEMENT],
-                entity.identity.personality.bravery,
-            )
-            effective_bravery = max(0.0, min(1.0, effective_bravery))
-            style = get_action_style_for_bravery(effective_bravery)
 
         # 5.1 Cover Seeking and Low HP Retreat (Task 4.2/4.3)
         # Ranged threats trigger cover seeking for Skirmishers or wounded entities
@@ -520,7 +509,7 @@ class TacticalDecisionSystem:
              intercept_pos = PositioningService.find_intercept_position(entity, target, state)
              purpose = purpose_of(entity, None, MovementMode.INTERCEPT)
              if intercept_pos != target.navigation.position and propose_target(entity, intercept_pos, state.tick, purpose) is not None:
-                 return strike(note_reflex(state, entity, ReflexId.INTERCEPTING, (ReflexInput("dist_to_target", dist_to_target, 3, ">"),), remember_approach(entity, target, EntityUpdate(
+                 return strike(note_reflex(state, entity, ReflexId.INTERCEPTING, (ReflexInput("dist_to_target", dist_to_target, 3, ">"),), remember_chase(entity, target, state.tick, strike_bid, EntityUpdate(
                      entity_id=entity.id,
                      navigation=NavigationUpdate(target_set=intercept_pos, movement_mode_set=MovementMode.INTERCEPT, target_purpose_set=purpose, target_gated_set=True),
                      task=TaskUpdate(
@@ -596,11 +585,10 @@ class TacticalDecisionSystem:
 
         # (Removed, TCK-20260809-TACTICAL-DEAD-ACTIONSTYLE-SUBBRANCHES: this block previously
         # computed an ActionStyle-biased `attack_range` local variable -- AGGRESSIVE +1,
-        # EVASIVE a bare `pass` stub with no real reposition logic -- but `is_attack_legal` is
-        # already decided above (line ~401) using the entity's real, un-biased combat range,
-        # before this block ever ran, and nothing below reads this variable. Confirmed dead code,
+        # EVASIVE a bare `pass` stub with no real reposition logic -- but legality is decided
+        # by the real, un-biased reach of the blow, and nothing read this variable. Confirmed dead code,
         # not a design decision. Re-implementing it "for real" would require feeding an
-        # ActionStyle-biased range into `is_attack_legal`'s own computation -- the exact
+        # ActionStyle-biased range into that legality computation -- the exact
         # combat-legality decision point this same session's earlier tickets
         # (TCK-20260809-COMBAT-ATTACK-LEGALITY-ALWAYS-FALSE-INVESTIGATION,
         # TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE) spent significant real,
@@ -608,35 +596,16 @@ class TacticalDecisionSystem:
         # than risk regressing that freshly-verified path for a speculative game-feel effect with
         # no confirmed requirement.
 
-        if is_attack_legal:
-            # 5.5 Skill Selection (Task 8.7 Hardening)
-            # Logic ID: COMB-264 (Skill range affects tactical choice)
-            # Logic ID: COMB-265 (Skill cost affects tactical choice)
-            chosen_skill_id = None
-            if entity.identity.learned_skills:
-                available_skills = []
-                for skill_id in entity.identity.learned_skills:
-                    skill = active_skill(skill_id)
-                    if not skill: continue
-                    
-                    # Readiness/Cooldown check
-                    on_cooldown = entity.identity.cooldowns.get(skill_id, 0) > state.tick
-                    # Logic ID: COMB-266 (Readiness/cooldown affects tactical choice)
-                    
-                    if not on_cooldown and dist_to_target <= skill.range:
-                        # Cost check
-                        if entity.stamina.current >= skill.cost:
-                            available_skills.append(skill)
-                
-                if available_skills:
-                    chosen_skill_id = pick_highest_power_skill(available_skills).id
-
-            # Logic ID: COMB-267 (Exhaustion affects tactical choice)
-            # If stamina is low and no free skills, might favor basic attack or rest
-            # But resolve_attack handles stamina drain.
-
+        # 5.5 The blow, chosen before every blow (engine/blow_choice.py), then the one legality question for it (Logic ID: COMB-254)
+        # Logic ID: COMB-264 (Skill range affects tactical choice)
+        # Logic ID: COMB-265 (Skill cost affects tactical choice)
+        # Logic ID: COMB-266 (Readiness/cooldown affects tactical choice)
+        # Logic ID: COMB-267 (Exhaustion affects tactical choice)
+        blow = choose_blow(state, entity, target)
+        if blow is not None and LegalityServiceV2.verify_attack_legality(entity, target, state, reach=blow.reach)[0]:
             # Final Action Emission
-            if chosen_skill_id:
+            if blow.skill is not None:
+                chosen_skill_id = blow.skill.id
                 return strike(note_reflex(state, entity, ReflexId.SKILL_ENGAGE, (ReflexInput("skill_id", chosen_skill_id, None, None), ReflexInput("dist_to_target", dist_to_target, None, None)), EntityUpdate(
                     entity_id=entity.id,
                     strategic=strat_up,
@@ -675,9 +644,9 @@ class TacticalDecisionSystem:
             held = held_swing_update(
                 state, entity, target, strat_up,
                 {"stale_ticks": stale_ticks, "recent_positions": recent_positions,
-                 "target_identity_source": _src_identity_source})
+                 "target_identity_source": _src_identity_source, **(blow.order() if blow else {})})
             if held is not None:
-                return strike(note_reflex(state, entity, ReflexId.HOLD_BETWEEN_BLOWS, (ReflexInput("readiness", entity.combat.readiness, 100.0, "<"),), held))
+                return strike(note_reflex(state, entity, ReflexId.HOLD_BETWEEN_BLOWS, (ReflexInput("readiness", entity.combat.readiness, full_readiness(), "<"),), held))
             # Pursuit
             target_pos = target.navigation.position
             
@@ -694,7 +663,7 @@ class TacticalDecisionSystem:
             purpose = purpose_of(entity, None, MovementMode.PURSUE)
             if propose_target(entity, target_pos, state.tick, purpose) is None:  # F2 v2.2a class C: the pursuit tile is suppressed and no branch follows, so the subject stands (idle, as a held swing does)
                 return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("pursuit_tile_suppressed", True, None, None),), EntityUpdate(entity_id=entity.id, strategic=strat_up)))
-            return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("dist_to_target", dist_to_target, entity.combat.range, ">"),), remember_approach(entity, target, EntityUpdate(
+            return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("dist_to_target", dist_to_target, entity.combat.range, ">"),), remember_chase(entity, target, state.tick, strike_bid, EntityUpdate(
                 entity_id=entity.id,
                 strategic=strat_up,
                 navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=MovementMode.PURSUE, target_purpose_set=purpose, target_gated_set=True),

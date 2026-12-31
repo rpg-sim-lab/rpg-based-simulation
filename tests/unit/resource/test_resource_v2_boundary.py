@@ -274,8 +274,9 @@ def test_recruitment_moves_no_gold_until_recruit_is_wired(base_state):
 
 def test_class_hall_train_refactor():
     # Setup state: teacher (1) has no gold requirement; student (2) trusts the teacher.
-    from src.core.state import SocialBond
-    hero = (V2EntityBuilder(1)
+    from src.core.models.social import CreatureCard
+    from tests.helpers.entities import with_social
+    hero =(V2EntityBuilder(1)
             .kind("HERO")
             .location(1.0, 1.0)
             .combat(readiness=100.0)
@@ -287,10 +288,7 @@ def test_class_hall_train_refactor():
             .combat(readiness=100.0)
             .inventory(gold=0)
             .build())
-    student = replace(
-        student,
-        social=replace(student.social, bonds={1: SocialBond(target_id=1, sentiment=0.8)}),
-    )
+    student = with_social(student, cards=[CreatureCard(subject_id=1, feeling=0.8)])
 
     state = AuthoritativeState(entities={1: hero, 2: student}, tick=0, seed=123)
 

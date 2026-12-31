@@ -8,6 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.core.models.quests import QuestState
+from src.engine.checkpoint import CanonicalStateHasher
 from tools.rpg_measure import cause_record_reader as reader
 from tools.test_architecture import cause_tally, nightly_batch_activity as activity, nightly_batch_land_towns as land_towns, nightly_batch_metrics as metrics
 from tools.test_architecture import nightly_batch_repeat as repeat
@@ -112,6 +114,13 @@ class _LiveCount:
         self.row_of = {name: row for row, names in self.settings.rows.items() for name in names}
         self.at = {eid: tuple(e.navigation.position) for eid, e in state.entities.items() if e.combat.alive}
         self.ticks, self.tiles = Counter(), Counter()
+        self.held_at_start = set(self._quests(state))
+        self.quests_seen, self.quests_taken = set(), set()
+
+    @staticmethod
+    def _quests(state):
+        return {(eid, pid): pid == e.strategic.current_project_id
+                for eid, e in state.entities.items() for pid, project in e.strategic.projects.items() if isinstance(project, QuestState)}
 
     def _row(self, entity):
         strategic = entity.strategic
@@ -125,6 +134,10 @@ class _LiveCount:
         return self.row_of.get(kind, self.settings.other_row)
 
     def tick(self, state):
+        for quest, is_current in self._quests(state).items():
+            self.quests_seen.add(quest)
+            if is_current:
+                self.quests_taken.add(quest)
         for eid, entity in state.entities.items():
             now = tuple(entity.navigation.position)
             # The step taken on the tick a body dies was walked, so it counts, as in the record.
@@ -141,6 +154,9 @@ class _LiveCount:
         assert {species: sum(tiles for _, tiles, _ in bodies) for species, bodies in summed["bodies"].items()} == {
             species: self.tiles[species] for species in summed["bodies"]}
         assert len({row for _, row in self.ticks}) > 2, "the slice of ticks has too few goals to show anything"
+
+
+SHORT_RUN_TICKS = 300  # long enough for a first quest to be taken, finished and paid
 
 
 def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell(tmp_path, monkeypatch):
@@ -164,23 +180,26 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
         kernel = build_kernel("crowded_frontier", 42, run_id)
         try:
             live = _LiveCount(kernel.state)
-            for _ in range(150):
+            for _ in range(SHORT_RUN_TICKS):
                 kernel.tick_once()
                 live.tick(kernel.state)
         finally:
             kernel.shutdown()
         record_rows = [json.loads(line) for line in (run_dir / "review_record.jsonl").read_text(encoding="utf-8").splitlines()]
         live.assert_equals(activity.of_rows(record_rows))  # what each body did, counted a second way from the live state at every tick
-        (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, 150, "sha", kernel.state, run_dir, (42,)))
+        hash_before = CanonicalStateHasher.get_hash(kernel.state)
+        (cell,) = metrics.compute(RunArtifacts("crowded_frontier", 42, SHORT_RUN_TICKS, "sha", kernel.state, run_dir, (42,)))
+        events = [json.loads(line) for line in (run_dir / "simulation_events.jsonl").read_text(encoding="utf-8").splitlines()]
+        paid = {(e["entity_id"], e["payload"]["source_id"]) for e in events if e["event_type"] == "quest_reward_dispensed"}
         bodies = repeat.initial_bodies("crowded_frontier", 42)
-        repeat.walk(run_dir, bodies, 150)
+        repeat.walk(run_dir, bodies, SHORT_RUN_TICKS)
         # the land and towns values carried from the same replay are the final ones, and a replay that lost a place is refused
         records = list(land_towns.iter_updates(run_dir))
         start = land_towns.initial_land("crowded_frontier", 42)
         assert any(update.get("nodes_add") for _tick, update in records)
         with pytest.raises(land_towns.ReplayError, match="places"):
             land_towns.measure(start, [(tick, {**update, "nodes_add": []}) for tick, update in records],
-                               land_towns.land_of(kernel.state), 150, land_towns.settings())
+                               land_towns.land_of(kernel.state), SHORT_RUN_TICKS, land_towns.settings())
         # the walk rebuilt from the replay must agree with the run's own final state
         rebuilt = {eid: (b.position, b.mode, b.work_kind, b.payload.get("reason")) for eid, b in bodies.items() if b.active and b.alive}
         final = {eid: (tuple(e.navigation.position), e.navigation.movement_mode, e.task.work_kind, e.task.payload.get("reason"))
@@ -193,6 +212,9 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
     assert cell["species"] and cell["person_ticks"] > 0 and len(cell["final_hash"]) == 64
     assert "not_read" not in cell["hard_rules"] and set(cell["hard_rules"]) == {"V1", "V2", "V6", "V8"}
     assert "not_read" not in cell["repeated_moves"] and "not_read" not in cell["state_digests"] and "terrain" in cell["state_digests"]
+    assert not live.held_at_start and live.quests_taken and paid, "the run has too few quests to show anything"
+    assert cell["quests"] == {"created": len(live.quests_seen), "taken": len(live.quests_taken), "finished": len(paid)}
+    assert cell["final_hash"] == hash_before
 
 
 def test_two_causes_for_one_pair_make_two_rows_with_their_first_ticks():

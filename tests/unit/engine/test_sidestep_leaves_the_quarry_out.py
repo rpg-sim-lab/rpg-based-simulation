@@ -53,7 +53,7 @@ def test_the_sidestep_counts_every_hostile_but_the_quarry(kind, second_hostile, 
     assert LegalityServiceV2.get_engaged_hostiles_at_pos(BESIDE_QUARRY, chaser, state) == beside
     assert LegalityServiceV2.get_engaged_hostiles_at_pos(AWAY, chaser, state) == []
 
-    query = StepQuery(REJECTED_STEP, QUARRY_AT, 1.0, quarry_id)
+    query = StepQuery(REJECTED_STEP, QUARRY_AT, quarry_id)
 
     assert MovementSystem._find_sidestep(chaser, query, state) == expected
 
@@ -69,6 +69,6 @@ def test_the_quarry_is_left_out_only_when_it_is_not_on_the_rejected_step(kind, q
     state = make_state(entities=[chaser, _body(QUARRY, QUARRY_AT, *quarry_spec)], tick=1, seed=42, world_time=DAY_WORLD_TIME)
     quarry = Quarry((int(quarry_now[0]), int(quarry_now[1])), quarry_now != QUARRY_AT, body_id=QUARRY)
 
-    query = _step_query(REJECTED_STEP, QUARRY_AT, 1.0, SlidingTick(quarry=quarry))
+    query = _step_query(REJECTED_STEP, QUARRY_AT, SlidingTick(quarry=quarry))
 
     assert MovementSystem._find_sidestep(chaser, query, state) == expected

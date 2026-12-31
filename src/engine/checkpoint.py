@@ -27,7 +27,9 @@ if TYPE_CHECKING:
 # `quest_registry`, `factions`, `clans`, `information_providers`, `CombatComponent.last_hit_tick`); nothing else changed, so a v3 digest is not comparable with a v2 one.
 # v4 (TCK-20261109-A-FLIGHT-WEIGHS-THE-FREE-SWING-IT-WOULD-TAKE): v3 plus `CombatComponent.last_hit_damage`; nothing else changed, so a v4 digest is not comparable with a v3 one.
 # v5 (TCK-20261103-A-GROUP-HIT-RECORDS-ONLY-ITS-FIRST-ATTACKER): v4 plus `CombatComponent.last_hit_attackers` and `last_hit_damages`; nothing else changed, so a v5 digest is not comparable with a v4 one.
-PROOF_DIGEST_SCHEME = "flat-sha256-v5"
+# v6 (TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR): v5 without the dormant cognition and social fields; nothing else changed, so a v6 digest is not comparable with a v5 one.
+# v7 (TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS): v6 with the social stratum's seven per-creature keys replaced by `cards`; nothing else changed, so a v7 digest is not comparable with a v6 one.
+PROOF_DIGEST_SCHEME = "flat-sha256-v7"
 
 # With `replay_digest_every_tick` off, an audit_mode run hashes the state at tick 0 (`RUN_START`) and at every multiple of this many ticks; a live run hashes only at the end
 # (PERF-D5 amendment 2026-11-29). Counted in tick numbers, never the wall clock. TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.

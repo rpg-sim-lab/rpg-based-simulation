@@ -9,12 +9,10 @@ if TYPE_CHECKING:
         AgreedTask,
         BlockerRemoval,
         BlockerState,
-        CandidateZone,
         CommittedIntention,
         ConcernState,
         ContractState,
         DirectiveState,
-        HypothesisState,
         LeadState,
         MarriageState,
         ProjectState,
@@ -48,12 +46,6 @@ class StrategicUpdate:
     # Concerns
     concerns_add_or_update: list[ConcernState] = field(default_factory=list)
     concerns_remove: list[str] = field(default_factory=list)
-    # Candidate Zones
-    candidate_zones_add_or_update: list[CandidateZone] = field(default_factory=list)
-    candidate_zones_remove: list[str] = field(default_factory=list)
-    # Hypotheses
-    hypotheses_add_or_update: list[HypothesisState] = field(default_factory=list)
-    hypotheses_remove: list[str] = field(default_factory=list)
     # Source Trust
     source_trust_updates: list[SourceTrustEntry] = field(default_factory=list)
     # Contracts
@@ -87,16 +79,14 @@ class StrategicUpdate:
     agreed_tasks_remove: Tuple[str, ...] = ()
 
     def is_noop(self) -> bool:
-        """True when no blocker, lead, directive, project, concern, zone, hypothesis or intention change is staged."""
+        """True when no blocker, lead, directive, project, concern or intention change is staged."""
         return (not self.blockers_add_or_update and not self.blockers_remove and not self.blockers_removed_for and
                 not self.leads_add_or_update and not self.leads_remove and
                 not self.directives_add_or_update and not self.directives_remove and
                 not self.projects_add_or_update and not self.projects_remove and not self.project_scores_set and
                 self.current_project_id_set is None and self.current_objective_id_set is None and
                 not self.boredom_delta and not self.concerns_add_or_update and
-                not self.concerns_remove and not self.candidate_zones_add_or_update and
-                not self.candidate_zones_remove and not self.hypotheses_add_or_update and
-                not self.hypotheses_remove and not self.source_trust_updates and
+                not self.concerns_remove and not self.source_trust_updates and
                 not self.contracts_add_or_update and not self.contracts_remove and
                 not self.marriages_add_or_update and not self.marriages_remove and
                 not self.turning_points_add and self.overload_source_set is None and
@@ -139,10 +129,6 @@ class StrategicUpdate:
             boredom_delta=new_boredom,
             concerns_add_or_update=self.concerns_add_or_update + other.concerns_add_or_update,
             concerns_remove=self.concerns_remove + other.concerns_remove,
-            candidate_zones_add_or_update=self.candidate_zones_add_or_update + other.candidate_zones_add_or_update,
-            candidate_zones_remove=self.candidate_zones_remove + other.candidate_zones_remove,
-            hypotheses_add_or_update=self.hypotheses_add_or_update + other.hypotheses_add_or_update,
-            hypotheses_remove=self.hypotheses_remove + other.hypotheses_remove,
             source_trust_updates=self.source_trust_updates + other.source_trust_updates,
             contracts_add_or_update=self.contracts_add_or_update + other.contracts_add_or_update,
             contracts_remove=self.contracts_remove + other.contracts_remove,

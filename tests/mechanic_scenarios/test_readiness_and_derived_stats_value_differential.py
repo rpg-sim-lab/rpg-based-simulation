@@ -39,6 +39,8 @@ Three real arms, one baseline:
 import os
 from dataclasses import replace
 
+import pytest
+
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from src.engine.apply import ApplyPath
@@ -95,16 +97,17 @@ def test_baseline_zero_delta_attribute_update_is_deterministic_and_repeatable():
 
 
 def test_agility_changes_readiness_speed_by_the_documented_formula():
-    """Positive control, readiness_speed_scaling: readiness_speed = max(1.0, 10.0 + (agility -
-    5) * 1.0) -- a +10 agility delta must move readiness_speed by exactly +10.0."""
+    """Positive control, readiness_speed_scaling: readiness_speed = 10 x (1 + p / (p + 49)), p the agility above 5."""
     baseline = _apply_attribute_delta()
     varied = _apply_attribute_delta(agility_delta=10)
 
-    assert varied.combat.readiness_speed == baseline.combat.readiness_speed + 10.0, (
-        f"readiness_speed_scaling mechanic: expected +10 agility to move readiness_speed by "
-        f"exactly +10.0 (baseline {baseline.combat.readiness_speed}), got "
-        f"{varied.combat.readiness_speed}."
-    )
+    def expected(body):
+        points = max(0, body.attributes.agility - 5)
+        return 10.0 * (1.0 + points / (points + 49.0))
+
+    assert baseline.combat.readiness_speed == pytest.approx(expected(baseline), abs=1e-6)
+    assert varied.combat.readiness_speed == pytest.approx(expected(varied), abs=1e-6)
+    assert varied.combat.readiness_speed > baseline.combat.readiness_speed
 
 
 def test_agility_does_not_change_derived_combat_stats():
@@ -130,8 +133,8 @@ def test_agility_does_not_change_derived_combat_stats():
 
 def test_vitality_and_strength_change_derived_combat_stats_by_the_documented_formula():
     """Positive control, derived_stats: max_hp = base_hp + (vitality * 2) + int(endurance * 0.5);
-    atk = base_atk + int(strength * 0.5). A +10 vitality delta must move max_hp by exactly +20; a
-    +10 strength delta must move atk by exactly +5 (int(10 * 0.5))."""
+    atk = base_atk + strength * 0.5. A +10 vitality delta must move max_hp by exactly +20; a
+    +10 strength delta must move atk by exactly +5 (10 * 0.5)."""
     baseline = _apply_attribute_delta()
     varied = _apply_attribute_delta(vitality_delta=10, strength_delta=10)
 

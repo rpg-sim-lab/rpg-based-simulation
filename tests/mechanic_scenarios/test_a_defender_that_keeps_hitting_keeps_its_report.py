@@ -1,15 +1,16 @@
 """A defender takes the fight up again when the attacker comes back after its report would have ended (CONFLICT-03, defending one's own side; owner #1093 8067514804).
 
 Real kernel, default flags. The defender and the attacker stand side by side inside a ring of walls from the first tick, and the defender holds its report from that tick.
-The attacker never strikes: it is staged with readiness 0 and readiness speed 0. A change in the middle of a run is made between two runs of the shared runner: one
+The attacker neither steps nor strikes: its readiness and readiness speed are 0 and its next step is never due. A change in the middle of a run is made between two runs of the shared runner: one
 run's final state is staged and run on.
 
 The attacker comes back: its own state gives no cheap way to leave and return (it cannot act), so it is placed by hand, once away (at ``LEAVE``, into a second ring of walls
 far off) and once back (at ``RETURN``, its old tile). The control is the same scene with the renewal of a report by a landed hit switched off.
 
-Its pairs have no predation in either direction, from the kind data, so that nothing but the report can permit the blows after the return. The attacker is a slime:
-``species.yaml`` gives it the body model ``amorphous_body``, which ``body_models.yaml`` declares with ``diet: []`` (it can eat no body) and ``edible_as: []`` (no body can
-eat it). Both defenders are wild creatures, so no faction verdict permits anything either.
+Its pairs have no predation in either direction, from the kind data, so that nothing but the report can permit the blows after the return: one body of each pair is a
+slime or a spirit, whose body model in ``body_models.yaml`` has ``diet: []`` (it can eat no body) and ``edible_as: []`` (no body can eat it). The other is a wolf, because
+standing for one's side is a reason only where a wild creature takes part. Both defenders are of kinds that help their own (``defend_weight``): a spider does not. A town
+guard would not do against a slime: its town counts a slime within five tiles as a threat, so its fight goal needs no report.
 
 The long unbroken fight is a row of its own with no control: with renewal off that fight goes on too, because the pair's recent hits keep the permission and the step to
 defeat the attacker does not end with the report."""
@@ -30,6 +31,7 @@ from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.power_judgement import judge_power
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
@@ -55,6 +57,10 @@ def _spider(body_id: int, at, *, hp: int, atk: int, def_stat: int) -> EntityStat
     return _body(body_id, at, "spider", WOLF_PACK, "cave_spider", hp=hp, atk=atk, def_stat=def_stat)
 
 
+def _spirit(body_id: int, at, *, hp: int, atk: int, def_stat: int) -> EntityState:
+    return _body(body_id, at, "spirit", "spirit_court", "spirit_guardian", hp=hp, atk=atk, def_stat=def_stat)
+
+
 def _guard(*, hp: int = 300, atk: int = 60, def_stat: int = 15) -> EntityState:
     return _body(HOLDER, HOLD_AT, "human", TOWN, "frontier_guard", hp=hp, atk=atk, def_stat=def_stat)
 
@@ -69,10 +75,11 @@ DEFENCES = {
                                 _wolf(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _wolf(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
 }
 _SLIME = _body(ATTACKER, BESIDE, "slime", WOLF_PACK, None, hp=ATTACKER_HP, atk=12, def_stat=2)
-# Two kinds of defender against an attacker it cannot eat and that cannot eat it: a wolf for a packmate, and a spider for another spider.
+# Two kinds of defender against an attacker it cannot eat and that cannot eat it: a wolf for a packmate, and a spirit for another spirit.
 RETURNS = {
     "a wolf against a slime": (_SLIME, _wolf(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _wolf(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
-    "a spider against a slime": (_SLIME, _spider(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _spider(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
+    "a spirit against a wolf": (_wolf(ATTACKER, BESIDE, hp=ATTACKER_HP, atk=12, def_stat=2), _spirit(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2),
+                                _spirit(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
 }
 
 
@@ -80,7 +87,7 @@ def _told(attacker: EntityState, victim: EntityState, holder: EntityState) -> Au
     """The holder starts with one report naming the attacker, about a place it cannot walk to."""
     report = DangerReport(kind=DangerKind.ATTACK, affected_id=VICTIM, place=FAR_PLACE, first_tick=1, last_tick=1, sense=DangerSense.SEEN, source_id=ATTACKER)
     memory = replace(holder.cognition.memory, dangers=(report,))
-    attacker = _cannot_strike(attacker)
+    attacker = neither_steps_nor_strikes(attacker)
     holder = replace(holder, cognition=replace(holder.cognition, memory=memory))
     state = make_state(entities=(attacker, victim, holder), tick=1, seed=42, world_time=DAY_WORLD_TIME)
     return replace(state, blocked_tiles=set(WALLS), regions={OPEN_GROUND.id: OPEN_GROUND})
@@ -89,10 +96,6 @@ def _told(attacker: EntityState, victim: EntityState, holder: EntityState) -> Au
 def _put(state: AuthoritativeState, bodies, **changes) -> AuthoritativeState:
     return replace(state, entities={**state.entities, **bodies}, _spatial_grid_cache=None, _readonly_cache=None, _readonly_entities_cache=None,
                    _occupancy_map_cache=None, **changes)
-
-
-def _cannot_strike(attacker: EntityState) -> EntityState:
-    return replace(attacker, combat=replace(attacker.combat, readiness=0.0, readiness_speed=0.0))
 
 
 @dataclass(frozen=True)

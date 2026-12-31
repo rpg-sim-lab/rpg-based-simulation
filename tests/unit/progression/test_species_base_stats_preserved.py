@@ -16,6 +16,7 @@ from dataclasses import fields, replace
 
 import pytest
 
+from src.content.attribute_uses import attribute_uses
 from src.core.builder import V2EntityBuilder
 from src.core.derived_stats import attribute_stat_terms, residual_base_terms
 from src.core.fight import FightOpponent, FightRecord
@@ -74,9 +75,9 @@ def _from_scratch_max_hp(entity, combat) -> int:
 def test_goblin_scout_spawn_stats_unchanged_and_base_is_residual(goblin_state):
     c = goblin_state.entities[GOBLIN_ID].combat
     assert (c.max_hp, c.atk, c.def_stat, c.evasion) == (35, 8, 2, 0.05)
-    # vitality=endurance=strength=agility=5 -> contributions 12 / 2 / 1 / 0.005
-    assert (c.base_hp, c.base_atk, c.base_def) == (23, 6, 1)
-    assert c.base_evasion == pytest.approx(0.045)
+    # vitality=endurance=strength=agility=5 -> contributions 12 / 2.5 / 1.5
+    assert (c.base_hp, c.base_atk, c.base_def) == (23, 5.5, 0.5)
+    assert c.base_evasion == pytest.approx(0.05)  # the data's first chance to be only grazed, no residual
     assert c.permanent_max_hp_bonus == 0
 
 
@@ -197,10 +198,10 @@ def test_residual_is_unclamped_and_round_trips_when_negative():
         V2EntityBuilder(7).kind("worker")
         .attributes(vitality=5, endurance=5, strength=5, agility=5)
         .combat(hp=20, max_hp=20, atk=3, def_stat=0)
-        .spawn_combat_stats_are_final()
+        .spawn_combat_stats_are_final(attribute_uses())
         .build()
     )
-    assert e.combat.base_def == -1  # worker: def 0 against int(5*0.3)=1 contribution
+    assert e.combat.base_def == -1.5  # worker: def 0 against the 5*0.3=1.5 contribution
     out = LevelingService.recalculate_combat_stats(
         e.attributes, base_hp=e.combat.base_hp, base_atk=e.combat.base_atk,
         base_def=e.combat.base_def, base_evasion=e.combat.base_evasion,
@@ -209,8 +210,8 @@ def test_residual_is_unclamped_and_round_trips_when_negative():
 
 
 def test_residual_independent_of_builder_call_order():
-    a = (V2EntityBuilder(1).attributes(vitality=9).combat(max_hp=50).spawn_combat_stats_are_final().build())
-    b = (V2EntityBuilder(1).combat(max_hp=50).attributes(vitality=9).spawn_combat_stats_are_final().build())
+    a = (V2EntityBuilder(1).attributes(vitality=9).combat(max_hp=50).spawn_combat_stats_are_final(attribute_uses()).build())
+    b = (V2EntityBuilder(1).combat(max_hp=50).attributes(vitality=9).spawn_combat_stats_are_final(attribute_uses()).build())
     assert a.combat.base_hp == b.combat.base_hp == 50 - (9 * 2 + int(5 * 0.5))
 
 
@@ -218,10 +219,11 @@ def test_residual_independent_of_builder_call_order():
 
 def test_residual_and_derivation_share_attribute_terms():
     e = V2EntityBuilder(3).attributes(strength=11, vitality=13, endurance=7, agility=9).combat(
-        max_hp=77, atk=19, def_stat=6, evasion=0.11).spawn_combat_stats_are_final().build()
-    hp_t, atk_t, def_t, eva_t = attribute_stat_terms(e.attributes)
-    assert residual_base_terms(e.combat, e.attributes) == (
-        77 - hp_t, 19 - atk_t, 6 - def_t, 0.11 - eva_t)
+        max_hp=77, atk=19, def_stat=6, evasion=0.11).spawn_combat_stats_are_final(attribute_uses()).build()
+    hp_t, atk_t, def_t, eva_t = attribute_stat_terms(e.attributes, attribute_uses())
+    assert (atk_t, def_t) == (5.5, pytest.approx(3.9))
+    assert residual_base_terms(e.combat, e.attributes, attribute_uses()) == (
+        77 - hp_t, 13.5, 2.1, 0.11 - eva_t)
     out = LevelingService.recalculate_combat_stats(
         e.attributes, base_hp=e.combat.base_hp, base_atk=e.combat.base_atk,
         base_def=e.combat.base_def, base_evasion=e.combat.base_evasion,

@@ -1,6 +1,7 @@
 # Compliance IDs: SOC-221
 import pytest
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
 
 def test_recruitment_cost_scaling_with_level():
@@ -37,13 +38,13 @@ def test_recruitment_cost_discount_with_trust():
     )
 
     # Low trust from candidate toward recruiter:
-    # candidate.social.trust_history[recruiter.id] = 0.0
+    # the candidate's card on the recruiter: trust -1.0 (share 0.0)
     # Expected multiplier: 1.5
     cand_low = (
         V2EntityBuilder(2)
         .kind("HERO")
         .location(1.0, 0.0)
-        .social(trust_history={1: 0.0})
+        .social(cards=[CreatureCard(subject_id=1, trust=-1.0)])
         .build()
     )
 
@@ -53,13 +54,13 @@ def test_recruitment_cost_discount_with_trust():
     )
 
     # High trust from candidate toward recruiter:
-    # candidate.social.trust_history[recruiter.id] = 1.0
+    # the candidate's card on the recruiter: trust 1.0
     # Expected multiplier: 0.5
     cand_high = (
         V2EntityBuilder(3)
         .kind("HERO")
         .location(2.0, 0.0)
-        .social(trust_history={1: 1.0})
+        .social(cards=[CreatureCard(subject_id=1, trust=1.0)])
         .build()
     )
 
@@ -82,7 +83,7 @@ def test_recruitment_acceptance_logic():
         V2EntityBuilder(1)
         .kind("HERO")
         .location(0.0, 0.0)
-        .social(trust_history={2: 0.8})
+        .social(cards=[CreatureCard(subject_id=2, trust=0.8)])
         .build()
     )
 
@@ -115,7 +116,7 @@ def test_recruitment_acceptance_logic():
         V2EntityBuilder(1)
         .kind("HERO")
         .location(0.0, 0.0)
-        .social(trust_history={2: 0.2})
+        .social(cards=[CreatureCard(subject_id=2, trust=-0.6)])
         .build()
     )
 

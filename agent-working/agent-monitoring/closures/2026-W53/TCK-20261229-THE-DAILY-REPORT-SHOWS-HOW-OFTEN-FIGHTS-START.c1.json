@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "380d9b03a320bba800d85ed01e4f9860c4ee88f5",
+  "close_ts": "2026-12-28T17:51:34Z",
+  "closure_id": "TCK-20261229-THE-DAILY-REPORT-SHOWS-HOW-OFTEN-FIGHTS-START#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261229-THE-DAILY-REPORT-SHOWS-HOW-OFTEN-FIGHTS-START",
+    "claude-TCK-20261229-THE-DAILY-REPORT-SHOWS-HOW-OFTEN-FIGHTS-START-1798480292028"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261229-THE-DAILY-REPORT-SHOWS-HOW-OFTEN-FIGHTS-START",
+  "tier": "hotfix",
+  "writer": "hand"
+}

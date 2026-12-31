@@ -109,7 +109,6 @@ class ReasonCode(str, Enum):
     PATH_EXHAUSTED = "path_exhausted"
     TARGET_REACHED = "target_reached"
     WAYROUND_GIVE_UP = "WAYROUND_GIVE_UP"  # 2.213 item 6: the oscillation give-up (the replan that drops the target) writes this as its own code; it replaces any older code, and infer_blockers files nothing from it
-    FELT_LETHAL_FREE_SWING = "FELT_LETHAL_FREE_SWING"  # 2.204: a step that would give the free swing to a hostile whose felt blow finishes the subject is not taken
     
     # Movement / position swap
     POSITION_SWAP = "position_swap"
@@ -233,7 +232,7 @@ class Domain(IntEnum):
     TACTICAL = 6
     ECONOMY = 7
     QUEST = 8
-    COMBAT = 9     # Reserved: Combat is deterministic-by-formula (no RNG), but domain exists for future use
+    COMBAT = 9     # The luck of a blow: whether it only grazes (src/engine/graze.py)
     LOOT = 10      # Loot table rolls (future)
     INIT = 11      # World initialization / entity placement
     PROGRESSION = 12  # A level-up's taste and chance draws, at sub ids from 256 up; 0 to 255 are free (src/engine/level_up_choice.py)

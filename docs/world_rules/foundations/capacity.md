@@ -34,8 +34,8 @@ family exists to state why that's correct rather than to invent a counterexample
 is unusually well-evidenced: the repository already implements exactly this shape.
 
 **Repository evidence: SUPPORTED.** `CapacityService.derive_profile()` (`src/strategy/
-cognition_capacity.py`) produces `max_active_projects`, `max_leads`, `max_concerns`,
-`max_candidate_zones`, and `max_hypotheses` — five genuinely independent bounds on one
+cognition_capacity.py`) produces `max_active_projects`, `max_leads`, and `max_concerns` —
+among the independent bounds on one
 `CognitionProfile`, each derived from a different combination of attributes (`avg_mind` for
 projects, `perception` for leads, `wisdom` for concerns), never collapsed into one shared pool.
 

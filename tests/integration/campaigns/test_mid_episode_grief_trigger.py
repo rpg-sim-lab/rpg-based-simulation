@@ -12,12 +12,12 @@ directly (no mocking of Kernel internals themselves).
 """
 from __future__ import annotations
 
-from dataclasses import replace as dc_replace
-
 import pytest
 
 from src.config.profiles import RuntimeProfile, HardwareClass
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
+from tests.helpers.entities import with_social
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.grief_triggers import pending_grief_triggers
 from src.core.updates import EntityUpdate, LifecycleUpdate
@@ -52,9 +52,7 @@ def _build_griever_and_ally(seed: int = 1):
     gen = EntityGenerator(seed)
     griever = gen.spawn_hero((10.0, 10.0))
     ally = gen.spawn_goblin((12.0, 12.0))
-    griever = dc_replace(
-        griever, social=dc_replace(griever.social, trust_history={ally.id: 0.9})
-    )
+    griever = with_social(griever, cards=[CreatureCard(subject_id=ally.id, trust=0.9)])
     return griever, ally
 
 

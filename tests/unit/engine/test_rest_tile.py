@@ -12,11 +12,25 @@ from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.giveup_records import GiveUpRecord
+from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, purpose_of
 from src.core.state import AuthoritativeState, BuildingState, RegionState
-from src.core.strategic import REST_SPOT_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import (
+    REST_SPOT_TARGET_ID,
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectState,
+    ProjectStatus,
+)
 from src.engine.building_services import no_bed_in_reach
 from src.engine.known_places import _building_place, with_known_places
-from src.engine.rest_tile import may_rest_at, rest_tile_for
+from src.engine.rest_tile import (
+    may_rest_at,
+    on_a_door,
+    rest_tile_for,
+    tile_off_the_doors,
+)
 from src.engine.sleep_debt import SLEEP_DEBT
 
 INN = 10
@@ -219,6 +233,50 @@ def test_two_tiles_occupied_only_seen_from_close_by_do_not_alternate():
     assert first not in ((20.0, 17.0), (19.0, 18.0))
     onward = _walking_to(_body(), (int(first[0]), int(first[1])))
     assert rest_tile_for(state, _knowing(onward, state), GoalKind.FATIGUE) == first
+
+
+@pytest.mark.parametrize("kind", ["inn", "guild"])
+def test_a_door_tile_is_one_step_from_a_building_of_any_kind(kind):
+    state = AuthoritativeState(tick=500, seed=1, buildings={INN: BuildingState(id=INN, kind=kind, position=(20.0, 20.0))})
+    assert all(on_a_door(state, tile) for tile in ((20, 19), (20, 21), (19, 20), (21, 20)))
+    assert not any(on_a_door(state, tile) for tile in ((19, 19), (21, 21), (20, 18), (22, 20), (5, 5)))
+
+
+def _off(body, *others, buildings=(), **extra):
+    """The tile ``body`` steps to, knowing every building of the world."""
+    state = _state(body, *others, **extra)
+    state = replace(state, buildings={**state.buildings, **{b.id: b for b in buildings}})
+    knowing = _knowing(body, state)
+    return tile_off_the_doors(state, knowing, purpose_of(knowing, None, OBJECTIVE_WALK_MODE))
+
+
+def test_from_a_door_it_steps_to_the_nearest_tile_two_from_every_door():
+    assert _off(_body()) == FIRST
+
+
+def test_the_tile_is_clear_of_the_doors_of_a_second_building_too():
+    spot = _off(_body(), buildings=(BuildingState(id=11, kind="guild", position=(20.0, 16.0)),))
+    assert spot is not None and spot != FIRST
+    assert all(abs(spot[0] - x) + abs(spot[1] - y) > SLEEP_DEBT.door_clearance for x, y in ((20, 20), (20, 16)))
+
+
+def test_a_tile_with_a_body_on_it_or_harmful_land_is_passed_over():
+    assert _off(_body(), _body(at=(20, 17), eid=2)) == (19.0, 18.0)
+    assert _off(_body(), regions=_regions(0.5, 0.0)) == (18.0, 19.0)
+
+
+def test_with_only_tiles_one_step_from_a_door_there_is_none(monkeypatch):
+    monkeypatch.setattr(type(SLEEP_DEBT), "rest_search", property(lambda self: 1))
+    assert _off(_body()) is None
+    assert _spot(_body()) == (20.0, 18.0)  # resting still takes the one-step tile
+
+
+def test_the_tile_of_its_stored_walk_is_kept_while_allowed():
+    body = _body()
+    purpose = purpose_of(body, None, OBJECTIVE_WALK_MODE)
+    walking = replace(body, navigation=replace(body.navigation, target=(18.0, 19.0), target_purpose=purpose))
+    assert _off(walking) == (18.0, 19.0)
+    assert _off(walking, _body(at=(18, 19), eid=2)) == FIRST
 
 
 AREA = [(x, y) for x in range(16, 25) for y in range(16, 25) if (x, y) != (20, 20)]

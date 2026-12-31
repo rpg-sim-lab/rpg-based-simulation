@@ -369,7 +369,6 @@ class MarriageState:
     proposer_entity_id: int
     target_entity_id: int
     status: MarriageStatus
-    married_tick: Optional[int] = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -835,25 +834,6 @@ class ConcernState:
 
 
 @dataclass(frozen=True, slots=True)
-class CandidateZone:
-    """A region or area of strategic interest."""
-    id: str
-    region_id: str
-    reason: str = ""
-    score: float = 0.0
-
-
-@dataclass(frozen=True, slots=True)
-class HypothesisState:
-    """A strategic guess about the world, subject to verification."""
-    id: str
-    subject: str
-    claim: str
-    confidence: float = 0.5  # 0.0 to 1.0
-    supporting_lead_ids: List[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True, slots=True)
 class TurningPointState:
     """
     A significant life event that persistently biases future behavior.
@@ -872,7 +852,6 @@ class SourceTrustEntry:
     entity_id: int
     trust: float = 0.5  # 0.0 to 1.0
     interactions: int = 0
-    last_outcome: Optional[str] = None  # 'SUCCESS', 'FAILURE'
 
 
 @dataclass(frozen=True, slots=True)
@@ -894,13 +873,10 @@ class CognitionProfile:
     max_active_projects: int = 3
     max_leads: int = 8
     max_concerns: int = 5
-    max_candidate_zones: int = 4
-    max_hypotheses: int = 3
     max_turning_points: int = 20
     interruption_resistance: float = 0.3  # 0.0 (easy switch) to 1.0 (never switch)
     resistance_multiplier: float = 30.0   # Scales resistance into project utility score
     detour_breadth: int = 3  # Max detour suggestions per tick
-    reserved_detour_depth: int = 2    # Max nesting depth for detour chains (reserved for future recursive planning)
     max_committed_intentions: int = 3
 
 
@@ -917,8 +893,6 @@ class StrategicComponent:
     directives: Dict[str, DirectiveState] = field(default_factory=dict)
     projects: Dict[str, ProjectState] = field(default_factory=dict)
     concerns: Dict[str, ConcernState] = field(default_factory=dict)
-    candidate_zones: Dict[str, CandidateZone] = field(default_factory=dict)
-    hypotheses: Dict[str, HypothesisState] = field(default_factory=dict)
     source_trust: Dict[int, SourceTrustEntry] = field(default_factory=dict)
     contracts: Dict[str, ContractState] = field(default_factory=dict)
     marriages: Dict[str, MarriageState] = field(default_factory=dict)

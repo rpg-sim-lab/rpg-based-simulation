@@ -230,12 +230,12 @@ class ArenaInjector:
     @staticmethod
     def build_social_test(state: AuthoritativeState) -> AuthoritativeState:
         """Setup a synergy scenario for social bond verification."""
-        from src.core.state import EntityState, IdentityComponent, CombatComponent, SocialComponent, SocialBond
+        from src.core.state import EntityState, IdentityComponent, CombatComponent, SocialComponent
         from src.core.enums import Faction
         from dataclasses import replace
-        
+
         from src.core.builder import V2EntityBuilder
-        from src.core.state import SocialBond
+        from src.core.models.social import CreatureCard
         # 1. Attacker (Hero 1)
         hero1 = (V2EntityBuilder(8)
             .kind("human")
@@ -244,7 +244,7 @@ class ArenaInjector:
             .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
             .combat(hp=100, max_hp=100)
             .combat(atk=10, def_stat=10)
-            .social(bonds={9: SocialBond(target_id=9, familiarity=0.8)})
+            .social(cards=[CreatureCard(subject_id=9, feeling=0.0, familiarity=0.8)])
             .combat(readiness=100.0)
             .build())
         

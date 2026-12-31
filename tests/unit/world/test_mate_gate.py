@@ -8,11 +8,13 @@ import pytest
 from src.content.repository import CatalogRepository
 from src.content.schema import ReproductionProfileDefinition, SentimentThreshold
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, SocialBond
+from src.core.models.social import CreatureCard
+from src.core.state import AuthoritativeState
 from src.core.strategic import MarriageState, MarriageStatus
 from src.systems.social_systems.relationships import RelationshipService
 from src.world import births
 from src.world.mate_gate import passes_mate_gate
+from tests.helpers.entities import with_social
 from tests.unit.world.test_births import _Catalog, _body, _conceptions, _run
 
 _BOND = ReproductionProfileDefinition(
@@ -24,13 +26,13 @@ _LINE = RelationshipService.FRIEND_SENTIMENT_THRESHOLD
 
 
 def _with(body, bonds=None, marriages=None):
-    social = dataclasses.replace(body.social, bonds=bonds or {})
+    cards = [dataclasses.replace(card, subject_id=other_id) for other_id, card in (bonds or {}).items()]
     strategic = dataclasses.replace(body.strategic, marriages=marriages or {})
-    return dataclasses.replace(body, social=social, strategic=strategic)
+    return dataclasses.replace(with_social(body, cards=cards), strategic=strategic)
 
 
 def _bond(sentiment):
-    return SocialBond(target_id=0, sentiment=sentiment)
+    return CreatureCard(subject_id=0, feeling=sentiment)
 
 
 def test_the_humanoid_line_is_the_named_constant_not_a_copied_number():
@@ -53,7 +55,7 @@ def test_both_directed_sentiments_at_the_line_pass_and_one_below_or_missing_fail
 
 def test_an_accepted_marriage_held_by_either_party_passes_and_a_proposed_one_or_a_stranger_does_not():
     a, b = _body(1), _body(2)
-    accepted = {"m": MarriageState(id="m", proposer_entity_id=2, target_entity_id=1, status=MarriageStatus.ACCEPTED, married_tick=5)}
+    accepted = {"m": MarriageState(id="m", proposer_entity_id=2, target_entity_id=1, status=MarriageStatus.ACCEPTED)}
     assert passes_mate_gate(_with(a, marriages=accepted), b, _BOND) and passes_mate_gate(a, _with(b, marriages=accepted), _BOND)
     proposed = {"m": dataclasses.replace(accepted["m"], status=MarriageStatus.PROPOSED)}
     assert not passes_mate_gate(_with(a, marriages=proposed), b, _BOND)

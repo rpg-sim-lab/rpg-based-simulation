@@ -1,7 +1,7 @@
 """The reference for the per-tick digest memo (TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK).
 
-`reference_entity_canonical_dict` is `EntityState.to_canonical_dict` AS IT WAS ON origin/main cef537d29, with the strategic and social blocks written inline, copied verbatim; the only two
-changes are the removed read and write of the entity's own `_canonical_cache` (a reference must never answer from a memo). `reference_canonical_data` is `CanonicalStateHasher.to_canonical_data`
+`reference_entity_canonical_dict` is `EntityState.to_canonical_dict` AS IT WAS ON origin/main cef537d29, with the strategic and social blocks written inline, copied verbatim; the only
+changes are the removed read and write of the entity's own `_canonical_cache` (a reference must never answer from a memo) and the keys of the records as they are now. `reference_canonical_data` is `CanonicalStateHasher.to_canonical_data`
 with that entity builder. Nothing here uses `CanonicalFragmentMemo`, `strategic_canonical_dict` or `social_canonical_dict`.
 """
 from __future__ import annotations
@@ -48,8 +48,6 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
             "blockers": {k: v.canonical_dict() for k, v in sorted(self.strategic.blockers.items())},
             "leads": {k: asdict(v) for k, v in sorted(self.strategic.leads.items())},
             "concerns": {k: asdict(v) for k, v in sorted(self.strategic.concerns.items())},
-            "candidate_zones": {k: asdict(v) for k, v in sorted(self.strategic.candidate_zones.items())},
-            "hypotheses": {k: asdict(v) for k, v in sorted(self.strategic.hypotheses.items())},
             "source_trust": {str(k): asdict(v) for k, v in sorted(self.strategic.source_trust.items())},
             "contracts": {k: {**asdict(v), "kind": str(v.kind), "status": str(v.status),
                               **({} if v.task is None or v.task.place is not None else {"task": {"kind": v.task.kind, "target": v.task.target}})}
@@ -63,24 +61,13 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
             **({} if not self.strategic.agreed_tasks else {"agreed_tasks": {k: asdict(v) for k, v in sorted(self.strategic.agreed_tasks.items())}}),
         },
         "social": {
-            "trust_history": {str(k): v for k, v in sorted(self.social.trust_history.items())},
-            "familiarity_history": {str(k): v for k, v in sorted(self.social.familiarity_history.items())},
-            "debt_history": {str(k): v for k, v in sorted(self.social.debt_history.items())},
-            "fear_history": {str(k): v for k, v in sorted(self.social.fear_history.items())},
-            "grudge_history": {str(k): v for k, v in sorted(self.social.grudge_history.items())},
-            "combat_loss_counts": {str(k): v for k, v in sorted(self.social.combat_loss_counts.items())},
-            "salience_history": {str(k): v for k, v in sorted(self.social.salience_history.items())},
-            "bonds": {str(k): asdict(v) for k, v in sorted(self.social.bonds.items())},
-            "nemesis_ids": sorted(self.social.nemesis_ids),
-            "place_attachment": dict(sorted(self.social.place_attachment.items())),
+            "cards": {str(k): asdict(v) for k, v in sorted(self.social.cards.items())},
             "regional_reputation": dict(sorted(self.social.regional_reputation.items())),
             "betrayal_count": self.social.betrayal_count,
-            "betrayal_records": [asdict(b) for b in self.social.betrayal_records],
             "public_reputation": self.social.public_reputation,
             "heroism_score": self.social.heroism_score,
             "notoriety_score": self.social.notoriety_score,
             "last_offer_tick": self.social.last_offer_tick,
-            "rejection_count": {str(k): v for k, v in sorted(self.social.rejection_count.items())},
         },
         "combat": self.combat.to_canonical_dict(),
         "biological": self.biological.to_canonical_dict(),

@@ -173,9 +173,9 @@ classifications:
     classification: PARTIAL
     evidence: >-
       A real, live, differentiated outcome vocabulary exists (rule_mechanism_edges.yaml's LIFE-01
-      / combat_resolution and LIFE-01 / movement edges -- src/engine/combat.py's real
-      KILL/DEFEAT/REBIRTH/PERMADEATH/SURVIVE/REJECTED plus src/engine/movement.py's
-      EVASIVE_SUCCESS as a seventh, withdrawal outcome), genuinely satisfying "incapacitated !=
+      / combat_resolution and LIFE-01 / tactical_decision edges -- src/engine/combat.py's real
+      KILL/DEFEAT/REBIRTH/PERMADEATH/SURVIVE/REJECTED plus the decision's
+      combat_escape record as a seventh, withdrawal outcome), genuinely satisfying "incapacitated !=
       dead." conflict-combat.md:126-130 itself confirms MISSING, not merely unlooked-at: no
       surrender, capture, or forced-displacement-as-a-combat-outcome exists anywhere. A real edge
       plus one confirmed-absent clause -- the same TERR-05 shape from M1 -- is PARTIAL, not

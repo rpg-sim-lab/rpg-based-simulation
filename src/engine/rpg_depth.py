@@ -15,11 +15,15 @@ checklist's sections:
 - Z10 (Skill scaling math, attribute caps)
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, Dict, Any, List, Set, Tuple
+
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
+
+from src.content.body_states import skills_barred
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
+from src.core.derived_stats import without_float_noise
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState, AuthoritativeState, StaminaComponent
+    from src.core.state import AuthoritativeState, EntityState, StaminaComponent
 
 # ─── Attribute Caps ───────────────────────────────────────────────────────────
 
@@ -50,21 +54,10 @@ class StaminaService:
     """Authoritative stamina drain and regeneration logic."""
 
     @staticmethod
-    def derive_max_stamina(endurance: int) -> float:
-        """Max stamina = 50 + endurance * 5."""
-        return 50.0 + endurance * 5.0
-
-    @staticmethod
     def drain_attack(stamina: StaminaComponent) -> float:
         """Returns the stamina cost for an attack action."""
         # VERIFIED v2: stamina_drain_attack
         return stamina.ATTACK_COST
-
-    @staticmethod
-    def drain_move(stamina: StaminaComponent) -> float:
-        """Returns the stamina cost for a movement action."""
-        # VERIFIED v2: stamina_drain_movement
-        return stamina.MOVE_COST
 
     @staticmethod
     def drain_harvest(stamina: StaminaComponent) -> float:
@@ -85,17 +78,9 @@ class StaminaService:
         return stamina.current >= StaminaService.drain_skill(stamina, skill_cost)
 
     @staticmethod
-    def is_exhausted(stamina: StaminaComponent) -> bool:
-        """Check if entity is in exhaustion state."""
-        return stamina.current < stamina.exhaustion_threshold
-
-    @staticmethod
-    def get_exhaustion_multiplier(stamina: StaminaComponent) -> float:
-        """Combat damage multiplier when exhausted."""
-        # VERIFIED v2: exhaustion_penalty_combat
-        if StaminaService.is_exhausted(stamina):
-            return stamina.exhaustion_penalty
-        return 1.0
+    def body_can_use_skill(entity: EntityState, skill_cost: int) -> bool:
+        """``can_use_skill``, and no held state bars the body from its skills."""
+        return not skills_barred(entity) and StaminaService.can_use_skill(entity.stamina, skill_cost)
 
     @staticmethod
     def tick_regen(stamina: StaminaComponent, is_resting: bool = False) -> float:
@@ -325,37 +310,8 @@ class TargetStickinessService:
 
 class SkillScalingService:
     """
-    Computes skill damage using attribute-based scaling formulas.
-    Matches checklist Z10: Physical/Magical/Elemental/Hybrid scaling.
+    The derivation of a body's combat stats. What a skill blow starts from is ``src.engine.blow_numbers``.
     """
-
-    @staticmethod
-    def calculate_skill_damage(
-        skill_power: float,
-        category: str,
-        attributes,
-        base_atk: int = 10
-    ) -> float:
-        """
-        The skill's attack before armour; ``CombatResolutionSystem.calculate_damage`` applies the defence.
-        Physical: base_atk * power, unrounded (base_atk already holds strength, so it is not added again)
-        Magical:  base_atk + intelligence * 0.9 * power
-        Elemental: base_atk + (spirit * 0.5 + intelligence * 0.4) * power
-        Hybrid:   base_atk + (strength * 0.4 + intelligence * 0.4) * power
-        VERIFIED v2: skill_damage_scaling
-        """
-        # VERIFIED v2: physical_skill_scaling
-        # VERIFIED v2: magical_skill_scaling
-        # VERIFIED v2: elemental_skill_scaling
-        if category == "PHYSICAL":
-            return base_atk * skill_power
-        if category == "MAGICAL":
-            raw = base_atk + attributes.intelligence * 0.9 * skill_power
-        elif category == "ELEMENTAL":
-            raw = base_atk + (attributes.spirit * 0.5 + attributes.intelligence * 0.4) * skill_power
-        else:  # HYBRID or fallback
-            raw = base_atk + (attributes.strength * 0.4 + attributes.intelligence * 0.4) * skill_power
-        return max(1, int(raw))
 
     @staticmethod
     def get_effective_stats(
@@ -367,9 +323,9 @@ class SkillScalingService:
         traits=None,
         current_role: str = "VANGUARD",
         base_hp: int = 100,
-        base_atk: int = 10,
-        base_def: int = 5,
-        base_evasion: float = 0.05,
+        base_atk: float = 10.0,
+        base_def: float = 5.0,
+        base_evasion: Optional[float] = None,
         active_breakthroughs: Optional[Set[str]] = None,
         class_id: Optional[str] = None,
         permanent_max_hp_bonus: int = 0,
@@ -382,11 +338,10 @@ class SkillScalingService:
         """
         # VERIFIED v2: stat_recalculation_parity
         # VERIFIED v2: scar_detection_logic
+        from src.content.progression_settings import largest_stamina
+        from src.progression.class_tiers import attributes_in_effect
         from src.progression.leveling import LevelingService
-        from src.progression.breakthroughs import BreakthroughService
-        from src.progression.class_tiers import ClassTierService
-        effective_attributes = BreakthroughService.apply_bonuses(active_breakthroughs or set(), attributes)
-        effective_attributes = ClassTierService.apply_bonuses(class_id, effective_attributes)
+        effective_attributes = attributes_in_effect(attributes, active_breakthroughs, class_id)
         base_stats = LevelingService.recalculate_combat_stats(
             effective_attributes, equipment, learned_skills, traits,
             current_role=current_role,
@@ -396,20 +351,23 @@ class SkillScalingService:
             base_range=base_range
         )
 
+        base_stats["max_stamina"] = largest_stamina(effective_attributes.endurance)
+
         # Apply wound penalties
         if wounds:
             wound_pen = WoundService.get_wound_stat_penalties(wounds)
-            base_stats["atk"] = max(1, base_stats["atk"] - int(wound_pen["atk_penalty"]))
-            base_stats["def_stat"] = max(1, base_stats["def_stat"] - int(wound_pen["def_penalty"]))
+            base_stats["atk"] = max(1.0, base_stats["atk"] - int(wound_pen["atk_penalty"]))
+            base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - int(wound_pen["def_penalty"]))
             base_stats["max_hp"] = max(1, base_stats["max_hp"] - int(wound_pen["max_hp_penalty"]))
 
         # Apply scar penalties
         if scars:
             scar_pen = WoundService.get_scar_stat_penalties(scars)
-            base_stats["atk"] = max(1, base_stats["atk"] - int(scar_pen["atk_penalty"]))
-            base_stats["def_stat"] = max(1, base_stats["def_stat"] - int(scar_pen["def_penalty"]))
+            base_stats["atk"] = max(1.0, base_stats["atk"] - int(scar_pen["atk_penalty"]))
+            base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - int(scar_pen["def_penalty"]))
 
-        # Clamp evasion
-        base_stats["evasion"] = max(0.0, min(0.95, base_stats["evasion"]))
+        # The end of the derivation: one rounding against float noise, after wounds and scars.
+        base_stats["atk"] = without_float_noise(base_stats["atk"])
+        base_stats["def_stat"] = without_float_noise(base_stats["def_stat"])
 
         return base_stats

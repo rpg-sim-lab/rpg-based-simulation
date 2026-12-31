@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import List
 
 from src.core.state import AuthoritativeState
+from src.core.trust import known_ids, trust_in
 from src.core.updates import StateUpdate
 from src.observability.config import ObservabilityMode
 from src.observability.events import SimulationEvent
@@ -25,7 +26,7 @@ class SocialShaper:
     - `reputation_delta`: `SocialUpdate.reputation_set: Optional[float]` — absolute new value
       (`_set` suffix convention, consistent with every other such field this epic has confirmed).
     - `social_memory_created`: `SocialUpdate.trust_delta: Dict[int, float]` — a genuine delta
-      (unlike `reputation_set`), reconstructed against `prior_ent.social.trust_history` for both
+      (unlike `reputation_set`), reconstructed against the trust `prior_ent` holds for both
       the "is new" and "significant change" checks and the absolute score the payload needs.
     - Contract lifecycle events: `StrategicUpdate.contracts_add_or_update: list[ContractState]` —
       each entry's `.status` is the new value (frozen dataclass, same pattern as `LeadState`),
@@ -109,13 +110,11 @@ class SocialShaper:
                             ))
 
                 # social_memory_created — trust_delta is a genuine per-other-entity delta
-                prior_trust = getattr(prior_social, "trust_history", None) or {}
                 for other_id, delta_val in (getattr(social_upd, "trust_delta", None) or {}).items():
                     pair = (eid, other_id)
                     if pair in SocialShaper._emitted_social_memory:
                         continue
-                    prior_score = prior_trust.get(other_id)
-                    is_new = prior_score is None
+                    is_new = other_id not in known_ids(prior_ent)
                     is_significant = (
                         not is_new
                         and isinstance(delta_val, (int, float))
@@ -123,7 +122,7 @@ class SocialShaper:
                     )
                     if is_new or is_significant:
                         SocialShaper._emitted_social_memory.add(pair)
-                        new_score = (prior_score or 0.0) + delta_val
+                        new_score = trust_in(prior_ent, other_id) + delta_val
                         events.append(SimulationEvent(
                             event_type="social_memory_created", event_category="social",
                             tick=tick, entity_id=eid, severity="INFO",

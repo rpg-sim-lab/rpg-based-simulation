@@ -42,7 +42,7 @@ def real_combat_update(e_upd: Any) -> Any | None:
 
 
 def damage_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> list[SimulationEvent]:
-    """combat_damage (rollback path only)."""
+    """combat_damage (rollback path only). This path builds the event from the health lost, without the blows, so it shows no grazes."""
     tick = ctx.tick
     now = ctx.now
     mode = ctx.mode

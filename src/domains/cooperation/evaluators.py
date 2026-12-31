@@ -7,8 +7,10 @@ Phase 7 — Help Need and Partner Fit Evaluators.
 from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Tuple, Optional, Dict, Any, Mapping
+from src.core.creature_cards import card_of
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import RiskLevel
+from src.core.trust import as_share, trust_share_in
 from src.domains.cooperation.postures import CooperationPosture
 
 @dataclass(frozen=True, slots=True)
@@ -135,19 +137,15 @@ class PartnerFitEvaluator:
         reasons = []
         
         # Determine baseline trust score (from private trust first, public second)
-        trust_score = requester.social.trust_history.get(candidate.id, 0.5)
-        # Check familiarity
-        fam = requester.social.familiarity_history.get(candidate.id, 0.0)
-        
-        # Check bonds
-        bond = requester.social.bonds.get(candidate.id)
-        if bond:
-            trust_score = max(trust_score, bond.sentiment)
-            
+        trust_score = trust_share_in(requester, candidate.id)
+        card = card_of(requester.social, candidate.id)
+        if card.feeling is not None:
+            trust_score = max(trust_score, as_share(card.feeling))
+
         reasons.append(f"Base trust score evaluated at {trust_score:.2f}")
 
         # Penalty for past abandonment/betrayal
-        grudge = requester.social.grudge_history.get(candidate.id, 0.0)
+        grudge = card.grudge
         if grudge > 0.0:
             trust_score = max(0.0, trust_score - grudge)
             reasons.append(f"Distrust penalty from past grudge: -{grudge:.2f}")

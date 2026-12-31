@@ -14,7 +14,8 @@ import dataclasses
 from dataclasses import replace
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, SocialBond
+from src.core.models.social import CreatureCard
+from src.core.state import AuthoritativeState
 from src.core.strategic import ContractKind, ContractState, ContractStatus, MarriageState, MarriageStatus
 from src.core.updates import StateUpdate
 from src.core.enums import ReasonCode
@@ -22,10 +23,11 @@ from src.engine.apply import ApplyPath
 from src.engine.domain.action_router import ActionRouter
 from src.engine.domain.core_actions import CoreActions
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
+from tests.helpers.entities import with_social
 
 
 def _trusting_bond(entity, toward_id, sentiment=0.8):
-    return replace(entity, social=replace(entity.social, bonds={toward_id: SocialBond(target_id=toward_id, sentiment=sentiment)}))
+    return with_social(entity, cards=[CreatureCard(subject_id=toward_id, feeling=sentiment)])
 
 
 def test_marriage_action_requires_proposer_and_target():
@@ -109,7 +111,6 @@ def test_marriage_accepted_writes_typed_marriagestate_on_both_parties():
     assert proposer_record.status == MarriageStatus.ACCEPTED
     assert proposer_record.proposer_entity_id == 1
     assert proposer_record.target_entity_id == 2
-    assert proposer_record.married_tick == 5
 
 
 def test_marriage_no_free_form_dict_carries_accepted_outcome():
@@ -129,7 +130,7 @@ def test_marriage_no_free_form_dict_carries_accepted_outcome():
 
 def test_marriage_no_duration_or_aging_threshold_introduced():
     field_names = {f.name for f in dataclasses.fields(MarriageState)}
-    assert field_names == {"id", "proposer_entity_id", "target_entity_id", "status", "married_tick"}
+    assert field_names == {"id", "proposer_entity_id", "target_entity_id", "status"}
 
 
 def test_marriage_target_appraises_proposer_not_vice_versa():

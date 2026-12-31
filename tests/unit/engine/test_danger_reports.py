@@ -15,9 +15,17 @@ from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.danger_report_objective import has_new_report
 from src.core.movement_modes import MovementMode
 from src.core.state import LifeStage
-from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectState,
+    ProjectStatus,
+)
 from src.core.update_models.combat import CombatUpdate, FightBlow
 from src.core.updates import EntityUpdate, StateUpdate
+from src.engine import body_verdicts
 from src.engine import danger_reports as dr
 from src.engine.decision.motive import engage_motive
 from tests.helpers.entities import make_entity, make_state
@@ -202,7 +210,7 @@ def _two_hits(state, first, last):
     """The victim's update after two hits in one tick, merged as the pipeline merges them: the last one replaces the attacker set, the blows add up."""
     def hit(attacker):
         blow = FightBlow(attacker_id=attacker, defender_id=VICTIM, damage=5, tick=state.tick, attacker_level=1, attacker_band=None, defender_level=1, defender_band=None)
-        return CombatUpdate(attacker_id=attacker, hit_tick_set=state.tick, damage_taken=5, hit_attackers_set=(attacker,), hit_damages_set=(5,), fight_blows=(blow,))
+        return CombatUpdate(attacker_id=attacker, hit_tick_set=state.tick, damage_taken=5, fight_blows=(blow,))
     return StateUpdate(entity_updates={VICTIM: EntityUpdate(entity_id=VICTIM, combat=hit(first).merge(hit(last)))})
 
 
@@ -367,7 +375,7 @@ def test_a_child_does_not_answer_a_report_and_an_elder_answers_as_an_adult(monke
     assert factors(LifeStage.CHILD) == []
     assert factors(LifeStage.ADULT) == factors(LifeStage.ELDER) != []
     open_to_children = dataclasses.replace(danger_settings(), life_stage_answer_factor={"CHILD": 1.0, "ADULT": 1.0, "ELDER": 1.0})
-    monkeypatch.setattr(dr, "danger_settings", lambda: open_to_children)
+    monkeypatch.setattr(body_verdicts, "danger_settings", lambda: open_to_children)
     assert factors(LifeStage.CHILD) == factors(LifeStage.ADULT)  # the rule is the data's
 
 

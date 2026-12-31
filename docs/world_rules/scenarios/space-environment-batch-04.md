@@ -121,7 +121,7 @@ destination.
 - **Rules invoked:** MOV-04 (cost may be incurred per step, even when the overall attempt is
   later interrupted), COST-03 (reused directly).
 - **Result: covered — the explicit cross-batch challenge the instruction required.**
-  `StaminaUpdate(current_delta=-entity.stamina.MOVE_COST) if success else None` ties cost to
+  the stamina price of the step's gait is charged only for a successful step, which ties cost to
   *this tick's* step succeeding, not the overall journey completing — an earlier successful
   step's cost is never revisited when a later step in the same journey fails.
 
@@ -280,7 +280,7 @@ swing from there. It steps one tile along an edge and then strikes, and it does 
     the fix, one diagonal pair held 267 swings in 2,000 ticks. A swing in reach keeps its task,
     and so does a swing refused only for readiness.
   - **Control arm:** with the completion-tick guard switched off (the old rule), the pursuer
-    steps once more off adjacency, takes an opportunity attack, and its first strike misses the
+    steps once more off adjacency, and its first strike misses the
     20-tick bound.
   - **Flank case:** a bracketing move on the diagonal tile is not complete and keeps walking.
     One orthogonal step later it is complete. The flank and the yield push (MOV-07's two

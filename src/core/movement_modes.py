@@ -3,6 +3,12 @@ from __future__ import annotations
 from enum import Enum
 
 
+class Gait(Enum):
+    """How one step is taken. Worked out at the step from haste, breath and ground (src.engine.walking_clock) and never stored."""
+    WALK = "WALK"
+    RUN = "RUN"
+
+
 class MovementMode(str, Enum):
     """
     Semantic intention for movement behavior.

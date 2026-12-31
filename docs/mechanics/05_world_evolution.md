@@ -215,34 +215,34 @@ Default rates: `birth_rate = 0.02`, `mortality_rate = 0.01` → net +1% per 200 
 
 `LifecycleSystem.resolve_lifecycle()` (`src/systems/lifecycle_systems/lifecycle.py`). When an active
 entity dies (`OLD_AGE` or `COMBAT`) with `heir_entity_id is None`, a default heir is selected from
-the deceased's `SocialComponent.bonds` before the same-tick heirloom-transfer step runs.
+the deceased's cards that hold a feeling (07 §2) before the same-tick heirloom-transfer step runs.
 `resolve_lifecycle` decides who is dead; each death is then applied by `LifecycleSystem._apply_death` (called once per dead body, in this order: the death truth, the end of the body's live projects, divergence 2.226, then the heir and the estate), moved there unchanged by TCK-20261031-DEATH-CLOSES-NO-PROJECT.
 
 **The estate, for every cause of death:** the heir takes the coin and as much of each stack as it has room for; the rest stays with the body and is on its corpse. A heir that this tick leaves dead takes nothing. With no heir, everything is on the corpse. Heirlooms are a separate grant.
 
-**Candidate filter:** every `target_id` in `deceased.social.bonds` where `target_id != deceased.id`,
+**Candidate filter:** every creature with a card holding a feeling, where `target_id != deceased.id`,
 `state.entities.get(target_id)` exists, AND `target.lifecycle.active is True`. This filter is
 strictly stricter than the pre-existing manual-heir-transfer path's liveness check (existence only,
 not `.active`) — the manual path is unchanged by this mechanic.
 
 **Score:**
 
-score = 0.6 × familiarity + 0.4 × ((sentiment + 1.0) / 2.0)
+score = 0.6 × familiarity + 0.4 × ((feeling + 1.0) / 2.0)
 
 - `familiarity` (native range 0.0–1.0) is weighted 0.6 — the primary signal, since how much the
   deceased actually knew/interacted with a candidate is the more direct proxy for "who they would
   leave things to" than bare positive regard.
-- `sentiment` (native range −1.0–1.0) is normalized to 0.0–1.0 before weighting at 0.4 — a
-  secondary signal. Negative-sentiment bonds are not excluded, only down-weighted: a hostile bond
+- `feeling` (native range −1.0–1.0) is normalized to 0.0–1.0 before weighting at 0.4 — a
+  secondary signal. Negative feelings are not excluded, only down-weighted: a hostile feeling
   contributes 0.0 to this term rather than disqualifying the candidate outright.
 - Combined score range: 0.0–1.0.
 
 **Tie-break (explicit total order, no hash/dict-iteration-order dependence):** candidates are
-ordered by `(-score, -last_interaction_tick, target_id)` — highest score wins; ties broken by most
-recent `last_interaction_tick` (higher tick = more recent, since it is an absolute tick number, not
+ordered by `(-score, -renewed_tick, target_id)` — highest score wins; ties broken by the card
+changed most recently (higher tick = more recent, since it is an absolute tick number, not
 a delta); remaining ties broken by lowest `target_id`.
 
-**No-candidate case:** if the candidate set is empty (zero bonds, or every bonded target is dead or
+**No-candidate case:** if the candidate set is empty (no card with a feeling, or every such creature is dead or
 missing), no heir is assigned and no exception is raised — inventory/heirlooms remain untransferred,
 identical to today's `heir_entity_id is None` behavior.
 
@@ -409,7 +409,7 @@ and raid-trigger blocks in the same function, not new authored numbers.
 **Parentless birth record:** the offspring is built via `EntityGenerator.spawn_natural_creature_offspring()`,
 which calls `V2EntityBuilder.birth_record(parent_a_entity_id=None, parent_b_entity_id=None,
 birth_tick=state.tick, birth_city_id=None)` — no tracked parent pair, and consequently no
-`SocialBond` seeding (both parent ids `None`).
+parent cards (both parent ids `None`).
 
 **Short CHILD→ADULT maturation clock:** the offspring is built with `life_stage=LifeStage.CHILD`
 and `age_ticks = 3000 - CAMP_SPAWN_INTERVAL` (2970) pre-seeded, rather than `age_ticks=0`. The
@@ -512,7 +512,7 @@ computed region. Current play: calamity_intensity has no producer (ENV-06 not bu
 **Parentless birth record:** the entity is built via `EntityGenerator.spawn_magical_demonic_entity()`,
 which calls `V2EntityBuilder.birth_record(parent_a_entity_id=None, parent_b_entity_id=None,
 birth_tick=state.tick, birth_city_id=None)` — no tracked parent pair, and consequently no
-`SocialBond` seeding (both parent ids `None`), identical to the Natural-Creature path above.
+parent cards (both parent ids `None`), identical to the Natural-Creature path above.
 
 **No childhood:** unlike the Natural-Creature path immediately above, this entity spawns directly
 at `LifeStage.ADULT` with `age_ticks=0` — no `life_stage=LifeStage.CHILD` kwarg and no pre-seeded
@@ -558,8 +558,7 @@ elsewhere in this file), sorted by entity id for deterministic iteration. For ea
 candidate, the existing indexed `SpatialQueryService.nearby_entities()` grid lookup (not a naive
 all-pairs scan) finds the lowest-id unpaired candidate within `HUMANOID_PAIRING_RADIUS` (10.0 units
 — the same 10-unit `nearby_entities()` radius convention already used for `_threat_resolved()`'s
-interaction-radius check in `src/systems/strategic_systems/intelligence.py` and
-`RoleModelSelectionPhase.RADIUS` in `src/strategy/role_model_phase.py`) whose
+interaction-radius check in `src/systems/strategic_systems/intelligence.py`) whose
 `EntityState.kind` matches ("same-species" — no separate `species` field exists on `IdentityComponent`)
 and whose `reproduction_cooldowns` entry for the other party (if any) has already expired.
 
@@ -586,13 +585,13 @@ trick, since this path has no analogous "must appear battle-ready soon" requirem
 `LifecycleUpdate.reproduction_cooldowns_add` upsert (`REPRODUCTION_COOLDOWN_TICKS` = 400, 2x the
 cadence interval, so a repeat check on the same pair stays blocked through the very next cadence
 firing after the birth), and the already-shipped `build_parent_bond_updates_for_birth()` seeds each
-parent's reciprocal `SocialBond` toward the child at `familiarity=0.8`/`sentiment=0.8`, applied
+parent's card about the child at familiarity 0.8 and feeling 0.8, marked family (07 §2), applied
 through the normal authoritative apply path — never a direct mutation.
 
 **Mate gate:** each reproduction profile declares `mate_gate`. With `none` (every non-humanoid
 profile in M1), no social state is read. With `bond` (the humanoid profile), a pair passes only if,
 at the conception tick, an ACCEPTED `MarriageState` joins the two (held by either party), or both
-directed `SocialBond.sentiment` values (mother to mate and mate to mother) are at or above the
+directed feelings (mother to mate and mate to mother) are at or above the
 profile's `min_mutual_sentiment`. The humanoid value references
 `RelationshipService.FRIEND_SENTIMENT_THRESHOLD`, not a copied number. These two reads are the
 only social reads in births (Q18 is lifted for them alone); role, kind and occupation are never
@@ -797,10 +796,6 @@ noticed." Concretely: a single `quest_completed` entry (raw `0.7/3.0≈0.233`) o
 (raw `0.5/3.0≈0.167`, no fame today) never crosses `0.5` alone; becoming a "living legend" requires
 roughly 2-3 `quest_completed` entries.
 
-`LegendFactService.to_world_signal(fact, position=(0.0, 0.0))` wraps a `LegendFact` as a
-`WorldSignal(kind="legend_fact", base_relevance=fact.fame, ...)` for perception discoverability.
-`position` defaults to `(0.0, 0.0)` since fame has no location concept of its own.
-
 ### Distinctness from `LEGENDARY_ARRIVAL`
 
 `LegendFact` must never be confused with the pre-existing, unrelated `LegendaryArrivalEvent`/
@@ -813,20 +808,18 @@ only real input is `FameImporter.get_fame(...)`. Enforced by
 
 ### No Live Consumer Yet
 
-This mechanism ships with **no live reader wired in** for perception/motivation. `LegendFact`
-discoverability is verified by directly calling `PerceptionFilterService.filter()` at the service
-level (`"legend_fact"` lands in the existing catch-all `perceived_opportunities` branch, no
-`filter.py` change needed) — `PerceptionUpdatePhase` has zero live pipeline call sites, and
-`MotivationBiasService.compute_bias_multiplier()` has zero call sites outside its own module, both
-unchanged by this ticket. This is a disclosed, accepted gap, matching Chronicle Fidelity Drift's
+This mechanism ships with **no live reader wired in** for perception/motivation. A body cannot
+discover a `LegendFact` by perceiving it, and
+`MotivationBiasService.compute_bias_multiplier()` has zero call sites outside its own module.
+This is a disclosed, accepted gap, matching Chronicle Fidelity Drift's
 own "No Live Consumer Yet" precedent — built, not yet visible in play.
 
 ### Acceptance Signal
 
 > `FameDeriver.derive()` on a hierarchy containing a `quest_completed` entry for one subject_id and an
 > `entity_death` entry (even one labelled HERO) for another produces a non-zero `FameState` for the first
-> subject only; a subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact` discoverable via
-> `PerceptionFilterService.filter()`, while one below threshold produces none.
+> subject only; a subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact`, while one
+> below threshold produces none.
 
 **Sources:** `src/domains/fame/`
 **Contract:** `docs/world/fame_legend_contract.md`

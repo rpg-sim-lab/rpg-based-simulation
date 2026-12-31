@@ -9,6 +9,7 @@ Coordinates the subjective pre-combat assessment services.
 from __future__ import annotations
 from typing import Optional
 
+from src.core.creature_cards import card_of
 from src.core.state import EntityState
 from src.domains.combat_engagement.schema import CombatEngagementDecisionResult, OpponentModel, PowerJudgement
 from src.domains.combat_engagement.perception import OpponentPerceptionService
@@ -34,7 +35,7 @@ class CombatEngagementDecisionService:
         Evaluate target and actor condition to choose the optimal posture.
         """
         # Fear avoidance: entity that has been defeated by this target >= 3 times avoids engagement.
-        if actor.social.combat_loss_counts.get(target.id, 0) >= 3:
+        if card_of(actor.social, target.id).defeats >= 3:
             opponent_est = OpponentPerceptionService.estimate(actor, target, judgement, memory)
             self_est = SelfCombatEstimateService.estimate(actor)
             from src.domains.combat_engagement.schema import CombatPosture, EngagementRiskEvaluation

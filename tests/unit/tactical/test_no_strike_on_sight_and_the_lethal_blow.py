@@ -1,7 +1,7 @@
 """The defence strike answers engaged and closing foes only, and a last blow that would kill takes the chance to win away
 (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA; the designer's pinned rows 1 to 9).
 
-Scene of ``test_flight_weighs_free_swing``: merchant 37 (bravery .108, full stamina) beside raider 24, which the merchant judges the weaker.
+Scene: merchant 37 (bravery .108, full stamina) beside raider 24, which the merchant judges the weaker.
 """
 from __future__ import annotations
 
@@ -22,11 +22,48 @@ from src.engine.tactical import TacticalDecisionSystem
 from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
 from src.entities.contract_builder import resolved_archetype_to_contract
 from tests.helpers.entities import make_state
-from tests.unit.tactical.test_flight_weighs_free_swing import HUNTER, _equalise, _scene
+from src.core.movement_modes import MovementMode
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.schema import OpponentModel
+from tests.helpers.scenario import compile_world
+from src.core.enums import ReasonCode
+from src.engine.legality import LegalityServiceV2
 
+MERCHANT, HUNTER, WOLF = 37, 24, 45
+HERE = (30.0, 30.0)
 SECOND = 25
 ORC, SHOPKEEPER = 1, 2
 THREE_OFF = (30.0, 27.0)
+
+
+def _equalise(state, merchant, hunter, *, worn):
+    """The hunter given the merchant's numbers, and remembered by it (so its true band is read). ``worn`` puts it under half health, as a hurt merchant is."""
+    key = opponent_subject_key(hunter.id)
+    memory = merchant.cognition.memory
+    entry = OpponentModel(subject_key=key, estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
+    combat_memory = replace(memory.combat, opponent_stats={**memory.combat.opponent_stats, key: entry})
+    merchant = replace(merchant, cognition=replace(merchant.cognition, memory=replace(memory, combat=combat_memory)))
+    max_hp = merchant.combat.max_hp
+    stats = replace(hunter.combat, atk=merchant.combat.atk, def_stat=merchant.combat.def_stat, max_hp=max_hp, hp=max_hp // 3 if worn else max_hp)
+    hunter = replace(hunter, combat=stats)
+    object.__setattr__(state, "entities", {**state.entities, merchant.id: merchant, hunter.id: hunter})
+    judged = judge_power(merchant, hunter, state)
+    assert judged.own_band == judged.perceived_band, "setup: the two must be equals as the merchant judges them"
+    return state, merchant
+
+
+def _scene(hp=15, damage=17, attacker=HUNTER, hunter_at=(30.0, 29.0), style=1, hostile=HUNTER):
+    """frontier_living_world s42: merchant 37 beside raider 24 (or ``hostile``), its last felt blow from it for ``damage``."""
+    state = compile_world("frontier_living_world", 42)
+    m, h = state.entities[MERCHANT], state.entities[hostile]
+    attacker = hostile if attacker == HUNTER else attacker
+    combat = replace(m.combat, hp=hp, max_hp=300, readiness=100.0, last_attacker_id=attacker, last_hit_tick=state.tick, last_hit_damage=damage,
+                     last_hit_attackers=(attacker,), last_hit_damages=(damage,), action_style=style)
+    m = replace(m, navigation=replace(m.navigation, position=HERE, movement_mode=MovementMode.REGROUP), combat=combat,
+                biological=replace(m.biological, hunger=80.0))
+    h = replace(h, navigation=replace(h.navigation, position=hunter_at))
+    object.__setattr__(state, "entities", {MERCHANT: m, hostile: h})
+    return state, m
 
 
 def _compared(state, me):
@@ -54,18 +91,26 @@ def test_the_scene_is_the_pinned_one():
     assert read_danger(m, state).threats[0].band_gap > 0
 
 
+@pytest.mark.parametrize("style", [1, 2], ids=["plain", "evasive"])
 @pytest.mark.parametrize("hunter_at", [(30.0, 29.0), THREE_OFF], ids=["adjacent", "three_off"])
-def test_row_1_one_blow_from_death_an_evasive_body_flees_the_weaker_attacker(hunter_at):
-    winner, bids, _ = _compared(*_scene(hp=5, damage=17, style=2, hunter_at=hunter_at))
+def test_row_1_one_blow_from_death_a_body_with_a_way_out_flees_the_weaker_attacker(hunter_at, style):
+    winner, bids, _ = _compared(*_scene(hp=5, damage=17, style=style, hunter_at=hunter_at))
     assert winner == "FLEE"
-    # STRIKE is its share of the danger, strike weight over caution: the merchant now carries its row's profile ids, so safety 0.9 raises caution 0.8 to 1.16.
-    assert (bids["FLEE"], bids["STRIKE"]) == (pytest.approx(180.0), pytest.approx(15.98, abs=0.5))
+    # STRIKE is its share of the danger, strike weight over flight weight: the merchant carries its row's profile ids, so safety 0.9 raises caution 0.8 to 1.16,
+    # and two blows of 9 on the way against 5 health leave a chance of 5 / 23.
+    assert (bids["FLEE"], bids["STRIKE"]) == (pytest.approx(180.0), pytest.approx(73.5, abs=0.5))
 
 
-def test_row_2_with_no_chance_to_get_away_it_strikes():
-    winner, bids, _ = _compared(*_scene(hp=5, damage=17))
-    assert winner == "STRIKE"
-    assert (bids["FLEE"], bids["STRIKE"]) == (pytest.approx(0.0), pytest.approx(180.0))
+def test_a_hit_merchant_strikes_back_at_the_wild_attacker_that_just_hit_it():
+    """CONFLICT-03: the wolf hit the merchant this tick, so the pair is permitted both ways (a recent hit): at full readiness and adjacent it answers with an ATTACK.
+    It has two thirds of its health: under half it runs from a wolf, one blow from death as well, since no free blow takes its way out any more."""
+    state, m = _scene(hp=200, damage=17, hostile=WOLF)
+    record = FightRecord((FightOpponent(WOLF, m.identity.evolution_level, None, taken=17),), started_tick=state.tick, last_blow_tick=state.tick, own_level=m.identity.evolution_level, own_band=None)
+    m = replace(m, combat=replace(m.combat, fight_record=record))
+    _put(state, m)
+    assert LegalityServiceV2.verify_attack_legality(m, state.entities[WOLF], state)[1] is ReasonCode.LEGAL
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, m).task.payload_set
+    assert payload.get("action") == "ATTACK" and payload.get("target_id") == WOLF
 
 
 @pytest.mark.parametrize("hp, expected", [(17, "FLEE"), (18, "STRIKE")], ids=["blow_equals_hp", "one_more_hp"])
@@ -84,14 +129,10 @@ def test_row_4_a_second_weaker_attacker_is_not_struck_either():
     assert winner == "FLEE"
 
 
-@pytest.mark.parametrize("hits, expected", [(4, "FLEE"), (5, "STRIKE")])
-def test_row_5_it_turns_once_the_counted_hits_leave_no_chance_to_get_away(hits, expected):
-    state, m = _scene(hp=5, damage=17, style=2)
-    level = m.identity.evolution_level
-    record = FightRecord((FightOpponent(HUNTER, level, None, hits_since_fleeing=hits),), started_tick=state.tick, last_blow_tick=state.tick, own_level=level, own_band=None)
-    m = replace(m, combat=replace(m.combat, fight_record=record))
-    _put(state, m)
-    winner, _, _ = _compared(state, m)
+@pytest.mark.parametrize("hp, expected", [(5, "FLEE"), (1, "STRIKE")])
+def test_row_5_it_turns_once_the_way_costs_many_times_the_health_left(hp, expected):
+    """Two blows of 9 (0.2 x 0.15 of 300) against the health left: at 1 health the flight weighs under the strike."""
+    winner, _, _ = _compared(*_scene(hp=hp, damage=17, style=2))
     assert winner == expected
 
 

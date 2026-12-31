@@ -8,7 +8,7 @@ The number is `real_token_usage.context_of` of the newest transcript's last main
 input + cache write + cache read, output tokens not counted. A failed call is written with zero usage and is skipped.
 `context_warning()` is the check `seat_hook.py` runs inside a session. The compaction-window seats
 (`COMPACTION_PILOT_SEATS`, from TCK-20261217-CONTEXT-PILOT) get a note line at 225k and, when launched with a compaction window, a carry-on line at 250k
-(their reset line returns at 275k). The two seats of `SMALL_WINDOW_SEATS`, launched with the smaller window, get the three lines at 140k, 180k and
+(their reset line returns at 275k). A seat of `SMALL_WINDOW_SEATS` (none now), launched with the smaller window, gets the three lines at 140k, 180k and
 205k instead. Transcripts are only read; no message text is kept.
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ for _entry in (_REPO_ROOT, _REPO_ROOT / "tools" / "agent-monitoring"):
     if str(_entry) not in sys.path:
         sys.path.insert(0, str(_entry))
 
-from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, PROJECT_GLOB_HINT, context_of  # noqa: E402
+from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, RepoSessions, context_of  # noqa: E402
 from token_report import CONTEXT_THRESHOLD  # noqa: E402
 
 from tools.sessions import state as st  # noqa: E402
@@ -53,8 +53,8 @@ PILOT_FALLBACK_AT = 275_000  # no compaction by here: the reset line returns
 PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py together with the flag
 NOTE_MARKER_DIR = "note_due"
 FALLBACK_MARKER_DIR = "context_fallback"
-# One-day trial, exact instances (#1093 8126228534).
-SMALL_WINDOW_SEATS = ("rpg-planner", "lead-planner-u24")
+# Exact instances. Empty since the one-day trial (#1093 8126228534) ended with #1093 8174020923.
+SMALL_WINDOW_SEATS: tuple[str, ...] = ()
 SMALL_AUTOCOMPACT_WINDOW = 213_000  # compaction fires about 33k below the setting, measured at 283k: near 180k here
 
 
@@ -115,15 +115,17 @@ def last_context(path: Path, need_name: bool = True) -> tuple[str, int | None]:
             span *= 2
 
 
-def seat_rows(root: Path = DEFAULT_TRANSCRIPT_ROOT, hours: float = DEFAULT_HOURS, now: float | None = None) -> list[dict]:
+def seat_rows(root: Path = DEFAULT_TRANSCRIPT_ROOT, hours: float = DEFAULT_HOURS, now: float | None = None,
+              sessions: RepoSessions | None = None) -> list[dict]:
     """One row per seat, largest context first: top-level transcripts only (a subagent's file is not a seat), the newest
     transcript of each name (a `/clear` starts a new one), an unnamed session under its id prefix."""
     now = time.time() if now is None else now
     found: list[tuple[float, str, str, int]] = []
-    for path in Path(root).glob(f"{PROJECT_GLOB_HINT}/*.jsonl"):
+    sessions = sessions or RepoSessions()
+    for path in Path(root).glob("*/*.jsonl"):
         try:
             modified = path.stat().st_mtime
-            if now - modified > hours * 3600:
+            if now - modified > hours * 3600 or not sessions.belongs(Path(root), path):
                 continue
             name, tokens = last_context(path)
         except OSError:

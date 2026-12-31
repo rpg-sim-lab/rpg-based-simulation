@@ -25,11 +25,12 @@ from src.core.updates import (
 from src.engine.biological_needs import need_rates
 from src.engine.building_services import maintenance_open, offers_work, service_building
 from src.engine.known_places import known_place
-from src.engine.need_pull import TICKS_PER_TILE, step_travel_tiles
+from src.engine.need_pull import step_travel_ticks
 from src.engine.place_tax import building_holder, tax_on
 from src.engine.serves import serves
 from src.engine.service_admission import admits
 from src.engine.starvation import STARVING_LINE, hp_loss_period
+from src.engine.walking_clock import own_pace
 from src.engine.way_in_range import way_in_range
 from src.engine.work_wake import held_work_is_threatened
 
@@ -114,7 +115,7 @@ def shift_takeable(entity: Any, state: Any, work_pos: Any) -> bool:
     present threat to life holds, by the same test that interrupts a held shift (``work_wake.held_work_is_threatened``).
 
     Hunger past the starvation line costs health slowly (decision 36, ``starvation.hp_loss_period``), so the line is not a veto: the ticks to the meal are the same
-    whole-step sum the pull uses (``need_pull.step_travel_tiles``: the walk to the work, SHIFT_TICKS and the walk on to the meal); the ticks before the line are
+    whole-step sum the pull uses (``need_pull.step_travel_ticks``: the walk to the work, SHIFT_TICKS and the walk on to the meal, at the body's own pace); the ticks before the line are
     ``(STARVING_LINE - hunger) / rate`` (0 once past it); the health lost on the way is ``ticks_past_line / hp_loss_period``; the step is takeable while
     ``hp - that`` stays above 0. No new constant, no margin. One definition for the open step, the arrival action and the wake: a shift is never started that the
     next tick would interrupt."""
@@ -124,7 +125,7 @@ def shift_takeable(entity: Any, state: Any, work_pos: Any) -> bool:
 def shift_survivable(entity: Any, state: Any, work_pos: Any) -> bool:
     """The health half of :func:`shift_takeable`, apart from any present threat: the subject would reach the meal ALIVE after the walk, the shift and the walk on. The SEARCH blocker reads it, so a known workplace counts as "a way to earn
     blocked only by a threat" only when the earn step would open once the threat is gone (S2b-i, rpg-planner rule)."""
-    ticks_to_meal = step_travel_tiles(entity.navigation.position, work_pos, float(SHIFT_TICKS), meal_position_after(state, work_pos, entity)) * TICKS_PER_TILE
+    ticks_to_meal = step_travel_ticks(entity.navigation.position, work_pos, own_pace(entity), float(SHIFT_TICKS), meal_position_after(state, work_pos, entity))
     rate = need_rates(entity)[0]
     ticks_before_line = max(0.0, (STARVING_LINE - entity.biological.hunger) / rate) if rate > 0 else float("inf")
     ticks_past_line = max(0.0, ticks_to_meal - ticks_before_line)

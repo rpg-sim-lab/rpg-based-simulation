@@ -2,21 +2,39 @@
 # Compliance IDs: PROG-057, STRAT-145, STRAT-146, STRAT-147, TOWN-077, WORLD-009, WORLD-010, WORLD-011, WORLD-012, WORLD-013, WORLD-014, WORLD-015, WORLD-016, WORLD-017, WORLD-018, WORLD-019, WORLD-051
 from __future__ import annotations
 
-from typing import Dict, List, Optional, TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from src.core.state import (
-    AuthoritativeState, EntityState, IdentityComponent, 
-    AttributeComponent, CombatComponent, BiologicalComponent,
-    LifecycleComponent, StrategicComponent, NavigationComponent,
-    InteractionComponent, SocialComponent, TaskComponent,
-    EquipmentComponent, AptitudeComponent, ItemStack, InventoryComponent, PersonalityComponent
-)
+from src.content.attribute_uses import attribute_uses
+from src.content.blow_settings import graze_rule, readiness_gain
 from src.content.hero_species import hero_species_id
-from src.content_semantics.personality import build_personality_for_entity, get_action_style_for_bravery
-from src.core.enums import EntityRole, Faction, ActionType, Domain
+from src.content.progression_settings import largest_stamina
+from src.content_semantics.personality import (
+    build_personality_for_entity,
+    get_action_style_for_bravery,
+)
+from src.core.enums import ActionType, Domain, EntityRole, Faction
 from src.core.navigation_component import with_home_given
 from src.core.spawn_errors import NoFreeSpawnTileError
 from src.core.standable_tile import static_obstruction
+from src.core.state import (
+    AptitudeComponent,
+    AttributeComponent,
+    AuthoritativeState,
+    BiologicalComponent,
+    CombatComponent,
+    EntityState,
+    EquipmentComponent,
+    IdentityComponent,
+    InteractionComponent,
+    InventoryComponent,
+    ItemStack,
+    LifecycleComponent,
+    NavigationComponent,
+    PersonalityComponent,
+    SocialComponent,
+    StrategicComponent,
+    TaskComponent,
+)
 from src.platform.rng import DeterministicRNG
 
 if TYPE_CHECKING:
@@ -158,9 +176,9 @@ class EntityGenerator:
         return (species_builder(entity_id, hero_species_id(), "EntityGenerator.spawn_hero")
             .location(*pos)
             .identity(role=EntityRole.HERO, faction=Faction.TOWN_COUNCIL, evolution_level=evolution_level, occupation="hero", personality=personality)
-            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
+            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=base_atk, def_stat=base_def, readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
-            .spawn_combat_stats_are_final()
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule)
             .build())
 
     def spawn_monster(self, pos: tuple[float, float], state: AuthoritativeState | None = None, *, species: str, occupation: Optional[str], difficulty_tier: int = 1) -> EntityState:
@@ -186,9 +204,9 @@ class EntityGenerator:
             .location(*self.free_spawn_position(pos, state))
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=properties, occupation=occupation, personality=personality)
             .navigation(home_position=pos)
-            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
+            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=base_atk, def_stat=base_def, readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
-            .spawn_combat_stats_are_final()
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule)
             .build()), tick)
     def spawn_magical_demonic_entity(
         self, pos: tuple[float, float], state: AuthoritativeState | None = None,
@@ -217,10 +235,10 @@ class EntityGenerator:
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE,
                       evolution_level=evolution_level, occupation=None, personality=personality)
             .navigation(home_position=pos)
-            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
+            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=base_atk, def_stat=base_def, readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
             .birth_record(parent_a_entity_id=None, parent_b_entity_id=None, birth_tick=birth_tick, birth_city_id=None)
-            .spawn_combat_stats_are_final()
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule)
             .build()), tick)
 
     def spawn_goblin(self, pos: tuple[float, float], state: AuthoritativeState | None = None, difficulty_tier: int = 1) -> EntityState:
@@ -246,7 +264,7 @@ class EntityGenerator:
             .location(*self.free_spawn_position(pos, state))
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=properties, occupation="goblin", personality=personality)
             .navigation(home_position=pos)
-            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
+            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=base_atk, def_stat=base_def, readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
-            .spawn_combat_stats_are_final()
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule)
             .build()), tick)

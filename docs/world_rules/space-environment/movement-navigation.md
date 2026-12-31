@@ -41,7 +41,7 @@ checking movement specifically doesn't have to re-derive the boundary from five 
 **Repository evidence: SUPPORTED, across the distinct checks.** `entity.lifecycle.active`
 (capability-adjacent), `LegalityServiceV2.verify_occupancy`/`get_region_for_position` (reach/
 destination), `NavigationSystem.get_next_step` (path accessibility, `location-topology.md`'s
-LOC-05), `StaminaService.drain_move`/`MOVE_COST` (cost) are all independent checks inside
+LOC-05) and the stamina price of the step's gait (cost) are all independent checks inside
 `MovementSystem.resolve_move()`, never collapsed into one combined gate.
 
 **Scenarios:** [SPC-S06](../scenarios/space-environment-batch-04.md#spc-s06),
@@ -111,8 +111,8 @@ implementation choice, kept as evidence, not elevated to the general Rule.
 
 **Repository evidence: SUPPORTED for the per-step instance; this is one instance of the
 general rule, not proof the general rule requires per-step accrual specifically.**
-`MovementSystem.resolve_move()` applies `StaminaUpdate(current_delta=-entity.stamina.
-MOVE_COST)` conditioned on `success` — meaning *this tick's step* succeeding, not the entity's
+`MovementSystem.resolve_move()` charges the step's gait price in stamina (walking 1 a tile,
+running 6) conditioned on `success` — meaning *this tick's step* succeeding, not the entity's
 overall multi-tick destination being reached. An earlier tick's step can genuinely succeed (cost
 paid) while a later tick's step toward the same ultimate destination is blocked (arrival never
 occurs) — the earlier cost is never revisited or refunded. This confirms the general principle
@@ -147,8 +147,9 @@ tiles mispriced). Cave, ruin and river had no cost at all.
   - **Sequencing:** before baseline v1, each part its own measured step: time first, then route
     choice. Decision 72 ships first as built, with its pre-check effect disclosed.
   - **Applied (rpg-designer):** the cost is paid in time, not gated on readiness. When the time
-    step lands, the terrain multiplier leaves the readiness pre-check; the plain `move_cost`
-    readiness check stays as it is.
+    step lands, the terrain multiplier leaves the readiness pre-check. The plain `move_cost`
+    readiness check stayed until 2026-12-29, when the owner gave movement its own clock and the
+    readiness bar to blows and skills only (#1093 8171370268).
   - **Road below one tick (decided by the owner directly, 2026-10-14):** the engine allows one
     step per entity per tick, so a cost below 1 cannot take less than a tick. A step on a tile
     costing N lets the next step come N ticks after entry (mountain 4; 1.5 alternates 1 and 2),
@@ -264,7 +265,7 @@ vision, movement) use L1 distance… Adjacency is strictly defined as cardinal n
 Diagonal movement and adjacency are not supported."
 - **Alternatives not taken:** Chebyshev melee reach (the 8-neighbourhood). Melee would then
   disagree with movement, which steps one axis at a time, and with the spec's orthogonal
-  engagement and opportunity-attack definitions.
+  engagement definition.
 - **Scope:** this Rule fixes adjacency only. Ranges beyond adjacency, line of sight and
   perception falloff are unchanged.
 - **Amendment, positions are tiles (decided by world-rule-catalog-design under owner delegation,

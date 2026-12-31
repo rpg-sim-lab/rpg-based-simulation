@@ -1,5 +1,6 @@
 import pytest
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState, RegionState
 from src.core.strategic import ContractState, ContractKind, ContractStatus, ProjectKind
 from src.ai.goals.social_contract_scorer import SocialContractGoalScorer
@@ -29,7 +30,7 @@ def test_accepted_contract_spawns_project_and_objective():
     )
     ent = (
         V2EntityBuilder(1).kind("HERO")
-        .social(trust_history={2: 0.8})
+        .social(cards=[CreatureCard(subject_id=2, trust=0.8)])
         .strategic(contracts={"c1": contract})
         .build()
     )
@@ -45,7 +46,7 @@ def test_accepted_contract_spawns_project_and_objective():
     active_contract = strat_up.contracts_add_or_update[0]
     ent_active = (
         V2EntityBuilder(1).kind("HERO")
-        .social(trust_history={2: 0.8})
+        .social(cards=[CreatureCard(subject_id=2, trust=0.8)])
         .strategic(contracts={"c1": active_contract})
         .build()
     )
@@ -98,7 +99,7 @@ def test_betrayal_history_blocks_contracts():
     # Recruiter has betrayal history, and candidate has low trust for recruiter
     candidate = (V2EntityBuilder(1)
         .kind("HERO")
-        .social(betrayal_count=1, trust_history={2: 0.1})
+        .social(betrayal_count=1, cards=[CreatureCard(subject_id=2, trust=-0.8)])
         .build())
         
     contract = ContractState(

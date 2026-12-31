@@ -28,7 +28,7 @@
   compatible_roles: ["hero", "worker", "citizen", "guard", "merchant", "blacksmith", "healer", "hunter", "mage", "ranger", "priest", "leader"]
   power: "medium"
   wits: "medium"
-  speed: "medium"
+  walk_ticks: 1.25
   temperament: "steady"
   group_habit: "group"
   home_range: "none"
@@ -62,7 +62,9 @@
   compatible_roles: ["predator_hunter", "alpha"]
   power: "medium"
   wits: "small"
-  speed: "large"
+  walk_ticks: 1.0
+  # The wolf's trot is no faster than its walk: it never runs and pays only the walk.
+  run_factor: 1.0
   temperament: "steady"
   group_habit: "pack"
   home_range: "medium"
@@ -97,7 +99,7 @@
   camp_spawn_kind: "goblin_warrior"
   power: "small"
   wits: "medium"
-  speed: "medium"
+  walk_ticks: 1.25
   temperament: "timid"
   group_habit: "group"
   home_range: "medium"
@@ -132,7 +134,7 @@
   power: "small"
   wits: "small"
   danger: "medium"
-  speed: "medium"
+  walk_ticks: 1.25
   temperament: "aggressive"
   group_habit: "solitary"
   home_range: "small"
@@ -167,7 +169,7 @@
   camp_spawn_kind: "orc_warrior"
   power: "large"
   wits: "medium"
-  speed: "medium"
+  walk_ticks: 1.5
   temperament: "aggressive"
   group_habit: "group"
   home_range: "medium"
@@ -202,7 +204,7 @@
   compatible_roles: ["ranger", "mage", "healer", "guard", "leader"]
   power: "medium"
   wits: "medium"
-  speed: "large"
+  walk_ticks: 1.25
   temperament: "steady"
   group_habit: "group"
   home_range: "none"
@@ -233,7 +235,7 @@
   compatible_roles: ["miner", "blacksmith", "guard", "merchant", "leader"]
   power: "medium"
   wits: "medium"
-  speed: "small"
+  walk_ticks: 1.5
   temperament: "steady"
   group_habit: "group"
   home_range: "none"
@@ -263,7 +265,7 @@
   compatible_roles: ["sentinel", "raider", "leader"]
   power: "medium"
   wits: "small"
-  speed: "small"
+  walk_ticks: 1.75
   temperament: "aggressive"
   group_habit: "group"
   home_range: "none"
@@ -296,7 +298,7 @@
   compatible_roles: ["brute", "leader"]
   power: "large"
   wits: "small"
-  speed: "small"
+  walk_ticks: 1.75
   temperament: "aggressive"
   group_habit: "solitary"
   home_range: "medium"
@@ -327,7 +329,7 @@
   compatible_roles: ["hunter", "guard", "shaman", "leader"]
   power: "medium"
   wits: "medium"
-  speed: "medium"
+  walk_ticks: 1.25
   temperament: "steady"
   group_habit: "group"
   home_range: "none"
@@ -359,7 +361,7 @@
   power: "large"
   wits: "large"
   danger: "extreme"
-  speed: "large"
+  walk_ticks: 1.0
   temperament: "steady"
   group_habit: "solitary"
   home_range: "small"
@@ -387,7 +389,7 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
-  speed: "small"
+  walk_ticks: 2.0
   temperament: "steady"
   group_habit: "solitary"
   home_range: "small"
@@ -413,7 +415,7 @@
   compatible_roles: ["guardian", "healer", "leader"]
   power: "medium"
   wits: "medium"
-  speed: "medium"
+  walk_ticks: 1.25
   temperament: "steady"
   group_habit: "solitary"
   home_range: "small"
@@ -447,7 +449,7 @@
   compatible_roles: ["wild_creature"]
   power: "small"
   wits: "small"
-  speed: "large"
+  walk_ticks: 1.25
   temperament: "timid"
   group_habit: "group"
   home_range: "large"

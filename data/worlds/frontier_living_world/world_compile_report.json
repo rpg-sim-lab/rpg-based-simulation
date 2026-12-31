@@ -3,13 +3,13 @@
   "seed": 42,
   "entity_count": 55,
   "region_count": 10,
-  "resource_node_count": 20,
+  "resource_node_count": 23,
   "building_count": 8,
   "quest_count": 19,
   "distinct_populated_factions": 7,
   "warnings": [],
-  "compile_duration_ms": 941.910352994455,
-  "state_hash": "2a9b83f3c3f969d2d85779bde5c1f2d4",
-  "canonical_state_hash": "739d7de74e75291580dbd447ca3b171d56553a52564f44dae9ca007437d5b407",
+  "compile_duration_ms": 1202.7323958463967,
+  "state_hash": "8d00fc7984e172233a6b63c05281e79c",
+  "canonical_state_hash": "6aa9e320d1f2909bc8b18abcf1b34dcae1bb892eb7e967f93c2510474275617b",
   "place_count": 4
 }

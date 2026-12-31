@@ -206,7 +206,7 @@ def _reread_lines(source: str, role: "Role", root: Path, instance_id: str | None
         from tools.sessions import seat_notes  # noqa: PLC0415 - fail-open: a broken module must not cost the card
         from tools.sessions.roster import handover_rel  # noqa: PLC0415
 
-        line = seat_notes.start_lines(handover_rel(role, instance_id), root)
+        line = seat_notes.start_lines(handover_rel(role, instance_id), root, seat_notes.rule_pages(instance_id or role.role))
     except Exception:  # noqa: BLE001 - a broken rules page or note never costs the card
         return []
     return [line] if line else []
@@ -238,7 +238,8 @@ def compact_reconcile_line(payload: dict, root: Path, environ: Mapping[str, str]
         path = dict(seat_notes.seat_notes(root, roster)).get(seat)
         if path is None:
             return None
-        flags = seat_notes.note_flags(path.read_text(encoding="utf-8", errors="replace"), seat_notes.load_page(root), root)
+        page = seat_notes.load_page(root, seat_notes.rule_pages(seat, roster))
+        flags = seat_notes.note_flags(path.read_text(encoding="utf-8", errors="replace"), page, root)
         stale = [flag for flag in flags if flag.startswith("reconciled against rules_in_force ")]
     except Exception:  # noqa: BLE001 - a broken check never costs the card
         return None

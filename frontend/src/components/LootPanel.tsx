@@ -43,7 +43,6 @@ export function LootPanel({ loot, onClose }: LootPanelProps) {
                     {item.def_bonus ? <span className="text-accent-blue">DEF +{item.def_bonus}</span> : null}
                     {item.spd_bonus ? <span className="text-accent-green">SPD {item.spd_bonus > 0 ? '+' : ''}{item.spd_bonus}</span> : null}
                     {item.max_hp_bonus ? <span className="text-accent-green">HP +{item.max_hp_bonus}</span> : null}
-                    {item.crit_rate_bonus ? <span className="text-accent-yellow">CRIT +{(item.crit_rate_bonus * 100).toFixed(0)}%</span> : null}
                     {item.evasion_bonus ? <span className="text-accent-purple">EVA +{(item.evasion_bonus * 100).toFixed(0)}%</span> : null}
                     {item.luck_bonus ? <span className="text-accent-yellow">LUCK +{item.luck_bonus}</span> : null}
                     {item.heal_amount ? <span className="text-accent-green">Heals {item.heal_amount} HP</span> : null}

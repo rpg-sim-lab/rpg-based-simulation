@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import replace as dc_replace
 from typing import Any, Dict
 
+from src.content.blow_settings import blow_settings
+from src.content.progression_settings import largest_stamina
 from src.core.models.inventory import EquipSlot
 from src.core.self_model import LearnedRating
 from src.core.species import SpeciesNotDeclaredError
@@ -15,6 +17,7 @@ from src.core.updates import SocialUpdate
 from src.domains.campaigns.survivor_placement import resolve_survivor_position
 from src.engine.rpg_depth import SkillScalingService
 from src.entities.checked_builder import species_builder
+from src.progression.class_tiers import attributes_in_effect
 from src.systems.social_systems.relationships import RelationshipService
 
 
@@ -122,6 +125,7 @@ def _recomputed_combat(base: EntityState, equipment: Any) -> Any:
     # fresh defaults (survivors are narratively recovered between episodes -- a deliberate
     # divergence, not carried), so hp is set to the newly-derived max_hp (full health),
     # not the bare CombatComponent default.
+    first_graze_chance = blow_settings().first_graze_chance
     derived_stats = SkillScalingService.get_effective_stats(
         base.attributes,
         equipment,
@@ -132,6 +136,7 @@ def _recomputed_combat(base: EntityState, equipment: Any) -> Any:
         current_role=base.combat.tactical_role,
         active_breakthroughs=base.identity.active_breakthroughs,
         class_id=base.identity.class_id,
+        base_evasion=first_graze_chance,
     )
     combat = dc_replace(
         base.combat,
@@ -140,8 +145,8 @@ def _recomputed_combat(base: EntityState, equipment: Any) -> Any:
         atk=derived_stats["atk"],
         def_stat=derived_stats["def_stat"],
         evasion=derived_stats["evasion"],
+        base_evasion=first_graze_chance,
         readiness_speed=derived_stats.get("readiness_speed", base.combat.readiness_speed),
-        move_cost=derived_stats.get("move_cost", base.combat.move_cost),
         range=derived_stats.get("range", base.combat.range),
         tactical_role=derived_stats.get("tactical_role", base.combat.tactical_role),
     )
@@ -179,6 +184,7 @@ def rebuild_survivors(
             compiled_regions,
         )
         navigation = dc_replace(base.navigation, position=resolved_pos)
+        stamina_max = largest_stamina(attributes_in_effect(base.attributes, base.identity.active_breakthroughs, base.identity.class_id).endurance)
 
         entities[eid] = dc_replace(
             base,
@@ -186,4 +192,5 @@ def rebuild_survivors(
             social=social,
             navigation=navigation,
             combat=combat,
+            stamina=dc_replace(base.stamina, current=stamina_max, max_stamina=stamina_max),
         )
