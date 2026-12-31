@@ -128,6 +128,8 @@ Step 4b: the old part is removed and the saved form is `flat-sha256-v8`.
 - Old saves: the part is dropped; a task carrying a harvest at work (`INTERACT` with a held target) or a `shift_start` is emptied.
 - Removed tests, with what they proved: the two `InteractionPatch` tests and `test_interaction_kind_changes_canonical_dict` (the part itself); `test_movement_interruption` (a move resets: `test_body_actions.py` stop reasons); the interaction cases of `test_trust_boundary_act_allowlist.py` (the field is gone); `test_a_shift_record_on_a_building_that_shares_the_node_id_is_left_alone` (the staged old part).
 - Expectations changed (old -> new, rule): the record hashed only while set -> always, null when idle (saved form 8); the strategic fast path tuple and the pursuit test carried an "interaction reset" flag -> gone (the reset is dropped); "no interaction update" in tactical and strategic tests -> no action record or no stop asked.
+- Pinned digest of the carried fixture: v7 `6ad9a34a14624a4f99c40478c9b68312467a0ada6accec8c22bffeae980d2630` (kept as the migration proof) -> v8 `a1ee1b7ff4889b1c0ccfeba7b9f0203affdf0ca8271e2d63501cafe23346c9bb`.
+- Check q1348 on c7b264c4d8: 7140 passed, 1 failed (the v8 digest placeholder, pinned after it); mypy clean in q1347.
 - Lists left to their owners: `codebase/baselines/*` rows for `InteractionSystem.enforce`, `registries/mechanisms.yaml` (`InteractionSystem`), `docs/performance/phase_inventory.{md,json}` (generated), `tuning_literal_baseline.yaml` (frozen), `docs/compliance/checklist.md`, `docs/parity_ledger/infrastructure.yaml`, `docs/guidelines/intentional_divergences.md`, `docs/entity/entity_aspect_relationship_diagram.mmd`, `docs/simulation_quality/quality_scoring_contract.md`.
 
 ## Test Summary
