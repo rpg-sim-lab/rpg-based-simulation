@@ -142,8 +142,9 @@ rpg-planner. `hero_guild_routing` (16 people, 31 bodies) has not been measured i
 
 ## The daily report
 
-A scheduled run of main and an early batch post one plain comment on issue #1355. It never changes the batch's result, and it is apart from the
-technical report above, which keeps its own rules. A second attempt of a run changes its comment. It starts with an "In short" line written by a
+A scheduled run of main and an early batch get one plain comment on an issue of a private repository (see "Where the report is posted"; the older
+reports are on issue #1355). It never changes the batch's result, and it is apart from the technical report above, which keeps its own rules. A pull
+request number names its repository (`owner/name#12`). It starts with an "In short" line written by a
 fixed rule from the numbers, then five sections. A number that cannot be computed shows "–", never 0.
 
 | Section | What it shows |
@@ -289,16 +290,37 @@ read as an answer. A seat that filed the ticket (through rpg-planner) writes a c
 block of the report.
 
 **Explanations** are a seat's addition; the report is complete without them and says "not explained yet". Write the why, the related merges
-and your confidence to a file and run `python -m tools.test_architecture.daily_report_post explain --repo <owner/repo> --issue 1355 --run-id <run>
---item <n> --text-file <file>` (`--out <file>` shows the result and changes nothing; `--batch <dir>` of downloaded artifacts allows numbers from
+and your confidence to a file and run `python -m tools.test_architecture.daily_report_post explain --repo <target repository> --issue <target issue>
+--run-id <run> --item <n> --text-file <file>` (`--out <file>` shows the result and changes nothing; `--batch <dir>` of downloaded artifacts allows numbers from
 the summary and the cause records). It refuses a number that is not in the data of that batch. That catches typing errors only: with `--batch` nearly every number occurs
 somewhere, so the check is no proof that the explanation is right.
 
 A report is dated the day its run was due (scheduled) or asked for (dispatched), also when the run ends after midnight.
 
-**No comment appeared:** open the run. A run that failed, was skipped, or finished without a report posts a comment that says which. If the posting job itself failed, the text
-is in the run summary and in the artifact `nightly-batch-daily-report` (kept 30 days); run that job again. The next report names the days that
-have none.
+### Where the report is posted
+
+The report is a comment on an issue of a private repository. A job on the host builds and posts it (`daily_report_publish`), with the `gh`
+login that is already there; the workflow writes no report and may not write to issues. Issue #1355 keeps the older reports and the answers given
+there, which still count. The technical batch report, the batch's artifacts and the failure reports stay public.
+
+- **Target file:** `<git common dir>/session-roles/daily-world-report/target.json`, holding `{"repo": "<owner>/<name>", "issue": <n>}`. It is a
+  setting of the host and is never committed. Nothing is posted when it is missing, when the repository is not private or is the source
+  repository, or when the comments of either issue cannot be read.
+- **Install** (the owner; no seat does), from the main checkout, which must be on a current `main`:
+  - `mkdir -p ~/.config/systemd/user`
+  - `sed "s#@REPO@#$(pwd)#g" tools/sessions/systemd/daily-world-report.service > ~/.config/systemd/user/daily-world-report.service`
+  - `cp tools/sessions/systemd/daily-world-report.timer ~/.config/systemd/user/`
+  - `systemctl --user daemon-reload`
+  - `systemctl --user enable --now daily-world-report.timer`
+- **By hand**, in the main checkout after `git fetch origin main`: `python -m tools.test_architecture.daily_report_publish`. With
+  `--dry-run --out <dir>` it writes the text, posts nothing, needs no target file and reads the answers of #1355 only. With `--run-id <run>` it takes
+  that one run, also when it already has a report (the comment on the target is then changed).
+- It runs every hour and posts each finished daily batch of main that is newer than the newest reported one, oldest first, at most 5 at a time. A
+  run that is still going holds back the ones after it. A missed hour is made up.
+
+**No comment appeared:** run it by hand; it says in one line why it stopped (`journalctl --user -u daily-world-report` shows the same for the
+timer). A scheduled run that failed, was skipped, or whose report could not be written gets a comment that says which. The next report names the
+days that have none.
 
 ## Dispatches
 

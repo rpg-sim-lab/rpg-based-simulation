@@ -1,0 +1,20 @@
+# TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE. Template: replace @REPO@ with this host's MAIN checkout (see "The daily
+# report" in docs/testing/nightly_batch_runbook.md). The owner installs it; no seat installs, enables or starts it.
+[Unit]
+Description=Post the daily world reports that are still missing (daily_report_publish.py)
+Documentation=file://@REPO@/docs/testing/nightly_batch_runbook.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+# The user manager's PATH may not hold gh.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# The batch's commit is read from the fetched history. The "-" lets the job go on when the fetch fails; it then posts nothing it cannot read.
+ExecStartPre=-/usr/bin/git fetch --quiet origin main
+ExecStart=@REPO@/.venv/bin/python -m tools.test_architecture.daily_report_publish
+Nice=19
+IOSchedulingClass=idle
+# A weight, never CPUQuota: a throttled process cannot exit when killed, and the user manager then starts nothing (ubuntu, 2026-12-27).
+CPUWeight=1
+MemoryMax=1G
+TimeoutStartSec=20min

@@ -89,9 +89,24 @@ The batch keeps running on GitHub; a job on the host builds and posts the report
 Revert the PR and stop the timer; the workflow posts on #1355 again.
 
 ## Implementation Notes
+- `daily_report_publish` runs on the host; its safety refusals beyond the plan are listed in plan.md, "Added in the build".
+- `gather.report_text` is the one builder for both the job and the try-out command. The job reads the report's data files (counting changes, history
+  rows, the creature milestone files) from the host's checkout, not from the batch's commit as the workflow did, so that checkout should be current.
+- The subcommands `post` and `outage` are removed; `explain` stays. A second attempt of a run is rewritten only with `--run-id`.
+- Open: a seat's explanation that holds `#12` is not expanded by `explain`.
+
+### Changed expectations
+- `test_daily_report.py`: old `only the post-report job may write to issues` (writers == `post-report`); new `no job may write to issues and the
+  workflow names no daily report`; reason: AC5, the host posts.
+- A finished run's duration: old, minutes from its start to now; new, from its start to its end; reason: the report is now written later.
 
 ## Test Summary
 
 ## Files Changed
+- `tools/test_architecture/daily_report_publish.py` (new), `daily_report_post.py`, `daily_report_gather.py`
+- `.github/workflows/nightly-batch.yml`
+- `tools/sessions/systemd/daily-world-report.{service,timer}` (new)
+- `docs/testing/nightly_batch_runbook.md`
+- `tests/unit/tools/test_daily_report_publish.py` (new), `test_daily_report.py`
 
 ## Completion Summary

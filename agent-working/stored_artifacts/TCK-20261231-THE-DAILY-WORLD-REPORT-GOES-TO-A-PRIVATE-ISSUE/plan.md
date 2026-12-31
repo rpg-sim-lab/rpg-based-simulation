@@ -34,3 +34,11 @@ One worker run, one commit group. No game code, no `src/` import.
 6. **Runbook**, section "The daily report": where the report is posted and by what, the target file, the install lines, how to run it by hand and dry, that the technical report and the artifacts stay public, and the `explain` command with the target issue. No name of the target repository.
 
 Guards: do not change what the report says; do not touch the batch's own rules or alarms.
+
+## Added in the build (the safe side: nothing posted, one line says why)
+
+- The job refuses a `gh` login whose comments would not be known as reports (it would post the same report every hour).
+- It refuses when no report on either issue names a run, when the batch's commit is not in the checkout, and when the summary or an existing
+  records artifact cannot be downloaded (it tries again next hour). An expired summary gets the `unwritten` text, so it holds nothing back.
+- `--run-id` takes only a finished run of `main`.
+- A report posted with the owner's login is not read as a seat's `ticket <item> <TCK-id>` record.
