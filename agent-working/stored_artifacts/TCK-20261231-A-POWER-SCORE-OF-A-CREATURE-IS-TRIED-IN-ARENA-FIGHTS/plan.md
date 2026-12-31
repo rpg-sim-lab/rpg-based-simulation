@@ -1,3 +1,14 @@
+---
+status: active
+layer: combat
+authority: P2
+audience: agent
+ticket_id: TCK-20261231-A-POWER-SCORE-OF-A-CREATURE-IS-TRIED-IN-ARENA-FIGHTS
+artifact_type: plan
+date: 2026-12-31
+tags: []
+---
+
 # Plan: a power score tried in arena fights (first test)
 
 ## 1. The arena (`tools/rpg_measure/power_score/arena.py`)

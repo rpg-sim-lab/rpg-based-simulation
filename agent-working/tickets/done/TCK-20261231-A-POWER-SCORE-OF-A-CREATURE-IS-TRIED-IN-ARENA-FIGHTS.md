@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P2
 audience: agent
 ticket_id: TCK-20261231-A-POWER-SCORE-OF-A-CREATURE-IS-TRIED-IN-ARENA-FIGHTS
-phase: inprogress
+phase: done
 date: 2026-12-31
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A power score of a creature is tried in arena fights
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -87,11 +87,21 @@ Run 1 built the arena, the bodies, the fit, the page and their tests. The 4,350 
 **Bodies:** level-1 numbers are the stat profiles commoner, wolf, goblin raider, orc brute and troll brute; levels 5 and 10 come from the game's level-up and apply code (seed 42). Raised bodies are built on goblin-1, orc-5 and troll-5. The base term moves with a raised number, so a re-derivation after a wound keeps it. Quickness comes only from agility, so that body gets more agility and a lower base graze term; its other final stats do not move.
 
 ## Test Summary
-Light run of `tests/tools/test_power_score_fit.py`, `test_power_score_arena.py` and `test_tools_orphan_check.py`: 26 passed. Queued job q1335 on b5fcf53f62: tests passed (11 passed), trial run passed (20 fights, no marked row, 0.82 s a fight: all 4,350 fights about 59 minutes on one job, 36 with three seeds, before early stops), mypy named six type errors, fixed in the next commit. Queued job q1336 on 22a22f75da: mypy passed, tests passed (11 passed).
+Two full runs in the real game (jobs q1337 and q1338, commit b5fcf53f62): 2,466 fights of 435 pairs, no draw, no marked row. The last check of the finished tool is job q1351 (fit, arena and orphan tests, mypy).
 
 ## Files Changed
-- `tools/rpg_measure/power_score/`: `bodies.py`, `arena.py`, `fit.py`, `page.py`, `run_trial.py`, `run_part_one.py`, `run_part_two.py`, `read_lines.py`, `__init__.py`
-- `tests/tools/test_power_score_fit.py`, `tests/tools/test_power_score_arena.py`
+- tests/tools/test_power_score_arena.py
+- tests/tools/test_power_score_fit.py
+- tools/rpg_measure/power_score/__init__.py
+- tools/rpg_measure/power_score/arena.py
+- tools/rpg_measure/power_score/bodies.py
+- tools/rpg_measure/power_score/first_test_result.yaml
+- tools/rpg_measure/power_score/fit.py
+- tools/rpg_measure/power_score/page.py
+- tools/rpg_measure/power_score/read_lines.py
+- tools/rpg_measure/power_score/run_part_one.py
+- tools/rpg_measure/power_score/run_part_two.py
+- tools/rpg_measure/power_score/run_trial.py
 
 ## Completion Summary
-Not started.
+The product score names the wrong winner in 1.8 of 100 fights with bodies it never saw; today's `true_power` in 6.1 and the plain sum in 6.2. More than a fifth apart: none wrong (goal at most 10). Near-equal bodies: the higher score won 70 of 100 (goal 40 to 60) on 90 fights only; not settled, it goes with the next run (rpg-designer). No circles. 413 of 435 pairs always had the same winner: fights are very decided. Weights, scale and limits are kept in `tools/rpg_measure/power_score/first_test_result.yaml`. Nothing in the game reads the score. rpg-designer accepted the result; a next step is a ticket of its own.

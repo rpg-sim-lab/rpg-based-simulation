@@ -1,3 +1,14 @@
+---
+status: active
+layer: combat
+authority: P2
+audience: agent
+ticket_id: TCK-20261231-A-POWER-SCORE-OF-A-CREATURE-IS-TRIED-IN-ARENA-FIGHTS
+artifact_type: investigation
+date: 2026-12-31
+tags: []
+---
+
 # Investigation: a power score tried in arena fights
 
 By rpg-planner, 2026-12-31. Design: rpg-designer's plan v1, approved by the owner (#1093 8247841166).
