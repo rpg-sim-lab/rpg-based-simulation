@@ -17,7 +17,7 @@ from src.content.repository import CatalogRepository
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate
-from src.engine.decision.decide import head_start
+from src.engine.decision.decide import _going_on_head_start as head_start
 from src.engine.interruption import busy_need_wakes
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
