@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES
-phase: open
+phase: inprogress
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Perception lengthens the senses and takes points
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -56,13 +56,13 @@ The ten-tile limit of the search, which stays; stealth; new senses.
 docs/mechanics/01_entity_anatomy.md section 2; docs/mechanics/attribute_progression_contract.md; docs/world_rules/knowledge-agency/perception.md; docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES/
 
 ## Related Code Areas
 src/world/perception/gate.py; src/strategy/cognition_capacity.py
 
 ## Assumptions / Open Questions
-A body below 5 (young or changed) senses a little less far: the table's row says from where it counts.
+None open. Rulings by rpg-designer, 2026-12-31: a body at 5 or below senses as today; the 12 points of a level start from strength 3, vitality 3, endurance 2, agility 2, perception 2; bravery pushes perception by -0.2, fights, flights and wounds do not.
 
 ## Durable state, lifecycle and clocks
 None new.
