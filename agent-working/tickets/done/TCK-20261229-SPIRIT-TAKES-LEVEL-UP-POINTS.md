@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Spirit takes level-up points
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -55,7 +55,7 @@ New uses of spirit, healing magic, charisma.
 docs/mechanics/01_entity_anatomy.md section 2; docs/mechanics/attribute_progression_contract.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS/
 
 ## Related Code Areas
 data/content/progression/progression_settings.yaml; src/engine/level_up_choice.py
@@ -104,13 +104,33 @@ Rule for all: spirit is open and the gains of a level are 3, 3, 2, 2, 1, 1 (was 
 - Repaired: the load check asks the name of every open attribute (a missing map would have silenced every kind's word), the test of a kind without the word reads the push itself, the dwarf and the human of a pair share their draws.
 
 ## Test Summary
-- Queued check on 81e953504052: progression, content, core and observability unit folders, the quest progression regression and seven scenes: 3314 passed, 1 failed, 1 skipped; mypy passed. The failure was the new test of the kind's word, whose push was hidden by whole points.
-- After the fix, on 57de08cf670f, the progression unit folder: 355 passed.
-- tests/static and the shared-runner tool test: 259 passed. Code health and import contracts passed.
-- Not run here: the wide checks (all units, architecture, all scenes, integration, simulation quality).
+On edbd061934, main merged in:
+- All unit folders, architecture and static tests: 15,850 passed, 5 skipped; mypy passed.
+- All mechanic scenes: 1,043 passed, 1 failed (`test_defeat_deaths_are_recorded_in_unscripted_corpus_play`), 3 xfailed, 1 xpassed.
+- Integration and simulation quality: 1,602 passed, 1 failed (`test_bravery_quartile_combat_rate_2x`), 74 skipped, 3 xfailed.
+- Both failures are on the list of known reds of main.
+- Code health, 17 import contracts, clock and literal guards passed.
 
 ## Files Changed
-`data/content/progression/progression_settings.yaml`, `src/content/settings_schema.py`, `src/content/progression_settings.py`, `src/content/repository.py`, `src/engine/level_up_choice.py`, the progression and quest unit tests, the two level-up scenes (one new), and the documents (Bible chapter 01, the attribute progression contract, divergence 2.351).
+- data/content/progression/progression_settings.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/attribute_progression_contract.md
+- docs/mechanics/content_usage_matrix.md
+- docs/simulation_quality/event_type_coverage.md
+- src/content/matrix_settings.py
+- src/content/progression_settings.py
+- src/content/repository.py
+- src/content/settings_schema.py
+- src/engine/level_up_choice.py
+- src/observability/hit_events.py
+- tests/mechanic_scenarios/test_a_body_that_grew_spirit_takes_less_from_a_fireball.py
+- tests/mechanic_scenarios/test_level_up_split_follows_bravery_through_the_real_tick.py
+- tests/unit/observability/test_event_shapers.py
+- tests/unit/progression/test_level_up_growth.py
+- tests/unit/progression/test_leveling.py
+- tests/unit/progression/test_progression_settings_in_data.py
+- tests/unit/quest/test_progression_regression.py
 
 ## Completion Summary
-Not started.
+Spirit is the sixth attribute that takes level-up points, one of twelve with no reason; a body's kind (its word is willpower), taste and chance move it. A body that grew spirit takes less from a fireball and the same from a weapon. Known limit: small pushes vanish in the rounding of each level; TCK-20261231-A-SMALL-PUSH-COUNTS-OVER-THE-LEVELS follows.

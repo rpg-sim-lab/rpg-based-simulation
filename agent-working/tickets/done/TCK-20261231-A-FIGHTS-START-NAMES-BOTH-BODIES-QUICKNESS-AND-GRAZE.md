@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P2
 audience: agent
 ticket_id: TCK-20261231-A-FIGHTS-START-NAMES-BOTH-BODIES-QUICKNESS-AND-GRAZE
-phase: inprogress
+phase: done
 date: 2026-12-31
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The event of a fight's start names quickness and graze of both bodies
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -55,7 +55,7 @@ The score itself: nothing under `src` calculates or reads it. The reason of a fi
 - `docs/simulation_quality/event_type_coverage.md`
 
 ## Related Stored Artifacts
-None yet.
+None (hotfix).
 
 ## Related Code Areas
 `src/observability/hit_events.py`
@@ -76,10 +76,12 @@ Revert the pull request.
 The two numbers are added for the start event alone, so the other events that use the shared snapshot do not change. They are not rounded.
 
 ## Test Summary
-One unit test in the observability tests; the run is in the ticket TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS.
+One unit test in the observability tests; the wide checks are in TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS (15,850 unit tests passed).
 
 ## Files Changed
-`src/observability/hit_events.py`, `tests/unit/observability/test_event_shapers.py`, `docs/simulation_quality/event_type_coverage.md`
+- src/observability/hit_events.py
+- tests/unit/observability/test_event_shapers.py
+- docs/simulation_quality/event_type_coverage.md
 
 ## Completion Summary
-Not started.
+The event that opens a fight names the quickness and the graze chance of both bodies. Nothing in the game reads them.
