@@ -22,10 +22,13 @@ from src.engine.interruption import fight_was_started, hit_wakes, swing_is_over,
 from src.engine.tactical_hold import in_swing_reach, just_left_swing_reach, swing_target_left
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
-from src.engine.need_wake import ADJACENCY_WAKE_COOLDOWN, NEED_WAKE_CADENCE
+from src.engine.need_wake import NEED_WAKE_CADENCE
 from src.content.pursuit_settings import pursuit_settings
 from src.engine.sleep_debt import is_asleep
 from src.engine.work_wake import held_work_is_threatened
+
+# Ticks between the brain wakes of an entity beside an unengaged hostile (decision 32); the decision comes within this bound.
+ADJACENCY_WAKE_COOLDOWN = 2
 
 # Ticks between the brain wakes of a holder of a move while a need is pressing: the strategic cadence, the rate at which an idle
 # entity already decides, so a held mover is no slower to decide than an idle one.
@@ -211,7 +214,7 @@ class DeterministicScheduler:
         # A body whose action has just ended is idle, whether or not that event wakes it.
         is_idle_act = (work_kind == "ENTITY_ACT" and ent.action is None and (not ent.task.payload or ENDED_ACTION_KEY in ent.task.payload))
         # A running action has one list of wakes (`action_wake`); the others are for bodies without one.
-        woken = action_woken(ent, state) or (ent.action is None and self._is_free_body_woken(ent, state, work_kind, wake_index))
+        woken = action_woken(ent, state, threat_every=ADJACENCY_WAKE_COOLDOWN) or (ent.action is None and self._is_free_body_woken(ent, state, work_kind, wake_index))
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 
         # A body with a running action is not scheduled to act or walk: the action step carries it on.

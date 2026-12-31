@@ -1,9 +1,11 @@
 """What wakes a body with a running action, and the head start of going on (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING)."""
 from dataclasses import replace
+from functools import partial
 
 import pytest
 
 import src.core.registries  # noqa: F401
+from src.content.decision_settings import decision_settings
 from src.content.interruption_schema import (
     BUSY_WAKE_WORDS,
     InterruptionSettingsDefinition,
@@ -19,14 +21,14 @@ from src.core.decision_bids import Proposal, choose
 from src.core.held_intent import HeldAction
 from src.core.state import AuthoritativeState, ResourceNodeState, TaskComponent
 from src.core.updates import StateUpdate
-from src.content.decision_settings import decision_settings
 from src.engine import action_wake, interruption
-from src.engine.action_wake import action_woken
 from src.engine.cadence import SystemCadence
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.policy import GovernorPolicy
-from src.engine.scheduler import DeterministicScheduler
+from src.engine.scheduler import ADJACENCY_WAKE_COOLDOWN, DeterministicScheduler
+
+action_woken = partial(action_wake.action_woken, threat_every=ADJACENCY_WAKE_COOLDOWN)
 
 TICK = 501
 PRESSING = ESCALATION_ONSET * HUNGER_LINE

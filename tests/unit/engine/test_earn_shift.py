@@ -293,7 +293,7 @@ def _wolf_beside(ent, eid=2):
 def test_hunger_does_not_wake_a_held_shift():
     ent = _holder("WORK", hunger=94.0)
     state = _state(ent, _hall())
-    assert action_woken(ent, state) is False  # it pressed when the shift began, so it never comes to press during it
+    assert action_woken(ent, state, threat_every=2) is False  # it pressed when the shift began, so it never comes to press during it
 
 
 def test_a_present_threat_wakes_a_held_shift_and_only_a_held_shift():
@@ -302,7 +302,8 @@ def test_a_present_threat_wakes_a_held_shift_and_only_a_held_shift():
     work = struck_by(work, wolf.id, tick=500)  # a wolf standing by is no present threat: it has struck the worker
     state = replace(_state(work, _hall()), entities={work.id: work, wolf.id: wolf})
     assert held_work_is_threatened(work, state), "setup: the wolf is engaged"
-    assert action_woken(work, state) is True  # the brain re-decides; the shift stops and the part done is paid
+    # the brain re-decides; the shift stops and the part done is paid. A threat that stays is read every second tick.
+    assert any(action_woken(work, replace(state, tick=state.tick + step), threat_every=2) for step in (0, 1))
     rest = _holder("EAT", hunger=50.0)
     state2 = replace(state, entities={rest.id: rest, wolf.id: wolf})
     assert DeterministicScheduler._is_need_woken(rest, state2, "ENTITY_ACT") is False  # any other held action is not interrupted
@@ -324,7 +325,7 @@ def test_a_shift_is_not_takeable_while_a_present_threat_holds_and_is_once_it_is_
     assert held_work_is_threatened(hit, threatened), "setup: the wolf is engaged"
     assert not shift_takeable(hit, threatened, inn.position)
     # the wake and the start read the same test; a threat that stays is read every second tick
-    assert any(action_woken(_at_work(hit), replace(threatened, tick=threatened.tick + step)) for step in (0, 1))
+    assert any(action_woken(_at_work(hit), replace(threatened, tick=threatened.tick + step), threat_every=2) for step in (0, 1))
 
 
 def test_a_threat_at_the_hiring_inn_gives_no_work_and_does_not_end_the_hunger_project(monkeypatch):

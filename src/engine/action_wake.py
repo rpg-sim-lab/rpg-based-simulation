@@ -11,7 +11,6 @@ from src.core.busy import ENDED_ACTION_KEY
 from src.core.danger_report_objective import has_new_report
 from src.engine.danger_reports import report_wants_brain
 from src.engine.interruption import busy_need_wakes, hit_wakes
-from src.engine.need_wake import ADJACENCY_WAKE_COOLDOWN
 from src.engine.sleep_debt import must_collapse
 from src.engine.work_wake import held_work_is_threatened
 
@@ -19,10 +18,10 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
 
-def action_woken(ent: "EntityState", state: "AuthoritativeState") -> bool:
+def action_woken(ent: "EntityState", state: "AuthoritativeState", *, threat_every: int) -> bool:
     """True when an event of the list wakes this body now: it has a running action, or one of its ended or lost its target on the tick just resolved.
-    The cheapest event is asked first. A threat is read every ``ADJACENCY_WAKE_COOLDOWN`` ticks, so one that stays does not wake every tick. A dead or
-    collapsed body is woken by none."""
+    The cheapest event is asked first. A threat is read every ``threat_every`` ticks (the scheduler's adjacency cooldown), so one that stays does not wake
+    every tick. A dead or collapsed body is woken by none."""
     ended = ent.task.payload.get(ENDED_ACTION_KEY) if ent.action is None else None
     if ent.action is None and ended is None:
         return False
@@ -37,4 +36,4 @@ def action_woken(ent: "EntityState", state: "AuthoritativeState") -> bool:
         return True
     if busy_need_wakes(ent, state.tick):
         return True
-    return wakes["threat"] and (state.tick + ent.id) % ADJACENCY_WAKE_COOLDOWN == 0 and held_work_is_threatened(ent, state)
+    return wakes["threat"] and (state.tick + ent.id) % threat_every == 0 and held_work_is_threatened(ent, state)
