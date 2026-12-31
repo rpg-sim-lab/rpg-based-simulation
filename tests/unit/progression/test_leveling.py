@@ -14,6 +14,14 @@ from src.engine.evolution import EvolutionSystem
 from src.engine.apply import ApplyPath
 from src.core.enums import EntityRole, Faction
 from src.core.builder import V2EntityBuilder
+from tests.helpers.level_up import hold_rounding_still
+
+
+@pytest.fixture(autouse=True)
+def still_rounding(monkeypatch) -> None:
+    """The exact maxima below come from the points as written, so the rounding is held still."""
+    hold_rounding_still(monkeypatch)
+
 
 @pytest.mark.v2_contract
 def test_automatic_level_up():

@@ -41,7 +41,7 @@ Entities grow through experience. XP is earned by surviving fights, by killing (
 
 ## Core Rules
 
-The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (4/4/2/2 x aptitude) and the numbers of the choice (`level_up_choice`). The cap in rule 3 is code.
+The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (3, 3, 2, 2, 1, 1 x aptitude) and the numbers of the choice (`level_up_choice`). The cap in rule 3 is code.
 
 1. **XP accumulates in `identity.evolution_points`.** It is granted via the authoritative conservation path (`source_kind="COMBAT"` or `"QUEST"`) as an `IdentityUpdate(evolution_points_delta=xp_reward)`.
 
@@ -55,7 +55,7 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 
 4. **Level-ups chain.** The evolution phase grants every level the accumulated XP pays for in one evaluation; XP applied outside it is only counted.
 
-5. **Attribute points per level** are 12, times aptitude, spent as given (`unspent_ap` is unchanged). The body places all 12 itself on strength, vitality, endurance, agility, perception and spirit (base weights 3, 3, 2, 2, 1, 1), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348, 2.350, 2.351). No role or kind name is read.
+5. **Attribute points per level** are 12, times aptitude, spent as given (`unspent_ap` is unchanged). The body places all 12 itself on strength, vitality, endurance, agility, perception and spirit (base weights 3, 3, 2, 2, 1, 1), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348, 2.350, 2.351, 2.352). No role or kind name is read.
 
 6. **Skill unlocks are level-gated** and, until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, go to hero-role bodies only:
    - Level 2: `power_strike`
