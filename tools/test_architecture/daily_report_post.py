@@ -1,9 +1,7 @@
 """Post the daily report on its issue, and read the owner's answers there (owner #1093 8056159586). Standard library and the ``gh`` CLI only.
 
-The posting job runs this and nothing from a pull request: it gets the report as a file and hands it to GitHub as a file, never through a shell line.
-``post --repo R --issue N --run-id ID --body FILE`` writes one comment per run (a second attempt changes it).
-``explain --repo R --issue N --run-id ID --item N --text-file F`` puts a seat's explanation into that comment (never the workflow).
-``outage --kind failed|skipped|unwritten --run-id ID --out FILE`` writes the text for a run that left no batch.
+``daily_report_publish`` (a job on the host) calls this; a body goes to GitHub as a file, never through a shell line.
+``explain --repo R --issue N --run-id ID --item N --text-file F`` puts a seat's explanation into a run's report comment.
 """
 from __future__ import annotations
 
@@ -42,9 +40,23 @@ def run_mark(run_id: Any) -> str:
     return f"<!-- run={int(run_id)} -->"
 
 
+def is_report(comment: Mapping[str, Any]) -> bool:
+    """A report is known by its marker, from the workflow's login or the owner's (the host's job posts with it)."""
+    return comment["login"] in (BOT, OWNER) and comment["body"].startswith(MARKER)
+
+
 def reports(comments: Sequence[Mapping[str, Any]]) -> List[Mapping[str, Any]]:
-    """The report comments the workflow wrote, oldest first. A comment by any other login is never one, whatever it holds."""
-    return [c for c in comments if c["login"] == BOT and c["body"].startswith(MARKER)]
+    """The report comments, oldest first. A comment by any other login is never one, whatever it holds."""
+    return [c for c in comments if is_report(c)]
+
+
+# What keeps its "#": fenced blocks (the stored numbers), text in backticks and web addresses. "&#123;", "x#12" and "a/#12" are not matched either.
+_KEPT_OR_NUMBER = re.compile(r"(```.*?```|`[^`\n]*`|https?://[^\s)\]>]+)|(?<![\w/&])#([0-9]+)\b", re.DOTALL)
+
+
+def full_references(body: str, repo: str) -> str:
+    """``#12`` as ``<repo>#12``, so a pull request number on another repository's issue still leads to ``repo``."""
+    return _KEPT_OR_NUMBER.sub(lambda m: m.group(1) or f"{repo}#{m.group(2)}", body)
 
 
 def numbers_of(body: str) -> Optional[Dict[str, Any]]:
@@ -61,9 +73,13 @@ def report_day(created_at: str, event: str) -> str:
     return (started - DUE if event == "schedule" else started).date().isoformat()
 
 
+def _moment(stamp: str) -> datetime:
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+
+
 def minutes_since(started_at: str, now: datetime) -> int:
     """Whole minutes from GitHub's time stamp to ``now``."""
-    return round((now - datetime.fromisoformat(started_at.replace("Z", "+00:00"))).total_seconds() / 60)
+    return round((now - _moment(started_at)).total_seconds() / 60)
 
 
 def days_without_report(comments: Sequence[Mapping[str, Any]], today: str) -> List[str]:
@@ -82,7 +98,7 @@ def answers(comments: Sequence[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
     state: Dict[str, Dict[str, Any]] = {}
     latest: Dict[int, Mapping[str, Any]] = {}
     for comment in comments:
-        if comment["login"] == BOT and comment["body"].startswith(MARKER):
+        if is_report(comment):
             numbers = numbers_of(comment["body"])
             if numbers:  # a comment that says there is no report leaves the last list in place
                 latest = {i["n"]: i for i in numbers.get("items", [])}
@@ -114,7 +130,7 @@ def hidden(item: Mapping[str, Any], state: Mapping[str, Mapping[str, Any]]) -> b
 def answer_lines(state: Mapping[str, Mapping[str, Any]], items: Sequence[Mapping[str, Any]], comments: Sequence[Mapping[str, Any]],
                  run_id: Optional[int] = None) -> List[str]:
     """What the replies did: every hidden item with the reply that hid it, what is watched, and what waits for a ticket."""
-    ticketed = {m.group(1): m.group(2) for c in comments if c["login"] == OWNER for m in _TICKET.finditer(c["body"])}
+    ticketed = {m.group(1): m.group(2) for c in comments if c["login"] == OWNER and not is_report(c) for m in _TICKET.finditer(c["body"])}
     shown = {i["id"] for i in items}
     told = [c["body"] for c in reports(comments) if run_id is None or run_mark(run_id) not in c["body"]]  # this run's own comment does not count
     lines = []
@@ -247,9 +263,10 @@ class Gh:
         return self.day_and_event(run_id)[0]
 
     def minutes(self, run_id: int) -> int:
-        """Whole minutes since this attempt of the run started."""
+        """Whole minutes this attempt of the run took; while it runs, the minutes since it started."""
         run = json.loads(self._call([f"repos/{self.repo}/actions/runs/{int(run_id)}"]))
-        return minutes_since(run["run_started_at"], datetime.now(timezone.utc))
+        end = _moment(run["updated_at"]) if run.get("status") == "completed" else datetime.now(timezone.utc)
+        return minutes_since(run["run_started_at"], end)
 
     def create(self, body: str) -> None:
         self._call([f"repos/{self.repo}/issues/{self.issue}/comments", "-X", "POST"], body)
@@ -265,36 +282,22 @@ def outage_text(kind: str, run_id: int, day: str, repo: str) -> str:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("post"); p.add_argument("--repo", required=True); p.add_argument("--issue", required=True, type=int)
-    p.add_argument("--run-id", required=True, type=int); p.add_argument("--body", required=True, type=Path)
-    o = sub.add_parser("outage"); o.add_argument("--kind", required=True, choices=sorted(OUTAGES)); o.add_argument("--run-id", required=True, type=int)
-    o.add_argument("--repo", required=True); o.add_argument("--out", required=True, type=Path)
     e = sub.add_parser("explain"); e.add_argument("--repo", required=True); e.add_argument("--issue", required=True, type=int)
     e.add_argument("--run-id", required=True, type=int); e.add_argument("--item", required=True, type=int); e.add_argument("--text-file", required=True, type=Path)
     e.add_argument("--batch", type=Path); e.add_argument("--out", type=Path, help="write the new text here and change nothing on the issue")
     args = parser.parse_args(argv)
-    if args.cmd == "outage":
-        try:
-            day = Gh(args.repo, 0).day(args.run_id)
-        except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
-            day = (datetime.now(timezone.utc) - DUE).date().isoformat()
-        args.out.write_text(outage_text(args.kind, args.run_id, day, args.repo), encoding="utf-8")
-        return 0
     client = Gh(args.repo, args.issue)
-    if args.cmd == "explain":
-        found = [c for c in reports(client.comments()) if run_mark(args.run_id) in c["body"]]
-        if not found:
-            raise SystemExit(f"no report of run {args.run_id} on issue {args.issue}")
-        try:
-            body = explain(found[-1]["body"].replace("\r\n", "\n"), args.item, args.text_file.read_text(encoding="utf-8"), args.batch)
-        except ValueError as refused:
-            raise SystemExit(f"refused: {refused}")
-        if args.out:
-            args.out.write_text(body, encoding="utf-8")
-        else:
-            client.update(found[-1]["id"], body)
-        return 0
-    print(post(client.comments(), args.run_id, args.body.read_text(encoding="utf-8"), client.create, client.update))
+    found = [c for c in reports(client.comments()) if run_mark(args.run_id) in c["body"]]
+    if not found:
+        raise SystemExit(f"no report of run {args.run_id} on issue {args.issue}")
+    try:
+        body = explain(found[-1]["body"].replace("\r\n", "\n"), args.item, args.text_file.read_text(encoding="utf-8"), args.batch)
+    except ValueError as refused:
+        raise SystemExit(f"refused: {refused}")
+    if args.out:
+        args.out.write_text(body, encoding="utf-8")
+    else:
+        client.update(found[-1]["id"], body)
     return 0
 
 
