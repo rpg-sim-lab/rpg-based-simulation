@@ -56,11 +56,11 @@ class Host:
 
     def source_repo(self) -> str:
         """The repository of this checkout."""
-        return json.loads(_run("gh", "repo", "view", "--json", "nameWithOwner"))["nameWithOwner"]
+        return str(json.loads(_run("gh", "repo", "view", "--json", "nameWithOwner"))["nameWithOwner"])
 
     def visibility(self, repo: str) -> str:
         """``PUBLIC``, ``INTERNAL`` or ``PRIVATE``."""
-        return json.loads(_run("gh", "repo", "view", repo, "--json", "visibility"))["visibility"]
+        return str(json.loads(_run("gh", "repo", "view", repo, "--json", "visibility"))["visibility"])
 
     def comments(self, repo: str, issue: int) -> List[Dict[str, Any]]:
         """The issue's comments, oldest first."""
@@ -68,11 +68,14 @@ class Host:
 
     def runs(self, repo: str) -> List[Dict[str, Any]]:
         """The newest runs of the batch's workflow on main."""
-        return json.loads(_run("gh", "api", f"repos/{repo}/actions/workflows/{WORKFLOW}/runs?branch=main&per_page=100"))["workflow_runs"]
+        answer: Dict[str, List[Dict[str, Any]]] = json.loads(
+            _run("gh", "api", f"repos/{repo}/actions/workflows/{WORKFLOW}/runs?branch=main&per_page=100"))
+        return answer["workflow_runs"]
 
     def one_run(self, repo: str, run_id: int) -> Dict[str, Any]:
         """One run by its id."""
-        return json.loads(_run("gh", "api", f"repos/{repo}/actions/runs/{int(run_id)}"))
+        run: Dict[str, Any] = json.loads(_run("gh", "api", f"repos/{repo}/actions/runs/{int(run_id)}"))
+        return run
 
     def artifacts(self, repo: str, run_id: int) -> Dict[str, bool]:
         """Artifact name -> whether it has expired."""
