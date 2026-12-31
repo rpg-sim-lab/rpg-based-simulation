@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE
-phase: inprogress
+phase: done
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A blow may only graze, and agility gets a use
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -66,7 +66,7 @@ Critical hits, other luck, perception and the other closed attributes.
 docs/plans/systemic_world/character_building_design.md; docs/mechanics/02_combat_laws.md; docs/guidelines/intentional_divergences.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE/
 
 ## Related Code Areas
 src/domains/combat_engagement; the damage formula; the readiness refill
@@ -110,10 +110,120 @@ Run 4, done:
 Limits: the older damage event path shows no grazes; `fleet_foot`'s `evasion_flat` and the weather's evasion factors are read by nothing; a save made before keeps its first chance until the body is built anew.
 
 ## Test Summary
-Not started.
+Scene on the real kernel, default flags, 400 ticks, five seeds set far apart, counts summed. Each fighter stands against an ordinary human of equal strength.
+
+| fighter | agility | grazing blows it took | blows it struck |
+|---|---|---|---|
+| goblin, quick | 15 | 28 | 210 |
+| orc, ordinary | 5 | 6 | 180 |
+| goblin, control | 5 | 6 | 180 |
+| orc, control | 5 | 6 | 180 |
+
+The same seed gives the same blows and grazes.
+
+Host checks on this code:
+- scenes: 1,031 passed, 3 expected failures, 1 failed: `test_defeat_deaths_are_recorded_in_unscripted_corpus_play`, a listed known red of main (here it ran into its time limit);
+- integration observability, strategic, pipeline, optimization, api and worldassembly: 515 passed;
+- units of the touched domains: 14,685 passed; the type check is clean.
 
 ## Files Changed
-None yet.
+- data/content/combat/blow_settings.yaml
+- data/content/entities/combat_profiles.yaml
+- data/content/progression/attribute_uses.yaml
+- data/content/progression/skills.yaml
+- data/content/strategy/engagement_settings.yaml
+- docs/core/items_and_inventory.md
+- docs/engine/contracts/combat_contract.md
+- docs/engine/contracts/simulation_kernel_contract.md
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/attribute_progression_contract.md
+- docs/mechanics/damage_formula_contract.md
+- docs/parity_ledger/combat_movement.yaml
+- docs/parity_ledger/progression.yaml
+- frontend/src/components/BuildingPanel.tsx
+- frontend/src/components/InspectPanel.tsx
+- frontend/src/components/LootPanel.tsx
+- frontend/src/test/LootPanel.metadata.test.tsx
+- frontend/src/types/metadata.ts
+- registries/mechanisms.yaml
+- src/api/presenters/metadata_presenter.py
+- src/api/presenters/state_presenter.py
+- src/content/attribute_uses.py
+- src/content/blow_settings.py
+- src/content/schema.py
+- src/content/settings_schema.py
+- src/core/builder.py
+- src/core/combat_constants.py
+- src/core/derived_stats.py
+- src/core/enums.py
+- src/core/equipment.py
+- src/core/export.py
+- src/core/state.py
+- src/core/update_models/combat.py
+- src/core/updates.py
+- src/domains/campaigns/survivor_rebuild.py
+- src/engine/apply.py
+- src/engine/behavior_consumers.py
+- src/engine/blow_choice.py
+- src/engine/combat.py
+- src/engine/domain/action_router.py
+- src/engine/domain/aoe_actions.py
+- src/engine/domain/combat_actions.py
+- src/engine/domain/core_actions.py
+- src/engine/domain/skill_actions.py
+- src/engine/economy.py
+- src/engine/engagement_hold.py
+- src/engine/graze.py
+- src/engine/legality.py
+- src/engine/patches.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/pipeline_phases/actor_validity.py
+- src/engine/pipeline_phases/trust.py
+- src/engine/repair.py
+- src/engine/rpg_depth.py
+- src/engine/scheduler.py
+- src/engine/tactical.py
+- src/engine/tactical_hold.py
+- src/engine/wear.py
+- src/entities/archetype_factory.py
+- src/observability/extraction/combat.py
+- src/observability/hit_events.py
+- src/observability/review_record.py
+- src/progression/leveling.py
+- src/systems/world_systems/generator.py
+- src/worldassembly/entity_spawner.py
+- src/worldbuilding/compiler.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/helpers/changed_blow_data.py
+- tests/helpers/graze.py
+- tests/integration/optimization/test_component_patch_apply_parity.py
+- tests/mechanic_scenarios/test_a_quick_body_is_grazed_more_and_strikes_more.py
+- tests/mechanic_scenarios/test_a_wounded_archer_keeps_its_reach.py
+- tests/mechanic_scenarios/test_readiness_and_derived_stats_value_differential.py
+- tests/tools/test_entity_event_ledger.py
+- tests/unit/combat/test_blow_costs_are_data.py
+- tests/unit/combat/test_every_body_is_built_quick.py
+- tests/unit/combat/test_graze.py
+- tests/unit/combat/test_graze_chance.py
+- tests/unit/combat/test_magic_attack_and_defence.py
+- tests/unit/combat/test_quickness.py
+- tests/unit/combat/test_readiness_regen.py
+- tests/unit/combat/test_what_is_left_of_the_bar.py
+- tests/unit/content/test_attribute_uses.py
+- tests/unit/content/test_skills.py
+- tests/unit/core/test_rpg_depth.py
+- tests/unit/core/test_rpg_math.py
+- tests/unit/core/test_runtime_state_contract.py
+- tests/unit/engine/test_blow_order_in_one_tick.py
+- tests/unit/engine/test_engagement_hold.py
+- tests/unit/engine/test_free_meal_removed.py
+- tests/unit/engine/test_service_admission.py
+- tests/unit/progression/test_level_up_and_stat_scaling.py
+- tests/unit/progression/test_species_base_stats_preserved.py
 
 ## Completion Summary
-Not started.
+A blow may only graze: 1 in 20 against an ordinary body, one more in 100 for each point of agility above 5, never above 40 in 100, for a quarter of the damage. Never on a sleeping, frozen, stunned or out-of-breath body; the list is data. The draw is keyed, so the same seed gives the same fight. A quick body fills its bar sooner, at most twice as fast, and what is left over of one blow counts for the next. The blow's record says "grazed". The numbers of the readiness bar stand in data. The critical-hit and accuracy fields that nothing read are gone.
+
+Known limits: placed points do not open agility yet; that follows the level-up points. No creature foresees luck, so its choices use the full damage. No shipped item adds to the chance and no shipped creature has the trait Quick. The older damage event path shows no grazes. A save made before keeps its first chance until the body is built anew.
