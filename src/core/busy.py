@@ -6,10 +6,13 @@ from __future__ import annotations
 
 from dataclasses import replace
 from math import floor
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from src.core.action_record import TargetSort
 from src.core.updates import TaskUpdate
+
+if TYPE_CHECKING:
+    from src.core.updates import EntityUpdate
 
 #: The key of a task payload that asks for a running action to stop (a new long-term plan asks; only the action step clears the record).
 STOP_ACTION_KEY = "stop_action"
@@ -31,7 +34,7 @@ def gathering(entity: Any) -> bool:
     return record is not None and record.target.sort in _TAKEN_FROM
 
 
-def ask_stop(entity: Any, ent_upd: Any) -> Any:
+def ask_stop(entity: Any, ent_upd: "EntityUpdate") -> "EntityUpdate":
     """``ent_upd`` asking a running action, one that starts this tick, or a request that still waits to start, to stop, unless something else was chosen for the body this
     tick. The stop stands in its task until the next action step, which alone clears the record."""
     change = ent_upd.action

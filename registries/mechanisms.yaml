@@ -1556,6 +1556,7 @@ mechanisms:
       - src/ai/goals/escalation.py::escalated_need_wins
       - src/systems/strategic_systems/project_switch_rules.py::escalated_need_takes_switch
       - src/systems/strategic_systems/goal_end.py::choose_after_end
+      - src/systems/strategic_systems/work_and_plan.py::stop_work_for_a_new_plan
       - src/systems/strategic_systems/detour.py::interrupted_by_a_done_detour
       - src/engine/need_pull.py::step_travel_ticks
       - src/ai/goals/live_record_route.py::route_live_record

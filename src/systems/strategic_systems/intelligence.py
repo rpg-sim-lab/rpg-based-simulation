@@ -562,7 +562,7 @@ class StrategicIntelligenceSystem:
                     if target_pos and (entity.navigation.target != target_pos or filed not in (None, purpose) or walk_is_orphaned(entity)) and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
                         ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
 
-            ent_upd = stop_work_for_a_new_plan(state, entity, ent_upd, strat_up, current_project_id)
+            ent_upd = stop_work_for_a_new_plan(entity, ent_upd, strat_up, current_project_id)
 
             # Finalize entity update - only if changed
             if strat_up is not None and strat_up.is_noop():

@@ -6,7 +6,6 @@ import pytest
 from src.core.action_record import ActionRecord, ActionTarget, ActionUpdate, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.busy import STOP_ACTION_KEY
-from src.core.state import AuthoritativeState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
     ObjectiveKind,
@@ -31,7 +30,7 @@ def _plan(number: str, **step) -> ProjectState:
     return ProjectState(id=f"p{number}", kind=ProjectKind.TRAVEL, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
 
 
-def _asked(new: ProjectState | None, *, record=SHIFT, creature_at=FAR, starting=False, task=None, chosen=None) -> bool:
+def _asked(new: ProjectState | None, *, record=SHIFT, starting=False, task=None, chosen=None) -> bool:
     """Whether a body at (10, 10) whose plan was to stay here is asked to stop, when the pass stages ``new`` (None: no new plan). ``task``: what its task holds
     already; ``chosen``: what was written into it this tick."""
     old = _plan("1", target_position=HERE)
@@ -39,29 +38,26 @@ def _asked(new: ProjectState | None, *, record=SHIFT, creature_at=FAR, starting=
     body = replace(body, action=None if starting else record, strategic=replace(body.strategic, projects={old.id: old}, current_project_id=old.id))
     if task is not None:
         body = replace(body, task=replace(body.task, work_kind="ENTITY_ACT", payload=task))
-    other = V2EntityBuilder(CREATURE).kind("orc").location(*creature_at).lifecycle(active=True).build()
-    state = AuthoritativeState(tick=500, seed=1, entities={1: body, CREATURE: other})
     # An action that starts in this tick: its record is only staged, and the request it took up is emptied.
     ent_upd = EntityUpdate(1, action=ActionUpdate(set_record=record), task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={})) if starting else EntityUpdate(1)
     if chosen is not None:
         ent_upd = EntityUpdate(1, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=chosen))
     staged = StrategicUpdate() if new is None else StrategicUpdate(projects_add_or_update=[new], current_project_id_set=new.id, current_objective_id_set=new.active_objective_id)
-    result = stop_work_for_a_new_plan(state, body, ent_upd, staged, old.id if new is None else new.id)
+    result = stop_work_for_a_new_plan(body, ent_upd, staged, old.id if new is None else new.id)
     return result.task is not None and STOP_ACTION_KEY in (result.task.payload_set or {})
 
 
-@pytest.mark.parametrize("step, creature_at, expected", [
-    ({"target_position": FAR}, FAR, True),
-    ({"target_position": (10.0, 11.0)}, FAR, False),
-    ({"target_entity_id": CREATURE}, FAR, True),
-    ({"target_entity_id": CREATURE}, (11.0, 10.0), True),
-    ({"target_entity_id": CREATURE, "target_position": HERE}, FAR, True),
-    ({"target": REST_HERE_TARGET_ID, "target_position": FAR}, FAR, True),
-    ({"target_position": FAR, "target": "rest_spot"}, FAR, True),
-    ({}, FAR, False),
-], ids=["another_place", "this_place", "creature_out_of_reach", "creature_in_reach", "creature_beats_a_stored_point", "rest_here", "rest_elsewhere", "no_place"])
-def test_a_new_plan_stops_the_work_unless_it_is_for_this_place(step, creature_at, expected) -> None:
-    assert _asked(_plan("2", **step), creature_at=creature_at) is expected
+@pytest.mark.parametrize("step, expected", [
+    ({"target_position": FAR}, True),
+    ({"target_position": (10.0, 11.0)}, False),
+    ({"target_entity_id": CREATURE}, True),
+    ({"target_entity_id": CREATURE, "target_position": HERE}, True),
+    ({"target": REST_HERE_TARGET_ID, "target_position": FAR}, True),
+    ({"target_position": FAR, "target": "rest_spot"}, True),
+    ({}, False),
+], ids=["another_place", "this_place", "creature", "creature_last_known_here", "rest_here", "rest_elsewhere", "no_place"])
+def test_a_new_plan_stops_the_work_unless_it_is_for_this_place(step, expected) -> None:
+    assert _asked(_plan("2", **step)) is expected
 
 
 def test_with_no_new_plan_the_work_goes_on() -> None:
