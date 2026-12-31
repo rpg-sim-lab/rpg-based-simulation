@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS
-phase: open
+phase: inprogress
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Spirit takes level-up points
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

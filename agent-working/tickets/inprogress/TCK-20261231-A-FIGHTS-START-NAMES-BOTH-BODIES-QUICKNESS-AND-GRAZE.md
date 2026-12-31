@@ -4,7 +4,7 @@ layer: observability
 authority: P2
 audience: agent
 ticket_id: TCK-20261231-A-FIGHTS-START-NAMES-BOTH-BODIES-QUICKNESS-AND-GRAZE
-phase: open
+phase: inprogress
 date: 2026-12-31
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The event of a fight's start names quickness and graze of both bodies
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
