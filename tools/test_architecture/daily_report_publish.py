@@ -129,7 +129,8 @@ def read_target(directory: Path, source: str, client: Any) -> Tuple[str, int]:
 
 
 def _comments(client: Any, repo: str, issue: int) -> List[Dict[str, Any]]:
-    return _read(f"the comments of issue {issue}", lambda: client.comments(repo, issue))
+    found: List[Dict[str, Any]] = _read(f"the comments of issue {issue}", lambda: client.comments(repo, issue))
+    return found
 
 
 def pending(runs: Sequence[Mapping[str, Any]], comments: Sequence[Mapping[str, Any]]) -> List[Mapping[str, Any]]:
@@ -164,7 +165,8 @@ def _built(client: Any, source: str, folder: Path, comments: Sequence[Mapping[st
         raise RefusedError("the batch's commit is not in this checkout; fetch origin main first")
     report = folder / "batch" / "report.md"
     technical = report.read_text(encoding="utf-8") if report.exists() else ""
-    return client.text(source, summary, folder / "records", technical, comments)
+    text: str = client.text(source, summary, folder / "records", technical, comments)
+    return text
 
 
 def text_of(client: Any, source: str, run: Mapping[str, Any], comments: Sequence[Mapping[str, Any]]) -> Optional[str]:

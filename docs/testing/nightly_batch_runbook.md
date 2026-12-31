@@ -293,7 +293,8 @@ block of the report.
 and your confidence to a file and run `python -m tools.test_architecture.daily_report_post explain --repo <target repository> --issue <target issue>
 --run-id <run> --item <n> --text-file <file>` (`--out <file>` shows the result and changes nothing; `--batch <dir>` of downloaded artifacts allows numbers from
 the summary and the cause records). It refuses a number that is not in the data of that batch. That catches typing errors only: with `--batch` nearly every number occurs
-somewhere, so the check is no proof that the explanation is right.
+somewhere, so the check is no proof that the explanation is right. Write a pull
+request as `owner/name#12`: a bare `#12` leads into the target repository.
 
 A report is dated the day its run was due (scheduled) or asked for (dispatched), also when the run ends after midnight.
 
