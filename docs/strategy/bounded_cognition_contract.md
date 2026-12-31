@@ -50,6 +50,10 @@ All values are clamped and rounded as specified.
 | `contradiction_sensitivity` | 0.05 - 0.95 | `round(_clamp(0.20 + 0.50 * n_per + 0.10 * n_wis, 0.05, 0.95), 3)` |
 | `source_trust_learning_rate` | 0.01 - 0.90 | `round(_clamp(0.10 + 0.40 * n_wis + 0.25 * n_cha, 0.01, 0.90), 3)` |
 
+## The Leads a Body Holds
+
+The lead limit on the strategic profile is not `lead_retention_limit`: it is 5, and 6 from perception 25, from the attribute uses table, then cut by fatigue and never below 2 (divergence 2.350).
+
 ## Sparse Personality Mapping
 - **Deterministic Deltas**: Only `curiosity`, `caution`, and `neuroticism` have mapped effects on cognitive profiles.
 - **Strategic Determinism**: Unmapped traits (`aggression`, `greed`, `loyalty`, `ambition`) have **ZERO** effect on the capacity profile to prevent unexpected behavioral jitter.

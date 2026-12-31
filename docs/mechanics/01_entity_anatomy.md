@@ -24,7 +24,7 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 | **Intelligence (INT)** | Magic attack; mana/skill efficiency. |
 | **Spirit (SPI)** | Magic defence and magical recovery. |
 | **Wisdom (WIS)** | Healing quality and tactical decision-making. |
-| **Perception (PER)** | World discovery. |
+| **Perception (PER)** | World discovery: how far the senses reach, and how many leads are kept. |
 | **Charisma (CHA)** | Social influence and trade prices. |
 
 ---
@@ -53,6 +53,15 @@ Move_Cost = 10.0
 # Reach
 Range = worn, unbroken MAIN_HAND weapon's range, else base_range
 ```
+
+**The senses and the leads** (divergence 2.350; owner #1093 8171585807). Two more rows of the same table, both from perception above 5, neither taking anything away:
+
+```python
+Sense_Reach = 1 + min(0.25, 0.01 * max(0, perception - 5))     # the senses divide a distance by this before the fall-off; touch keeps the real distance
+Leads_Kept = 5 + int(min(1, 0.05 * max(0, perception - 5)))    # 6 from perception 25; then cut by fatigue like the other limits, never below 2
+```
+
+At perception 5 or below a body senses exactly as before. At night a person sees another at 6.5 tiles at perception 5, 7.2 at 15 and at most 8.1. The ten tiles anybody looks around for a place do not grow.
 
 **Magic attack and magic defence** are not stored: they are worked out when a blow is chosen and when it lands, from the attributes in effect (the body's own plus what its class and breakthroughs give).
 
@@ -204,14 +213,14 @@ XP_Required = int(100 * (level ** 1.5))
 *   **Health**: a level-up raises maximum health by what the level gives and current health by the same amount, so missing health stays missing. Every kind, every way of gaining a level; several levels at once give the sum. A body that the tick's losses end gains nothing, and a level that adds no maximum health changes no health (divergence 2.323; owner #1093 8083793468).
 *   **Stamina**: a level-up refills stamina in full.
 *   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
-*   **Attribute growth**: each level gives every body the same number of points, times its aptitude: 12 that it places itself on strength, vitality, endurance and agility (divergences 2.326 and 2.348; owner #1093 8119554379, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`); the number placed is the sum of the open attributes' gains (4, 4, 2, 2).
-    *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + 0.5)`; a tie goes to the first of strength, vitality, endurance, agility. Each level is placed by itself (`src/engine/level_up_choice.py`).
+*   **Attribute growth**: each level gives every body the same number of points, times its aptitude: 12 that it places itself on strength, vitality, endurance, agility and perception (divergences 2.326, 2.348 and 2.350; owner #1093 8119554379, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`); the number placed is the sum of the open attributes' gains (3, 3, 2, 2, 2).
+    *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + 0.5)`; a tie goes to the first of strength, vitality, endurance, agility, perception. Each level is placed by itself (`src/engine/level_up_choice.py`).
     *   **Pushes**, at full strength:
 
-        | Reason | Read from | Push (strength, vitality, endurance, agility) |
+        | Reason | Read from | Push (strength, vitality, endurance, agility; perception is 0 except where named) |
         |---|---|---|
         | Kind | the species' `attribute_tendencies` word for the attribute | none and very_low -0.3, low -0.2, low_medium -0.1, medium 0, medium_high +0.1, high +0.2, very_high +0.3; no row 0 |
-        | Temperament | `2 x bravery - 1` | 0.6, -0.4, 0, -0.3 |
+        | Temperament | `2 x bravery - 1` | 0.6, -0.4, 0, -0.3; perception -0.2 |
         | Taste | world seed, body id, attribute (computed, not stored) | up to 0.5 either way, each attribute |
         | Fights | own remembered outcomes: (easy wins - near deaths and losses) / max(3, those) | 0.3, -0.3, 0, 0 |
         | Flights | own remembered outcomes: flights / max(3, all outcomes) | -0.15, 0, 0.3, 0.15 |

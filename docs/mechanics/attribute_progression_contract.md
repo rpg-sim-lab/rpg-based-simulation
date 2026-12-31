@@ -22,7 +22,7 @@ Define the complete attribute progression law: how entities accumulate XP, when 
 
 ## RPG Meaning
 
-Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (each body places its points on strength, vitality, endurance and agility by its own life) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
+Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (each body places its points on strength, vitality, endurance, agility and perception by its own life) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
 
 ---
 
@@ -55,7 +55,7 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 
 4. **Level-ups chain.** The evolution phase grants every level the accumulated XP pays for in one evaluation; XP applied outside it is only counted.
 
-5. **Attribute points per level** are 12, times aptitude, spent as given (`unspent_ap` is unchanged). The body places all 12 itself on strength, vitality, endurance and agility (base weights 4, 4, 2, 2), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348). No role or kind name is read.
+5. **Attribute points per level** are 12, times aptitude, spent as given (`unspent_ap` is unchanged). The body places all 12 itself on strength, vitality, endurance, agility and perception (base weights 3, 3, 2, 2, 2), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348, 2.350). No role or kind name is read.
 
 6. **Skill unlocks are level-gated** and, until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, go to hero-role bodies only:
    - Level 2: `power_strike`
