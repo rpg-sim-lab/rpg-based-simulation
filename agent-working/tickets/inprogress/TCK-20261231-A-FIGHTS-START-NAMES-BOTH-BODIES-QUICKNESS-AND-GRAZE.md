@@ -73,13 +73,13 @@ Two final stats read from the combat component.
 Revert the pull request.
 
 ## Implementation Notes
-Not started.
+The two numbers are added for the start event alone, so the other events that use the shared snapshot do not change. They are not rounded.
 
 ## Test Summary
-Not started.
+One unit test in the observability tests; the run is in the ticket TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS.
 
 ## Files Changed
-None.
+`src/observability/hit_events.py`, `tests/unit/observability/test_event_shapers.py`, `docs/simulation_quality/event_type_coverage.md`
 
 ## Completion Summary
 Not started.

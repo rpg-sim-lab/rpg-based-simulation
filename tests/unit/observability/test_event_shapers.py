@@ -361,6 +361,19 @@ def test_combat_engagement_started_fires_alongside_combat_initiated_goal_engage(
     assert "combat_engagement_ended" not in types
 
 
+def test_combat_engagement_started_names_each_bodys_quickness_and_graze():
+    defender = _entity(eid=1, hp=100, max_hp=100)
+    attacker = _entity(eid=42, hp=100, max_hp=100)
+    defender.combat.readiness_speed, defender.combat.evasion = 11.5, 0.07
+    attacker.combat.readiness_speed, attacker.combat.evasion = 14.0, 0.2
+    upd = _update({1: MagicMock(combat=_real_combat_upd(attacker_id=42, hp_delta=-20))})
+    events = CombatShaper().shape(_prior_state({1: defender, 42: attacker}), upd, tick=10, mode=ObservabilityMode.NORMAL)
+    payload = next(e.payload for e in events if e.event_type == "combat_engagement_started")
+    assert (payload["defender_snapshot"]["quickness"], payload["defender_snapshot"]["graze"]) == (11.5, 0.07)
+    assert (payload["attacker_snapshot"]["quickness"], payload["attacker_snapshot"]["graze"]) == (14.0, 0.2)
+    assert set(payload["attacker_snapshot"]) - set(_combat_entity_snapshot(attacker)) == {"quickness", "graze"}
+
+
 def test_combat_engagement_started_not_emitted_when_already_damaged():
     defender = _entity(eid=1, hp=80, max_hp=100)
     attacker = _entity(eid=42, hp=100, max_hp=100)
