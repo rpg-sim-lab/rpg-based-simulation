@@ -20,6 +20,7 @@ from src.content_semantics.faction import (
 )
 from src.content_semantics.relation import RelationContext
 from src.core.arrival import has_arrived
+from src.core.busy import STOP_ACTION_KEY, gathering
 from src.core.calendar import is_night
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.cognition_write import read_through_cognition
@@ -371,6 +372,8 @@ def reported_ally_attackers(entity: "EntityState", state: "AuthoritativeState") 
 # ------------------------------------------------------------------------------------------------------------------------------ the held task
 def _held_task_ignores(entity: "EntityState", objective: "ObjectiveState") -> bool:
     """True when the subject holds a shift, a harvest or a walk (not a flight, not a pursuit) that does not take it to the report's place."""
+    if gathering(entity):
+        return True
     payload = entity.task.payload
     if not payload:
         return False
@@ -395,5 +398,6 @@ def release_held_task(entity: "EntityState", project: "ProjectState", objective:
     if update is None or not is_report_objective(project, objective) or not _held_task_ignores(entity, objective):
         return update
     step = update.task or TaskUpdate()
-    return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={},
+    asked = {STOP_ACTION_KEY: True} if gathering(entity) else {}  # a running action is only asked to stop; the action step clears its record
+    return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=asked,
                                            held_intent_set=step.held_intent_set, held_intent_clear=step.held_intent_clear))

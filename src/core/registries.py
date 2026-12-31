@@ -23,6 +23,7 @@ class ResourceDef:
     source_region_tags: Tuple[str, ...]
     required_tool: Optional[str] = None
     base_difficulty: int = 1
+    harvest_action: Optional[str] = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -490,7 +491,7 @@ class CatalogToResourceRegistryAdapter:
                     yield_item=yield_item,
                     source_region_tags=source_region_tags,
                     required_tool=required_tool,
-                    base_difficulty=int(base_difficulty)
+                    base_difficulty=int(base_difficulty), harvest_action=getattr(res, "harvest_action", None),
                 )
                 resources[legacy_id] = r_def
                 if legacy_id != res_id:

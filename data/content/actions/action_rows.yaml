@@ -11,7 +11,7 @@
 #   when_stopped     lost | part (the part done counts)
 #   part_worth       only with `part`: how much of the part done counts (1 = all)
 #   head_start       left out = the common value
-# Nothing reads these rows yet (step 1 of TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING).
+# Gathering from a resource node runs on these rows (world/resources.yaml names each kind's); picking up, looting and paid work follow.
 - {id: harvest_heavy, sort: take, ticks: from_target, quicker_with: strength, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
 - {id: harvest_light, sort: take, ticks: from_target, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
 - {id: pick_up, sort: take, ticks: 10, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}

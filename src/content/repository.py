@@ -316,6 +316,18 @@ def check_reproduction_profiles(repo: "CatalogRepository") -> None:
     _check_newborn_roles(repo)
 
 
+def _check_harvest_actions(repo: "CatalogRepository") -> None:
+    """A resource row, and the shared default, name a gathering row that exists; an unknown name stops the load. Skipped for a catalog with no action rows."""
+    if not repo.action_rows:
+        return
+    named = [(f"resource {res_id!r}", res.harvest_action) for res_id, res in repo.resources.items() if res.harvest_action is not None]
+    named += [(f"record {key!r}", record.default_harvest_action) for key, record in repo.action_settings.items()]
+    for where, action_id in named:
+        row = repo.action_rows.get(action_id)
+        if row is None or row.sort != "take":
+            raise ActionContentError(f"{ACTION_ROWS_FILE}: {where} names {action_id!r}, which is no row of sort 'take'")
+
+
 def _check_newborn_roles(repo: "CatalogRepository") -> None:
     """An archetype whose species breeds declares `newborn_role` (MONSTER or CITIZEN; the schema refuses a job role): a mother's child is born with it, read from the archetype and never from her role name."""
     for archetype_id, archetype in repo.entity_archetypes.items():
@@ -691,7 +703,7 @@ class CatalogRepository(ProfileLookups):
         # Detect ignored files
         ignored_files = self._find_ignored_files()
 
-        # Generate unique content fingerprint
+        _check_harvest_actions(self)  # before the content fingerprint
         self._compute_fingerprint()
 
         empty_required_families = []

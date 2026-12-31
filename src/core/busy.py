@@ -3,14 +3,22 @@
 The decision side and the engine both ask here. Pure functions: ``core`` reads no content, so the numbers of a row are passed in (``src.content.actions.action_ticks``)."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import floor
 from typing import Any, Optional
 
+from src.core.action_record import TargetSort
 from src.core.lodging_rules import SLEEP_ACTIONS, is_resting_awake
+from src.core.updates import TaskUpdate
 
-#: The attribute value up to which a point shortens nothing.
-QUICKER_ABOVE = 5
+#: The key of a task payload that asks for a running action to stop (a new long-term plan asks; only the action step clears the record).
+STOP_ACTION_KEY = "stop_action"
+
+
+def gathering(entity: Any) -> bool:
+    """True when the body's action record is work on a resource node."""
+    record = entity.action
+    return record is not None and record.target.sort is TargetSort.NODE
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,9 +38,17 @@ def busy(entity: Any) -> Optional[Busy]:
     return Busy(None) if sleeping or is_resting_awake(task) else None
 
 
-def action_length(base_ticks: int, attribute_value: Optional[int] = None, per_point: float = 0.0, most: float = 0.0) -> int:
-    """Ticks an action of ``base_ticks`` takes: each point of the attribute above ``QUICKER_ABOVE`` saves ``per_point`` of it, ``most`` at most; nearest whole tick, at least 1."""
-    saved = 0.0 if attribute_value is None else min(most, per_point * max(0, attribute_value - QUICKER_ABOVE))
+def ask_stop(entity: Any, ent_upd: Any, goal: Any) -> Any:
+    """``ent_upd`` asking a gathering body to stop, when a new long-term plan sends it to ``goal`` elsewhere and nothing else was chosen for it this tick. The request
+    stands in its task until the next tick's action step, which alone clears the record."""
+    if not gathering(entity) or goal == entity.navigation.position or ent_upd.task is not None:
+        return ent_upd
+    return replace(ent_upd, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={STOP_ACTION_KEY: True}))
+
+
+def action_length(base_ticks: int, attribute_value: Optional[int] = None, per_point: float = 0.0, most: float = 0.0, counted_from: int = 0) -> int:
+    """Ticks an action of ``base_ticks`` takes: each point of the attribute above ``counted_from`` saves ``per_point`` of it, ``most`` at most; nearest whole tick, at least 1."""
+    saved = 0.0 if attribute_value is None else min(most, per_point * max(0, attribute_value - counted_from))
     return max(1, floor(round(base_ticks * (1.0 - saved), 6) + 0.5))
 
 

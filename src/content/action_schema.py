@@ -27,6 +27,8 @@ class ActionSettingsDefinition(CatalogBaseDefinition):
     per_point: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="share of the length a point of the quickening attribute saves")
     most: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="the largest share of the length saved")
     head_start: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="how much better something else must be to stop a running action")
+    counted_from: int = Field(..., ge=0, strict=True, description="the attribute value up to which a point shortens nothing")
+    default_harvest_action: str = Field(..., description="the row for gathering a node whose kind names none")
 
 
 class ActionRowDefinition(CatalogBaseDefinition):

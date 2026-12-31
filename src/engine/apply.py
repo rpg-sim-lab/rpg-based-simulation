@@ -7,7 +7,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from src.content.blow_settings import full_readiness
-from src.engine.action_apply import apply_action_update
+from src.engine.action_apply import apply_action_update, bar_waits, costs_stamina
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
 
@@ -262,9 +262,10 @@ class ApplyPath:
             rbio = changes["biological"] if "biological" in changes else entity.biological
             rscale = min(recovery_scale(rbio.hunger), sleep_recovery_scale(rbio.sleep_debt))  # the worse of the hunger and sleep stages
 
-            # Stamina Regen
+            # Stamina Regen (none while an action that is paid in stamina runs)
             stamina = entity.stamina
-            if stamina.current < stamina.max_stamina:
+            action = entity.action or changes.get("action")
+            if stamina.current < stamina.max_stamina and not costs_stamina(action):
                 stam_regen = StaminaService.tick_regen(stamina, is_resting=_rests_for_stamina(entity)) * rscale
                 if stam_regen > 0:
                     new_stam = min(stamina.max_stamina, stamina.current + stam_regen)
@@ -278,7 +279,7 @@ class ApplyPath:
             comb = changes.get("combat", entity.combat)
             # Below the full bar the whole gain is added and nothing is cut, so what is left over counts towards the next blow; at or above it nothing is
             # gained, so what is left over stays under one tick's gain and nobody saves up a second blow.
-            if comb.readiness < full_readiness() and comb.readiness_speed > 0:
+            if comb.readiness < full_readiness() and comb.readiness_speed > 0 and not bar_waits(action):
                 new_readiness = comb.readiness + comb.readiness_speed * rscale
                 if new_readiness != comb.readiness:
                     changes["combat"] = replace(comb, readiness=new_readiness)

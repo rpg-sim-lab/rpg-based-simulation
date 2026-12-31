@@ -460,6 +460,7 @@ class ResourceDefinition(CatalogBaseDefinition):
     runtime_kind: Optional[str] = Field(None, description="Explicit runtime resource type")
     legacy_id: Optional[str] = Field(None, description="Explicit legacy ID mapping")
     required_tool: Optional[str] = Field(None, description="Explicit required tool")
+    harvest_action: Optional[str] = Field(None, description="The action row gathering this kind runs on (data/content/actions); None: the shared default")
     regrowth_mode: Literal["none", "regrow"] = Field(
         "none",
         description=(

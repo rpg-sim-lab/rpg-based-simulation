@@ -16,6 +16,7 @@ from src.content.action_schema import (
 )
 from src.content.common_knowledge_seed import warmed_catalog
 from src.core.busy import action_length
+from src.core.registries import ResourceRegistry
 
 if TYPE_CHECKING:
     from src.core.state import AttributeComponent
@@ -61,4 +62,15 @@ def action_ticks(action_id: str, attributes: "AttributeComponent", target_ticks:
     shared = action_settings(catalog)
     per_point = shared.per_point if row.per_point is None else row.per_point
     most = shared.most if row.most is None else row.most
-    return action_length(base, int(getattr(attributes, row.quicker_with)), per_point, most)
+    return action_length(base, int(getattr(attributes, row.quicker_with)), per_point, most, shared.counted_from)
+
+
+def harvest_action_for(node_kind: str, catalog: Optional[Any] = None) -> str:
+    """The row that gathering a node of ``node_kind`` runs on: the one its resource row names (the runtime registry, else the catalog), else the shared default."""
+    if ResourceRegistry.contains(node_kind):
+        named = ResourceRegistry.get(node_kind).harvest_action
+    else:
+        cat = warmed_catalog() if catalog is None else catalog
+        definition = getattr(cat, "resources", {}).get(node_kind)
+        named = None if definition is None else definition.harvest_action
+    return named or action_settings(catalog).default_harvest_action

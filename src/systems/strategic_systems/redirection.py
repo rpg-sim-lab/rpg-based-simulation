@@ -6,6 +6,7 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate
     from src.engine.cadence import SystemCadence
+from src.core.busy import ask_stop
 from src.core.hold_mode import hold_reset_kwargs
 from src.core.strategic import ProjectStatus, ObjectiveStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, StrategicUpdate, InteractionUpdate
@@ -99,6 +100,7 @@ class StrategicRedirectionSystem:
                                  navigation=new_nav,
                                  interaction=InteractionUpdate(reset=True)
                              )
+                             ent_upd = ask_stop(entity, ent_upd, coords)
                              refined_entity_updates[e_id] = ent_upd
                     except (ValueError, AttributeError):
                         pass # Vague or invalid lead

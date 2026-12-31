@@ -39,6 +39,7 @@ from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
 from src.engine.work_shift import shift_held
+from src.core.busy import gathering
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -167,7 +168,7 @@ def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optio
 
 def _holds_act_task(entity: "EntityState", state: "AuthoritativeState") -> bool:
     """A shift still running, or a gathering: carry on leaves it as it is."""
-    return entity.task.work_kind == "ENTITY_ACT" and (entity.task.payload.get("action") == "INTERACT" or shift_held(entity, state))
+    return gathering(entity) or (entity.task.work_kind == "ENTITY_ACT" and (entity.task.payload.get("action") == "INTERACT" or shift_held(entity, state)))
 
 
 def _carried_on(entity: "EntityState", update: EntityUpdate, under_danger: bool, tick: int) -> EntityUpdate:
@@ -331,7 +332,7 @@ class TacticalDecisionSystem:
                 if leader and leader.combat.alive:
                     role = group.roles.get(entity.id)
                     # If leader is interacting with something, hirelings should guard/support
-                    if leader.task.work_kind == "ENTITY_ACT" and leader.task.payload.get("action") == "INTERACT":
+                    if gathering(leader) or (leader.task.work_kind == "ENTITY_ACT" and leader.task.payload.get("action") == "INTERACT"):
                         if role in ("VANGUARD", "PROTECTOR"):
                             # Guard position near leader
                             guard_pos = PositioningService.find_guard_position(entity, leader, None, state)
@@ -475,6 +476,7 @@ class TacticalDecisionSystem:
                   leader_distress = _combined_wound_scar_distress(leader.combat.wounds, leader.combat.scars)
                   if (
                       leader.interaction.target_node_id is not None
+                      or gathering(leader)
                       or hp_ratio < 0.8
                       or leader_distress >= PROTECTOR_GUARD_DISTRESS_THRESHOLD
                   ):

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, List, Optional
 
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
-from src.core.updates import InteractionUpdate, RejectionEvent, ResourceNodeUpdate, IdentityUpdate
+from src.core.updates import InteractionUpdate, RejectionEvent
 from src.engine.appraisal import can_gather_item
 from src.engine.carcass import corpse_offer, corpse_take
 from src.engine.killed_this_tick import killed_this_tick
@@ -35,20 +35,13 @@ def _interrupted(entity: EntityState, ent_upd: EntityUpdate) -> bool:
     return damage > 0 and (damage > max_hp * 0.05 or damage >= 10)
 
 
-def _note_unknown_item(update: StateUpdate, tick: int, actor_id: int, target_id: int) -> StateUpdate:
+def note_unknown_item(update: StateUpdate, tick: int, actor_id: int, target_id: int) -> StateUpdate:
     """`update` with one unknown-item rejection (counter and typed event): a content defect, loud without being fatal."""
     return replace(
         update,
         rejections_delta={**update.rejections_delta, UNKNOWN_ITEM_REJECTION_KEY: update.rejections_delta.get(UNKNOWN_ITEM_REJECTION_KEY, 0) + 1},
         rejection_events=[*update.rejection_events, RejectionEvent(tick=tick, actor_id=actor_id, action_kind="interact", reason=ReasonCode.UNKNOWN_ITEM, target_id=target_id)],
     )
-
-
-def _note_cannot_gather(update: StateUpdate, entity: EntityState, node: Optional[ResourceNodeState]) -> StateUpdate:
-    """`update` with a cannot-gather rejection counted when `node` yields what this body may not gather."""
-    if node is None or can_gather_item(entity, node.yields_item):
-        return update
-    return replace(update, rejections_delta={**update.rejections_delta, CANNOT_GATHER_REJECTION_KEY: update.rejections_delta.get(CANNOT_GATHER_REJECTION_KEY, 0) + 1})
 
 
 def _settles(ent_upd: EntityUpdate, offered: Optional[List[ItemStack]], finished: bool) -> bool:
@@ -61,7 +54,7 @@ def _note_unknown_corpse_item(update: StateUpdate, state: AuthoritativeState, en
     on the tick the channel `settles`, when the body loots or is offered nothing."""
     if corpse is None or not settles or not InventoryService.unknown_item_ids(corpse_take(entity, state, corpse).items):
         return update
-    return _note_unknown_item(update, state.tick, entity.id, corpse.id)
+    return note_unknown_item(update, state.tick, entity.id, corpse.id)
 
 
 class InteractionSystem:
@@ -159,16 +152,17 @@ class InteractionSystem:
                 corpse = state.corpses.get(target_id) if not node and not ground_item else None
                 chest = state.chests.get(target_id) if not node and not ground_item and not corpse else None
                 
-                if not node and not ground_item and not corpse and not chest:
+                # A node is gathered by an action (`pipeline_phases.body_actions`), never by a channel: one left on a node ends here.
+                if node or (not ground_item and not corpse and not chest):
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     continue
 
                 new_progress = entity.interaction.progress + ent_upd.interaction.progress_delta
-                required_ticks = node.required_ticks if node else 10
-                
+                required_ticks = 10
+
                 # Capacity/Weight check before completion/intent emission
-                proposed_items = list(chest.items) if chest else InteractionSystem._offered_items(state, entity, node, ground_item, corpse)
-                update = _note_cannot_gather(_note_unknown_corpse_item(update, state, entity, corpse, _settles(ent_upd, proposed_items, new_progress >= required_ticks)), entity, node)
+                proposed_items = list(chest.items) if chest else InteractionSystem._offered_items(state, entity, None, ground_item, corpse)
+                update = _note_unknown_corpse_item(update, state, entity, corpse, _settles(ent_upd, proposed_items, new_progress >= required_ticks))
                 if proposed_items is None:
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     continue
@@ -179,7 +173,7 @@ class InteractionSystem:
                     # the unknown-id case is a content defect; record it through the authoritative
                     # rejection audit (counter + typed event) so it is loud without being fatal.
                     if InventoryService.unknown_item_ids(proposed_items):
-                        update = _note_unknown_item(update, state.tick, e_id, target_id)
+                        update = note_unknown_item(update, state.tick, e_id, target_id)
                     continue
 
                 intents = list(ent_upd.resource_transfers)
@@ -190,11 +184,7 @@ class InteractionSystem:
                     from src.core.state import ItemStack
                     items = []
                     source_kind = ""
-                    if node:
-                        # Logic ID: TOWN-007 (Resource transfer intent for node)
-                        items = [ItemStack(node.yields_item, 1)]
-                        source_kind = "NODE"
-                    elif ground_item:
+                    if ground_item:
                         # Logic ID: TOWN-007 (Resource transfer intent for ground item)
                         items = ground_item.stack()
                         source_kind = "GROUND_ITEM"

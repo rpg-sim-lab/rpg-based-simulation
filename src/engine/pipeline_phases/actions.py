@@ -75,6 +75,11 @@ _ENDS_HELD_LESSON_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCo
 _ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_ATTACK_REASONS), "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
 
 
+_SURVIVAL_ACTIONS = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON")
+# Gathering neither needs a full bar nor empties it: its row says the bar waits.
+_NEEDS_NO_BAR = (*_SURVIVAL_ACTIONS, "INTERACT")
+
+
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
     """A survival action that succeeded ends its task, except a shift of work, which is held until its last tick (work_shift.py), a sleep (a collapse, a
     rest in place, a rest at a bed), which is held until the debt is below the wake line (sleep_debt.py), and an awake rest (``REST_AWAKE``), which its success never ends.
@@ -331,7 +336,7 @@ class ActionRoutingPhase:
 
             # Survival actions (EAT/REST/SLEEP) bypass combat readiness —
             # biological necessity is never gated by combat cooldown.
-            is_survival = action in ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON")
+            is_survival = action in _SURVIVAL_ACTIONS
 
             working_entity = working_entities.get(eid, entity)
 
@@ -350,7 +355,7 @@ class ActionRoutingPhase:
                 update = replace(_with_refusal(update, event), entity_updates=refined_entity_updates, world_events_add=new_world_events_add)
                 continue
 
-            if not is_survival:
+            if action not in _NEEDS_NO_BAR:
                 ready, r_reason = LegalityServiceV2.verify_readiness(working_entity)
                 if not ready:
                     # A queued action waiting for readiness is a wait, not a capability gap: the task is kept and the swing lands

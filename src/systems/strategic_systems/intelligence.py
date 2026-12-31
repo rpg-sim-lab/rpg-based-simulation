@@ -88,6 +88,7 @@ if TYPE_CHECKING:
 
 from src.core.state import EntityState, AuthoritativeState
 from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, suppression_anchors
+from src.core.busy import ask_stop
 from src.core.hold_mode import hold_reset_kwargs
 from src.core.updates import (
     StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate,
@@ -543,7 +544,8 @@ class StrategicIntelligenceSystem:
                         if entity.navigation.target != goal:
                             existing_nav = ent_upd.navigation or NavigationUpdate()
                             ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
-            
+                            ent_upd = ask_stop(entity, ent_upd, goal)
+
             if not has_nav_update and active_obj is not None:
                 # Entity-typed objective (TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK):
                 # strategy names WHICH entity; the tactical pass resolves WHERE to step this tick. Writing the

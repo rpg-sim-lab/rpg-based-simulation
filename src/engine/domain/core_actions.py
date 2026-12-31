@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from src.content.blow_settings import full_readiness
 from src.core.arrival import has_arrived
+from src.core.busy import gathering
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
 from src.core.items import food_hunger_recovery
@@ -16,7 +17,7 @@ from src.engine.repair import repair_update
 from src.engine.wear import wear_update
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate, 
-    InteractionUpdate, NavigationUpdate, ResourceTransferIntent, StaminaUpdate
+    NavigationUpdate, ResourceTransferIntent, StaminaUpdate
 )
 
 if TYPE_CHECKING:
@@ -67,16 +68,16 @@ def start_refusal(entity: EntityState, state: Any, target_id: Any) -> Optional[R
 
 
 def interact_start(entity: EntityState, state: Any, target_id: Any) -> Dict[int, EntityUpdate]:
-    """The INTERACT act: it starts a work and pays for it once; `InteractionPhase.advance_held_gathering` gives the points."""
+    """The INTERACT act: it only asks. It names why the work may not start; the action step (`pipeline_phases.body_actions`) starts it. It costs no readiness."""
     released = interact_released(entity, state, target_id)
     if released is not None:
         return released
-    if target_id is not None and entity.interaction.target_node_id == target_id:
+    if gathering(entity) and entity.action.target.number == target_id:
         return {entity.id: EntityUpdate(entity_id=entity.id)}  # already started: the work goes on without another act
     refusal = start_refusal(entity, state, target_id)
     if refusal is not None:
         return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=refusal))}
-    return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), interaction=InteractionUpdate(target_node_id=target_id, progress_delta=0))}
+    return {entity.id: EntityUpdate(entity_id=entity.id)}
 
 
 def carried_meal(entity: EntityState, current_tick: int) -> List[ResourceTransferIntent]:

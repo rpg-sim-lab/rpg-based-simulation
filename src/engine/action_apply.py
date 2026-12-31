@@ -4,8 +4,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Optional
 
-from src.content.actions import known_action
-from src.core.action_record import ActionUpdate
+from src.content.actions import action_row, known_action
+from src.core.action_record import ActionRecord, ActionUpdate
 from src.core.state import EntityState
 
 logger = logging.getLogger(__name__)
@@ -19,6 +19,16 @@ def apply_action_update(entity: EntityState, update: Optional[ActionUpdate], cha
     record = update.applied_to(stored)
     if record != stored:
         changes["action"] = record
+
+
+def bar_waits(record: Optional[ActionRecord]) -> bool:
+    """True when the running action keeps the readiness bar standing."""
+    return record is not None and action_row(record.action).bar == "waits"
+
+
+def costs_stamina(record: Optional[ActionRecord]) -> bool:
+    """True when the running action is paid in stamina, so none comes back."""
+    return record is not None and action_row(record.action).stamina_per_tick > 0
 
 
 def idle_unknown_actions(state: Any, catalog: Optional[Any] = None) -> None:

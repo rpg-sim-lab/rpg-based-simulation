@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from src.content.blocker_settings import access_giveup_limit, service_refusal_settings
 from src.content.navigation_experience_settings import navigation_experience_settings
+from src.core.busy import gathering
 from src.core.giveup_records import HeldTargetAtAnchorCounts, near_anchor
 from src.core.navigation_experience import NavCause, NavigationExperienceUpdate
 from src.core.service_refusals import consecutive_refusals, service_blocker_id
@@ -98,8 +99,8 @@ def infer_blockers(
          ))
 
     # 2. A harvest that found the bag full
-    if last_task == "ENTITY_ACT" and last_payload.get("action") == "INTERACT":
-        if last_payload.get("target_id") and current_project and current_project.kind == "harvesting":
+    if gathering(entity) or (last_task == "ENTITY_ACT" and last_payload.get("action") == "INTERACT" and last_payload.get("target_id")):
+        if current_project and current_project.kind == "harvesting":
             # Check for capacity failure in latest intent results
             if any(r.reason == "INSUFFICIENT_CAPACITY" or r.reason == "INVENTORY_FULL" for r in entity.identity.latest_intent_results):
                 blockers.append(BlockerState(
