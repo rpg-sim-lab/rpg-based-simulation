@@ -4,7 +4,7 @@ layer: combat
 authority: P2
 audience: agent
 ticket_id: TCK-20261231-A-SMALL-PUSH-COUNTS-OVER-THE-LEVELS
-phase: open
+phase: inprogress
 date: 2026-12-31
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A small push counts over the levels
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
