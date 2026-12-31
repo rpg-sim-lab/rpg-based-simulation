@@ -37,3 +37,6 @@ Not due: a tool, no record, field or seam of the game.
 4. The raised bodies are built on goblin-1, orc-5 and troll-5, written one stat after another, so each kept-aside raised body stands for a different stat.
 5. A quickness-raised body gets more agility (the only source of quickness) and a lower base graze term, so graze stays.
 6. Scaling "half the score loses 95 of 100" applies to the product and to `true_power`; the plain sum's weights are shown as fitted (a sum has no such scale).
+
+## 9. Changed after the first full run (rpg-planner)
+Fights are so decided that the planned scaling (half the score loses 95 of 100) gave scores of 10^28 and put every pair more than a fifth apart, so the goal could not fail and near-equal bodies were not tried. The score is now measured in attack: attack's weight is 1. The order of the bodies and the count of wrong winners stay the same. The page has a line over all fights, because each formula sorts fights into gaps by its own scores.

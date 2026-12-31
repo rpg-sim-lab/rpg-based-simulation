@@ -25,10 +25,15 @@ def read_lines(lines: Iterable[str]) -> tuple[list[dict], list[dict]]:
     return rows, list(sheets.values())
 
 
+def _all(cells: dict) -> dict:
+    """The cells of every gap together: the one line that compares the formulas on the same fights."""
+    return {key: sum(cell[key] for cell in cells.values()) for key in ("fights", "wrong")}
+
+
 def _per_hundred(cell: dict) -> str:
     if not cell["fights"]:
         return "no fight"
-    return f"{100.0 * cell['wrong'] / cell['fights']:.0f} of 100 ({cell['fights']} fights)"
+    return f"{100.0 * cell['wrong'] / cell['fights']:.1f} of 100 ({cell['fights']} fights)"
 
 
 def _goal(result: dict) -> list[str]:
@@ -65,6 +70,8 @@ def page(result: dict) -> str:
     for size in formulas["product"]["wrong"]:
         cells = " | ".join(_per_hundred(formulas[name]["wrong"][size]) for name in ("product", "sum", "true_power"))
         lines.append(f"| {size} | {cells} |")
+    totals = " | ".join(_per_hundred(_all(formulas[name]["wrong"])) for name in ("product", "sum", "true_power"))
+    lines.append(f"| all | {totals} |")
     lines += ["", "## The goal set before (product)", "", *_goal(result), "", "## Ten worst misses of the product", ""]
     for miss in formulas["product"]["worst"]:
         lines.append(f"- {miss['winner']} beat {miss['loser']} {miss['fights']} times with {100 * miss['gap']:.0f}% less score: "

@@ -1,9 +1,12 @@
 """The fit on made-up fights: known weights come back, kept-aside bodies stay out, a fight at the limit is no win."""
 import math
 import random
+from pathlib import Path
 
 import pytest
+import yaml
 
+from tools.rpg_measure.power_score import fit as fit_module
 from tools.rpg_measure.power_score.fit import (
     STATS,
     decided,
@@ -96,15 +99,17 @@ def test_sides_swapped_give_the_same_winner_count() -> None:
     assert gap(100.0, 50.0) == gap(50.0, 100.0) == 0.5
 
 
-def test_half_the_score_loses_95_of_100() -> None:
-    """The reported scores are scaled: a score ratio of one half is odds of 19 to 1."""
+def test_twice_the_attack_is_twice_the_score() -> None:
+    """The reported scores are measured in attack, and still say how strong the bodies the fights were drawn from are."""
     sheets = _sheets()
-    scores = fit(_rows(sheets), sheets)["formulas"]["product"]["scores"]
+    product = fit(_rows(sheets), sheets)["formulas"]["product"]
+    scores = product["scores"]
     by_name = {body["name"]: body for body in sheets}
     a, b = max(scores, key=scores.__getitem__), min(scores, key=scores.__getitem__)
 
-    fitted_difference = math.log(scores[b] / scores[a]) * math.log(19) / math.log(2)
+    fitted_difference = math.log(scores[b] / scores[a]) * TRUE_WEIGHTS[STATS.index("attack")]
 
+    assert product["weights"][STATS.index("attack")] == 1.0
     assert fitted_difference == pytest.approx(_strength(by_name[b]) - _strength(by_name[a]), rel=0.1)
 
 
@@ -115,4 +120,15 @@ def test_printed_lines_read_back_into_a_page() -> None:
     full = _sheets()
 
     assert (rows, sheets) == ([{"a": "x", "b": "y", "winner": "x"}], [{"name": "x"}])
-    assert "## Wrong winners" in page(fit(_rows(full, fights=2), full))
+    text = page(fit(_rows(full, fights=2), full))
+    assert "## Wrong winners" in text and "| all | " in text
+
+
+def test_the_kept_result_names_the_stats_of_the_formula() -> None:
+    """The kept weights belong to today's formula, and give a level-1 human its 100."""
+    kept = yaml.safe_load((Path(fit_module.__file__).parent / "first_test_result.yaml").read_text(encoding="utf-8"))
+    human = {"health": 100, "attack": 10.0, "defence": 0.0, "quickness": 10.0, "graze": 0.05}
+
+    assert tuple(kept["weights"]) == STATS and kept["weights"]["attack"] == 1.0
+    raw = math.exp(sum(w * x for w, x in zip(kept["weights"].values(), _inputs(human))))
+    assert 100 * raw / kept["human_level_1"] == pytest.approx(kept["scores"]["human-1"], abs=0.5)

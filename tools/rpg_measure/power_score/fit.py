@@ -11,7 +11,8 @@ Three scores are compared:
 * ``sum``: score = w1 x health + w2 x attack + w3 x defence + w4 x quickness + w5 x graze
 * ``true_power``: today's number, with one weight that only says how sharp its difference is
 
-For ``product`` and ``true_power`` the weights are scaled so that a body with half the score of another wins 5 fights in 100.
+For ``product`` and ``true_power`` the weights are divided by one of them (attack's, or the only one), so that a score reads like a stat: with twice
+the attack a body has twice the score. The order of the bodies does not change; how large a gap looks does, so compare formulas on the same fights.
 """
 from __future__ import annotations
 
@@ -26,7 +27,8 @@ KEPT_EVERY = 5
 RIDGE = 0.01
 STATS = ("health", "attack", "defence", "quickness", "graze")
 GAP_BINS = (("under 5%", 0.0), ("5 to 20%", 0.05), ("over 20%", 0.2))
-_HALF_SCORE_SCALE = math.log(2.0) / math.log(19.0)
+#: The input whose weight becomes 1 in the reported scores (``sum`` keeps its own).
+_UNIT_INPUT = {"product": STATS.index("attack"), "true_power": 0}
 
 _Inputs = Callable[[dict], list[float]]
 
@@ -127,8 +129,10 @@ def _scores(formula: str, weights: list[float], inputs: dict[str, list[float]]) 
     totals = {name: sum(w * x for w, x in zip(weights, values)) for name, values in inputs.items()}
     if formula == "sum":
         return weights, totals
-    weights = [w * _HALF_SCORE_SCALE for w in weights]
-    return weights, {name: math.exp(total * _HALF_SCORE_SCALE) for name, total in totals.items()}
+    unit = weights[_UNIT_INPUT[formula]]
+    if unit <= 0:
+        raise ValueError(f"{formula}: the weight the score is measured in is {unit}, not above 0")
+    return [w / unit for w in weights], {name: math.exp(total / unit) for name, total in totals.items()}
 
 
 def gap(first: float, second: float) -> float:
