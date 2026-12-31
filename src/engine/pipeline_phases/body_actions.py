@@ -332,16 +332,17 @@ def _name_unknown(state: AuthoritativeState, update: StateUpdate, entity: Entity
     return note_unknown_corpse_item(update, state, entity, state.corpses[target.number])
 
 
-def _may_work(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> bool:
-    """Whether this body may start anything this tick."""
+def _may_work(entity: EntityState, ent_upd: Optional[EntityUpdate], tick: int) -> bool:
+    """Whether this body may start anything this tick: the time of its last step is over too (the walking clock)."""
     return (entity.combat.alive and entity.lifecycle.active and not killed_this_tick(entity, ent_upd) and not acts_refused(entity)
-            and not must_collapse(entity.biological.sleep_debt) and not (ent_upd is not None and ent_upd.moved_this_tick))
+            and not must_collapse(entity.biological.sleep_debt) and not (ent_upd is not None and ent_upd.moved_this_tick)
+            and tick >= entity.navigation.step_ready_tick)
 
 
 def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate], turn: _Turn) -> StateUpdate:
     """Starts what the task asks for when the body may, and puts the new record on ``turn``. A request that cannot start is taken up, so the body decides anew."""
     target = requested_target(state, entity, ent_upd)
-    if target is None or not _may_work(entity, ent_upd):
+    if target is None or not _may_work(entity, ent_upd, state.tick):
         return update
     sort = _sort_at(target)
     thing = sort.find(state, update, entity, target, {})
@@ -355,6 +356,7 @@ def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, 
     action_id, length = sort.plan(state, entity, target)
     row = action_row(action_id)
     if entity.stamina.current < row.stamina_per_tick * length:
+        turn.answered = True  # it cannot pay for the whole: the request is taken up and the body decides anew
         return update
     record = ActionRecord(action=action_id, target=target, since_tick=state.tick, until_tick=last_working_tick(state.tick, length))
     turn.price, turn.answered = row.stamina_per_tick, True

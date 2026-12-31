@@ -155,6 +155,34 @@ def test_a_row_priced_in_stamina_is_paid_each_tick_and_stops_an_empty_body(monke
     assert _reason(_state(stamina=spent)) is ActionClearReason.NO_STAMINA
 
 
+def _asking(**parts):
+    """An idle body beside the node whose task asks to gather."""
+    state = _state(working=False, **parts)
+    one = state.entities[BODY]
+    one = replace(one, task=replace(one.task, work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": NODE}))
+    return replace(state, entities={BODY: one})
+
+
+@pytest.mark.parametrize("ready,starts", [(TICK - 0.5, True), (float(TICK), True), (TICK + 0.4, False)], ids=["long_over", "over_now", "still_running"])
+def test_an_action_starts_only_when_the_last_steps_time_is_over(ready, starts):
+    state = _asking()
+    one = state.entities[BODY]
+    state = replace(state, entities={BODY: replace(one, navigation=replace(one.navigation, step_ready_tick=ready))})
+    turn = _turn(state)
+
+    assert (turn is not None and turn.action.set_record is not None) is starts, "until then the request stands"
+
+
+def test_a_request_the_body_has_not_the_stamina_for_is_taken_up(monkeypatch):
+    priced = action_row("harvest_heavy").model_copy(update={"stamina_per_tick": 2.0})
+    monkeypatch.setattr(body_actions, "action_row", lambda _name: priced)
+    spent = replace(_state().entities[BODY].stamina, current=1.0)
+
+    turn = _turn(_asking(stamina=spent))
+
+    assert turn.action is None and turn.task.payload_set == {}, "the body decides anew"
+
+
 def test_a_new_long_term_plan_only_asks_and_the_next_action_step_clears():
     state = _state()
     asked = ask_stop(state.entities[BODY], EntityUpdate(entity_id=BODY))
