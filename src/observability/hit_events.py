@@ -86,7 +86,8 @@ def _damage_by_attacker(combat_upd: Any, eid: int) -> Dict[int, int]:
 
 
 def _damage_events(combat_upd: Any, eid: int, damage_by_attacker: Dict[int, int], is_lethal: bool, tick: int) -> List[SimulationEvent]:
-    """One ``combat_damage`` row per attacker. The merged update keeps one attacker (the last hit's) and its trace, so that attacker's row carries the tactical modifier."""
+    """One ``combat_damage`` row per attacker. The merged update keeps one attacker (the last hit's) and its trace, so that attacker's row carries the tactical modifier.
+    ``grazed`` counts the attacker's blows that only grazed, left out when none."""
     modifier_row = combat_upd.attacker_id if combat_upd.attacker_id in damage_by_attacker else next(reversed(damage_by_attacker))
     tactical_modifier = _select_tactical_modifier(combat_upd.trace)
     events: List[SimulationEvent] = []
@@ -94,6 +95,9 @@ def _damage_events(combat_upd: Any, eid: int, damage_by_attacker: Dict[int, int]
         payload: Dict[str, Any] = {"attacker_id": hitter_id, "damage": int(damage), "is_lethal": is_lethal}
         if tactical_modifier is not None and hitter_id == modifier_row:
             payload["tactical_modifier"] = tactical_modifier
+        grazes = sum(b.grazed for b in combat_upd.fight_blows if b.defender_id == eid and b.attacker_id == hitter_id)
+        if grazes:
+            payload["grazed"] = grazes
         events.append(SimulationEvent(
             event_type="combat_damage", event_category="combat", tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="", payload=payload,

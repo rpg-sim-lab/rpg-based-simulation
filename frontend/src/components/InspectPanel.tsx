@@ -1125,7 +1125,6 @@ function ItemWithTooltip({ itemId }: { itemId: string }) {
         {item?.def_bonus ? <span className="block text-accent-blue">DEF +{item.def_bonus}</span> : null}
         {item?.spd_bonus ? <span className="block text-accent-green">SPD {item.spd_bonus > 0 ? '+' : ''}{item.spd_bonus}</span> : null}
         {item?.max_hp_bonus ? <span className="block text-accent-green">HP +{item.max_hp_bonus}</span> : null}
-        {item?.crit_rate_bonus ? <span className="block text-accent-yellow">CRIT +{(item.crit_rate_bonus * 100).toFixed(0)}%</span> : null}
         {item?.evasion_bonus ? <span className="block text-accent-purple">EVA +{(item.evasion_bonus * 100).toFixed(0)}%</span> : null}
         {item?.luck_bonus ? <span className="block text-accent-yellow">LUCK +{item.luck_bonus}</span> : null}
         {item?.matk_bonus ? <span className="block text-accent-purple">MATK +{item.matk_bonus}</span> : null}

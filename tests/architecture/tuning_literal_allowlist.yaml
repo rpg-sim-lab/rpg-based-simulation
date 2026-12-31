@@ -51,9 +51,7 @@ rows:
 - {file: src/core/calendar.py, symbol: NIGHT_START_TICK, value: 1800, count: 1, class: unruled}
 - {file: src/core/calendar.py, symbol: SEASONS_PER_YEAR, value: 4, count: 1, class: unruled}
 - {file: src/core/calendar.py, symbol: TICKS_PER_DAY, value: 2400, count: 1, class: unruled}
-- {file: src/core/combat_constants.py, symbol: ATTACK_READINESS_COST, value: 100.0, count: 1, class: unruled}
 - {file: src/core/combat_constants.py, symbol: CLEAR_TICKS, value: 200, count: 1, class: unruled}
-- {file: src/core/combat_constants.py, symbol: DEFAULT_READINESS_SPEED, value: 10.0, count: 1, class: unruled}
 - {file: src/core/combat_constants.py, symbol: ENTITY_TARGET_PERCEPTION_RADIUS, value: 10.0, count: 1, class: unruled}
 - {file: src/core/combat_constants.py, symbol: NEAR_DEATH_HP_RATIO, value: 0.2, count: 1, class: unruled}
 - {file: src/core/combat_constants.py, symbol: RETREAT_ARRIVAL_RADIUS, value: 1.0, count: 1, class: unruled}
@@ -193,7 +191,6 @@ rows:
 - {file: src/engine/biological_needs.py, symbol: BASE_HUNGER_RATE, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/biological_needs.py, symbol: BASE_SLEEP_DEBT_RATE, value: 0.05, count: 1, class: unruled}
 - {file: src/engine/blow_choice.py, symbol: _FLOAT_SLACK, value: 1.0e-09, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice"}
-- {file: src/engine/blow_choice.py, symbol: _FULL_READINESS, value: 100.0, count: 1, class: law, bible: "02_combat_laws, Action Legality & the Readiness Gate"}
 - {file: src/engine/building_arrival.py, symbol: HUNGER_NEED_FLOOR, value: 20.0, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.EXACT_DIRTY_STARVED_CADENCE_MODULO, value: 20, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.unengaged_adjacent_hostile, value: 1.5, count: 1, class: unruled}
@@ -303,6 +300,10 @@ rows:
 - {file: src/engine/rest_tile.py, symbol: HARD_CLEARANCE, value: 1, count: 1, class: not_tuning, reason: "the definition of a door tile (one step from its building); the chosen distance is sleep.door_clearance_tiles in data"}
 - {file: src/engine/tactical_destinations.py, symbol: OPEN_TILE_SEARCH_RADIUS, value: 3, count: 1, class: not_tuning, reason: "work bound of a tile search: how many rings around a blocked point are tried before the shorter step; no game choice"}
 - {file: src/engine/decision/threat_reading.py, symbol: ADJACENT_DISTANCE, value: 1.0, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: ADJACENT_DISTANCE}}
+- {file: src/engine/graze.py, symbol: GRAZE_PURPOSE, value: 0, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
+- {file: src/engine/graze.py, symbol: _BLOW_SORTS, value: 4, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
+- {file: src/engine/graze.py, symbol: _PURPOSES, value: 4, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
+- {file: src/engine/graze.py, symbol: _SUB_IDS, value: 65536, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
 - {file: src/engine/town_resolution.py, symbol: PASSIVE_HEAL_AMT, value: 1, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: SHIFT_TICKS, value: 200, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: WAGE_GOLD, value: 6, count: 1, class: unruled}

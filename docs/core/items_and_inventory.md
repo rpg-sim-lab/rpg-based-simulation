@@ -85,7 +85,6 @@ All items are defined as `ItemTemplate` dataclass instances registered in the gl
 | `max_hp_bonus` | int | Max HP bonus when equipped |
 | `matk_bonus` | int | MATK bonus when equipped |
 | `mdef_bonus` | int | MDEF bonus when equipped |
-| `crit_rate_bonus` | float | Crit rate bonus when equipped |
 | `evasion_bonus` | float | Evasion bonus when equipped |
 | `heal_amount` | int | HP restored on use (consumables). Limit: no body can drink a potion yet and no rule reads this value (TCK-20261228-A-HEALING-POTION-HEALS-NOBODY) |
 | `sell_value` | int | Gold received when selling |

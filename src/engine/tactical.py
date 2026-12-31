@@ -16,6 +16,7 @@ from src.core.trust import regard_share_in
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
+from src.content.blow_settings import full_readiness
 from src.content.decision_settings import decision_settings
 from src.engine.blow_choice import choose_blow
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
@@ -645,7 +646,7 @@ class TacticalDecisionSystem:
                 {"stale_ticks": stale_ticks, "recent_positions": recent_positions,
                  "target_identity_source": _src_identity_source, **(blow.order() if blow else {})})
             if held is not None:
-                return strike(note_reflex(state, entity, ReflexId.HOLD_BETWEEN_BLOWS, (ReflexInput("readiness", entity.combat.readiness, 100.0, "<"),), held))
+                return strike(note_reflex(state, entity, ReflexId.HOLD_BETWEEN_BLOWS, (ReflexInput("readiness", entity.combat.readiness, full_readiness(), "<"),), held))
             # Pursuit
             target_pos = target.navigation.position
             

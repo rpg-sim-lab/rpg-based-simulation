@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Optional, cast
+from typing import TYPE_CHECKING, Any, Mapping, Optional, cast
 
+from src.content.blow_settings import full_readiness
 from src.content.recover_settings import is_recovered
 from src.core.combat_constants import SINGLE_TARGET_BLOWS
 from src.core.enums import ReasonCode
@@ -213,6 +214,24 @@ def _with_refusal(update: StateUpdate, event: RejectionEvent) -> StateUpdate:
     return replace(update, rejection_events=[*update.rejection_events, event], rejections_delta=counts)
 
 
+_BLOW_ACTIONS = (*SINGLE_TARGET_BLOWS, "AOE_ATTACK")
+
+
+def blows_by_readiness(actors: list, entities: Mapping[int, EntityState], full_bar: float) -> list:
+    """``actors`` (``(id, update)`` with a task, in id order) as they act in one tick: only the blows change places, among the places blows already hold, the one with more left over
+    above ``full_bar`` in ``entities`` first, then the lower id. Every other act keeps its place, so eating, resting, selling and working stay in id order."""
+    places = [place for place, (_, upd) in enumerate(actors) if (upd.task.payload_set or {}).get("action") in _BLOW_ACTIONS]
+
+    def rank(actor: tuple) -> tuple:
+        entity = entities.get(actor[0])
+        return (-max(0.0, entity.combat.readiness - full_bar) if entity else 0.0, actor[0])
+
+    ordered = list(actors)
+    for place, actor in zip(places, sorted((actors[place] for place in places), key=rank)):
+        ordered[place] = actor
+    return ordered
+
+
 class ActionRoutingPhase:
     """
     Routes ENTITY_ACT task intents through authoritative domain logic.
@@ -221,7 +240,7 @@ class ActionRoutingPhase:
         - sliding state awareness
         - task outcome annotation
         - rejection audit
-        - deterministic entity ordering
+        - deterministic entity ordering (id order; blows of one tick by what is left over, ``blows_by_readiness``)
     """
 
     @staticmethod
@@ -299,7 +318,7 @@ class ActionRoutingPhase:
         # Create a sliding state proxy that updates its entity map.
         sliding_state = replace(state, entities=working_entities)
 
-        for eid, ent_upd in sorted(actors_with_tasks):
+        for eid, ent_upd in blows_by_readiness(sorted(actors_with_tasks), state.entities, full_readiness()):
             entity = state.entities.get(eid)
             if not entity or not entity.lifecycle.active:
                 continue

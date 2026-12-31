@@ -2,6 +2,7 @@
 from __future__ import annotations
 from dataclasses import asdict
 from typing import Dict, Any, List, Optional
+from src.content.blow_settings import full_readiness
 from src.core.state import AuthoritativeState, EntityState, PlaceState, RegionState
 from src.api.schemas import PlaceReadModel, PlaceTiles
 from src.content_semantics.faction import get_faction_semantics_service
@@ -199,7 +200,7 @@ class StatePresenter:
             "occupation": entity.identity.occupation,  # M1: the role label; kind is the species id
             **_species_and_size(entity),
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
-            "readiness": entity.readiness, "conditions": _conditions(entity),
+            "readiness": min(entity.readiness, full_readiness()), "conditions": _conditions(entity),  # shown up to the full bar; what is left over is not shown
             "combat": {
                 "hp": entity.combat.hp,
                 "max_hp": entity.combat.max_hp,

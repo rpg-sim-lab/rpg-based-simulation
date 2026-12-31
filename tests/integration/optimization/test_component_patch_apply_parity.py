@@ -55,7 +55,7 @@ def test_component_patch_apply_parity():
     
     # Authoritative systems (like combat resolution) attach combat updates to the refined update
     refined_e_upds = dict(refined_upd.entity_updates)
-    combat_upd = EntityUpdate(entity_id=2, combat=CombatUpdate(hp_delta=-25), readiness_delta=15.0)
+    combat_upd = EntityUpdate(entity_id=2, combat=CombatUpdate(hp_delta=-25), readiness_bonus=15.0)
     patches2 = extract_patches(2, combat_upd)
     assert any(isinstance(p, CombatPatch) for p in patches2)
     refined_e_upds[2] = combat_upd
@@ -68,7 +68,7 @@ def test_component_patch_apply_parity():
     assert new_state.tick == 11
     assert new_state.entities[1].navigation.position == (10.0, 11.0)
     assert new_state.entities[2].combat.hp == 75
-    assert new_state.entities[2].combat.readiness == 100.0 # 100 + 15 clamped to 100.0
+    assert new_state.entities[2].combat.readiness == 100.0 # a bonus fills to the full bar and no further
     assert new_state.entities[3].attributes.strength == 15
     assert new_state.entities[4].identity.role == "PALADIN"
 

@@ -201,7 +201,7 @@ class TrustBoundaryPhase:
                 # Direct readiness/biological/combat mutation is not trusted.
                 # Combat/action effects must come from action routing/domain
                 # execution, not worker-provided mutation.
-                readiness_delta=0.0,
+                readiness_delta=0.0, readiness_bonus=0.0,
                 biological=None,
                 combat=None,
                 # The fight record (levelling step 2) and what a fight taught are written only from blows FightRecordPhase routes.

@@ -36,7 +36,7 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     # HP: 100 + 10*2 + 10*0.5 = 125
     # ATK: 10 + 10*0.5 = 15
     # DEF: 5 + 10*0.3 = 8
-    # Evasion: 0.05 + 10*0.001 = 0.06
+    # Evasion (the chance to be only grazed): 0.05 + (10 - 5)*0.01 = 0.10
     # Move Cost: the plain 10, whatever the agility or the gear (load slows a step on the walking clock)
     
     attrs = AttributeComponent(strength=10, vitality=10, agility=10, endurance=10)
@@ -46,7 +46,7 @@ def test_stat_recalculation(heavy_plate: str) -> None:
     assert stats["max_hp"] == 125
     assert stats["atk"] == 15
     assert stats["def_stat"] == 8
-    assert stats["evasion"] == pytest.approx(0.06)
+    assert stats["evasion"] == pytest.approx(0.10)
     assert stats["move_cost"] == 10.0
 
     # 2. With Gear (the content's Iron Sword + an invented Iron Plate)

@@ -297,6 +297,7 @@ class EntityUpdate:
     new_position: Optional[tuple[float, float]] = None
     moved_this_tick: bool = False
     readiness_delta: float = 0.0
+    readiness_bonus: float = 0.0  # what a paid service gives; kept apart from the costs, which are taken first
     active: Optional[bool] = None
     interaction: Optional[InteractionUpdate] = None
     resource_transfers: List[ResourceTransferIntent] = field(default_factory=list)
@@ -352,7 +353,7 @@ class EntityUpdate:
 
     def is_noop(self) -> bool:
         return (self.kind_set is None and self.new_position is None and 
-                not self.moved_this_tick and self.readiness_delta == 0.0 and 
+                not self.moved_this_tick and self.readiness_delta == 0.0 and self.readiness_bonus == 0.0 and
                 self.active is None and (self.interaction is None or self.interaction.is_noop()) and 
                 not self.resource_transfers and not self.has_tick_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
                 (self.attributes is None or self.attributes.is_noop()) and 
@@ -382,7 +383,7 @@ class EntityUpdate:
         if self.entity_id != other.entity_id:
             raise ValueError("Cannot merge EntityUpdates for different entities")
             
-        changes: Dict[str, Any] = {}
+        changes: Dict[str, Any] = {"readiness_bonus": self.readiness_bonus + other.readiness_bonus}
         if other.kind_set is not None: changes["kind_set"] = other.kind_set
         if other.new_position is not None: changes["new_position"] = other.new_position
         if other.moved_this_tick: changes["moved_this_tick"] = True

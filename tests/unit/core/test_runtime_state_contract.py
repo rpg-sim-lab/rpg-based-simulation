@@ -21,7 +21,7 @@ def test_export_factory_isolation():
         1: V2EntityBuilder(1).kind("hero").location(0.0, 0.0).build()
     })
     
-    dto = to_export_state(state)
+    dto = to_export_state(state, full_readiness=100.0)
     
     # Check DTO structure
     assert isinstance(dto, StateDTO)

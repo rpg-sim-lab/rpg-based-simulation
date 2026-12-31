@@ -32,13 +32,13 @@ def test_readiness_regenerates_passively_per_tick():
     assert next_state.entities[1].combat.readiness == 60.0
 
 
-def test_readiness_regen_clamps_at_100():
+def test_the_gain_that_fills_the_bar_is_not_cut():
     ent = _build(1, (0.0, 0.0), readiness=95.0, readiness_speed=10.0)
     state = AuthoritativeState(tick=1, seed=42, entities={1: ent})
 
     next_state = ApplyPath.apply_generation(state, StateUpdate(), 2, 2)
 
-    assert next_state.entities[1].combat.readiness == 100.0
+    assert next_state.entities[1].combat.readiness == 105.0
 
 
 def test_readiness_speed_zero_disables_regen():
@@ -84,7 +84,7 @@ def test_readiness_speed_survives_apply_path_replace():
 
     next_state = ApplyPath.apply_generation(state, update, 2, 2)
 
-    assert next_state.entities[1].combat.readiness_speed == 20.0
+    assert next_state.entities[1].combat.readiness_speed == 11.694915  # 10 x (1 + 10 / (10 + 49))
 
 
 def test_contextual_intruder_group_hostility_not_hardcoded_neutral():

@@ -206,9 +206,6 @@ class StatsProfileDefinition(CatalogBaseDefinition):
 
 class CombatProfileDefinition(CatalogBaseDefinition):
     """Schema for extra combat-specific coefficients and parameters."""
-    accuracy: float = Field(1.0, ge=0.0, description="Base hit chance multiplier")
-    crit_chance: float = Field(0.05, ge=0.0, le=1.0, description="Critical strike chance")
-    crit_multiplier: float = Field(1.5, ge=1.0, description="Critical damage multiplier")
     damage_tags: List[str] = Field(default_factory=list, description="Damage type semantic tags")
 
 

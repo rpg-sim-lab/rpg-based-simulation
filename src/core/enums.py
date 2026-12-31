@@ -222,6 +222,6 @@ class Domain(IntEnum):
     TACTICAL = 6
     ECONOMY = 7
     QUEST = 8
-    COMBAT = 9     # Reserved: Combat is deterministic-by-formula (no RNG), but domain exists for future use
+    COMBAT = 9     # The luck of a blow: whether it only grazes (src/engine/graze.py)
     LOOT = 10      # Loot table rolls (future)
     INIT = 11      # World initialization / entity placement

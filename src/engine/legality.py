@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
+from src.content.blow_settings import full_readiness
 from src.content.body_states import skills_barred
 from src.content.skills import skill_row
 from src.content.terrain_cost import (
@@ -189,11 +190,11 @@ class LegalityServiceV2:
     @staticmethod
     def verify_readiness(entity: EntityState) -> Tuple[bool, ReasonCode]:
         """
-        Action Readiness Law: Every ENTITY_ACT requires 100.0 readiness.
+        Action Readiness Law: Every ENTITY_ACT requires a full readiness bar (``full_readiness``, data/content/combat/blow_settings.yaml).
         Logic ID: COMB-266 (Readiness/cooldown affects tactical choice)
         Logic ID: COMB-289 (Combat tests cover exhaustion/readiness rejection)
         """
-        if entity.combat.readiness < 100.0:
+        if entity.combat.readiness < full_readiness():
             return False, ReasonCode.INSUFFICIENT_READINESS
         return True, ReasonCode.LEGAL
 
@@ -270,7 +271,7 @@ class LegalityServiceV2:
 
         # 2. Readiness / Status Law
         # ``ignore_readiness`` judges the pair apart from the bar (which body to strike, whether to keep holding); no blow is struck with it.
-        if not ignore_readiness and attacker.combat.readiness < 100.0:
+        if not ignore_readiness and attacker.combat.readiness < full_readiness():
             return False, ReasonCode.INSUFFICIENT_READINESS
         
         if any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
@@ -314,7 +315,7 @@ class LegalityServiceV2:
         # 1. Attacker Validity
         if not attacker.lifecycle.active or not attacker.combat.alive:
             return False, ReasonCode.ATTACKER_INCAPACITATED
-        if attacker.combat.readiness < 100.0:
+        if attacker.combat.readiness < full_readiness():
             return False, ReasonCode.INSUFFICIENT_READINESS
         if any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
             return False, ReasonCode.ATTACKER_STATUS_BLOCKED

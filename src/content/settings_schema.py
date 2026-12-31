@@ -2,7 +2,17 @@
 from __future__ import annotations
 
 from dataclasses import fields
-from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
+from typing import (
+    Annotated,
+    Any,
+    Dict,
+    List,
+    Literal,
+    Mapping,
+    Optional,
+    Sequence,
+    Tuple,
+)
 
 from pydantic import (
     BaseModel,
@@ -36,14 +46,15 @@ def _row_name(index: int, attribute: Any, changes: Any) -> str:
 
 
 class AttributeUseRow(BaseModel):
-    """One use of an attribute, of the way ``adds``. A way owns its fields and their checks."""
+    """One use of an attribute, of the way ``adds`` or ``quickens``. A way owns its fields and their checks."""
     model_config = ConfigDict(extra="forbid")
     attribute: str
     changes: str
-    how: Literal["adds"]
-    per_point: float = Field(..., strict=True, allow_inf_nan=False, description="added per point above counted_from")
+    how: Literal["adds", "quickens"]
+    per_point: Optional[float] = Field(None, strict=True, allow_inf_nan=False, description="adds only: added per point above counted_from")
     counted_from: int = Field(..., strict=True, description="points up to here add nothing: 0 or 5")
-    most: Optional[float] = Field(None, strict=True, allow_inf_nan=False, description="the most the row may add")
+    most: Optional[float] = Field(None, strict=True, allow_inf_nan=False, description="adds: the most the row may add; quickens: the most the factor may be")
+    half_at: Optional[float] = Field(None, gt=0.0, strict=True, allow_inf_nan=False, description="quickens only: the points above counted_from at which half of one whole factor is added")
 
     @field_validator("attribute")
     @classmethod
@@ -70,8 +81,16 @@ class AttributeUseRow(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_most(self) -> "AttributeUseRow":
-        """A limit goes the way the amount goes."""
+    def validate_way(self) -> "AttributeUseRow":
+        """Each way has its own numbers, and quickness is changed by ``quickens`` alone."""
+        if (self.how == "quickens") != (self.changes == "quickness"):
+            raise ValueError(f"the way {self.how!r} does not change {self.changes!r}: quickness is changed by 'quickens' and nothing else is")
+        if self.how == "quickens":
+            if self.per_point is not None or self.half_at is None or self.most is None or self.most < 1.0:
+                raise ValueError("quickens needs half_at and most (at least 1), and no per_point")
+            return self
+        if self.per_point is None or self.half_at is not None:
+            raise ValueError("adds needs per_point, and no half_at")
         if self.most is not None and self.most * self.per_point < 0:
             raise ValueError(f"most {self.most} has the other sign than per_point {self.per_point}")
         return self
@@ -129,6 +148,15 @@ class BlowSettingsDefinition(CatalogBaseDefinition):
     """Schema for the numbers of a blow: a one-record family, so the values are part of the catalog fingerprint."""
     first_magic_attack: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="magic attack before any attribute")
     first_magic_defence: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="magic defence before any attribute")
+    full_readiness: float = Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="the readiness a blow takes, and from which a body may act")
+    readiness_per_tick: float = Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="readiness gained a tick before quickness")
+    blow_stamina_cost: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="stamina a plain blow takes")
+    area_blow_stamina_cost: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="stamina an area blow takes")
+    first_graze_chance: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="chance to be only grazed before attributes, gear, skills and traits")
+    most_graze_chance: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="the limit of that chance from everything together")
+    grazed_damage_share: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="share of a blow's damage a graze does")
+    never_grazed: Tuple[str, ...] = Field(..., description="conditions, by the names the code knows (src/engine/graze.py), under which a body is never grazed")
+    trait_graze_chances: Dict[str, Annotated[float, Field(strict=True, allow_inf_nan=False)]] = Field(..., description="what a trait, by name, adds to the chance to be only grazed")
 
 
 class SkillElementError(ValueError):

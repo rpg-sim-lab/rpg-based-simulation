@@ -18,13 +18,13 @@ Every entity possesses nine core attributes that scale from **1 to 99**. These a
 | Attribute | Impact |
 | :--- | :--- |
 | **Strength (STR)** | Physical damage and carrying capacity. |
-| **Agility (AGI)** | Evasion and attack speed (readiness). It does not change walking speed. |
+| **Agility (AGI)** | The chance to be only grazed (evasion) and quickness (readiness a tick). It does not change walking speed. |
 | **Vitality (VIT)** | Maximum Health (HP) and Physical Defense. |
 | **Endurance (END)** | Maximum Stamina and HP scaling. |
 | **Intelligence (INT)** | Magic attack; mana/skill efficiency. |
 | **Spirit (SPI)** | Magic defence and magical recovery. |
 | **Wisdom (WIS)** | Healing quality and tactical decision-making. |
-| **Perception (PER)** | Critical hit chance and world discovery. |
+| **Perception (PER)** | World discovery. |
 | **Charisma (CHA)** | Social influence and trade prices. |
 
 ---
@@ -44,7 +44,8 @@ Max_Stamina = 100.0 + 5.0 * max(0, endurance - 5)
 # Offense & Defense
 Attack = base_atk + (strength * 0.5) + gear_atk
 Defense = base_def + (vitality * 0.3) + gear_def
-Evasion = base_evasion + (agility * 0.001) + gear_evasion
+Evasion = clamp(base_evasion + 0.01 * max(0, agility - 5) + gear_evasion + skills + traits, 0, 0.40)   # chance to be only grazed (ch02 section 1)
+Readiness_Speed = 10 * min(2, 1 + p / (p + 49))   # p = max(0, agility - 5)
 
 # Movement: nothing reads Move_Cost any more; it stays in the saved form until a later change of that form. Walking time is the walking clock (ch02 section 8).
 Move_Cost = 10.0
@@ -84,7 +85,7 @@ reach than the body's own earns nothing.
 component, written once at spawn and never mutated afterwards. A stat profile declares the FINAL
 spawned stat, so for a profile-spawned entity each base is the residual `spawned stat - attribute
 contribution` (it may be negative); entities built without a profile keep the generic baseline
-`100 / 10 / 5 / 0.05`. Near-death hardening (surviving a combat hit at or below 10% of max HP) adds its permanent max-HP grant to a separate
+`100 / 10 / 5 / 0.05`. `base_evasion` is no residual: it holds the first graze chance of the data, and agility counts from birth. Near-death hardening (surviving a combat hit at or below 10% of max HP) adds its permanent max-HP grant to a separate
 `permanent_max_hp_bonus` accumulator, which enters `Max_HP` as a plain additive term. The recalculation
 is the sole definition of the four derived stats; the formulas above are unchanged. The recalculation
 is currently unreachable in corpus play and must not be activated before spawn and derivation agree on

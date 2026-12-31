@@ -8,7 +8,7 @@ last_verified: 2026-09-01
 
 # Chapter 2: Combat Laws
 
-This chapter details the mathematical and logical sequence of combat resolution. The simulation follows a deterministic, non-random resolution for all primary attacks.
+This chapter details the mathematical and logical sequence of combat resolution. The simulation is deterministic: the same seed gives the same fight. A blow has one piece of seeded luck: it may only graze (section 1).
 
 ---
 
@@ -32,6 +32,19 @@ A skill blow is a blow: the same formula, the same minimum and the same tactical
 *   **An element** is a mark on a magical skill's row and has no effect yet.
 
 Limits: wounds and scars lower the stored Atk and Def only, so they do not weaken magic yet. No body has a weakness against an element.
+
+### A blow may only graze
+A blow that lands may only graze: it does a quarter of the damage. The share is taken before the one rounding, and a hit still does at least 1. Plain, skill, area and splash blows are all the same here.
+
+*   **Chance** (`CombatComponent.evasion`, the struck body's): 0.05, plus 0.01 for each point of agility above 5 (at most 0.35 from agility), plus gear `evasion_bonus`, passive skills of effect `evasion` (`swift_reflexes`, 0.05) and traits (`Quick`, 0.02), cut to 0 and 0.40. An average body is grazed 1 blow in 20, and 1 in 10 once it has learned `swift_reflexes` at level 5.
+*   **Never grazed**: a body that is asleep (a collapsed body is asleep), frozen, stunned or out of breath.
+*   **The draw** is keyed by seed, tick, attacker, defender and sort of blow. Two blows of one attacker in one tick are two draws. Nothing is stored.
+*   **No body foresees luck**: the choice of a blow and every estimate use the full damage. `last_hit_damage` and `last_hit_damages` keep the full blow, so a body just grazed does not take the enemy for weak.
+*   **The record** says `grazed` on the blow, on the damage event and on the review record's fight mark.
+
+The numbers and the list of conditions are the record of the numbers of a blow; the code knows each condition by name, and an unknown name stops the load.
+
+Limits: the older damage event path, which builds events without blows, shows no grazes. The `evasion_flat` of `fleet_foot` and the weather's evasion factors are read by nothing. A save made before keeps its first chance, a little under 0.05, until the body is built anew from content.
 
 ---
 
@@ -78,7 +91,7 @@ No role is exempt from death. When combat takes a defender to 0 HP the outcome i
 A death of old age is a death like any other: on the tick the body reaches its maximum age the lifecycle ends its life (0 HP, not alive, `death_record` `OLD_AGE`) and it leaves a corpse with its meat and whatever no heir took. No hit is involved, so there is no damage, kill reward, grudge, danger report or violent effect on the region.
 
 ### A Kill Is Final Within The Tick
-Within one actions pass, actors resolve in ascending id order against a sliding state. A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: the victim takes no turn, its queued action ends, and nothing is recorded as rejected, because nothing was refused. The hp, death, last hit and reward already merged for it stay (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). A living body's action that is refused is still recorded, also when the reason is that its target died earlier in the pass, and it changes only that body's task. Who strikes first (lowest id) is not changed by this rule.
+Within one actions pass, actors resolve one after the other against a sliding state: in ascending id order, with the blows changing places among themselves by what is left over of readiness (section 7). A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: the victim takes no turn, its queued action ends, and nothing is recorded as rejected, because nothing was refused. The hp, death, last hit and reward already merged for it stay (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). A living body's action that is refused is still recorded, also when the reason is that its target died earlier in the pass, and it changes only that body's task. Who strikes first is not changed by this rule.
 
 A body whose death is resolved in a tick takes no further action in that tick, and nothing that presumes it alive is applied to it afterwards: no move, no attack, no second death and no second kill reward. Effects that presume it dead (death record, corpse, decay, loot, transfer of what it held) apply as usual. Four phases enforce this today. In the actions pass such a body takes no turn. In interaction enforcement its harvest or looting ends with nothing gained. Paid information gives it no lead. In the movement phase a body whose update already merged for this tick leaves it dead takes no move, so its killer is paid the kill reward once (`intentional_divergences.md` §2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). Phases that still read the tick-start liveness are not covered: a body killed this tick can still trade tiles with a neighbour, get a guild quest written, hold its tile until the next tick (§2.231), and be healed by the town, which leaves it dead with health left (`TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT`).
 
@@ -206,18 +219,24 @@ perceive it. When there is no attack target, a posture and posture target stored
     regeneration active — real corpus re-verification showed this capped the real attack-legal
     rate at ~1.3% even after the fixes below. Removing the double-cost raised it to a real,
     measured 28.5-36.6% on the same live worlds (`dungeon_crawl`/`urban_political`).
+*   **What is left over counts**: below 100 a body gains its whole amount and is not cut at 100; at 100 or
+    more it gains nothing, so the tick of a blow brings nothing. A blow takes 100. What is left over is always
+    less than one tick's gain, so nobody saves up a second blow. A paid bed fills at most to 100 and takes nothing
+    from what is left over; when a cost and a bonus arrive in one tick the cost is taken first. Pages show at most 100.
+*   **Order of blows in one tick**: among the blows of one tick, the attacker with more left over goes first, then
+    the lower id. Only blows change places; eating, resting, selling and working stay in id order.
+*   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks.
 *   **Passive Regeneration**: Every tick, an entity below 100.0 readiness regenerates by its own
-    `readiness_speed` stat (`CombatComponent.readiness_speed`), capped at 100.0. This closes a gap
+    `readiness_speed` stat (`CombatComponent.readiness_speed`). This closes a gap
     between the documented kernel contract (`docs/engine/contracts/minimal_kernel.md` §5,
     "Readiness Accumulation") and the source: prior to
     `TCK-20260809-COMBAT-ATTACK-LEGALITY-ALWAYS-FALSE-INVESTIGATION`, no passive regeneration
     existed anywhere in the pipeline — readiness only ever decreased, and the only restoration
     path was a narrow town-specific REST action (+10.0, `src/engine/town_resolution.py`).
-    `readiness_speed` is derived from `agility` in `LevelingService.recalculate_combat_stats()`:
-    `readiness_speed = max(1.0, 10.0 + (agility - 5) * 1.0)`. **10.0/tick is the value at
-    reference/baseline agility (`5`), not a universal flat default** — higher agility regenerates
-    readiness faster, lower agility slower, floored at 1.0/tick to prevent the gate from ever
-    locking permanently (`TCK-20260831-READINESS-SPEED-FORMULA`, `COMB-318`).
+    **Quickness**: `readiness_speed = 10 x min(2, 1 + p / (p + 49))`, p the points of agility above 5. No body
+    gains less than 10 a tick from low agility. Agility 15 gives 11.7. The limit of 2 is on everything that
+    quickens together. The same function derives it for a body that is compiled, spawned, born or rebuilt
+    (`COMB-318`).
 *   **Friendly-Fire Law (permission is symmetric, CONFLICT-03)**: whether one party may attack another is a fact about the
     pair and holds in both directions (`LegalityServiceV2._attack_permitted`, `src/engine/legality.py`); an attack the pair does
     not permit is illegal (`ReasonCode.FRIENDLY_FIRE_ILLEGAL`). Permission follows *declared* hostility and missing data declares

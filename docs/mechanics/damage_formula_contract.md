@@ -24,7 +24,7 @@ Define the complete damage resolution law: from raw attack/defense stats, throug
 
 ## RPG Meaning
 
-Combat damage is not random — it is a deterministic function of attacker stats, defender stats, and environmental tactical factors. A stronger defender meaningfully reduces incoming damage (non-linearly), but can never completely negate it (minimum 1 damage). Wounds, durability loss, and kills all follow from this same resolved damage value.
+The damage of a blow is a deterministic function of attacker stats, defender stats, and environmental tactical factors. One keyed draw decides whether the blow only grazes, which leaves a share of that damage (Mechanics Bible 02). A stronger defender meaningfully reduces incoming damage (non-linearly), but can never completely negate it (minimum 1 damage). Wounds, durability loss, and kills all follow from this same resolved damage value.
 
 ---
 

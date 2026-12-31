@@ -137,7 +137,6 @@ function BlacksmithContent() {
                 {outItem.atk_bonus ? <span className="text-accent-red">+{outItem.atk_bonus} ATK</span> : null}
                 {outItem.def_bonus ? <span className="text-accent-blue">+{outItem.def_bonus} DEF</span> : null}
                 {outItem.spd_bonus ? <span className="text-accent-green">{outItem.spd_bonus > 0 ? '+' : ''}{outItem.spd_bonus} SPD</span> : null}
-                {outItem.crit_rate_bonus ? <span className="text-accent-yellow">+{(outItem.crit_rate_bonus * 100).toFixed(0)}% CRIT</span> : null}
                 {outItem.evasion_bonus ? <span className="text-accent-purple">+{(outItem.evasion_bonus * 100).toFixed(0)}% EVA</span> : null}
               </div>
             )}

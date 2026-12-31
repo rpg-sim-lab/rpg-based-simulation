@@ -527,7 +527,7 @@ class TestEffectiveStats:
         stats_15 = SkillScalingService.get_effective_stats(attrs_15)
         assert stats_15["readiness_speed"] > stats_5["readiness_speed"]
         assert stats_5["readiness_speed"] == 10.0
-        assert stats_15["readiness_speed"] == 20.0
+        assert stats_15["readiness_speed"] == 11.694915  # 10 x (1 + 10 / (10 + 49))
 
     def test_readiness_speed_reference_agility_backward_compatible(self):
         """Reference/baseline agility (dataclass default 5) still yields readiness_speed

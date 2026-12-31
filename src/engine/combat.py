@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from src.cognition.common_knowledge import recognised_species
+from src.content.blow_settings import blow_settings
 from src.content.skills import skill_row
 from src.core.creature_cards import cards_of
 from src.core.skills import SkillCategory
@@ -23,6 +24,7 @@ from src.core.updates import (
 from src.engine.blow_numbers import defence_against
 from src.engine.body_verdicts import is_engaged
 from src.engine.engagement_hold import engagement_hold_ticks
+from src.engine.graze import AREA_BLOW, PLAIN_BLOW, SKILL_BLOW, SPLASH_BLOW, grazes
 from src.engine.observed_acts import attacked_me_recently
 from src.engine.side_defence import on_own_side
 
@@ -51,15 +53,16 @@ def _biological_attack_modifiers(bio: Any) -> Dict[str, float]:
     return out
 
 
-def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int, skill_id: Optional[str] = None) -> Tuple[Any, ...]:
+def _fight_blows(attacker: Any, defender: Any, landed: Tuple[int, bool], tick: int, skill_id: Optional[str] = None) -> Tuple[Any, ...]:
     """The landed blow for the defender's CombatUpdate.fight_blows (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES):
-    one FightBlow with both bodies' level, power band and species at the blow, or none when no damage landed."""
+    one FightBlow with both bodies' level, power band and species at the blow, or none when no damage landed. ``landed`` is (damage done, grazed)."""
+    damage, grazed = landed
     if damage <= 0:
         return ()
     return (FightBlow(attacker_id=attacker.id, defender_id=defender.id, damage=int(damage), tick=tick,
                       attacker_level=attacker.identity.evolution_level, attacker_band=power_band(attacker),
                       defender_level=defender.identity.evolution_level, defender_band=power_band(defender),
-                      attacker_species=recognised_species(attacker), defender_species=recognised_species(defender), skill_id=skill_id),)
+                      attacker_species=recognised_species(attacker), defender_species=recognised_species(defender), skill_id=skill_id, grazed=grazed),)
 
 
 def _stands_with(attacker: Any, ally: Any, defender: Any, tick: int) -> bool:
@@ -133,9 +136,19 @@ class CombatResolutionSystem:
         return CombatResolutionSystem.damage_from(atk, float(defender.combat.def_stat) * def_mult)
 
     @staticmethod
-    def damage_from(atk: float, dfn: float) -> int:
-        """The damage sum of two numbers, the one home of the formula: a blow of attack ``atk`` against defence ``dfn``, at least 1."""
-        return max(1, int(atk * (atk / (atk + dfn * 2.0 + 1.0))))
+    def damage_from(atk: float, dfn: float, share: float = 1.0) -> int:
+        """The damage sum of two numbers, the one home of the formula: a blow of attack ``atk`` against defence ``dfn``, at least 1.
+        ``share`` is what is left of it after a graze, taken before the one rounding; every estimate leaves it at 1.0."""
+        return max(1, int(atk * (atk / (atk + dfn * 2.0 + 1.0)) * share))
+
+    @staticmethod
+    def _landed(attacker: EntityState, defender: EntityState, state: AuthoritativeState, sort: int,
+                numbers: Tuple[float, float]) -> Tuple[int, Tuple[int, bool]]:
+        """A real blow of ``numbers`` (attack, defence): its full damage, and (damage done, grazed)."""
+        full = CombatResolutionSystem.damage_from(*numbers)
+        if not grazes(attacker, defender, state.seed, state.tick, sort):
+            return full, (full, False)
+        return full, (CombatResolutionSystem.damage_from(*numbers, blow_settings().grazed_damage_share), True)
 
     @staticmethod
     def _get_tactical_multipliers(
@@ -241,7 +254,10 @@ class CombatResolutionSystem:
 
         # 3. Calculate Damage
         blow_atk = float(attacker.combat.atk if strike.atk is None else strike.atk) * atk_mult
-        damage = CombatResolutionSystem.damage_from(blow_atk, float(defence_against(defender, strike.sort)) * def_mult)  # the defence this sort of blow meets
+        blow_dfn = float(defence_against(defender, strike.sort)) * def_mult  # the defence this sort of blow meets
+        sort = PLAIN_BLOW if strike.skill_id is None else SKILL_BLOW
+        full_damage, landed = CombatResolutionSystem._landed(attacker, defender, state, sort, (blow_atk, blow_dfn))
+        damage = landed[0]
         trace["FINAL_ATK_MULT"] = atk_mult
         trace["FINAL_DEF_MULT"] = def_mult
         # Logic ID: COMB-278 (Combat result emits damage trace)
@@ -278,7 +294,7 @@ class CombatResolutionSystem:
         return CombatUpdate(
             damage_taken=damage,
             hp_delta=-damage,
-            attacker_id=attacker.id, hit_tick_set=state.tick, hit_damage_set=damage,
+            attacker_id=attacker.id, hit_tick_set=state.tick, hit_damage_set=full_damage,
             alive_set=alive,
             outcome_kind=outcome,
             is_lethal=is_lethal,
@@ -287,7 +303,7 @@ class CombatResolutionSystem:
             wound_update=wound_upd,
             social_upd=social_upd,
             resource_transfers=resource_transfers,
-            fight_blows=_fight_blows(attacker, defender, damage, state.tick, strike.skill_id),
+            fight_blows=_fight_blows(attacker, defender, landed, state.tick, strike.skill_id),
             trace=trace
         )
 
@@ -326,13 +342,13 @@ class CombatResolutionSystem:
             
         updates: Dict[int, CombatUpdate] = {}
         all_transfers = []
-        
         # 1. Primary Target
         primary_damage = 0
         if defender:
             is_def_legal, _ = LegalityServiceV2.verify_attack_legality(attacker, defender, state)
             if is_def_legal:
-                primary_damage = CombatResolutionSystem.calculate_damage(attacker, defender)
+                full_primary, primary = CombatResolutionSystem._landed(attacker, defender, state, AREA_BLOW, (float(attacker.combat.atk), float(defender.combat.def_stat)))
+                primary_damage = primary[0]
                 new_hp = defender.combat.hp - primary_damage
                 is_kill = new_hp <= 0
                 
@@ -344,7 +360,7 @@ class CombatResolutionSystem:
                 )
 
                 updates[defender.id] = CombatUpdate(
-                    attacker_id=attacker.id, hit_tick_set=state.tick, hit_damage_set=primary_damage,
+                    attacker_id=attacker.id, hit_tick_set=state.tick, hit_damage_set=full_primary,
                     damage_taken=primary_damage,
                     hp_delta=-primary_damage,
                     alive_set=not is_kill,
@@ -353,7 +369,7 @@ class CombatResolutionSystem:
                     equipment_upd=def_dur,
                     social_upd=social_up,
                     wound_update=CombatResolutionSystem._get_wound_infliction(attacker, defender, primary_damage, state.tick, not is_kill),
-                    fight_blows=_fight_blows(attacker, defender, primary_damage, state.tick),
+                    fight_blows=_fight_blows(attacker, defender, primary, state.tick),
                 )
                 
                 if is_kill:
@@ -380,7 +396,8 @@ class CombatResolutionSystem:
                     continue
 
                 if LegalityServiceV2.has_line_of_sight(target_pos, other_ent.navigation.position, state):
-                    v_damage = CombatResolutionSystem.calculate_damage(attacker, other_ent, base_atk=splash_damage)  # defence only: a splash is not aimed
+                    full_splash, splash = CombatResolutionSystem._landed(attacker, other_ent, state, SPLASH_BLOW, (float(splash_damage), float(other_ent.combat.def_stat)))  # defence only: a splash is not aimed
+                    v_damage = splash[0]
                     new_hp = other_ent.combat.hp - v_damage
                     is_kill = new_hp <= 0
                     
@@ -392,7 +409,7 @@ class CombatResolutionSystem:
                     )
 
                     updates[other_id] = CombatUpdate(
-                        attacker_id=attacker.id, hit_tick_set=state.tick, hit_damage_set=v_damage,
+                        attacker_id=attacker.id, hit_tick_set=state.tick, hit_damage_set=full_splash,
                         damage_taken=v_damage,
                         hp_delta=-v_damage,
                         alive_set=not is_kill,
@@ -401,7 +418,7 @@ class CombatResolutionSystem:
                         equipment_upd=def_dur,
                         social_upd=social_up,
                         wound_update=CombatResolutionSystem._get_wound_infliction(attacker, other_ent, v_damage, state.tick, not is_kill),
-                        fight_blows=_fight_blows(attacker, other_ent, v_damage, state.tick),
+                        fight_blows=_fight_blows(attacker, other_ent, splash, state.tick),
                     )
                     
                     splash_intents.append(CombatIntent(

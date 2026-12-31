@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
+from src.content.blow_settings import blow_settings, full_readiness
 from src.core.updates import (
     EntityUpdate, NavigationUpdate, LifecycleUpdate, StaminaUpdate
 )
@@ -60,7 +61,7 @@ class AoeActions:
                 # Attacker Update: Readiness + Rewards
                 updates[eid] = EntityUpdate(
                     entity_id=eid,
-                    readiness_delta=-100.0,
+                    readiness_delta=-full_readiness(),
                     combat=c_up, # Holds simultaneous_intents
                     resource_transfers=c_up.resource_transfers
                 )
@@ -101,7 +102,7 @@ class AoeActions:
             updates[entity.id] = replace(updates[entity.id], quest=merged_qu)
         
         # Stamina drain on AOE attack
-        stamina_cost = 10.0 # AOE cost
+        stamina_cost = blow_settings().area_blow_stamina_cost
         if entity.id in updates:
             updates[entity.id] = replace(updates[entity.id], stamina_update=StaminaUpdate(current_delta=-stamina_cost))
         

@@ -34,10 +34,11 @@ class StateDTO(BaseModel):
     resources: Dict[str, float] = Field(default_factory=dict, alias="global_resources")
 
 
-def to_export_state(state: 'AuthoritativeState') -> StateDTO:
+def to_export_state(state: 'AuthoritativeState', full_readiness: float) -> StateDTO:
     """
     Factory function to build a StateDTO from AuthoritativeState.
     Isolation: AuthoritativeState remains Pydantic-free.
+    ``full_readiness`` is the full bar (the caller reads it from data: core reads no content); readiness is shown up to it.
     """
     entity_dtos = [
         EntityDTO(
@@ -45,7 +46,7 @@ def to_export_state(state: 'AuthoritativeState') -> StateDTO:
             kind=ent.kind,
             position_x=ent.position[0],
             position_y=ent.position[1],
-            readiness=ent.readiness,
+            readiness=min(ent.readiness, full_readiness),
             active=ent.active,
             properties=ent.properties
         )
