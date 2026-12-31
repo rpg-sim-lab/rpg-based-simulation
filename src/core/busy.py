@@ -8,7 +8,6 @@ from math import floor
 from typing import Any, Optional
 
 from src.core.action_record import TargetSort
-from src.core.arrival import has_arrived
 from src.core.lodging_rules import SLEEP_ACTIONS, is_resting_awake
 from src.core.updates import TaskUpdate
 
@@ -46,12 +45,16 @@ def busy(entity: Any) -> Optional[Busy]:
     return Busy(None) if sleeping or is_resting_awake(task) else None
 
 
-def ask_stop(entity: Any, ent_upd: Any, goal: Any) -> Any:
-    """``ent_upd`` asking a body at any action to stop, when a new long-term plan names a place it does not stand at (by the arrival rule) and nothing else was chosen for
-    it this tick. The request stands in its task until the action step, which alone clears the record."""
-    if entity.action is None or has_arrived(entity.navigation.position, goal) or ent_upd.task is not None:
+def ask_stop(entity: Any, ent_upd: Any) -> Any:
+    """``ent_upd`` asking a running action, or one that starts this tick, to stop, unless something else was chosen for the body this tick. The request stands in its task
+    until the next action step, which alone clears the record."""
+    change = ent_upd.action
+    starting = change is not None and change.set_record is not None
+    running = entity.action is not None and not (change is not None and change.clear)
+    chosen = ent_upd.task is not None and bool(ent_upd.task.payload_set)   # an emptied task (a request taken up) is no choice
+    if not (starting or running) or chosen:
         return ent_upd
-    return replace(ent_upd, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={STOP_ACTION_KEY: True}))
+    return replace(ent_upd, task=replace(ent_upd.task or TaskUpdate(), work_kind_set="ENTITY_ACT", payload_set={STOP_ACTION_KEY: True}))
 
 
 def action_length(base_ticks: int, attribute_value: Optional[int] = None, per_point: float = 0.0, most: float = 0.0, *, counted_from: int) -> int:

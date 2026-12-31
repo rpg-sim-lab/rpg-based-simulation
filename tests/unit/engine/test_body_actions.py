@@ -157,9 +157,8 @@ def test_a_row_priced_in_stamina_is_paid_each_tick_and_stops_an_empty_body(monke
 
 def test_a_new_long_term_plan_only_asks_and_the_next_action_step_clears():
     state = _state()
-    asked = ask_stop(state.entities[BODY], EntityUpdate(entity_id=BODY), (9.0, 9.0))
+    asked = ask_stop(state.entities[BODY], EntityUpdate(entity_id=BODY))
     assert asked.action is None and STOP_ACTION_KEY in asked.task.payload_set
-    assert ask_stop(state.entities[BODY], EntityUpdate(entity_id=BODY), (0.0, 0.0)).task is None, "a plan for where it stands asks nothing"
 
     waiting = ApplyPath.apply_generation(state, StateUpdate(entity_updates={BODY: asked}))
     turn = _turn(waiting)
@@ -168,12 +167,10 @@ def test_a_new_long_term_plan_only_asks_and_the_next_action_step_clears():
 
 
 @pytest.mark.parametrize("action,sort", [("harvest_heavy", TargetSort.NODE), ("loot", TargetSort.CORPSE), ("paid_shift", TargetSort.BUILDING)])
-def test_a_plan_for_another_place_asks_every_kind_of_action_to_stop(action, sort):
+def test_every_kind_of_action_can_be_asked_to_stop(action, sort):
     one = replace(_state().entities[BODY], action=ActionRecord(action, ActionTarget(sort, NODE), since_tick=1, until_tick=TICK + 5))
-    update = EntityUpdate(entity_id=BODY)
 
-    assert STOP_ACTION_KEY in ask_stop(one, update, (9.0, 9.0)).task.payload_set
-    assert ask_stop(one, update, (0.0, 1.0)).task is None, "a plan that names the place it stands at asks nothing"
+    assert STOP_ACTION_KEY in ask_stop(one, EntityUpdate(entity_id=BODY)).task.payload_set
 
 
 @pytest.mark.parametrize("working, expected", [(True, 40.0), (False, None)])

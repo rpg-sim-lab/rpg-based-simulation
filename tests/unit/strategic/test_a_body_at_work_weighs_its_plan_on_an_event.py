@@ -18,6 +18,7 @@ from src.core.busy import STOP_ACTION_KEY
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
+    BlockerState,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
@@ -90,6 +91,21 @@ def test_at_work_a_danger_report_is_weighed_and_a_stop_is_asked(monkeypatch):
 
     assert _plan(upd) == "p2"
     assert _stop_asked(upd)
+
+
+def test_a_material_blocker_with_an_unchanged_plan_does_not_stop_a_shift(monkeypatch):
+    """The blocker writes a walk target for a plan the body already holds: the walk waits, the shift goes on."""
+    held = ProjectState(id="p1", kind=ProjectKind.TRAVEL, status=ProjectStatus.ACTIVE, active_objective_id="o1",
+                        objectives=[ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=(10.0, 10.0))])
+    body = _body(record=RECORD)
+    blocker = BlockerState(id="b1", kind="material", subject="wood", target_quantity=1)
+    body = replace(body, strategic=replace(body.strategic, projects={"p1": held}, current_project_id="p1", blockers={"b1": blocker}))
+    monkeypatch.setattr("src.systems.strategic_systems.intelligence.material_destination", lambda *args: (40.0, 40.0))
+
+    upd = _pass(monkeypatch, body)
+
+    assert upd.navigation.target_set == (40.0, 40.0), "the walk target is written"
+    assert not _stop_asked(upd)
 
 
 def test_at_work_a_danger_report_is_not_weighed_with_the_cry_switched_off(monkeypatch):

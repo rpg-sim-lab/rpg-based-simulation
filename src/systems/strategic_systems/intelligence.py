@@ -88,7 +88,6 @@ if TYPE_CHECKING:
 
 from src.core.state import EntityState, AuthoritativeState
 from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, suppression_anchors
-from src.core.busy import ask_stop
 from src.core.hold_mode import hold_reset_kwargs
 from src.core.updates import (
     StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate,
@@ -132,7 +131,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, without_repeat
-from src.systems.strategic_systems.work_and_plan import ended_this_tick
+from src.systems.strategic_systems.work_and_plan import ended_this_tick, stop_work_for_a_new_plan
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
@@ -549,7 +548,6 @@ class StrategicIntelligenceSystem:
                         if entity.navigation.target != goal:
                             existing_nav = ent_upd.navigation or NavigationUpdate()
                             ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
-                            ent_upd = ask_stop(entity, ent_upd, goal)
 
             if not has_nav_update and active_obj is not None:
                 # Entity-typed objective (TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK):
@@ -563,7 +561,8 @@ class StrategicIntelligenceSystem:
                     filed = stored_purpose(entity)  # a walk filed with no purpose is left as it is: it has no owner to hand over
                     if target_pos and (entity.navigation.target != target_pos or filed not in (None, purpose) or walk_is_orphaned(entity)) and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
                         ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
-                        ent_upd = ask_stop(entity, ent_upd, target_pos)
+
+            ent_upd = stop_work_for_a_new_plan(state, entity, ent_upd, strat_up, current_project_id)
 
             # Finalize entity update - only if changed
             if strat_up is not None and strat_up.is_noop():
