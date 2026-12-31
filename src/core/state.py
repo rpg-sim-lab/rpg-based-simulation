@@ -509,28 +509,6 @@ class TaskComponent:
     held_intent: Optional[HeldIntent] = None  # what the brain chose at its last decision (docs/core/state.md); LAST field (an append needs a FIELD_RULES row)
 
 
-@dataclass(frozen=True, slots=True)
-class InteractionComponent:
-    """State for multi-tick channeling logic."""
-    target_node_id: int | None = None
-    progress: int = 0
-    start_tick: int = 0
-    kind: Optional[str] = None  # "harvest", "ground_item", "corpse", "chest", "guild", "inn", "tavern"
-    _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        if self._canonical_cache is not None:
-            return self._canonical_cache
-        res = {
-            "target_node_id": self.target_node_id,
-            "progress": self.progress,
-            "start_tick": self.start_tick,
-            "kind": self.kind
-        }
-        object.__setattr__(self, "_canonical_cache", res)
-        return res
-
-
 class LifeStage(str, Enum):
     """Developmental stage of an entity."""
     CHILD = "CHILD"
@@ -838,7 +816,6 @@ class EntityState:
     init_position: InitVar[Optional[tuple[float, float]]] = None
     init_group_id: InitVar[Optional[int]] = None
     init_properties: InitVar[Optional[Dict[str, Any]]] = None
-    interaction: InteractionComponent = field(default_factory=InteractionComponent)
     identity: IdentityComponent = field(default_factory=IdentityComponent)
     attributes: AttributeComponent = field(default_factory=AttributeComponent)
     inventory: InventoryComponent = field(default_factory=InventoryComponent)
@@ -873,7 +850,6 @@ class EntityState:
             "position": self.navigation.position,
             "readiness": self.combat.readiness,
             "active": self.lifecycle.active,
-            "interaction": self.interaction.to_canonical_dict(),
             "identity": self.identity.to_canonical_dict(),
             "attributes": self.attributes.to_canonical_dict(),
             "aptitude": self.aptitude.to_canonical_dict(),
@@ -890,9 +866,8 @@ class EntityState:
             "properties": dict(sorted(self.identity.properties.items())),
             "self_model": self.self_model.to_canonical_dict(),
             "cognition": self.cognition.to_canonical_dict(),
+            "action": None if self.action is None else self.action.to_canonical_dict(),
         }
-        if self.action is not None:  # hashed only while set
-            res["action"] = self.action.to_canonical_dict()
         if memo is None:  # a memo-path dict holds the memo's shared stratum dicts: it is never kept as this entity's own memo, so a later plain call (the final digest) builds from the state
             object.__setattr__(self, "_canonical_cache", res)
         return res
@@ -998,7 +973,6 @@ class EntityState:
         res = EntityState(
             id=self.id,
             kind=self.kind,
-            interaction=shallow_freeze(self.interaction),
             identity=id_comp,
             attributes=self.attributes,
             inventory=inv_comp,

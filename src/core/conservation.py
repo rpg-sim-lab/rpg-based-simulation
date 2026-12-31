@@ -18,7 +18,6 @@ from src.core.updates import (
     CombatUpdate,
     EquipmentUpdate,
     IdentityUpdate,
-    InteractionUpdate,
     InventoryUpdate,
     QuestUpdate,
     ResourceNodeUpdate,

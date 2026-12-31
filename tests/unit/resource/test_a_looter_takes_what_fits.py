@@ -16,7 +16,7 @@ from src.core.updates import EntityUpdate, InventoryUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.carcass import corpse_offer
 from src.engine.economy import ResourceTransactionSystem
-from src.engine.interaction import UNKNOWN_ITEM_REJECTION_KEY, InteractionSystem
+from src.engine.interaction import UNKNOWN_ITEM_REJECTION_KEY, can_take
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("unit")]
@@ -81,7 +81,7 @@ def test_food_the_body_may_eat_comes_first():
 def test_a_rest_nothing_fits_and_no_coin_is_not_offered_and_a_coin_alone_still_is():
     full = _looter(slots=1, holding=[("iron_ore", 1)])
     body, rich = _body([("wood", 2)]), _body([("wood", 2)], gold=1)
-    assert corpse_offer(full, _world(body, full), body) is None and not InteractionSystem.can_take(_world(body, full), full, BODY)
+    assert corpse_offer(full, _world(body, full), body) is None and not can_take(_world(body, full), full, BODY)
     assert corpse_offer(full, _world(rich, full), rich) == []
 
 

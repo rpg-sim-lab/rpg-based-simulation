@@ -33,7 +33,6 @@ from src.core.state import (
     EquipmentComponent,
     EquipSlot,
     IdentityComponent,
-    InteractionComponent,
     InventoryComponent,
     ItemStack,
     LifecycleComponent,
@@ -156,7 +155,6 @@ class V2EntityBuilder:
         self._attributes = AttributeComponent()
         self._aptitude = AptitudeComponent()
         self._equipment = EquipmentComponent()
-        self._interaction = InteractionComponent()
         self._task = TaskComponent()
         self._stamina = StaminaComponent()
         self._self_model = SelfModelBundle()
@@ -222,7 +220,6 @@ class V2EntityBuilder:
         return EntityState(
             id=self._entity_id,
             kind=self._kind,
-            interaction=self._interaction,
             identity=self._identity,
             attributes=self._attributes,
             inventory=self._inventory,
@@ -742,28 +739,6 @@ class V2EntityBuilder:
             self.social(cards=cards.values())
         return self
 
-    def interaction(
-        self,
-        *,
-        target_node_id: Optional[int] = None,
-        progress: Optional[int] = None,
-        start_tick: Optional[int] = None,
-    ) -> V2EntityBuilder:
-        current = self._interaction_to_dict()
-
-        updates = {
-            "target_node_id": target_node_id,
-            "progress": progress,
-            "start_tick": start_tick,
-        }
-
-        for key, value in updates.items():
-            if value is not None:
-                current[key] = value
-
-        self._interaction = _component(InteractionComponent, **current)
-        return self
-
     def task(
         self,
         *,
@@ -874,10 +849,6 @@ class V2EntityBuilder:
         self._equipment = component
         return self
 
-    def replace_interaction(self, component: InteractionComponent) -> V2EntityBuilder:
-        self._interaction = component
-        return self
-
     def replace_task(self, component: TaskComponent) -> V2EntityBuilder:
         self._task = component
         return self
@@ -925,9 +896,6 @@ class V2EntityBuilder:
 
     def _equipment_to_dict(self) -> Dict[str, Any]:
         return self._to_dict(self._equipment)
-
-    def _interaction_to_dict(self) -> Dict[str, Any]:
-        return self._to_dict(self._interaction)
 
     def _task_to_dict(self) -> Dict[str, Any]:
         return self._to_dict(self._task)

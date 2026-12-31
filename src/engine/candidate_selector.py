@@ -485,7 +485,7 @@ class MovementCandidateSelector:
             tile_blocked = MovementCandidateSelector.is_static_position_blocked(state, entity.navigation.position)
 
             # 4. Interaction requires movement
-            interaction_req = (ent_upd and ent_upd.interaction is not None) or (entity.interaction and entity.interaction.target_node_id is not None)
+            interaction_req = (ent_upd and ent_upd.action is not None) or entity.action is not None
 
             # 5. Strategic project requires movement
             strategic_req = (ent_upd and ent_upd.strategic is not None) or (entity.strategic and entity.strategic.current_project_id is not None)

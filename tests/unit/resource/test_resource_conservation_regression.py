@@ -1,18 +1,18 @@
 import pytest
 from src.core.state import (
     AuthoritativeState, EntityState, ResourceNodeState, 
-    InteractionComponent, InventoryComponent, ItemStack,
+    InventoryComponent, ItemStack,
     GroundItemState, CorpseState, NavigationComponent, LifecycleComponent,
     IdentityComponent, CombatComponent, BiologicalComponent,
     StrategicComponent
 )
 from dataclasses import replace
 from src.core.action_record import ActionClearReason, ActionRecord, ActionTarget, TargetSort
-from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate
-from src.engine.interaction import InteractionSystem, UNKNOWN_ITEM_REJECTION_KEY
+from src.core.updates import StateUpdate, EntityUpdate
+from src.engine.interaction import UNKNOWN_ITEM_REJECTION_KEY
 from src.engine.pipeline import AuthoritativeApplyPipeline
 
-def make_actor(eid: int, pos=(1.0, 1.0), interaction=None, inventory=None):
+def make_actor(eid: int, pos=(1.0, 1.0), inventory=None):
     from src.core.builder import V2EntityBuilder
     from dataclasses import replace
     builder = (V2EntityBuilder(eid)
@@ -20,22 +20,13 @@ def make_actor(eid: int, pos=(1.0, 1.0), interaction=None, inventory=None):
         .location(pos[0], pos[1])
         .combat(alive=True, readiness=100.0))
     
-    if interaction:
-        # Manually set interaction since builder might not support all fields
-        pass
-        
     if inventory:
         items = []
         for item in inventory.items:
             items.append(ItemStack(item_id=item.item_id, quantity=item.quantity))
         builder.inventory(max_slots=inventory.max_slots, gold=inventory.gold, items=items)
             
-    entity = builder.build()
-    
-    if interaction:
-        entity = replace(entity, interaction=interaction)
-        
-    return entity
+    return builder.build()
 
 def test_harvest_conservation_full_inventory():
     """
@@ -145,7 +136,6 @@ def test_corpse_conservation_full_inventory():
 def test_explicit_intent_resolution():
     """Verify that explicit ResourceTransferIntent is correctly resolved."""
     actor = make_actor(1, pos=(1.0, 1.0),
-        interaction=InteractionComponent(target_node_id=500, progress=10),
         inventory=InventoryComponent(max_slots=10, items=[])
     )
     node = ResourceNodeState(
@@ -159,7 +149,6 @@ def test_explicit_intent_resolution():
         entity_updates={
             1: EntityUpdate(
                 entity_id=1, 
-                interaction=InteractionUpdate(reset=True),
                 resource_transfers=[ResourceTransferIntent(
                     source_id=500,
                     source_kind="NODE",

@@ -38,7 +38,6 @@ def _hit_gatherer(route, monkeypatch):
 def test_V1_a_gatherer_at_work_keeps_its_one_record(route, monkeypatch):
     _rec, before, after = _run_gatherer(route, monkeypatch)
     assert after.action == before.action
-    assert after.interaction.progress == 0
     assert after.combat.readiness >= before.combat.readiness
 
 

@@ -14,13 +14,13 @@ entry that event_extractor.py translates into a real item_crafted
 SimulationEvent.
 
 item_crafted is used for the REQUEST_CRAFT proof above because it does not
-need InteractionSystem.enforce (REQUEST_CRAFT resolves directly to a
+need the action step (REQUEST_CRAFT resolves directly to a
 ResourceTransferIntent). The harvest-on-arrival transition —
 TCK-20260714-SIMQ-HARVEST-RESOURCE-ARRIVAL-TRANSITION — is covered separately
 below by
 test_reach_resource_arrival_produces_resource_harvested_event_through_full_pipeline,
 which drives a HARVEST_RESOURCE ActionIntent through
-InteractionSystem.enforce -> ResourceTransactionSystem.resolve_all ->
+BodyActionPhase.run -> ResourceTransactionSystem.resolve_all ->
 EventExtractor.extract to prove a real resource_harvested event.
 """
 from __future__ import annotations

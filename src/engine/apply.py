@@ -63,7 +63,6 @@ from src.core.state import (
     GroupRecord,
     IdentityComponent,
     IntentResult,
-    InteractionComponent,
     InventoryComponent,
     LifecycleComponent,
     LocalScarState,
@@ -844,7 +843,6 @@ class ApplyPath:
         res = object.__new__(EntityState)
         object.__setattr__(res, "id", entity.id)
         object.__setattr__(res, "kind", changes.get("kind", entity.kind))
-        object.__setattr__(res, "interaction", changes.get("interaction", entity.interaction))
         object.__setattr__(res, "identity", changes.get("identity", entity.identity))
         object.__setattr__(res, "attributes", changes.get("attributes", entity.attributes))
         object.__setattr__(res, "inventory", changes.get("inventory", entity.inventory))

@@ -1,4 +1,4 @@
-"""Body-side update records: interaction, task, biological, attribute, lifecycle and reward updates."""
+"""Body-side update records: task,biological, attribute, lifecycle and reward updates."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
@@ -9,30 +9,6 @@ from src.core.death_cause import DeathRecord
 from src.core.held_intent import HeldIntent
 from src.core.pregnancy import PregnancyState
 from src.systems.lifecycle_systems.genetics import GeneticProfile
-
-
-@dataclass(frozen=True, slots=True)
-class InteractionUpdate:
-    """Multi-tick progress update."""
-    target_node_id: Optional[int] = None
-    progress_delta: float = 0.0
-    reset: bool = False
-    kind: Optional[str] = None
-
-    def is_noop(self) -> bool:
-        """True when no interaction target, progress, reset or kind is staged."""
-        return self.target_node_id is None and self.progress_delta == 0.0 and not self.reset and self.kind is None
-
-    def merge(self, other: InteractionUpdate) -> InteractionUpdate:
-        """Fold `other` in: its target and kind replace this one's, progress adds, a reset sticks."""
-        if not other or other.is_noop():
-            return self
-        changes: Dict[str, Any] = {}
-        if other.target_node_id is not None: changes["target_node_id"] = other.target_node_id
-        if other.progress_delta != 0.0: changes["progress_delta"] = self.progress_delta + other.progress_delta
-        if other.reset: changes["reset"] = True
-        if other.kind is not None: changes["kind"] = other.kind
-        return replace(self, **changes)
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,7 +1,7 @@
 import pytest
 from dataclasses import replace
 from src.core.state import (
-    AuthoritativeState, EntityState, InteractionComponent, InventoryComponent, 
+    AuthoritativeState, EntityState, InventoryComponent,
     GroundItemState, CorpseState, ItemStack, IdentityComponent, EntityRole,
     NavigationComponent, CombatComponent
 )

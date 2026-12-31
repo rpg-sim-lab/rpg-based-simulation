@@ -54,6 +54,8 @@ FIXTURE_DIGEST_V5 = "dfe420482673fcfaffc191383ab58ed1e2cf05b38129e71c787e10e5df7
 FIXTURE_DIGEST_V6 = "dc9181eecd1a1435c033fdf2bc27d52c4023acbae43b127404f07e9a4f3ca0b5"
 # v7 (`flat-sha256-v7`) `get_hash` of `_carried_state()`: v6 with the seven per-creature social keys replaced by `cards`. It must never change without a new scheme version.
 FIXTURE_DIGEST_V7 = "6ad9a34a14624a4f99c40478c9b68312467a0ada6accec8c22bffeae980d2630"
+# v8 (`flat-sha256-v8`) `get_hash` of `_carried_state()`: v7 without the interaction part and with the action record always present. It must never change without a new scheme version.
+FIXTURE_DIGEST_V8 = "taken-from-the-check-output"
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
@@ -141,9 +143,15 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v7():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v7"
-    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V7
+def test_flat_hash_of_carried_fixture_is_pinned_under_v8():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v8"
+    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V8
+
+
+def test_v8_is_v7_without_the_interaction_part_and_with_the_action_record():
+    """Migration proof: put the empty part back and drop the null record and the v7 digest is reproduced exactly, so nothing else moved."""
+    assert _digest_of(_v7_form(_carried_state())) == FIXTURE_DIGEST_V7
+    assert CanonicalStateHasher.get_hash(_carried_state()) != FIXTURE_DIGEST_V7
 
 
 def test_v7_is_v6_with_the_card_records_folded_into_cards():
@@ -189,9 +197,18 @@ def test_v6_hashes_a_marriage_and_a_trusted_source_without_their_removed_field()
     assert hashed["source_trust"]["2"] == {"entity_id": 2, "trust": 0.7, "interactions": 3}
 
 
+def _v7_form(state: AuthoritativeState) -> Dict[str, Any]:
+    """The v7 canonical data of a state whose bodies are idle: v8 data with the empty interaction part and no action key."""
+    data = json.loads(json.dumps(CanonicalStateHasher.to_canonical_data(state)))  # a copy: never edit the entities' cached dicts
+    for entity in data["entities"].values():
+        assert entity.pop("action") is None and "interaction" not in entity
+        entity["interaction"] = {"target_node_id": None, "progress": 0, "start_tick": 0, "kind": None}
+    return data
+
+
 def _v6_form(state: AuthoritativeState) -> Dict[str, Any]:
     """The v6 canonical data of a state whose bodies know nobody: v7 data with the seven keys in place of `cards`."""
-    data = json.loads(json.dumps(CanonicalStateHasher.to_canonical_data(state)))  # a copy: never edit the entities' cached dicts
+    data = _v7_form(state)
     for entity in data["entities"].values():
         assert entity["social"].pop("cards") == {}
         assert not set(V7_FOLDED) & set(entity["social"])

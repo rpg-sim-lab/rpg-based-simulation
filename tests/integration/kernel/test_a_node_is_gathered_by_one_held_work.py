@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from src.core.models.world_records import CorpseState, GroundItemState
-from src.core.state import InteractionComponent, InventoryComponent, ItemStack
+from src.core.state import InventoryComponent, ItemStack
 from src.core.updates import StateUpdate
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from tests.helpers import act_proposal_scenes as S
@@ -171,11 +171,3 @@ def test_two_bodies_at_one_corpse_never_get_more_than_it_holds(route):
     rows, _ = _run(state, route, 10)
 
     assert sorted(rows[-1][i][2] for i in rows[-1]) == [0, 1]
-
-
-def test_a_shift_record_on_a_building_that_shares_the_node_id_is_left_alone():
-    state, body = _scene(held=False)
-    one = replace(state.entities[body], interaction=InteractionComponent(target_node_id=NODE_ID, progress=9, kind="work"))
-    state = replace(state, entities={body: one})
-
-    assert BodyActionPhase.run(state, StateUpdate()).entity_updates == {}

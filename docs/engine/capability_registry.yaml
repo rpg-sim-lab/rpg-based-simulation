@@ -20,7 +20,7 @@ capabilities:
   - capability_id: entity_state
     name: Entity State
     status: OFFICIAL
-    description: EntityState with all typed components (AttributeComponent, CombatComponent, BiologicalComponent, IdentityComponent, PersonalityComponent, InteractionComponent, TaskComponent, StrategicState).
+    description: EntityState with all typed components (AttributeComponent, CombatComponent, BiologicalComponent, IdentityComponent, PersonalityComponent, ActionRecord, TaskComponent, StrategicState).
     since_version: "Phase 1"
     deprecated_reason: null
 

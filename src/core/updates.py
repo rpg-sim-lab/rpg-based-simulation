@@ -32,7 +32,6 @@ from src.core.state import ItemInstance, ItemStack, LifeStage  # noqa: F401  (It
 from src.core.update_models.body import (  # noqa: F401  (re-exported)
     AttributeUpdate,
     BiologicalUpdate,
-    InteractionUpdate,
     LifecycleUpdate,
     RewardUpdate,
     TaskUpdate,
@@ -312,7 +311,6 @@ class EntityUpdate:
     readiness_delta: float = 0.0
     readiness_bonus: float = 0.0  # what a paid service gives; kept apart from the costs, which are taken first
     active: Optional[bool] = None
-    interaction: Optional[InteractionUpdate] = None
     resource_transfers: List[ResourceTransferIntent] = field(default_factory=list)
     identity: Optional[IdentityUpdate] = None
     attributes: Optional[AttributeUpdate] = None
@@ -369,7 +367,7 @@ class EntityUpdate:
     def is_noop(self) -> bool:
         return (self.kind_set is None and self.new_position is None and 
                 not self.moved_this_tick and self.readiness_delta == 0.0 and self.readiness_bonus == 0.0 and
-                self.active is None and (self.interaction is None or self.interaction.is_noop()) and 
+                self.active is None and
                 not self.resource_transfers and not self.has_tick_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
                 (self.attributes is None or self.attributes.is_noop()) and 
                 (self.inventory is None or self.inventory.is_noop()) and 
@@ -404,7 +402,6 @@ class EntityUpdate:
         if other.moved_this_tick: changes["moved_this_tick"] = True
         if other.readiness_delta != 0.0: changes["readiness_delta"] = self.readiness_delta + other.readiness_delta
         if other.active is not None: changes["active"] = other.active
-        if other.interaction: changes["interaction"] = self.interaction.merge(other.interaction) if self.interaction else other.interaction
         if other.resource_transfers: changes["resource_transfers"] = self.resource_transfers + other.resource_transfers
         if other.has_tick_bookkeeping(): changes.update(xp_credits=self.xp_credits + other.xp_credits, fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear, learned_set=self.learned_set + other.learned_set)
         if other.identity: changes["identity"] = self.identity.merge(other.identity) if self.identity else other.identity

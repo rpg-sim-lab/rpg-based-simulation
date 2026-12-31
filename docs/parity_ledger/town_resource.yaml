@@ -101,9 +101,9 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: '`src/engine/interaction.py` (`InteractionSystem.enforce`: progress
-    advances per tick on a ground item or corpse target, a move this tick or a gone
-    target resets the channel, completion emits the transfer intent)'
+  v2_evidence: '`src/engine/pipeline_phases/body_actions.py` (`BodyActionPhase.run`: an
+    action record runs on a ground item or corpse target, a move this tick or a gone
+    target stops it, its end emits the transfer intent)'
   proof_type: parity
   test_path: tests/unit/resource/test_loot_live_path.py::test_ground_item_loot_is_channeled_then_completes;
     tests/unit/resource/test_loot_live_path.py::test_loot_channel_is_interrupted_by_movement;
@@ -116,8 +116,8 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: '`src/engine/interaction.py` (`InteractionSystem.enforce` checks `new_progress
-    >= node.required_ticks`)'
+  v2_evidence: '`src/engine/pipeline_phases/body_actions.py` (`BodyActionPhase.run`: the
+    record ends at its `until_tick`, set from `node.required_ticks` at the start)'
   proof_type: parity
   test_path: '`tests/unit/resource/test_harvest_channeling.py`'
   divergence_note: null
@@ -826,7 +826,7 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: '`src/engine/interaction.py` (`InteractionSystem.enforce` builds the
+  v2_evidence: '`src/engine/pipeline_phases/body_actions.py` (`_end_take` builds the
     CORPSE transfer intent from the stacks `corpse_take` allows, every stack unless the
     looter''s taboo refuses raw meat; the corpse is removed when no stack is left on it)'
   proof_type: null
@@ -1105,7 +1105,7 @@
   divergence_note: null
   support_boundary: null
 - id: TOWN-104
-  text: '`InteractionSystem` take path and the action step (`pipeline_phases.body_actions`),
+  text: 'The take rule (`src/engine/interaction.py`) and the action step (`pipeline_phases.body_actions`),
     which gathers from nodes, cannot diverge on capacity rules.'
   status: verified
   priority: P0
@@ -1116,7 +1116,7 @@
   divergence_note: null
   support_boundary: null
 - id: TOWN-105
-  text: '`InteractionSystem` loot path and any standalone `LootSystem` path cannot
+  text: 'The action step''s loot path and any standalone `LootSystem` path cannot
     diverge on capacity rules.'
   status: verified
   priority: P0
@@ -2372,12 +2372,12 @@
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: '`src/engine/interaction.py` (`InteractionSystem.enforce`, `UNKNOWN_ITEM_REJECTION_KEY`),
+  v2_evidence: '`src/engine/interaction.py` (`note_unknown_item`, `UNKNOWN_ITEM_REJECTION_KEY`),
     `src/core/inventory.py` (`InventoryService.unknown_item_ids`), `src/core/enums.py` (`ReasonCode.UNKNOWN_ITEM`)'
   proof_type: parity
   test_path: '`tests/unit/engine/test_interaction_unknown_item_diagnostic.py`'
   divergence_note: null
-  support_boundary: 'Covers the interaction call site (`can_add_items` via `InteractionSystem.enforce`) only. The other `src.core.items` consumers (equipment, shop, leveling, possession) still return None silently on an unknown id.'
+  support_boundary: 'Covers the interaction call site (`can_add_items` via the action step) only. The other `src.core.items` consumers (equipment, shop, leveling, possession) still return None silently on an unknown id.'
 - id: TOWN-196
   text: 'A shop buy price is the item''s base value, `max(1, int(base_value))`: it
     carries no salience multiplier and does not vary with host timing or a pressure

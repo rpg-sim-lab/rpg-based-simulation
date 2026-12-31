@@ -32,4 +32,4 @@ def test_the_move_of_a_loaded_walker_passes_through_with_its_step_time():
 
 def test_a_loaded_walker_with_no_navigation_update_is_given_none():
     update = _pass(None)
-    assert update.navigation is None and update.interaction is None
+    assert update.navigation is None

@@ -14,7 +14,7 @@ from src.core.updates import StateUpdate
 from src.config.profiles import HardwareClass, RuntimeProfile
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.executor import LocalSequentialExecutor
-from src.engine.interaction import UNKNOWN_ITEM_REJECTION_KEY, InteractionSystem
+from src.engine.interaction import UNKNOWN_ITEM_REJECTION_KEY, can_take
 from src.engine.kernel import Kernel
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.spatial_query import SpatialQueryService
@@ -82,7 +82,7 @@ def _offered(state) -> int | None:
 def test_can_take_agrees_with_the_action_step_and_writes_nothing(state, takeable) -> None:
     target = next(iter([*state.ground_items, *state.resource_nodes, *state.corpses]))
 
-    assert InteractionSystem.can_take(state, state.entities[1], target) is takeable
+    assert can_take(state, state.entities[1], target) is takeable
     after = BodyActionPhase.run(_with(state, asks=target), StateUpdate())
     staged = after.entity_updates[1]
     assert (staged.action is not None and staged.action.set_record is not None) is takeable

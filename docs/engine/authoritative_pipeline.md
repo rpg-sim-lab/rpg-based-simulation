@@ -44,7 +44,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | 16 | `movement_routing` | Calculates movement steps, terrain costs, the pace of a body's held states (`src/engine/body_states.py`), and obstacle avoidance (`COMB-046`). |
 | 17 | `combat_engagement` | Enhanced RPG: resolves full combat engagement sequences (`ENABLE_COMBAT_ENGAGEMENT`). |
 | 18 | `interaction_routing` | Routes interaction intents to domain handlers (`TOWN-165`). |
-| 19 | `interaction_enforcement` | Enforces harvesting, chest opening, and node usage rules. |
+| 19 | — | Removed (`TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING`): gathering, looting and paid work stop, end and start in the action step of row 18. |
 | 20 | `building_sabotage` | Resolves damage to buildings and town structures (`LEG-RPG-006`). |
 | 21 | `town_resolution` | Town-territory pass: regional influence and the town-tile heal (`TOWN-147`). |
 | 22 | `town_upkeep` | A town's debts, maintenance-shift count and treasury top-ups, every `period_ticks` of game time (`world/upkeep_settings.yaml`), whatever the run profile (`TOWN-207`, `TOWN-208`, `TOWN-210`). |

@@ -1,7 +1,7 @@
 # Compliance IDs: SOC-222, SOC-223
 import pytest
 from dataclasses import replace
-from src.core.state import EntityState, AuthoritativeState, SocialComponent, InteractionComponent, IdentityComponent, AttributeComponent, InventoryComponent, StrategicComponent, CombatComponent, EquipmentComponent, NavigationComponent, TaskComponent, StaminaComponent, BiologicalComponent, LifecycleComponent, AptitudeComponent
+from src.core.state import EntityState, AuthoritativeState, SocialComponent, IdentityComponent, AttributeComponent, InventoryComponent, StrategicComponent, CombatComponent, EquipmentComponent, NavigationComponent, TaskComponent, StaminaComponent, BiologicalComponent, LifecycleComponent, AptitudeComponent
 from src.core.strategic import ContractState, ContractKind, ContractStatus, StrategicComponent
 from src.systems.social_contract import SocialContractSystem
 from src.systems.social_systems.appraisal import SocialAppraisalSystem

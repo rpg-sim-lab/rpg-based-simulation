@@ -1,7 +1,7 @@
 import pytest
 from dataclasses import replace
 from src.core.state import AuthoritativeState, BuildingState, ItemStack, GroupRecord
-from src.core.updates import StateUpdate, EntityUpdate, NavigationUpdate, InteractionUpdate, StrategicUpdate
+from src.core.updates import StateUpdate, EntityUpdate, NavigationUpdate, StrategicUpdate
 from src.core.dirty import DirtySet
 from src.core.builder import V2EntityBuilder
 from src.core.strategic import (

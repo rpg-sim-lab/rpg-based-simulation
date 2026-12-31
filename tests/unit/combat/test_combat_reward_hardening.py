@@ -4,7 +4,7 @@ from src.core.state import AuthoritativeState, EntityState, IdentityComponent, C
 from src.core.enums import EntityRole, Faction
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.engine.apply import ApplyPath
-from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, ResourceTransferIntent, NavigationUpdate, TaskUpdate
+from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, NavigationUpdate, TaskUpdate
 from src.core.builder import V2EntityBuilder
 
 def create_mock_entity(id, faction=Faction.HERO_GUILD, role=EntityRole.HERO, pos=(0,0), hp=100, readiness=100.0, evolution_level=1):

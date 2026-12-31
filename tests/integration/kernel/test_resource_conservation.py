@@ -1,5 +1,5 @@
 import pytest
-from src.core.state import AuthoritativeState, EntityState, ResourceNodeState, InventoryComponent, ItemStack, InteractionComponent, GroundItemState, CorpseState
+from src.core.state import AuthoritativeState, EntityState, ResourceNodeState, InventoryComponent, ItemStack, GroundItemState, CorpseState
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
@@ -44,7 +44,7 @@ def test_harvest_full_inventory_does_not_deplete_node(base_state):
     
     # 2. The body is in the last tick of its gathering (entity at (0,0), node at (1,0))
     record = ActionRecord("harvest_light", ActionTarget(TargetSort.NODE, 101), since_tick=1, until_tick=1)
-    base_state = replace(base_state, entities={1: replace(base_state.entities[1], action=record, interaction=InteractionComponent())})
+    base_state = replace(base_state, entities={1: replace(base_state.entities[1], action=record)})
 
     # 2.5 Refine (Enforce Conservation)
     from src.engine.pipeline import AuthoritativeApplyPipeline

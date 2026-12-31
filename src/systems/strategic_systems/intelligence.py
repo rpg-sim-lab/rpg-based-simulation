@@ -109,7 +109,7 @@ from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
 from src.strategy.resting_in_place import end_walk, staged_current_step, stays_where_it_sleeps, walk_left_over
 from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
-from src.core.updates import NavigationUpdate, InteractionUpdate
+from src.core.updates import NavigationUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry
@@ -543,7 +543,7 @@ class StrategicIntelligenceSystem:
                         has_nav_update = True  # F2: a suppressed tile is no destination; held too, so the project's creation-time target_position does not pull the walk back
                         if entity.navigation.target != goal:
                             existing_nav = ent_upd.navigation or NavigationUpdate()
-                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
+                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
                             ent_upd = ask_stop(entity, ent_upd, goal)
 
             if not has_nav_update and active_obj is not None:
@@ -565,7 +565,7 @@ class StrategicIntelligenceSystem:
             if final_identity_upd is not None and final_identity_upd.is_noop():
                 final_identity_upd = None
 
-            if final_identity_upd is not ent_upd.identity or strat_up is not ent_upd.strategic or ent_upd.navigation is not None or ent_upd.interaction is not None or has_existing_upd:
+            if final_identity_upd is not ent_upd.identity or strat_up is not ent_upd.strategic or ent_upd.navigation is not None or has_existing_upd:
                 # TCK-20260813-ADVENTURE-ROUTE-LAST-ROUTING-FAMILY-RESTORE: this is the live
                 # pipeline's actual strategic-intelligence merge site (fused_strategic_pass(),
                 # wired via src/engine/pipeline.py:333) -- copy-then-set, not a wholesale

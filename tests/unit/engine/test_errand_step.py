@@ -138,7 +138,7 @@ def test_an_ended_errand_record_outlives_the_capacity_trims_for_its_rest_time():
 def test_an_arrived_body_runs_no_act_on_the_place(place):
     body = _body(project=_project(place), place=place)
     step = pursue_objective(_state(body), body, None, TacticalDecisionSystem._resolve_target_position)
-    assert step is not None and step.task is None and step.interaction is None and step.strategic is None
+    assert step is not None and step.task is None and step.action is None andstep.strategic is None
 
 
 def test_a_second_act_on_the_same_place_is_another_target():

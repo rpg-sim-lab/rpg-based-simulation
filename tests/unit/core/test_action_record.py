@@ -92,9 +92,9 @@ def test_an_action_the_data_no_longer_has_loads_idle(caplog) -> None:
     assert "weave_clouds" in caplog.text
 
 
-def test_the_record_is_hashed_only_while_set() -> None:
+def test_the_record_is_always_hashed() -> None:
     idle, working = _body().to_canonical_dict(), _body(action=RECORD).to_canonical_dict()
-    assert "action" not in idle
+    assert idle.pop("action") is None
     assert working.pop("action") == RECORD.to_canonical_dict()
     assert working == idle
 

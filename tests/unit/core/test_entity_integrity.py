@@ -21,9 +21,9 @@ def test_entity_field_integrity():
     entity_fields = {f.name for f in fields(EntityState)}
     
     aspects = {
-        "interaction", "identity", "attributes", "inventory", 
-        "strategic", "social", "biological", "lifecycle", 
-        "aptitude", "combat", "equipment", "navigation", 
+        "identity", "attributes", "inventory",
+        "strategic", "social", "biological", "lifecycle",
+        "aptitude", "combat", "equipment", "navigation",
         "task", "stamina",
         "action",  # TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: what the body does, one more part of a body like the task
     }
@@ -51,10 +51,10 @@ def test_mandatory_aspect_naming():
     """RPG-AUTH-033: Aspects must be named exactly as their type (lowercase)."""
     entity_fields = {f.name for f in fields(EntityState)}
     expected_aspects = {
-        "interaction", "identity", "attributes", "inventory", 
-        "strategic", "social", "biological", "lifecycle", 
-        "aptitude", "combat", "equipment", "navigation", 
-        "task", "stamina"
+        "identity", "attributes", "inventory",
+        "strategic", "social", "biological", "lifecycle",
+        "aptitude", "combat", "equipment", "navigation",
+        "task", "stamina", "action"
     }
     for aspect in expected_aspects:
         assert aspect in entity_fields, f"EntityState missing {aspect} aspect field"

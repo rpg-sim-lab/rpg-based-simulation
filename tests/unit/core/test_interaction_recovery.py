@@ -1,9 +1,9 @@
 import pytest
 from dataclasses import replace
 from src.core.action_record import ActionClearReason, ActionRecord, ActionTarget, TargetSort
-from src.core.state import AuthoritativeState, EntityState, InventoryComponent, InteractionComponent, ResourceNodeState, ItemStack, BuildingState
-from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, InventoryUpdate
-from src.engine.interaction import InteractionSystem, UNKNOWN_ITEM_REJECTION_KEY
+from src.core.state import AuthoritativeState, EntityState, InventoryComponent, ResourceNodeState, ItemStack, BuildingState
+from src.core.updates import StateUpdate, EntityUpdate, InventoryUpdate
+from src.engine.interaction import UNKNOWN_ITEM_REJECTION_KEY
 from src.engine.town_resolution import TownResolutionSystem
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.core.builder import V2EntityBuilder
@@ -189,21 +189,3 @@ def test_shop_sell_refactor():
         for item in ent_upd.inventory.items_remove
     )
 
-def test_movement_interruption():
-    # Setup state: Channelling interaction
-    entity = (V2EntityBuilder(1)
-              .kind("hero")
-              .location(0.0, 0.0)
-              .combat(readiness=100.0)
-              .build())
-    entity = replace(entity, interaction=InteractionComponent(progress=5, target_node_id=10))
-    
-    state = AuthoritativeState(tick=1, seed=42, entities={1: entity})
-    
-    # Update: Move while channelling
-    upd = StateUpdate(
-        entity_updates={1: EntityUpdate(entity_id=1, moved_this_tick=True, interaction=InteractionUpdate(progress_delta=1.0))}
-    )
-    
-    refined = InteractionSystem.enforce(state, upd)
-    assert refined.entity_updates[1].interaction.reset is True

@@ -285,7 +285,6 @@ def _replace_inventory(entity: EntityState, inv: InventoryComponent) -> EntitySt
     return EntityState(
         id=entity.id,
         kind=entity.kind,
-        interaction=entity.interaction,
         identity=entity.identity,
         attributes=entity.attributes,
         inventory=inv,
@@ -312,7 +311,6 @@ def _replace_lifecycle(entity: EntityState, *, active: bool) -> EntityState:
     return EntityState(
         id=entity.id,
         kind=entity.kind,
-        interaction=entity.interaction,
         identity=entity.identity,
         attributes=entity.attributes,
         inventory=entity.inventory,

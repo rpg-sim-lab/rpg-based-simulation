@@ -42,7 +42,7 @@ sequence; it focuses on what an entity *is composed of* and how it is spawned.
 
 | Component | Defined In | Key Fields |
 | :--- | :--- | :--- |
-| **interaction** | `InteractionComponent`, `state.py:401-420` | `target_node_id`, `progress`, `start_tick`, `kind` (`"harvest"`/`"ground_item"`/`"corpse"`/`"chest"`/`"guild"`/`"inn"`/`"tavern"`) |
+| **action** | `ActionRecord` (or none), `src/core/action_record.py` | `action`, `target` (sort and number), `since_tick`, `until_tick`, `what` |
 | **identity** | `IdentityComponent`, `state.py:483-527` | `role`, `faction`, and more — see "Identity" below |
 | **attributes** | `AttributeComponent`, `state.py:451-480` | 9 primary stat ints (`strength`, `agility`, `vitality`, `endurance`, `intelligence`, `spirit`, `wisdom`, `perception`, `charisma`) — see `docs/core/attributes_and_classes.md` for the full attribute model |
 | **inventory** | `InventoryComponent`, `src/core/models/inventory.py` (imported at `state.py:16`, not defined inline in `state.py`) | `max_slots`, `items`, `gold` |

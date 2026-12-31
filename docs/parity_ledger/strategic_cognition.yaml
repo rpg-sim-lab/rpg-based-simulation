@@ -3220,7 +3220,7 @@
     \ \u2014 builds an ActionIntent(kind=\"HARVEST_RESOURCE\", target_id=node_id)\
     \ routed through ActionIntentAdapter.execute()'s existing HARVEST_RESOURCE dispatch\
     \ (action_intent.py:78,130), which converges on the same authoritative completion\
-    \ path (InteractionSystem.enforce -> ResourceTransactionSystem.resolve_all ->\
+    \ path (BodyActionPhase.run ->ResourceTransactionSystem.resolve_all ->\
     \ run_shadow_shapers()'s EconomyShaper resource_harvested derivation, the same\
     \ live terminus established above; event_extractor.py's own resource_harvested\
     \ branch is the flag-gated legacy rollback path, not the terminus) that REACH_LOCATION's\

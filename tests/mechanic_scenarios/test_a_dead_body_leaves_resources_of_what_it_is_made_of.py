@@ -11,7 +11,8 @@ from unittest.mock import patch
 import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, CorpseState, InteractionComponent, InventoryComponent, ItemStack, TaskComponent
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.state import AuthoritativeState, CorpseState, InventoryComponent,ItemStack, TaskComponent
 from src.domains.world_emergence.schema import WorldEventCategory
 from tests.helpers.act_proposal_scenes import tuples, with_task
 from tests.helpers.entities import make_entity
@@ -92,7 +93,8 @@ def test_what_a_looter_takes_is_in_its_bag_and_does_not_rot():
     body = tuples(next(e for e in compiled.entities.values() if e.kind == "human" and e.navigation.lodged_in is None))
     tile = (float(int(body.navigation.position[0])), float(int(body.navigation.position[1])))
     looter = replace(body, navigation=replace(body.navigation, position=tile, target=tile, path=[]), biological=replace(body.biological, hunger=0.0),
-                     inventory=InventoryComponent(), interaction=InteractionComponent(target_node_id=1000051, progress=9, start_tick=0, kind="corpse"))
+                     inventory=InventoryComponent(),
+                     action=ActionRecord("loot", ActionTarget(TargetSort.CORPSE, 1000051), since_tick=compiled.tick - 9, until_tick=compiled.tick))
     looter = with_task(looter, {"action": "INTERACT", "target_id": 1000051})
     corpse = CorpseState(id=1000051, original_entity_id=51, position=tile, items=[ItemStack("hide", 1), ItemStack("bone", 2)], decay_tick=compiled.tick + 40)
     run = run_scenario(_world({looter.id: looter}, corpses={corpse.id: corpse}), ticks=60, observe=_rotted)

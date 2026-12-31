@@ -474,8 +474,7 @@ class TacticalDecisionSystem:
                   hp_ratio = leader.combat.hp / max(1, leader.combat.max_hp)
                   leader_distress = _combined_wound_scar_distress(leader.combat.wounds, leader.combat.scars)
                   if (
-                      leader.interaction.target_node_id is not None
-                      or gathering(leader)
+                      leader.action is not None  # the leader stands and works
                       or hp_ratio < 0.8
                       or leader_distress >= PROTECTOR_GUARD_DISTRESS_THRESHOLD
                   ):

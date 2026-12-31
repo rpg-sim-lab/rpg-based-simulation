@@ -22,7 +22,7 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
         "position": self.navigation.position,
         "readiness": self.combat.readiness,
         "active": self.lifecycle.active,
-        "interaction": self.interaction.to_canonical_dict(),
+        "action": None if self.action is None else self.action.to_canonical_dict(),
         "identity": self.identity.to_canonical_dict(),
         "attributes": self.attributes.to_canonical_dict(),
         "aptitude": self.aptitude.to_canonical_dict(),

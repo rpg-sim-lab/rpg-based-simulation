@@ -120,6 +120,16 @@ Step 4: paid work runs on the record (row `paid_shift`, target sort BUILDING), p
 
 - `registries/mechanisms.yaml`: the `town_services` binding and note that named the removed `work_update` now name `shift_wage` (content is rpg-planner's: please check).
 
+Step 4b: the old part is removed and the saved form is `flat-sha256-v8`.
+- Gone: `InteractionComponent`, `InteractionUpdate`, `InteractionPatch`, the builder methods, the phase `interaction_enforcement` and the class `InteractionSystem` (`can_take` is a plain function). The interrupt and kill cases of its `enforce` are the action step's stop reasons HIT, OUT_OF_REACH, CHOSE_OTHER and DIED.
+- Resets dropped, each with the rule that covers it: the strategic pass and redirection (the `ask_stop` written beside each: a new choice stops the action); a failed transfer in `economy` (a transfer only comes from an action that is cleared in the same tick); `actor_validity` (a refused body is stopped by the action step, `acts_refused`); the act proposal (a worker cannot write the record).
+- Readers now ask the record. Two of them now also see paid work, which the old part never held: the protector's "the leader stands and works" and the movement candidate list.
+- The certification harvest scene no longer sets the old part.
+- Old saves: the part is dropped; a task carrying a harvest at work (`INTERACT` with a held target) or a `shift_start` is emptied.
+- Removed tests, with what they proved: the two `InteractionPatch` tests and `test_interaction_kind_changes_canonical_dict` (the part itself); `test_movement_interruption` (a move resets: `test_body_actions.py` stop reasons); the interaction cases of `test_trust_boundary_act_allowlist.py` (the field is gone); `test_a_shift_record_on_a_building_that_shares_the_node_id_is_left_alone` (the staged old part).
+- Expectations changed (old -> new, rule): the record hashed only while set -> always, null when idle (saved form 8); the strategic fast path tuple and the pursuit test carried an "interaction reset" flag -> gone (the reset is dropped); "no interaction update" in tactical and strategic tests -> no action record or no stop asked.
+- Lists left to their owners: `codebase/baselines/*` rows for `InteractionSystem.enforce`, `registries/mechanisms.yaml` (`InteractionSystem`), `docs/performance/phase_inventory.{md,json}` (generated), `tuning_literal_baseline.yaml` (frozen), `docs/compliance/checklist.md`, `docs/parity_ledger/infrastructure.yaml`, `docs/guidelines/intentional_divergences.md`, `docs/entity/entity_aspect_relationship_diagram.mmd`, `docs/simulation_quality/quality_scoring_contract.md`.
+
 ## Test Summary
 Step 4, job q1330 on d431fc7f17: 5191 passed, 8 failed, mypy clean. Four were follow-ups and are repaired (access row, place-lookup allowlist, my treasury test; in q1332 they pass). Open:
 - `test_an_exhausted_hungry_body_eats_between_its_shifts` (3 cases): **question for rpg-planner, not patched.** With no inn the body now starts 26 shifts where it started one (ticks 40, 159, then every 30). Inferred, not proven: it is near the collapse line, a collapse now stops a shift (rule 14, plan section 3) where a held shift ran on, and after each short sleep it starts another.
