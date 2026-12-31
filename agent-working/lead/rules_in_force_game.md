@@ -58,7 +58,7 @@ For rpg, testing and lead seats, and for whoever changes game code. How we work 
 | #1093 8154517475 | RPG work no longer keeps the calm pace: its tickets follow each other without waiting, in the order of the big plan | 2026-12-28 | IN FORCE |
 | #1093 8154569084 | rpg-planner may run two workers at once on u24, only on changes that edit different files | 2026-12-28 | IN FORCE |
 | #1093 8154846676 | A milestone's before and after numbers come from three runs with different seeds, the same seeds both times | 2026-12-28 | IN FORCE |
-| #1093 8158577262 | Trial on u24 until 2026-12-31: a fresh reviewer reads each finished RPG change first and rpg-planner reads its findings and the most important code; rpg-designer prepares the growth tickets | 2026-12-29 | IN FORCE |
+| #1093 8158577262 | u24: rpg-designer prepares the growth tickets (its trial of a fresh reviewer became the normal way: 8248399543) | 2026-12-29 | IN FORCE |
 | #1093 8170315719 | Foundation first: each of the nine attributes does something real, with common-sense first values in data, before #1480 (level-up points) merges. No deep balance | 2026-12-29 | IN FORCE |
 | #1093 8170953266 | Attributes: charisma stays but takes no points until a feature uses it; a point gives only a small gain outside the blow, so a young body starts capable; strength gives physical attack and carrying; agility gives several speeds | 2026-12-29 | IN FORCE |
 | #1093 8171168081 | Endurance gives more stamina, which every effort spends. Intelligence: how hard a spell hits, planning, learning from teachers and books. Wisdom: skills ready again sooner, firmness, learning from fewer fights. Magic attack is separate from strength and weapons | 2026-12-29 | IN FORCE |
@@ -67,6 +67,7 @@ For rpg, testing and lead seats, and for whoever changes game code. How we work 
 | #1093 8174020923 | A shop deal is settled at its end (8173992764) | 2026-12-29 | IN FORCE |
 | #1093 8178325408 | There is no free blow, for any creature: only normal blows by the readiness bar, and walking away from an enemy is an ordinary step | 2026-12-29 | IN FORCE |
 | #1093 8178806107 | The swing of a blow takes half the time between two blows (one number in data) and the body stands still for it. The damage lands at its end, even if the target has walked away; the blow is lost only if the target is dead or safe inside a building. Only the striker's death or collapse breaks it off. Then the body may move and waits the other half. Melee, arrows and direct spells; an area spell lands on its chosen place at the end of its cast time (8178674240). Built on the action record | 2026-12-29 | IN FORCE |
+| #1093 8248399543 | u24: a fresh reviewer reads each finished RPG change first, then rpg-planner reads its findings and the most important code. No end date | 2026-12-31 | IN FORCE |
 
 ## Replaced rules
 
