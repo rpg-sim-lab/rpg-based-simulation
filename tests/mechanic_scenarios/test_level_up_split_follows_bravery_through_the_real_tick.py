@@ -3,6 +3,7 @@ TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
 
 Through a real Kernel tick: a goblin (medium wits) and a dragonkin (large wits) gain the same level and receive the same 12 points, split
 by their bravery (0.1 and 0.9 for each kind). Control, only the kind differs: a wolf (small wits) of bravery 0.9 grows 5/5/2.
+Every reason but bravery is switched off; the others have their own scene (test_a_body_places_its_level_up_points_by_its_life.py).
 """
 from __future__ import annotations
 
@@ -12,11 +13,13 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.core.enums import LevelUpReason
 from src.core.state import TaskComponent
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
+from tests.helpers.level_up import settings_with_only
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 ATTACKER_ID = 1
@@ -48,6 +51,12 @@ def _gains(*, kind: str, bravery: float) -> tuple[int, int, int]:
     assert after.identity.evolution_level == 2, f"the staged kill did not cross level 2: {after.identity.evolution_level}"
     before = attacker.attributes
     return tuple(getattr(after.attributes, name) - getattr(before, name) for name in ("strength", "vitality", "endurance"))
+
+
+@pytest.fixture(autouse=True)
+def bravery_alone(monkeypatch):
+    settings = settings_with_only(LevelUpReason.TEMPERAMENT)
+    monkeypatch.setattr("src.engine.evolution.progression_settings", lambda: settings)
 
 
 @pytest.mark.parametrize("kind", ["goblin", "dragonkin"])

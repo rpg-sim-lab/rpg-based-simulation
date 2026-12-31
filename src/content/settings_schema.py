@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import fields
+from types import MappingProxyType
 from typing import (
     Annotated,
     Any,
@@ -27,13 +28,14 @@ from pydantic import (
 from src.content.schema import PROPERTY_BANDS, CatalogBaseDefinition
 from src.core.cognition import CLASS_BUILDING, CLASS_NODE
 from src.core.derived_stats import ATTRIBUTE_USE_TARGETS
+from src.core.enums import LevelUpReason
 from src.core.skills import SkillCategory, SkillEffect
 from src.core.state import AttributeComponent
 from src.core.strategic import ErrandAct
 
 ATTRIBUTE_USES_FILE = "data/content/progression/attribute_uses.yaml"
-#: The attributes a body has, from its record (the content file of attributes lacks some).
-_BODY_ATTRIBUTES = tuple(f.name for f in fields(AttributeComponent) if f.init)
+#: The attributes a body has, from its record (the content file of attributes lacks some). The record grows at its end only: a name's place numbers its level-up draws.
+ATTRIBUTE_NAMES = tuple(f.name for f in fields(AttributeComponent) if f.init)
 
 
 class AttributeUsesError(ValueError):
@@ -60,8 +62,8 @@ class AttributeUseRow(BaseModel):
     @classmethod
     def validate_attribute(cls, value: str) -> str:
         """An attribute of the body."""
-        if value not in _BODY_ATTRIBUTES:
-            raise ValueError(f"unknown attribute {value!r}; a body has {list(_BODY_ATTRIBUTES)}")
+        if value not in ATTRIBUTE_NAMES:
+            raise ValueError(f"unknown attribute {value!r}; a body has {list(ATTRIBUTE_NAMES)}")
         return value
 
     @field_validator("changes")
@@ -395,6 +397,122 @@ class StrengthSettingsDefinition(CatalogBaseDefinition):
     """Schema for the strength goal's ways and acts: a one-record family, so the values are part of the catalog fingerprint."""
     options: List[StrengthOptionRow] = Field(..., min_length=1)
     acts: StrengthActValues
+
+
+#: The aptitude field (``AptitudeComponent``) that multiplies the points of each attribute.
+APTITUDE_OF: Mapping[str, str] = MappingProxyType({
+    "strength": "str_apt", "agility": "agi_apt", "vitality": "vit_apt", "endurance": "end_apt", "intelligence": "int_apt",
+    "spirit": "spi_apt", "wisdom": "wis_apt", "perception": "per_apt", "charisma": "cha_apt",
+})
+
+#: The reasons that push by one signal of the body times a data row; kind, taste and chance push each attribute by itself.
+SIGNAL_REASONS = (LevelUpReason.TEMPERAMENT, LevelUpReason.FIGHTS, LevelUpReason.WOUNDS)
+
+Share = Annotated[float, Field(ge=0.0, le=1.0, strict=True)]
+Push = Annotated[float, Field(ge=-1.0, le=1.0, strict=True)]
+
+
+class LevelUpChoiceValues(BaseModel):
+    """The numbers of a body's choice of where its level-up points go (src/engine/level_up_choice.py)."""
+    model_config = ConfigDict(extra="forbid")
+    open_attributes: List[str] = Field(..., min_length=1, description="The attributes open to choice, in the order that breaks a tie")
+    push: Dict[LevelUpReason, Dict[str, Push]] = Field(..., description="Signal reason -> how far it moves each open attribute at full strength")
+    taste: Share = Field(..., description="The most the inborn taste pushes either way, for each attribute by itself")
+    chance: Share = Field(..., description="The most chance pushes either way, for each attribute by itself")
+    kind_push: Dict[str, Push] = Field(..., description="A species' attribute tendency word -> its push")
+    wits: Dict[str, Dict[LevelUpReason, Share]] = Field(..., description="Wits band -> reason -> the multiplier of that reason")
+    least_weight: float = Field(..., gt=0.0, le=1.0, strict=True, description="The least 1 + pushes can come to")
+    height_ratio: float = Field(..., gt=0.0, strict=True, description="An attribute over this many times the average of the other open ones is slowed")
+    fights_full_at: int = Field(..., ge=1, strict=True, description="This many remembered fight outcomes give the fights reason its full strength")
+    wounds_full_at: int = Field(..., ge=1, strict=True, description="This many unhealed wounds give the wounds reason its full strength")
+    least_reason: float = Field(..., ge=0.0, le=2.0, strict=True, description="The least difference of push for a reason to be named")
+
+    @model_validator(mode="after")
+    def validate_rows(self) -> "LevelUpChoiceValues":
+        """Push rows cover the signal reasons and exactly the open attributes; the wits rows are the three bands with every reason."""
+        opened = set(self.open_attributes)
+        if len(opened) != len(self.open_attributes):
+            raise ValueError(f"open_attributes repeats a name: {self.open_attributes}")
+        if set(self.push) != set(SIGNAL_REASONS) or any(set(row) != opened for row in self.push.values()):
+            raise ValueError(f"push needs one row for each of {[r.value for r in SIGNAL_REASONS]}, each covering exactly {sorted(opened)}")
+        if set(self.wits) != set(PROPERTY_BANDS) or any(set(row) != set(LevelUpReason) for row in self.wits.values()):
+            raise ValueError(f"wits needs the bands {list(PROPERTY_BANDS)}, each with every reason")
+        return self
+
+
+class ProgressionSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the levelling values (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA; owner #1045 7367991071): the XP curve, the combat XP grants (step 2: fight XP and the kill bonus) and the level-up gains.
+    A one-record family like `perception_settings`, so the values are part of the catalog fingerprint (the run's identity). Read through the warmed catalog by `src.content.progression_settings`."""
+    xp_curve_base: int = Field(..., ge=1, strict=True, description="XP to reach the next level = int(xp_curve_base * level ** xp_curve_exponent)")
+    xp_curve_exponent: float = Field(..., gt=0.0, strict=True, description="The curve's exponent")
+    xp_required_at_level_zero: int = Field(..., ge=1, strict=True, description="XP needed when the level is 0 or below")
+    # Combat XP (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): read by src/progression/combat_xp.py.
+    fight_xp_base: int = Field(..., ge=0, strict=True, description="Fight XP per counted opponent at factor 1, to a body alive when its fight ends")
+    fight_quiet_ticks: int = Field(..., ge=1, strict=True, description="A fight ends for a body after this many ticks with no blow (or once every opponent is gone)")
+    fight_xp_max_opponents: int = Field(..., ge=1, strict=True, description="At most this many opponents, in first-blow order, count toward one fight grant")
+    kill_xp_bonus: int = Field(..., ge=0, strict=True, description="The killer's bonus at factor 1, on top of its fight XP (the KILL_REWARD transfer)")
+    # TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL: one fight's factor sum is capped (required key; null = no cap, the exact revert).
+    fight_xp_max_factor_sum: Optional[float] = Field(..., gt=0.0, strict=True, description="Cap on one fight grant's sum of opponent factors: fight XP = fight_xp_base x min(sum, cap); null = no cap")
+    level_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of opp_level / own_level")
+    level_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of opp_level / own_level")
+    band_weight: Dict[str, float] = Field(..., description="Weight of each species power band (small, medium, large); each > 0")
+    band_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of band_weight[opp] / band_weight[own]")
+    band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
+    level_up_choice: LevelUpChoiceValues = Field(..., description="How a body places the points of its open attributes")
+    attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: any attribute names, each an integer >= 0; the open ones' sum is placed by choice")
+    skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
+    largest_stamina_base: float = Field(..., gt=0.0, strict=True, description="The largest stamina of a body with no endurance above the counted-from point")
+    largest_stamina_per_endurance: float = Field(..., ge=0.0, strict=True, description="Largest stamina per endurance point above the counted-from point")
+    largest_stamina_counted_from: int = Field(..., ge=0, strict=True, description="Endurance above this counts")
+
+    @field_validator("band_weight")
+    @classmethod
+    def validate_band_weight(cls, value: Dict[str, float]) -> Dict[str, float]:
+        """Exactly the power bands (PROPERTY_BANDS), each a number > 0."""
+        if set(value) != set(PROPERTY_BANDS):
+            raise ValueError(f"band_weight keys must be exactly {list(PROPERTY_BANDS)}; got {sorted(value)}")
+        bad = {k: v for k, v in value.items() if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0}
+        if bad:
+            raise ValueError(f"band_weight values must be numbers > 0; got {bad}")
+        return {k: float(v) for k, v in value.items()}
+
+    @model_validator(mode="after")
+    def validate_clamps(self) -> "ProgressionSettingsDefinition":
+        """Each clamp's min is at most its max."""
+        if self.level_factor_min > self.level_factor_max:
+            raise ValueError(f"level_factor_min {self.level_factor_min} > level_factor_max {self.level_factor_max}")
+        if self.band_factor_min > self.band_factor_max:
+            raise ValueError(f"band_factor_min {self.band_factor_min} > band_factor_max {self.band_factor_max}")
+        return self
+
+    @field_validator("attribute_gain_per_level")
+    @classmethod
+    def validate_attribute_gain(cls, value: Dict[str, int]) -> Dict[str, int]:
+        """Names of the attribute component, each an integer >= 0."""
+        unknown = sorted(set(value) - set(ATTRIBUTE_NAMES))
+        if unknown:
+            raise ValueError(f"attribute_gain_per_level names no such attribute: {unknown}")
+        bad = {k: v for k, v in value.items() if type(v) is not int or v < 0}
+        if bad:
+            raise ValueError(f"attribute_gain_per_level values must be integers >= 0; got {bad}")
+        return value
+
+    @model_validator(mode="after")
+    def validate_open_attributes(self) -> "ProgressionSettingsDefinition":
+        """An open attribute's gain is its base weight, so it must be written."""
+        missing = [a for a in self.level_up_choice.open_attributes if a not in self.attribute_gain_per_level]
+        if missing:
+            raise ValueError(f"open_attributes without a gain in attribute_gain_per_level: {missing}")
+        return self
+
+    @field_validator("skill_unlocks")
+    @classmethod
+    def validate_skill_unlocks(cls, value: Dict[int, List[str]]) -> Dict[int, List[str]]:
+        """Levels >= 1, each with a list of non-empty skill ids."""
+        bad = {k: v for k, v in value.items() if k < 1 or not all(isinstance(s, str) and s for s in v)}
+        if bad:
+            raise ValueError(f"skill_unlocks needs levels >= 1 and non-empty skill ids; got {bad}")
+        return value
 
 
 class CreatureCardSettingsDefinition(CatalogBaseDefinition):

@@ -993,7 +993,7 @@ mechanisms:
         Superseded (2026-09-16, TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-VERIFICATION): `gated`, because the only caller then was src/world/reproduction_humanoid.py behind ENABLE_REPRODUCTION_HUMANOID_PATH (default OFF); before that it was mis-registered `orphan`.
   - id: evolution
     layer: entity
-    summary: "Creatures earn experience from fights they survive and a kill bonus, and level up."
+    summary: "Creatures earn experience from fights they survive and a kill bonus, level up, and each places its new strength and vitality points by its own life."
     systems: [progression]
     depends_on: []
     state: partial

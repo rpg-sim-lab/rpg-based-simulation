@@ -1,37 +1,70 @@
 """
-TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
+TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE, TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO
 
-A level gives every body the same points and reads no role for them: a body of medium wits or more splits strength and vitality by its
-bravery. Levels are granted in one place, and the level_up event carries what was granted.
+A level reads no role. The body places the points of the open attributes itself, by its kind, temperament, taste, remembered fights,
+recorded wounds and a small seeded chance. Levels are granted in one place, and the level_up event carries what was granted.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 
 import pytest
 
 from src.content.progression_settings import progression_settings
+from src.content.settings_schema import ATTRIBUTE_NAMES
 from src.core.builder import V2EntityBuilder
-from src.core.enums import EntityRole
-from src.core.state import AuthoritativeState, PersonalityComponent
-from src.core.updates import EntityUpdate, IdentityUpdate, LevelGrowth, RewardUpdate, StateUpdate
+from src.core.enums import Domain, EntityRole, LevelUpReason
+from src.core.state import AuthoritativeState, PersonalityComponent, WoundState
+from src.core.updates import EntityUpdate, GrowthReason, IdentityUpdate, LevelGrowth, RewardUpdate, StateUpdate
+from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.apply import ApplyPath
 from src.engine.evolution import EvolutionSystem
-from src.engine.level_up_choice import choose_level_up_growth
+from src.engine.level_up_choice import _draw, _place_points, choose_level_up_growth
 from src.observability.event_shapers import ProgressionShaper
+from src.platform.rng import DeterministicRNG
 from src.progression.leveling import LevelingService
+from tests.helpers.level_up import settings_with_only
+
+SEED = 1
 
 
-def _body(kind: str, bravery: float, role: EntityRole = EntityRole.MONSTER):
-    return (V2EntityBuilder(1).kind(kind).location(0.0, 0.0)
+def _body(kind: str = "human", bravery: float = 0.5, role: EntityRole = EntityRole.MONSTER, *, entity_id: int = 1,
+          outcomes: tuple[str, ...] = (), wounds: int = 0, healed: bool = False, **attributes: int):
+    body = (V2EntityBuilder(entity_id).kind(kind).location(0.0, 0.0)
             .identity(role=role, evolution_level=1, personality=PersonalityComponent(bravery=bravery))
-            .aptitude(vit_apt=1.0, str_apt=1.0, end_apt=1.0)
+            .aptitude(vit_apt=1.0, str_apt=1.0, end_apt=1.0, agi_apt=1.0)
             .lifecycle(active=True).build())
+    memory = body.cognition.memory
+    if outcomes:
+        model = OpponentModel(subject_key="entity.9", estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=outcomes)
+        body = replace(body, cognition=replace(body.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats={"entity.9": model}))))
+    if wounds:
+        recorded = tuple(WoundState(id=f"w{i}", kind="SLASH", severity=0.5, tick_inflicted=1, healed=healed) for i in range(wounds))
+        body = replace(body, combat=replace(body.combat, wounds=recorded))
+    return replace(body, attributes=replace(body.attributes, **attributes)) if attributes else body
+
+
+def _grow(body, settings=None, *, levels: int = 1, seed: int = SEED) -> LevelGrowth:
+    return choose_level_up_growth(body, settings or progression_settings(), seed, levels)
+
+
+def _split(body, settings=None, **how) -> tuple[int, int]:
+    points = dict(_grow(body, settings, **how).points)
+    return points["strength"], points["vitality"]
+
+
+@pytest.fixture
+def bravery_alone(monkeypatch):
+    """The evolution step reads settings in which only bravery moves a point."""
+    settings = settings_with_only(LevelUpReason.TEMPERAMENT)
+    monkeypatch.setattr("src.engine.evolution.progression_settings", lambda: settings)
+    return settings
 
 
 def _level_up(body, levels: int = 1) -> EntityUpdate:
     xp = sum(LevelingService.get_xp_required(level) for level in range(1, 1 + levels))
-    state = AuthoritativeState(tick=1, seed=1, entities={1: body})
+    state = AuthoritativeState(tick=1, seed=SEED, entities={1: body})
     update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, identity=IdentityUpdate(evolution_points_delta=xp))})
     return EvolutionSystem.evaluate(state, update).entity_updates[1]
 
@@ -40,21 +73,209 @@ def _points(update) -> tuple[int, int, int]:
     return update.attributes.strength_delta, update.attributes.vitality_delta, update.attributes.endurance_delta
 
 
-@pytest.mark.parametrize("bravery,strength,vitality", [(0.0, 2, 8), (0.1, 3, 7), (0.5, 5, 5), (0.9, 7, 3), (1.0, 8, 2)])
-def test_a_medium_wits_body_splits_by_bravery(bravery, strength, vitality):
-    body = _body("human", bravery)
-    growth = choose_level_up_growth(body, progression_settings())
-    assert growth == LevelGrowth(strength=strength, vitality=vitality, endurance=2, bravery=bravery, chose=True)
-    assert body.identity.personality.bravery == bravery
+def test_control_todays_split_at_1001_braveries():
+    """With bravery alone, the formula on main before the choice read a body's life, for one to five levels."""
+    settings = settings_with_only(LevelUpReason.TEMPERAMENT)
+    for i in range(1001):
+        bravery = i / 1000
+        strength = math.floor(5 * (1 + 0.6 * (2 * bravery - 1)) + 0.5)
+        body = _body("human", bravery)
+        for levels in range(1, 6):
+            points = dict(_grow(body, settings, levels=levels).points)
+            assert points == {"strength": levels * strength, "vitality": levels * (10 - strength), "endurance": levels * 2}, (bravery, levels)
 
 
-@pytest.mark.parametrize("kind", ["wolf", "no_such_kind"])
-def test_small_wits_and_an_undeclared_species_grow_as_written(kind):
-    growth = choose_level_up_growth(_body(kind, 0.9), progression_settings())
-    assert (growth.strength, growth.vitality, growth.endurance, growth.chose) == (5, 5, 2, False)
+def test_control_small_wits_and_an_undeclared_species_grow_as_written_without_taste_or_chance():
+    settings = settings_with_only(LevelUpReason.TEMPERAMENT)
+    for kind in ("wolf", "no_such_kind"):
+        assert _split(_body(kind, 0.9), settings, levels=5) == (25, 25)
 
 
-def test_the_role_changes_the_skills_and_not_the_points():
+def test_the_same_body_and_world_give_the_same_points():
+    assert _grow(_body(bravery=0.7), levels=5) == _grow(_body(bravery=0.7), levels=5)
+
+
+def test_the_taste_is_the_same_at_every_level():
+    settings = settings_with_only(LevelUpReason.TASTE)
+    for entity_id in range(1, 11):
+        body = _body(entity_id=entity_id)
+        later = replace(body, identity=replace(body.identity, evolution_level=30))
+        assert _grow(body, settings).points == _grow(later, settings).points
+
+
+def _taste(seed: int, entity_id: int, attribute: str) -> float:
+    return _draw(DeterministicRNG(seed), 0, entity_id, attribute, 0)
+
+
+def test_another_world_or_body_gives_another_taste():
+    ids = range(1, 51)
+    assert sum(_taste(1, i, "strength") != _taste(2, i, "strength") for i in ids) > 40
+    assert sum(_taste(1, i, "strength") != _taste(1, i + 1, "strength") for i in ids) > 40
+    assert all(-1.0 <= _taste(1, i, a) <= 1.0 for i in ids for a in ("strength", "vitality"))
+
+
+def test_worlds_44_and_46_do_not_swap_a_bodys_two_tastes():
+    for i in range(1, 51):
+        assert _taste(44, i, "strength") != _taste(46, i, "vitality")
+        assert _taste(44, i, "vitality") != _taste(46, i, "strength")
+
+
+def test_the_numbers_of_the_attributes_draws_are_pinned():
+    assert ATTRIBUTE_NAMES == ("strength", "agility", "vitality", "endurance", "intelligence", "spirit", "wisdom", "perception", "charisma")
+    rng = DeterministicRNG(7)
+    assert _draw(rng, 0, 3, "strength", 0) == 2 * rng.get_float(Domain.PROGRESSION, 0, 3, 256) - 1
+    assert _draw(rng, 4, 3, "vitality", 1) == 2 * rng.get_float(Domain.PROGRESSION, 4, 3, 769) - 1
+
+
+def test_the_progression_stream_is_appended_and_moves_no_other():
+    assert [(d.name, d.value) for d in Domain] == [
+        ("DEFAULT", 0), ("SPAWN", 1), ("WORLD", 2), ("CALAMITY", 3), ("SOCIAL", 4), ("STRATEGIC", 5), ("TACTICAL", 6), ("ECONOMY", 7),
+        ("QUEST", 8), ("COMBAT", 9), ("LOOT", 10), ("INIT", 11), ("PROGRESSION", 12)]
+
+
+def test_bravery_alone_moves_points():
+    on = settings_with_only(LevelUpReason.TEMPERAMENT)
+    assert _split(_body(bravery=1.0), on) == (8, 2) and _split(_body(bravery=0.0), on) == (2, 8)
+    assert _split(_body(bravery=1.0), settings_with_only()) == (5, 5)
+
+
+@pytest.mark.parametrize("outcomes,stronger", [(("WON_EASY",) * 3, True), (("NEAR_DEATH",) * 3, False), (("FLED",) * 3, False), (("LOST",) * 3, False)])
+def test_fights_alone_move_points(outcomes, stronger):
+    body = _body(outcomes=outcomes)
+    strength, vitality = _split(body, settings_with_only(LevelUpReason.FIGHTS))
+    assert (strength > vitality) is stronger and strength != vitality
+    assert _split(body, settings_with_only()) == (5, 5)
+
+
+def test_unhealed_wounds_alone_move_points_to_vitality():
+    on = settings_with_only(LevelUpReason.WOUNDS)
+    strength, vitality = _split(_body(wounds=3), on)
+    assert vitality > strength
+    assert _split(_body(wounds=3, healed=True), on) == (5, 5)
+    assert _split(_body(wounds=3), settings_with_only()) == (5, 5)
+
+
+def _with_kind_push(settings, **words: float):
+    rules = settings.level_up_choice
+    return replace(settings, level_up_choice=replace(rules, kind_push={**rules.kind_push, **words}))
+
+
+def test_the_kinds_word_alone_moves_points():
+    on = _with_kind_push(settings_with_only(LevelUpReason.KIND), medium=0.3)  # a wolf's strength row is "medium", it has none for vitality
+    strength, vitality = _split(_body("wolf"), on)
+    assert strength > vitality
+    assert _split(_body("wolf"), _with_kind_push(on, medium=0.0)) == (5, 5)
+
+
+@pytest.mark.parametrize("reason,field", [(LevelUpReason.TASTE, "taste"), (LevelUpReason.CHANCE, "chance")])
+def test_taste_and_chance_alone_move_points(reason, field):
+    on = settings_with_only(reason)
+    zero = replace(on, level_up_choice=replace(on.level_up_choice, **{field: 0.0}))
+    bodies = [_body(entity_id=i) for i in range(1, 21)]
+    assert any(_split(body, on) != (5, 5) for body in bodies)
+    assert all(_split(body, zero) == (5, 5) for body in bodies)
+
+
+@pytest.mark.parametrize("life", [{"bravery": 1.0}, {"outcomes": ("WON_EASY",) * 3}, {"wounds": 3}], ids=["bravery", "wins", "wounds"])
+def test_small_wits_read_no_bravery_fight_or_wound(life):
+    for entity_id in range(1, 11):
+        plain = _grow(_body("wolf", entity_id=entity_id), levels=5)
+        assert _grow(_body("wolf", entity_id=entity_id, **life), levels=5).points == plain.points
+
+
+def test_an_attribute_over_three_times_the_other_gets_fewer_points():
+    on = settings_with_only(LevelUpReason.TEMPERAMENT)
+    without = replace(on, level_up_choice=replace(on.level_up_choice, height_ratio=1000.0))
+    tall = _body(bravery=1.0, strength=40, vitality=5)
+    assert _split(tall, without) == (8, 2)
+    assert _split(tall, on)[0] < 8
+
+
+def test_attributes_of_zero_split_like_attributes_of_one():
+    zero, one = _split(_body(strength=0, vitality=0)), _split(_body(strength=1, vitality=1))
+    assert zero == one and min(zero) > 0
+
+
+@pytest.mark.parametrize("levels", [1, 3, 5])
+def test_the_totals_are_the_open_gains_and_the_written_endurance(levels):
+    for entity_id in range(1, 11):
+        points = dict(_grow(_body(bravery=0.9, entity_id=entity_id, outcomes=("LOST",), wounds=2), levels=levels).points)
+        assert points["strength"] + points["vitality"] == 10 * levels and points["endurance"] == 2 * levels
+
+
+def test_five_levels_at_once_equal_five_one_by_one():
+    for entity_id in range(1, 11):
+        start = body = _body(bravery=0.9, entity_id=entity_id)
+        for _ in range(5):
+            points = dict(_grow(body).points)
+            body = replace(body, identity=replace(body.identity, evolution_level=body.identity.evolution_level + 1),
+                           attributes=replace(body.attributes, strength=body.attributes.strength + points["strength"], vitality=body.attributes.vitality + points["vitality"]))
+        together = dict(_grow(start, levels=5).points)
+        assert (together["strength"], together["vitality"]) == (body.attributes.strength - 5, body.attributes.vitality - 5)
+
+
+def test_another_total_in_the_settings_is_all_placed():
+    settings = replace(progression_settings(), attribute_gain_per_level={"strength": 8, "vitality": 7, "endurance": 2})
+    points = dict(_grow(_body(), settings).points)
+    assert points["strength"] + points["vitality"] == 15 and points["endurance"] == 2
+
+
+def test_the_number_of_points_is_apart_from_the_weights():
+    assert sum(_place_points({"strength": 5.0, "vitality": 5.0}, 13).values()) == 13
+
+
+def test_a_third_open_attribute_works_through_the_evolution_step(monkeypatch):
+    data = progression_settings()
+    rules = data.level_up_choice
+    opened = replace(rules, open_attributes=("strength", "vitality", "agility"), push={reason: {**row, "agility": 0.0} for reason, row in rules.push.items()})
+    settings = replace(data, level_up_choice=opened, attribute_gain_per_level={"strength": 5, "vitality": 5, "agility": 3, "endurance": 2})
+    monkeypatch.setattr("src.engine.evolution.progression_settings", lambda: settings)
+    body = _body()
+    update = _level_up(body)
+    deltas = update.attributes
+    assert deltas.agility_delta > 0 and deltas.strength_delta + deltas.vitality_delta + deltas.agility_delta == 13 and deltas.endurance_delta == 2
+    assert ApplyPath._apply_entity_update(body, update).attributes.agility == body.attributes.agility + deltas.agility_delta
+
+
+def test_at_most_two_reasons_and_each_agrees_with_where_most_points_went():
+    lives = [(), ("WON_EASY",) * 3, ("NEAR_DEATH",) * 3]
+    named_counts = set()
+    for entity_id in range(1, 31):
+        growth = _grow(_body(bravery=(entity_id % 5) / 4, entity_id=entity_id, outcomes=lives[entity_id % 3], wounds=entity_id % 4), levels=2)
+        points = dict(growth.points)
+        most = max(points["strength"], points["vitality"])
+        assert len(growth.reasons) <= 2
+        assert all(points[named.attribute] == most and named.reason is not LevelUpReason.CHANCE for named in growth.reasons)
+        named_counts.add(len(growth.reasons))
+    assert 2 in named_counts
+
+
+def test_the_kind_is_named_when_no_reason_is_strong():
+    assert _grow(_body(), settings_with_only()).reasons == (GrowthReason(LevelUpReason.KIND, "strength"),)
+
+
+def test_the_kind_is_not_named_for_points_it_pushes_away_from():
+    """A kind that pushes strength down, too weakly to be named elsewhere, and chance alone puts the points on strength."""
+    on = _with_kind_push(settings_with_only(LevelUpReason.KIND, LevelUpReason.CHANCE), medium=-0.05)  # a wolf's strength word is "medium"
+    against = [g for g in (_grow(_body("wolf", entity_id=i), on) for i in range(1, 51)) if dict(g.points)["strength"] > 5]
+    assert against and all(growth.reasons == () for growth in against)
+
+
+def test_the_evolution_step_hands_on_the_worlds_seed():
+    got = []
+    for seed in (1, 2):
+        body = _body(entity_id=3)
+        state = AuthoritativeState(tick=1, seed=seed, entities={3: body})
+        xp = LevelingService.get_xp_required(1)
+        update = StateUpdate(entity_updates={3: EntityUpdate(entity_id=3, identity=IdentityUpdate(evolution_points_delta=xp))})
+        grown = EvolutionSystem.evaluate(state, update).entity_updates[3]
+        assert grown.identity.level_growth == _grow(body, seed=seed)
+        got.append(grown.identity.level_growth.points)
+    unseeded = _grow(_body(entity_id=3), seed=0).points
+    assert got[0] != got[1] and any(points != unseeded for points in got), (got, unseeded)
+
+
+def test_the_role_changes_the_skills_and_not_the_points(bravery_alone):
     hero = _level_up(_body("human", 0.9, EntityRole.HERO))
     other = _level_up(_body("human", 0.9, EntityRole.GUARD))
     assert _points(hero) == _points(other) == (7, 3, 2)
@@ -62,22 +283,23 @@ def test_the_role_changes_the_skills_and_not_the_points():
     assert hero.identity.learned_skills == ["power_strike"] and other.identity.learned_skills == []
 
 
-def test_three_levels_at_once_give_three_times_the_split():
+def test_three_levels_at_once_give_three_times_the_split(bravery_alone):
     assert _points(_level_up(_body("human", 0.9), levels=3)) == (21, 9, 6)
 
 
 def test_the_growth_survives_a_merge():
-    growth = LevelGrowth(strength=7, vitality=3, endurance=2, bravery=0.9, chose=True)
+    growth = LevelGrowth(points=(("strength", 7), ("vitality", 3), ("endurance", 2)), bravery=0.9, levels_gained=1)
     assert IdentityUpdate(level_growth=growth).merge(IdentityUpdate(evolution_points_delta=1)).level_growth == growth
     assert IdentityUpdate(evolution_points_delta=1).merge(IdentityUpdate(level_growth=growth, evolution_level_set=2)).level_growth == growth
 
 
-def test_the_level_up_event_carries_the_split_and_the_bravery():
+def test_the_level_up_event_carries_the_points_the_bravery_and_the_reasons(bravery_alone):
     body = _body("human", 0.9)
     update = StateUpdate(entity_updates={1: _level_up(body)})
-    events = ProgressionShaper().shape(AuthoritativeState(tick=1, seed=1, entities={1: body}), update, 1)
+    events = ProgressionShaper().shape(AuthoritativeState(tick=1, seed=SEED, entities={1: body}), update, 1)
     payload = next(e.payload for e in events if e.event_type == "level_up")
-    assert payload == {"new_level": 2, "strength": 7, "vitality": 3, "endurance": 2, "bravery": 0.9, "chose": True}
+    assert payload == {"new_level": 2, "strength": 7, "vitality": 3, "endurance": 2, "levels_gained": 1, "bravery": 0.9,
+                       "reasons": [{"reason": "temperament", "attribute": "strength"}]}
 
 
 def test_the_leveling_service_counts_xp_and_grants_no_level():
@@ -90,13 +312,12 @@ def test_an_inactive_body_keeps_its_points_and_levels_at_its_next_update_once_ac
     asleep = replace(body, lifecycle=replace(body.lifecycle, active=False))
     xp = LevelingService.get_xp_required(1)
     reward = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, reward=RewardUpdate(xp_gain=xp))})
-    skipped = EvolutionSystem.evaluate(AuthoritativeState(tick=1, seed=1, entities={1: asleep}), reward)
+    skipped = EvolutionSystem.evaluate(AuthoritativeState(tick=1, seed=SEED, entities={1: asleep}), reward)
     kept = ApplyPath._apply_entity_update(asleep, skipped.entity_updates[1])
     assert (kept.identity.evolution_level, kept.identity.evolution_points) == (1, xp)
 
     awake = replace(kept, lifecycle=replace(kept.lifecycle, active=True))
     nothing_new = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, identity=IdentityUpdate())})
-    levelled = EvolutionSystem.evaluate(AuthoritativeState(tick=2, seed=1, entities={1: awake}), nothing_new)
+    levelled = EvolutionSystem.evaluate(AuthoritativeState(tick=2, seed=SEED, entities={1: awake}), nothing_new)
     after = ApplyPath._apply_entity_update(awake, levelled.entity_updates[1])
     assert (after.identity.evolution_level, after.identity.evolution_points) == (2, 0)
-

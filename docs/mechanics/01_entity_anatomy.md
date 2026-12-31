@@ -180,7 +180,7 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
-**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, and the bravery weight) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (the skill unlocks, attribute gains, and the numbers of the choice) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
 
 ### Combat Experience (fight XP and the kill bonus)
 Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071, Q1 A), combat XP has two sources, and both read properties of the two bodies, never a role, an occupation, a faction or a kind name:
@@ -204,11 +204,30 @@ XP_Required = int(100 * (level ** 1.5))
 *   **Health**: a level-up raises maximum health by what the level gives and current health by the same amount, so missing health stays missing. Every kind, every way of gaining a level; several levels at once give the sum. A body that the tick's losses end gains nothing, and a level that adds no maximum health changes no health (divergence 2.323; owner #1093 8083793468).
 *   **Stamina**: a level-up refills stamina in full.
 *   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
-*   **Attribute growth**: each level gives every body the same points, strength 5, vitality 5 and endurance 2, times its aptitude. No role or kind name is read, and there is no milestone extra.
-    *   A body whose species has wits of medium or more chooses the split by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength` (bravery 0 gives 2/8/2, 0.5 gives 5/5/2, 1 gives 8/2/2). Owner #1045 7332882672 and #1093 8028119382. The choice is made once per level-up (`src/engine/level_up_choice.py`), so several levels at once repeat one split.
-    *   Any other body, and an undeclared species, grows 5/5/2.
+*   **Attribute growth**: each level gives every body the same number of points, times its aptitude: 10 that it places on strength and vitality itself, and 2 endurance (divergence 2.326; owner #1093 8119554379). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`); the number placed is the sum of the open attributes' gains.
+    *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + 0.5)`; a tie goes to strength. Each level is placed by itself (`src/engine/level_up_choice.py`).
+    *   **Pushes**, at full strength:
+
+        | Reason | Read from | Push |
+        |---|---|---|
+        | Kind | the species' `attribute_tendencies` word for the attribute | low -0.2 to very_high +0.3; no row 0 |
+        | Temperament | `2 x bravery - 1` | 0.6 to strength, the same from vitality |
+        | Taste | world seed, body id, attribute (computed, not stored) | up to 0.5 either way, each attribute |
+        | Fights | own remembered outcomes: (easy wins - near deaths, flights, losses) / max(3, all) | 0.3 to strength, from vitality |
+        | Wounds | unhealed wounds, full at 3 | 0.3 to vitality, from strength |
+        | Chance | world seed, body id, new level, attribute | up to 0.15 either way |
+
+    *   **Wits** multiply each reason:
+
+        | Wits | Kind | Temperament | Taste | Fights, wounds | Chance |
+        |---|---|---|---|---|---|
+        | small (or undeclared) | 1 | 0 | 0.5 | 0 | 1 |
+        | medium | 0.5 | 1 | 1 | 0.5 | 1 |
+        | large | 0.25 | 1 | 1 | 1 | 1 |
+
+    *   With bravery alone (every other push 0), a body of medium wits takes `round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))` strength per level.
     *   The points are spent as they are given: a level-up leaves `unspent_ap` unchanged. Points a saved body already holds stay as they are.
-    *   The `level_up` event carries the split and the bravery read (the default event path; the rollback extractor reports only the new level).
+    *   The `level_up` event carries the totals by attribute, `levels_gained` (the levels those totals cover), the bravery read and at most two reasons with their attribute (never chance). When no reason is strong enough the reason is "kind", unless the kind's push points away from where most points went: then no reason is given. The default event path; the rollback extractor reports only the new level.
 *   **One place grants levels**: the evolution phase. XP applied outside it is only counted, and the level follows when that phase next evaluates the body.
 *   **Level Cap**: 100 in the evolution phase. This chapter stated 99, which only the removed second levelling path enforced.
 *   **Skill Unlocks** (hero-role bodies only, until skill blows respect armour; then every body of medium wits or more, owner #1093 8028119382):
