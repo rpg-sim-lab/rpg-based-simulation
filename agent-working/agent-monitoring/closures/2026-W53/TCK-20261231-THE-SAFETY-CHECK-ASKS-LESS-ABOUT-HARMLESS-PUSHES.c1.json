@@ -1,0 +1,35 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "abb16772f91a48f927e68bca7e9f229bf2171466",
+  "close_ts": "2026-12-31T16:51:24Z",
+  "closure_id": "TCK-20261231-THE-SAFETY-CHECK-ASKS-LESS-ABOUT-HARMLESS-PUSHES#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-37dbae60a70e49c0",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-f9f7c6ebf9e348c7",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261231-THE-SAFETY-CHECK-ASKS-LESS-ABOUT-HARMLESS-PUSHES",
+    "claude-TCK-20261231-THE-SAFETY-CHECK-ASKS-LESS-ABOUT-HARMLESS-PUSHES-1798735882972"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261231-THE-SAFETY-CHECK-ASKS-LESS-ABOUT-HARMLESS-PUSHES",
+  "tier": "hotfix",
+  "writer": "hand"
+}
