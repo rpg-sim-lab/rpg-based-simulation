@@ -25,7 +25,8 @@ __all__ = ["choose_level_up_growth"]
 #: The kind's wits band when its species declares none.
 _UNDECLARED_WITS = "small"
 #: The draw numbers of one attribute are this far apart. Seed and sub id mix by XOR, so small sub ids would let near world seeds swap two attributes' tastes.
-#: Taste and chance so use sub ids from 256 up; 0 to 255 of the progression stream are free.
+#: Taste, chance and rounding so use sub ids from 256 up; 0 to 255 of the progression stream are free. The rounding of one world seed is the
+#: taste of another; within a world no two draws are the same.
 _DRAW_STRIDE = 256
 _GOOD_OUTCOME = "WON_EASY"
 #: A flight speaks for its own reason, not for the fights.
@@ -39,6 +40,7 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
     """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons.
 
     With no reason strong enough the one reason is "kind", unless the kind's push points away from where the extra points went: then none.
+    None either when the rounding alone gave every extra point.
     """
     rules = settings.level_up_choice
     gain = settings.attribute_gain_per_level
@@ -67,9 +69,12 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
 
     totals = tuple((a, placed[a]) for a in opened) + tuple((a, g * levels_gained) for a, g in gain.items() if a not in placed)
     base = {a: gain[a] * levels_gained for a in opened}
-    raised = [a for a in opened if placed[a] > base[a] and asked[a] > base[a]] or opened
+    over = [a for a in opened if placed[a] > base[a]]
+    raised = [a for a in over if asked[a] > base[a]]
+    if over and not raised:
+        return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained, reasons=())
     return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained,
-                       reasons=_reasons(pushes, raised, opened, rules.least_reason))
+                       reasons=_reasons(pushes, raised or opened, opened, rules.least_reason))
 
 
 def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping[LevelUpReason, float], tendencies: Mapping[str, str], rng: DeterministicRNG) -> _Pushes:
@@ -144,7 +149,7 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
 
 def _reasons(pushes: _Pushes, raised: Sequence[str], opened: Sequence[str], least_reason: float) -> Tuple[GrowthReason, ...]:
     """The two reasons that push hardest toward the ``raised`` attributes: those that got more than their share and whose weights ask for
-    more than it (all, when none did).
+    more than it (all, when no attribute got more).
 
     When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named.
     """

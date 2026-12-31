@@ -124,3 +124,17 @@ def test_a_point_only_the_rounding_gave_is_not_put_down_to_a_reason():
             rounded_up.append(growth.reasons)
     assert rounded_up
     assert all(named.attribute != "vitality" for reasons in rounded_up for named in reasons), rounded_up
+
+
+def test_no_reason_is_given_when_the_rounding_alone_gave_every_extra_point():
+    """Every reason names an attribute that got more than its share, also with the stepped rounding; some levels give points nobody asked for."""
+    share = progression_settings().attribute_gain_per_level
+    unnamed = 0
+    for entity_id in AVERAGED:
+        growth = choose_level_up_growth(_body(entity_id, bravery=(entity_id % 5) / 4), progression_settings(), 1, 1)
+        points = dict(growth.points)
+        over = {a for a in OPEN if points[a] > share[a]}
+        if over:
+            assert all(named.attribute in over for named in growth.reasons), (entity_id, points, growth.reasons)
+            unnamed += not growth.reasons
+    assert unnamed
