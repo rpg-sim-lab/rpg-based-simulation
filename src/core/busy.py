@@ -8,6 +8,7 @@ from math import floor
 from typing import Any, Optional
 
 from src.core.action_record import TargetSort
+from src.core.arrival import has_arrived
 from src.core.lodging_rules import SLEEP_ACTIONS, is_resting_awake
 from src.core.updates import TaskUpdate
 
@@ -46,9 +47,9 @@ def busy(entity: Any) -> Optional[Busy]:
 
 
 def ask_stop(entity: Any, ent_upd: Any, goal: Any) -> Any:
-    """``ent_upd`` asking a gathering body to stop, when a new long-term plan sends it to ``goal`` elsewhere and nothing else was chosen for it this tick. The request
-    stands in its task until the next tick's action step, which alone clears the record."""
-    if not gathering(entity) or goal == entity.navigation.position or ent_upd.task is not None:
+    """``ent_upd`` asking a body at any action to stop, when a new long-term plan names a place it does not stand at (by the arrival rule) and nothing else was chosen for
+    it this tick. The request stands in its task until the action step, which alone clears the record."""
+    if entity.action is None or has_arrived(entity.navigation.position, goal) or ent_upd.task is not None:
         return ent_upd
     return replace(ent_upd, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={STOP_ACTION_KEY: True}))
 

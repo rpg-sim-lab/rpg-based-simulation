@@ -167,6 +167,15 @@ def test_a_new_long_term_plan_only_asks_and_the_next_action_step_clears():
     assert turn.action.clear_reason is ActionClearReason.CHOSE_OTHER and turn.task.payload_set == {}
 
 
+@pytest.mark.parametrize("action,sort", [("harvest_heavy", TargetSort.NODE), ("loot", TargetSort.CORPSE), ("paid_shift", TargetSort.BUILDING)])
+def test_a_plan_for_another_place_asks_every_kind_of_action_to_stop(action, sort):
+    one = replace(_state().entities[BODY], action=ActionRecord(action, ActionTarget(sort, NODE), since_tick=1, until_tick=TICK + 5))
+    update = EntityUpdate(entity_id=BODY)
+
+    assert STOP_ACTION_KEY in ask_stop(one, update, (9.0, 9.0)).task.payload_set
+    assert ask_stop(one, update, (0.0, 1.0)).task is None, "a plan that names the place it stands at asks nothing"
+
+
 @pytest.mark.parametrize("working, expected", [(True, 40.0), (False, None)])
 def test_the_bar_stands_still_while_the_action_lasts(working, expected):
     state = _state(working=working)
