@@ -18,26 +18,22 @@ def _step_of(project_id: Optional[str], step: Optional[ObjectiveState]) -> tuple
     return (project_id or "", None) if step is None else (project_id, (step.id, step.target_position, step.target_entity_id))
 
 
-def _place_of(state: "AuthoritativeState", step: ObjectiveState) -> Optional[tuple]:
-    """Where the step is done: the creature it names as it stands now, else its point. None: it names no place, or it is a rest where the body stands."""
-    if is_rest_here(step):
-        return None
-    if step.target_entity_id is not None:
-        creature = state.entities.get(step.target_entity_id)
-        return None if creature is None else creature.navigation.position
-    return step.target_position
+def _done_at_this_place(state: "AuthoritativeState", entity: "EntityState", step: ObjectiveState) -> bool:
+    """Whether the work may go on under ``step``: the step is a place and the body stands there, or it names nothing. A rest, and a step for a creature, is never the work."""
+    if is_rest_here(step) or (step.target_entity_id is not None and step.target_entity_id in state.entities):
+        return False
+    return step.target_position is None or has_arrived(entity.navigation.position, step.target_position)
 
 
 def stop_work_for_a_new_plan(state: "AuthoritativeState", entity: "EntityState", ent_upd: "EntityUpdate", strat_up: StrategicUpdate,
                              current_project_id: Optional[str]) -> "EntityUpdate":
-    """``ent_upd`` asking the body's action to stop when this pass changed its current project or step and the new step is not done where it stands. No new plan, or a new
-    one for this very place, leaves the work going on."""
+    """``ent_upd`` asking the body's action, or its request that waits to start, to stop when this pass changed its current project or step and the new step is not done by
+    working where it stands. No new plan, or a new one for this very place, leaves the work going on."""
     before = staged_current_step(entity, StrategicUpdate(), entity.strategic.current_project_id)
     after = staged_current_step(entity, strat_up, current_project_id)
     if after is None or _step_of(current_project_id, after) == _step_of(entity.strategic.current_project_id, before):
         return ent_upd
-    place = _place_of(state, after)
-    if place is None or has_arrived(entity.navigation.position, place):
+    if _done_at_this_place(state, entity, after):
         return ent_upd
     return ask_stop(entity, ent_upd)
 

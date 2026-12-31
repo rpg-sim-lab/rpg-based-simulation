@@ -19,7 +19,12 @@ from src.core.action_record import (
     TargetSort,
 )
 from src.core.arrival import has_arrived
-from src.core.busy import ENDED_ACTION_KEY, STOP_ACTION_KEY, last_working_tick
+from src.core.busy import (
+    ACTION_REQUESTS,
+    ENDED_ACTION_KEY,
+    STOP_ACTION_KEY,
+    last_working_tick,
+)
 from src.core.inventory import InventoryService
 from src.core.state import ItemStack
 from src.core.updates import (
@@ -55,9 +60,6 @@ if TYPE_CHECKING:
 #: The row a thing that is no resource node is taken on.
 _ROW_OF = {TargetSort.GROUND_ITEM: "pick_up", TargetSort.CORPSE: "loot", TargetSort.CHEST: "loot"}
 
-#: The task actions that ask for an action record.
-_REQUESTS = ("INTERACT", "WORK")
-
 #: Key in ``rejections_delta`` counting work broken off by a hit, a move or another choice.
 INTERACTION_RESET_KEY = "INTERACTION_RESET"
 
@@ -75,7 +77,7 @@ def pending_task(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[
 def requested_target(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[ActionTarget]:
     """The thing the body's task asks to take from, or the building it asks to work at, or None. A request the router refused asks for nothing."""
     work_kind, payload = pending_task(entity, ent_upd)
-    if work_kind != "ENTITY_ACT" or payload.get("action") not in _REQUESTS or payload.get("outcome") == "FAILURE":
+    if work_kind != "ENTITY_ACT" or payload.get("action") not in ACTION_REQUESTS or payload.get("outcome") == "FAILURE":
         return None
     number = payload.get("target_id")
     if not isinstance(number, int):
@@ -263,9 +265,9 @@ def _sort_at(target: ActionTarget) -> _Sort:
 # -------------------------------------------------------------------------------------------------- the common order: stop, end, start
 def actions_trigger_phase(state: AuthoritativeState, update: StateUpdate) -> bool:
     """A running action, or a request for one, must be seen on a tick that marks nobody dirty."""
-    if any(e.action is not None or e.task.payload.get("action") in _REQUESTS or STOP_ACTION_KEY in e.task.payload for e in state.entities.values()):
+    if any(e.action is not None or e.task.payload.get("action") in ACTION_REQUESTS or STOP_ACTION_KEY in e.task.payload for e in state.entities.values()):
         return True
-    return any(u.task is not None and (u.task.payload_set or {}).get("action") in _REQUESTS for u in update.entity_updates.values())
+    return any(u.task is not None and (u.task.payload_set or {}).get("action") in ACTION_REQUESTS for u in update.entity_updates.values())
 
 
 def _position(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> tuple:
@@ -320,6 +322,9 @@ def _stop_reason(state: AuthoritativeState, entity: EntityState, ent_upd: Option
         return ActionClearReason.BAG_FULL
     return None
 
+
+#: The mark left by a stop the plan asked for: the body decides on the next tick, as after an action that ended.
+_ASKED_TO_STOP = "action_ended"
 
 #: The stop reasons counted as a broken-off interaction.
 _BROKEN_OFF = (ActionClearReason.HIT, ActionClearReason.OUT_OF_REACH, ActionClearReason.CHOSE_OTHER)
@@ -380,7 +385,7 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
     asked = STOP_ACTION_KEY in pending_task(entity, ent_upd)[1]
     record = entity.action
     if record is None:
-        return update, _Turn(entity, answered=asked, may_start=not asked)
+        return update, _Turn(entity, answered=asked, may_start=not asked, ended=_ASKED_TO_STOP if asked else None)
     row = action_row(record.action)
     sort = _SORTS[row.sort]
     thing = sort.find(state, update, entity, record.target, taken)
@@ -390,7 +395,7 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
             update = _name_unknown(state, update, entity, record.target)
         turn = _Turn(entity, answered=asked, may_start=reason is ActionClearReason.CHOSE_OTHER and not asked,
                      change=ActionUpdate(clear=True, clear_reason=reason),
-                     ended="target_gone" if reason is ActionClearReason.TARGET_GONE else None)
+                     ended="target_gone" if reason is ActionClearReason.TARGET_GONE else _ASKED_TO_STOP if asked else None)
         if row.when_stopped == "part" and reason is not ActionClearReason.DIED and thing is not None:  # a thing that is gone pays nothing
             sort.end(state, turn, thing, record, _part_done(state, record, row))
         return update, turn
@@ -407,7 +412,7 @@ def _take_turn(state: AuthoritativeState, update: StateUpdate, entity: EntitySta
                taken: Mapping[ActionTarget, int]) -> Optional[Tuple[StateUpdate, _Turn]]:
     """One body's stop, end and start, or None when it has no action and asks for none."""
     payload = pending_task(entity, ent_upd)[1]
-    if not (entity.action is not None or STOP_ACTION_KEY in payload or payload.get("action") in _REQUESTS):
+    if not (entity.action is not None or STOP_ACTION_KEY in payload or payload.get("action") in ACTION_REQUESTS):
         return None
     update, turn = _stop_or_end(state, update, entity, ent_upd, taken)
     if turn.may_start:

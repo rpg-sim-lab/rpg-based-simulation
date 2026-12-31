@@ -145,6 +145,9 @@ For information:
 
 ## For the next groups
 - A request must name its row and `what`: a building does not always mean work, and "eat here" must differ from "work here".
+- "Is this the same request" compares the target only today; it must compare the row and `what` too, or a change from one deal or recipe to another at the same building counts as going on.
+- The load does not check that a body can ever pay a row's price times its length; needed once a price is above 0.
+- A tiredness that comes to press between the last plan turn and the start of a long shift is weighed at the shift's end only.
 - An end needs more than transfers (wear, learn, consume).
 - Talk needs a paired start and stop.
 - Two one-tick takers are parted by the lower number, not by the earlier start.

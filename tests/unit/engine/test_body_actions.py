@@ -11,7 +11,7 @@ from src.core.action_record import (
     TargetSort,
 )
 from src.core.builder import V2EntityBuilder
-from src.core.busy import STOP_ACTION_KEY, ask_stop
+from src.core.busy import ENDED_ACTION_KEY, STOP_ACTION_KEY, ask_stop
 from src.core.state import (
     AuthoritativeState,
     InventoryComponent,
@@ -191,7 +191,17 @@ def test_a_new_long_term_plan_only_asks_and_the_next_action_step_clears():
     waiting = ApplyPath.apply_generation(state, StateUpdate(entity_updates={BODY: asked}))
     turn = _turn(waiting)
 
-    assert turn.action.clear_reason is ActionClearReason.CHOSE_OTHER and turn.task.payload_set == {}
+    assert turn.action.clear_reason is ActionClearReason.CHOSE_OTHER
+    assert turn.task.payload_set == {ENDED_ACTION_KEY: "action_ended"}, "the body decides on the next tick, not at its next usual turn"
+
+
+def test_a_request_asked_to_stop_starts_nothing():
+    state = _asking()
+    asked = ask_stop(state.entities[BODY], EntityUpdate(entity_id=BODY))
+
+    turn = _turn(ApplyPath.apply_generation(state, StateUpdate(entity_updates={BODY: asked})))
+
+    assert turn.action is None and turn.task.payload_set == {ENDED_ACTION_KEY: "action_ended"}
 
 
 @pytest.mark.parametrize("action,sort", [("harvest_heavy", TargetSort.NODE), ("loot", TargetSort.CORPSE), ("paid_shift", TargetSort.BUILDING)])
