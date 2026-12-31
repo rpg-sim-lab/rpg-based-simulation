@@ -62,13 +62,15 @@ def test_one_request_and_fifteen_ticks_give_the_item_and_no_readiness_is_paid(ro
 
 @pytest.mark.parametrize("route", S.ROUTES)
 def test_the_next_item_needs_a_new_request(route):
+    """The scene gives the first request by hand to a body with no plan, which steps off the door tile before it has one. From the second item on its own plan asks."""
     state, body = _scene(charges=3)
 
-    rows, _ = _run(state, route, 60)
+    rows, _ = _run(state, route, 80)
 
-    first, second = _first_item_tick(rows, body), _first_item_tick(rows, body, 2)
+    first, second, third = (_first_item_tick(rows, body, n) for n in (1, 2, 3))
     assert first == REQUIRED
-    assert REQUIRED <= second - first <= REQUIRED + 10, (first, second)
+    assert second - first >= REQUIRED
+    assert REQUIRED <= third - second <= REQUIRED + 10, (first, second, third)
 
 
 @pytest.mark.parametrize("route", S.ROUTES)

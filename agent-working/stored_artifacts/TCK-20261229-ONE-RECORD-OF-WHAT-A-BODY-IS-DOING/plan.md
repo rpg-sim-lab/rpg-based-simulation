@@ -87,7 +87,8 @@ Always this order, bodies by number, no chance: the same seed gives the same run
   - any hit, also one too small to stop the action; woken, the body weighs, and "go on" may still win;
   - an enemy that comes for it, or a cry for help, but only when its own senses tell it. So a busy body can still be surprised;
   - a need, once, at the moment it becomes pressing, and never the need that the action serves: hunger does not wake a body from its meal. A need that pressed already when the action began does not wake it either: the body chose with that need in view. No new field: "pressing now and not one step before" can be worked out. The owner did not name this event, so its line is the first to switch off;
-  - its partner or target is gone: the action stops and it thinks in the next tick.
+  - its partner or target is gone: the action stops and it thinks in the next tick;
+  - its own action has ended: it is free again and thinks in the next tick, not at its next usual turn. Without this a gatherer stands idle for up to ten ticks after every item (seen in a trace, 2026-12-31).
 - The wake for a need gives the body its plan and then its choice, one tick after the other, as for a sleeper. A single wake outside the plan's turn could change nothing and would never come again.
 - Woken, it compares "go on" with the rest, by the same worths as a fight. Going on has a head start (`head_start` in the row), so only something clearly better stops it.
 - Others can see that a body is busy. Nothing uses it in the first change.
