@@ -3,6 +3,9 @@ status: active
 layer: testing
 authority: P1
 audience: agent
+ticket_id: TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE
+artifact_type: plan
+date: 2026-12-31
 tags: [testing]
 ---
 
