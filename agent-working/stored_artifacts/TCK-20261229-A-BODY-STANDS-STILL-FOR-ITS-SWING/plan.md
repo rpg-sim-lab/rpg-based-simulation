@@ -62,3 +62,6 @@ The owner agreed to the swing after being told that the one attacked can start i
 2. Start and landing in the blow part, its trigger, the decision after the swing, lost blows, the event.
 3. The seen swing: its list, the wake, the third sign.
 4. Scenes, the existing scenes that count blow ticks, Bible chapter 2, divergence.
+
+## Added after version 5 (rpg-designer, 2026-12-31)
+Landings of one tick keep the order "more left over first". Only an exactly equal leftover changes: a seeded draw for that pair and tick parts it, not the lower id. Chapter 02, "Order of blows in one tick", is corrected with it. A kill stays final within the tick.
