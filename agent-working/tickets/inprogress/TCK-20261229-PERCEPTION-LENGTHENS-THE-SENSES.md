@@ -77,13 +77,34 @@ One factor in the one gate, for every body alike.
 Revert the PR.
 
 ## Implementation Notes
-Not started.
+Built as planned: two rows and two words in the attribute uses table (neither takes a negative amount), the factor asked for in the gate alone, leads 5 and what the row adds, perception open with its pushes and gains. No new event: `level_up` carries every grown attribute.
+
+Below perception 3 a body now holds 5 leads where it held 4. At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over one level, so those two unit tests use a large-wits kind.
+
+## Changed expectations
+Rule: the gains are 3, 3, 2, 2, 2 (were 4, 4, 2, 2), perception is open, leads are 5 and one more from perception 25 (were 4 and one per three points), the table has ten rows (was eight). Order: strength, vitality, endurance, agility[, perception].
+
+| Where | Old | New |
+|---|---|---|
+| level-up, no reason / small wits | 4,4,2,2 | 3,3,2,2,2 |
+| level-up, small wits, five levels | 20,20,10,10 | 15,15,10,10,10 |
+| bravery 1.0 / 0.0 alone | 7,2,2,1 / 2,5,2,3 | 5,2,2,1,2 / 1,4,2,3,2 |
+| bravery 0.9 / 0.1 (also the scene) | 6,3,2,1 / 2,5,2,3 | 4,2,2,2,2 / 2,4,2,2,2 |
+| bravery 0.9, three levels | 18,9,6,3 | 12,6,6,6,6 |
+| flights alone, large wits | 3,4,3,2 | 2,3,3,2,2 |
+| flights named for endurance | endurance = strength | that equality is dropped |
+| height test, strength without the height part | 7 | 5 |
+| fights and wounds alone | a human | a dragonkin |
+| leads at perception 10 | 7 | 5 |
+| data: open attributes, push rows, gains | four | five, as in Approach |
+| another total of gains (two tests) | no perception | perception added |
+| a copied attribute-use row is refused as | row 9 | row 11 |
 
 ## Test Summary
-Not started.
+Unit tests of the gate, leads, content rows and level-up; one scene (two kinds, night, control by day).
 
 ## Files Changed
-None yet.
+Gate, capacity, derived-stat targets, content schema, two content files, tests, ch01, ch04, progression contract, perception and bounded-cognition contracts, world rule, divergence 2.350.
 
 ## Completion Summary
 Not started.
