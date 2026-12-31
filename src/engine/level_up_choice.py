@@ -155,6 +155,11 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
     return (row[attribute] - sum(others) / len(others) if others else 0.0), attribute
 
 
+def _is_more(share: float, usual: float) -> bool:
+    """Whether ``share`` is over ``usual`` by more than the last digits two sums in another order may differ in."""
+    return share > usual and not math.isclose(share, usual)
+
+
 def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, float], base: Mapping[str, float], least_reason: float) -> Tuple[GrowthReason, ...]:
     """The two reasons that push hardest toward the attributes that got more than their ``base`` share and whose weights ``asked`` for more
     than it (``base`` is a share of the points of this body's kind; all, when no attribute got more; none is named when the rounding alone gave every extra point).
@@ -163,7 +168,7 @@ def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, flo
     """
     opened = list(placed)
     over = [a for a in opened if placed[a] > base[a]]
-    raised = [a for a in over if asked[a] > base[a] and not math.isclose(asked[a], base[a])] if over else opened
+    raised = [a for a in over if _is_more(asked[a], base[a])] if over else opened
     if not raised:
         return ()
     named: list[Tuple[float, GrowthReason]] = []
