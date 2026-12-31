@@ -298,7 +298,8 @@ def test_the_kind_is_named_when_no_reason_is_strong():
 
 def test_the_kind_is_not_named_for_points_it_pushes_away_from():
     """A kind that pushes strength down, and chance alone gives strength, and nothing else, more than its share."""
-    on = _with_kind_push(settings_with_only(LevelUpReason.KIND, LevelUpReason.CHANCE), medium=-0.05)  # a wolf's strength word is "medium"
+    on = _with_kind_push(settings_with_only(LevelUpReason.KIND, LevelUpReason.CHANCE), medium=-0.05, high=0.0)  # a wolf's strength word is "medium"
+    on = replace(on, level_up_choice=replace(on.level_up_choice, chance=0.5))
     share = progression_settings().attribute_gain_per_level
     against = [g for g in (_grow(_body("wolf", entity_id=i), on) for i in range(1, 301))
                if [a for a in OPEN if dict(g.points)[a] > share[a]] == ["strength"]]
