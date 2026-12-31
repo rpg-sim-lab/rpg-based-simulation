@@ -122,7 +122,7 @@ Step 4: paid work runs on the record (row `paid_shift`, target sort BUILDING), p
 ## Test Summary
 Step 4, job q1330 on d431fc7f17: 5191 passed, 8 failed, mypy clean. Four were follow-ups and are repaired (access row, place-lookup allowlist, my treasury test; in q1332 they pass). Open:
 - `test_an_exhausted_hungry_body_eats_between_its_shifts` (3 cases): **question for rpg-planner, not patched.** With no inn the body now starts 26 shifts where it started one (ticks 40, 159, then every 30). Inferred, not proven: it is near the collapse line, a collapse now stops a shift (rule 14, plan section 3) where a held shift ran on, and after each short sleep it starts another.
-- `test_bravery_quartile_combat_rate_2x`: see the run report (baseline job q1333 on 53168c5c69).
+- `test_bravery_quartile_combat_rate_2x`: also fails on 53168c5c69, before step 4 (job q1333); not looked into here.
 Step 2: health gate and import contracts pass. Queued job q1310 on a9a4d94053: 82 failed, 12014 passed, and mypy errors. A first round of fixes is committed after it and has not been run. A second run repaired the listed causes: gathering needs no full bar in the router either (one list, `ACTS_NEEDING_NO_BAR`). The "moved" law is proved on the action step alone, because the pipeline removes a movement written into its input.
 
 Step 3a: the check on 59ae4eefa5 had 18 red tests and two type errors. Repaired after it: the tests that staged the old channel now stage an action record one tick from done, or let the body's own decision ask (the tile-choice scene).
