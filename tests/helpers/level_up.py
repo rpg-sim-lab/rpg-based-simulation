@@ -1,4 +1,4 @@
-"""Progression settings with some reasons of the level-up choice switched off."""
+"""Progression settings with some reasons of the level-up choice switched off, or some attributes closed."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -6,6 +6,18 @@ from typing import Iterable
 
 from src.content.progression_settings import ProgressionSettings, progression_settings
 from src.core.enums import LevelUpReason
+
+
+def settings_with_two_closed(base: ProgressionSettings | None = None) -> ProgressionSettings:
+    """The table before endurance and agility took points: only strength and vitality are open (10 points), endurance grows a fixed 2,
+    agility not at all, and bravery pushes strength and vitality 0.6 and -0.6."""
+    settings = base if base is not None else progression_settings()
+    rules = settings.level_up_choice
+    opened = ("strength", "vitality")
+    push = {reason: {a: row[a] for a in opened} for reason, row in rules.push.items()}
+    push[LevelUpReason.TEMPERAMENT] = {"strength": 0.6, "vitality": -0.6}
+    return replace(settings, level_up_choice=replace(rules, open_attributes=opened, push=push),
+                   attribute_gain_per_level={"strength": 5, "vitality": 5, "endurance": 2})
 
 
 def settings_with_only(*reasons: LevelUpReason, base: ProgressionSettings | None = None) -> ProgressionSettings:

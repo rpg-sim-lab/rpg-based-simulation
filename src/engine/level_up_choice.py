@@ -2,7 +2,7 @@
 
 Each attribute of the data's gains that is not open to choice grows as written. The gains of the open ones are summed, and the body places
 that many points by weight. A reason gives a push for each open attribute; the pushes of kind, temperament, taste, remembered fights,
-recorded wounds and a small seeded chance are multiplied by the wits of the body's kind. Every number is in the progression settings.
+remembered flights, recorded wounds and a small seeded chance are multiplied by the wits of the body's kind. Every number is in the progression settings.
 """
 from __future__ import annotations
 
@@ -27,7 +27,9 @@ _UNDECLARED_WITS = "small"
 #: Taste and chance so use sub ids from 256 up; 0 to 255 of the progression stream are free.
 _DRAW_STRIDE = 256
 _GOOD_OUTCOME = "WON_EASY"
-_BAD_OUTCOMES = ("NEAR_DEATH", "FLED", "LOST")
+#: A flight speaks for its own reason, not for the fights.
+_BAD_OUTCOMES = ("NEAR_DEATH", "LOST")
+_FLIGHT_OUTCOME = "FLED"
 
 _Pushes = Mapping[LevelUpReason, Mapping[str, float]]
 
@@ -65,9 +67,11 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
 
 def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping[LevelUpReason, float], tendencies: Mapping[str, str], rng: DeterministicRNG) -> _Pushes:
     """Every reason but chance, which alone changes from level to level: reason -> attribute -> push, in the reasons' order."""
+    outcomes = [o for model in entity.cognition.memory.combat.opponent_stats.values() for o in model.outcomes]
     signals = {
         LevelUpReason.TEMPERAMENT: 2 * entity.identity.personality.bravery - 1,
-        LevelUpReason.FIGHTS: _fights_signal(entity, rules.fights_full_at),
+        LevelUpReason.FIGHTS: _fights_signal(outcomes, rules.fights_full_at),
+        LevelUpReason.FLIGHTS: _flights_signal(outcomes, rules.fights_full_at),
         LevelUpReason.WOUNDS: min(1.0, sum(1 for wound in entity.combat.wounds if not wound.healed) / rules.wounds_full_at),
     }
     pushes: Dict[LevelUpReason, Dict[str, float]] = {reason: {} for reason in LevelUpReason if reason is not LevelUpReason.CHANCE}
@@ -86,12 +90,16 @@ def _draw(rng: DeterministicRNG, tick: int, entity_id: int, attribute: str, purp
     return 2 * rng.get_float(Domain.PROGRESSION, tick, entity_id, sub_id) - 1
 
 
-def _fights_signal(entity: "EntityState", full_at: int) -> float:
-    """From the body's own combat memory: easy wins against near deaths, flights and losses, in -1..1."""
-    outcomes = [o for model in entity.cognition.memory.combat.opponent_stats.values() for o in model.outcomes]
+def _fights_signal(outcomes: Sequence[str], full_at: int) -> float:
+    """From the body's own combat memory: easy wins against near deaths and losses, in -1..1."""
     good = sum(1 for o in outcomes if o == _GOOD_OUTCOME)
     bad = sum(1 for o in outcomes if o in _BAD_OUTCOMES)
     return (good - bad) / max(full_at, good + bad)
+
+
+def _flights_signal(outcomes: Sequence[str], full_at: int) -> float:
+    """The share of the remembered outcomes that ended in flight, in 0..1."""
+    return sum(1 for o in outcomes if o == _FLIGHT_OUTCOME) / max(full_at, len(outcomes))
 
 
 def _height_part(attribute: str, own: Mapping[str, int], height_ratio: float) -> float:

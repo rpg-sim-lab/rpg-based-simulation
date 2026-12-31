@@ -21,8 +21,10 @@
 # level_up_choice (TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO; owner #1093 8119554379; rpg-designer's first values,
 #   src/engine/level_up_choice.py). weight = gain x max(least_weight, 1 + the reasons' pushes) x the height part; points go one by one
 #   to the largest weight / (points got this level + 0.5), a tie to the first of open_attributes.
-#   push: temperament reads 2 x bravery - 1; fights (easy wins - near deaths, flights, losses) / max(fights_full_at, all);
-#   wounds min(1, unhealed / wounds_full_at). taste, chance: the most either way. kind_push: the species' attribute_tendencies word.
+#   push: temperament reads 2 x bravery - 1; fights (easy wins - near deaths and losses) / max(fights_full_at, those);
+#   flights (remembered flights) / max(fights_full_at, all remembered outcomes); wounds min(1, unhealed / wounds_full_at).
+#   taste, chance: the most either way. kind_push: a push for every signal level a species' attribute_tendencies may say.
+#   (TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS, owner #1093 8171585807; rpg-designer's first values.)
 #   wits: each reason's multiplier by the kind's wits (undeclared = small). height_ratio: an attribute over this many times the
 #   others' average is slowed. least_reason: the least difference of push for the level_up event to name a reason.
 # skill_unlocks: level -> the skills learned on reaching it (LevelingService.get_unlocked_skills).
@@ -32,7 +34,7 @@
 - id: "progression_settings"
   display_name: "Progression settings"
   description: "The XP curve, the combat XP grants and the level-up gains"
-  schema_version: "progressionsettings.v5"
+  schema_version: "progressionsettings.v6"
   largest_stamina_base: 100
   largest_stamina_per_endurance: 5
   largest_stamina_counted_from: 5
@@ -53,27 +55,29 @@
   band_factor_min: 0.25
   band_factor_max: 3.0
   level_up_choice:
-    open_attributes: ["strength", "vitality"]
+    open_attributes: ["strength", "vitality", "endurance", "agility"]
     push:
-      temperament: {strength: 0.6, vitality: -0.6}
-      fights: {strength: 0.3, vitality: -0.3}
-      wounds: {strength: -0.3, vitality: 0.3}
+      temperament: {strength: 0.6, vitality: -0.4, endurance: 0.0, agility: -0.3}
+      fights: {strength: 0.3, vitality: -0.3, endurance: 0.0, agility: 0.0}
+      flights: {strength: -0.15, vitality: 0.0, endurance: 0.3, agility: 0.15}
+      wounds: {strength: -0.3, vitality: 0.3, endurance: 0.0, agility: 0.0}
     taste: 0.5
     chance: 0.15
-    kind_push: {low: -0.2, low_medium: -0.1, medium: 0.0, medium_high: 0.1, high: 0.2, very_high: 0.3}
+    kind_push: {none: -0.3, very_low: -0.3, low: -0.2, low_medium: -0.1, medium: 0.0, medium_high: 0.1, high: 0.2, very_high: 0.3}
     wits:
-      small: {kind: 1.0, temperament: 0.0, taste: 0.5, fights: 0.0, wounds: 0.0, chance: 1.0}
-      medium: {kind: 0.5, temperament: 1.0, taste: 1.0, fights: 0.5, wounds: 0.5, chance: 1.0}
-      large: {kind: 0.25, temperament: 1.0, taste: 1.0, fights: 1.0, wounds: 1.0, chance: 1.0}
+      small: {kind: 1.0, temperament: 0.0, taste: 0.5, fights: 0.0, flights: 0.0, wounds: 0.0, chance: 1.0}
+      medium: {kind: 0.5, temperament: 1.0, taste: 1.0, fights: 0.5, flights: 0.5, wounds: 0.5, chance: 1.0}
+      large: {kind: 0.25, temperament: 1.0, taste: 1.0, fights: 1.0, flights: 1.0, wounds: 1.0, chance: 1.0}
     least_weight: 0.2
     height_ratio: 3.0
     fights_full_at: 3
     wounds_full_at: 3
     least_reason: 0.1
   attribute_gain_per_level:
-    vitality: 5
-    strength: 5
+    vitality: 4
+    strength: 4
     endurance: 2
+    agility: 2
   skill_unlocks:
     2: ["power_strike"]
     5: ["swift_reflexes"]
