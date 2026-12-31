@@ -1,0 +1,35 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "768c1b4ecddba455f5761ec68be6143060d3031b",
+  "close_ts": "2026-12-31T08:19:39Z",
+  "closure_id": "TCK-20261231-THE-OWNER-LOG-MOVES-TO-THE-PRIVATE-REPOSITORY#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-003f370761624eb9",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-b2d83a3563094823",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261231-THE-OWNER-LOG-MOVES-TO-THE-PRIVATE-REPOSITORY",
+    "claude-TCK-20261231-THE-OWNER-LOG-MOVES-TO-THE-PRIVATE-REPOSITORY-1798705176934"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261231-THE-OWNER-LOG-MOVES-TO-THE-PRIVATE-REPOSITORY",
+  "tier": "hotfix",
+  "writer": "hand"
+}

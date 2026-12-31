@@ -41,10 +41,12 @@ GAME_RULES_REL = AGENT_WORKING_ROOT / "lead" / "rules_in_force_game.md"
 GAME_RULE_DOMAINS = ("rpg", "testing", "lead")
 GUIDE_REL = Path("docs/guidelines/session_roles/handover_notes.md")
 _HEADER = ["id", "rule", "date", "status"]
-_ID = re.compile(r"^#(\d+) (\d+)$")
-_SUPERSEDED = re.compile(r"^SUPERSEDED BY (#\d+ \d+)$")
+PRIVATE_LOG_REPO = "rpg-private"  # the owner log since 2026-12-31; an id without a name is an issue of this repository
+_REF = rf"(?:{PRIVATE_LOG_REPO})?#\d+ \d+"
+_ID = re.compile(rf"^({PRIVATE_LOG_REPO})?#(\d+) (\d+)$")
+_SUPERSEDED = re.compile(rf"^SUPERSEDED BY ({_REF})$")
 _REPLACED_HEADING = "## Replaced rules"
-_REPLACED = re.compile(r"^- (#\d+ \d+(?:, #\d+ \d+)*) -> (#\d+ \d+)$")
+_REPLACED = re.compile(rf"^- ({_REF}(?:, {_REF})*) -> ({_REF})$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _RECONCILED = re.compile(r"^[\s>*_-]*reconciled against\b(.*)$", re.IGNORECASE | re.MULTILINE)
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -70,7 +72,7 @@ RULES_GIT_TIMEOUT_SECONDS = 0.7
 class Rule:
     """One row of a rules page, or one id of its list of replaced rules (no text and no date)."""
 
-    ref: str  # `#<issue> <comment id>`
+    ref: str  # `#<issue> <comment id>`, or `rpg-private#<issue> <comment id>`
     text: str
     date: str
     status: str
@@ -225,7 +227,7 @@ def note_flags(note: str, page: Page | None, root: Path) -> list[str]:
         match = _ID.match(rule.ref)
         if not rule.superseded or not match:
             continue
-        cited = re.compile(rf"(?<!\d){match.group(2)}(?!\d)")
+        cited = re.compile(rf"(?<!\d){match.group(3)}(?!\d)")
         if any(cited.search(row) and "supersed" not in row.lower() for row in current):
             flags.append(f"cites {rule.ref}, {rule.status}")
     return flags
@@ -525,8 +527,8 @@ def _missing_comments(rules: list[Rule]) -> list[str]:
         match = _ID.match(rule.ref)
         if not match:
             continue
-        issue, comment = match.groups()
-        out = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/issues/comments/{comment}", "-q", ".issue_url"],
+        repo, issue, comment = match.groups()
+        out = subprocess.run(["gh", "api", f"repos/{{owner}}/{repo or '{repo}'}/issues/comments/{comment}", "-q", ".issue_url"],
                              capture_output=True, text=True, timeout=30)
         found = out.stdout.strip()
         if out.returncode != 0 or not found.endswith(f"/issues/{issue}"):
