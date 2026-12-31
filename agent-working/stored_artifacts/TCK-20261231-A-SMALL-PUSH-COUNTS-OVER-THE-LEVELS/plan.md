@@ -25,6 +25,8 @@ Ruled by rpg-designer, 2026-12-31. Owner: #1093 8243248614.
 - New units: the averages over 300 bodies and five levels stay as with d = 0.5 (within 0.2); a lasting push of 0.2 on spirit shows in the average of 300 bodies and does not with d = 0.5 (control); the same body gets the same points whether five levels come at once or one by one.
 - Scene, real kernel, two kinds: two bodies of one kind that differ only in their id end with different spirit or perception after five levels; control: the same body run twice ends alike.
 
+Built as: the averages are compared over 3000 human bodies, not 300. Over 300 the difference was 0.21 for agility and 0.23 for perception; over 3000 the largest of the six is under 0.1. The acceptance criterion says 300 or more.
+
 ## 3. Documents
 Bible chapter 01 (the formula line), the attribute progression contract if it names the 0.5, list of intentional divergences **2.352**.
 

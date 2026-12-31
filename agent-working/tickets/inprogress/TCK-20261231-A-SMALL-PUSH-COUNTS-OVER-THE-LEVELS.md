@@ -78,6 +78,7 @@ Revert the pull request.
 - `level_up_choice.py`: `_roundings` gives d per open attribute and level (draw purpose 2, tick 0); `_place_points` takes it.
 - Reasons: an attribute counts as raised only when it got more than its share and its summed weight share also asks for more than it, so a point from the rounding alone names no reason. With none raised, all open attributes are weighed, as before.
 - Exact-split tests replace `_roundings` through `tests/helpers/level_up.hold_rounding_still`: data alone cannot hold the draw still. No expected split changed.
+- Averages, five levels, human bodies, stepped minus fixed 0.5 (strength, vitality, endurance, agility, perception, spirit): over 300 bodies +0.03, -0.01, +0.10, +0.21, -0.23, -0.10; over 3000 bodies +0.01, +0.02, +0.07, +0.08, -0.09, -0.09. The test compares over 3000.
 - SimQ coverage: the PR adds no new logic to record (the level_up event already carries points and reasons).
 - Watch: how perception and spirit differ between bodies of one kind. Wrong if: every body of a kind has the same spirit after five levels, or the average of an attribute moves.
 

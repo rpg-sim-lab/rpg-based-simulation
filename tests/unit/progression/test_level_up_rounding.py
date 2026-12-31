@@ -21,6 +21,7 @@ from tests.helpers.level_up import hold_rounding_still
 OPEN = ("strength", "vitality", "endurance", "agility", "perception", "spirit")
 LEVELS = 5
 BODIES = range(1, 301)
+AVERAGED = range(1, 3001)
 
 
 def _body(entity_id: int, bravery: float = 0.5):
@@ -33,8 +34,8 @@ def _points(body, settings=None, levels: int = LEVELS):
     return dict(choose_level_up_growth(body, settings or progression_settings(), 1, levels).points)
 
 
-def _averages(settings=None, bravery: float = 0.5):
-    grown = [_points(_body(i, bravery), settings) for i in BODIES]
+def _averages(settings=None, bravery: float = 0.5, bodies: range = BODIES):
+    grown = [_points(_body(i, bravery), settings) for i in bodies]
     return {a: sum(points[a] for points in grown) / len(grown) for a in OPEN}
 
 
@@ -51,13 +52,11 @@ def _pushed(temperament=None, wounds=None):
 
 
 def test_the_averages_stay_as_with_the_fixed_number(monkeypatch):
-    def big():
-        grown = [_points(_body(i)) for i in range(1, 3001)]
-        return {a: sum(p[a] for p in grown) / len(grown) for a in OPEN}
-    stepped, wide = _averages(), big()
+    """Over 3000 bodies: over 300 the two averages of agility and of perception came out 0.21 and 0.23 apart, by which bodies were drawn."""
+    stepped = _averages(bodies=AVERAGED)
     hold_rounding_still(monkeypatch)
-    still, wide_still = _averages(), big()
-    assert False, ([round(stepped[a] - still[a], 3) for a in OPEN], [round(wide[a] - wide_still[a], 3) for a in OPEN], [round(wide_still[a], 2) for a in OPEN])
+    still = _averages(bodies=AVERAGED)
+    assert all(stepped[a] == pytest.approx(still[a], abs=0.2) for a in OPEN), (stepped, still)
 
 
 def _spirit_with_and_without_a_small_push():
