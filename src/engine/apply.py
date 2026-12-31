@@ -264,7 +264,7 @@ class ApplyPath:
 
             # Stamina Regen (none while an action that is paid in stamina runs)
             stamina = entity.stamina
-            action = entity.action or changes.get("action")
+            action = entity.action or (u_ent.action.set_record if u_ent is not None and u_ent.action is not None else None)  # from the tick it starts
             if stamina.current < stamina.max_stamina and not costs_stamina(action):
                 stam_regen = StaminaService.tick_regen(stamina, is_resting=_rests_for_stamina(entity)) * rscale
                 if stam_regen > 0:

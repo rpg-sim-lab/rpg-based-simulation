@@ -370,7 +370,6 @@ rows:
 - {file: src/systems/world_systems/generator.py, symbol: _SPAWN_FREE_TILE_RADIUS, value: 5, count: 1, class: unruled}
 - {file: src/systems/world_systems/generator.py, symbol: _SPAWN_REACH, value: 1, count: 1, class: unruled}
 - {file: src/systems/world_systems/groups.py, symbol: GroupSystem.update_groups, value: 0.3, count: 1, class: unruled}
-- {file: src/systems/world_systems/harvesting.py, symbol: HarvestSystem.update, value: 1.5, count: 1, class: unruled}
 - {file: src/systems/world_systems/intake.py, symbol: ConcernIntakeSystem.evaluate_salience, value: 1.5, count: 1, class: unruled}
 - {file: src/systems/world_systems/intake.py, symbol: ConcernIntakeSystem.evaluate_salience, value: 3.0, count: 1, class: unruled}
 - {file: src/systems/world_systems/intake.py, symbol: ConcernIntakeSystem.evaluate_salience, value: 5.0, count: 1, class: unruled}

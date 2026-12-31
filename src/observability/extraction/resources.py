@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.core.action_record import ActionClearReason
+from src.core.action_record import ActionClearReason, ActionUpdate
 from src.core.species import occupation_of
 from src.observability.entity_kind_constants import SPAWN_CADENCE_EXCLUDED_OCCUPATIONS
 from src.observability.events import SimulationEvent
@@ -57,7 +57,7 @@ def action_stopped_events(ctx: ExtractContext) -> list[SimulationEvent]:
     events: list[SimulationEvent] = []
     for entity_id, update in sorted((getattr(ctx.update, "entity_updates", None) or {}).items()):
         change = getattr(update, "action", None)
-        if change is None or not change.clear or change.clear_reason is None or change.clear_reason is ActionClearReason.FINISHED:
+        if not isinstance(change, ActionUpdate) or not change.clear or change.clear_reason is None or change.clear_reason is ActionClearReason.FINISHED:
             continue
         entity = ctx.prior_state.entities.get(entity_id)
         record = None if entity is None else entity.action

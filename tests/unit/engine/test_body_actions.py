@@ -74,7 +74,7 @@ def test_the_last_tick_gives_the_goods_and_clears():
 def test_a_hit_by_the_rows_numbers_stops_it_and_a_smaller_one_does_not():
     assert _reason(_state(), combat=CombatUpdate(damage_taken=10)) is ActionClearReason.HIT
     assert _turn(_state(until=TICK), combat=CombatUpdate(damage_taken=1)).action.clear_reason is ActionClearReason.FINISHED
-    assert _turn(_state(), combat=CombatUpdate(damage_taken=5)) is None, "5 of 100 is not above the row's 5 %"
+    assert _turn(_state(), combat=CombatUpdate(damage_taken=5)).action is None, "5 of 100 is not above the row's 5 %"
 
 
 def test_a_hit_in_the_last_tick_still_stops_it_and_nothing_is_gained():
