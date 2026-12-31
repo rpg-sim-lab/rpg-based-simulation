@@ -67,9 +67,8 @@ def action_ticks(action_id: str, attributes: "AttributeComponent", target_ticks:
 
 def harvest_action_for(node_kind: str, catalog: Optional[Any] = None) -> str:
     """The row that gathering a node of ``node_kind`` runs on: the one its resource row names (the runtime registry, else the catalog), else the shared default."""
-    if ResourceRegistry.contains(node_kind):
-        named = ResourceRegistry.get(node_kind).harvest_action
-    else:
+    named = ResourceRegistry.get(node_kind).harvest_action if ResourceRegistry.contains(node_kind) else None
+    if named is None:  # a registry entry may carry no name while the content row does
         cat = warmed_catalog() if catalog is None else catalog
         definition = getattr(cat, "resources", {}).get(node_kind)
         named = None if definition is None else definition.harvest_action

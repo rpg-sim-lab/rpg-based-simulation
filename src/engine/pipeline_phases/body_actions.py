@@ -186,9 +186,9 @@ class _Turn:
 def _stop_or_end(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> _Turn:
     """The first two steps: the running action stops, ends or goes on. A body with none may start."""
     asked = STOP_ACTION_KEY in pending_task(entity, ent_upd)[1]
-    if not gathering(entity):
-        return _Turn(answered=asked, may_start=not asked)
     record = entity.action
+    if record is None or not gathering(entity):
+        return _Turn(answered=asked, may_start=not asked)
     row = action_row(record.action)
     reason = _stop_reason(state, entity, ent_upd, record, row)
     if reason is not None:

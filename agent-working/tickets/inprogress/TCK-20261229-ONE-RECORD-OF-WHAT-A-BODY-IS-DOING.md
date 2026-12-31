@@ -103,7 +103,7 @@ Step 2: gathering from a resource node runs on the record. Picking up, looting a
 - Still naming the removed code, not this role's or not this step's: tuning literal baseline and allow list rows under `tests/architecture/` (testing-planner), one line in `docs/parity_ledger/town_resource.yaml` (milestone).
 
 ## Test Summary
-Step 2: health gate and import contracts pass; the test run is a queued job (see the run report).
+Step 2: health gate and import contracts pass. Queued job q1310 on a9a4d94053: 82 failed, 12014 passed, and mypy errors. A first round of fixes is committed after it and has not been run.
 
 ## Files Changed
 See the branch's commits.

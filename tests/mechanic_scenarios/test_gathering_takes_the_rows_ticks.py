@@ -3,6 +3,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import EntityState
@@ -22,11 +23,14 @@ def _gatherer(kind: str, pos, *, strength: int = 5, hp: int = 100) -> EntityStat
     return S.with_task(one, {"action": "INTERACT", "target_id": NODE_ID})
 
 
-def _scene(kind: str, *, strength: int = 5, hp: int = 100, foe_atk=None):
+def _scene(kind: str, *, strength: int = 5, hp: int = 100, foe_atk=None, working: bool = False):
     world = S.world()
     node = replace(world.resource_nodes[NODE_ID], kind="wood_node", yields_item="wood", required_ticks=TICKS, remaining_charges=1, max_charges=1)
     pos = (float(node.position[0]), float(node.position[1]))
     bodies = {1: _gatherer(kind, pos, strength=strength, hp=hp)}
+    if working:  # a hit stops a running action; a start in the tick of the hit is not stopped
+        record = ActionRecord(action="harvest_heavy", target=ActionTarget(TargetSort.NODE, NODE_ID), since_tick=0, until_tick=100)
+        bodies[1] = replace(bodies[1], action=record, task=replace(bodies[1].task, payload={}))
     if foe_atk is not None:
         foe = (V2EntityBuilder(2).kind("goblin").location(pos[0] + 1.0, pos[1]).identity(faction=Faction.MONSTER_HORDE)
                .combat(hp=500, max_hp=500, atk=foe_atk, def_stat=0, readiness=100.0, attack_range=1).lifecycle(active=True).build())
@@ -60,7 +64,7 @@ def test_gathering_ends_after_the_rows_ticks_and_a_stronger_body_is_sooner(kind)
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_hard_hit_stops_it_and_a_small_one_does_not(kind):
-    hard, small = _rows(_scene(kind, foe_atk=40), 2), _rows(_scene(kind, foe_atk=2), 2)
+    hard, small = _rows(_scene(kind, foe_atk=40, working=True), 2), _rows(_scene(kind, foe_atk=2, working=True), 2)
 
     for rows, stopped in ((hard, True), (small, False)):
         hit = next(n for n, row in enumerate(rows) if row[3] < 100)

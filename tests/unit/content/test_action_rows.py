@@ -61,7 +61,7 @@ def test_a_wrong_row_stops_the_load_naming_the_file_and_the_row(tmp_path: Path, 
 
 @pytest.mark.parametrize("changes", [{"per_point": -0.01}, {"most": 1.5}, {"head_start": -1.0}])
 def test_a_wrong_shared_number_stops_the_load(tmp_path: Path, changes) -> None:
-    record = {"id": "action_settings", "per_point": 0.01, "most": 0.25, "head_start": 15.0, **changes}
+    record = {"id": "action_settings", "per_point": 0.01, "most": 0.25, "head_start": 15.0, "counted_from": 5, "default_harvest_action": "harvest_light", **changes}
     with pytest.raises(ActionContentError, match=r"actions/action_settings\.yaml: row 'action_settings': "):
         _catalog(_tree(tmp_path, settings=[record]))
 
@@ -80,8 +80,9 @@ def test_a_from_target_row_takes_the_things_number_and_refuses_none() -> None:
 
 
 def test_a_row_added_in_data_only_is_followed(tmp_path: Path) -> None:
-    repo = _catalog(_tree(tmp_path, rows=[_row(quicker_with="agility", per_point=0.05, most=0.5)]))
+    shipped = yaml.safe_load((REAL / ROWS).read_text(encoding="utf-8"))  # the resource rows name the gathering rows, so they stay
+    repo = _catalog(_tree(tmp_path, rows=[*shipped, _row(quicker_with="agility", per_point=0.05, most=0.5)]))
     assert action_ticks("chop", AttributeComponent(agility=9), catalog=repo) == 16
-    assert known_action("harvest_heavy", repo) is None
-    with pytest.raises(ActionContentError, match="no action 'harvest_heavy'"):
-        action_row("harvest_heavy", repo)
+    assert known_action("chop_more", repo) is None
+    with pytest.raises(ActionContentError, match="no action 'chop_more'"):
+        action_row("chop_more", repo)
