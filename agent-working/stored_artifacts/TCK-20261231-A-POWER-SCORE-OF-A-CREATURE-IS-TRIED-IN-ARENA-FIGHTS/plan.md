@@ -29,3 +29,11 @@ Reading the score in the game; bodies that think; magic, skills, effects.
 
 ## 7. Design review
 Not due: a tool, no record, field or seam of the game.
+
+## 8. Changes made while building (run 1)
+1. Entry scripts take no arguments (planner ruling 8): `run_trial.py`, `run_part_one.py`, `run_part_two.py` replace `--part`; `read_lines.py` reads printed lines from files.
+2. Both bodies on the field are of the person kind with hostile factions; the sheet's own kind is used only for its level-ups. Walls already leave no way out.
+3. The fight starts at dawn, so night falls after 1,200 of the 2,000 ticks.
+4. The raised bodies are built on goblin-1, orc-5 and troll-5, written one stat after another, so each kept-aside raised body stands for a different stat.
+5. A quickness-raised body gets more agility (the only source of quickness) and a lower base graze term, so graze stays.
+6. Scaling "half the score loses 95 of 100" applies to the product and to `true_power`; the plain sum's weights are shown as fitted (a sum has no such scale).

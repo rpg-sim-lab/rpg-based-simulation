@@ -78,13 +78,20 @@ Real fights between known bodies, then the simplest formula that predicts them, 
 Revert the PR; nothing in the game uses the tool.
 
 ## Implementation Notes
-Not started.
+Run 1 built the arena, the bodies, the fit, the page and their tests. The 4,350 fights are not run yet.
+
+**Staging** (all that differs from a fight in a world): walls on every other side of the two tiles; both bodies of the person kind with two hostile factions (a wild kind has no reason to strike its own, so the kind a sheet came from is used only for its level-ups); bravery 1.0; full health, readiness and stamina; start at dawn; no hazard, no food, no one else.
+
+**What stays switched on during a fight:** wounds from hard blows (they lower attack, defence and largest health, and make the game derive the stats again); stamina and running out of breath; hunger and sleep debt; the calendar (night after 1200 ticks); natural healing and the other passive steps; the bodies' own decisions; experience and level-ups. A row is marked when a body leaves its tile, deals nothing over the last 200 ticks while alive, or levels up.
+
+**Bodies:** level-1 numbers are the stat profiles commoner, wolf, goblin raider, orc brute and troll brute; levels 5 and 10 come from the game's level-up and apply code (seed 42). Raised bodies are built on goblin-1, orc-5 and troll-5. The base term moves with a raised number, so a re-derivation after a wound keeps it. Quickness comes only from agility, so that body gets more agility and a lower base graze term; its other final stats do not move.
 
 ## Test Summary
-Not started.
+Light run of `tests/tools/test_power_score_fit.py`, `test_power_score_arena.py` and `test_tools_orphan_check.py`: 26 passed. Queued check: asked after the commit.
 
 ## Files Changed
-None yet.
+- `tools/rpg_measure/power_score/`: `bodies.py`, `arena.py`, `fit.py`, `page.py`, `run_trial.py`, `run_part_one.py`, `run_part_two.py`, `read_lines.py`, `__init__.py`
+- `tests/tools/test_power_score_fit.py`, `tests/tools/test_power_score_arena.py`
 
 ## Completion Summary
 Not started.
