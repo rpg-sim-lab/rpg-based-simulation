@@ -15,7 +15,9 @@ from src.engine import level_up_choice
 from src.progression.leveling import LevelingService
 from tests.helpers.level_up import hold_rounding_still
 from tests.helpers.scenario import run_scenario
-from tests.mechanic_scenarios.test_a_body_places_its_level_up_points_by_its_life import _scene
+from tests.mechanic_scenarios.test_a_body_places_its_level_up_points_by_its_life import (
+    _scene,
+)
 
 pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario")]
 
