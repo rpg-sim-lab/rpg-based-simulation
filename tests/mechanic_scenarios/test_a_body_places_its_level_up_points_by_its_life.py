@@ -5,6 +5,9 @@ body remembers. A human (medium wits) places its points by them; a wolf (small w
 
 TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS: a remembered flight speaks for endurance and agility, and bravery moves all four.
 The control closes the two in the settings: endurance then grows a fixed 2 and agility nothing, whatever the life.
+
+The rounding is held still, so bodies differ by their lives and tastes alone (the stepped rounding has its own scene,
+test_bodies_of_one_kind_round_their_points_apart.py).
 """
 from __future__ import annotations
 
@@ -19,7 +22,7 @@ from src.core.state import AuthoritativeState, PersonalityComponent, TaskCompone
 from src.domains.combat_engagement.schema import OpponentModel
 from src.observability.config import ObservabilityMode
 from tests.helpers.entities import make_entity, make_state
-from tests.helpers.level_up import settings_with_two_closed
+from tests.helpers.level_up import hold_rounding_still, settings_with_two_closed
 from tests.helpers.scenario import run_scenario, run_with_control
 
 pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario")]
@@ -32,6 +35,11 @@ SIDES = {"human": (("town_council", "frontier_guard"), ("bandit_company", "bandi
          "wolf": (("wild_beast_pack", "hungry_wolf"), ("town_council", "village_worker"))}
 #: The wolf strikes for a reason of its own: it is hungry and the body beside it is food (decisions 44, 47).
 HUNGER = {"human": 0.0, "wolf": 85.0}
+
+
+@pytest.fixture(autouse=True)
+def still_rounding(monkeypatch):
+    hold_rounding_still(monkeypatch)
 
 
 def _scene(kind: str, outcomes: Tuple[str, ...], actor: int = 1, bravery: float = 0.5) -> AuthoritativeState:

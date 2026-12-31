@@ -80,7 +80,6 @@ _UNCERTAIN_ASKS = frozenset({"push", "merge", "delete_remote_branch"})
 # names a critical operation still asks even when no action could be parsed out of it. Deliberately narrow: no
 # commit, no governing-file names.
 _CRITICAL_TEXT = re.compile(r"\bpr\s+merge\b|--delete|-X\s*DELETE|--method\s+DELETE|\bworktree\s+remove\b")
-_PUSH_TEXT = re.compile(r"\bpush\b")
 # The local git commands whose name holds the word `merge`, with git's global options (`-C dir`, `-c k=v`) before it. Only
 # these known harmless forms are taken out before the wide `merge` beside `gh` rule, so an unknown spelling still asks.
 _LOCAL_GIT_MERGE = re.compile(r"\bgit(?:[ \t]+(?:-[Cc][ \t]+[^\s;|&()`]+|--no-pager|\$\w+))*[ \t]+merge(?:-base|-tree|-file)?(?![\w-])")
@@ -92,7 +91,7 @@ def critical_text(command: str, readable_push: bool = False) -> bool:
     removal. `merge` counts when `gh` is in the text too, except in a local git command (`git merge`, `git merge-base`)
     or as a search word of `grep`."""
     text = cl.strip_text(command)
-    if _CRITICAL_TEXT.search(text) or (not readable_push and _PUSH_TEXT.search(text)):
+    if _CRITICAL_TEXT.search(text) or (not readable_push and cl.PUSH_WORD.search(text)):
         return True
     return bool(re.search(r"\bgh\b", text) and re.search(r"\bmerge\b", _GREP.sub("grep", _LOCAL_GIT_MERGE.sub("git", text))))
 

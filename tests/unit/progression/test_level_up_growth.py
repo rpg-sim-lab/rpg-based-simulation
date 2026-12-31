@@ -6,6 +6,8 @@ flights, recorded wounds and a small seeded chance. Levels are granted in one pl
 TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS, TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES,
 TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS: six attributes are open and the 12 points of a level are all placed, 3, 3, 2, 2, 1, 1 with no reason.
 Spirit's word on a species row is willpower.
+
+The rounding is held still here, so the splits show the reasons alone; the stepped rounding is in test_level_up_rounding.py.
 """
 from __future__ import annotations
 
@@ -41,7 +43,12 @@ from src.engine.level_up_choice import (
 from src.observability.event_shapers import ProgressionShaper
 from src.platform.rng import DeterministicRNG
 from src.progression.leveling import LevelingService
-from tests.helpers.level_up import settings_with_only, settings_with_two_closed
+from tests.helpers.level_up import (
+    STILL,
+    hold_rounding_still,
+    settings_with_only,
+    settings_with_two_closed,
+)
 
 SEED = 1
 OPEN = ("strength", "vitality", "endurance", "agility", "perception", "spirit")
@@ -76,6 +83,11 @@ def _split(body, settings=None, **how) -> tuple[int, int]:
 def _four(body, settings=None, **how) -> tuple[int, ...]:
     points = dict(_grow(body, settings, **how).points)
     return tuple(points[name] for name in OPEN)
+
+
+@pytest.fixture(autouse=True)
+def still_rounding(monkeypatch):
+    hold_rounding_still(monkeypatch)
 
 
 @pytest.fixture
@@ -200,7 +212,7 @@ def test_flights_are_a_share_of_every_remembered_outcome():
 
 def test_the_order_of_the_open_attributes_breaks_a_tie():
     assert progression_settings().level_up_choice.open_attributes == OPEN
-    assert _place_points(dict.fromkeys(OPEN, 1.0), 2) == {"strength": 1, "vitality": 1, "endurance": 0, "agility": 0, "perception": 0, "spirit": 0}
+    assert _place_points(dict.fromkeys(OPEN, 1.0), 2, dict.fromkeys(OPEN, STILL)) == {"strength": 1, "vitality": 1, "endurance": 0, "agility": 0, "perception": 0, "spirit": 0}
 
 
 def test_unhealed_wounds_alone_move_points_to_vitality():
@@ -322,7 +334,7 @@ def test_another_total_in_the_settings_is_all_placed():
 
 
 def test_the_number_of_points_is_apart_from_the_weights():
-    assert sum(_place_points({"strength": 5.0, "vitality": 5.0}, 13).values()) == 13
+    assert sum(_place_points({"strength": 5.0, "vitality": 5.0}, 13, {"strength": STILL, "vitality": STILL}).values()) == 13
 
 
 def test_a_third_open_attribute_works_through_the_evolution_step(monkeypatch):

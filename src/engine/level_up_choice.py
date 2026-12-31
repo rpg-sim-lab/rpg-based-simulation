@@ -2,7 +2,8 @@
 
 Each attribute of the data's gains that is not open to choice grows as written. The gains of the open ones are summed, and the body places
 that many points by weight. A reason gives a push for each open attribute; the pushes of kind, temperament, taste, remembered fights,
-remembered flights, recorded wounds and a small seeded chance are multiplied by the wits of the body's kind. Every number is in the progression settings.
+remembered flights, recorded wounds and a small seeded chance are multiplied by the wits of the body's kind. The rounding to whole points
+differs by body, attribute and level, so a small push shows over several levels. Every number is in the progression settings.
 """
 from __future__ import annotations
 
@@ -24,7 +25,8 @@ __all__ = ["choose_level_up_growth"]
 #: The kind's wits band when its species declares none.
 _UNDECLARED_WITS = "small"
 #: The draw numbers of one attribute are this far apart. Seed and sub id mix by XOR, so small sub ids would let near world seeds swap two attributes' tastes.
-#: Taste and chance so use sub ids from 256 up; 0 to 255 of the progression stream are free.
+#: Taste, chance and rounding so use sub ids from 256 up; 0 to 255 of the progression stream are free. The rounding of one world seed is the
+#: taste of another; within a world no two draws are the same.
 _DRAW_STRIDE = 256
 _GOOD_OUTCOME = "WON_EASY"
 #: A flight speaks for its own reason, not for the fights.
@@ -38,6 +40,7 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
     """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons.
 
     With no reason strong enough the one reason is "kind", unless the kind's push points away from where the extra points went: then none.
+    None either when the rounding alone gave every extra point.
     """
     rules = settings.level_up_choice
     gain = settings.attribute_gain_per_level
@@ -50,6 +53,8 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
 
     pushes = _lasting_pushes(entity, rules, wits, tendencies, rng)
     placed = dict.fromkeys(opened, 0)
+    #: What the weights alone ask for, in parts of a point: a point only the rounding gave is not put down to a reason.
+    asked = dict.fromkeys(opened, 0.0)
     first_level = entity.identity.evolution_level + 1
     for new_level in range(first_level, first_level + levels_gained):
         weights = {}
@@ -58,12 +63,14 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
             chance = wits[LevelUpReason.CHANCE] * rules.chance * _draw(rng, new_level, entity.id, attribute, 1)
             pushed = sum(row[attribute] for row in pushes.values()) + chance
             weights[attribute] = gain[attribute] * max(rules.least_weight, 1 + pushed) * _height_part(attribute, own, rules.height_ratio)
-        for attribute, points in _place_points(weights, count).items():
+        for attribute, points in _place_points(weights, count, _roundings(rng, rules, entity.id, new_level)).items():
             placed[attribute] += points
+            asked[attribute] += count * weights[attribute] / sum(weights.values())
 
     totals = tuple((a, placed[a]) for a in opened) + tuple((a, g * levels_gained) for a, g in gain.items() if a not in placed)
+    base = {a: gain[a] * levels_gained for a in opened}
     return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained,
-                       reasons=_reasons(pushes, placed, {a: gain[a] * levels_gained for a in opened}, rules.least_reason))
+                       reasons=_reasons(pushes, placed, asked, base, rules.least_reason))
 
 
 def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping[LevelUpReason, float], tendencies: Mapping[str, str], rng: DeterministicRNG) -> _Pushes:
@@ -86,9 +93,19 @@ def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping
 
 
 def _draw(rng: DeterministicRNG, tick: int, entity_id: int, attribute: str, purpose: int) -> float:
-    """A draw from -1 to 1 in the progression stream: purpose 0 is the taste (tick 0), 1 the chance of one level (tick = the new level)."""
+    """A draw from -1 to 1 in the progression stream: purpose 0 is the taste (tick 0), 1 the chance of one level (tick = the new level),
+    2 the start of the rounding (tick 0)."""
     sub_id = _DRAW_STRIDE * (ATTRIBUTE_NAMES.index(attribute) + 1) + purpose
     return 2 * rng.get_float(Domain.PROGRESSION, tick, entity_id, sub_id) - 1
+
+
+def _roundings(rng: DeterministicRNG, rules: "LevelUpChoice", entity_id: int, new_level: int) -> Dict[str, float]:
+    """The number of each open attribute that rounds the points of ``new_level``: the body's own draw, stepped with the level.
+
+    Nothing is stored, so five levels at once place the same points as five one by one.
+    """
+    starts = {a: (_draw(rng, 0, entity_id, a, 2) + 1) / 2 for a in rules.open_attributes}
+    return {a: max(rules.rounding_least, (start + new_level * rules.rounding_step) % 1.0) for a, start in starts.items()}
 
 
 def _fights_signal(outcomes: Sequence[str], full_at: int) -> float:
@@ -111,11 +128,11 @@ def _height_part(attribute: str, own: Mapping[str, int], height_ratio: float) ->
     return min(1.0, height_ratio * max(1, sum(others) / len(others)) / max(1, own[attribute]))
 
 
-def _place_points(weights: Mapping[str, float], count: int) -> Dict[str, int]:
-    """``count`` points one by one to the largest weight / (points got + 0.5); a tie goes to the first of ``weights``."""
+def _place_points(weights: Mapping[str, float], count: int, roundings: Mapping[str, float]) -> Dict[str, int]:
+    """``count`` points one by one to the largest weight / (points got + its rounding number); a tie goes to the first of ``weights``."""
     got = dict.fromkeys(weights, 0)
     for _ in range(count):
-        got[max(weights, key=lambda a: weights[a] / (got[a] + 0.5))] += 1
+        got[max(weights, key=lambda a: weights[a] / (got[a] + roundings[a]))] += 1
     return got
 
 
@@ -126,13 +143,17 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
     return (row[attribute] - sum(others) / len(others) if others else 0.0), attribute
 
 
-def _reasons(pushes: _Pushes, placed: Mapping[str, int], base: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
-    """The two reasons that push hardest toward the attributes that got more than their ``base`` share (all, when none did).
+def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, float], base: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
+    """The two reasons that push hardest toward the attributes that got more than their ``base`` share and whose weights ``asked`` for more
+    than it (all, when no attribute got more; none is named when the rounding alone gave every extra point).
 
     When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named.
     """
     opened = list(placed)
-    raised = [a for a in opened if placed[a] > base[a]] or opened
+    over = [a for a in opened if placed[a] > base[a]]
+    raised = [a for a in over if asked[a] > base[a]] if over else opened
+    if not raised:
+        return ()
     named: list[Tuple[float, GrowthReason]] = []
     for reason, row in pushes.items():
         margin, attribute = _margin(row, raised, opened)

@@ -429,6 +429,8 @@ class LevelUpChoiceValues(BaseModel):
     fights_full_at: int = Field(..., ge=1, strict=True, description="This many remembered fight outcomes give the fights reason its full strength")
     wounds_full_at: int = Field(..., ge=1, strict=True, description="This many unhealed wounds give the wounds reason its full strength")
     least_reason: float = Field(..., ge=0.0, le=2.0, strict=True, description="The least difference of push for a reason to be named")
+    rounding_step: float = Field(..., gt=0.0, lt=1.0, strict=True, description="How far the number that rounds a level's points moves from one level to the next")
+    rounding_least: float = Field(..., gt=0.0, lt=1.0, strict=True, description="The least that number can come to")
 
     @model_validator(mode="after")
     def validate_rows(self) -> "LevelUpChoiceValues":

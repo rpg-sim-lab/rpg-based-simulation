@@ -39,6 +39,8 @@ class LevelUpChoice:
     fights_full_at: int
     wounds_full_at: int
     least_reason: float
+    rounding_step: float
+    rounding_least: float
 
 
 def _read_only_rows(rows: Mapping[Any, Mapping[Any, float]]) -> Mapping[Any, Mapping[Any, float]]:
@@ -84,6 +86,8 @@ def _choice(record: ProgressionSettingsDefinition) -> LevelUpChoice:
         fights_full_at=values.fights_full_at,
         wounds_full_at=values.wounds_full_at,
         least_reason=values.least_reason,
+        rounding_step=values.rounding_step,
+        rounding_least=values.rounding_least,
     )
 
 

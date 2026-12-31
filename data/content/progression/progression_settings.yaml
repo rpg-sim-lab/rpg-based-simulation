@@ -20,7 +20,9 @@
 #   gets gain x levels. The gains of the open ones are summed, and the body places that many points.
 # level_up_choice (TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO; owner #1093 8119554379; rpg-designer's first values,
 #   src/engine/level_up_choice.py). weight = gain x max(least_weight, 1 + the reasons' pushes) x the height part; points go one by one
-#   to the largest weight / (points got this level + 0.5), a tie to the first of open_attributes.
+#   to the largest weight / (points got this level + d), a tie to the first of open_attributes.
+#   d (TCK-20261231-A-SMALL-PUSH-COUNTS-OVER-THE-LEVELS, rpg-designer's values): max(rounding_least, fraction part of
+#   (the body's seeded draw for the attribute + new level x rounding_step)), so a push too small for a whole point shows over the levels.
 #   push: temperament reads 2 x bravery - 1; fights (easy wins - near deaths and losses) / max(fights_full_at, those);
 #   flights (remembered flights) / max(fights_full_at, all remembered outcomes); wounds min(1, unhealed / wounds_full_at).
 #   taste, chance: the most either way. kind_push: a push for every signal level a species' attribute_tendencies may say.
@@ -77,6 +79,8 @@
     fights_full_at: 3
     wounds_full_at: 3
     least_reason: 0.1
+    rounding_step: 0.618
+    rounding_least: 0.01
   attribute_gain_per_level:
     vitality: 3
     strength: 3

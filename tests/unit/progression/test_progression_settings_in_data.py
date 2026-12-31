@@ -100,6 +100,7 @@ def test_the_data_values_equal_todays_literals(catalog):
     assert {band: row[LevelUpReason.FLIGHTS] for band, row in rules.wits.items()} == {"small": 0.0, "medium": 0.5, "large": 1.0}
     assert (rules.kind_push["none"], rules.kind_push["very_low"]) == (-0.3, -0.3)
     assert (rules.taste, rules.chance, rules.least_weight, rules.height_ratio, rules.fights_full_at, rules.wounds_full_at, rules.least_reason) == (0.5, 0.15, 0.2, 3.0, 3, 3, 0.1)
+    assert (rules.rounding_step, rules.rounding_least) == (0.618, 0.01)
     assert dict(s.attribute_gain_per_level) == {"vitality": 3, "strength": 3, "endurance": 2, "agility": 2, "perception": 1, "spirit": 1}
     assert dict(s.skill_unlocks) == {2: ("power_strike",), 5: ("swift_reflexes",), 10: ("fireball",)}
     assert (s.largest_stamina_base, s.largest_stamina_per_endurance, s.largest_stamina_counted_from) == (100, 5, 5)
@@ -145,7 +146,8 @@ def test_another_total_of_gains_is_accepted(catalog):
     assert ProgressionSettingsDefinition(**values).attribute_gain_per_level["strength"] == 8
 
 
-_CHOICE_KEYS = ("open_attributes", "push", "taste", "chance", "kind_push", "wits", "least_weight", "height_ratio", "fights_full_at", "wounds_full_at", "least_reason")
+_CHOICE_KEYS = ("open_attributes", "push", "taste", "chance", "kind_push", "wits", "least_weight", "height_ratio", "fights_full_at", "wounds_full_at", "least_reason",
+                "rounding_step", "rounding_least")
 
 
 def _refused(catalog, choice) -> None:
@@ -166,6 +168,7 @@ def test_each_key_of_the_choice_is_required(catalog, key):
     ("open_attributes", []), ("open_attributes", ["strength", "strength"]), ("open_attributes", ["strength", "luck"]),
     ("taste", 1.1), ("chance", -0.1), ("kind_push", {"low": -1.5}), ("least_weight", 0.0), ("height_ratio", 0.0),
     ("fights_full_at", 0), ("wounds_full_at", 0), ("least_reason", -0.1),
+    ("rounding_step", 0.0), ("rounding_step", 1.0), ("rounding_least", 0.0), ("rounding_least", 1.0),
 ])
 def test_an_unknown_attribute_or_out_of_range_number_of_the_choice_is_refused(catalog, key, bad):
     choice = _record(catalog).model_dump()["level_up_choice"]
