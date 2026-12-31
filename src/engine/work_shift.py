@@ -27,6 +27,7 @@ from src.engine.need_pull import step_travel_ticks
 from src.engine.place_tax import building_holder, tax_on
 from src.engine.serves import serves
 from src.engine.service_admission import admits
+from src.engine.sleep_debt import debt_change_per_tick, must_collapse
 from src.engine.starvation import STARVING_LINE, hp_loss_period
 from src.engine.walking_clock import own_pace
 from src.engine.way_in_range import way_in_range
@@ -119,8 +120,14 @@ def shift_takeable(entity: Any, state: Any, work_pos: Any) -> bool:
     whole-step sum the pull uses (``need_pull.step_travel_ticks``: the walk to the work, `shift_ticks` and the walk on to the meal, at the body's own pace); the ticks before the line are
     ``(STARVING_LINE - hunger) / rate`` (0 once past it); the health lost on the way is ``ticks_past_line / hp_loss_period``; the step is takeable while
     ``hp - that`` stays above 0. No new constant, no margin. One definition for the open step, the arrival action and the wake: a shift is never started that the
-    next tick would interrupt."""
-    return shift_survivable(entity, state, work_pos) and not held_work_is_threatened(entity, state)
+    next tick would interrupt. A shift also stops when the body collapses, so it is takeable only when the body stays awake to its end (:func:`_awake_to_the_end`); else it sleeps first."""
+    return shift_survivable(entity, state, work_pos) and _awake_to_the_end(entity, work_pos) and not held_work_is_threatened(entity, state)
+
+
+def _awake_to_the_end(entity: Any, work_pos: Any) -> bool:
+    """True when the sleep debt stays under the collapse line for the walk to the work and the whole shift."""
+    ticks = step_travel_ticks(entity.navigation.position, work_pos, own_pace(entity), float(shift_ticks(entity)))
+    return not must_collapse(entity.biological.sleep_debt + ticks * debt_change_per_tick(need_rates(entity)[1], asleep=False))
 
 
 def shift_survivable(entity: Any, state: Any, work_pos: Any) -> bool:

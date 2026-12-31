@@ -12,6 +12,7 @@ from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.opening_steps import CAN_ALREADY_PAY, opening_steps, work_in_reach
 from src.ai.goals.scorers import EatScorer
 from src.ai.goals.ways import WayKind, ways_in_reach
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.models.inventory import ItemStack
@@ -23,19 +24,22 @@ from src.engine.building_arrival import building_arrival_update
 from src.engine.need_pull import hunger_pull
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.service_admission import PaymentLaw
+from src.engine.sleep_debt import COLLAPSE_LINE
 from src.engine.starvation import STARVING_LINE, hp_loss_period
-from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.engine.work_shift import shift_takeable
-
-SHIFT_TICKS = 200  # the row's length (data/content/actions/action_rows.yaml)
 from src.engine.work_wake import held_work_is_threatened
 from tests.helpers.chosen_fight import struck_by
+
+SHIFT_TICKS = 200  # the row's length (data/content/actions/action_rows.yaml)
 
 
 @pytest.fixture(scope="module", autouse=True)
 def _consumers():
     from src.content.repository import CatalogRepository
-    from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+    from src.engine.behavior_consumers import (
+        configure_behavior_consumers,
+        reset_behavior_consumers,
+    )
 
     repo = CatalogRepository("data/content")
     repo.load_all()
@@ -67,7 +71,12 @@ def _state(entity, *buildings, tick=500):
 # (the worker is a human of faction town_council: keeps_coin_and_trades, S1's _person_places gate property; the scene builds no region, so the helper itself cannot run). Nothing else about a scene or any assertion changes.
 def _knows_inns(entity, state, hand=False):
     from src.content.perception_settings import perception_settings
-    from src.engine.known_places import _building_place, arrival_places, perceive_places, with_known_places
+    from src.engine.known_places import (
+        _building_place,
+        arrival_places,
+        perceive_places,
+        with_known_places,
+    )
     if hand:
         places = [_building_place(state, b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"]
     else:
@@ -127,6 +136,18 @@ def test_boundary_projected_health_of_exactly_zero_is_not_takeable():
     assert exact == int(exact), "the pin needs a whole number of lost health points; adjust walk/onward"
     assert not shift_takeable(_hp(ent, int(exact)), state, work_pos)        # projected 0: not alive at the meal
     assert shift_takeable(_hp(ent, int(exact) + 1), state, work_pos)        # projected 1: alive
+
+
+@pytest.mark.parametrize("under_the_line,takeable", [(0.5, True), (-0.5, False)])
+def test_a_shift_is_takeable_only_when_the_body_stays_awake_to_its_end(under_the_line, takeable):
+    """A shift stops at a collapse, so a body too tired for the walk and the whole shift does not start one: it sleeps first."""
+    walk = 16.0                                     # a human takes 1.25 ticks a tile
+    ent = _worker()
+    awake = walk * 1.25 + SHIFT_TICKS
+    debt = COLLAPSE_LINE - awake * need_rates(ent)[1] - under_the_line
+    ent = replace(ent, biological=replace(ent.biological, sleep_debt=debt))
+    work_pos = (ent.navigation.position[0] + walk, ent.navigation.position[1])
+    assert shift_takeable(ent, _at(ent, work_pos, 1.0), work_pos) is takeable
 
 
 def test_the_line_used_is_the_one_the_starvation_code_names():

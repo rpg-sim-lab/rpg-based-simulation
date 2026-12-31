@@ -113,8 +113,9 @@ Step 4: paid work runs on the record (row `paid_shift`, target sort BUILDING), p
 - The `WORK` task is only a request; the start asks `shift_startable` again. `SHIFT_START`, `SHIFT_TICKS`, `work_update` and `shift_done` are gone; `shift_held` asks the record.
 - Who comes first is decided in the action step, not in the resolver: bodies are taken by (start tick, id) and a thing one body took is gone for the next (TARGET_GONE), so only one transfer per thing reaches the resolver, which still goes by id. A node with more charges left serves both.
 - Also asking the record now: level of detail, and the step off a door tile.
+- Ruling by rpg-planner (agreed by rpg-designer), after q1330: a shift stops at a collapse, so an exhausted body began one every 30 ticks and earned nothing. A shift is now takeable only when the body stays awake through the walk and the whole shift; else it sleeps first, in the open when it cannot pay a bed.
 - **Divergence number: rpg-planner's** (a hit in the last tick stops the shift; a stopped shift pays the part).
-- Still naming the removed `SHIFT_TICKS` (testing-planner's): its rows in `tests/architecture/tuning_literal_{allowlist,baseline}.yaml`.
+- The allowlist row of the removed `SHIFT_TICKS` is deleted (rpg-planner); the frozen baseline keeps its row.
 - Expectations changed (old -> new, rule): the worker's arrival task carried `shift_start` -> a plain request (the record holds the start); the router paid at the last tick -> the router only asks (ruling 9); a stunned worker at its paying tick got 0 -> 5 of 6 (ruling 14, collapse pays the part); a lapsed `WORK` task was "not held" by elapsed ticks -> by having no record (ruling 9); away from the inn the task ended through `shift_done` -> the request is taken up (ruling 8). Scenes that staged a shift by its task now stage a record.
 
 - `registries/mechanisms.yaml`: the `town_services` binding and note that named the removed `work_update` now name `shift_wage` (content is rpg-planner's: please check).
