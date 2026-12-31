@@ -1,0 +1,56 @@
+# Result of the first test of the power score (TCK-20261231-A-POWER-SCORE-OF-A-CREATURE-IS-TRIED-IN-ARENA-FIGHTS).
+# score = 100 / human_level_1 x health^w x attack^w x (1 + defence)^w x quickness^w / (1 - graze)^w
+# Read by nothing in the game. Written by hand from the page of read_lines.py; a new run writes a new file.
+date: 2026-12-31
+fought_on_commit: b5fcf53f629954a8a9e223cf9ea41f4f6b0cec3a
+fights: 2466
+fitted_on: 1596
+checked_on: 870
+limits: melee, one against one, full health, side by side; no skills, no magic, no gear, no terrain
+scale: a level-1 human is 100
+human_level_1: 1283.51  # its product before the scale
+weights:
+  health: 0.7847
+  attack: 1.0000
+  defence: 0.2710
+  quickness: 0.5311
+  graze: 0.3564
+wrong_winners_in_100:  # fights with a body the fit never saw, every gap
+  product: 1.8
+  sum: 6.2
+  true_power: 6.1
+near_equal: not settled  # the higher score won 63 of 90 fights of bodies under 5% apart (goal 40 to 60 in 100); 9 pairs only, and 80 of the 90 fights were in the fit
+place: >-
+  In close fights the place decides. Of 1,233 seeds fought from both places the same body won 1,169 times; of the other 64 the body on the right
+  (the higher id) won 60. Every pair is fought from both places, so the weights are not tilted. The next run must part place and id.
+scores:
+  troll-10: 3231
+  troll-5+attack: 2870
+  troll-5+health: 2630
+  troll-5+quickness: 2373
+  troll-5+defence: 2120
+  troll-5+graze: 2034
+  troll-5: 1913
+  orc-10: 1792
+  orc-5+attack: 1382
+  orc-5+health: 1266
+  orc-5+quickness: 1143
+  troll-1: 1075
+  human-10: 1064
+  orc-5+defence: 1018
+  orc-5+graze: 980
+  wolf-10: 953
+  orc-5: 921
+  goblin-10: 778
+  human-5: 431
+  orc-1: 402
+  wolf-5: 360
+  goblin-5: 286
+  human-1: 100
+  goblin-1+attack: 98
+  wolf-1: 93
+  goblin-1+health: 90
+  goblin-1+quickness: 81
+  goblin-1+defence: 71
+  goblin-1+graze: 70
+  goblin-1: 66
