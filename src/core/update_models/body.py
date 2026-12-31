@@ -1,4 +1,4 @@
-"""Body-side update records: task,biological, attribute, lifecycle and reward updates."""
+"""Body-side update records: task, biological, attribute, lifecycle and reward updates."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace

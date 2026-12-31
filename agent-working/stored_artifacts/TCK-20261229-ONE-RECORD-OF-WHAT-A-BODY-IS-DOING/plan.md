@@ -111,7 +111,7 @@ One pull request, five worker steps:
 2. **Harvest**: the one place for actions, and who acts and who walks ask the record.
 3. **Picking up, looting and chests**, by request (3a).
 4. **Paid work**, `part`, and who comes first at one tree. Then 4b: the old part is removed and the saved form takes version 8 (paid work counts on the old part until then; cut changed by rpg-planner, 2026-12-31).
-5. **Wakes and head start**, the scenes, the documents.
+5. **Wakes and head start** (5a), then the scenes and the documents (5b; cut by rpg-planner, 2026-12-31).
 
 Then one small pull request per group: eat, gear, potion (its plan says where a body stands while it eats, so that nobody blocks the inn's door for 20 ticks; the count of who holds the door comes first); trade, quest, lesson; craft and repair; stamina for work, and no stamina back during a blow's recovery.
 
@@ -133,6 +133,7 @@ For information:
 - The saved form is at version 7, so this change takes 8, once, in step 4b, when the old part goes. Until then the record is part of the hash only while it is set.
 - Step 1: today's code does have a length for picking up and looting (10 ticks, `interaction.py`), so the two rows ship with 10. To be ruled by rpg-planner.
 - Step 2: the one place runs inside the existing interaction routing slot, after walks and blows, so no clock reading is added. A kind of node with no content row gathers with the default row from the settings file. `HarvestAction` went with `HarvestSystem`, whose length it was the only user of.
+- Step 4b: the readers that ask the record (the leader's check, the movement candidates) now see paid work too. Wanted: a body at paid work stands still like any other busy body (rpg-planner).
 
 ## Design review
 Two rounds, 2026-12-29. Record FIT, data row FIT, order within a tick FIT after its notes were taken in: a new choice counts in the tick it is made, and a body that flees from paid work is paid its part. Sentence for the pull request: "The record and its data row fit for later actions such as trade, craft and talk, and a body's new choice takes effect in the tick it is made."
