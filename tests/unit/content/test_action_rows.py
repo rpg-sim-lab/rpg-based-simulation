@@ -79,6 +79,22 @@ def test_a_from_target_row_takes_the_things_number_and_refuses_none() -> None:
         action_ticks("harvest_light", AttributeComponent(), catalog=repo)
 
 
+@pytest.mark.parametrize(("name", "changes"), [
+    ("pick_up", None), ("loot", None), ("paid_shift", None),
+    ("pick_up", {"sort": "work"}), ("loot", {"sort": "work"}), ("paid_shift", {"sort": "take"}),
+    ("pick_up", {"ticks": "from_target"}), ("paid_shift", {"ticks": "from_target"}),
+    ("harvest_heavy", {"when_stopped": "part"}),
+], ids=["pick_up_gone", "loot_gone", "shift_gone", "pick_up_is_work", "loot_is_work", "shift_is_take", "pick_up_from_target", "shift_from_target", "part_of_a_node"])
+def test_a_row_the_code_cannot_use_stops_the_load_naming_the_file_and_the_row(tmp_path: Path, name: str, changes) -> None:
+    shipped = yaml.safe_load((REAL / ROWS).read_text(encoding="utf-8"))
+    rows = [row if row["id"] != name else {**row, **(changes or {})} for row in shipped if changes is not None or row["id"] != name]
+    if changes == {"sort": "take"}:  # a take row may not pay a part
+        rows = [row if row["id"] != name else {k: v for k, v in {**row, "when_stopped": "lost"}.items() if k != "part_worth"} for row in rows]
+
+    with pytest.raises(ActionContentError, match=rf"actions/action_rows\.yaml: row '{name}'"):
+        _catalog(_tree(tmp_path, rows=rows))
+
+
 def test_a_row_added_in_data_only_is_followed(tmp_path: Path) -> None:
     shipped = yaml.safe_load((REAL / ROWS).read_text(encoding="utf-8"))  # the resource rows name the gathering rows, so they stay
     repo = _catalog(_tree(tmp_path, rows=[*shipped, _row(quicker_with="agility", per_point=0.05, most=0.5)]))

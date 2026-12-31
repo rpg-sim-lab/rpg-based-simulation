@@ -15,6 +15,8 @@ ACTION_ROWS_FILE = "data/content/actions/action_rows.yaml"
 ACTION_SETTINGS_FILE = "data/content/actions/action_settings.yaml"
 #: ``ticks`` of a row whose length the worked thing's own row gives.
 FROM_TARGET = "from_target"
+#: The rows the code names itself (picking up, the loot of a corpse or a chest, a paid shift) and the sort it expects of each. None of them has a thing that says its length.
+ROWS_THE_CODE_NAMES = {"pick_up": "take", "loot": "take", "paid_shift": "work"}
 _BODY_ATTRIBUTES = tuple(f.name for f in fields(AttributeComponent) if f.init)
 
 
@@ -68,6 +70,10 @@ class ActionRowDefinition(CatalogBaseDefinition):
         """A field that only means something beside another is refused alone."""
         if self.part_worth is not None and self.when_stopped != "part":
             raise ValueError("part_worth needs when_stopped: part")
+        if self.when_stopped == "part" and self.sort != "work":
+            raise ValueError("when_stopped: part needs sort: work (a chest or a node would lose the rest)")
+        if self.ticks == FROM_TARGET and self.sort != "take":
+            raise ValueError(f"ticks: {FROM_TARGET} needs sort: take (only a node says its length)")
         if self.quicker_with is None and (self.per_point is not None or self.most is not None):
             raise ValueError("per_point and most need quicker_with")
         return self
