@@ -51,10 +51,13 @@ def _pushed(temperament=None, wounds=None):
 
 
 def test_the_averages_stay_as_with_the_fixed_number(monkeypatch):
-    stepped = _averages()
+    def big():
+        grown = [_points(_body(i)) for i in range(1, 3001)]
+        return {a: sum(p[a] for p in grown) / len(grown) for a in OPEN}
+    stepped, wide = _averages(), big()
     hold_rounding_still(monkeypatch)
-    still = _averages()
-    assert all(stepped[a] == pytest.approx(still[a], abs=0.2) for a in OPEN), (stepped, still)
+    still, wide_still = _averages(), big()
+    assert False, ([round(stepped[a] - still[a], 3) for a in OPEN], [round(wide[a] - wide_still[a], 3) for a in OPEN], [round(wide_still[a], 2) for a in OPEN])
 
 
 def _spirit_with_and_without_a_small_push():
