@@ -246,7 +246,7 @@ XP_Required = int(100 * (level ** 1.5))
         | medium | 0.5 | 1 | 1 | 0.5 | 1 |
         | large | 0.25 | 1 | 1 | 1 | 1 |
 
-    *   With bravery alone (every other push 0), a body of medium wits and level attributes most often places 5, 2, 2, 1, 1, 1 at bravery 1 and 1, 4, 2, 3, 1, 1 at bravery 0 (the rounding moves a point in the other levels); with no push at all, 3, 3, 2, 2, 1, 1.
+    *   With bravery alone (every other push 0), a body of medium wits and level attributes, of a kind with the general 12 points, most often places 5, 2, 2, 1, 1, 1 at bravery 1 and 1, 4, 2, 3, 1, 1 at bravery 0 (the rounding moves a point in the other levels); with no push at all, 3, 3, 2, 2, 1, 1.
     *   The points are spent as they are given: a level-up leaves `unspent_ap` unchanged. Points a saved body already holds stay as they are.
     *   The `level_up` event carries the totals by attribute, `levels_gained` (the levels those totals cover), the bravery read and at most two reasons with their attribute (never chance): the ones that push hardest toward an attribute that got more than its base share and whose weights ask for more than it. When the rounding alone gave every extra point, no reason is given. When no reason is strong enough the reason is "kind", unless the kind's push points away from there: then no reason is given. The default event path; the rollback extractor reports only the new level.
 *   **One place grants levels**: the evolution phase. XP applied outside it is only counted, and the level follows when that phase next evaluates the body.

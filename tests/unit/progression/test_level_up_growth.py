@@ -372,9 +372,10 @@ def test_the_kind_is_named_when_no_reason_is_strong():
     assert _grow(_body(), settings_with_only()).reasons == (GrowthReason(LevelUpReason.KIND, "strength"),)
 
 
-def test_a_kind_worth_more_points_names_no_reason_for_its_usual_share():
+def test_a_kind_with_its_own_number_names_no_reason_for_its_usual_share():
     """A dragonkin's 20 points put more than 3, 3, 2, 2, 1, 1 everywhere; with no push at all that is the usual share, so nothing is named."""
     assert _grow(_body("dragonkin"), settings_with_only()).reasons == ()
+    assert _grow(_body("goblin"), settings_with_only()).reasons == ()  # 11 points
     assert _grow(_body("dragonkin", 0.9), settings_with_only(LevelUpReason.TEMPERAMENT)).reasons == (GrowthReason(LevelUpReason.TEMPERAMENT, "strength"),)
 
 
