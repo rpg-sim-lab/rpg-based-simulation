@@ -1,0 +1,97 @@
+---
+status: active
+layer: testing
+authority: P1
+audience: agent
+ticket_id: TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE
+phase: open
+date: 2026-12-31
+tags: [testing]
+---
+
+# TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE
+
+## Title
+The daily world report is built and posted by a job on the host, on an issue of a private repository
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R1
+
+## Estimate
+files 9; src 0; layers 1
+
+## Request Summary
+Owner decision of 2026-12-31, given to lead-planner-u24 and recorded on the owner's private decisions issue (comment 8248514558): new daily world reports go to an issue of a private repository, now, as a small change; issue #1355 stays as history; the failure reports stay public. Until it works, reports go on to #1355.
+
+## Scope
+1. `tools/test_architecture/daily_report_publish.py` (new): finds the finished daily batches of main that have no report yet, builds each report from the batch's artifacts with the code that builds it today, and posts it on the target issue. A run that left no batch gets the short "no report" text, as today.
+2. `daily_report_post.py`: a report is known by its marker, from the workflow's login or the owner's; answers keep working when both come from the owner's login. The duration of a finished run is its own, not the time until now.
+3. `daily_report_gather.py`: the earlier reports and answers are those of #1355 followed by those of the target issue.
+4. `nightly-batch.yml`: the report is no longer written, put in the run summary, uploaded or posted there. The batch, its technical report and its artifacts stay as they are.
+5. Timer and service templates; the runbook.
+
+## Out of Scope
+- What the report says.
+- The technical batch report and the batch's artifacts: they stay public.
+- The failure reports (#390, #1097, #1135).
+- An access key: the job uses the login that is already on the host.
+
+## Acceptance Criteria
+- [ ] AC1: each finished daily batch of main gets exactly one report on the target issue, also when the job runs twice, runs late, or two batches finished in between (oldest first).
+- [ ] AC2: nothing is posted unless the target repository is private and is not the source repository, and the comments of both issues could be read. The target is named only in a file on the host.
+- [ ] AC3: the owner's answers on #1355 still count, and so do answers on the new issue; a report is never read as an answer. The history rows go on.
+- [ ] AC4: a pull request number in a posted report leads to the source repository.
+- [ ] AC5: the workflow writes no daily report to a public place and has no job that may write to issues.
+- [ ] AC6: one real batch is built through the new command without posting, and equals its report on #1355 apart from the named differences.
+- [ ] AC7: after the merge, the first report is on the private issue.
+
+## Related Tickets
+- TCK-20261225-THE-DAILY-BATCH-POSTS-A-PLAIN-REPORT-OF-WHAT-STANDS-OUT-EVERY-DAY (built the report)
+- TCK-20261228-A-DAILY-REPORT-ABOUT-THE-AGENTS-WORK-IS-POSTED-EACH-MORNING (the pattern: target file, private check, timer)
+
+## Related Docs
+- docs/testing/nightly_batch_runbook.md
+
+## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE/
+
+## Related Code Areas
+- tools/test_architecture/daily_report_{post,gather,publish}.py
+- .github/workflows/nightly-batch.yml
+- tools/sessions/systemd/
+
+## Assumptions / Open Questions
+- The owner installs the timer; no seat does. Until then the testing planner can run the command by hand.
+- The host must be on. A missed run is made up: the job posts every batch that has no report yet.
+
+## Durable state, lifecycle and clocks
+None in the game. On the host: one target file and one lock file.
+
+## Problem
+The report is a comment on a public issue, written by the workflow. The workflow's own token cannot write to another repository.
+
+## Approach
+The batch keeps running on GitHub; a job on the host builds and posts the report with the login that is already there. This needs no key in a public repository.
+
+## Revert Path
+Revert the PR and stop the timer; the workflow posts on #1355 again.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
