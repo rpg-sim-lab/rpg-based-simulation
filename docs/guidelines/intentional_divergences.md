@@ -4667,3 +4667,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
 - **Limits**: levels now raise perception, so a body that grows it is also surer about an opponent's strength (that rule is unchanged). Perception does not change how many leads a body holds: the code that would derive that limit has no caller. At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over a level. All numbers are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_keen_body_notices_an_enemy_at_night_through_kernel.py`, `tests/unit/world/test_perception_reach.py`.
+
+### 2.351 Spirit Takes Level-Up Points (ch01 Level Up Rewards; owner #1093 8171585807; TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS; amends 2.350)
+- **Legacy Behavior**: spirit, the defence against magic, did not grow by levels.
+- **New Behavior**: spirit is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 1, spirit 1. No signal reason pushes it; kind, taste and chance do. A species row names the kind's word `willpower`, and the settings say which name is read.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: perception gets half of what it got before (1 of 12 by weight). No body stores that magic hurt it, so that is no reason. Points already placed are not moved. All numbers are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_that_grew_spirit_takes_less_from_a_fireball.py`, `tests/unit/progression/test_level_up_growth.py`.

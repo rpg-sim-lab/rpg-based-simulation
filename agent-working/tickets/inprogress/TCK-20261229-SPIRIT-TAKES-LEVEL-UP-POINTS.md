@@ -37,7 +37,7 @@ Owner: the nine attributes version 2, #1093 8171585807. Spirit is the defence ag
 
 ## Scope
 1. Spirit joins the data list of attributes open to points.
-2. Its reason, as data: the body was hurt by magic.
+2. Its reasons are kind, taste and chance. The kind's word for it on a species row is `willpower`, named in data. (Corrected: "the body was hurt by magic" has no source, no body stores it; see investigation.md.)
 
 ## Out of Scope
 New uses of spirit, healing magic, charisma.
@@ -75,13 +75,31 @@ Data list and one reason.
 Revert the PR.
 
 ## Implementation Notes
-Not started.
+- Spirit is last in `open_attributes`; the gains are 3, 3, 2, 2, 1, 1; all four push rows hold 0 for it.
+- `kind_word` is a new map in the level-up choice settings, empty by default. A key that is not open is refused by the schema; a name that is no foundation attribute stops the catalog load.
+- The first acceptance criterion compared a burned body with its twin. As planned, the proof is instead: a body that grew spirit takes less from one fireball than the same body with its start spirit, and the same from a weapon.
+- The scene places the grown attributes on the mage scene's defender, so that only the attributes differ between the two arms.
+
+## Changed expectations
+Rule for all: spirit is open and the gains of a level are 3, 3, 2, 2, 1, 1 (was 3, 3, 2, 2, 2).
+
+| Test | Old | New |
+|---|---|---|
+| level-up growth: split with no reason | 3,3,2,2,2 | 3,3,2,2,1,1 |
+| level-up growth: small wits, five levels | 15,15,10,10,10 | 15,15,10,10,5,5 |
+| level-up growth: bravery 1 and 0 | 5,2,2,1,2 and 1,4,2,3,2 | 5,2,2,1,1,1 and 1,4,2,3,1,1 |
+| level-up growth: flights alone | 2,3,3,2,2 | 2,3,3,2,1,1 |
+| level-up growth: one and three levels at bravery 0.9 | 4,2,2,2,2 and 12,6,6,6,6 | 4,2,2,2,1,1 and 12,6,6,6,3,3 |
+| level-up growth: event payload | perception 2 | perception 1, spirit 1 |
+| level-up growth: another total of gains | vitality 7 | vitality 6, spirit 1, so the total stays 18 |
+| settings in data: open attributes, push rows, gains | five attributes, perception 2 | six, perception 1, spirit 1 |
+| scene: bravery splits the points | 2,4,2,2,2 and 4,2,2,2,2; wolf 3,3,2,2,2 | 2,4,2,2,1,1 and 4,2,2,2,1,1; wolf 3,3,2,2,1,1 |
 
 ## Test Summary
-Not started.
+Pending the queued check.
 
 ## Files Changed
-None yet.
+`data/content/progression/progression_settings.yaml`, `src/content/settings_schema.py`, `src/content/progression_settings.py`, `src/content/repository.py`, `src/engine/level_up_choice.py`, the progression and quest unit tests, the two level-up scenes (one new), and the documents (Bible chapter 01, the attribute progression contract, divergence 2.351).
 
 ## Completion Summary
 Not started.
