@@ -87,7 +87,7 @@ Run 1 built the arena, the bodies, the fit, the page and their tests. The 4,350 
 **Bodies:** level-1 numbers are the stat profiles commoner, wolf, goblin raider, orc brute and troll brute; levels 5 and 10 come from the game's level-up and apply code (seed 42). Raised bodies are built on goblin-1, orc-5 and troll-5. The base term moves with a raised number, so a re-derivation after a wound keeps it. Quickness comes only from agility, so that body gets more agility and a lower base graze term; its other final stats do not move.
 
 ## Test Summary
-Light run of `tests/tools/test_power_score_fit.py`, `test_power_score_arena.py` and `test_tools_orphan_check.py`: 26 passed. Queued job q1335 on b5fcf53f62: tests passed (11 passed), trial run passed (20 fights, no marked row, 0.82 s a fight: all 4,350 fights about 59 minutes on one job, 36 with three seeds, before early stops), mypy named six type errors, fixed in the next commit.
+Light run of `tests/tools/test_power_score_fit.py`, `test_power_score_arena.py` and `test_tools_orphan_check.py`: 26 passed. Queued job q1335 on b5fcf53f62: tests passed (11 passed), trial run passed (20 fights, no marked row, 0.82 s a fight: all 4,350 fights about 59 minutes on one job, 36 with three seeds, before early stops), mypy named six type errors, fixed in the next commit. Queued job q1336 on 22a22f75da: mypy passed, tests passed (11 passed).
 
 ## Files Changed
 - `tools/rpg_measure/power_score/`: `bodies.py`, `arena.py`, `fit.py`, `page.py`, `run_trial.py`, `run_part_one.py`, `run_part_two.py`, `read_lines.py`, `__init__.py`
