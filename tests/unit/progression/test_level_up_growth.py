@@ -19,11 +19,25 @@ from src.content.settings_schema import ATTRIBUTE_NAMES
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Domain, EntityRole, LevelUpReason
 from src.core.state import AuthoritativeState, PersonalityComponent, WoundState
-from src.core.updates import EntityUpdate, GrowthReason, IdentityUpdate, LevelGrowth, RewardUpdate, StateUpdate
+from src.core.updates import (
+    EntityUpdate,
+    GrowthReason,
+    IdentityUpdate,
+    LevelGrowth,
+    RewardUpdate,
+    StateUpdate,
+)
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.apply import ApplyPath
+from src.engine.behavior_consumers import get_kind_properties
 from src.engine.evolution import EvolutionSystem
-from src.engine.level_up_choice import _draw, _flights_signal, _place_points, choose_level_up_growth
+from src.engine.level_up_choice import (
+    _draw,
+    _flights_signal,
+    _lasting_pushes,
+    _place_points,
+    choose_level_up_growth,
+)
 from src.observability.event_shapers import ProgressionShaper
 from src.platform.rng import DeterministicRNG
 from src.progression.leveling import LevelingService
@@ -203,7 +217,7 @@ def _with_kind_push(settings, **words: float):
 
 
 def test_the_kinds_word_alone_moves_points():
-    # A wolf's strength row is "medium", it has none for vitality. 0.3 alone no longer tells the two apart at five open attributes.
+    # A wolf's strength row is "medium", it has none for vitality. 0.3 alone no longer tells the two apart at six open attributes.
     on = _with_kind_push(settings_with_only(LevelUpReason.KIND), medium=0.6)
     strength, vitality = _split(_body("wolf"), on)
     assert strength > vitality
@@ -227,15 +241,24 @@ def test_the_kinds_word_for_spirit_is_read_under_the_name_in_the_data():
 
 
 def test_a_kind_without_the_word_gets_no_push_on_spirit():
-    """A troll has no willpower word: the map changes nothing for it."""
-    assert _four(_body("troll"), _kind_only(), levels=5) == _four(_body("troll"), _kind_only(kind_word={}), levels=5)
+    """A troll has no willpower word: its kind pushes spirit neither way, where a dwarf's pushes it up and a spider's down."""
+    settings = progression_settings()
+    rules = settings.level_up_choice
+
+    def pushed(kind):
+        species, _ = get_kind_properties(kind)
+        pushes = _lasting_pushes(_body(kind), rules, rules.wits["medium"], species.attribute_tendencies, DeterministicRNG(42))
+        return pushes[LevelUpReason.KIND]["spirit"]
+
+    assert pushed("dwarf") > 0.0 > pushed("spider")
+    assert pushed("troll") == 0.0
 
 
 def test_dwarves_place_more_spirit_than_humans_on_average():
-    """Kind, taste and chance work by themselves: 300 bodies of each kind, their own ids, five levels."""
+    """300 calculated bodies, five levels, each once as a dwarf and once as a human: the same id has the same taste and chance, so only the kind differs."""
     spirit = OPEN.index("spirit")
-    dwarves, humans = ([_four(_body(kind, entity_id=i), levels=5)[spirit] for i in ids] for kind, ids in (("dwarf", range(1, 301)), ("human", range(301, 601))))
-    assert sum(dwarves) / len(dwarves) > sum(humans) / len(humans), (sum(dwarves), sum(humans))
+    dwarves, humans = (sum(_four(_body(kind, entity_id=i), levels=5)[spirit] for i in range(1, 301)) for kind in ("dwarf", "human"))
+    assert dwarves > humans, (dwarves, humans)
 
 
 @pytest.mark.parametrize("reason,field", [(LevelUpReason.TASTE, "taste"), (LevelUpReason.CHANCE, "chance")])

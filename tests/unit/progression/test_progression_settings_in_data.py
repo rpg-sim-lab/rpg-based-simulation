@@ -195,11 +195,12 @@ def test_a_kind_word_for_an_attribute_that_is_not_open_is_refused(catalog):
     _refused(catalog, choice)
 
 
-def test_a_kind_word_no_species_row_may_use_stops_the_load(catalog):
+@pytest.mark.parametrize("words,read_as", [({"spirit": "soul"}, "soul"), ({}, "spirit")], ids=["an unknown name", "no name given"])
+def test_a_kind_word_no_species_row_may_use_stops_the_load(catalog, words, read_as):
     values = _record(catalog).model_dump()
-    values["level_up_choice"]["kind_word"] = {"spirit": "soul"}
+    values["level_up_choice"]["kind_word"] = words
     record = ProgressionSettingsDefinition(**values)
-    with pytest.raises(KindWordError, match="'spirit' under 'soul'"):
+    with pytest.raises(KindWordError, match=f"'spirit' is read as '{read_as}'"):
         check_kind_words(SimpleNamespace(progression_settings={PROGRESSION_SETTINGS_ID: record}, attributes=catalog.attributes))
     check_kind_words(catalog)
 

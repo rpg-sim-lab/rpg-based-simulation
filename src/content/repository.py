@@ -343,11 +343,13 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
 
 
 def check_kind_words(repo: "CatalogRepository") -> None:
-    """A species row names its tendencies by the foundation attributes, so the level-up choice may read no other name."""
+    """A species row names its tendencies by the foundation attributes, so the level-up choice may read an open attribute under no other name."""
     for settings in repo.progression_settings.values():
-        for attribute, word in settings.level_up_choice.kind_word.items():
+        choice = settings.level_up_choice
+        for attribute in choice.open_attributes:
+            word = choice.kind_word.get(attribute, attribute)
             if word not in repo.attributes:
-                raise KindWordError(f"kind_word reads {attribute!r} under {word!r}, which foundation/attributes.yaml does not declare")
+                raise KindWordError(f"the kind's word for {attribute!r} is read as {word!r}, which foundation/attributes.yaml does not declare")
 
 
 def check_skill_unlocks(repo: "CatalogRepository") -> None:

@@ -43,7 +43,8 @@ Owner: the nine attributes version 2, #1093 8171585807. Spirit is the defence ag
 New uses of spirit, healing magic, charisma.
 
 ## Acceptance Criteria
-- Real kernel, default flags, two kinds or more, judged by the final result, with a control: a body that was burned in its fights puts more into spirit than its twin that met only weapons, and takes less from the next fireball.
+- Real kernel, default flags, two kinds, judged by the final result, with a control: bodies of one kind place their points differently, and a body that grew spirit takes less from a fireball than its twin that grew none, a weapon blow the same. (Was: a burned body puts more into spirit. No body stores that magic hurt it; changed by rpg-designer, 2026-12-31.)
+- Over 300 calculated bodies a dwarf places more spirit on average than the same body as a human.
 - Every new number is content; a wrong one stops the load.
 - The change records its event where one is missing; the PR body has the Watch / Wrong if line and the SimQ coverage line.
 
@@ -93,7 +94,14 @@ Rule for all: spirit is open and the gains of a level are 3, 3, 2, 2, 1, 1 (was 
 | level-up growth: event payload | perception 2 | perception 1, spirit 1 |
 | level-up growth: another total of gains | vitality 7 | vitality 6, spirit 1, so the total stays 18 |
 | settings in data: open attributes, push rows, gains | five attributes, perception 2 | six, perception 1, spirit 1 |
+| old quest regression: a level's points | 3,3,2,2,2 | 3,3,2,2,1,1 |
+| taste alone: two bodies of one kind differ | in perception | in perception and in spirit |
+| settings in data: every species word has a push | read under the attribute's name | read under the name in the map |
 | scene: bravery splits the points | 2,4,2,2,2 and 4,2,2,2,2; wolf 3,3,2,2,2 | 2,4,2,2,1,1 and 4,2,2,2,1,1; wolf 3,3,2,2,1,1 |
+
+## Findings of the fresh review
+- Known limit: each level is rounded to whole points by itself, so a small push on an attribute of weight 1 vanishes at every level. By calculation (20,000 bodies, five levels) 77 of 100 dwarves and 78 of 100 humans have exactly 5 more spirit; the averages are 5.5 and 5.2. rpg-designer: this ships, and TCK-20261231-A-SMALL-PUSH-COUNTS-OVER-THE-LEVELS follows at once.
+- Repaired: the load check asks the name of every open attribute (a missing map would have silenced every kind's word), the test of a kind without the word reads the push itself, the dwarf and the human of a pair share their draws.
 
 ## Test Summary
 - Queued check on 81e953504052: progression, content, core and observability unit folders, the quest progression regression and seven scenes: 3314 passed, 1 failed, 1 skipped; mypy passed. The failure was the new test of the kind's word, whose push was hidden by whole points.
