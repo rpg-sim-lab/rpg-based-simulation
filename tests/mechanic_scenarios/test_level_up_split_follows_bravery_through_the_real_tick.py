@@ -4,6 +4,7 @@ TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
 Through a real Kernel tick: a goblin (medium wits) and a dragonkin (large wits) gain the same level and receive the same 12 points, split
 by their bravery (0.1 and 0.9 for each kind). Control, only the kind differs: a wolf (small wits) of bravery 0.9 grows 3/3/2/2/1/1.
 Every reason but bravery is switched off; the others have their own scene (test_a_body_places_its_level_up_points_by_its_life.py).
+The rounding is held still too, so the split is bravery's alone.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
-from tests.helpers.level_up import settings_with_only
+from tests.helpers.level_up import hold_rounding_still, settings_with_only
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 ATTACKER_ID = 1
@@ -57,6 +58,7 @@ def _gains(*, kind: str, bravery: float) -> tuple[int, ...]:
 def bravery_alone(monkeypatch):
     settings = settings_with_only(LevelUpReason.TEMPERAMENT)
     monkeypatch.setattr("src.engine.evolution.progression_settings", lambda: settings)
+    hold_rounding_still(monkeypatch)
 
 
 @pytest.mark.parametrize("kind", ["goblin", "dragonkin"])

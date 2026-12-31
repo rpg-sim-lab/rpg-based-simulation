@@ -4674,3 +4674,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
 - **Limits**: perception gets half of what it got before (1 of 12 by weight). No body stores that magic hurt it, so that is no reason. Points already placed are not moved. All numbers are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_that_grew_spirit_takes_less_from_a_fireball.py`, `tests/unit/progression/test_level_up_growth.py`.
+
+### 2.352 A Small Push Counts Over the Levels (ch01 Level Up Rewards; TCK-20261231-A-SMALL-PUSH-COUNTS-OVER-THE-LEVELS; amends 2.351)
+- **Legacy Behavior**: each level's points were rounded with a fixed 0.5, so a push too small for a whole point was lost at every level; most bodies had exactly the usual spirit and perception.
+- **New Behavior**: the number that rounds is the body's own for each attribute and steps with the level: max(0.01, fraction part of (seeded draw + new level x 0.618)). Nothing is stored. The level_up event names a reason for an attribute only when its weights, not the rounding alone, ask for more than the usual share.
+- **Rationale**: **Intentional Gameplay Change** (rpg-designer's ruling, 2026-12-31; owner, #1093 8243248614).
+- **Limits**: a level still places the same number of points, so a point gained by one attribute is lost by another in that level. Points already placed are not moved. All numbers are first values.
+- **Verification**: `tests/unit/progression/test_level_up_rounding.py`, `tests/mechanic_scenarios/test_bodies_of_one_kind_round_their_points_apart.py`.

@@ -18,6 +18,7 @@ Ruled by rpg-designer, 2026-12-31. Owner: #1093 8243248614.
 2. d = max(rounding_least, fraction part of (u + new level x rounding_step)). u is one seeded draw from 0 to 1 per body and attribute, in the progression stream like taste (purpose 2, tick 0). Nothing is stored.
 3. `rounding_step` 0.618 and `rounding_least` 0.01 are two numbers of the level-up choice, both over 0 and under 1; a wrong one stops the load.
 4. The event's reasons: today a reason is named for attributes that got more than their usual share. With d a point can come from the rounding alone. The reasons named stay the ones that really push that attribute up; if none does, "kind" or nothing, as today. No reason "rounding".
+   Built as: an attribute counts as raised only when it got more than its share and its weights' summed share of the points also exceeds it.
 
 ## 2. Tests
 - Tests about exact splits stage a still rounding through the settings helper: step 0 and a staged u give d = 0.5 for all. If data alone cannot do that, the helper replaces the draw function, named in its text. No expected split is changed to a new lucky number.

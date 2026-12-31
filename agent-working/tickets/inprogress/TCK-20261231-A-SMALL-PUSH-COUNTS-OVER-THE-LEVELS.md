@@ -75,13 +75,17 @@ None
 Revert the pull request.
 
 ## Implementation Notes
-Not started.
+- `level_up_choice.py`: `_roundings` gives d per open attribute and level (draw purpose 2, tick 0); `_place_points` takes it.
+- Reasons: an attribute counts as raised only when it got more than its share and its summed weight share also asks for more than it, so a point from the rounding alone names no reason. With none raised, all open attributes are weighed, as before.
+- Exact-split tests replace `_roundings` through `tests/helpers/level_up.hold_rounding_still`: data alone cannot hold the draw still. No expected split changed.
+- SimQ coverage: the PR adds no new logic to record (the level_up event already carries points and reasons).
+- Watch: how perception and spirit differ between bodies of one kind. Wrong if: every body of a kind has the same spirit after five levels, or the average of an attribute moves.
 
 ## Test Summary
-Not started.
+Queued checks on the commit; see the PR.
 
 ## Files Changed
-None.
+`src/engine/level_up_choice.py`, `src/content/settings_schema.py`, `src/content/progression_settings.py`, `data/content/progression/progression_settings.yaml`, the tests of the level-up choice (two new files), Bible chapter 01, the attribute progression contract, intentional divergences 2.352.
 
 ## Completion Summary
 Not started.

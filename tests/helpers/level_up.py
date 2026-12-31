@@ -1,11 +1,24 @@
-"""Progression settings with some reasons of the level-up choice switched off, or some attributes closed."""
+"""Progression settings with some reasons of the level-up choice switched off, or some attributes closed, and the rounding held still."""
 from __future__ import annotations
 
 from dataclasses import replace
 from typing import Iterable
 
+import pytest
+
 from src.content.progression_settings import ProgressionSettings, progression_settings
 from src.core.enums import LevelUpReason
+
+#: With this number for every attribute a level's points are rounded alike in every body and at every level.
+STILL = 0.5
+
+
+def hold_rounding_still(patch: pytest.MonkeyPatch) -> None:
+    """Replace the draw of the rounding numbers (``level_up_choice._roundings``) by ``STILL``, for tests that hold exact splits.
+
+    Data alone cannot do it: the draw moves with the body and ``rounding_step`` has to be over 0.
+    """
+    patch.setattr("src.engine.level_up_choice._roundings", lambda rng, rules, entity_id, new_level: dict.fromkeys(rules.open_attributes, STILL))
 
 
 def settings_with_two_closed(base: ProgressionSettings | None = None) -> ProgressionSettings:
