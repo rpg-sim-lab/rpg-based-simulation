@@ -143,6 +143,7 @@ Step 5a: wakes and the head start.
 - Expectations changed (old -> new, rule): a held shift was woken by a threat on every tick -> every second tick (a lasting threat does not wake every tick); its wake is asked of `action_woken`.
 
 ## Test Summary
+Step 5a: job q1354 on c40accb37c: 8937 passed, 2 failed, mypy clean. Both failures repaired (the threat cadence test; a moved constant put back in the scheduler). Job q1355 on a7db21dd4f (unit engine, architecture, the hungry worker scene): 4229 passed, mypy clean.
 Step 4, job q1330 on d431fc7f17: 5191 passed, 8 failed, mypy clean. Four were follow-ups and are repaired (access row, place-lookup allowlist, my treasury test; in q1332 they pass). Open:
 - `test_an_exhausted_hungry_body_eats_between_its_shifts` (3 cases): **question for rpg-planner, not patched.** With no inn the body now starts 26 shifts where it started one (ticks 40, 159, then every 30). Inferred, not proven: it is near the collapse line, a collapse now stops a shift (rule 14, plan section 3) where a held shift ran on, and after each short sleep it starts another.
 - `test_bravery_quartile_combat_rate_2x`: also fails on 53168c5c69, before step 4 (job q1333); not looked into here.
