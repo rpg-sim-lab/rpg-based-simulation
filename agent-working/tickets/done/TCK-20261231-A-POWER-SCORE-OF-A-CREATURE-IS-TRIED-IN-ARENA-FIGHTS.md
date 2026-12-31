@@ -87,7 +87,7 @@ Run 1 built the arena, the bodies, the fit, the page and their tests. The fights
 **Bodies:** level-1 numbers are the stat profiles commoner, wolf, goblin raider, orc brute and troll brute; levels 5 and 10 come from the game's level-up and apply code (seed 42). Raised bodies are built on goblin-1, orc-5 and troll-5. The base term moves with a raised number, so a re-derivation after a wound keeps it. Quickness comes only from agility, so that body gets more agility and a lower base graze term; its other final stats do not move.
 
 ## Test Summary
-Two full runs in the real game (jobs q1337 and q1338, commit b5fcf53f62): 2,466 fights of 435 pairs, no draw, no marked row. The last check of the finished tool is job q1351 (fit, arena and orphan tests, mypy).
+Two full runs in the real game (jobs q1337 and q1338, commit b5fcf53f62): 2,466 fights of 435 pairs, no draw, no marked row. The last check of the finished tool is job q1352 (fit, arena and orphan tests, mypy).
 
 ## Files Changed
 - tests/tools/test_power_score_arena.py
