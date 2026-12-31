@@ -72,11 +72,16 @@ def test_control_with_the_fixed_number_the_same_push_does_not_show(monkeypatch):
     assert pushed == plain, (pushed, plain)
 
 
-def test_bodies_of_one_kind_differ_in_spirit_after_five_levels(monkeypatch):
-    settings = _pushed()
-    assert len({_points(_body(i), settings)["spirit"] for i in BODIES}) > 1
+def _share_with_the_usual_spirit() -> float:
+    """The share of the bodies, with the data's reasons, that got exactly spirit's usual 5 points over five levels."""
+    return sum(_points(_body(i))["spirit"] == LEVELS for i in BODIES) / len(BODIES)
+
+
+def test_far_fewer_bodies_end_with_exactly_the_usual_spirit(monkeypatch):
+    stepped = _share_with_the_usual_spirit()
     hold_rounding_still(monkeypatch)
-    assert len({_points(_body(i), settings)["spirit"] for i in BODIES}) == 1
+    still = _share_with_the_usual_spirit()
+    assert stepped < 0.5 < still, (stepped, still)
 
 
 def test_five_levels_at_once_place_the_same_points_as_five_one_by_one():
