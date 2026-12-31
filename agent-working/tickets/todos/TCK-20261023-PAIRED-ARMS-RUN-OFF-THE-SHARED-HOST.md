@@ -15,7 +15,7 @@ tags: [testing, performance, determinism]
 Paired arms can run on GitHub-hosted runners through a testing-owned workflow_dispatch workflow, and their results are compared by the existing paired.py
 
 ## Status
-INPROGRESS
+OPEN
 
 ## Tier
 standard
@@ -149,6 +149,13 @@ Testing half built 2026-10-26; see the staging investigation.md / plan.md. Contr
 - tests/static/test_workflow_actions_pinned_by_sha.py, tests/static/test_workflow_run_blocks_take_github_context_via_env.py (cover the new workflow)
 
 ## Completion Summary
+Back to todos on 2026-12-29 (testing-planner). The workflow is on main and was proven on 2026-11-16; it has not been started since. Nobody works on what is left, and nothing waits for it:
+- AC3: wall time and peak memory are in each result. The missing ledger row will not come: TCK-20261023-PAIRED-WRITES-ONE-RUN-LEDGER-ROW-PER-INVOCATION was closed WONT-DO with the owner's approval (#1093 8067514804).
+- AC9 (the plain-twin control): the ticket it waited for, TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE, is done, so it could be built. It is not worth building now: a PR no longer needs before-and-after runs (#1093 8024911069 a).
+- AC10: the comparison ran on 2026-11-16 as amended by the owner (see Implementation Notes).
+Pick it up again only if paired runs come back as evidence. Otherwise close it at the next to-do review.
+
+Earlier status:
 Still OPEN (AC9 HELD; AC3's ledger row pending). Status 2026-10-31 under owner go #715 6543261623. T2 merged in #775; rpg's option in #752; T1 in #773.
 - AC1 MET 2026-11-16: run 43829429355 (see Test Summary): verdict byte-identical, table identical but for one capture newline, 18 of 18 hashes equal the local ones. Cross-patch identity remains unproven.
 - AC2, AC4: met.

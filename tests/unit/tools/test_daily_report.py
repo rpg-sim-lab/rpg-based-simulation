@@ -374,9 +374,36 @@ def test_a_merge_title_loses_its_ticket_count():
     assert "#7 world: hazard drain slower" in page and "tickets)" not in page
 
 
-def test_only_the_posting_job_may_write_to_issues():
-    jobs = yaml.safe_load((Path(__file__).resolve().parents[3] / ".github/workflows/nightly-batch.yml").read_text(encoding="utf-8"))["jobs"]
-    writers = [name for name, job in jobs.items() if "write" in job.get("permissions", {}).values()]
-    assert writers == ["post-report"] and jobs["post-report"]["permissions"] == {"actions": "read", "contents": "read", "issues": "write"}
-    assert "github.ref == 'refs/heads/main'" in jobs["post-report"]["if"]
-    assert "${{" not in "".join(step.get("run", "") for step in jobs["post-report"]["steps"])
+def test_the_workflow_writes_no_daily_report_and_no_job_may_write_to_issues():
+    path = Path(__file__).resolve().parents[3] / ".github/workflows/nightly-batch.yml"
+    jobs = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+    assert not [name for name, job in jobs.items() if "write" in job.get("permissions", {}).values() or "issues" in job.get("permissions", {})]
+    steps = yaml.safe_dump(jobs)
+    assert "daily_report" not in steps and "daily-report" not in steps
+
+
+def test_a_report_of_the_owners_login_is_a_report_and_never_an_answer():
+    mine = {**_report(1), "login": post.OWNER}
+    assert post.reports([mine, _comment(2, "someone", mine["body"])]) == [mine]
+    assert post.answers([mine]) == {} and post.answers([mine, _comment(2, post.OWNER, "1 fine")])["deaths:COMBAT:up"]["word"] == "fine"
+
+
+def test_a_ticket_named_in_a_report_of_the_owners_login_is_not_a_seats_record():
+    comments = [_report(1), _comment(2, post.OWNER, "1 investigate"),
+                _comment(3, post.OWNER, post.with_run_mark(f"{text.MARKER}\nticket deaths:COMBAT:up TCK-20261226-LOOK", 6))]
+    assert "no ticket yet" in post.answer_lines(post.answers(comments), [], comments)[0]
+
+
+def test_a_pull_request_number_names_its_repository_and_nothing_else_changes():
+    kept = ["```json\n{\"a\": \"#12\"}\n```", "`#12`", "https://x.example/a#12", "&#35;", "x#12", "a/#12", "## 1. head"]
+    assert post.full_references("#12 and (#13)\n| #14 |", "o/r") == "o/r#12 and (o/r#13)\n| o/r#14 |"
+    for text_kept in kept:
+        assert post.full_references(text_kept, "o/r") == text_kept
+
+
+@pytest.mark.parametrize("status, expected", [("completed", 30), ("in_progress", None)])
+def test_a_finished_run_gives_its_own_duration_however_late_it_is_read(status, expected, monkeypatch):
+    run = {"status": status, "run_started_at": "2026-01-01T10:00:00Z", "updated_at": "2026-01-01T10:30:00Z"}
+    monkeypatch.setattr(post.Gh, "_call", lambda self, args, body=None: json.dumps(run))
+    minutes = post.Gh("o/r", 1).minutes(5)
+    assert minutes == expected if expected else minutes > 10_000
