@@ -479,8 +479,7 @@ class AuthoritativeApplyPipeline:
     @staticmethod
     def _route_interaction_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
         from src.engine.pipeline_phases.body_actions import BodyActionPhase
-        from src.engine.pipeline_phases.interactions import InteractionPhase
-        return BodyActionPhase.run(state, InteractionPhase.route_interaction_intent(state, update))  # after walks and blows; one step, so the live-signal clock reads stay
+        return BodyActionPhase.run(state, update)  # after walks and blows; one step, so the live-signal clock reads stay
 
     @staticmethod
     def _route_action_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:

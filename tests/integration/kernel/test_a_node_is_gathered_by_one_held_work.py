@@ -10,7 +10,6 @@ from src.core.models.world_records import CorpseState, GroundItemState
 from src.core.state import InteractionComponent, InventoryComponent, ItemStack
 from src.core.updates import StateUpdate
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
-from src.engine.pipeline_phases.interactions import InteractionPhase
 from tests.helpers import act_proposal_scenes as S
 
 NODE_ID = 10000
@@ -131,43 +130,47 @@ def test_an_untouched_body_gets_no_update():
     assert BodyActionPhase.run(state, StateUpdate()).entity_updates == {}
 
 
-def _walker(*, lying, on_node=False, held=False):
-    """A body whose walk target is its own tile, where a ground item or a corpse lies (and, with ``on_node``, the node)."""
-    state, body = _scene(held=held)
+def _on_a_thing(*, lying, kind="human", asks=True, bodies=1):
+    """``bodies`` of ``kind`` whose walk target is their own tile, where a ground item or a corpse lies; with ``asks``, each requests it."""
+    state, body = _scene(held=False)
     one = state.entities[body]
     pos = one.navigation.position
-    one = replace(one, navigation=replace(one.navigation, target=pos))
+    one = replace(one, kind=kind, navigation=replace(one.navigation, target=pos))
+    one = S.with_task(one, {"action": "INTERACT", "target_id": 77001} if asks else {"action": "HOLD"})
     items = {77001: GroundItemState(id=77001, item_id="iron_ore", quantity=1, position=pos)} if lying == "item" else {}
     corpses = {77001: CorpseState(id=77001, original_entity_id=5, position=pos, items=[ItemStack("iron_ore", 1)], decay_tick=1000)} if lying == "corpse" else {}
-    nodes = state.resource_nodes if on_node or held else {}
-    return replace(state, entities={body: one}, ground_items=items, corpses=corpses, resource_nodes=nodes), body
+    crowd = {body + 1000 * i: replace(one, id=body + 1000 * i) for i in range(bodies)}
+    return replace(state, entities=crowd, ground_items=items, corpses=corpses, resource_nodes={}), body
 
 
-def _walk_target_update(state, body):
-    """What the walk-target path stages for the body."""
-    update = InteractionPhase.route_interaction_intent(state, StateUpdate(force_full_scan=True)).entity_updates.get(body)
-    return None if update is None or update.interaction is None else (update.interaction.target_node_id, update.interaction.progress_delta)
+@pytest.mark.parametrize("kind", ["human", "wolf"])
+@pytest.mark.parametrize("route", S.ROUTES)
+def test_a_body_that_asks_takes_from_a_corpse_after_ten_ticks(route, kind):
+    state, body = _on_a_thing(lying="corpse", kind=kind)
 
+    rows, _ = _run(state, route, 10)
 
-@pytest.mark.parametrize("lying", ["item", "corpse"])
-def test_an_item_or_a_corpse_is_still_taken_by_the_walk_target(lying):
-    state, body = _walker(lying=lying)
-
-    assert _walk_target_update(state, body) == (77001, 1)
-
-
-@pytest.mark.parametrize("lying", ["item", "corpse"])
-def test_nothing_lying_on_a_node_is_started_by_the_walk_target(lying):
-    state, body = _walker(lying=lying, on_node=True)
-
-    assert _walk_target_update(state, body) is None
+    assert [row[body][0] for row in rows] == [True] * 9 + [False]
+    assert _first_item_tick(rows, body) == 10
 
 
 @pytest.mark.parametrize("lying", ["item", "corpse"])
-def test_a_body_working_its_node_starts_nothing_else_on_its_tile(lying):
-    state, body = _walker(lying=lying, held=True)
+@pytest.mark.parametrize("route", S.ROUTES)
+def test_control_a_body_that_only_stands_on_a_thing_takes_nothing(route, lying):
+    state, body = _on_a_thing(lying=lying, asks=False)
 
-    assert _walk_target_update(state, body) is None
+    rows, _ = _run(state, route, 3)
+
+    assert [(row[body][0], row[body][2]) for row in rows] == [(False, 0)] * 3
+
+
+@pytest.mark.parametrize("route", S.ROUTES)
+def test_two_bodies_at_one_corpse_never_get_more_than_it_holds(route):
+    state, body = _on_a_thing(lying="corpse", bodies=2)
+
+    rows, _ = _run(state, route, 10)
+
+    assert sorted(rows[-1][i][2] for i in rows[-1]) == [0, 1]
 
 
 def test_a_shift_record_on_a_building_that_shares_the_node_id_is_left_alone():

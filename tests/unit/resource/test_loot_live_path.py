@@ -1,17 +1,25 @@
-"""Looting proven on the live path: proposals go through ``AuthoritativeApplyPipeline.refine``
-(which runs ``InteractionSystem.enforce``) and ``ApplyPath.apply_generation``.
+"""Looting proven on the live path: a request goes through ``AuthoritativeApplyPipeline.refine``
+(which runs ``BodyActionPhase.run``) and ``ApplyPath.apply_generation``.
 
 Replaces the proof that ran the retired ``LootSystem`` (TOWN-009, TOWN-076).
 """
+from dataclasses import replace
+
 import pytest
 
+from src.core.action_record import (
+    ActionClearReason,
+    ActionRecord,
+    ActionTarget,
+    TargetSort,
+)
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, CorpseState, GroundItemState, ItemStack
 from src.core.treasury import total_coin
-from src.core.updates import EntityUpdate, InteractionUpdate, StateUpdate
+from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
-from src.engine.interaction import InteractionSystem
 from src.engine.pipeline import AuthoritativeApplyPipeline
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 
 REQUIRED_TICKS = 10
 
@@ -20,37 +28,36 @@ def _hero():
     return V2EntityBuilder(1).kind("hero").location(0, 0).build()
 
 
-def _tick(state, target_id, **entity_fields):
-    """One live tick: the entity proposes one tick of channel progress on ``target_id``."""
-    proposal = StateUpdate(entity_updates={1: EntityUpdate(
-        entity_id=1,
-        interaction=InteractionUpdate(target_node_id=target_id, progress_delta=1.0),
-        **entity_fields,
-    )})
-    refined = AuthoritativeApplyPipeline.refine(state, proposal)
-    return refined, ApplyPath.apply_generation(state, refined)
+def _asking(state, target_id):
+    """``state`` with the hero's task asking for ``target_id``."""
+    hero = state.entities[1]
+    task = replace(hero.task, work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": target_id})
+    return replace(state, entities={1: replace(hero, task=task)})
 
 
-def _channel(state, target_id, ticks):
+def _ticks(state, ticks):
     for _ in range(ticks):
-        refined, state = _tick(state, target_id)
+        refined = AuthoritativeApplyPipeline.refine(state, StateUpdate())
+        state = ApplyPath.apply_generation(state, refined, next_tick=state.tick + 1)
         yield refined, state
 
 
 @pytest.mark.v2_contract
-def test_ground_item_loot_is_channeled_then_completes():
+def test_ground_item_is_picked_up_after_its_ticks():
     state = AuthoritativeState(tick=1, seed=42, entities={1: _hero()},
                                ground_items={101: GroundItemState(id=101, item_id="iron_ore", quantity=5, position=(0, 1))})
-    for refined, state in _channel(state, 101, REQUIRED_TICKS - 1):
+    steps = _ticks(_asking(state, 101), REQUIRED_TICKS)
+    for _ in range(REQUIRED_TICKS - 1):
+        refined, state = next(steps)
         assert not refined.ground_items_remove
         assert 101 in state.ground_items
         assert not state.entities[1].inventory.items
-    assert state.entities[1].interaction.progress == REQUIRED_TICKS - 1
-    refined, state = _tick(state, 101)
+        assert state.entities[1].action.target == ActionTarget(TargetSort.GROUND_ITEM, 101)
+    refined, state = next(steps)
     assert 101 in refined.ground_items_remove
     assert 101 not in state.ground_items
     assert any(s.item_id == "iron_ore" and s.quantity == 5 for s in state.entities[1].inventory.items)
-    assert state.entities[1].interaction.target_node_id is None
+    assert state.entities[1].action is None
 
 
 @pytest.mark.v2_contract
@@ -58,47 +65,46 @@ def test_corpse_loot_completion_transfers_all_item_stacks():
     corpse = CorpseState(id=301, original_entity_id=999, position=(0, 1),
                          items=[ItemStack("iron_ore", 3), ItemStack("wood", 2)], decay_tick=1000)
     state = AuthoritativeState(tick=1, seed=42, entities={1: _hero()}, corpses={301: corpse})
-    for refined, state in _channel(state, 301, REQUIRED_TICKS - 1):
+    steps = _ticks(_asking(state, 301), REQUIRED_TICKS)
+    for _ in range(REQUIRED_TICKS - 1):
+        refined, state = next(steps)
         assert not refined.corpses_remove
         assert 301 in state.corpses
-    refined, state = _tick(state, 301)
+    refined, state = next(steps)
     assert 301 in refined.corpses_remove and 301 not in state.corpses
     held = {s.item_id: s.quantity for s in state.entities[1].inventory.items}
     assert held == {"iron_ore": 3, "wood": 2}
 
 
 @pytest.mark.v2_contract
-@pytest.mark.parametrize("kind", ["ground_item", "corpse"])
-def test_loot_channel_is_interrupted_by_movement(kind):
-    """``InteractionSystem.enforce`` resets a channel on an entity that moved this tick; the target stays put and nothing is granted.
+@pytest.mark.parametrize("kind", [TargetSort.GROUND_ITEM, TargetSort.CORPSE])
+def test_looting_is_interrupted_by_movement(kind):
+    """A body that moved this tick stops; the target stays put and nothing is granted.
 
-    Called on ``enforce`` itself: movement routing, which sets ``moved_this_tick`` on the live path, runs before it.
+    Called on the action step itself: movement routing, which sets ``moved_this_tick`` on the live path, runs before it.
     """
-    ground = {101: GroundItemState(id=101, item_id="iron_ore", quantity=5, position=(0, 1))} if kind == "ground_item" else {}
-    corpses = {101: CorpseState(id=101, original_entity_id=999, position=(0, 1), items=[ItemStack("iron_ore", 5)], decay_tick=1000)} if kind == "corpse" else {}
-    state = AuthoritativeState(tick=1, seed=42, entities={1: _hero()}, ground_items=ground, corpses=corpses)
-    for _, state in _channel(state, 101, 3):
-        pass
-    assert state.entities[1].interaction.progress == 3
-    moved = StateUpdate(entity_updates={1: EntityUpdate(
-        entity_id=1, new_position=(3, 3), moved_this_tick=True,
-        interaction=InteractionUpdate(target_node_id=101, progress_delta=1.0),
-    )})
-    enforced = InteractionSystem.enforce(state, moved)
-    assert enforced.entity_updates[1].interaction.reset is True
-    assert enforced.rejections_delta == {"INTERACTION_RESET": 1}
-    state = ApplyPath.apply_generation(state, enforced)
-    assert state.entities[1].interaction.target_node_id is None
-    assert (101 in state.ground_items) or (101 in state.corpses)
-    assert not state.entities[1].inventory.items
+    ground = {101: GroundItemState(id=101, item_id="iron_ore", quantity=5, position=(0, 1))} if kind is TargetSort.GROUND_ITEM else {}
+    corpses = {101: CorpseState(id=101, original_entity_id=999, position=(0, 1), items=[ItemStack("iron_ore", 5)], decay_tick=1000)} if kind is TargetSort.CORPSE else {}
+    record = ActionRecord("loot", ActionTarget(kind, 101), since_tick=0, until_tick=9)
+    state = AuthoritativeState(tick=3, seed=42, entities={1: replace(_hero(), action=record)}, ground_items=ground, corpses=corpses)
+    moved = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, new_position=(3, 3), moved_this_tick=True)})
+
+    after = BodyActionPhase.run(state, moved)
+
+    assert after.entity_updates[1].action.clear_reason is ActionClearReason.OUT_OF_REACH
+    assert after.entity_updates[1].resource_transfers == []
+    assert after.rejections_delta == {"INTERACTION_RESET": 1}
 
 
 @pytest.mark.v2_contract
-def test_loot_channel_resets_when_the_target_is_gone():
-    state = AuthoritativeState(tick=1, seed=42, entities={1: _hero()})
-    refined, state = _tick(state, 999)
-    assert refined.entity_updates[1].interaction.reset is True
-    assert state.entities[1].interaction.target_node_id is None
+def test_looting_stops_when_the_target_is_gone():
+    record = ActionRecord("loot", ActionTarget(TargetSort.GROUND_ITEM, 999), since_tick=0, until_tick=9)
+    state = AuthoritativeState(tick=3, seed=42, entities={1: replace(_hero(), action=record)})
+
+    refined, state = next(_ticks(state, 1))
+
+    assert refined.entity_updates[1].action.clear_reason is ActionClearReason.TARGET_GONE
+    assert state.entities[1].action is None
 
 
 @pytest.mark.v2_contract
@@ -107,7 +113,7 @@ def test_looting_a_purse_on_the_ground_grants_its_coin_and_no_item():
     purse = GroundItemState(id=101, item_id="", quantity=0, position=(0, 1), gold=7, source_entity_id=9, dropped_tick=3)
     state = AuthoritativeState(tick=1, seed=42, entities={1: _hero()}, ground_items={101: purse})
     before = total_coin(state)
-    for _, state in _channel(state, 101, REQUIRED_TICKS):
+    for _, state in _ticks(_asking(state, 101), REQUIRED_TICKS):
         pass
     assert 101 not in state.ground_items
     assert state.entities[1].inventory.gold == 7 and not state.entities[1].inventory.items

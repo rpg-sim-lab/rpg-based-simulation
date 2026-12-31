@@ -1,11 +1,11 @@
 """The one place where a body's action stops, ends and starts (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING), run after this tick's walks and blows.
 
-Bodies by id, and for each: stop, end, start. A body whose action ended, or was stopped by anything but its own choice, starts nothing in the same tick. Today it gathers from resource
-nodes (the ``take`` sort on a node); a new sort is a new entry of ``_ENDINGS``. The record itself is written by the apply step only; this stages ``ActionUpdate``."""
+Bodies by id, and for each: stop, end, start. A body whose action ended, or was stopped by anything but its own choice, starts nothing in the same tick. Today it takes (the ``take`` sort)
+from a resource node, a ground item, a corpse or a chest; a new sort is a new entry of ``_ENDINGS``. The record itself is written by the apply step only; this stages ``ActionUpdate``."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Callable, Dict, Mapping, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, Dict, List, Mapping, Optional, Tuple
 
 from src.content.actions import action_row, action_ticks, harvest_action_for
 from src.core.action_record import (
@@ -20,21 +20,30 @@ from src.core.busy import STOP_ACTION_KEY, gathering, last_working_tick
 from src.core.inventory import InventoryService
 from src.core.state import ItemStack
 from src.core.updates import (
+    ChestUpdate,
     EntityUpdate,
     ResourceTransferIntent,
     StaminaUpdate,
     TaskUpdate,
 )
 from src.engine.appraisal import can_gather_item
-from src.engine.interaction import CANNOT_GATHER_REJECTION_KEY, note_unknown_item
+from src.engine.carcass import corpse_offer
+from src.engine.interaction import (
+    CANNOT_GATHER_REJECTION_KEY,
+    note_unknown_corpse_item,
+    note_unknown_item,
+)
 from src.engine.killed_this_tick import killed_this_tick
 from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.sleep_debt import SLEEP_ACTIONS, must_collapse
 
 if TYPE_CHECKING:
     from src.content.action_schema import ActionRowDefinition
-    from src.core.state import AuthoritativeState, EntityState, ResourceNodeState
+    from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate
+
+#: The row a thing that is no resource node is taken on.
+_ROW_OF = {TargetSort.GROUND_ITEM: "pick_up", TargetSort.CORPSE: "loot", TargetSort.CHEST: "loot"}
 
 #: Key in ``rejections_delta`` counting work broken off by a hit, a move or another choice.
 INTERACTION_RESET_KEY = "INTERACTION_RESET"
@@ -50,13 +59,48 @@ def pending_task(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[
     return work_kind, payload
 
 
-def requested_node(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[int]:
-    """The resource node the body's task asks to gather from, or None. A request the router refused asks for nothing."""
+def requested_target(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[ActionTarget]:
+    """The thing the body's task asks to take from, or None. A request the router refused asks for nothing."""
     work_kind, payload = pending_task(entity, ent_upd)
     if work_kind != "ENTITY_ACT" or payload.get("action") != "INTERACT" or payload.get("outcome") == "FAILURE":
         return None
-    target = payload.get("target_id")
-    return target if target in state.resource_nodes else None
+    number = payload.get("target_id")
+    for sort, things in ((TargetSort.NODE, state.resource_nodes), (TargetSort.GROUND_ITEM, state.ground_items),
+                         (TargetSort.CORPSE, state.corpses), (TargetSort.CHEST, state.chests)):
+        if number in things:
+            return ActionTarget(sort, number)
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class _Thing:
+    """What stands at the target of an action now."""
+
+    source_kind: str
+    position: tuple
+    items: Optional[List[ItemStack]]  # what this body would get; None: nothing for it
+
+
+def _find(state: AuthoritativeState, update: StateUpdate, entity: EntityState, target: ActionTarget) -> Optional[_Thing]:
+    """The thing at ``target`` and what ``entity`` would get from it, or None when it is gone."""
+    number = target.number
+    if target.sort is TargetSort.NODE:
+        node = state.resource_nodes.get(number)
+        if node is None:
+            return None
+        open_to_it = node.remaining_charges > 0 and can_gather_item(entity, node.yields_item)
+        return _Thing("NODE", node.position, [ItemStack(node.yields_item, 1)] if open_to_it else None)
+    if target.sort is TargetSort.GROUND_ITEM:
+        item = state.ground_items.get(number)
+        return None if item is None else _Thing("GROUND_ITEM", item.position, item.stack())
+    if target.sort is TargetSort.CORPSE:
+        corpse = state.corpses.get(number)
+        return None if corpse is None else _Thing("CORPSE", corpse.position, corpse_offer(entity, state, corpse))
+    chest = state.chests.get(number)
+    if chest is None:
+        return None
+    shut = chest.cooldown_remaining > 0 or number in update.chest_updates  # one body empties it in a tick
+    return _Thing("CHEST", chest.position, None if shut else list(chest.items))
 
 
 def actions_trigger_phase(state: AuthoritativeState, update: StateUpdate) -> bool:
@@ -87,7 +131,7 @@ def _chose_other(state: AuthoritativeState, entity: EntityState, ent_upd: Option
     work_kind, payload = pending_task(entity, ent_upd)
     if not (written or payload):
         return None
-    if work_kind == "ENTITY_ACT" and payload.get("action") == "INTERACT" and payload.get("target_id") == record.target.number:
+    if work_kind == "ENTITY_ACT" and payload.get("action") == "INTERACT" and requested_target(state, entity, ent_upd) == record.target:
         return None
     if payload.get("action") in SLEEP_ACTIONS and must_collapse(entity.biological.sleep_debt):
         return ActionClearReason.COLLAPSED
@@ -95,8 +139,9 @@ def _chose_other(state: AuthoritativeState, entity: EntityState, ent_upd: Option
 
 
 def _stop_reason(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate], record: ActionRecord,
-                 row: ActionRowDefinition) -> Optional[ActionClearReason]:
+                 thing: Optional[_Thing]) -> Optional[ActionClearReason]:
     """Why the running action stops this tick, or None."""
+    row = action_row(record.action)
     if killed_this_tick(entity, ent_upd) or not entity.combat.alive or not entity.lifecycle.active:
         return ActionClearReason.DIED
     if acts_refused(entity) or must_collapse(entity.biological.sleep_debt):
@@ -108,53 +153,95 @@ def _stop_reason(state: AuthoritativeState, entity: EntityState, ent_upd: Option
         return ActionClearReason.HIT
     if row.stamina_per_tick > 0 and entity.stamina.current < row.stamina_per_tick:
         return ActionClearReason.NO_STAMINA
-    node = state.resource_nodes.get(record.target.number)
-    if node is None or node.remaining_charges <= 0 or not can_gather_item(entity, node.yields_item):
+    if thing is None or thing.items is None:
         return ActionClearReason.TARGET_GONE
     moved = ent_upd is not None and ent_upd.moved_this_tick
-    if moved or not has_arrived(_position(entity, ent_upd), node.position):
+    if moved or not has_arrived(_position(entity, ent_upd), thing.position):
         return ActionClearReason.OUT_OF_REACH
-    if not InventoryService.can_add_items(entity.inventory, [ItemStack(node.yields_item, 1)]):
+    if not InventoryService.can_add_items(entity.inventory, thing.items):
         return ActionClearReason.BAG_FULL
     return None
 
 
-def _take_from_node(state: AuthoritativeState, record: ActionRecord) -> ResourceTransferIntent:
-    """The ``take`` ending on a node: one of its yield, through the transfer resolver."""
-    node = state.resource_nodes[record.target.number]
-    return ResourceTransferIntent(source_id=node.id, source_kind="NODE", items_add=[ItemStack(node.yields_item, 1)], transfer_kind="AUTO")
+def _take(thing: _Thing, number: int) -> ResourceTransferIntent:
+    """The ``take`` ending: what the thing offers, through the transfer resolver."""
+    return ResourceTransferIntent(source_id=number, source_kind=thing.source_kind, items_add=list(thing.items or []), transfer_kind="AUTO")
 
 
 #: The stop reasons counted as a broken-off interaction.
 _BROKEN_OFF = (ActionClearReason.HIT, ActionClearReason.OUT_OF_REACH, ActionClearReason.CHOSE_OTHER)
 
 #: How an action ends, by its row's sort.
-_ENDINGS: Dict[str, Callable[["AuthoritativeState", ActionRecord], ResourceTransferIntent]] = {"take": _take_from_node}
+_ENDINGS: Dict[str, Callable[[_Thing, int], ResourceTransferIntent]] = {"take": _take}
 
 
-def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate],
-           node: ResourceNodeState) -> Tuple[StateUpdate, Optional[ActionRecord]]:
-    """The record a request for ``node`` starts, or None when it may not start now. What the content or the body may not do is counted."""
-    if (not entity.combat.alive or not entity.lifecycle.active or killed_this_tick(entity, ent_upd) or acts_refused(entity)
-            or must_collapse(entity.biological.sleep_debt) or (ent_upd is not None and ent_upd.moved_this_tick)):
-        return update, None
-    if not has_arrived(_position(entity, ent_upd), node.position) or node.remaining_charges <= 0:
-        return update, None
-    if not can_gather_item(entity, node.yields_item):
-        counts = update.rejections_delta
-        return replace(update, rejections_delta={**counts, CANNOT_GATHER_REJECTION_KEY: counts.get(CANNOT_GATHER_REJECTION_KEY, 0) + 1}), None
-    yields = [ItemStack(node.yields_item, 1)]
-    if not InventoryService.can_add_items(entity.inventory, yields):
-        if InventoryService.unknown_item_ids(yields):
-            update = note_unknown_item(update, state.tick, entity.id, node.id)
-        return update, None
-    action_id = harvest_action_for(node.kind)
-    length = action_ticks(action_id, entity.attributes, node.required_ticks)
-    if entity.stamina.current < action_row(action_id).stamina_per_tick * length:
-        return update, None
-    record = ActionRecord(action=action_id, target=ActionTarget(TargetSort.NODE, node.id), since_tick=state.tick,
-                          until_tick=last_working_tick(state.tick, length))
-    return update, record
+def _end(state: AuthoritativeState, turn: _Turn, thing: _Thing, row: ActionRowDefinition, target: ActionTarget) -> None:
+    """Puts the ending of an action on ``turn``: its goods, and a chest shut until it fills again."""
+    turn.transfer = _ENDINGS[row.sort](thing, target.number)
+    if target.sort is TargetSort.CHEST:
+        chest = state.chests[target.number]
+        turn.chest = ChestUpdate(chest_id=chest.id, items_set=[], cooldown_set=chest.respawn_tick or 100)
+
+
+def _name_unknown(state: AuthoritativeState, update: StateUpdate, entity: EntityState, target: ActionTarget) -> StateUpdate:
+    """An item id no content knows is left out of a corpse's offer, so it is named when the body is done with the corpse."""
+    if target.sort is not TargetSort.CORPSE or target.number not in state.corpses:
+        return update
+    return note_unknown_corpse_item(update, state, entity, state.corpses[target.number])
+
+
+def _may_work(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> bool:
+    """Whether this body may start anything this tick."""
+    return (entity.combat.alive and entity.lifecycle.active and not killed_this_tick(entity, ent_upd) and not acts_refused(entity)
+            and not must_collapse(entity.biological.sleep_debt) and not (ent_upd is not None and ent_upd.moved_this_tick))
+
+
+def _length(state: AuthoritativeState, entity: EntityState, target: ActionTarget) -> Tuple[str, int]:
+    """The row taking from ``target`` runs on, and how many ticks this body needs."""
+    if target.sort is TargetSort.NODE:
+        node = state.resource_nodes[target.number]
+        action_id = harvest_action_for(node.kind)
+        return action_id, action_ticks(action_id, entity.attributes, node.required_ticks)
+    action_id = _ROW_OF[target.sort]
+    return action_id, action_ticks(action_id, entity.attributes)
+
+
+def _refuse(state: AuthoritativeState, update: StateUpdate, entity: EntityState, target: ActionTarget, thing: _Thing) -> Optional[StateUpdate]:
+    """``update`` with what the content or the body may not do counted, when the thing offers this body nothing it can carry; None when it may be taken."""
+    if thing.items is None:
+        node = state.resource_nodes.get(target.number)
+        if node is not None and node.remaining_charges > 0:  # it yields, but not to this body
+            counts = update.rejections_delta
+            return replace(update, rejections_delta={**counts, CANNOT_GATHER_REJECTION_KEY: counts.get(CANNOT_GATHER_REJECTION_KEY, 0) + 1})
+        return _name_unknown(state, update, entity, target)
+    if InventoryService.can_add_items(entity.inventory, thing.items):
+        return None
+    if InventoryService.unknown_item_ids(thing.items):
+        return note_unknown_item(update, state.tick, entity.id, target.number)
+    return update
+
+
+def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate], turn: _Turn) -> StateUpdate:
+    """Starts taking what the task asks for when the body may, and puts the new record on ``turn``. A request the thing gives nothing to is taken up, so the body decides anew."""
+    target = requested_target(state, entity, ent_upd)
+    thing = None if target is None else _find(state, update, entity, target)
+    if target is None or thing is None or not _may_work(entity, ent_upd) or not has_arrived(_position(entity, ent_upd), thing.position):
+        return update
+    refused = _refuse(state, update, entity, target, thing)
+    if refused is not None:
+        turn.answered = True
+        return refused
+    action_id, length = _length(state, entity, target)
+    row = action_row(action_id)
+    if entity.stamina.current < row.stamina_per_tick * length:
+        return update
+    record = ActionRecord(action=action_id, target=target, since_tick=state.tick, until_tick=last_working_tick(state.tick, length))
+    turn.price, turn.answered = row.stamina_per_tick, True
+    if record.until_tick <= state.tick:  # an action of one tick ends in the tick it starts
+        _end(state, turn, thing, row, target)
+    else:
+        turn.change = turn.change.merge(ActionUpdate(set_record=record))
+    return update
 
 
 @dataclass
@@ -166,6 +253,7 @@ class _Turn:
     change: ActionUpdate = ActionUpdate()
     transfer: Optional[ResourceTransferIntent] = None
     price: float = 0.0
+    chest: Optional[ChestUpdate] = None
 
     def applied_to(self, ent_upd: Optional[EntityUpdate], e_id: int) -> Optional[EntityUpdate]:
         """``ent_upd`` with this turn staged on it, or None when the turn changes nothing."""
@@ -183,39 +271,26 @@ class _Turn:
         return staged
 
 
-def _stop_or_end(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> _Turn:
+def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[StateUpdate, _Turn]:
     """The first two steps: the running action stops, ends or goes on. A body with none may start."""
     asked = STOP_ACTION_KEY in pending_task(entity, ent_upd)[1]
     record = entity.action
     if record is None or not gathering(entity):
-        return _Turn(answered=asked, may_start=not asked)
+        return update, _Turn(answered=asked, may_start=not asked)
     row = action_row(record.action)
-    reason = _stop_reason(state, entity, ent_upd, record, row)
+    thing = _find(state, update, entity, record.target)
+    reason = _stop_reason(state, entity, ent_upd, record, thing)
     if reason is not None:
-        return _Turn(answered=asked, may_start=reason is ActionClearReason.CHOSE_OTHER and not asked,
-                     change=ActionUpdate(clear=True, clear_reason=reason))
-    turn = _Turn(answered=requested_node(state, entity, ent_upd) == record.target.number, may_start=False, price=row.stamina_per_tick)
-    if state.tick >= record.until_tick:
+        if reason is ActionClearReason.TARGET_GONE:
+            update = _name_unknown(state, update, entity, record.target)
+        return update, _Turn(answered=asked, may_start=reason is ActionClearReason.CHOSE_OTHER and not asked,
+                             change=ActionUpdate(clear=True, clear_reason=reason))
+    turn = _Turn(answered=requested_target(state, entity, ent_upd) == record.target, may_start=False, price=row.stamina_per_tick)
+    if state.tick >= record.until_tick and thing is not None:
         turn.change = ActionUpdate(clear=True, clear_reason=ActionClearReason.FINISHED)
-        turn.transfer = _ENDINGS[row.sort](state, record)
-    return turn
-
-
-def _start_request(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate], turn: _Turn) -> StateUpdate:
-    """The third step: the node the task asks for starts when the body may. Puts the new record on ``turn``."""
-    node_id = requested_node(state, entity, ent_upd)
-    if not turn.may_start or node_id is None:
-        return update
-    update, record = _start(state, update, entity, ent_upd, state.resource_nodes[node_id])
-    if record is None:
-        return update
-    row = action_row(record.action)
-    turn.price, turn.answered = row.stamina_per_tick, True
-    if record.until_tick <= state.tick:  # an action of one tick ends in the tick it starts
-        turn.transfer = _ENDINGS[row.sort](state, record)
-    else:
-        turn.change = turn.change.merge(ActionUpdate(set_record=record))
-    return update
+        _end(state, turn, thing, row, record.target)
+        update = _name_unknown(state, update, entity, record.target)
+    return update, turn
 
 
 class BodyActionPhase:
@@ -232,8 +307,11 @@ class BodyActionPhase:
             payload = pending_task(entity, ent_upd)[1]
             if not (gathering(entity) or STOP_ACTION_KEY in payload or payload.get("action") == "INTERACT"):
                 continue
-            turn = _stop_or_end(state, entity, ent_upd)
-            update = _start_request(state, update, entity, ent_upd, turn)
+            update, turn = _stop_or_end(state, update, entity, ent_upd)
+            if turn.may_start:
+                update = _start(state, update, entity, ent_upd, turn)
+            if turn.chest is not None:
+                update = replace(update, chest_updates={**update.chest_updates, turn.chest.chest_id: turn.chest})
             if turn.change.clear_reason in _BROKEN_OFF:
                 resets += 1
             staged = turn.applied_to(ent_upd, e_id)

@@ -44,15 +44,10 @@ def note_unknown_item(update: StateUpdate, tick: int, actor_id: int, target_id: 
     )
 
 
-def _settles(ent_upd: EntityUpdate, offered: Optional[List[ItemStack]], finished: bool) -> bool:
-    """Whether the channel settles this tick: the body is offered nothing, or it `finished` with no transfer of its own waiting."""
-    return offered is None or (finished and not ent_upd.resource_transfers)
-
-
-def _note_unknown_corpse_item(update: StateUpdate, state: AuthoritativeState, entity: EntityState, corpse: Optional[CorpseState], settles: bool) -> StateUpdate:
+def note_unknown_corpse_item(update: StateUpdate, state: AuthoritativeState, entity: EntityState, corpse: CorpseState) -> StateUpdate:
     """`update` with an unknown-item rejection when `corpse` holds an id no content knows. A corpse offer leaves such a stack out, so it is named here, once:
-    on the tick the channel `settles`, when the body loots or is offered nothing."""
-    if corpse is None or not settles or not InventoryService.unknown_item_ids(corpse_take(entity, state, corpse).items):
+    on the tick the body is done with the corpse, when it loots or is offered nothing."""
+    if not InventoryService.unknown_item_ids(corpse_take(entity, state, corpse).items):
         return update
     return note_unknown_item(update, state.tick, entity.id, corpse.id)
 
@@ -67,7 +62,7 @@ class InteractionSystem:
     @staticmethod
     def _proposed_items(state: AuthoritativeState, entity: EntityState, node: Optional[ResourceNodeState], ground_item: Optional[GroundItemState],
                         corpse: Optional[CorpseState]) -> Optional[List[ItemStack]]:
-        """What completing the channel on a node, ground item or corpse would add to the inventory; None when the corpse holds nothing for this looter."""
+        """What taking from a node, ground item or corpse would add to the inventory; None when the corpse holds nothing for this looter."""
         from src.core.state import ItemStack
 
         if node:
@@ -88,7 +83,7 @@ class InteractionSystem:
 
     @staticmethod
     def can_take(state: AuthoritativeState, entity: EntityState, target_id: int) -> bool:
-        """Whether `enforce` would let this body act on the node, ground item or corpse ``target_id``. A pure read: it counts and traces nothing."""
+        """Whether this body may take from the node, ground item or corpse ``target_id``. A pure read: it counts and traces nothing."""
         node = state.resource_nodes.get(target_id)
         ground_item = state.ground_items.get(target_id) if not node else None
         corpse = state.corpses.get(target_id) if not node and not ground_item else None
@@ -100,140 +95,26 @@ class InteractionSystem:
     @staticmethod
     def enforce(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
         """
-        Refine the proposed update according to authoritative interaction laws.
+        No channel on a thing runs any more: a thing is taken by an action (`pipeline_phases.body_actions`). A channel proposed here ends:
+        reset, and counted as broken off when the body moved, turned elsewhere or was hit (Law 159).
         Logic ID: TOWN-005 (Partial rejection support via refined updates)
-        Returns a new StateUpdate with enforced interaction outcomes.
         """
         refined_entity_updates = dict(update.entity_updates)
-        refined_node_updates = dict(update.node_updates)
-        chest_updates = dict(update.chest_updates)
-        
+        broken_off = 0
+
         for e_id, ent_upd in update.entity_updates.items():
-            if ent_upd.interaction is None:
-                continue
-            
             entity = state.entities.get(e_id)
-            if not entity:
+            if ent_upd.interaction is None or not entity:
                 continue
-
-            if killed_this_tick(entity, ent_upd):  # a dead body completes nothing; its interaction ends, and that is not a rejection
+            killed = killed_this_tick(entity, ent_upd)  # a dead body completes nothing, and that is not a rejection
+            interrupted = not killed and _interrupted(entity, ent_upd)
+            proposed = ent_upd.interaction.target_node_id
+            holds = (proposed if proposed is not None else entity.interaction.target_node_id) is not None
+            if killed or interrupted or (holds and ent_upd.interaction.progress_delta >= 0):
                 refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
-                continue
+            broken_off += interrupted
 
-            # 1. Channeling & Proximity Laws
-            current_target = entity.interaction.target_node_id
-            proposed_target = ent_upd.interaction.target_node_id
-
-            # Logic ID: TOWN-009 / TOWN-010 (Interrupted by damage or distance)
-            if _interrupted(entity, ent_upd):
-                # Force a reset update
-                res_upd = InteractionUpdate(reset=True)
-                refined_entity_updates[e_id] = replace(
-                    ent_upd,
-                    interaction=res_upd
-                )
-                
-                # Audit rejections
-                reason = "INTERACTION_RESET"
-                new_rejections_delta = dict(update.rejections_delta)
-                new_rejections_delta[reason] = new_rejections_delta.get(reason, 0) + 1
-                update = replace(update, rejections_delta=new_rejections_delta)
-                continue
-
-            # 2. Progress Advancement
-            if ent_upd.interaction.progress_delta >= 0:
-                target_id = proposed_target if proposed_target is not None else current_target
-                if target_id is None:
-                    continue
-                
-                # Identify interaction target kind
-                node = state.resource_nodes.get(target_id)
-                ground_item = state.ground_items.get(target_id) if not node else None
-                corpse = state.corpses.get(target_id) if not node and not ground_item else None
-                chest = state.chests.get(target_id) if not node and not ground_item and not corpse else None
-                
-                # A node is gathered by an action (`pipeline_phases.body_actions`), never by a channel: one left on a node ends here.
-                if node or (not ground_item and not corpse and not chest):
-                    refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
-                    continue
-
-                new_progress = entity.interaction.progress + ent_upd.interaction.progress_delta
-                required_ticks = 10
-
-                # Capacity/Weight check before completion/intent emission
-                proposed_items = list(chest.items) if chest else InteractionSystem._offered_items(state, entity, None, ground_item, corpse)
-                update = _note_unknown_corpse_item(update, state, entity, corpse, _settles(ent_upd, proposed_items, new_progress >= required_ticks))
-                if proposed_items is None:
-                    refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
-                    continue
-
-                if not InventoryService.can_add_items(entity.inventory, proposed_items):
-                    refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
-                    # can_add_items is False for an unknown item id AND for lack of capacity. Only
-                    # the unknown-id case is a content defect; record it through the authoritative
-                    # rejection audit (counter + typed event) so it is loud without being fatal.
-                    if InventoryService.unknown_item_ids(proposed_items):
-                        update = note_unknown_item(update, state.tick, e_id, target_id)
-                    continue
-
-                intents = list(ent_upd.resource_transfers)
-                if not intents and new_progress >= required_ticks:
-                    # Logic ID: TOWN-006 (Completion triggers intent)
-                    # Implicit completion: Create intent from current target
-                    from src.core.updates import ResourceTransferIntent
-                    from src.core.state import ItemStack
-                    items = []
-                    source_kind = ""
-                    if ground_item:
-                        # Logic ID: TOWN-007 (Resource transfer intent for ground item)
-                        items = ground_item.stack()
-                        source_kind = "GROUND_ITEM"
-                    elif corpse:
-                        # Logic ID: TOWN-007 (Resource transfer intent for corpse)
-                        items = proposed_items
-                        source_kind = "CORPSE"
-                    elif chest:
-                        # Logic ID: TOWN-009 (Looting completion triggers intent)
-                        # Logic ID: TOWN-020 (Explicit building interaction)
-                        if chest.cooldown_remaining > 0:
-                            refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
-                            continue
-                        items = list(chest.items)
-                        source_kind = "CHEST"
-                        
-                        # Set chest on cooldown
-                        from src.core.updates import ChestUpdate
-                        chest_updates[target_id] = ChestUpdate(
-                            chest_id=target_id,
-                            items_set=[], # Empty it
-                            cooldown_set=chest.respawn_tick or 100
-                        )
-                    
-                    intents = [ResourceTransferIntent(
-                        source_id=target_id,
-                        source_kind=source_kind,
-                        items_add=items,
-                        transfer_kind="AUTO"
-                    )]
-
-                if intents:
-                    if len(intents) > len(ent_upd.resource_transfers):
-                        refined_entity_updates[e_id] = replace(
-                            ent_upd,
-                            resource_transfers=intents,
-                            interaction=InteractionUpdate(reset=True)
-                        )
-                    else:
-                        # intents already present — still emit reset signal
-                        refined_entity_updates[e_id] = replace(
-                            ent_upd,
-                            interaction=InteractionUpdate(reset=True)
-                        )
-                    continue
-
-        return replace(
-            update,
-            entity_updates=refined_entity_updates,
-            node_updates=refined_node_updates,
-            chest_updates=chest_updates
-        )
+        if broken_off:
+            counts = update.rejections_delta
+            update = replace(update, rejections_delta={**counts, "INTERACTION_RESET": counts.get("INTERACTION_RESET", 0) + broken_off})
+        return replace(update, entity_updates=refined_entity_updates)

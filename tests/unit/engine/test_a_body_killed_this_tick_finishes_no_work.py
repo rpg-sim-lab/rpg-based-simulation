@@ -8,10 +8,9 @@ import pytest
 
 from src.core.action_record import ActionClearReason, ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, ChestState, CorpseState, GroundItemState, InteractionComponent, ItemStack, ResourceNodeState
+from src.core.state import AuthoritativeState, ChestState, CorpseState, GroundItemState, ItemStack, ResourceNodeState
 from src.core.update_models.combat import CombatUpdate
-from src.core.updates import EntityUpdate, InteractionUpdate, StateUpdate
-from src.engine.interaction import InteractionSystem
+from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
@@ -34,10 +33,10 @@ def _hit(damage: int) -> CombatUpdate:
 def _last_stroke(target: str, damage: int) -> StateUpdate:
     """The tick that would complete the body's work on ``target``, with a hit of ``damage`` already landed on it this tick."""
     body = V2EntityBuilder(BODY).kind("human").location(0.0, 0.0).combat(hp=HP, max_hp=100, alive=True).lifecycle(active=True).build()
-    body = replace(body, interaction=InteractionComponent(progress=9, target_node_id=TARGET))
+    body = replace(body, action=ActionRecord("loot", ActionTarget(TargetSort(target), TARGET), since_tick=0, until_tick=1))
     state = AuthoritativeState(tick=1, seed=42, entities={BODY: body}, **TARGETS[target])
-    update = StateUpdate(entity_updates={BODY: EntityUpdate(entity_id=BODY, combat=_hit(damage), interaction=InteractionUpdate(progress_delta=1.0))})
-    return InteractionSystem.enforce(state, update)
+    update = StateUpdate(entity_updates={BODY: EntityUpdate(entity_id=BODY, combat=_hit(damage))})
+    return BodyActionPhase.run(state, update)
 
 
 @pytest.mark.parametrize("damage, finished", [(HP, False), (HP - 1, True)])
@@ -56,7 +55,7 @@ def test_on_a_node_the_action_step_gives_a_killed_body_nothing(damage: int, fini
 @pytest.mark.parametrize("target", TARGETS)
 def test_a_body_killed_this_tick_takes_nothing_and_nothing_is_refused(target: str) -> None:
     after = _last_stroke(target, HP)
-    assert after.entity_updates[BODY].interaction == InteractionUpdate(reset=True)
+    assert after.entity_updates[BODY].action.clear_reason is ActionClearReason.DIED
     assert after.entity_updates[BODY].resource_transfers == []
     assert after.chest_updates == {}, "the chest keeps its goods"
     assert after.rejections_delta == {}

@@ -111,46 +111,34 @@ def test_harvest_conservation_full_inventory():
 def test_loot_conservation_full_inventory():
     """Law of Capacity: Ground item remains if inventory is full."""
     actor = make_actor(1, pos=(1.0, 1.0),
-        interaction=InteractionComponent(target_node_id=600, progress=9),
         inventory=InventoryComponent(max_slots=1, items=[ItemStack("stone", 1)])
     )
+    actor = replace(actor, action=ActionRecord("pick_up", ActionTarget(TargetSort.GROUND_ITEM, 600), since_tick=0, until_tick=1))
     ground_item = GroundItemState(
         id=600, item_id="iron_ore", quantity=1, position=(1.0, 1.0)
     )
     state = AuthoritativeState(tick=1, seed=42, entities={1: actor}, ground_items={600: ground_item})
-    
-    update = StateUpdate(
-        entity_updates={
-            1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0))
-        }
-    )
-    
-    refined = AuthoritativeApplyPipeline.refine(state, update)
-    
-    assert refined.entity_updates[1].interaction.reset == True
+
+    refined = AuthoritativeApplyPipeline.refine(state, StateUpdate())
+
+    assert refined.entity_updates[1].action.clear_reason is ActionClearReason.BAG_FULL
     assert 600 not in refined.ground_items_remove # MUST NOT BE REMOVED
 
 def test_corpse_conservation_full_inventory():
     """Law of Capacity: Corpse remains if inventory is full."""
     actor = make_actor(1, pos=(1.0, 1.0),
-        interaction=InteractionComponent(target_node_id=700, progress=9),
         inventory=InventoryComponent(max_slots=1, items=[ItemStack("stone", 1)])
     )
+    actor = replace(actor, action=ActionRecord("loot", ActionTarget(TargetSort.CORPSE, 700), since_tick=0, until_tick=1))
     corpse = CorpseState(
         id=700, original_entity_id=99, position=(1.0, 1.0), 
         items=[ItemStack("iron_ore", 10)], decay_tick=100
     )
     state = AuthoritativeState(tick=1, seed=42, entities={1: actor}, corpses={700: corpse})
-    
-    update = StateUpdate(
-        entity_updates={
-            1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0))
-        }
-    )
-    
-    refined = AuthoritativeApplyPipeline.refine(state, update)
-    
-    assert refined.entity_updates[1].interaction.reset == True
+
+    refined = AuthoritativeApplyPipeline.refine(state, StateUpdate())
+
+    assert refined.entity_updates[1].action.clear_reason is ActionClearReason.TARGET_GONE  # nothing of it fits, so the corpse offers nothing
     assert 700 not in refined.corpses_remove # MUST NOT BE REMOVED
     assert UNKNOWN_ITEM_REJECTION_KEY not in refined.rejections_delta  # refused for the taken slot
 

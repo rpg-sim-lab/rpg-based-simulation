@@ -18,7 +18,6 @@ S2B_II = (S2B_II_HALLS, S2B_II_TOWN)
 
 # (file, enclosing function, name) -> reason. Every entry carries one of REASONS or one of S2B_II (the sites S2b-ii removes: F1 = their count).
 ALLOWLIST = {
-    ('src/actions/loot.py', 'LootAction.start_loot', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/ai/goals/adventure_scorer.py', 'AdventureGoalScorer._resolve_placeholder_target_pos', 'town_center'): S2B_II_TOWN,
     ('src/ai/goals/live_record_route.py', '_earn_objective', 'buildings'): 'CHOSEN_TARGET',
     ('src/ai/goals/opening_steps.py', '_forage_step', 'resource_nodes'): 'CHOSEN_TARGET',
@@ -82,11 +81,14 @@ ALLOWLIST = {
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._scalar_fields', 'town_center'): 'INFRA',
     ('src/engine/domain/core_actions.py', 'interact_target_unavailable', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/domain/core_actions.py', 'start_refusal', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', 'requested_node', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', '_stop_reason', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', '_start_request', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', '_take_from_node', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/interactions.py', 'InteractionPhase.route_interaction_intent', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/domain/core_actions.py', '_thing_at', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', 'requested_target', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', 'requested_target', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_find', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_find', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_name_unknown', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_length', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_refuse', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/economy.py', 'ResourceTransactionSystem._note_depletion', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/economy.py', 'ResourceTransactionSystem._trial_group', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter._batch_views', 'buildings'): 'INFRA',
@@ -98,11 +100,8 @@ ALLOWLIST = {
     ('src/engine/executor.py', '_readonly_state_view', 'buildings'): 'INFRA',
     ('src/engine/executor.py', '_readonly_state_view', 'resource_nodes'): 'INFRA',
     ('src/engine/executor.py', '_readonly_state_view', 'town_tiles'): 'INFRA',
-    ('src/engine/interaction.py', 'InteractionSystem.enforce', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/interaction.py', 'InteractionSystem.can_take', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/interaction.py', 'InteractionSystem.can_take', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/tile_offer.py', 'held_on_tile', 'corpses'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/interaction.py', 'InteractionSystem.enforce', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/known_places.py', '_errand_building', 'buildings'): 'ARRIVAL_OR_ACTION',   # the door verdict: the errand's building read on arrival (S2b-i review fix 2)
     ('src/engine/known_places.py', '_errand_building', 'resource_nodes'): 'ARRIVAL_OR_ACTION',   # a node id wins over a building id, as the resolver reads the objective's target
     ('src/engine/known_places.py', '_candidates', 'buildings'): 'KNOWN_PLACE_MODULE',

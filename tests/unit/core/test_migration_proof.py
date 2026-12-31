@@ -5,42 +5,28 @@ from src.core.state import (
     GroundItemState, CorpseState, ItemStack, IdentityComponent, EntityRole,
     NavigationComponent, CombatComponent
 )
-from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, InventoryUpdate
-from src.engine.interaction import InteractionSystem
+from src.core.updates import StateUpdate
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.core.movement_modes import MovementMode
 from src.core.items import ItemRegistry
 from src.core.builder import V2EntityBuilder
 
 def test_ground_item_pickup_parity():
-    """Verify that InteractionSystem can pick up ground items."""
+    """The last tick of picking up a ground item gives it."""
     state = AuthoritativeState(tick=1, seed=42)
-    # Target must be set for _route_interaction_intent to trigger
     entity = (V2EntityBuilder(1)
               .location(0.0, 0.0)
-              .navigation(target=(0.0, 0.0))
               .combat(readiness=100.0)
               .build())
+    entity = replace(entity, action=ActionRecord("pick_up", ActionTarget(TargetSort.GROUND_ITEM, 100), since_tick=0, until_tick=1))
     state = replace(state, entities={1: entity})
-    
+
     ground_item = GroundItemState(id=100, item_id="iron_ore", quantity=1, position=(0.0, 0.0))
     state = replace(state, ground_items={100: ground_item})
-    
-    # 1. Propose interaction
-    update = StateUpdate(entity_updates={
-        1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=10.0))
-    })
-    
-    # 2. Route intent
-    update = AuthoritativeApplyPipeline._route_interaction_intent(state, update)
-    ent_upd = update.entity_updates[1]
-    assert ent_upd.interaction is not None
-    assert ent_upd.interaction.target_node_id == 100
-    
-    # 3. Refine via Pipeline
-    refined_update = AuthoritativeApplyPipeline.refine(state, update)
-    
-    # 4. Verify results
+
+    refined_update = AuthoritativeApplyPipeline.refine(state, StateUpdate())
+
     ent_upd = refined_update.entity_updates[1]
     assert ent_upd.inventory is not None
     assert len(ent_upd.inventory.items_add) == 1
@@ -48,13 +34,13 @@ def test_ground_item_pickup_parity():
     assert 100 in refined_update.ground_items_remove
 
 def test_corpse_looting_parity():
-    """Verify that InteractionSystem can loot corpses."""
+    """The last tick of looting a corpse gives what it holds."""
     state = AuthoritativeState(tick=1, seed=42)
     entity = (V2EntityBuilder(1)
               .location(1.0, 1.0)
-              .navigation(target=(1.0, 1.0))
               .combat(readiness=100.0)
               .build())
+    entity = replace(entity, action=ActionRecord("loot", ActionTarget(TargetSort.CORPSE, 200), since_tick=0, until_tick=1))
     state = replace(state, entities={1: entity})
     
     corpse = CorpseState(
@@ -62,20 +48,9 @@ def test_corpse_looting_parity():
         original_entity_id=999, decay_tick=100
     )
     state = replace(state, corpses={200: corpse})
-    
-    # 1. Propose interaction
-    update = StateUpdate(entity_updates={
-        1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=10.0))
-    })
-    
-    # 2. Route intent
-    update = AuthoritativeApplyPipeline._route_interaction_intent(state, update)
-    assert update.entity_updates[1].interaction.target_node_id == 200
-    
-    # 3. Refine via Pipeline
-    refined_update = AuthoritativeApplyPipeline.refine(state, update)
-    
-    # 4. Verify results
+
+    refined_update = AuthoritativeApplyPipeline.refine(state, StateUpdate())
+
     ent_upd = refined_update.entity_updates[1]
     assert ent_upd.inventory is not None
     assert len(ent_upd.inventory.items_add) == 1

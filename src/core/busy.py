@@ -15,10 +15,14 @@ from src.core.updates import TaskUpdate
 STOP_ACTION_KEY = "stop_action"
 
 
+#: What a ``take`` action takes from.
+_TAKEN_FROM = (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)
+
+
 def gathering(entity: Any) -> bool:
-    """True when the body's action record is work on a resource node."""
+    """True when the body's action record is taking from a resource node, a ground item, a corpse or a chest."""
     record = entity.action
-    return record is not None and record.target.sort is TargetSort.NODE
+    return record is not None and record.target.sort in _TAKEN_FROM
 
 
 @dataclass(frozen=True, slots=True)

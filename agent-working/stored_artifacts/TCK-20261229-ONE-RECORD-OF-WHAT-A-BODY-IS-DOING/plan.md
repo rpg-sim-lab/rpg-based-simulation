@@ -109,8 +109,8 @@ It needs the memory clean-up first, which brings the rule for removed saved fiel
 One pull request, five worker steps:
 1. **Rows and record**: rows, their check at load, the record, its typed update (set, clear; when both come in one tick, the clear is done first and the set stands), saving, the one question "is it busy". Nobody uses it yet.
 2. **Harvest**: the one place for actions, and who acts and who walks ask the record.
-3. **Picking up and looting**, by request. The old part is removed.
-4. **Paid work**, `part`, and who comes first at one tree.
+3. **Picking up, looting and chests**, by request (3a).
+4. **Paid work**, `part`, and who comes first at one tree. Then 4b: the old part is removed and the saved form takes version 8 (paid work counts on the old part until then; cut changed by rpg-planner, 2026-12-31).
 5. **Wakes and head start**, the scenes, the documents.
 
 Then one small pull request per group: eat, gear, potion (its plan says where a body stands while it eats, so that nobody blocks the inn's door for 20 ticks; the count of who holds the door comes first); trade, quest, lesson; craft and repair; stamina for work, and no stamina back during a blow's recovery.
@@ -130,7 +130,7 @@ For information:
 ## Since the plan was written (rpg-planner, 2026-12-31)
 - The bar's numbers and a blow's stamina are in `data/content/combat/blow_settings.yaml`; what is left over of a full bar now counts for the next blow. "No blow can come from a bar that filled during work" stays as it is: with `bar: waits` the bar stands still.
 - A step has its own clock, and a body can run; an action starts only when the last step's time is over.
-- The saved form is at version 7, so this change takes 8, once, in step 3, when the old part goes. Until then the record is part of the hash only while it is set.
+- The saved form is at version 7, so this change takes 8, once, in step 4b, when the old part goes. Until then the record is part of the hash only while it is set.
 - Step 1: today's code does have a length for picking up and looting (10 ticks, `interaction.py`), so the two rows ship with 10. To be ruled by rpg-planner.
 - Step 2: the one place runs inside the existing interaction routing slot, after walks and blows, so no clock reading is added. A kind of node with no content row gathers with the default row from the settings file. `HarvestAction` went with `HarvestSystem`, whose length it was the only user of.
 

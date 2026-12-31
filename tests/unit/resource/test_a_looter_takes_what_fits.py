@@ -7,15 +7,17 @@ from dataclasses import replace
 import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.enums import ReasonCode
-from src.core.state import AuthoritativeState, CorpseState, InteractionComponent, InventoryComponent, ItemStack
+from src.core.state import AuthoritativeState, CorpseState, InventoryComponent, ItemStack
 from src.core.update_models.resources import ResourceTransferIntent
-from src.core.updates import EntityUpdate, InteractionUpdate, InventoryUpdate, StateUpdate
+from src.core.updates import EntityUpdate, InventoryUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.carcass import corpse_offer
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.interaction import UNKNOWN_ITEM_REJECTION_KEY, InteractionSystem
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("unit")]
 
@@ -120,8 +122,8 @@ def test_a_refusal_for_room_names_the_bag():
 @pytest.mark.parametrize("goods, offered", [([("no_such_item", 1), ("wood", 1)], True), ([("no_such_item", 1)], False)])
 def test_an_unknown_item_on_a_body_is_named_once_when_the_body_loots_or_when_nothing_is_offered(goods, offered):
     looter = _looter()
-    looter = replace(looter, interaction=InteractionComponent(target_node_id=BODY, progress=9, start_tick=0, kind="corpse"))
+    looter = replace(looter, action=ActionRecord("loot", ActionTarget(TargetSort.CORPSE, BODY), since_tick=0, until_tick=5))
     state = _world(_body(goods), looter)
-    result = InteractionSystem.enforce(state, StateUpdate(entity_updates={9: EntityUpdate(entity_id=9, interaction=InteractionUpdate(progress_delta=1))}))
+    result = BodyActionPhase.run(state, StateUpdate())
     assert result.rejections_delta.get(UNKNOWN_ITEM_REJECTION_KEY) == 1
     assert bool(result.entity_updates[9].resource_transfers) is offered

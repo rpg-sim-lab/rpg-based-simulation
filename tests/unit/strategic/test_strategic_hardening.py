@@ -2,58 +2,34 @@
 import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, EntityState, AttributeComponent, InventoryComponent, ItemStack, ResourceNodeState
-from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, InteractionUpdate, CombatUpdate, StrategicUpdate
-from src.engine.interaction import InteractionSystem
+from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, CombatUpdate, StrategicUpdate
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.core.strategic import StrategicComponent, CognitionProfile, LeadState, ConcernState
 from src.core.enums import ReasonCode
 
 def test_interaction_interrupted_by_damage():
-    # Setup entity with interaction progress
+    # A body picking up a ground item: a hit stops the action by the row's numbers
+    from dataclasses import replace
     ent = (V2EntityBuilder(1)
         .kind("hero")
         .location(0, 0)
         .build())
-    # Manually set progress
-    from src.core.state import InteractionComponent
-    ent = replace_interaction(ent, 5)
-    
-    # a channel on a ground item: a node is gathered by an action (tests/unit/engine/test_body_actions.py)
+    ent = replace(ent, action=ActionRecord("pick_up", ActionTarget(TargetSort.GROUND_ITEM, 100), since_tick=5, until_tick=14))
+
     from src.core.models.world_records import GroundItemState
     item = GroundItemState(id=100, item_id="iron_ore", quantity=1, position=(0.0, 0.0))
     state = AuthoritativeState(tick=10, seed=42, entities={1: ent}, ground_items={100: item})
-    
-    # 1. Action without damage: progress continues
-    upd = StateUpdate(entity_updates={
-        1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0))
-    })
-    refined = InteractionSystem.enforce(state, upd)
-    assert refined.entity_updates[1].interaction.reset is False
-    
-    # 2. Action with small damage (< 5% of 100 HP): progress continues
-    upd = StateUpdate(entity_updates={
-        1: EntityUpdate(entity_id=1, 
-            interaction=InteractionUpdate(progress_delta=1.0),
-            combat=CombatUpdate(damage_taken=2)
-        )
-    })
-    refined = InteractionSystem.enforce(state, upd)
-    assert refined.entity_updates[1].interaction.reset is False
-    
-    # 3. Action with large damage (> 5% of 100 HP): reset!
-    upd = StateUpdate(entity_updates={
-        1: EntityUpdate(entity_id=1, 
-            interaction=InteractionUpdate(progress_delta=1.0),
-            combat=CombatUpdate(damage_taken=10)
-        )
-    })
-    refined = InteractionSystem.enforce(state, upd)
-    assert refined.entity_updates[1].interaction.reset is True
 
-def replace_interaction(ent, progress):
-    from dataclasses import replace
-    from src.core.state import InteractionComponent
-    return replace(ent, interaction=InteractionComponent(progress=progress, target_node_id=100))
+    def _cleared(damage: int) -> bool:
+        upd = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, combat=CombatUpdate(damage_taken=damage))})
+        change = BodyActionPhase.run(state, upd).entity_updates[1].action
+        return change is not None and change.clear
+
+    assert not _cleared(0)
+    assert not _cleared(2)  # < 5% of 100 HP: the work goes on
+    assert _cleared(10)
 
 def test_strategic_bandwidth_leads():
     # Setup entity with max_leads = 2

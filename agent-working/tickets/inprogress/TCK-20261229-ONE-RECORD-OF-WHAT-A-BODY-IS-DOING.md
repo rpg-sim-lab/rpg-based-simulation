@@ -103,6 +103,12 @@ Step 2: gathering from a resource node runs on the record. Picking up, looting a
 - Still naming the removed code, not this role's or not this step's: tuning literal baseline and allow list rows under `tests/architecture/` (testing-planner), one line in `docs/parity_ledger/town_resource.yaml` (milestone).
 - 2026-12-31 (rpg-planner): `test_the_next_item_needs_a_new_request` measured the gap from a request the scene gave by hand to a body with no plan of its own; with the task empty after the first item, that body steps off the door tile and works again one turn later (items at ticks 15 and 44; before: 15 and 30, one request ran on). The limit of ten extra ticks stays and is measured from the second to the third item. Step 5 wakes a body when its own action ends.
 
+Step 3a: picking up, looting and chests run on the record.
+- A body asks (task `INTERACT`) when it has arrived at the place it walked to and `tile_offer.first_takeable` offers something; passing over a thing takes nothing. A chest is taken on request only; the offer rule never named one.
+- The walk-target routing (`InteractionPhase`) and `LootAction` are gone. `InteractionSystem.enforce` only ends a channel proposed to it; the old part (`InteractionComponent`) stays for step 4b.
+- A request the thing gives nothing to is taken up (the task is emptied), so it is not repeated. A chest is emptied by one body in a tick.
+- `src/actions/__init__.py` keeps the emptied package: its registry row and import contract lines are under `codebase/` and are a change of their own.
+
 ## Test Summary
 Step 2: health gate and import contracts pass. Queued job q1310 on a9a4d94053: 82 failed, 12014 passed, and mypy errors. A first round of fixes is committed after it and has not been run. A second run repaired the listed causes: gathering needs no full bar in the router either (one list, `ACTS_NEEDING_NO_BAR`). The "moved" law is proved on the action step alone, because the pipeline removes a movement written into its input.
 

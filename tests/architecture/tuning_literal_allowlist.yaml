@@ -4,7 +4,6 @@
 # A moved unruled row keeps its class, takes the new file and symbol, and adds renamed_from: {file, symbol} of its baseline key.
 baseline_sha: c0d9f5d3f5687d0790e87f659a17394545b08b9d
 rows:
-- {file: src/actions/loot.py, symbol: LootAction.start_loot, value: 1.5, count: 1, class: unruled}
 - {file: src/ai/coming_of_age.py, symbol: BASE_WEIGHT, value: 1.0, count: 1, class: unruled}
 - {file: src/ai/coming_of_age.py, symbol: DEFAULT_REGIONAL_COEFF, value: 1.0, count: 1, class: unruled}
 - {file: src/ai/coming_of_age.py, symbol: PARENTAL_COEFF, value: 1.0, count: 1, class: unruled}
