@@ -41,7 +41,7 @@ The placing of the points one by one, the height part, aptitude, the event and i
 4. Law text: chapter 01 "Attribute growth", the contract page of attribute growth, a new divergence that amends 2.326, the parity row if one names the fixed endurance.
 
 ## Behaviour to disclose
-Strength and vitality together get about 8 points a level, not 10, so a typical body gains about 4 health and 0.9 attack and defence together less a level, and more breath, quickness and grazes instead. Fights between high levels last about as long or a little shorter.
+Strength and vitality together get about 8 points a level, not 10, so a typical body gains about 2 health and 0.8 attack and defence together less a level, and more breath, quickness and grazes instead. Fights between high levels last about as long or a little shorter.
 
 ## What proves it
 Creatures with different lives place their points differently, for reasons the event names (owner, #1093 8243248614). Which build wins a fight is not tested or tuned; a poor or one-sided plan is allowed.

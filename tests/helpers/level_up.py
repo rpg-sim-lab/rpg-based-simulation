@@ -10,7 +10,8 @@ from src.core.enums import LevelUpReason
 
 def settings_with_two_closed(base: ProgressionSettings | None = None) -> ProgressionSettings:
     """The table before endurance and agility took points: only strength and vitality are open (10 points), endurance grows a fixed 2,
-    agility not at all, and bravery pushes strength and vitality 0.6 and -0.6."""
+    agility not at all, and bravery pushes strength and vitality 0.6 and -0.6. Flights keep today's own row, so a body that fled is not
+    placed exactly as before."""
     settings = base if base is not None else progression_settings()
     rules = settings.level_up_choice
     opened = ("strength", "vitality")

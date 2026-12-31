@@ -37,7 +37,7 @@ _Pushes = Mapping[LevelUpReason, Mapping[str, float]]
 def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings", world_seed: int, levels_gained: int) -> LevelGrowth:
     """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons.
 
-    With no reason strong enough the one reason is "kind", unless the kind's push points away from where most points went: then none.
+    With no reason strong enough the one reason is "kind", unless the kind's push points away from where the extra points went: then none.
     """
     rules = settings.level_up_choice
     gain = settings.attribute_gain_per_level
@@ -62,7 +62,8 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
             placed[attribute] += points
 
     totals = tuple((a, placed[a]) for a in opened) + tuple((a, g * levels_gained) for a, g in gain.items() if a not in placed)
-    return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained, reasons=_reasons(pushes, placed, rules.least_reason))
+    return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained,
+                       reasons=_reasons(pushes, placed, {a: gain[a] * levels_gained for a in opened}, rules.least_reason))
 
 
 def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping[LevelUpReason, float], tendencies: Mapping[str, str], rng: DeterministicRNG) -> _Pushes:
@@ -125,18 +126,20 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
     return (row[attribute] - sum(others) / len(others) if others else 0.0), attribute
 
 
-def _reasons(pushes: _Pushes, placed: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
-    """The two reasons that push hardest toward where most points went. When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named."""
+def _reasons(pushes: _Pushes, placed: Mapping[str, int], base: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
+    """The two reasons that push hardest toward the attributes that got more than their ``base`` share (all, when none did).
+
+    When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named.
+    """
     opened = list(placed)
-    most = max(placed.values())
-    top = [a for a in opened if placed[a] == most]
+    raised = [a for a in opened if placed[a] > base[a]] or opened
     named: list[Tuple[float, GrowthReason]] = []
     for reason, row in pushes.items():
-        margin, attribute = _margin(row, top, opened)
+        margin, attribute = _margin(row, raised, opened)
         if margin > 0 and margin >= least_reason:
             named.append((margin, GrowthReason(reason=reason, attribute=attribute)))
     named.sort(key=lambda pair: -pair[0])
     if named:
         return tuple(reason for _, reason in named[:2])
-    margin, attribute = _margin(pushes[LevelUpReason.KIND], top, opened)
+    margin, attribute = _margin(pushes[LevelUpReason.KIND], raised, opened)
     return (GrowthReason(reason=LevelUpReason.KIND, attribute=attribute),) if margin >= 0 else ()

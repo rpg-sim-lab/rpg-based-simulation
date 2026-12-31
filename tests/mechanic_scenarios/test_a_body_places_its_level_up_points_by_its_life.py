@@ -4,7 +4,7 @@ Real kernel, default flags, seed 42, one tick: a body kills the one beside it an
 body remembers. A human (medium wits) places its points by them; a wolf (small wits) does not read them. Two wolves differ by taste.
 
 TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS: a remembered flight speaks for endurance and agility, and bravery moves all four.
-The control closes the two in the settings: they then grow as before (endurance a fixed 2, agility none) whatever the life.
+The control closes the two in the settings: endurance then grows a fixed 2 and agility nothing, whatever the life.
 """
 from __future__ import annotations
 

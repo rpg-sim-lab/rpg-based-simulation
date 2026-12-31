@@ -160,6 +160,13 @@ def test_flights_alone_move_points_to_endurance_and_agility():
     assert _four(body, settings_with_only()) == (4, 4, 2, 2)
 
 
+def test_flights_are_named_for_endurance_though_strength_gets_more_points():
+    growth = _grow(_body("dragonkin", outcomes=("FLED",) * 3), settings_with_only(LevelUpReason.FLIGHTS))
+    points = dict(growth.points)
+    assert points["endurance"] < points["strength"]
+    assert growth.reasons == (GrowthReason(LevelUpReason.FLIGHTS, "endurance"),)
+
+
 def test_a_medium_wits_body_needs_more_than_flights_to_move_a_point():
     """At half strength the flights push alone rounds back to the base split."""
     assert _four(_body("human", outcomes=("FLED",) * 3), settings_with_only(LevelUpReason.FLIGHTS)) == (4, 4, 2, 2)
@@ -271,15 +278,16 @@ def test_a_third_open_attribute_works_through_the_evolution_step(monkeypatch):
     assert ApplyPath._apply_entity_update(body, update).attributes.agility == body.attributes.agility + deltas.agility_delta
 
 
-def test_at_most_two_reasons_and_each_agrees_with_where_most_points_went():
+def test_at_most_two_reasons_and_each_names_an_attribute_that_got_more_than_its_share():
     lives = [(), ("WON_EASY",) * 3, ("NEAR_DEATH",) * 3, ("FLED",) * 3]
     named_counts = set()
     for entity_id in range(1, 41):
         growth = _grow(_body(bravery=(entity_id % 5) / 4, entity_id=entity_id, outcomes=lives[entity_id % 4], wounds=entity_id % 3), levels=2)
         points = dict(growth.points)
-        most = max(points.values())
+        share = {a: 2 * progression_settings().attribute_gain_per_level[a] for a in OPEN}
+        raised = {a for a in OPEN if points[a] > share[a]} or set(OPEN)
         assert len(growth.reasons) <= 2
-        assert all(points[named.attribute] == most and named.reason is not LevelUpReason.CHANCE for named in growth.reasons)
+        assert all(named.attribute in raised and named.reason is not LevelUpReason.CHANCE for named in growth.reasons)
         named_counts.add(len(growth.reasons))
     assert 2 in named_counts
 
