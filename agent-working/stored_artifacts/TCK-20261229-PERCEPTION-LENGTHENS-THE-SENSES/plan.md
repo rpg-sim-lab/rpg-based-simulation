@@ -1,3 +1,14 @@
+---
+status: active
+layer: combat
+authority: P1
+audience: agent
+ticket_id: TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES
+artifact_type: plan
+date: 2026-12-31
+tags: []
+---
+
 # Plan: perception lengthens the senses and takes points
 
 Rulings by rpg-designer, 2026-12-31. Owner: #1093 8171585807, 8243094213, 8243248614.

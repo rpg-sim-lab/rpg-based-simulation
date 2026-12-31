@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Perception lengthens the senses and takes points
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -108,10 +108,29 @@ Rule: the gains are 3, 3, 2, 2, 2 (were 4, 4, 2, 2), perception is open, the tab
 - `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` is a known red of main (`tools/test_architecture/slow_known_reds.yaml`, ticket TCK-20261229-NO-BLOW-ENDS-IN-A-DEFEAT-ANY-MORE).
 
 ## Test Summary
-Unit tests of the gate, content rows and level-up; one scene (two kinds, night, control by day).
+Units, architecture, static tests and the life scene: 13,769 passed (job q1345). All mechanic scenes and the touched units: job q1340 (4,840 passed, 9 failed); each of the nine was repaired and passed in q1342 or q1345, or is the known red named above. Integration and simulation quality: job q1346. mypy 0.
 
 ## Files Changed
-Gate, capacity, derived-stat targets, content schema, two content files, tests, ch01, ch04, progression contract, perception and bounded-cognition contracts, world rule, divergence 2.350.
+- data/content/progression/attribute_uses.yaml
+- data/content/progression/progression_settings.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/attribute_progression_contract.md
+- docs/simulation/domains/perception_contract.md
+- docs/world_rules/knowledge-agency/perception.md
+- src/content/settings_schema.py
+- src/core/derived_stats.py
+- src/world/perception/gate.py
+- tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py
+- tests/mechanic_scenarios/test_a_keen_body_notices_an_enemy_at_night_through_kernel.py
+- tests/mechanic_scenarios/test_level_up_split_follows_bravery_through_the_real_tick.py
+- tests/unit/content/test_attribute_uses.py
+- tests/unit/progression/test_level_up_growth.py
+- tests/unit/progression/test_leveling.py
+- tests/unit/progression/test_progression_settings_in_data.py
+- tests/unit/quest/test_progression_regression.py
+- tests/unit/world/test_perception_reach.py
 
 ## Completion Summary
-Not started.
+Each point of perception above 5 lengthens every sense but touch by 1 in 100, at most by a quarter, in the one gate all senses pass. Perception is the fifth attribute that takes level-up points; the usual split is 3, 3, 2, 2, 2. At night a human with perception 25 notices an enemy seven tiles away that its twin at 5 misses. The planned extra lead is left out, because nothing in play reads that limit.

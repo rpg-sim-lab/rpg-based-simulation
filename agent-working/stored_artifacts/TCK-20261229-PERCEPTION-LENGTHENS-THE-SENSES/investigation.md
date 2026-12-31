@@ -1,3 +1,14 @@
+---
+status: active
+layer: combat
+authority: P1
+audience: agent
+ticket_id: TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES
+artifact_type: investigation
+date: 2026-12-31
+tags: []
+---
+
 # Investigation: perception lengthens the senses
 
 Read by rpg-planner on 2026-12-31, on the code with endurance and agility open.
