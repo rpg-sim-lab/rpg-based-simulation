@@ -19,7 +19,10 @@ wrong_winners_in_100:  # fights with a body the fit never saw, every gap
   product: 1.8
   sum: 6.2
   true_power: 6.1
-near_equal: not settled  # over all 90 fights of bodies under 5% apart the higher score won 70 in 100; goal 40 to 60
+near_equal: not settled  # the higher score won 63 of 90 fights of bodies under 5% apart (goal 40 to 60 in 100); 9 pairs only, and 80 of the 90 fights were in the fit
+place: >-
+  In close fights the place decides. Of 1,233 seeds fought from both places the same body won 1,169 times; of the other 64 the body on the right
+  (the higher id) won 60. Every pair is fought from both places, so the weights are not tilted. The next run must part place and id.
 scores:
   troll-10: 3231
   troll-5+attack: 2870

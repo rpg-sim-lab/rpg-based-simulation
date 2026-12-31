@@ -78,7 +78,7 @@ Real fights between known bodies, then the simplest formula that predicts them, 
 Revert the PR; nothing in the game uses the tool.
 
 ## Implementation Notes
-Run 1 built the arena, the bodies, the fit, the page and their tests. The 4,350 fights are not run yet.
+Run 1 built the arena, the bodies, the fit, the page and their tests. The fights ran later as jobs q1337 and q1338 (2,466 fights: pairs that were one-sided stopped early).
 
 **Staging** (all that differs from a fight in a world): walls on every other side of the two tiles; both bodies of the person kind with two hostile factions (a wild kind has no reason to strike its own, so the kind a sheet came from is used only for its level-ups); bravery 1.0; full health, readiness and stamina; start at dawn; no hazard, no food, no one else.
 
@@ -104,4 +104,4 @@ Two full runs in the real game (jobs q1337 and q1338, commit b5fcf53f62): 2,466 
 - tools/rpg_measure/power_score/run_trial.py
 
 ## Completion Summary
-The product score names the wrong winner in 1.8 of 100 fights with bodies it never saw; today's `true_power` in 6.1 and the plain sum in 6.2. More than a fifth apart: none wrong (goal at most 10). Near-equal bodies: the higher score won 70 of 100 (goal 40 to 60) on 90 fights only; not settled, it goes with the next run (rpg-designer). No circles. 413 of 435 pairs always had the same winner: fights are very decided. Weights, scale and limits are kept in `tools/rpg_measure/power_score/first_test_result.yaml`. Nothing in the game reads the score. rpg-designer accepted the result; a next step is a ticket of its own.
+The product score names the wrong winner in 1.8 of 100 fights with bodies it never saw; today's `true_power` in 6.1 and the plain sum in 6.2. More than a fifth apart: none wrong (goal at most 10), which is also true of the other two formulas, so this goal does not tell them apart. Near-equal bodies: the higher score won 70 of 100 (goal 40 to 60) on 90 fights of 9 pairs only, 80 of them in the fit; not settled, it goes with the next run (rpg-designer). No circles. 413 of 435 pairs always had the same winner: fights are very decided. In close fights the place decides: of 1,233 seeds fought from both places, 64 changed their winner with the place, and 60 of those went to the body on the right, which also has the higher id. Both places are fought equally often, so the weights are not tilted. The likely cause is that this body thinks first and so strikes first; not traced. The next run must part place and id. Weights, scale and limits are kept in `tools/rpg_measure/power_score/first_test_result.yaml`. Nothing in the game reads the score. rpg-designer accepted the result; a next step is a ticket of its own.

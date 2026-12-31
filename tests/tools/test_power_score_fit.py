@@ -9,6 +9,7 @@ import yaml
 from tools.rpg_measure.power_score import fit as fit_module
 from tools.rpg_measure.power_score.fit import (
     STATS,
+    circles,
     decided,
     fit,
     fit_weights,
@@ -72,7 +73,13 @@ def test_the_kept_aside_bodies_are_not_in_the_fit() -> None:
     turned = [{**row, "winner": row["b"] if row["winner"] == row["a"] else row["a"]} if {row["a"], row["b"]} & kept else row for row in rows]
 
     assert sorted(kept) == sorted(f"b{i}" for i in (4, 9, 14, 19, 24, 29))
-    assert fit(turned, sheets)["formulas"]["product"]["weights"] == fit(rows, sheets)["formulas"]["product"]["weights"]
+    result = fit(rows, sheets)
+    assert fit(turned, sheets)["formulas"]["product"]["weights"] == result["formulas"]["product"]["weights"]
+    unseen = sum(1 for row in rows if {row["a"], row["b"]} & kept)
+    assert (result["fitted_on"], result["checked_on"]) == (len(rows) - unseen, unseen)
+    for formula in ("product", "sum", "true_power"):
+        assert sum(cell["fights"] for cell in result["formulas"][formula]["wrong"].values()) == unseen, formula
+        assert all({miss["winner"], miss["loser"]} & kept for miss in result["formulas"][formula]["worst"]), formula
 
 
 def test_a_fight_at_the_limit_is_not_a_win() -> None:
@@ -97,6 +104,24 @@ def test_sides_swapped_give_the_same_winner_count() -> None:
     assert wrong_winners(rows, scores) == wrong_winners(swapped, scores)
     assert wrong_winners(rows, scores)["over 20%"] == {"fights": 3, "wrong": 1.0}
     assert gap(100.0, 50.0) == gap(50.0, 100.0) == 0.5
+
+
+def test_each_gap_has_its_own_count_and_a_tie_is_half_wrong() -> None:
+    """Fights sorted by how far apart the two scores are."""
+    scores = {"x": 100.0, "same": 100.0, "near": 97.0, "middle": 90.0}
+    rows = [{"a": "x", "b": "same", "winner": "x"}, {"a": "x", "b": "near", "winner": "near"}, {"a": "x", "b": "middle", "winner": "middle"}]
+
+    assert wrong_winners(rows, scores) == {"under 5%": {"fights": 2, "wrong": 1.5}, "5 to 20%": {"fights": 1, "wrong": 1.0},
+                                           "over 20%": {"fights": 0, "wrong": 0.0}}
+
+
+def test_a_circle_is_found_and_a_straight_order_is_none() -> None:
+    """Three bodies that beat each other in a round are named once."""
+    round_trip = [{"a": "x", "b": "y", "winner": "x"}, {"a": "y", "b": "z", "winner": "y"}, {"a": "x", "b": "z", "winner": "z"}]
+    straight = round_trip[:2] + [{"a": "x", "b": "z", "winner": "x"}]
+
+    assert circles(round_trip) == [("x", "y", "z")]
+    assert circles(straight) == []
 
 
 def test_twice_the_attack_is_twice_the_score() -> None:
