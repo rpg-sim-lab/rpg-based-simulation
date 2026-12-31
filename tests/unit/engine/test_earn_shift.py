@@ -1,6 +1,6 @@
 """TCK-20261029-A-BROKE-HUNGRY-SUBJECT-NEVER-EARNS-SO-THE-FREE-MEAL-CANNOT-GO (designer ruling 2026-10-29): the earn step is taken only if its shift can
 finish before the starvation line, the pull escalates over the whole step, the arrival action is derived from what the building can do for the subject, and
-a held shift is woken by a present threat to life only (the wage is forfeited), never by hunger."""
+a present threat to life wakes a held shift (a stopped shift pays the part done)."""
 from __future__ import annotations
 
 from dataclasses import replace

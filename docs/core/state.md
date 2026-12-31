@@ -22,7 +22,7 @@ The `AuthoritativeState` is the singular, immutable source of truth for the enti
 | **Identity** | Core identification and factional ties. | `entity_id`, `faction`, `role`, `learned_skills`. |
 | **Combat** | Tactical status and health. | `hp`, `readiness`, `alive`, `wounds`, `scars`, `status_effects`. |
 | **Navigation** | Spatial position and movement intent. | `position`, `target`, `path`, `movement_mode`. |
-| **Interaction** | Multi-tick channeling state (harvest, loot, chest, etc.). | `target_node_id`, `progress`, `start_tick`, `kind`. |
+| **Action** | What the body is doing (gathering, picking up, loot, paid work); null when idle. | `action`, `target`, `what`, `since_tick`, `until_tick`. |
 | **Strategic** | Long-term mental state and objectives. | `projects`, `blockers`, `leads`, `concerns`. |
 | **Inventory** | Item and resource ownership. | `gold`, `items`, `max_slots`. |
 | **Biological** | Resource pressures and survival needs. | `sleep_debt`, `hunger`, `rest_pressure`. |
@@ -77,7 +77,7 @@ Both are left out of the canonical form when absent or 0, so no state hash moves
 
 ## The action record
 
-**`EntityState.action`** (`src/core/action_record.py`): what a body is doing. It holds `action` (a row of `data/content/actions/action_rows.yaml`), `target` (a sort and a number), `what` (a content name, may be empty), `since_tick` and `until_tick` (the last working tick, fixed at the start). `None` means it does nothing. It is changed only by `action_apply.apply_action_update` (the apply step) from an `EntityUpdate.action` (`ActionUpdate`: set, clear, clear with a reason). When one tick brings both, the clear is done first and the set stands. Raw worker updates are stripped of it. It is part of the state hash only while set, is saved with the state, and a restored action name that the data no longer has loads as idle with a warning. `src/core/busy.busy` answers whether a body is busy and until when: from the record, and for sleep and rest with no known end. **No code starts an action yet.**
+**`EntityState.action`** (`src/core/action_record.py`): what a body is doing. It holds `action` (a row of `data/content/actions/action_rows.yaml`), `target` (a sort and a number), `what` (a content name, may be empty), `since_tick` and `until_tick` (the last working tick, fixed at the start). `None` means it does nothing. It is changed only by `action_apply.apply_action_update` (the apply step) from an `EntityUpdate.action` (`ActionUpdate`: set, clear, clear with a reason). When one tick brings both, the clear is done first and the set stands. Raw worker updates are stripped of it. It is always part of the state hash (null when idle), is saved with the state, and a restored action name that the data no longer has loads as idle with a warning. The answer to "is this body busy, and until when" is the record itself (`entity.action`); sleep and rest have no record and keep their own questions. The action step (`src/engine/pipeline_phases/body_actions.py`) starts, ends and stops actions.
 
 ## Regional State & Trauma
 The world is divided into **Regions**, each with its own:

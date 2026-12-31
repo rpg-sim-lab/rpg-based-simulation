@@ -117,7 +117,7 @@ def test_hunger_rising_during_a_feasible_shift_does_not_end_it_and_the_worker_is
     assert meal_paid, "paid, it bought its meal"
 
 
-def test_a_present_threat_ends_a_held_shift_with_no_wage(monkeypatch, no_free_meal_d73_shape):
+def test_a_present_threat_ends_a_held_shift_and_pays_the_part_done(monkeypatch, no_free_meal_d73_shape):
     from src.core.builder import V2EntityBuilder
     from src.core.enums import EntityRole, Faction
 
@@ -125,20 +125,26 @@ def test_a_present_threat_ends_a_held_shift_with_no_wage(monkeypatch, no_free_me
     try:
         started = _run_until_work(kernel)
         assert started is not None, "no shift began"
+        for _ in range(SHIFT_TICKS // 2):  # half the shift is worked first, so the part done is worth whole coins
+            kernel.tick_once()
         subject = kernel._state.entities[WHO]
+        record = subject.action
+        assert record is not None, "the shift runs"
         goblin = (V2EntityBuilder(900).kind("monster").location(subject.navigation.position[0] + 1.0, subject.navigation.position[1])
                   .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, properties={"species_id": "goblin"})
                   .combat(hp=100, max_hp=100, attack_range=1, readiness=100.0, alive=True).lifecycle(active=True).build())
         kernel._state = replace(kernel._state, entities={**kernel._state.entities, 900: goblin})
         for _ in range(SHIFT_TICKS + 10):
             kernel.tick_once()
-            ent = kernel._state.entities[WHO]
-            if ent.inventory.gold >= WAGE_GOLD:
+            if kernel._state.entities[WHO].action is None:
                 break
-        paid = kernel._state.entities[WHO].inventory.gold >= WAGE_GOLD and kernel._state.tick - started <= SHIFT_TICKS + 5
+        ent = kernel._state.entities[WHO]
+        stopped_at = kernel._state.tick - 1
     finally:
         kernel.shutdown()
-    assert not paid, "the shift was interrupted by a present threat to life, so the whole wage is not paid (only the part done)"
+    part = WAGE_GOLD * (stopped_at - record.since_tick) // (record.until_tick - record.since_tick + 1)
+    assert ent.action is None and stopped_at < record.until_tick, "a present threat to life ends the shift"
+    assert ent.inventory.gold == part and 0 < part < WAGE_GOLD, "and the part done is paid"
 
 
 def test_a_present_threat_at_a_hiring_inn_never_makes_a_shift_that_ends_after_one_tick_and_the_shift_runs_once_it_is_gone(monkeypatch, no_free_meal_d73_shape):

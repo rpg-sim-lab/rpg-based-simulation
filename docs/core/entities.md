@@ -137,7 +137,7 @@ methods on the same class.
 Entities are assembled via `V2EntityBuilder` (`src/core/builder.py:79-111`), whose `__init__`
 instantiates all 16 components listed in the roster above (`identity`, `inventory`, `combat`,
 `navigation`, `strategic`, `social`, `biological`, `lifecycle`, `attributes`, `aptitude`,
-`equipment`, `interaction`, `task`, `stamina`, `self_model`, `cognition`).
+`equipment`, `action`, `task`, `stamina`, `self_model`, `cognition`).
 
 `AuthoritativeState.__post_init__` (`state.py:1218-1263`) additionally guards `next_entity_id`
 against collisions with any pre-existing integer entity keys already present in `entities`.

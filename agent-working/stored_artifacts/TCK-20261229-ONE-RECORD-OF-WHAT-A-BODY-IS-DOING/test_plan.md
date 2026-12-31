@@ -16,7 +16,6 @@ artifact_type: test_plan
 - clear and set in one tick, both orders;
 - save round trip with and without a record; an unknown action name loads idle;
 - hash with and without a record;
-- the busy question: idle, working, sleeping, resting;
 - a row added in test data only is accepted and gives its length;
 - an untrusted worker update cannot write the record.
 

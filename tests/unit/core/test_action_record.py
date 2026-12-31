@@ -1,4 +1,4 @@
-"""The record of what a body is doing (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING): its update, saving, hashing and the one question whether a body is busy."""
+"""The record of what a body is doing (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING): its update, saving and hashing, and the arithmetic of a length."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -14,8 +14,8 @@ from src.core.action_record import (
     TargetSort,
 )
 from src.core.builder import V2EntityBuilder
-from src.core.busy import Busy, action_length, busy, last_working_tick
-from src.core.state import AuthoritativeState, TaskComponent
+from src.core.busy import action_length, last_working_tick
+from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.action_apply import idle_unknown_actions
 from src.engine.apply import ApplyPath
@@ -97,17 +97,6 @@ def test_the_record_is_always_hashed() -> None:
     assert idle.pop("action") is None
     assert working.pop("action") == RECORD.to_canonical_dict()
     assert working == idle
-
-
-def test_who_is_busy_and_until_when() -> None:
-    def task(action):
-        return TaskComponent(work_kind="ENTITY_ACT", payload={"action": action})
-
-    assert busy(_body()) is None
-    assert busy(_body(action=RECORD)) == Busy(until_tick=114)
-    for held in ("SLEEP", "REST", "REST_AWAKE"):
-        assert busy(_body(task=task(held))) == Busy(until_tick=None)
-    assert busy(_body(task=task("EAT"))) is None
 
 
 def test_the_length_is_a_whole_number_of_at_least_one_tick() -> None:

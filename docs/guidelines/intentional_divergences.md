@@ -4680,10 +4680,11 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
   - of two bodies at one thing, the earlier starter gets it;
   - an exhausted body sleeps before a shift it cannot finish;
   - a save made in the middle of a harvest or a shift loads with an idle body;
-  - a body at work does not reconsider its plan at its usual turns, only when an event wakes it.
+  - a body at work does not reconsider its plan at its usual turns: only on a new danger report, on a need come to press, and when its action ends or stops; a changed plan that is done elsewhere stops the work, and it starts looking for no fight while it works;
+  - an action starts only when the time of the last step is over.
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171370268).
 - **Limits**: eating, gear, trade and the other actions still take no time of their own. Nothing chooses to loot. All numbers are first values.
-- **Verification**: `tests/mechanic_scenarios/test_a_body_at_work_through_the_kernel.py`, `tests/mechanic_scenarios/test_the_game_follows_a_changed_action_row.py`, `tests/mechanic_scenarios/test_gathering_takes_the_rows_ticks.py`, `tests/mechanic_scenarios/test_a_shift_stopped_halfway_pays_its_part.py`.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_at_work_through_the_kernel.py`, `tests/mechanic_scenarios/test_the_game_follows_a_changed_action_row.py`, `tests/mechanic_scenarios/test_gathering_takes_the_rows_ticks.py`, `tests/mechanic_scenarios/test_a_shift_stopped_halfway_pays_its_part.py`, `tests/mechanic_scenarios/test_a_gatherer_that_grows_hungry_goes_to_eat.py`, `tests/unit/strategic/test_a_new_plan_stops_the_work.py`.
 
 ### 2.351 Spirit Takes Level-Up Points (ch01 Level Up Rewards; owner #1093 8171585807; TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS; amends 2.350)
 - **Legacy Behavior**: spirit, the defence against magic, did not grow by levels.

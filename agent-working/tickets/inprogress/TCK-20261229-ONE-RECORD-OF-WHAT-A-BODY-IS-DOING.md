@@ -153,6 +153,13 @@ Step 5b: the plan of a body at work, the scenes, the documents.
 - Every field of a row has a reader. `serves_need` and `head_start` are checked at their one reader, not by a world outcome.
 - The "action was stopped" event is the one of step 2 (`action_stopped`, from the observability extraction, unscored).
 
+Repairs after the two reviews (rpg-planner's rulings; details in plan.md):
+- A body at work weighs its plan on a new danger report and a need come to press (each with its switch) and when its action ends or stops; it looks for no fight.
+- One rule after the plan is settled asks the stop, in place of the three asks beside a walk target; an action that starts in the same tick counts as running.
+- An action starts only after the last step's time; a request without the stamina is taken up; the load refuses a row the code cannot use.
+- `busy()` and `Busy` are removed (no caller in the game): the answer to "busy" is the record itself. This changes Scope 1's "one question".
+- Expectation changed (old -> new, rule): the test of a present threat at a shift asserted only that the whole wage was not paid, under the name "no wage" -> it asserts the part done is paid (ruling 14 of step 4).
+
 ## Test Summary
 Step 5a: job q1354 on c40accb37c: 8937 passed, 2 failed, mypy clean. Both failures repaired (the threat cadence test; a moved constant put back in the scheduler). Job q1355 on a7db21dd4f (unit engine, architecture, the hungry worker scene): 4229 passed, mypy clean.
 Step 4, job q1330 on d431fc7f17: 5191 passed, 8 failed, mypy clean. Four were follow-ups and are repaired (access row, place-lookup allowlist, my treasury test; in q1332 they pass). Open:

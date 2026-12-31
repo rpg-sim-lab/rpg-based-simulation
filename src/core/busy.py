@@ -1,14 +1,14 @@
-"""Whether a body is busy and until when, and how long an action takes (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING).
+"""What the decision side and the engine both ask about a body at work, and how long an action takes (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING).
 
-The decision side and the engine both ask here. Pure functions: ``core`` reads no content, so the numbers of a row are passed in (``src.content.actions.action_ticks``)."""
+Whether a body is busy, and until when, is its action record itself (``entity.action``); sleep and rest have no record and keep their own questions. Pure functions: ``core``
+reads no content, so the numbers of a row are passed in (``src.content.actions.action_ticks``)."""
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from math import floor
 from typing import Any, Optional
 
 from src.core.action_record import TargetSort
-from src.core.lodging_rules import SLEEP_ACTIONS, is_resting_awake
 from src.core.updates import TaskUpdate
 
 #: The key of a task payload that asks for a running action to stop (a new long-term plan asks; only the action step clears the record).
@@ -26,23 +26,6 @@ def gathering(entity: Any) -> bool:
     """True when the body's action record is taking from a resource node, a ground item, a corpse or a chest."""
     record = entity.action
     return record is not None and record.target.sort in _TAKEN_FROM
-
-
-@dataclass(frozen=True, slots=True)
-class Busy:
-    """The body is busy. ``until_tick`` is the last working tick, or None when the end is not known (sleep, rest)."""
-
-    until_tick: Optional[int]
-
-
-def busy(entity: Any) -> Optional[Busy]:
-    """Is this body busy, and until when? From its action record; sleep and rest are busy with no known end (they give something every tick and have no record). None: it is free."""
-    record = entity.action
-    if record is not None:
-        return Busy(record.until_tick)
-    task = entity.task
-    sleeping = task.work_kind == "ENTITY_ACT" and task.payload.get("action") in SLEEP_ACTIONS
-    return Busy(None) if sleeping or is_resting_awake(task) else None
 
 
 def ask_stop(entity: Any, ent_upd: Any) -> Any:

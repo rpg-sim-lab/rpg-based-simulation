@@ -82,7 +82,7 @@ Always this order, bodies by number, no chance: the same seed gives the same run
 | Not enough stamina | an action starts only if the body can pay for its whole length; if something else drains it on the way, the action stops |
 
 ## 5. How the brain sees it
-- Every decision asks the record one question, "is this body busy, and until when", in one place. It also says yes for sleep and rest, though they have no record (their end is not known); starting either clears a running record.
+- Every decision asks the record itself whether the body is busy, and until when. Sleep and rest have no record (their end is not known) and keep their own questions; starting either clears a running record.
 - A busy body does not think at its usual turns. Otherwise it would drop half of its work for a small gain. It is woken only by a real event (#1093 8171585807). The list stands in the settings that already say what wakes a sleeper, one line per event, and a line can be switched off there:
   - any hit, also one too small to stop the action; woken, the body weighs, and "go on" may still win;
   - an enemy that comes for it, or a cry for help, but only when its own senses tell it. So a busy body can still be surprised;
@@ -136,6 +136,18 @@ For information:
 - Step 4b: the readers that ask the record (the leader's check, the movement candidates) now see paid work too. Wanted: a body at paid work stands still like any other busy body (rpg-planner).
 
 - Step 5b (rpg-planner): a body at work does not weigh its long-term plan at its usual turn either, only on an event; a new plan for another place stops every running action.
+- Repairs after the reviews (rpg-planner):
+  - a body at work weighs its plan on a new danger report (`cry`) and a need come to press (`need`), and in the tick in which its action ends or stops; it looks for no fight;
+  - one rule, after the plan is settled, asks the stop: the pass changed the current project or step and the new step is not done where the body stands (also a creature out of reach, a rest elsewhere); an action starting in that tick counts as running;
+  - an action starts only when the last step's time is over; a request without the stamina is taken up;
+  - the load refuses a row the code cannot use;
+  - no `busy()` helper: it had no caller in the game. The answer to "busy" is the record itself; sleep and rest keep their own questions. This replaces "one question" in sections 5 and 7.
+
+## For the next groups
+- A request must name its row and `what`: a building does not always mean work, and "eat here" must differ from "work here".
+- An end needs more than transfers (wear, learn, consume).
+- Talk needs a paired start and stop.
+- Two one-tick takers are parted by the lower number, not by the earlier start.
 
 ## Design review
 Two rounds, 2026-12-29. Record FIT, data row FIT, order within a tick FIT after its notes were taken in: a new choice counts in the tick it is made, and a body that flees from paid work is paid its part. Sentence for the pull request: "The record and its data row fit for later actions such as trade, craft and talk, and a body's new choice takes effect in the tick it is made."
