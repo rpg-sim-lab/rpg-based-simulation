@@ -141,6 +141,8 @@ Step 5a: wakes and the head start.
 - Dropped for busy bodies: the gatherer's cadence hunger wake, and the wake when the strategic pass starts an engagement.
 - Open (rpg-planner): when the woken plan has moved to another project, carry on is that project, not the running action; no bid stands for the old one. A gathering is then stopped by `ask_stop`; a shift goes on.
 - Expectations changed (old -> new, rule): a held shift was woken by a threat on every tick -> every second tick (a lasting threat does not wake every tick); its wake is asked of `action_woken`.
+- Scene of a body with goods and no goal, leftover town walk (rpg-planner, q1356): the human now gathers and hands in at the guild within the 200 ticks, so a goal ends during the scene. Old: no walk but the leftover one is ever written without a goal. New: in the tick a goal ends its own walk may still stand; the tick after it must be gone. The game's rule is unchanged.
+- The open point on a moved plan is answered: a new plan that names another place stops every running action (step 5b).
 
 ## Test Summary
 Step 5a: job q1354 on c40accb37c: 8937 passed, 2 failed, mypy clean. Both failures repaired (the threat cadence test; a moved constant put back in the scheduler). Job q1355 on a7db21dd4f (unit engine, architecture, the hungry worker scene): 4229 passed, mypy clean.
