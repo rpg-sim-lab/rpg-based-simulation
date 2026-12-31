@@ -9,7 +9,8 @@ from src.content import actions
 from src.core.action_record import ActionClearReason, ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.conservation import ResourceTransactionResolver
-from src.core.enums import ReasonCode
+from src.core.enums import Faction, ReasonCode
+from src.core.treasury import treasury_key
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.engine.domain.action_router import ActionRouter
 from src.engine.building_services import offers_work
@@ -112,7 +113,8 @@ def test_a_dead_worker_and_a_building_that_is_gone_pay_nothing_and_a_closed_one_
 
 def test_a_part_is_backed_by_the_treasury_like_a_whole_wage_but_is_no_upkeep_shift():
     state, ent = _held_world(inn_gold=0)
-    part = _wage(state, 120, moved_this_tick=True)
+    state = replace(state, global_resources={treasury_key(int(Faction.HERO_GUILD)): 100.0})
+    part =_wage(state, 120, moved_this_tick=True)
     assert part.gold_delta == 3 and part.treasury_pays and not part.maintenance_shift and part.treasury_faction == _wage(state).treasury_faction
     result = ResourceTransactionResolver.resolve(state, ent, part)
     assert result.accepted and result.building_update.maintenance_shifts_done_delta == 0

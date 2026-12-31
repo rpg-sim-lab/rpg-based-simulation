@@ -84,11 +84,13 @@ ALLOWLIST = {
     ('src/engine/domain/core_actions.py', '_thing_at', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/body_actions.py', 'requested_target', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/body_actions.py', 'requested_target', 'corpses'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', '_find', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', '_find', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', 'requested_target', 'buildings'): 'ARRIVAL_OR_ACTION',   # the building the WORK task names
+    ('src/engine/pipeline_phases/body_actions.py', '_node_offer', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_corpse_offered', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_find_work', 'buildings'): 'ARRIVAL_OR_ACTION',   # the building of the running shift, by its number
     ('src/engine/pipeline_phases/body_actions.py', '_name_unknown', 'corpses'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', '_length', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', '_refuse', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_plan_take', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_refuse_take', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/economy.py', 'ResourceTransactionSystem._note_depletion', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/economy.py', 'ResourceTransactionSystem._trial_group', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter._batch_views', 'buildings'): 'INFRA',
