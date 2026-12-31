@@ -2920,7 +2920,7 @@ mechanisms:
       - src/engine/shop_sale.py::plan_sale
       - src/engine/shop_purchase.py::plan_purchase
       - src/engine/gear_offer.py::gear_offer
-      - src/engine/work_shift.py::work_update
+      - src/engine/work_shift.py::shift_wage
       - src/engine/work_shift.py::shift_takeable
       - src/engine/work_wake.py::held_work_is_threatened
       - src/engine/serves.py::serves
@@ -2950,7 +2950,7 @@ mechanisms:
         at a building dispatches through `building_arrival.building_arrival_update` (tactical.py; a
         meal is taken only for a hunger), SELL is a chosen act priced by MarketSystem
         (`shop_sale.plan_sale`), WORK pays a wage from the employer's own purse
-        (`work_shift.work_update`, routed by actions.py and action_router), and `serves.serves` is
+        (`work_shift.shift_wage`, given by `body_actions` at the end or stop of the action record's `paid_shift`), and `serves.serves` is
         the people-only trait plus non-hostile-controller gate (decision 43). Decision 34 removed
         ShopSystem's auto-sell; `ShopSystem.enforce` stays bound because it still sanitises SHOP_BUY
         intents. `src/town/inn.py`/`home.py` remain dead (deleted in this PR).
