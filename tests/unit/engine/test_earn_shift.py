@@ -24,7 +24,10 @@ from src.engine.need_pull import hunger_pull
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.service_admission import PaymentLaw
 from src.engine.starvation import STARVING_LINE, hp_loss_period
-from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, shift_takeable
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.engine.work_shift import shift_takeable
+
+SHIFT_TICKS = 200  # the row's length (data/content/actions/action_rows.yaml)
 from src.engine.work_wake import held_work_is_threatened
 from tests.helpers.chosen_fight import struck_by
 
@@ -210,7 +213,7 @@ def test_an_inn_that_also_hires_gives_the_meal_or_the_shift_by_what_the_law_admi
     update = _arrive(ent, inn, _state(ent, inn))
     assert _action(update) == expected
     if expected == "WORK":
-        assert update.task.payload_set[SHIFT_START] == 500 and update.task.payload_set["target_id"] == inn.id
+        assert update.task.payload_set == {"action": "WORK", "target_id": inn.id}  # a request: the action step records the start
 
 
 @pytest.mark.parametrize("law,expected", [
@@ -248,7 +251,14 @@ def test_other_arrival_purposes_are_unchanged(monkeypatch):
 
 def _holder(action, hunger=96.0):
     ent = _worker(hunger=hunger)
-    return replace(ent, task=replace(ent.task, work_kind="ENTITY_ACT", payload={"action": action, "target_id": 10, SHIFT_START: 1}))
+    if action == "WORK":  # at work: the record says so, the task is empty
+        return _at_work(ent)
+    return replace(ent, task=replace(ent.task, work_kind="ENTITY_ACT", payload={"action": action, "target_id": 10}))
+
+
+def _at_work(ent):
+    record = ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, 10), 1, SHIFT_TICKS)
+    return replace(ent, action=record, task=replace(ent.task, work_kind="ENTITY_ACT", payload={}))
 
 
 def _wolf_beside(ent, eid=2):
@@ -270,7 +280,7 @@ def test_a_present_threat_wakes_a_held_shift_and_only_a_held_shift():
     work = struck_by(work, wolf.id, tick=500)  # a wolf standing by is no present threat: it has struck the worker
     state = replace(_state(work, _hall()), entities={work.id: work, wolf.id: wolf})
     assert held_work_is_threatened(work, state), "setup: the wolf is engaged"
-    assert DeterministicScheduler._is_need_woken(work, state, "ENTITY_ACT") is True  # the brain re-decides; the shift ends and its wage is forfeited
+    assert DeterministicScheduler._is_need_woken(work, state, "ENTITY_ACT") is True  # the brain re-decides; the shift stops and the part done is paid
     rest = _holder("EAT", hunger=50.0)
     state2 = replace(state, entities={rest.id: rest, wolf.id: wolf})
     assert DeterministicScheduler._is_need_woken(rest, state2, "ENTITY_ACT") is False  # any other held action is not interrupted
@@ -291,8 +301,7 @@ def test_a_shift_is_not_takeable_while_a_present_threat_holds_and_is_once_it_is_
     threatened = _with_wolf(replace(calm, entities={hit.id: hit}), hit)
     assert held_work_is_threatened(hit, threatened), "setup: the wolf is engaged"
     assert not shift_takeable(hit, threatened, inn.position)
-    assert DeterministicScheduler._is_need_woken(replace(hit, task=replace(ent.task, work_kind="ENTITY_ACT", payload={"action": "WORK", SHIFT_START: 1})),
-                                                 threatened, "ENTITY_ACT") is True  # the wake and the start read the same test
+    assert DeterministicScheduler._is_need_woken(_at_work(hit), threatened, "ENTITY_ACT") is True  # the wake and the start read the same test
 
 
 def test_a_threat_at_the_hiring_inn_gives_no_work_and_does_not_end_the_hunger_project(monkeypatch):

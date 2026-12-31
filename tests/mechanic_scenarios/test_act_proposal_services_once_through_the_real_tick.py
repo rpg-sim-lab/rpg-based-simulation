@@ -14,7 +14,7 @@ import pytest
 from src.core.models.world_records import CorpseState
 from src.core.state import EquipSlot, InventoryComponent
 from src.engine.building_services import offers_work
-from src.engine.work_shift import SHIFT_START, SHIFT_TICKS
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from tests.helpers import act_proposal_scenes as S
 from tests.helpers.entities import stack
 
@@ -95,7 +95,7 @@ def test_WORK_at_its_paying_tick_pays_one_wage_with_no_refused_copy(route, monke
     b = next(x for x in sorted(state.buildings.values(), key=lambda x: x.id) if offers_work(x))
     st = S.staged(state, {"inventory": InventoryComponent(gold=200)}, (float(b.position[0]), float(b.position[1])))
     st = replace(st, tick=300)
-    body = S.with_task(next(iter(st.entities.values())), {"action": "WORK", SHIFT_START: 300 - SHIFT_TICKS + 1})
+    body = replace(next(iter(st.entities.values())), action=ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, b.id), 300 - 200 + 1, 300))
     rec, after = _run(replace(st, entities={body.id: body}), route, monkeypatch)
     _one_delivery(rec, body.id, "WAGE")
     assert after.entities[body.id].inventory.gold - 200 == 6

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Mapping, Optional, cast
+from typing import TYPE_CHECKING, Any, Mapping, cast
 
 from src.content.blow_settings import full_readiness
 from src.content.recover_settings import is_recovered
@@ -23,7 +23,6 @@ from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.killed_this_tick import apply_mid_tick
 from src.engine.legality import LegalityServiceV2
 from src.engine.sleep_debt import SLEEP_ACTIONS, is_rested_enough
-from src.engine.work_shift import shift_done
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
@@ -79,14 +78,12 @@ _ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_
 _SURVIVAL_ACTIONS = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON")
 
 
-def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
-    """A survival action that succeeded ends its task, except a shift of work, which is held until its last tick (work_shift.py), a sleep (a collapse, a
+def _survival_action_ends(action: str, is_survival: bool, outcome: str, held: tuple) -> bool:
+    """A survival action that succeeded ends its task, except a request for a shift of work, which the action step takes up (body_actions.py), a sleep (a collapse, a
     rest in place, a rest at a bed), which is held until the debt is below the wake line (sleep_debt.py), and an awake rest (``REST_AWAKE``), which its success never ends.
     ``held`` is (the task payload, the acting entity)."""
-    if not (is_survival and outcome == "SUCCESS") or action == REST_AWAKE:
+    if not (is_survival and outcome == "SUCCESS") or action in (REST_AWAKE, "WORK"):
         return False
-    if action == "WORK":
-        return shift_done(actor_update)
     return is_rested_enough(held[1].biological.sleep_debt) if action in SLEEP_ACTIONS else True
 
 
@@ -419,7 +416,7 @@ class ActionRoutingPhase:
             # (decision 44: a kill must lead to the meal, not a held swing at a dead target for several ticks).
             killing = _killing_blow(action, outcome, eid, action_updates)
             # A HOLD success ends its task like a survival action (mode HOLD keeps the tile; a kept payload keeps the brain off for good).
-            if _survival_action_ends(action, is_survival, outcome, actor_action_upd, (payload, working_entity)) or (action == "HOLD" and outcome == "SUCCESS") or is_unrecoverable_attack_failure or killing:
+            if _survival_action_ends(action, is_survival, outcome, (payload, working_entity)) or (action == "HOLD" and outcome == "SUCCESS") or is_unrecoverable_attack_failure or killing:
                 # Wholesale-empty payload_set is required, not merely clearing action/target_id:
                 # scheduler.py's own is_idle_act check (`work_kind=="ENTITY_ACT" and not
                 # ent.task.payload`) needs a genuinely falsy payload to reclassify this entity

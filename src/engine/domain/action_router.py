@@ -18,7 +18,6 @@ from src.engine.legality import LegalityServiceV2
 from src.engine.lesson import plan_lesson
 from src.engine.service_admission import refusal_reason
 from src.engine.shop_purchase import plan_purchase
-from src.engine.work_shift import work_update
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -74,8 +73,8 @@ def _lesson(entity: EntityState, payload: Dict[str, Any], context: Any) -> Dict[
 
 def _ungated_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
     """An action that needs no combat readiness: work, gathering, a purchase, a lesson, else a survival action."""
-    if action == "WORK":
-        return work_update(entity, payload or {}, current_tick, context)
+    if action == "WORK":  # it only asks: the action step (`pipeline_phases.body_actions`) starts the shift, holds it and pays it
+        return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
     if action == "INTERACT":
         return CoreActions.execute_interact(entity, payload, context)
     if action == "LESSON":

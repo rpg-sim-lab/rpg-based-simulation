@@ -82,7 +82,7 @@ def step_aside_update(state: "AuthoritativeState", entity: "EntityState", ends_t
     here = entity.navigation.position
     if not on_a_door(state, (int(here[0]), int(here[1]))) or is_asleep(entity) or is_lodged(entity):
         return None
-    if not ends_task and entity.task.work_kind == "ENTITY_ACT" and entity.task.payload:
+    if not ends_task and (entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload)):
         return None
     walk, walked_for = entity.navigation.target, stored_purpose(entity)
     if walk is not None and walk != here and walked_for is not None and walked_for.project_kind != NO_PROJECT_KIND and not walk_is_orphaned(entity):

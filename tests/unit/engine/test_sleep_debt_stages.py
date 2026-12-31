@@ -88,9 +88,9 @@ def test_a_sleep_is_held_until_the_debt_is_below_the_wake_line_and_it_falls_at_t
     assert debt_change_per_tick(rate, asleep=False) == rate and debt_change_per_tick(rate, asleep=True) == -SLEEP_DEBT.rest_factor * rate
     deep, nearly = _subject(SLEEP_DEBT.collapse_line), _subject(SLEEP_DEBT.wake_line - 1.0)
     for action in ("SLEEP", "REST"):
-        assert _survival_action_ends(action, True, "SUCCESS", None, ({"action": action}, deep)) is False  # still above the wake line
-        assert _survival_action_ends(action, True, "SUCCESS", None, ({"action": action}, nearly)) is True
-        assert _survival_action_ends(action, True, "FAILURE", None, ({"action": action}, nearly)) is False
+        assert _survival_action_ends(action, True, "SUCCESS", ({"action": action}, deep)) is False  # still above the wake line
+        assert _survival_action_ends(action, True, "SUCCESS", ({"action": action}, nearly)) is True
+        assert _survival_action_ends(action, True, "FAILURE", ({"action": action}, nearly)) is False
     sleeping = replace(deep, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "SLEEP"}))
     assert is_asleep(sleeping) and not is_asleep(deep)
 

@@ -1,9 +1,12 @@
-"""EXCH-02 (owner decision 34): a shift of work at an inn. The WORK action counts the ticks since the shift began (carried by the held task's
-payload), pays WAGE_GOLD once, out of the inn's own purse, on the SHIFT_TICKS-th tick, and ends; a short purse pays nothing."""
+"""EXCH-02 (owner decision 34): a shift of work at an inn. The WORK task asks; the action step runs it on the body's record, pays WAGE_GOLD once, out of
+the inn's own purse, on its last tick, or the part done when stopped early; a short purse pays nothing."""
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
+from src.content import actions
+from src.core.action_record import ActionClearReason, ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.conservation import ResourceTransactionResolver
 from src.core.enums import ReasonCode
@@ -13,7 +16,12 @@ from src.engine.building_services import offers_work
 from src.core.cognition import RefusalPurpose
 from src.engine.known_places import arrival_refusals
 from src.engine.serves import serves
-from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, WAGE_GOLD, shift_done, shift_payable, work_update
+from src.core.state import TaskComponent
+from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate, TaskUpdate
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
+from src.engine.work_shift import WAGE_GOLD, shift_payable, shift_ticks
+
+SHIFT_TICKS = 200  # the row's length (data/content/actions/action_rows.yaml)
 
 
 # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): ``nearest_work`` (the true-map finder that read each building's purse and whether it serves the subject at decision time) is gone: a subject finds work from its KNOWN
@@ -31,27 +39,41 @@ def _world(inn_gold=100, pos=(5.0, 6.0), tick=1):
     return AuthoritativeState(tick=tick, seed=1, entities={1: ent}, buildings={10: inn}, town_tiles={(5, 5), (5, 6)}), ent, inn
 
 
+def _shift(state, done, *, since=1, **entity_update):
+    """One run of the action step on the subject's shift at the inn, ``done`` ticks after it began: (the body's staged update)."""
+    ent = replace(state.entities[1], action=ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, 10), since, since + SHIFT_TICKS - 1))
+    staged = replace(state, tick=since + done, entities={1: ent})
+    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, **entity_update)} if entity_update else {})
+    return BodyActionPhase.run(staged, update).entity_updates.get(1)
+
+
+def _wage(state, done=SHIFT_TICKS - 1, **kwargs):
+    (wage,) = _shift(state, done, **kwargs).resource_transfers
+    return wage
+
+
 def test_no_wage_before_the_shift_is_done_and_the_wage_on_its_last_tick():
     state, ent, inn = _world()
-    start = 100
-    early = work_update(ent, {SHIFT_START: start}, start + SHIFT_TICKS - 2, state)[1]
-    assert not early.resource_transfers and not shift_done(early)
-    last = work_update(ent, {SHIFT_START: start}, start + SHIFT_TICKS - 1, state)[1]
+    assert _shift(state, SHIFT_TICKS - 2, since=100) is None
+    last = _shift(state, SHIFT_TICKS - 1, since=100)
     (wage,) = last.resource_transfers
-    assert wage.source_kind == "WAGE" and wage.source_id == 10 and wage.gold_delta == WAGE_GOLD and shift_done(last)
+    assert wage.source_kind == "WAGE" and wage.source_id == 10 and wage.gold_delta == WAGE_GOLD
+    assert last.action.clear_reason is ActionClearReason.FINISHED and wage.transaction_id == "wage:1:10:100"  # one shift is paid once
 
 
-def test_the_action_router_runs_work_and_the_wage_carries_a_per_shift_transaction_id():
+def test_the_router_only_asks_and_the_action_step_starts_the_shift():
     state, ent, inn = _world()
-    payload = {"action": "WORK", "target_id": 10, SHIFT_START: 7}
-    a = ActionRouter.execute_action(ent, payload, 7 + SHIFT_TICKS - 1, None, state)[1].resource_transfers[0]
-    b = ActionRouter.execute_action(ent, payload, 7 + SHIFT_TICKS - 1, None, state)[1].resource_transfers[0]
-    assert a.transaction_id == b.transaction_id  # the held action runs twice a tick; the shift is paid once
+    out = ActionRouter.execute_action(ent, {"action": "WORK", "target_id": 10}, 7, None, state)[1]
+    assert not out.resource_transfers
+    asking = replace(ent, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": 10}))
+    started = BodyActionPhase.run(replace(state, tick=7, entities={1: asking}), StateUpdate()).entity_updates[1]
+    assert started.action.set_record == ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, 10), 7, 7 + SHIFT_TICKS - 1)
+    assert started.task.payload_set == {}
 
 
 def test_the_wage_comes_out_of_the_inns_purse_and_a_short_purse_pays_nothing():
     state, ent, inn = _world(inn_gold=100)
-    wage = work_update(ent, {SHIFT_START: 1}, SHIFT_TICKS, state)[1].resource_transfers[0]
+    wage = _wage(state)
     paid = ResourceTransactionResolver.resolve(state, ent, wage, reservations={})
     assert paid.accepted and paid.inventory_update.gold_delta == WAGE_GOLD and paid.building_update.inventory.gold_delta == -WAGE_GOLD
     short, ent2, _ = _world(inn_gold=WAGE_GOLD - 1)
@@ -61,8 +83,52 @@ def test_the_wage_comes_out_of_the_inns_purse_and_a_short_purse_pays_nothing():
 
 def test_a_subject_away_from_an_inn_has_no_shift_and_the_task_ends():
     state, ent, inn = _world(pos=(5.0, 9.0))
-    out = work_update(ent, {SHIFT_START: 1}, 50, state)[1]
-    assert shift_done(out) and not out.resource_transfers
+    asking = replace(ent, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": 10}))
+    out = BodyActionPhase.run(replace(state, entities={1: asking}), StateUpdate()).entity_updates[1]
+    assert out.task.payload_set == {} and out.action is None and not out.resource_transfers
+
+
+@pytest.mark.parametrize("done,coins", [(33, 0), (34, 1), (100, 3), (120, 3), (199, 5)])
+def test_a_shift_stopped_early_pays_the_part_done_in_whole_coins(done, coins):
+    state, ent, inn = _world()
+    stopped = _shift(state, done, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "REST"}))
+    assert stopped.action.clear_reason is ActionClearReason.CHOSE_OTHER
+    assert [t.gold_delta for t in stopped.resource_transfers] == ([coins] if coins else [])
+
+
+@pytest.mark.parametrize("damage,done,coins,reason", [(50, SHIFT_TICKS - 1, 5, ActionClearReason.HIT), (1, SHIFT_TICKS - 1, 6, ActionClearReason.FINISHED)])
+def test_a_hit_in_the_last_tick_stops_the_shift_only_when_it_is_hard(damage, done, coins, reason):
+    state, ent, inn = _world()
+    out = _shift(state, done, combat=CombatUpdate(damage_taken=damage))
+    assert out.action.clear_reason is reason and [t.gold_delta for t in out.resource_transfers] == [coins]
+
+
+def test_a_dead_worker_and_a_building_that_is_gone_pay_nothing_and_a_closed_one_pays_the_part():
+    state, ent, inn = _world()
+    assert not _shift(state, 100, combat=CombatUpdate(alive_set=False)).resource_transfers
+    assert not _shift(replace(state, buildings={}), 100).resource_transfers
+    assert _shift(replace(state, buildings={10: replace(inn, maintenance_shifts_needed=0, hires_for_pay=False)}), 100).resource_transfers[0].gold_delta == 3
+
+
+def test_a_part_is_backed_by_the_treasury_like_a_whole_wage_but_is_no_upkeep_shift():
+    state, ent = _held_world(inn_gold=0)
+    part = _wage(state, 120, moved_this_tick=True)
+    assert part.gold_delta == 3 and part.treasury_pays and not part.maintenance_shift and part.treasury_faction == _wage(state).treasury_faction
+    result = ResourceTransactionResolver.resolve(state, ent, part)
+    assert result.accepted and result.building_update.maintenance_shifts_done_delta == 0
+
+
+def test_the_part_and_the_length_follow_the_row_in_data(monkeypatch):
+    cat = actions.warmed_catalog()
+    row = cat.action_rows["paid_shift"].model_copy(update={"ticks": 100, "part_worth": 0.5})
+    changed = SimpleNamespace(action_rows={**cat.action_rows, "paid_shift": row}, action_settings=cat.action_settings, resources=cat.resources)
+    monkeypatch.setattr(actions, "warmed_catalog", lambda: changed)
+    state, ent, inn = _world()
+    assert shift_ticks(ent) == 100
+    half = replace(ent, action=ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, 10), 1, 100))
+    stop = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, moved_this_tick=True)})
+    out = BodyActionPhase.run(replace(state, tick=81, entities={1: half}), stop).entity_updates[1]
+    assert out.resource_transfers[0].gold_delta == 2  # floor(6 x 80/100 x 0.5)
 
 
 def test_work_opens_only_where_an_inn_could_pay_a_wage():
@@ -114,7 +180,7 @@ def _held_world(inn_gold=100):
 def test_a_maintenance_shift_is_counted_and_asks_the_treasury_to_back_the_wage():
     """Maintenance first (ruling 66): while the building still needs shifts this period, the wage is treasury-backed and counted."""
     state, ent = _held_world()
-    wage, = work_update(ent, {SHIFT_START: 1}, SHIFT_TICKS, state)[1].resource_transfers
+    wage = _wage(state)
     assert wage.gold_delta == WAGE_GOLD == 6 and wage.treasury_pays and wage.maintenance_shift and wage.treasury_faction is not None
 
 
@@ -122,7 +188,7 @@ def test_a_commercial_shift_is_paid_from_the_purse_alone_once_maintenance_is_don
     state, ent = _held_world()
     done = replace(state.buildings[10], maintenance_shifts_done=1)
     state = replace(state, buildings={**state.buildings, 10: done})
-    wage, = work_update(ent, {SHIFT_START: 1}, SHIFT_TICKS, state)[1].resource_transfers
+    wage = _wage(state)
     assert not wage.treasury_pays and not wage.maintenance_shift
 
 
@@ -137,7 +203,7 @@ def test_a_building_with_no_maintenance_need_and_no_commercial_work_offers_none(
 def test_the_conservation_cap_refuses_a_counted_shift_once_the_need_is_met():
     from src.core.conservation import ResourceTransactionResolver
     state, ent = _held_world()
-    wage, = work_update(ent, {SHIFT_START: 1}, SHIFT_TICKS, state)[1].resource_transfers
+    wage = _wage(state)
     assert ResourceTransactionResolver.resolve(state, ent, wage).building_update.maintenance_shifts_done_delta == 1
     full = replace(state, buildings={**state.buildings, 10: replace(state.buildings[10], maintenance_shifts_done=1)})
     assert not ResourceTransactionResolver.resolve(full, ent, wage).accepted

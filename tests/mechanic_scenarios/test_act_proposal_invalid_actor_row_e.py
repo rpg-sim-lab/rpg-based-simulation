@@ -11,7 +11,7 @@ from dataclasses import replace
 import pytest
 
 from src.core.state import EquipSlot, InventoryComponent
-from src.engine.work_shift import SHIFT_START, SHIFT_TICKS
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from tests.helpers import act_proposal_scenes as S
 from tests.helpers.entities import stack
 
@@ -86,7 +86,8 @@ def test_E_stunned_sell_delivers_no_sale(route, monkeypatch):
     _only_rejection(rec, eid)
 
 
-def test_E_stunned_work_at_its_paying_tick_pays_no_wage(route, monkeypatch):
+def test_E_stunned_work_at_its_paying_tick_pays_only_the_part_done(route, monkeypatch):
+    """A collapse stops a shift before its end is looked at (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING): 199 of 200 ticks pay 5 of 6, never the whole wage."""
     from src.engine.building_services import offers_work
 
     rec = S.Recorder().install(monkeypatch)
@@ -95,11 +96,10 @@ def test_E_stunned_work_at_its_paying_tick_pays_no_wage(route, monkeypatch):
     e = S.human_body(state)
     st = S.staged(state, {"inventory": InventoryComponent(gold=200)}, (float(b.position[0]), float(b.position[1])))
     st = replace(st, tick=300)
-    body = S.with_task(S.stunned(next(iter(st.entities.values()))), {"action": "WORK", SHIFT_START: 300 - SHIFT_TICKS + 1})
+    body = replace(S.stunned(next(iter(st.entities.values()))), action=ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, b.id), 300 - 200 + 1, 300))
     after = S.tick(replace(st, entities={body.id: body}), route)._state
-    assert after.entities[body.id].inventory.gold == 200, "no wage"
-    assert not rec.accepted_for(body.id)
-    _only_rejection(rec, body.id)
+    assert after.entities[body.id].inventory.gold == 205, "the part done, not the wage"
+    assert after.entities[body.id].action is None
 
 
 def test_E_stunned_allocate_ap_spends_no_point_and_adds_no_attribute(route, monkeypatch):

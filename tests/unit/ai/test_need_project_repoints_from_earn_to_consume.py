@@ -16,7 +16,8 @@ from src.ai.goals.base import GoalScore, NeedAccess
 from src.ai.goals.live_record_route import route_live_record
 from src.core.strategic import SEEK_WORK_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.building_arrival import building_arrival_update
-from src.engine.work_shift import SHIFT_TICKS, shift_held
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.engine.work_shift import shift_held
 from tests.unit.engine.test_earn_shift import _consumers, _hall, _inn, _knows_inns, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
 
 HALL, INN = 10, 11
@@ -83,12 +84,12 @@ def test_a_non_coin_body_is_not_repointed():
 
 
 def test_a_held_shift_is_not_cut_and_the_project_is_repointed_after_it_ends():
-    held = {"action": "WORK", "target_id": HALL, "shift_start": TICK - 50}
-    ent, project, state = _world(gold=6, task_payload=held)
-    assert shift_held(ent, state) and _route(ent, state, _candidate()).update is None
-    ended = {"action": "WORK", "target_id": HALL, "shift_start": TICK - (SHIFT_TICKS - 1)}  # the wage tick: elapsed ticks = SHIFT_TICKS, no longer held
-    ent2, project2, state2 = _world(gold=6, task_payload=ended)
-    assert not shift_held(ent2, state2)
+    ent, project, state = _world(gold=6)
+    ent = replace(ent, action=ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, HALL), TICK - 50, TICK + 149))
+    state = replace(state, entities={**state.entities, ent.id: ent})
+    assert shift_held(ent) and _route(ent, state, _candidate()).update is None
+    ent2, project2, state2 = _world(gold=6, task_payload={"action": "WORK", "target_id": HALL})  # the record is gone: the shift has ended
+    assert not shift_held(ent2)
     _case1_assertions(_route(ent2, state2, _candidate()), project2)  # a lingering WORK action alone is not a held shift
 
 

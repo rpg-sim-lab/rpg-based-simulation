@@ -48,8 +48,9 @@ def _world(species: str, *, inn: bool, hires: bool = True) -> AuthoritativeState
 def _row(state):
     body = state.entities[1]
     payload = body.task.payload
-    return (state.tick, payload.get("action"), body.inventory.gold, body.biological.hunger, body.biological.sleep_debt, body.combat.hp, body.navigation.position,
-            payload.get("shift_start"), body.combat.alive)
+    shift = body.action if body.action is not None and body.action.action == "paid_shift" else None  # at work: the record says so, the task is empty
+    return (state.tick, "WORK" if shift else payload.get("action"), body.inventory.gold, body.biological.hunger, body.biological.sleep_debt, body.combat.hp,
+            body.navigation.position, shift.since_tick if shift else None, body.combat.alive)
 
 
 def _shifts(trace):

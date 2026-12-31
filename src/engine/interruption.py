@@ -15,6 +15,7 @@ from src.core.strategic import GoalKind, ProjectStatus, same_kind
 from src.engine.biological_needs import need_rates
 from src.engine.cadence import should_run
 from src.engine.sleep_debt import is_asleep
+from src.engine.work_shift import shift_held
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -62,7 +63,7 @@ def swing_is_over(ent: "EntityState") -> bool:
 def fight_was_started(ent: "EntityState", tick: int) -> bool:
     """True on the one tick after the strategic pass started the body's current engagement (``created_tick``), so a fight chosen just after the body's
     turn does not wait a whole cadence. Not for a sleeper, nor for a held shift: ``is_interrupted`` and ``held_work_is_threatened`` govern those."""
-    if is_asleep(ent) or ent.task.payload.get("action") == "WORK":
+    if is_asleep(ent) or shift_held(ent):
         return False
     project = ent.strategic.projects.get(ent.strategic.current_project_id or "")
     return (project is not None and project.status == ProjectStatus.ACTIVE and same_kind(project, GoalKind.COMBAT_ENGAGE)

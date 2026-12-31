@@ -24,6 +24,7 @@ from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
 from src.content.pursuit_settings import pursuit_settings
 from src.engine.sleep_debt import is_asleep
+from src.engine.work_shift import shift_held
 from src.engine.work_wake import held_work_is_threatened
 
 # Ticks between the brain wakes of an entity beside an unengaged hostile (decision 32); the decision comes within this bound.
@@ -100,9 +101,9 @@ class DeterministicScheduler:
             return (not awake_rest_is_where_its_goal_is(ent)
                     or (need_is_pressing(ent.biological.hunger, ent.biological.sleep_debt) and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
                     or held_work_is_threatened(ent, state))
-        if work_kind == "ENTITY_ACT" and ent.task.payload.get("action") == "WORK":
-            # A held shift runs no brain, and hunger does not interrupt a shift the subject can finish (it was only taken if it fits before the starvation line).
-            # Only a present threat to life outranks it (tier 1): the brain re-decides, the task is replaced and the wage, paid on the last tick, is forfeited.
+        if work_kind == "ENTITY_ACT" and shift_held(ent):
+            # A body at work runs no brain, and hunger does not interrupt a shift the subject can finish (it was only taken if it fits before the starvation line).
+            # Only a present threat to life outranks it (tier 1): the brain re-decides, the new task stops the shift and the part done is paid.
             return held_work_is_threatened(ent, state)
         if work_kind == "ENTITY_ACT" and (gathering(ent) or ent.task.payload.get("action") == "INTERACT"):
             # A gatherer (its action record, or a request not yet started) runs no brain, so a grazer on a regrowing patch is never released to eat

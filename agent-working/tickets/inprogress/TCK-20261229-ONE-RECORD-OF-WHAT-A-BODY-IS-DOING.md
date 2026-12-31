@@ -109,6 +109,14 @@ Step 3a: picking up, looting and chests run on the record.
 - A request the thing gives nothing to is taken up (the task is emptied), so it is not repeated. A chest is emptied by one body in a tick.
 - `src/actions/__init__.py` keeps the emptied package: its registry row and import contract lines are under `codebase/` and are a change of their own.
 
+Step 4: paid work runs on the record (row `paid_shift`, target sort BUILDING), pays the part done, and the earlier starter comes first.
+- The `WORK` task is only a request; the start asks `shift_startable` again. `SHIFT_START`, `SHIFT_TICKS`, `work_update` and `shift_done` are gone; `shift_held` asks the record.
+- Who comes first is decided in the action step, not in the resolver: bodies are taken by (start tick, id) and a thing one body took is gone for the next (TARGET_GONE), so only one transfer per thing reaches the resolver, which still goes by id. A node with more charges left serves both.
+- Also asking the record now: level of detail, and the step off a door tile.
+- **Divergence number: rpg-planner's** (a hit in the last tick stops the shift; a stopped shift pays the part).
+- Still naming the removed `SHIFT_TICKS` (testing-planner's): its rows in `tests/architecture/tuning_literal_{allowlist,baseline}.yaml`.
+- Expectations changed (old -> new, rule): the worker's arrival task carried `shift_start` -> a plain request (the record holds the start); the router paid at the last tick -> the router only asks (ruling 9); a stunned worker at its paying tick got 0 -> 5 of 6 (ruling 14, collapse pays the part); a lapsed `WORK` task was "not held" by elapsed ticks -> by having no record (ruling 9); away from the inn the task ended through `shift_done` -> the request is taken up (ruling 8). Scenes that staged a shift by its task now stage a record.
+
 ## Test Summary
 Step 2: health gate and import contracts pass. Queued job q1310 on a9a4d94053: 82 failed, 12014 passed, and mypy errors. A first round of fixes is committed after it and has not been run. A second run repaired the listed causes: gathering needs no full bar in the router either (one list, `ACTS_NEEDING_NO_BAR`). The "moved" law is proved on the action step alone, because the pipeline removes a movement written into its input.
 

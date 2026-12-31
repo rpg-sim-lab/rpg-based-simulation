@@ -41,6 +41,19 @@ def _run(state, **entity_update):
     return BodyActionPhase.run(state, update)
 
 
+@pytest.mark.parametrize("first_since,second_since,winner", [(3, 1, 2), (1, 1, 1)], ids=["the_earlier_starter", "same_start_the_lower_id"])
+def test_of_two_that_end_on_one_thing_the_earlier_starter_gets_it(first_since, second_since, winner):
+    state = _state(working=False, charges=1)
+    bodies = {}
+    for e_id, since in ((1, first_since), (2, second_since)):
+        record = ActionRecord("harvest_heavy", ActionTarget(TargetSort.NODE, NODE), since_tick=since, until_tick=TICK)
+        bodies[e_id] = replace(state.entities[BODY], id=e_id, action=record)
+    out = BodyActionPhase.run(replace(state, entities=bodies), StateUpdate()).entity_updates
+    loser = 3 - winner
+    assert [t.source_id for t in out[winner].resource_transfers] == [NODE]
+    assert not out[loser].resource_transfers and out[loser].action.clear_reason is ActionClearReason.TARGET_GONE
+
+
 def _turn(state, **entity_update):
     return _run(state, **entity_update).entity_updates.get(BODY)
 

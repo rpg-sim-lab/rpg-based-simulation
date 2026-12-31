@@ -38,7 +38,6 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
-from src.engine.work_shift import shift_held
 from src.core.busy import gathering
 
 if TYPE_CHECKING:
@@ -166,9 +165,9 @@ def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optio
     return _leave(entity, note_reflex(state, entity, ReflexId.EQUIP_CARRIED, (), wear), state.tick)
 
 
-def _holds_act_task(entity: "EntityState", state: "AuthoritativeState") -> bool:
-    """A shift still running, or a gathering: carry on leaves it as it is."""
-    return gathering(entity) or (entity.task.work_kind == "ENTITY_ACT" and (entity.task.payload.get("action") == "INTERACT" or shift_held(entity, state)))
+def _holds_act_task(entity: "EntityState") -> bool:
+    """A running action (gathering, a shift), or a request for one: carry on leaves it as it is."""
+    return entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in ("INTERACT", "WORK"))
 
 
 def _carried_on(entity: "EntityState", update: EntityUpdate, under_danger: bool, tick: int) -> EntityUpdate:
@@ -307,7 +306,7 @@ class TacticalDecisionSystem:
                 return _leave(entity, note_reflex(state, entity, reflex, (ReflexInput("danger", decision.reading.total, None, None),), move), state.tick, action, winner.proposal.subject)
             if winner is not None and action is HeldAction.STRIKE:
                 target, strike_bid = decision.target, winner.proposal.bid
-            elif _holds_act_task(entity, state) and (winner is not None or may_carry_on(entity, reading)):
+            elif _holds_act_task(entity) and (winner is not None or may_carry_on(entity, reading)):
                 return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)  # carrying on is going on with the act in hand
             elif winner is None and not may_carry_on(entity, reading):
                 return _leave(entity, EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True)), state.tick)

@@ -15,7 +15,9 @@ from src.engine import service_admission
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.service_prices import EAT_PRICE_GOLD
-from src.engine.work_shift import SHIFT_TICKS, WAGE_GOLD
+from src.engine.work_shift import WAGE_GOLD
+
+SHIFT_TICKS = 200  # the row's length (data/content/actions/action_rows.yaml)
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world
 
@@ -78,7 +80,7 @@ def _run_until_work(kernel, limit=300):
     for _ in range(limit):
         kernel.tick_once()
         ent = kernel._state.entities[WHO]
-        if ent.task.payload.get("action") == "WORK":
+        if ent.action is not None and ent.action.action == "paid_shift":
             return kernel._state.tick
     return None
 
@@ -136,7 +138,7 @@ def test_a_present_threat_ends_a_held_shift_with_no_wage(monkeypatch, no_free_me
         paid = kernel._state.entities[WHO].inventory.gold >= WAGE_GOLD and kernel._state.tick - started <= SHIFT_TICKS + 5
     finally:
         kernel.shutdown()
-    assert not paid, "the shift was interrupted by a present threat to life, so the wage (paid on the last tick) is forfeited"
+    assert not paid, "the shift was interrupted by a present threat to life, so the whole wage is not paid (only the part done)"
 
 
 def test_a_present_threat_at_a_hiring_inn_never_makes_a_shift_that_ends_after_one_tick_and_the_shift_runs_once_it_is_gone(monkeypatch, no_free_meal_d73_shape):
@@ -159,8 +161,8 @@ def test_a_present_threat_at_a_hiring_inn_never_makes_a_shift_that_ends_after_on
             kernel.tick_once()
             ent = kernel._state.entities[WHO]
             project_ids.add(ent.strategic.current_project_id)
-            if ent.task.payload.get("action") == "WORK":
-                started = ent.task.payload.get("shift_start")
+            if ent.action is not None and ent.action.action == "paid_shift":
+                started = ent.action.since_tick
                 held[started] = held.get(started, 0) + 1
             if paid_at is None and ent.inventory.gold >= WAGE_GOLD:
                 paid_at = kernel._state.tick

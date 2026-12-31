@@ -57,9 +57,9 @@ from src.engine.service_admission import admits
 from src.engine.shop_sale import spare_quantity
 from src.engine.tactical_destinations import containing_region
 from src.engine.work_shift import (
-    SHIFT_TICKS,
     meal_position_after,
     shift_takeable,
+    shift_ticks,
 )
 
 
@@ -189,7 +189,7 @@ def _earn_then_buy_step(entity: EntityState, state: AuthoritativeState) -> Openi
         return OpeningStep(OpeningStepKind.EARN_THEN_BUY, False, "it knows no shop that buys and no place that offers a shift it can finish before the starvation line (a place that refused it is not tried again until the recheck window ends)")
     meal = meal_position_after(state, inn.position, entity)  # the meal the wage is for: the shift is followed by the walk to it
     return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=inn.place_id.split(":", 1)[1], target_pos=(inn.position[0], inn.position[1]),
-                       ticks_at_target=float(SHIFT_TICKS), onward_pos=meal)
+                       ticks_at_target=float(shift_ticks(entity)), onward_pos=meal)
 
 
 def _ask_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
