@@ -160,10 +160,10 @@ def test_flights_alone_move_points_to_endurance_and_agility():
     assert _four(body, settings_with_only()) == (4, 4, 2, 2)
 
 
-def test_flights_are_named_for_endurance_though_strength_gets_more_points():
+def test_flights_are_named_for_endurance_though_strength_gets_as_many_points():
     growth = _grow(_body("dragonkin", outcomes=("FLED",) * 3), settings_with_only(LevelUpReason.FLIGHTS))
     points = dict(growth.points)
-    assert points["endurance"] < points["strength"]
+    assert points["endurance"] == points["strength"]
     assert growth.reasons == (GrowthReason(LevelUpReason.FLIGHTS, "endurance"),)
 
 
@@ -297,10 +297,11 @@ def test_the_kind_is_named_when_no_reason_is_strong():
 
 
 def test_the_kind_is_not_named_for_points_it_pushes_away_from():
-    """A kind that pushes strength down, too weakly to be named elsewhere, and chance alone puts the points on strength."""
+    """A kind that pushes strength down, and chance alone gives strength, and nothing else, more than its share."""
     on = _with_kind_push(settings_with_only(LevelUpReason.KIND, LevelUpReason.CHANCE), medium=-0.05)  # a wolf's strength word is "medium"
-    against = [g for g in (_grow(_body("wolf", entity_id=i), on) for i in range(1, 101))
-               if all(dict(g.points)["strength"] > dict(g.points)[a] for a in OPEN[1:])]
+    share = progression_settings().attribute_gain_per_level
+    against = [g for g in (_grow(_body("wolf", entity_id=i), on) for i in range(1, 301))
+               if [a for a in OPEN if dict(g.points)[a] > share[a]] == ["strength"]]
     assert against and all(growth.reasons == () for growth in against)
 
 
