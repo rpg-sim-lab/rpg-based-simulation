@@ -514,12 +514,14 @@ mechanisms:
         the reachability reason already recorded.
   - id: interaction_channeling
     layer: entity
-    summary: "Lets a creature spend several ticks on one job, such as harvesting, opening a chest, joining a guild or using a town service, and finishes the job when its progress is complete."
+    summary: "Picking up, looting and opening a chest are actions with their own length: a creature asks for the thing, is busy with it, and gets the goods at the end unless a hard hit, a step or another choice stops it."
     systems: [social]
     depends_on: []
     state: done
     implemented_by:
       - src/engine/interaction.py::InteractionSystem
+      # TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: the action step does the work; InteractionSystem only judges what may be taken and ends a channel of the old form.
+      - src/engine/pipeline_phases/body_actions.py::BodyActionPhase
       # 2026-12-25, TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE: which thing on a tile the channel takes.
       - src/engine/tile_offer.py::first_takeable
     verified:
@@ -536,6 +538,7 @@ mechanisms:
         `systems/social_systems/guilds.py`, a harvest module (deleted since),
         `systems/economy_systems/{chests,town_service}.py`, `systems/economy_systems/loot.py`.
         **Corrected 2026-10-27 (TCK-20261027-FIVE-DEAD-SYSTEMS-CLASSES-STILL-CITED-AS-PROOF):** `guilds.py`, `town_service.py` and `loot.py` were dead classes with no caller and are deleted; the loot, inn and town-service channeling steps now run through `InteractionSystem.enforce()` itself, covered by `tests/unit/resource/test_loot_live_path.py`. Re-traced 2026-10-27 on the tree merged with origin/main 4a12f08f6: `chests.py` is also deleted (#757) and `harvesting.py`'s `HarvestSystem` has no caller in `src/` (the `resource_harvesting` entry is `orphan`), so none of the five named files is a live call site. What advances progress live: `CoreActions.execute_interact` (`src/engine/domain/core_actions.py`, `InteractionUpdate(progress_delta=1)`), reached by `action_router.py` for the `INTERACT` action that `src/engine/tactical.py` and `ActionIntentAdapter` (`src/engine/intent/action_intent.py`) emit, and `InteractionPhase` (`src/engine/pipeline_phases/interactions.py`, run from `src/engine/pipeline.py`), which fills the target and a positive delta before `InteractionSystem.enforce()`.
+        **Changed 2026-12-31 (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING):** the routing step above and `InteractionSystem.enforce()` no longer advance any progress; a request starts an `ActionRecord` and `BodyActionPhase.run` ends it with the goods.
   - id: conversation
     layer: entity
     summary: "Creatures talking with one another is not yet in the game."
