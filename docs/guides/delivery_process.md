@@ -142,7 +142,7 @@ Owner, #1093 8024911069, until about 90% of the planned RPG exists.
 **Who merges** (#1093 7836193209 item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
 `merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
 `data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
-on #1093. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
+on the owner log. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
 merges every PR that changes game code, and decides every design question. On ubuntu, send merge-ready lines to the
 lead as before. On u24desktop each planner asks the owner for its own merges and the lead does not read the PR a second
 time ([cross-session messages](cross_session_messages.md), "Who asks the owner"); the review by a fresh reader and
@@ -548,7 +548,9 @@ pushes its own feature branch and opens its PR without asking the owner, once it
 Other pages cite this paragraph.
 
 - **What the planner checks,** on the full sha: it holds the right content, the related tests were run, and it holds no
-  secrets or private data, because the repository is public. The seat pushes that sha and nothing newer.
+  secrets or private data, because the repository is public. Private data includes the owner's words from the owner log,
+  costs and quota figures ([cross-session messages](cross_session_messages.md), "Acting on a user approval"). The seat
+  pushes that sha and nothing newer.
 - **Fix commits on an open PR** follow the same rule: each new commit is checked before it is pushed.
 - **A force push on the seat's own feature branch** follows it too: the planner checks the new commit first, and the push
   uses `--force-with-lease`. Never on `main`, never on another seat's branch. A review of the replaced commits no longer

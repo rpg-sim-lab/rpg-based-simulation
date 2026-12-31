@@ -9,7 +9,7 @@ tags: [ai, process-improvement, governance]
 # Lead board
 
 Cross-domain view kept by `lead-planner`. **Advice only**: the lead never dispatches, reorders a queue or approves anything; work goes
-from the owner to a domain planner. The owner log is issue #1093 (decisions, merges and rule changes only; #715 and #1045 are closed).
+from the owner to a domain planner. The owner log is `rpg-private#2` (decisions, merges and rule changes only; #715, #1045 and #1093 are closed).
 Standing owner rules are on `rules_in_force.md`, one row each; this page does not repeat them.
 
 Ninth status pass: 2026-12-26 at `main` 19770e06f (eighth 2026-12-15). Rows not touched in this pass: perf, host u24desktop;
