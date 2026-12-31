@@ -55,6 +55,15 @@ def _held_intent_field(entity: Any) -> Dict[str, Any]:
     return {"held_intent": {"action": held.action.value, "subject": subject, "since_tick": held.since_tick}}
 
 
+def _action_field(entity: Any) -> Dict[str, Any]:
+    """What the body is doing; absent when it does nothing."""
+    record = entity.action
+    if record is None:
+        return {}
+    target = {"sort": record.target.sort.value, "number": record.target.number}
+    return {"action": {"action": record.action, "target": target, "what": record.what, "since_tick": record.since_tick, "until_tick": record.until_tick}}
+
+
 def _lead_dto(lead: Any) -> Dict[str, Any]:
     """One lead for the detail view; ``area_region_id`` only on a region lead (M1 item 4 S3)."""
     certainty = lead.certainty.value if hasattr(lead.certainty, "value") else lead.certainty
@@ -234,7 +243,7 @@ class StatePresenter:
                     _lead_dto(l)
                     for l in entity.strategic.leads.values()
                 ],
-                **_area_searches_field(entity), **_held_intent_field(entity),
+                **_area_searches_field(entity), **_held_intent_field(entity), **_action_field(entity),
                 "contracts": [
                     {"id": c.id, "kind": c.kind.value if hasattr(c.kind, 'value') else c.kind, "status": c.status.value if hasattr(c.status, 'value') else c.status, "target_id": c.target_id}
                     for c in detail_contracts

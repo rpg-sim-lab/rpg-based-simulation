@@ -48,6 +48,14 @@ class ContentHotPathViolation(RuntimeError):
 # CatalogRepository.load_all() checks this to enforce WORLD-CAT-004.
 _tick_context_active: threading.local = threading.local()
 
+from src.content.action_schema import (
+    ACTION_ROWS_FILE,
+    ACTION_SETTINGS_FILE,
+    ActionContentError,
+    ActionRowDefinition,
+    ActionSettingsDefinition,
+    action_error_text,
+)
 from src.content.profile_lookups import ProfileLookups
 from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.schema import (
@@ -233,6 +241,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("progression.attribute_uses", "progression/attribute_uses.yaml", AttributeUsesDefinition, "attribute_uses", required=False),  # what a point gives, one record of rows; in the catalog fingerprint
     ContentFamilySpec("combat.blow_settings", "combat/blow_settings.yaml", BlowSettingsDefinition, "blow_settings", required=False),  # the numbers of a blow, one record; in the catalog fingerprint
     ContentFamilySpec("progression.skills", "progression/skills.yaml", SkillDefinition, "skills", required=False),  # one row per skill; in the catalog fingerprint
+    ContentFamilySpec("actions.action_rows", "actions/action_rows.yaml", ActionRowDefinition, "action_rows", required=False),  # one row per action; in the catalog fingerprint
+    ContentFamilySpec("actions.action_settings", "actions/action_settings.yaml", ActionSettingsDefinition, "action_settings", required=False),  # what the rows share, one record; in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("spawn_tables", "spawn_tables.yaml", SpawnTableDefinition, "spawn_tables", required=False,
                       schema_version_map={"spawntabledefinition.v1": SpawnTableDefinition, "classtable.v1": ClassTableDefinition}),
@@ -250,6 +260,9 @@ def _schema_error_text(family: str, item: dict, err: Exception) -> str:
     """The schema error to record for a rejected record. Three omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
     (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``), a species with no usable ``walk_ticks`` (``WalkTicksError``; missing, null, zero or below, or no number) and an entity archetype with no ``defend_weight``
     (``DefendWeightError``). A wrong name or number of the attribute table stops every load (``AttributeUsesError``, naming the file and the row)."""
+    if family.startswith("actions."):
+        path = ACTION_ROWS_FILE if family == "actions.action_rows" else ACTION_SETTINGS_FILE
+        raise ActionContentError(action_error_text(path, item, err)) from err
     if family == "progression.attribute_uses":
         raise AttributeUsesError(attribute_uses_error_text(item, err)) from err
     if family == "combat.blow_settings":
@@ -508,6 +521,8 @@ class CatalogRepository(ProfileLookups):
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.attribute_uses: Dict[str, AttributeUsesDefinition] = {}
         self.blow_settings: Dict[str, BlowSettingsDefinition] = {}
+        self.action_rows: Dict[str, ActionRowDefinition] = {}
+        self.action_settings: Dict[str, ActionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
         self.walking_settings: Dict[str, WalkingSettingsDefinition] = {}
@@ -863,6 +878,7 @@ class CatalogRepository(ProfileLookups):
             "progression_settings": self.progression_settings,
             "attribute_uses": self.attribute_uses,
             "blow_settings": self.blow_settings,
+            "action_rows": self.action_rows, "action_settings": self.action_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
             "body_states": self.body_states,

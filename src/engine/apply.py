@@ -7,6 +7,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from src.content.blow_settings import full_readiness
+from src.engine.action_apply import apply_action_update
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
 
@@ -712,6 +713,7 @@ class ApplyPath:
         patches = extract_patches(entity.id, update)
         for patch in patches:
             patch.apply(entity, changes)
+        apply_action_update(entity, update.action, changes)
 
         # PH8 Derived Stats Re-calc
         curr_id = changes.get("identity", entity.identity)
@@ -857,6 +859,7 @@ class ApplyPath:
         object.__setattr__(res, "stamina", changes.get("stamina", entity.stamina))
         object.__setattr__(res, "self_model", changes.get("self_model", getattr(entity, "self_model", None)))
         object.__setattr__(res, "cognition", changes.get("cognition", getattr(entity, "cognition", None)))
+        object.__setattr__(res, "action", changes.get("action", entity.action))
 
         
         timeline = getattr(entity, "timeline", None)

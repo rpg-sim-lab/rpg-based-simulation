@@ -65,7 +65,7 @@ class StateUpdateCompactor:
             "navigation",
             "task",
             "stamina_update",
-            "wound_update",
+            "wound_update", "action",
         )
 
         for e_id, e_upd in update.entity_updates.items():

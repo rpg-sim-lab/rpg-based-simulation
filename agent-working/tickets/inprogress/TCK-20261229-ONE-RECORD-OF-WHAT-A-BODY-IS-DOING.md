@@ -87,7 +87,11 @@ The plan, in five worker steps on one branch, one PR.
 Revert the PR.
 
 ## Implementation Notes
-Not started.
+Step 1 (rows and record) is built; nothing starts an action yet.
+- Rows: `data/content/actions/action_rows.yaml` (`harvest_heavy` with strength, `harvest_light`, `pick_up`, `loot`, `paid_shift`) and the shared values in `action_settings.yaml` (1 % a point, 25 % at most, head start 15 as in `decision_settings.yaml`). Which resource names which harvest row is step 2.
+- Picking up and looting take **10 ticks** in the rows, not the 5 and 15 of the run ruling: the ruling gave those for the case that the code has no number, and it has one (10, `interaction.py`). Open for rpg-planner.
+- Only the sorts `take` and `work` load; the others come with their groups.
+- Record `src/core/action_record.py`, question `src/core/busy.py`, writer `src/engine/action_apply.apply_action_update`. Saved form stays 7; the old-save row is `FieldRule("action", ...)`.
 
 ## Test Summary
 Not started.

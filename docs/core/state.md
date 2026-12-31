@@ -75,6 +75,10 @@ Two saved fields for the scored brain. **Nothing decides on either yet.**
 
 Both are left out of the canonical form when absent or 0, so no state hash moves, and both have a `FIELD_RULES` fill for older checkpoints. The reverse does not hold: a checkpoint written with these fields is refused by a build that lacks them. A `HeldAction` member must land one change before its first writer, because a save that holds a member the build does not know fails to load.
 
+## The action record
+
+**`EntityState.action`** (`src/core/action_record.py`): what a body is doing. It holds `action` (a row of `data/content/actions/action_rows.yaml`), `target` (a sort and a number), `what` (a content name, may be empty), `since_tick` and `until_tick` (the last working tick, fixed at the start). `None` means it does nothing. It is changed only by `action_apply.apply_action_update` (the apply step) from an `EntityUpdate.action` (`ActionUpdate`: set, clear, clear with a reason). When one tick brings both, the clear is done first and the set stands. Raw worker updates are stripped of it. It is part of the state hash only while set, is saved with the state, and a restored action name that the data no longer has loads as idle with a warning. `src/core/busy.busy` answers whether a body is busy and until when: from the record, and for sleep and rest with no known end. **No code starts an action yet.**
+
 ## Regional State & Trauma
 The world is divided into **Regions**, each with its own:
 - **Hazard Level**: Affects resource drain.

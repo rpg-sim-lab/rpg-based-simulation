@@ -186,9 +186,9 @@ class DirtySetBuilder:
                 self.inventory.add(e_id)
                 self.strategic.add(e_id)
             
-            if e_upd.strategic or e_upd.task or e_upd.interaction or e_upd.quest:
+            if e_upd.strategic or e_upd.task or e_upd.interaction or e_upd.quest or e_upd.action:
                 self.strategic.add(e_id)
-            
+
             if e_upd.social:
                 self.social.add(e_id)
                 

@@ -30,6 +30,7 @@ from src.core.cognition import CognitionModel
 from src.core.intent_result import IntentResult
 from src.core.pregnancy import PregnancyState
 from src.core.fight import FightRecord
+from src.core.action_record import ActionRecord
 from src.core.held_intent import HeldIntent
 from src.systems.lifecycle_systems.genetics import GeneticProfile
 
@@ -857,6 +858,7 @@ class EntityState:
     cognition: CognitionModel = field(default_factory=CognitionModel)
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
     timeline: Any = field(default=None, init=False, repr=False, compare=False)
+    action: Optional[ActionRecord] = None  # what the body is doing; LAST field (an append needs a FIELD_RULES row)
 
     def to_canonical_dict(self, memo: Any = None) -> Dict[str, Any]:
         """The canonical dict. `memo` (a CanonicalFragmentMemo, from the kernel's per-tick replay digest only, which runs with `replay_digest_every_tick` on) supplies the strategic and social blocks of components it has already
@@ -889,6 +891,8 @@ class EntityState:
             "self_model": self.self_model.to_canonical_dict(),
             "cognition": self.cognition.to_canonical_dict(),
         }
+        if self.action is not None:  # hashed only while set
+            res["action"] = self.action.to_canonical_dict()
         if memo is None:  # a memo-path dict holds the memo's shared stratum dicts: it is never kept as this entity's own memo, so a later plain call (the final digest) builds from the state
             object.__setattr__(self, "_canonical_cache", res)
         return res
@@ -1009,7 +1013,7 @@ class EntityState:
             task=shallow_freeze(self.task),
             stamina=self.stamina,
             self_model=self.self_model,
-            cognition=self.cognition
+            cognition=self.cognition, action=self.action,
         )
         object.__setattr__(self, "_readonly_cache", res)
         object.__setattr__(res, "_readonly_cache", res)

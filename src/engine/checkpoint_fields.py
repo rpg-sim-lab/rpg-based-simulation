@@ -162,6 +162,11 @@ def _buildings(state: Any) -> Iterable[Any]:
         yield (f"building {b.id}", b)
 
 
+def _bodies(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        yield (f"entity {e.id}", e)
+
+
 def _tasks(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         yield (f"entity {e.id}", e.task)
@@ -271,6 +276,7 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("moves", _fight_records, "moves", fill=lambda state, owner: (), ruling="M1 item 2 plan v2 (design-fit F4): a fight that predates the moves had made none", record="FightRecord"),
     # No fill: the cards of an older checkpoint are built from its seven records while it is read (checkpoint_schema.CONVERTERS), so a file that brings neither form is refused.
     FieldRule("cards", _socials, "cards", ruling="TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS: what a body holds about others cannot be derived from the rest of the state", record="SocialComponent"),
+    FieldRule("action", _bodies, "action", fill=lambda state, owner: None, ruling="TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: a state that predates the action record held none", record="EntityState"),
 ]
 
 

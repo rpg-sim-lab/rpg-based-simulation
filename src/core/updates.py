@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     )
     from src.engine.intent.action_intent import ActionIntent
     from src.engine.policy import GovernorPolicy
+from src.core.action_record import ActionUpdate
 from src.core.dirty import DirtySet
 from src.core.giveup_records import GiveUpRecord
 from src.core.group_update_merge import merge_group_fields
@@ -285,6 +286,18 @@ def _experience_changes(mine: Optional[NavigationExperienceUpdate], theirs: Opti
     return {"navigation_experience": mine.merge(theirs) if mine else theirs}
 
 
+def _action_is_noop(update: Optional[ActionUpdate]) -> bool:
+    """True when there is no action record update, or it neither sets nor clears."""
+    return update is None or update.is_noop()
+
+
+def _action_changes(mine: Optional[ActionUpdate], theirs: Optional[ActionUpdate]) -> Dict[str, Any]:
+    """The merge change for the action record update: ``theirs`` merged under ``mine`` when ``theirs`` holds anything, else no change."""
+    if theirs is None or theirs.is_noop():
+        return {}
+    return {"action": mine.merge(theirs) if mine else theirs}
+
+
 @dataclass(frozen=True, slots=True)
 class EntityUpdate:
     """
@@ -342,6 +355,8 @@ class EntityUpdate:
     # no patch applies it. Stripped from raw workers. Outside this class, the resolver that writes it and that strip, only src/observability may read it: it is never
     # an input to a rule.
     xp_credits: Tuple[XpCredit, ...] = ()
+    # What the body is doing: written only by the authoritative action step, applied by action_apply.apply_action_update. Stripped from raw workers.
+    action: Optional[ActionUpdate] = None
 
     def has_fight_bookkeeping(self) -> bool:
         """It carries fight-record bookkeeping (blows routed by FightRecordPhase, the record's end, or what the fight taught)."""
@@ -373,7 +388,7 @@ class EntityUpdate:
                 (self.status_effect_update is None or self.status_effect_update.is_noop()) and
                 self.group_id_set is None and self.self_model_bundle_set is None and
                 self.cognition_bundle_set is None and not self.intent_results and
-                self.pending_action_intent is None and _experience_is_noop(self.navigation_experience) and
+                self.pending_action_intent is None and _experience_is_noop(self.navigation_experience) and _action_is_noop(self.action) and
                 not self.property_updates)
 
     def merge(self, other: EntityUpdate) -> EntityUpdate:
@@ -414,6 +429,7 @@ class EntityUpdate:
         if other.intent_results: changes["intent_results"] = self.intent_results + other.intent_results
         if other.pending_action_intent is not None: changes["pending_action_intent"] = other.pending_action_intent
         changes.update(_experience_changes(self.navigation_experience, other.navigation_experience))
+        changes.update(_action_changes(self.action, other.action))
         if other.property_updates: changes["property_updates"] = {**self.property_updates, **other.property_updates}
         return replace(self, **changes)
 
