@@ -57,8 +57,8 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("combat_engagement", "src.domains.combat_engagement.phase:CombatEngagementPhase.apply", ('entities', 'tick'), ('eu:combat', 'eu:strategic', 'eu:cognition_bundle_set', 'eu:property_updates'), "feasibility_review_s2", False)),
     _d(("danger_reports", "src.engine.danger_reports:DangerReportPhase.apply", ('entities',), ('eu:cognition_bundle_set',), "first_pass", True)),
     _d(("agreed_tasks", "src.engine.agreed_task_phase:AgreedTaskPhase.apply", ('entities',), ('eu:strategic',), "first_pass", True)),
-    # The slot also runs the action step (pipeline_phases.body_actions.BodyActionPhase), which reads `tick` too; reads are derived from the one entry function, writes cover both.
-    _d(("interaction_routing", "src.engine.pipeline_phases.body_actions:BodyActionPhase.run", ('chests', 'corpses', 'entities', 'ground_items', 'resource_nodes'), ('eu:action', 'eu:task', 'eu:resource_transfers', 'eu:stamina_update', 'su:chest_updates'), "phase_graph", True)),
+    # Reads are derived from the entry function alone; its helpers also read `chests`, `corpses`, `ground_items`, `resource_nodes` and `tick`.
+    _d(("interaction_routing", "src.engine.pipeline_phases.body_actions:BodyActionPhase.run", ('entities',),('eu:action', 'eu:task', 'eu:resource_transfers', 'eu:stamina_update', 'su:chest_updates'), "phase_graph", True)),
     _d(("interaction_enforcement", "src.engine.interaction:InteractionSystem.enforce", ('entities',), ('eu:interaction',), "phase_graph", True)),
     _d(("building_sabotage", "src.engine.sabotage:BuildingSabotageSystem.resolve", ('entities',), ('su:building_updates', 'eu:social'), "phase_graph", False)),
     _d(("town_resolution", "src.engine.town_resolution:TownResolutionSystem.resolve", ('entities', 'recent_world_events', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:social', 'eu:inventory'), "phase_graph", True)),

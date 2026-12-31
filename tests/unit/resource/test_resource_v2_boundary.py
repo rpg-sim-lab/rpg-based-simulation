@@ -1,8 +1,9 @@
 from __future__ import annotations
 from dataclasses import replace
 import pytest
-from src.core.state import AuthoritativeState, EntityState, ItemStack, ResourceNodeState, RegionState, IdentityComponent, InventoryComponent, CombatComponent, BuildingState, ChestState, InteractionComponent
-from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, InventoryUpdate, RewardUpdate, InteractionUpdate
+from src.core.state import AuthoritativeState, EntityState, ItemStack, ResourceNodeState, RegionState, IdentityComponent, InventoryComponent, CombatComponent, BuildingState, ChestState
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, InventoryUpdate, RewardUpdate
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.engine.domain_logic import SimulationDomainLogic
 from src.core.builder import V2EntityBuilder
@@ -323,16 +324,13 @@ def test_chest_looting_and_cooldown():
             .location(1.0, 1.0)
             .combat(readiness=100.0)
             .build())
-    hero = replace(hero, interaction=InteractionComponent(target_node_id=10, progress=9.0))
-    
+    hero = replace(hero, action=ActionRecord("loot", ActionTarget(TargetSort.CHEST, 10), since_tick=0, until_tick=0))  # tick 0 is its last
+
     chest = ChestState(id=10, position=(1, 1), items=[ItemStack("iron_ore", 1)], respawn_tick=50)
     state = AuthoritativeState(entities={1: hero}, chests={10: chest}, tick=0, seed=123)
     
-    # Propose progress
-    raw_update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0))})
-    
     # Refine
-    refined = AuthoritativeApplyPipeline.refine(state, raw_update)
+    refined = AuthoritativeApplyPipeline.refine(state, StateUpdate())
     
     # Verify: ChestUpdate created and intent created
     assert 10 in refined.chest_updates

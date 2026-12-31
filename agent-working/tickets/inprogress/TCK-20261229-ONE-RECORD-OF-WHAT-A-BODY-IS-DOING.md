@@ -112,6 +112,8 @@ Step 3a: picking up, looting and chests run on the record.
 ## Test Summary
 Step 2: health gate and import contracts pass. Queued job q1310 on a9a4d94053: 82 failed, 12014 passed, and mypy errors. A first round of fixes is committed after it and has not been run. A second run repaired the listed causes: gathering needs no full bar in the router either (one list, `ACTS_NEEDING_NO_BAR`). The "moved" law is proved on the action step alone, because the pipeline removes a movement written into its input.
 
+Step 3a: the check on 59ae4eefa5 had 18 red tests and two type errors. Repaired after it: the tests that staged the old channel now stage an action record one tick from done, or let the body's own decision ask (the tile-choice scene).
+
 ## Files Changed
 See the branch's commits.
 

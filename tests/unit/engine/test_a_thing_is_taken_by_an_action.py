@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Iterator
+
+import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
+from src.content.repository import CatalogRepository
 from src.core.action_record import (
     ActionClearReason,
     ActionRecord,
@@ -11,8 +15,16 @@ from src.core.action_record import (
     TargetSort,
 )
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, ChestState, CorpseState, ItemStack
+from src.core.state import (
+    AuthoritativeState,
+    ChestState,
+    CorpseState,
+    EntityState,
+    ItemStack,
+)
 from src.core.updates import StateUpdate
+from src.engine import behavior_consumers
+from src.engine.carcass import RAW_MEAT_ITEM
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 
 TILE = (3.0, 3.0)
@@ -45,10 +57,25 @@ def test_a_shut_chest_stops_the_action() -> None:
     assert BodyActionPhase.run(state, StateUpdate()).entity_updates[1].action.clear_reason is ActionClearReason.TARGET_GONE
 
 
-def test_a_corpse_another_body_emptied_stops_with_nothing_gained() -> None:
-    empty = CorpseState(id=THING, original_entity_id=99, position=TILE, items=[], decay_tick=1000, gold=0)
-    for corpses in ({THING: empty}, {}):
-        state = AuthoritativeState(tick=5, seed=1, entities={1: _taker(1, TargetSort.CORPSE)}, corpses=corpses)
+@pytest.fixture
+def _taboos() -> Iterator[None]:
+    repo = CatalogRepository("data/content")
+    repo.load_all()
+    behavior_consumers.configure_behavior_consumers(repo)
+    yield
+    behavior_consumers.reset_behavior_consumers()
+
+
+def test_a_corpse_with_nothing_for_this_body_stops_with_nothing_gained(_taboos: None) -> None:
+    """Gone (another body emptied it), or holding only what the taker's food taboo refuses."""
+    def person(eid: int, species: str, faction_id: str) -> EntityState:
+        return V2EntityBuilder(eid).kind(species).location(*TILE).identity(properties={"species_id": species, "faction_id": faction_id}).build()
+
+    taker = replace(person(1, "human", "town_council"), action=_taker(1, TargetSort.CORPSE).action)
+    dead = person(99, "orc", "orc_clan")
+    refused = CorpseState(id=THING, original_entity_id=dead.id, position=TILE, items=[ItemStack(RAW_MEAT_ITEM, 3)], decay_tick=1000, gold=0)
+    for corpses in ({THING: refused}, {}):
+        state = AuthoritativeState(tick=5, seed=1, entities={1: taker, dead.id: dead}, corpses=corpses)
 
         staged = BodyActionPhase.run(state, StateUpdate()).entity_updates[1]
 

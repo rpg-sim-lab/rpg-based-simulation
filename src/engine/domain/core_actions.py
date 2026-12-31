@@ -75,7 +75,7 @@ def interact_start(entity: EntityState, state: Any, target_id: Any) -> Dict[int,
     released = interact_released(entity, state, target_id)
     if released is not None:
         return released
-    if gathering(entity) and entity.action.target.number == target_id:
+    if entity.action is not None and gathering(entity) and entity.action.target.number == target_id:
         return {entity.id: EntityUpdate(entity_id=entity.id)}  # already started: the work goes on without another act
     refusal = start_refusal(entity, state, target_id)
     if refusal is not None:

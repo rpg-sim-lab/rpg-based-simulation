@@ -65,6 +65,8 @@ def requested_target(state: AuthoritativeState, entity: EntityState, ent_upd: Op
     if work_kind != "ENTITY_ACT" or payload.get("action") != "INTERACT" or payload.get("outcome") == "FAILURE":
         return None
     number = payload.get("target_id")
+    if not isinstance(number, int):
+        return None
     for sort, things in ((TargetSort.NODE, state.resource_nodes), (TargetSort.GROUND_ITEM, state.ground_items),
                          (TargetSort.CORPSE, state.corpses), (TargetSort.CHEST, state.chests)):
         if number in things:
