@@ -41,13 +41,13 @@ def test_automatic_level_up():
     assert new_ent.identity.evolution_points == 50
     
     # V2 Law: Stats are derived from attributes (defaults to all 5).
-    # L2 (+4 Vit, +4 Str, +2 End, +2 Agi; divergence 2.348): max_hp = 100 + (9*2) + floor(7*0.5) = 121
-    assert new_ent.combat.max_hp == 121
-    assert new_ent.combat.atk == 14.5  # 10 + strength 9 * 0.5
-    assert new_ent.combat.def_stat == pytest.approx(7.7)  # 5 + vitality 9 * 0.3
+    # L2 (+3 Vit, +3 Str, +2 End, +2 Agi, +2 Per; divergence 2.350): max_hp = 100 + (8*2) + floor(7*0.5) = 119
+    assert new_ent.combat.max_hp == 119
+    assert new_ent.combat.atk == 14.0  # 10 + strength 8 * 0.5
+    assert new_ent.combat.def_stat == pytest.approx(7.4)  # 5 + vitality 8 * 0.3
 
     # RPG-0064: HP rises by what the maximum rose, so a body at full health is still at full health (divergence 2.323)
-    assert new_ent.combat.hp == 121
+    assert new_ent.combat.hp == 119
 
 @pytest.mark.v2_contract
 def test_multi_level_up():
@@ -73,6 +73,6 @@ def test_multi_level_up():
     assert new_ent.identity.evolution_level == 3
     assert new_ent.identity.evolution_points == 118
     
-    # L3 (+8 Vit, +4 End total): max_hp = 100 + (13*2) + floor(9*0.5) = 130
-    assert new_ent.combat.max_hp == 130
-    assert new_ent.combat.atk == 16.5  # 10 + strength 13 * 0.5
+    # L3 (+6 Vit, +6 Str, +4 End total; divergence 2.350): max_hp = 100 + (11*2) + floor(9*0.5) = 126
+    assert new_ent.combat.max_hp == 126
+    assert new_ent.combat.atk == 15.5  # 10 + strength 11 * 0.5
