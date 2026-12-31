@@ -156,7 +156,7 @@ def _wolves_by_id() -> Dict[int, Tuple[int, int]]:
 
 
 def test_two_wolves_differ_by_taste(monkeypatch):
-    # Chance is off in both arms: a wolf places an odd number of points (9), so chance alone would decide the last one.
+    # Chance is off in both arms: chance alone would decide the last of a wolf's points.
     settings = progression_settings()
     by_taste = dataclasses.replace(settings, level_up_choice=dataclasses.replace(settings.level_up_choice, chance=0.0))
     monkeypatch.setattr("src.engine.evolution.progression_settings", lambda: by_taste)

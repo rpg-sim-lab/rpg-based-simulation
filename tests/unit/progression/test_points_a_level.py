@@ -9,6 +9,7 @@ from __future__ import annotations
 import shutil
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -18,7 +19,8 @@ from src.content.progression_settings import (
     ProgressionSettingsError,
     progression_settings,
 )
-from src.content.repository import CatalogRepository
+from src.content.repository import CatalogRepository, check_points_a_level
+from src.content.settings_schema import PROGRESSION_SETTINGS_ID
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, EntityState
 from src.core.updates import EntityUpdate, IdentityUpdate, StateUpdate
@@ -26,7 +28,7 @@ from src.engine.apply import ApplyPath
 from src.engine.evolution import EvolutionSystem
 from src.engine.level_up_choice import choose_level_up_growth, level_points
 from src.progression.leveling import LevelingService
-from tests.helpers.level_up import settings_with_only
+from tests.helpers.level_up import settings_with_only, settings_with_two_closed
 
 REAL = Path("data/content")
 SPECIES_FILE = "living/species.yaml"
@@ -49,7 +51,7 @@ def _general(settings: ProgressionSettings) -> int:
 def _body(kind: str) -> EntityState:
     return (V2EntityBuilder(1).kind(kind).location(0.0, 0.0)
             .identity(evolution_level=1)
-            .aptitude(vit_apt=1.0, str_apt=1.0, end_apt=1.0)
+            .aptitude(vit_apt=1.0, str_apt=1.0, end_apt=1.0, agi_apt=1.0)
             .lifecycle(active=True).build())
 
 
@@ -92,6 +94,18 @@ def test_after_ten_levels_a_troll_has_gained_more_health_and_attack_than_a_human
         return after.combat.max_hp + after.combat.atk - body.combat.max_hp - body.combat.atk
 
     assert gained("troll") > gained("human")
+
+
+def test_a_number_that_only_covers_the_fixed_gains_is_refused(catalog: CatalogRepository) -> None:
+    """With two attributes open and a fixed 2 on endurance, a kind worth 2 points has none to place and one worth 3 has."""
+    settings = {PROGRESSION_SETTINGS_ID: settings_with_two_closed(progression_settings(catalog))}
+
+    def check(points: int) -> None:
+        check_points_a_level(SimpleNamespace(progression_settings=settings, species={"goblin": SimpleNamespace(points_a_level=points)}))
+
+    check(3)
+    with pytest.raises(ProgressionSettingsError, match="at least 3"):
+        check(2)
 
 
 def test_a_kind_with_nothing_to_place_is_refused_at_load(tmp_path: Path, catalog: CatalogRepository) -> None:

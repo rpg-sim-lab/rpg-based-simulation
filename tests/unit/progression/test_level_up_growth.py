@@ -53,6 +53,8 @@ from tests.helpers.level_up import (
 SEED = 1
 OPEN = ("strength", "vitality", "endurance", "agility", "perception", "spirit")
 AS_WRITTEN = (3, 3, 2, 2, 1, 1)
+#: The 20 points of a dragonkin, the one kind with large wits, by the same weights.
+DRAGONKIN = (5, 5, 3, 3, 2, 2)
 
 
 def _body(kind: str = "human", bravery: float = 0.5, role: EntityRole = EntityRole.MONSTER, *, entity_id: int = 1,
@@ -123,8 +125,10 @@ def test_control_todays_split_at_1001_braveries():
 
 def test_control_small_wits_and_an_undeclared_species_grow_as_written_without_taste_or_chance():
     settings = settings_with_only(LevelUpReason.TEMPERAMENT)
-    for kind in ("wolf", "no_such_kind"):
+    # A kind without a number of its own and a kind nobody declares have the general 12 points, a wolf 11.
+    for kind in ("spider", "no_such_kind"):
         assert _four(_body(kind, 0.9), settings, levels=5) == (15, 15, 10, 10, 5, 5)
+    assert _four(_body("wolf", 0.9), settings, levels=5) == (15, 10, 10, 10, 5, 5)
 
 
 def test_the_same_body_and_world_give_the_same_points():
@@ -177,16 +181,16 @@ def test_bravery_alone_moves_points():
 
 @pytest.mark.parametrize("outcomes,stronger", [(("WON_EASY",) * 3, True), (("NEAR_DEATH",) * 3, False), (("LOST",) * 3, False)])
 def test_fights_alone_move_points(outcomes, stronger):
-    body = _body("dragonkin", outcomes=outcomes)  # large wits: at medium wits this push alone rounds back to 3 and 3
+    body = _body("dragonkin", outcomes=outcomes)  # large wits: at medium wits this push alone rounds back
     strength, vitality = _split(body, settings_with_only(LevelUpReason.FIGHTS))
     assert (strength > vitality) is stronger and strength != vitality
-    assert _split(body, settings_with_only()) == (3, 3)
+    assert _split(body, settings_with_only()) == (5, 5)
 
 
 def test_flights_alone_move_points_to_endurance_and_agility():
     body = _body("dragonkin", outcomes=("FLED",) * 3)  # large wits read a flight at its full push
-    assert _four(body, settings_with_only(LevelUpReason.FLIGHTS)) == (2, 3, 3, 2, 1, 1)
-    assert _four(body, settings_with_only()) == AS_WRITTEN
+    assert _four(body, settings_with_only(LevelUpReason.FLIGHTS)) == (4, 5, 4, 3, 2, 2)
+    assert _four(body, settings_with_only()) == DRAGONKIN
 
 
 def test_flights_are_named_for_endurance():
@@ -201,7 +205,7 @@ def test_a_medium_wits_body_needs_more_than_flights_to_move_a_point():
 
 def test_a_flight_is_no_bad_end_of_a_fight():
     """A flight pushes nothing through the fights reason, so it no longer moves a point to vitality."""
-    assert _four(_body("dragonkin", outcomes=("FLED",) * 3), settings_with_only(LevelUpReason.FIGHTS)) == AS_WRITTEN
+    assert _four(_body("dragonkin", outcomes=("FLED",) * 3), settings_with_only(LevelUpReason.FIGHTS)) == DRAGONKIN
 
 
 def test_flights_are_a_share_of_every_remembered_outcome():
@@ -217,10 +221,10 @@ def test_the_order_of_the_open_attributes_breaks_a_tie():
 
 def test_unhealed_wounds_alone_move_points_to_vitality():
     on = settings_with_only(LevelUpReason.WOUNDS)
-    strength, vitality = _split(_body("dragonkin", wounds=3), on)  # large wits: at medium wits this push alone rounds back to 3 and 3
+    strength, vitality = _split(_body("dragonkin", wounds=3), on)  # large wits: at medium wits this push alone rounds back
     assert vitality > strength
-    assert _split(_body("dragonkin", wounds=3, healed=True), on) == (3, 3)
-    assert _split(_body("dragonkin", wounds=3), settings_with_only()) == (3, 3)
+    assert _split(_body("dragonkin", wounds=3, healed=True), on) == (5, 5)
+    assert _split(_body("dragonkin", wounds=3), settings_with_only()) == (5, 5)
 
 
 def _with_kind_push(settings, **words: float):
@@ -229,11 +233,11 @@ def _with_kind_push(settings, **words: float):
 
 
 def test_the_kinds_word_alone_moves_points():
-    # A wolf's strength row is "medium", it has none for vitality. 0.3 alone no longer tells the two apart at six open attributes.
+    # A spider's strength row is "medium", it has none for vitality. 0.3 alone no longer tells the two apart at six open attributes.
     on = _with_kind_push(settings_with_only(LevelUpReason.KIND), medium=0.6)
-    strength, vitality = _split(_body("wolf"), on)
+    strength, vitality = _split(_body("spider"), on)
     assert strength > vitality
-    assert _split(_body("wolf"), _with_kind_push(on, medium=0.0)) == (3, 3)
+    assert _split(_body("spider"), _with_kind_push(on, medium=0.0)) == (3, 3)
 
 
 def _kind_only(**rules):
@@ -368,12 +372,18 @@ def test_the_kind_is_named_when_no_reason_is_strong():
     assert _grow(_body(), settings_with_only()).reasons == (GrowthReason(LevelUpReason.KIND, "strength"),)
 
 
+def test_a_kind_worth_more_points_names_no_reason_for_its_usual_share():
+    """A dragonkin's 20 points put more than 3, 3, 2, 2, 1, 1 everywhere; with no push at all that is the usual share, so nothing is named."""
+    assert _grow(_body("dragonkin"), settings_with_only()).reasons == ()
+    assert _grow(_body("dragonkin", 0.9), settings_with_only(LevelUpReason.TEMPERAMENT)).reasons == (GrowthReason(LevelUpReason.TEMPERAMENT, "strength"),)
+
+
 def test_the_kind_is_not_named_for_points_it_pushes_away_from():
     """A kind that pushes strength down, and chance alone gives strength, and nothing else, more than its share."""
-    on = _with_kind_push(settings_with_only(LevelUpReason.KIND, LevelUpReason.CHANCE), medium=-0.05, high=0.0)  # a wolf's strength word is "medium"
+    on = _with_kind_push(settings_with_only(LevelUpReason.KIND, LevelUpReason.CHANCE), medium=-0.05, medium_high=0.0, high=0.0, low=0.0)  # a spider's strength word is "medium"
     on = replace(on, level_up_choice=replace(on.level_up_choice, chance=0.5))
     share = progression_settings().attribute_gain_per_level
-    against = [g for g in (_grow(_body("wolf", entity_id=i), on) for i in range(1, 301))
+    against = [g for g in (_grow(_body("spider", entity_id=i), on) for i in range(1, 301))
                if [a for a in OPEN if dict(g.points)[a] > share[a]] == ["strength"]]
     assert against and all(growth.reasons == () for growth in against)
 

@@ -8,6 +8,7 @@ in the progression settings.
 """
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Dict, Mapping, Optional, Sequence, Tuple
 
 from src.content.settings_schema import APTITUDE_OF, ATTRIBUTE_NAMES, SIGNAL_REASONS
@@ -156,13 +157,13 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
 
 def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, float], base: Mapping[str, float], least_reason: float) -> Tuple[GrowthReason, ...]:
     """The two reasons that push hardest toward the attributes that got more than their ``base`` share and whose weights ``asked`` for more
-    than it (all, when no attribute got more; none is named when the rounding alone gave every extra point).
+    than it (``base`` is a share of the points of this body's kind; all, when no attribute got more; none is named when the rounding alone gave every extra point).
 
     When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named.
     """
     opened = list(placed)
     over = [a for a in opened if placed[a] > base[a]]
-    raised = [a for a in over if asked[a] > base[a]] if over else opened
+    raised = [a for a in over if asked[a] > base[a] and not math.isclose(asked[a], base[a])] if over else opened
     if not raised:
         return ()
     named: list[Tuple[float, GrowthReason]] = []

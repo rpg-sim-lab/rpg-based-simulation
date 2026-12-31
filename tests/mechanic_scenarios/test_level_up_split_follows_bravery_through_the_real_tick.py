@@ -1,8 +1,8 @@
 """
 TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
 
-Through a real Kernel tick: a goblin (medium wits) and a dragonkin (large wits) gain the same level and receive the same 12 points, split
-by their bravery (0.1 and 0.9 for each kind). Control, only the kind differs: a wolf (small wits) of bravery 0.9 grows 3/3/2/2/1/1.
+Through a real Kernel tick: a goblin (medium wits) and a dragonkin (large wits) gain the same level and split the
+points of their kind (11 and 20) by their bravery (0.1 and 0.9 for each kind). Control: a wolf (small wits, 11 points) grows alike at both.
 Every reason but bravery is switched off; the others have their own scene (test_a_body_places_its_level_up_points_by_its_life.py).
 The rounding is held still too, so the split is bravery's alone.
 """
@@ -61,11 +61,11 @@ def bravery_alone(monkeypatch):
     hold_rounding_still(monkeypatch)
 
 
-@pytest.mark.parametrize("kind", ["goblin", "dragonkin"])
-def test_bravery_splits_the_points_of_a_body_with_enough_wits(kind: str):
-    assert _gains(kind=kind, bravery=0.1) == (2, 4, 2, 2, 1, 1)
-    assert _gains(kind=kind, bravery=0.9) == (4, 2, 2, 2, 1, 1)
+@pytest.mark.parametrize("kind,careful,bold", [("goblin", (1, 4, 2, 2, 1, 1), (4, 2, 2, 1, 1, 1)), ("dragonkin", (3, 6, 3, 4, 2, 2), (8, 3, 3, 3, 1, 2))])
+def test_bravery_splits_the_points_of_a_body_with_enough_wits(kind: str, careful: tuple[int, ...], bold: tuple[int, ...]):
+    assert _gains(kind=kind, bravery=0.1) == careful
+    assert _gains(kind=kind, bravery=0.9) == bold
 
 
 def test_a_small_wits_body_grows_as_written_whatever_its_bravery():
-    assert _gains(kind="wolf", bravery=0.9) == (3, 3, 2, 2, 1, 1)
+    assert _gains(kind="wolf", bravery=0.9) == _gains(kind="wolf", bravery=0.1) == (3, 2, 2, 2, 1, 1)

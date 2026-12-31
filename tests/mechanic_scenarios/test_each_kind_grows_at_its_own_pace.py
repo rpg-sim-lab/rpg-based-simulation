@@ -1,7 +1,7 @@
 """A kind says how many points a level is worth (Bible ch01, Level Up Rewards; TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE).
 
 Real kernel, default flags, seed 42, one tick: a wolf and an orc each kill the body beside them and reach level 2. The wolf places 11
-points, the orc 13, both 2 of them on endurance. Control: the same two kinds without the number on their rows place 12 each.
+points, the orc 13. Control: the same two kinds without the number on their rows place 12 each.
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Tuple
 
 import pytest
 
+from src.content.settings_schema import ATTRIBUTE_NAMES
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.behavior_consumers import get_kind_properties
 from tests.helpers.entities import make_entity, make_state
@@ -39,18 +40,18 @@ def _scene(kind: str) -> AuthoritativeState:
     return make_state(entities=[body, other], tick=20, seed=42, world_time=1200)
 
 
-def _gained(kind: str) -> Tuple[int, int]:
-    """(attribute points in all, endurance points) of the level-up in the final state."""
+def _gained(kind: str) -> int:
+    """The attribute points in all of the level-up in the final state."""
     run = run_scenario(_scene(kind), ticks=1, observe=lambda s: None, seed=42)
     before, after = run.initial_state.entities[1], run.final_state.entities[1]
     assert after.identity.evolution_level == 2, f"the staged kill did not reach level 2: {after.identity.evolution_level}"
-    grown: Dict[str, int] = {a: getattr(after.attributes, a) - getattr(before.attributes, a) for a in ("strength", "vitality", "endurance")}
-    return sum(grown.values()), grown["endurance"]
+    grown: Dict[str, int] = {a: getattr(after.attributes, a) - getattr(before.attributes, a) for a in ATTRIBUTE_NAMES}
+    return sum(grown.values())
 
 
 def test_a_wolf_places_eleven_points_and_an_orc_thirteen() -> None:
-    """Eleven and thirteen points, two of each on endurance."""
-    assert (_gained("wolf"), _gained("orc")) == ((11, 2), (13, 2))
+    """Eleven and thirteen points in all."""
+    assert (_gained("wolf"), _gained("orc")) == (11, 13)
 
 
 def test_control_without_the_numbers_both_place_twelve(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -63,5 +64,5 @@ def test_control_without_the_numbers_both_place_twelve(monkeypatch: pytest.Monke
         return species.model_copy(update={"points_a_level": None}), body
 
     monkeypatch.setattr("src.engine.level_up_choice.get_kind_properties", without_the_number)
-    assert (_gained("wolf"), _gained("orc")) == ((12, 2), (12, 2))
+    assert (_gained("wolf"), _gained("orc")) == (12, 12)
     assert {"wolf", "orc"} <= set(stripped), stripped

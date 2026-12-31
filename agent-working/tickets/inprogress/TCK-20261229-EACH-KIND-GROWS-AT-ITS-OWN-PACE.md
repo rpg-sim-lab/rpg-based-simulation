@@ -84,6 +84,8 @@ Revert the pull request; points already placed stay.
 - Fresh review, no must-fix; taken in: the reasons for the six numbers in the species file, four texts that still said the sum of the open gains is placed, the chapter's table indent, the test above.
 - Changed arrangement: `test_two_wolves_differ_by_taste` switches chance off in both arms, because a wolf places 9 points and chance alone would decide the last one.
 
+- 2026-12-31 (rpg-planner): replayed on main after endurance, agility, perception and spirit opened and the rounding began to step. The body now places all of its kind's points; no fixed endurance is left. The reasons of the level_up event compare with the usual share of the kind's own points: against the share of 12, a dragonkin's 20 points would have counted as raised everywhere. Expected splits of kinds with their own number were calculated from the formula (goblin and wolf 11, dragonkin 20); a wolf stands no more for the general number, a spider does.
+
 ## Test Summary
 New: a real-kernel scene (wolf 11, orc 13, control 12 each) and `tests/unit/progression/test_points_a_level.py`. Neither was seen red: only the queued check can run these folders. Its result is in the worker's report.
 
