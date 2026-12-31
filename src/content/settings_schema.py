@@ -25,7 +25,7 @@ from pydantic import (
     model_validator,
 )
 
-from src.content.schema import PROPERTY_BANDS, CatalogBaseDefinition
+from src.content.schema import PROPERTY_BANDS, SIGNAL_LEVELS, CatalogBaseDefinition
 from src.core.cognition import CLASS_BUILDING, CLASS_NODE
 from src.core.derived_stats import ATTRIBUTE_USE_TARGETS
 from src.core.enums import LevelUpReason
@@ -406,7 +406,7 @@ APTITUDE_OF: Mapping[str, str] = MappingProxyType({
 })
 
 #: The reasons that push by one signal of the body times a data row; kind, taste and chance push each attribute by itself.
-SIGNAL_REASONS = (LevelUpReason.TEMPERAMENT, LevelUpReason.FIGHTS, LevelUpReason.WOUNDS)
+SIGNAL_REASONS = (LevelUpReason.TEMPERAMENT, LevelUpReason.FIGHTS, LevelUpReason.FLIGHTS, LevelUpReason.WOUNDS)
 
 Share = Annotated[float, Field(ge=0.0, le=1.0, strict=True)]
 Push = Annotated[float, Field(ge=-1.0, le=1.0, strict=True)]
@@ -437,6 +437,8 @@ class LevelUpChoiceValues(BaseModel):
             raise ValueError(f"push needs one row for each of {[r.value for r in SIGNAL_REASONS]}, each covering exactly {sorted(opened)}")
         if set(self.wits) != set(PROPERTY_BANDS) or any(set(row) != set(LevelUpReason) for row in self.wits.values()):
             raise ValueError(f"wits needs the bands {list(PROPERTY_BANDS)}, each with every reason")
+        if set(self.kind_push) != set(SIGNAL_LEVELS):
+            raise ValueError(f"kind_push needs a push for each of {list(SIGNAL_LEVELS)}, and no other word")
         return self
 
 

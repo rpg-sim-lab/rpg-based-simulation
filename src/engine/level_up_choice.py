@@ -2,7 +2,7 @@
 
 Each attribute of the data's gains that is not open to choice grows as written. The gains of the open ones are summed, and the body places
 that many points by weight. A reason gives a push for each open attribute; the pushes of kind, temperament, taste, remembered fights,
-recorded wounds and a small seeded chance are multiplied by the wits of the body's kind. Every number is in the progression settings.
+remembered flights, recorded wounds and a small seeded chance are multiplied by the wits of the body's kind. Every number is in the progression settings.
 """
 from __future__ import annotations
 
@@ -27,7 +27,9 @@ _UNDECLARED_WITS = "small"
 #: Taste and chance so use sub ids from 256 up; 0 to 255 of the progression stream are free.
 _DRAW_STRIDE = 256
 _GOOD_OUTCOME = "WON_EASY"
-_BAD_OUTCOMES = ("NEAR_DEATH", "FLED", "LOST")
+#: A flight speaks for its own reason, not for the fights.
+_BAD_OUTCOMES = ("NEAR_DEATH", "LOST")
+_FLIGHT_OUTCOME = "FLED"
 
 _Pushes = Mapping[LevelUpReason, Mapping[str, float]]
 
@@ -35,7 +37,7 @@ _Pushes = Mapping[LevelUpReason, Mapping[str, float]]
 def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings", world_seed: int, levels_gained: int) -> LevelGrowth:
     """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons.
 
-    With no reason strong enough the one reason is "kind", unless the kind's push points away from where most points went: then none.
+    With no reason strong enough the one reason is "kind", unless the kind's push points away from where the extra points went: then none.
     """
     rules = settings.level_up_choice
     gain = settings.attribute_gain_per_level
@@ -60,14 +62,17 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
             placed[attribute] += points
 
     totals = tuple((a, placed[a]) for a in opened) + tuple((a, g * levels_gained) for a, g in gain.items() if a not in placed)
-    return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained, reasons=_reasons(pushes, placed, rules.least_reason))
+    return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained,
+                       reasons=_reasons(pushes, placed, {a: gain[a] * levels_gained for a in opened}, rules.least_reason))
 
 
 def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping[LevelUpReason, float], tendencies: Mapping[str, str], rng: DeterministicRNG) -> _Pushes:
     """Every reason but chance, which alone changes from level to level: reason -> attribute -> push, in the reasons' order."""
+    outcomes = [o for model in entity.cognition.memory.combat.opponent_stats.values() for o in model.outcomes]
     signals = {
         LevelUpReason.TEMPERAMENT: 2 * entity.identity.personality.bravery - 1,
-        LevelUpReason.FIGHTS: _fights_signal(entity, rules.fights_full_at),
+        LevelUpReason.FIGHTS: _fights_signal(outcomes, rules.fights_full_at),
+        LevelUpReason.FLIGHTS: _flights_signal(outcomes, rules.fights_full_at),
         LevelUpReason.WOUNDS: min(1.0, sum(1 for wound in entity.combat.wounds if not wound.healed) / rules.wounds_full_at),
     }
     pushes: Dict[LevelUpReason, Dict[str, float]] = {reason: {} for reason in LevelUpReason if reason is not LevelUpReason.CHANCE}
@@ -86,12 +91,16 @@ def _draw(rng: DeterministicRNG, tick: int, entity_id: int, attribute: str, purp
     return 2 * rng.get_float(Domain.PROGRESSION, tick, entity_id, sub_id) - 1
 
 
-def _fights_signal(entity: "EntityState", full_at: int) -> float:
-    """From the body's own combat memory: easy wins against near deaths, flights and losses, in -1..1."""
-    outcomes = [o for model in entity.cognition.memory.combat.opponent_stats.values() for o in model.outcomes]
+def _fights_signal(outcomes: Sequence[str], full_at: int) -> float:
+    """From the body's own combat memory: easy wins against near deaths and losses, in -1..1."""
     good = sum(1 for o in outcomes if o == _GOOD_OUTCOME)
     bad = sum(1 for o in outcomes if o in _BAD_OUTCOMES)
     return (good - bad) / max(full_at, good + bad)
+
+
+def _flights_signal(outcomes: Sequence[str], full_at: int) -> float:
+    """The share of the remembered outcomes that ended in flight, in 0..1."""
+    return sum(1 for o in outcomes if o == _FLIGHT_OUTCOME) / max(full_at, len(outcomes))
 
 
 def _height_part(attribute: str, own: Mapping[str, int], height_ratio: float) -> float:
@@ -117,18 +126,20 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
     return (row[attribute] - sum(others) / len(others) if others else 0.0), attribute
 
 
-def _reasons(pushes: _Pushes, placed: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
-    """The two reasons that push hardest toward where most points went. When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named."""
+def _reasons(pushes: _Pushes, placed: Mapping[str, int], base: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
+    """The two reasons that push hardest toward the attributes that got more than their ``base`` share (all, when none did).
+
+    When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named.
+    """
     opened = list(placed)
-    most = max(placed.values())
-    top = [a for a in opened if placed[a] == most]
+    raised = [a for a in opened if placed[a] > base[a]] or opened
     named: list[Tuple[float, GrowthReason]] = []
     for reason, row in pushes.items():
-        margin, attribute = _margin(row, top, opened)
+        margin, attribute = _margin(row, raised, opened)
         if margin > 0 and margin >= least_reason:
             named.append((margin, GrowthReason(reason=reason, attribute=attribute)))
     named.sort(key=lambda pair: -pair[0])
     if named:
         return tuple(reason for _, reason in named[:2])
-    margin, attribute = _margin(pushes[LevelUpReason.KIND], top, opened)
+    margin, attribute = _margin(pushes[LevelUpReason.KIND], raised, opened)
     return (GrowthReason(reason=LevelUpReason.KIND, attribute=attribute),) if margin >= 0 else ()

@@ -276,6 +276,15 @@ class SpeciesDefinition(CatalogBaseDefinition):
     temperament: Optional[str] = Field(None, description="timid, steady or aggressive (absent = undeclared); no reader yet")
     group_habit: Optional[str] = Field(None, description="solitary, group or pack (absent = undeclared); no reader yet")
 
+    @field_validator("attribute_tendencies")
+    @classmethod
+    def validate_tendency_words(cls, v: Dict[str, str], info: ValidationInfo) -> Dict[str, str]:
+        """Every tendency word is a signal level; the error names the kind and the attribute."""
+        for attribute, word in v.items():
+            if word not in SIGNAL_LEVELS:
+                raise ValueError(f"kind {info.data.get('id')!r}: attribute_tendencies {attribute!r}={word!r} is not one of {SIGNAL_LEVELS}")
+        return v
+
     @field_validator("danger", "temperament", "group_habit")
     @classmethod
     def validate_kind_word(cls, v: Optional[str], info: ValidationInfo) -> Optional[str]:

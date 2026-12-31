@@ -216,6 +216,7 @@ class LevelUpReason(str, Enum):
     TEMPERAMENT = "temperament"
     TASTE = "taste"
     FIGHTS = "fights"
+    FLIGHTS = "flights"
     WOUNDS = "wounds"
     CHANCE = "chance"
 
