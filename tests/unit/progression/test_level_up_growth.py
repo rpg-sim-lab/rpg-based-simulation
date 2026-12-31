@@ -3,8 +3,9 @@ TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE, TCK-20261227-A-BODY-C
 
 A level reads no role. The body places the points of the open attributes itself, by its kind, temperament, taste, remembered fights and
 flights, recorded wounds and a small seeded chance. Levels are granted in one place, and the level_up event carries what was granted.
-TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS, TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES: five attributes are open and the
-12 points of a level are all placed, 3, 3, 2, 2, 2 with no reason.
+TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS, TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES,
+TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS: six attributes are open and the 12 points of a level are all placed, 3, 3, 2, 2, 1, 1 with no reason.
+Spirit's word on a species row is willpower.
 """
 from __future__ import annotations
 
@@ -29,8 +30,8 @@ from src.progression.leveling import LevelingService
 from tests.helpers.level_up import settings_with_only, settings_with_two_closed
 
 SEED = 1
-OPEN = ("strength", "vitality", "endurance", "agility", "perception")
-AS_WRITTEN = (3, 3, 2, 2, 2)
+OPEN = ("strength", "vitality", "endurance", "agility", "perception", "spirit")
+AS_WRITTEN = (3, 3, 2, 2, 1, 1)
 
 
 def _body(kind: str = "human", bravery: float = 0.5, role: EntityRole = EntityRole.MONSTER, *, entity_id: int = 1,
@@ -97,7 +98,7 @@ def test_control_todays_split_at_1001_braveries():
 def test_control_small_wits_and_an_undeclared_species_grow_as_written_without_taste_or_chance():
     settings = settings_with_only(LevelUpReason.TEMPERAMENT)
     for kind in ("wolf", "no_such_kind"):
-        assert _four(_body(kind, 0.9), settings, levels=5) == (15, 15, 10, 10, 10)
+        assert _four(_body(kind, 0.9), settings, levels=5) == (15, 15, 10, 10, 5, 5)
 
 
 def test_the_same_body_and_world_give_the_same_points():
@@ -144,7 +145,7 @@ def test_the_progression_stream_is_appended_and_moves_no_other():
 
 def test_bravery_alone_moves_points():
     on = settings_with_only(LevelUpReason.TEMPERAMENT)
-    assert _four(_body(bravery=1.0), on) == (5, 2, 2, 1, 2) and _four(_body(bravery=0.0), on) == (1, 4, 2, 3, 2)
+    assert _four(_body(bravery=1.0), on) == (5, 2, 2, 1, 1, 1) and _four(_body(bravery=0.0), on) == (1, 4, 2, 3, 1, 1)
     assert _four(_body(bravery=1.0), settings_with_only()) == AS_WRITTEN
 
 
@@ -158,7 +159,7 @@ def test_fights_alone_move_points(outcomes, stronger):
 
 def test_flights_alone_move_points_to_endurance_and_agility():
     body = _body("dragonkin", outcomes=("FLED",) * 3)  # large wits read a flight at its full push
-    assert _four(body, settings_with_only(LevelUpReason.FLIGHTS)) == (2, 3, 3, 2, 2)
+    assert _four(body, settings_with_only(LevelUpReason.FLIGHTS)) == (2, 3, 3, 2, 1, 1)
     assert _four(body, settings_with_only()) == AS_WRITTEN
 
 
@@ -185,7 +186,7 @@ def test_flights_are_a_share_of_every_remembered_outcome():
 
 def test_the_order_of_the_open_attributes_breaks_a_tie():
     assert progression_settings().level_up_choice.open_attributes == OPEN
-    assert _place_points(dict.fromkeys(OPEN, 1.0), 2) == {"strength": 1, "vitality": 1, "endurance": 0, "agility": 0, "perception": 0}
+    assert _place_points(dict.fromkeys(OPEN, 1.0), 2) == {"strength": 1, "vitality": 1, "endurance": 0, "agility": 0, "perception": 0, "spirit": 0}
 
 
 def test_unhealed_wounds_alone_move_points_to_vitality():
@@ -209,6 +210,31 @@ def test_the_kinds_word_alone_moves_points():
     assert _split(_body("wolf"), _with_kind_push(on, medium=0.0)) == (3, 3)
 
 
+def _kind_only(settings=None, **rules):
+    on = _with_kind_push(settings_with_only(LevelUpReason.KIND, base=settings), high=1.0, medium=0.0)
+    return replace(on, level_up_choice=replace(on.level_up_choice, **rules))
+
+
+def test_the_kinds_word_for_spirit_is_read_under_the_name_in_the_data():
+    """A dwarf's willpower is high and no species row has a word for spirit, so only the map lets the kind push it."""
+    spirit = OPEN.index("spirit")
+    named = _four(_body("dwarf"), _kind_only(), levels=5)
+    unnamed = _four(_body("dwarf"), _kind_only(kind_word={}), levels=5)
+    assert named[spirit] > unnamed[spirit], (named, unnamed)
+
+
+def test_a_kind_without_the_word_gets_no_push_on_spirit():
+    """A troll has no willpower word: the map changes nothing for it."""
+    assert _four(_body("troll"), _kind_only(), levels=5) == _four(_body("troll"), _kind_only(kind_word={}), levels=5)
+
+
+def test_dwarves_place_more_spirit_than_humans_on_average():
+    """Kind, taste and chance work by themselves: 300 bodies of each kind, their own ids, five levels."""
+    spirit = OPEN.index("spirit")
+    dwarves, humans = ([_four(_body(kind, entity_id=i), levels=5)[spirit] for i in ids] for kind, ids in (("dwarf", range(1, 301)), ("human", range(301, 601))))
+    assert sum(dwarves) / len(dwarves) > sum(humans) / len(humans), (sum(dwarves), sum(humans))
+
+
 @pytest.mark.parametrize("reason,field", [(LevelUpReason.TASTE, "taste"), (LevelUpReason.CHANCE, "chance")])
 def test_taste_and_chance_alone_move_points(reason, field):
     on = settings_with_only(reason)
@@ -221,7 +247,8 @@ def test_taste_and_chance_alone_move_points(reason, field):
     assert any(_four(body, on) != AS_WRITTEN for body in bodies)
     assert all(_four(body, zero) == AS_WRITTEN for body in bodies)
     if reason is LevelUpReason.TASTE:  # two bodies of one kind and another taste place perception differently
-        assert len({_four(body, on)[-1] for body in bodies}) > 1
+        assert len({_four(body, on)[OPEN.index("perception")] for body in bodies}) > 1
+        assert len({_four(body, on)[OPEN.index("spirit")] for body in bodies}) > 1
 
 
 @pytest.mark.parametrize("life", [{"bravery": 1.0}, {"outcomes": ("WON_EASY",) * 3}, {"outcomes": ("FLED",) * 3}, {"wounds": 3}],
@@ -264,7 +291,7 @@ def test_five_levels_at_once_equal_five_one_by_one():
 
 
 def test_another_total_in_the_settings_is_all_placed():
-    settings = replace(progression_settings(), attribute_gain_per_level={"strength": 8, "vitality": 7, "endurance": 1, "agility": 1, "perception": 1})
+    settings = replace(progression_settings(), attribute_gain_per_level={"strength": 8, "vitality": 6, "endurance": 1, "agility": 1, "perception": 1, "spirit": 1})
     assert sum(_four(_body(), settings)) == 18
 
 
@@ -330,13 +357,13 @@ def test_the_evolution_step_hands_on_the_worlds_seed():
 def test_the_role_changes_the_skills_and_not_the_points(bravery_alone):
     hero = _level_up(_body("human", 0.9, EntityRole.HERO))
     other = _level_up(_body("human", 0.9, EntityRole.GUARD))
-    assert _points(hero) == _points(other) == (4, 2, 2, 2, 2)
+    assert _points(hero) == _points(other) == (4, 2, 2, 2, 1, 1)
     assert hero.identity.unspent_ap_delta == other.identity.unspent_ap_delta == 0
     assert hero.identity.learned_skills == ["power_strike"] and other.identity.learned_skills == []
 
 
 def test_three_levels_at_once_give_three_times_the_split(bravery_alone):
-    assert _points(_level_up(_body("human", 0.9), levels=3)) == (12, 6, 6, 6, 6)
+    assert _points(_level_up(_body("human", 0.9), levels=3)) == (12, 6, 6, 6, 3, 3)
 
 
 def test_the_growth_survives_a_merge():
@@ -350,7 +377,7 @@ def test_the_level_up_event_carries_the_points_the_bravery_and_the_reasons(brave
     update = StateUpdate(entity_updates={1: _level_up(body)})
     events = ProgressionShaper().shape(AuthoritativeState(tick=1, seed=SEED, entities={1: body}), update, 1)
     payload = next(e.payload for e in events if e.event_type == "level_up")
-    assert payload == {"new_level": 2, "strength": 4, "vitality": 2, "endurance": 2, "agility": 2, "perception": 2, "levels_gained": 1, "bravery": 0.9,
+    assert payload == {"new_level": 2, "strength": 4, "vitality": 2, "endurance": 2, "agility": 2, "perception": 1, "spirit": 1, "levels_gained": 1, "bravery": 0.9,
                        "reasons": [{"reason": "temperament", "attribute": "strength"}]}
 
 

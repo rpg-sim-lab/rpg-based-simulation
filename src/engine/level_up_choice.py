@@ -77,7 +77,7 @@ def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping
     }
     pushes: Dict[LevelUpReason, Dict[str, float]] = {reason: {} for reason in LevelUpReason if reason is not LevelUpReason.CHANCE}
     for attribute in rules.open_attributes:
-        word = tendencies.get(attribute)
+        word = tendencies.get(rules.kind_word.get(attribute, attribute))
         pushes[LevelUpReason.KIND][attribute] = wits[LevelUpReason.KIND] * (0.0 if word is None else rules.kind_push[word])
         pushes[LevelUpReason.TASTE][attribute] = wits[LevelUpReason.TASTE] * rules.taste * _draw(rng, 0, entity.id, attribute, 0)
         for reason in SIGNAL_REASONS:
