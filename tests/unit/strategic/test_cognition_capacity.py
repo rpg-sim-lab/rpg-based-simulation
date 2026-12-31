@@ -21,10 +21,14 @@ def test_base_profile_derivation():
     
     # Projects: 1 + (10/5) = 3
     assert profile.max_active_projects == 3
-    # Leads: 4 + (10/3) = 7
-    assert profile.max_leads == 7
+    # Leads: 5, and nothing added below perception 25
+    assert profile.max_leads == 5
     # Concerns: 3 + (10/4) = 5
     assert profile.max_concerns == 5
+
+@pytest.mark.parametrize("perception,leads", [(5, 5), (24, 5), (25, 6), (60, 6)])
+def test_one_more_lead_at_perception_25_and_no_more(perception, leads):
+    assert CapacityService.derive_profile(create_mock_entity(perception=perception)).max_leads == leads
 
 def test_high_intelligence_scaling():
     entity = create_mock_entity(intelligence=20, wisdom=5, perception=5)

@@ -90,16 +90,16 @@ def test_the_data_values_equal_todays_literals(catalog):
     assert (s.fight_xp_base, s.fight_quiet_ticks, s.fight_xp_max_opponents, s.kill_xp_bonus) == (40, 40, 3, 8)
     assert dict(s.band_weight) == {"small": 1.0, "medium": 1.5, "large": 2.25}
     rules = s.level_up_choice
-    # TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS: four open attributes, 12 points a level, and the flights row.
-    assert rules.open_attributes == ("strength", "vitality", "endurance", "agility")
-    assert dict(rules.push[LevelUpReason.TEMPERAMENT]) == {"strength": 0.6, "vitality": -0.4, "endurance": 0.0, "agility": -0.3}
-    assert dict(rules.push[LevelUpReason.FIGHTS]) == {"strength": 0.3, "vitality": -0.3, "endurance": 0.0, "agility": 0.0}
-    assert dict(rules.push[LevelUpReason.FLIGHTS]) == {"strength": -0.15, "vitality": 0.0, "endurance": 0.3, "agility": 0.15}
-    assert dict(rules.push[LevelUpReason.WOUNDS]) == {"strength": -0.3, "vitality": 0.3, "endurance": 0.0, "agility": 0.0}
+    # TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES: five open attributes, 12 points a level.
+    assert rules.open_attributes == ("strength", "vitality", "endurance", "agility", "perception")
+    assert dict(rules.push[LevelUpReason.TEMPERAMENT]) == {"strength": 0.6, "vitality": -0.4, "endurance": 0.0, "agility": -0.3, "perception": -0.2}
+    assert dict(rules.push[LevelUpReason.FIGHTS]) == {"strength": 0.3, "vitality": -0.3, "endurance": 0.0, "agility": 0.0, "perception": 0.0}
+    assert dict(rules.push[LevelUpReason.FLIGHTS]) == {"strength": -0.15, "vitality": 0.0, "endurance": 0.3, "agility": 0.15, "perception": 0.0}
+    assert dict(rules.push[LevelUpReason.WOUNDS]) == {"strength": -0.3, "vitality": 0.3, "endurance": 0.0, "agility": 0.0, "perception": 0.0}
     assert {band: row[LevelUpReason.FLIGHTS] for band, row in rules.wits.items()} == {"small": 0.0, "medium": 0.5, "large": 1.0}
     assert (rules.kind_push["none"], rules.kind_push["very_low"]) == (-0.3, -0.3)
     assert (rules.taste, rules.chance, rules.least_weight, rules.height_ratio, rules.fights_full_at, rules.wounds_full_at, rules.least_reason) == (0.5, 0.15, 0.2, 3.0, 3, 3, 0.1)
-    assert dict(s.attribute_gain_per_level) == {"vitality": 4, "strength": 4, "endurance": 2, "agility": 2}
+    assert dict(s.attribute_gain_per_level) == {"vitality": 3, "strength": 3, "endurance": 2, "agility": 2, "perception": 2}
     assert dict(s.skill_unlocks) == {2: ("power_strike",), 5: ("swift_reflexes",), 10: ("fireball",)}
     assert (s.largest_stamina_base, s.largest_stamina_per_endurance, s.largest_stamina_counted_from) == (100, 5, 5)
 
@@ -140,7 +140,7 @@ def test_the_schema_refuses_a_missing_or_out_of_range_field(catalog, bad):
 
 def test_another_total_of_gains_is_accepted(catalog):
     values = _record(catalog).model_dump()
-    values["attribute_gain_per_level"] = {"strength": 8, "vitality": 7, "endurance": 2, "agility": 2}
+    values["attribute_gain_per_level"] = {"strength": 8, "vitality": 7, "endurance": 2, "agility": 2, "perception": 2}
     assert ProgressionSettingsDefinition(**values).attribute_gain_per_level["strength"] == 8
 
 
