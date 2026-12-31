@@ -19,6 +19,7 @@ import math
 from collections import Counter
 from collections.abc import Callable, Sequence
 from itertools import combinations
+from typing import Any
 
 #: Every fifth body of the sheets, in their written order, is kept aside before the fit.
 KEPT_EVERY = 5
@@ -184,7 +185,7 @@ def fit(rows: Sequence[dict], sheets: Sequence[dict]) -> dict:
     seen = [row for row in rows if decided(row)]
     training = [row for row in seen if row["a"] not in kept and row["b"] not in kept]
     unseen = [row for row in seen if row["a"] in kept or row["b"] in kept]
-    result = {"fights": len(rows), "no_winner": len(rows) - len(seen), "fitted_on": len(training), "checked_on": len(unseen),
+    result: dict[str, Any] = {"fights": len(rows), "no_winner": len(rows) - len(seen), "fitted_on": len(training), "checked_on": len(unseen),
               "kept_aside": sorted(kept), "marked": sum(1 for row in rows if row.get("marks")), "formulas": {},
               "circles": circles(rows), "sheets": list(sheets)}
     for formula, make in FORMULAS.items():

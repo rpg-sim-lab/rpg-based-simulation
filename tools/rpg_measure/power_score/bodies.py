@@ -80,8 +80,8 @@ def raised(body: EntityState, stat: str) -> EntityState:
     gives the raised number again."""
     combat, attributes = body.combat, body.attributes
     if stat == "health":
-        more = int(combat.max_hp * RAISE)
-        combat = replace(combat, hp=combat.hp + more, max_hp=combat.max_hp + more, base_hp=combat.base_hp + more)
+        points = int(combat.max_hp * RAISE)
+        combat = replace(combat, hp=combat.hp + points, max_hp=combat.max_hp + points, base_hp=combat.base_hp + points)
     elif stat == "attack":
         more = combat.atk * RAISE
         combat = replace(combat, atk=without_float_noise(combat.atk + more), base_atk=without_float_noise(combat.base_atk + more))

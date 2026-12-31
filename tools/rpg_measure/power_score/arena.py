@@ -83,7 +83,7 @@ class _Watch:
         for eid, other in ((LEFT, RIGHT), (RIGHT, LEFT)):
             body = state.entities.get(eid)
             alive = body is not None and body.combat.alive
-            health = body.combat.hp if alive else 0
+            health = body.combat.hp if body is not None and alive else 0
             lost = self.health[eid] - health
             if lost > 0:
                 self.dealt[other] += lost
@@ -124,7 +124,7 @@ def fight(first: tuple[str, EntityState], second: tuple[str, EntityState], side:
     run_scenario(state, ticks=limit, seed=seed, flags=FLAGS, trace=watch, until=watch.over, observe=lambda final: None)
     winner = watch.winner()
     return {"a": a_name, "b": b_name, "a_side": "left" if side == 0 else "right", "seed": seed,
-            "winner": names.get(winner, winner), "ticks": watch.ticks,
+            "winner": names[winner] if isinstance(winner, int) else winner, "ticks": watch.ticks,
             "a_health": round(watch.share[a], 4), "b_health": round(watch.share[b], 4),
             "a_damage": watch.dealt[a], "b_damage": watch.dealt[b], "marks": watch.marks(names)}
 
