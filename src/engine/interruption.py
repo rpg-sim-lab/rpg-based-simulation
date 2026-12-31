@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict
 
 from src.content.actions import action_row
 from src.content.interruption_settings import interruption_settings
+from src.core.danger_report_objective import has_new_report
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
 from src.core.strategic import GoalKind, ProjectStatus, same_kind
@@ -93,9 +94,14 @@ def busy_need_wakes(ent: "EntityState", tick: int) -> bool:
             or (need_is_pressing(0.0, debt) and not need_is_pressing(0.0, debt - steps * debt_step)))
 
 
+def busy_cry_wakes(ent: "EntityState", tick: int) -> bool:
+    """A body with a running action has a new danger report, and the list says a cry wakes it."""
+    return ent.action is not None and interruption_settings().busy_wakes["cry"] and has_new_report(ent, tick)
+
+
 def woken_ids(state: "AuthoritativeState") -> frozenset[int]:
-    """The bodies `wakes_now` or `busy_need_wakes` holds for on this tick, for the strategic pass, which may not ask the engine itself."""
-    return frozenset(e_id for e_id, ent in state.entities.items() if wakes_now(ent, state.tick) or busy_need_wakes(ent, state.tick))
+    """The bodies `wakes_now`, `busy_need_wakes` or `busy_cry_wakes` holds for on this tick, for the strategic pass, which may not ask the engine itself."""
+    return frozenset(e_id for e_id, ent in state.entities.items() if wakes_now(ent, state.tick) or busy_need_wakes(ent, state.tick) or busy_cry_wakes(ent, state.tick))
 
 
 def woke_last_tick(ent: "EntityState", tick: int) -> bool:

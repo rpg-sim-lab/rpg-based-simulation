@@ -132,6 +132,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, without_repeat
+from src.systems.strategic_systems.work_and_plan import ended_this_tick
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
@@ -267,9 +268,10 @@ class StrategicIntelligenceSystem:
         fast_hits = 0
         fast_misses = 0
         policy = getattr(update, "current_policy_set", None) or GovernorPolicy()
+        woken = woken | ended_this_tick(update)
         candidate_ids = StrategicWorkQueue.build(
-            state, update, get_dirty_set(update), 
-            budget=policy.strategic_budget, 
+            state, update, get_dirty_set(update),
+            budget=policy.strategic_budget,
             sweep_interval=policy.background_sweep_interval,
             due_cadence=cad_val, woken=woken
         )
@@ -289,7 +291,10 @@ class StrategicIntelligenceSystem:
                 pending_inventory = InventoryService.apply_update(entity.inventory, ent_upd.inventory)
             
             eval_concerns = should_run(state.tick, e_id, cadence.concern_evaluation)
-            eval_intents = (entity.action is None and should_run(state.tick, e_id, cadence.strategic_intelligence)) or weighs_now(entity, state.tick, woken) or sights_a_fight(entity, state, update.current_policy_set)   # a body at work weighs its plan on an event only
+            if entity.action is not None:   # a body at work weighs its plan on an event only, and looks for no fight
+                eval_intents = e_id in woken
+            else:
+                eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or weighs_now(entity, state.tick, woken) or sights_a_fight(entity, state, update.current_policy_set)
             
             if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads and not entity.navigation.giveup_records:  # F2 v2.2a C(a): a pending give-up record takes the slow pass (the one consume site)
                 nav_changed = False
