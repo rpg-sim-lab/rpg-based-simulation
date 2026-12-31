@@ -34,6 +34,7 @@ from src.engine.domain.core_actions import CoreActions
 from src.engine.interaction import CANNOT_GATHER_REJECTION_KEY, InteractionSystem
 from src.engine.known_places import node_sign, with_known_places
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_objective import pursue_objective
 from src.systems.strategic_systems.detour import DetourSuggestionSystem
@@ -145,9 +146,9 @@ def test_a_dispatched_interact_fails_and_releases_the_task():
 def test_authoritative_apply_transfers_nothing_and_counts_the_rejection():
     body = _body("wolf")
     state = _state(body, _node())
-    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(target_node_id=NODE_ID, progress_delta=1))})
-    refined = InteractionSystem.enforce(state, update)
-    assert refined.entity_updates[1].interaction.reset and not refined.entity_updates[1].resource_transfers
+    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": NODE_ID}))})
+    refined = BodyActionPhase.run(state, update)
+    assert refined.entity_updates[1].action is None and not refined.entity_updates[1].resource_transfers
     assert not refined.node_updates
     assert refined.rejections_delta[CANNOT_GATHER_REJECTION_KEY] == 1
     assert not InteractionSystem.can_take(state, body, NODE_ID)

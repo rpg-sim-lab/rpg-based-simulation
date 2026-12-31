@@ -18,7 +18,6 @@ S2B_II = (S2B_II_HALLS, S2B_II_TOWN)
 
 # (file, enclosing function, name) -> reason. Every entry carries one of REASONS or one of S2B_II (the sites S2b-ii removes: F1 = their count).
 ALLOWLIST = {
-    ('src/actions/harvest.py', 'HarvestAction.start_harvest', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/actions/loot.py', 'LootAction.start_loot', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/ai/goals/adventure_scorer.py', 'AdventureGoalScorer._resolve_placeholder_target_pos', 'town_center'): S2B_II_TOWN,
     ('src/ai/goals/live_record_route.py', '_earn_objective', 'buildings'): 'CHOSEN_TARGET',
@@ -83,10 +82,11 @@ ALLOWLIST = {
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._scalar_fields', 'town_center'): 'INFRA',
     ('src/engine/domain/core_actions.py', 'interact_target_unavailable', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/domain/core_actions.py', 'start_refusal', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/interactions.py', 'InteractionPhase.advance_held_gathering', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', 'requested_node', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_stop_reason', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_start_request', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_take_from_node', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/interactions.py', 'InteractionPhase.route_interaction_intent', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/interactions.py', '_gathers', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/interactions.py', 'held_node_of', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/economy.py', 'ResourceTransactionSystem._note_depletion', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/economy.py', 'ResourceTransactionSystem._trial_group', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter._batch_views', 'buildings'): 'INFRA',
@@ -189,7 +189,6 @@ ALLOWLIST = {
     ('src/perf/scenarios.py', 'build_mixed_state', 'resource_nodes'): 'WORLD_BUILD',
     ('src/replay/fingerprint.py', 'StateFingerprinter.get_fingerprint', 'resource_nodes'): 'INFRA',
     ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem._evaluate_strategic_intent', 'buildings'): 'CHOSEN_TARGET',
-    ('src/systems/world_systems/harvesting.py', 'HarvestSystem.update', 'resource_nodes'): 'WORLD_SIM',
     ('src/systems/world_systems/navigation.py', 'FlowFieldService.get_flow_direction', 'town_center'): 'CHOSEN_TARGET',
     ('src/systems/world_systems/navigation.py', 'NavigationSystem.get_next_step', 'town_center'): 'CHOSEN_TARGET',
     ('src/town/guild.py', '_vein_region_leads', 'resource_nodes'): 'TELLER_REGION',   # S3: every vein, to name its region only (stopgap, #1093 7791882043); no coordinate enters a lead

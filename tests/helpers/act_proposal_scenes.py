@@ -11,10 +11,12 @@ from dataclasses import replace
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from src.config.profiles import PROD_SMALL
+from src.content.actions import harvest_action_for
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.models.quests import QuestKind, QuestState, QuestStatus
-from src.core.state import AuthoritativeState, EquipSlot, InteractionComponent, InventoryComponent, StatusEffectState
+from src.core.state import AuthoritativeState, EquipSlot, InventoryComponent, StatusEffectState
 from src.core.strategic import ProjectKind, ProjectStatus
 from src.engine.executor import ConcurrentExecutionAdapter, LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -202,16 +204,19 @@ def service_scene(kind: str, action: str, *, dx: float = 0.0, gold: int = 200, b
     return st, b.id, only.id
 
 
-def gatherer(*, is_stunned: bool = False, progress: int = 3) -> Tuple[AuthoritativeState, Any, Tuple[float, float]]:
-    """A compiled human on resource node 10000 with interaction progress `progress` and a held INTERACT on it."""
+def gatherer(*, is_stunned: bool = False, working: bool = True) -> Tuple[AuthoritativeState, Any, Tuple[float, float]]:
+    """A compiled human on resource node 10000: with `working`, a gathering record already running since tick 0; without, a held INTERACT asking for it."""
     node_id = 10000
     state = world()
     node = state.resource_nodes[node_id]
     pos = (float(node.position[0]), float(node.position[1]))
     st = staged(state, {}, pos)
     g = next(iter(st.entities.values()))
-    g = replace(g, interaction=InteractionComponent(target_node_id=node_id, progress=progress, start_tick=0, kind="harvest"))
+    if working:
+        record = ActionRecord(action=harvest_action_for(node.kind), target=ActionTarget(TargetSort.NODE, node_id), since_tick=0, until_tick=100)
+        g = replace(g, action=record, task=replace(g.task, work_kind="ENTITY_ACT", payload={}))
+    else:
+        g = with_task(g, {"action": "INTERACT", "target_id": node_id})
     if is_stunned:
         g = stunned(g)
-    g = with_task(g, {"action": "INTERACT", "target_id": node_id})
     return replace(st, entities={g.id: g}), g, pos

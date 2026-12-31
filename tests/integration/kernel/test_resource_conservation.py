@@ -1,6 +1,6 @@
 import pytest
 from src.core.state import AuthoritativeState, EntityState, ResourceNodeState, InventoryComponent, ItemStack, InteractionComponent, GroundItemState, CorpseState
-from src.systems.harvest_system import HarvestSystem
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.updates import EntityUpdate, InteractionUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 
@@ -23,11 +23,8 @@ def base_state():
         .kind("HERO")
         .location(0, 0)
         .inventory(max_slots=1)
-        .interaction(target_node_id=101, progress=0)
-        .properties({"harvest_duration": 1})
         .build()
     )
-    entity = replace(entity, interaction=replace(entity.interaction, kind="harvest"))
 
     return AuthoritativeState(
         tick=1,
@@ -45,13 +42,13 @@ def test_harvest_full_inventory_does_not_deplete_node(base_state):
     from dataclasses import replace
     base_state = replace(base_state, entities={1: replace(base_state.entities[1], inventory=full_inventory)})
     
-    # 2. Run HarvestSystem
-    # Entity is at (0,0), node is at (1,0), dist=1. Progress 0, required 1.
-    update = HarvestSystem.update(base_state)
-    
+    # 2. The body is in the last tick of its gathering (entity at (0,0), node at (1,0))
+    record = ActionRecord("harvest_light", ActionTarget(TargetSort.NODE, 101), since_tick=1, until_tick=1)
+    base_state = replace(base_state, entities={1: replace(base_state.entities[1], action=record, interaction=InteractionComponent())})
+
     # 2.5 Refine (Enforce Conservation)
     from src.engine.pipeline import AuthoritativeApplyPipeline
-    update = AuthoritativeApplyPipeline.refine(base_state, update)
+    update = AuthoritativeApplyPipeline.refine(base_state, StateUpdate())
     
     # 3. Apply updates
     final_state = ApplyPath.apply_generation(base_state, update)

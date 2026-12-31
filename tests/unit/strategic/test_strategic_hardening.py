@@ -18,9 +18,10 @@ def test_interaction_interrupted_by_damage():
     from src.core.state import InteractionComponent
     ent = replace_interaction(ent, 5)
     
-    from src.core.state import ResourceNodeState
-    node = ResourceNodeState(id=100, kind="WOOD", position=(0,0), yields_item="wood", required_ticks=10, remaining_charges=10, max_charges=10)
-    state = AuthoritativeState(tick=10, seed=42, entities={1: ent}, resource_nodes={100: node})
+    # a channel on a ground item: a node is gathered by an action (tests/unit/engine/test_body_actions.py)
+    from src.core.models.world_records import GroundItemState
+    item = GroundItemState(id=100, item_id="iron_ore", quantity=1, position=(0.0, 0.0))
+    state = AuthoritativeState(tick=10, seed=42, entities={1: ent}, ground_items={100: item})
     
     # 1. Action without damage: progress continues
     upd = StateUpdate(entity_updates={

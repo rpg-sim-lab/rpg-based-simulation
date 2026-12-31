@@ -93,11 +93,20 @@ Step 1 (rows and record) is built; nothing starts an action yet.
 - Only the sorts `take` and `work` load; the others come with their groups.
 - Record `src/core/action_record.py`, question `src/core/busy.py`, writer `src/engine/action_apply.apply_action_update`. Saved form stays 7; the old-save row is `FieldRule("action", ...)`.
 
+Step 2: gathering from a resource node runs on the record. Picking up, looting and paid work are unchanged.
+- One place for stop, end, start: `src/engine/pipeline_phases/body_actions.py`, run inside the existing `interaction_routing` slot (no new phase, so no new clock reading).
+- Every resource row names its `harvest_action` (heavy: wood, iron, stone, crystal, silver, ember core, frost shard; light: the rest); a node kind without a row uses `default_harvest_action`. `counted_from` moved into the settings file.
+- Any task written for a body at work counts as its own other choice; a stunned, frozen or collapsing body stops as COLLAPSED; a long-term plan asks a stop through the task.
+- A one-tick action ends in the tick it starts. Starting neither needs nor empties the readiness bar.
+- Removed with no caller: `HarvestSystem` (both files) and `HarvestAction`, with `test_harvest_channeling.py`; `test_resource_conservation_v2.py` called only the removed path (full bag stays covered by `test_resource_conservation.py` and `test_body_actions.py`).
+- New event `action_stopped`, listed as unscored.
+- Still naming the removed code, not this role's or not this step's: tuning literal baseline and allow list rows under `tests/architecture/` (testing-planner), one line in `docs/parity_ledger/town_resource.yaml` (milestone).
+
 ## Test Summary
-Not started.
+Step 2: health gate and import contracts pass; the test run is a queued job (see the run report).
 
 ## Files Changed
-None yet.
+See the branch's commits.
 
 ## Completion Summary
 Not started.

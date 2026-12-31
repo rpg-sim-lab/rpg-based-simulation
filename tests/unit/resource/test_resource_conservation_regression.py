@@ -6,6 +6,8 @@ from src.core.state import (
     IdentityComponent, CombatComponent, BiologicalComponent,
     StrategicComponent
 )
+from dataclasses import replace
+from src.core.action_record import ActionClearReason, ActionRecord, ActionTarget, TargetSort
 from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate
 from src.engine.interaction import InteractionSystem, UNKNOWN_ITEM_REJECTION_KEY
 from src.engine.pipeline import AuthoritativeApplyPipeline
@@ -46,20 +48,16 @@ def test_harvest_conservation_full_inventory():
         AuthoritativeApplyPipeline.refine(...) must strip it unless an accepted
         ResourceTransferIntent generates it.
     """
-    actor = make_actor(
+    actor = replace(make_actor(
         1,
         pos=(1.0, 1.0),
-        interaction=InteractionComponent(
-            target_node_id=500,
-            progress=9,
-        ),
         inventory=InventoryComponent(
             max_slots=1,
             items=[
                 ItemStack("stone", 1),
             ],
         ),
-    )
+    ), action=ActionRecord("harvest_light", ActionTarget(TargetSort.NODE, 500), since_tick=0, until_tick=1))
 
     node = ResourceNodeState(
         id=500,
@@ -82,32 +80,16 @@ def test_harvest_conservation_full_inventory():
         },
     )
 
-    update = StateUpdate(
-        entity_updates={
-            1: EntityUpdate(
-                entity_id=1,
-                interaction=InteractionUpdate(progress_delta=1.0),
-            )
-        }
-    )
-
-    refined = AuthoritativeApplyPipeline.refine(state, update)
+    refined = AuthoritativeApplyPipeline.refine(state, StateUpdate())
     e_upd = refined.entity_updates[1]
 
-    assert e_upd.interaction is not None
-    assert e_upd.interaction.reset is True
+    assert e_upd.action.clear_reason is ActionClearReason.BAG_FULL
     assert e_upd.inventory is None
     assert 500 not in refined.node_updates
 
     from src.core.updates import ResourceNodeUpdate
 
     malicious_update = StateUpdate(
-        entity_updates={
-            1: EntityUpdate(
-                entity_id=1,
-                interaction=InteractionUpdate(progress_delta=1.0),
-            )
-        },
         node_updates={
             500: ResourceNodeUpdate(
                 node_id=500,

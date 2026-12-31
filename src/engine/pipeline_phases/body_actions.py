@@ -207,10 +207,14 @@ def _start_request(state: AuthoritativeState, update: StateUpdate, entity: Entit
     if not turn.may_start or node_id is None:
         return update
     update, record = _start(state, update, entity, ent_upd, state.resource_nodes[node_id])
-    if record is not None:
+    if record is None:
+        return update
+    row = action_row(record.action)
+    turn.price, turn.answered = row.stamina_per_tick, True
+    if record.until_tick <= state.tick:  # an action of one tick ends in the tick it starts
+        turn.transfer = _ENDINGS[row.sort](state, record)
+    else:
         turn.change = turn.change.merge(ActionUpdate(set_record=record))
-        turn.price = action_row(record.action).stamina_per_tick
-        turn.answered = True
     return update
 
 

@@ -1,6 +1,7 @@
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, EntityState, InventoryComponent, InteractionComponent, ResourceNodeState, ItemStack, BuildingState, TaskComponent
+from src.core.action_record import ActionClearReason, ActionRecord, ActionTarget, TargetSort
+from src.core.state import AuthoritativeState, EntityState, InventoryComponent, InteractionComponent, ResourceNodeState, ItemStack, BuildingState
 from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, InventoryUpdate
 from src.engine.interaction import InteractionSystem, UNKNOWN_ITEM_REJECTION_KEY
 from src.engine.town_resolution import TownResolutionSystem
@@ -20,24 +21,21 @@ def test_weight_pressure_enforcement():
     # max_weight=2.5 override (Default is 50)
     entity = replace(entity, inventory=replace(entity.inventory, max_weight=2.5))
     
+    # The last tick of a harvest of iron ore (Weight 1.0)
+    # Total weight would be 2.0 (two wood) + 1.0 = 3.0 > 2.5
+    entity = replace(entity, action=ActionRecord("harvest_heavy", ActionTarget(TargetSort.NODE, 10), since_tick=0, until_tick=1))
     state = AuthoritativeState(
         tick=1,
         seed=42,
         entities={1: entity},
         resource_nodes={10: ResourceNodeState(id=10, kind="ORE", position=(0,0), yields_item="iron_ore", remaining_charges=1, max_charges=1, required_ticks=1)}
     )
-    
-    # Interaction: Finish harvest of iron ore (Weight 1.0)
-    # Total weight would be 2.0 (two wood) + 1.0 = 3.0 > 2.5
-    upd = StateUpdate(
-        entity_updates={1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0, target_node_id=10))}
-    )
-    
-    refined = AuthoritativeApplyPipeline.refine(state, upd)
+
+    refined = AuthoritativeApplyPipeline.refine(state, StateUpdate())
     ent_upd = refined.entity_updates[1]
-    
-    # Should have been reset due to weight pressure
-    assert ent_upd.interaction.reset is True
+
+    # Stopped by weight pressure
+    assert ent_upd.action.clear_reason is ActionClearReason.BAG_FULL
     assert ent_upd.inventory is None
     assert UNKNOWN_ITEM_REJECTION_KEY not in refined.rejections_delta
 
@@ -49,10 +47,9 @@ def test_channeled_looting_one_shot():
               .combat(readiness=100.0)
               .build())
     
-    # Set interaction state
-    entity = replace(entity, interaction=InteractionComponent(progress=9, target_node_id=10),
-                     task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": 10}))  # progress counts only for held work
-    
+    # The last tick of its work on the node
+    entity = replace(entity, action=ActionRecord("harvest_light", ActionTarget(TargetSort.NODE, 10), since_tick=0, until_tick=1))
+
     state = AuthoritativeState(
         tick=1,
         seed=42,
@@ -60,12 +57,7 @@ def test_channeled_looting_one_shot():
         resource_nodes={10: ResourceNodeState(id=10, kind="LOOT", position=(0,0), yields_item="iron_ore", remaining_charges=10, max_charges=10, required_ticks=10)}
     )
     
-    # Interaction: Finish looting
-    upd = StateUpdate(
-        entity_updates={1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0))}
-    )
-    
-    refined = AuthoritativeApplyPipeline.refine(state, upd)
+    refined = AuthoritativeApplyPipeline.refine(state, StateUpdate())
     
     # Node update should have charges_delta = -10 (ALL charges consumed for LOOT)
     node_upd = refined.node_updates[10]
