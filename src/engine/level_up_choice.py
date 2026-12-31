@@ -69,12 +69,8 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
 
     totals = tuple((a, placed[a]) for a in opened) + tuple((a, g * levels_gained) for a, g in gain.items() if a not in placed)
     base = {a: gain[a] * levels_gained for a in opened}
-    over = [a for a in opened if placed[a] > base[a]]
-    raised = [a for a in over if asked[a] > base[a]]
-    if over and not raised:
-        return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained, reasons=())
     return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained,
-                       reasons=_reasons(pushes, raised or opened, opened, rules.least_reason))
+                       reasons=_reasons(pushes, placed, asked, base, rules.least_reason))
 
 
 def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping[LevelUpReason, float], tendencies: Mapping[str, str], rng: DeterministicRNG) -> _Pushes:
@@ -147,12 +143,17 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
     return (row[attribute] - sum(others) / len(others) if others else 0.0), attribute
 
 
-def _reasons(pushes: _Pushes, raised: Sequence[str], opened: Sequence[str], least_reason: float) -> Tuple[GrowthReason, ...]:
-    """The two reasons that push hardest toward the ``raised`` attributes: those that got more than their share and whose weights ask for
-    more than it (all, when no attribute got more).
+def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, float], base: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
+    """The two reasons that push hardest toward the attributes that got more than their ``base`` share and whose weights ``asked`` for more
+    than it (all, when no attribute got more; none is named when the rounding alone gave every extra point).
 
     When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named.
     """
+    opened = list(placed)
+    over = [a for a in opened if placed[a] > base[a]]
+    raised = [a for a in over if asked[a] > base[a]] if over else opened
+    if not raised:
+        return ()
     named: list[Tuple[float, GrowthReason]] = []
     for reason, row in pushes.items():
         margin, attribute = _margin(row, raised, opened)
