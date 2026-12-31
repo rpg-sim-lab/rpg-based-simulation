@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "02067e072cd842cd613581a26f16926e40e4372d",
+  "close_ts": "2026-12-31T11:11:21Z",
+  "closure_id": "TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE",
+    "claude-TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE-1798715479242"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE",
+  "tier": "standard",
+  "writer": "hand"
+}
