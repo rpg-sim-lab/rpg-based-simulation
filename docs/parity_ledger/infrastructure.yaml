@@ -2893,7 +2893,7 @@
 - id: INFRA-226
   text: "ComponentPatch.merge() return type narrowed from Any to Self (typing.Self,\
     \ Python 3.11+). All concrete subclasses (KindPatch, LifecyclePatch, BiologicalPatch,\
-    \ InteractionPatch, IdentityPatch, NavigationPatch, CombatPatch, StaminaPatch,\
+    \ IdentityPatch, NavigationPatch, CombatPatch, StaminaPatch,\
     \ InventoryPatch, EquipmentPatch, StrategicPatch, QuestPatch, SocialPatch, TaskPatch,\
     \ AttributePatch, RewardPatch, WoundPatch) already had properly typed concrete\
     \ overrides; the base class abstract declaration is the only site changed. Annotation-only\

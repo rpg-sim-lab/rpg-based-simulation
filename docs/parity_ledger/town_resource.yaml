@@ -119,7 +119,7 @@
   v2_evidence: '`src/engine/pipeline_phases/body_actions.py` (`BodyActionPhase.run`: the
     record ends at its `until_tick`, set from `node.required_ticks` at the start)'
   proof_type: parity
-  test_path: '`tests/unit/resource/test_harvest_channeling.py`'
+  test_path: '`tests/mechanic_scenarios/test_gathering_takes_the_rows_ticks.py`'
   divergence_note: null
   support_boundary: null
 - id: TOWN-011
@@ -2503,14 +2503,14 @@
   divergence_note: 'Intentional divergence 2.101 (Bug Fix).'
   support_boundary: null
 - id: TOWN-204
-  text: 'A subject that cannot afford a meal and has nothing to sell can work a shift at an inn (EXCH-02): the WORK action is held for SHIFT_TICKS
-    ticks beside the inn, then the inn pays WAGE_GOLD out of its own purse as one typed WAGE transfer, paid once per shift; a short purse pays
-    nothing.'
+  text: 'A subject that cannot afford a meal and has nothing to sell can work a shift at an inn (EXCH-02): a request starts the action row paid_shift
+    beside the inn, and at its last tick the inn pays WAGE_GOLD out of its own purse as one typed WAGE transfer, paid once per shift; a short purse pays
+    nothing; a shift stopped early pays the part done.'
   status: verified
   priority: P1
   legacy_evidence: null
   v2_evidence: '`src/engine/work_shift.py`, `src/core/conservation.py` (`_wage_result`), `src/ai/goals/opening_steps.py`, `src/engine/building_arrival.py`,
-    `src/engine/pipeline_phases/actions.py`; `docs/guidelines/intentional_divergences.md` sections 2.102 and 2.103, `src/engine/serves.py`'
+    `src/engine/pipeline_phases/body_actions.py`; `docs/guidelines/intentional_divergences.md` sections 2.102, 2.103 and 2.349, `src/engine/serves.py`'
   proof_type: parity
   test_path: tests/unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py
   divergence_note: 'Intentional divergence 2.102 (Intentional Gameplay Change).'

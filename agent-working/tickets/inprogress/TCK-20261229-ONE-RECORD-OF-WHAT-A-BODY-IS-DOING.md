@@ -144,6 +144,15 @@ Step 5a: wakes and the head start.
 - Scene of a body with goods and no goal, leftover town walk (rpg-planner, q1356): the human now gathers and hands in at the guild within the 200 ticks, so a goal ends during the scene. Old: no walk but the leftover one is ever written without a goal. New: in the tick a goal ends its own walk may still stand; the tick after it must be gone. The game's rule is unchanged.
 - The open point on a moved plan is answered: a new plan that names another place stops every running action (step 5b).
 
+Step 5b: the plan of a body at work, the scenes, the documents.
+- A new long-term plan for a place the body does not stand at stops every running action.
+- Cause seen in the failing scenes (trace job q1369): at its usual turn (ticks 139 and 239, body 1) the starving worker's plan went from hunger to fatigue with no wake, report or foe in sight. So the strategic pass weighs a body with a running action only on an event (a need come to press, a new danger report, a body in sight it may start a fight with). The scenes are green with their expectations untouched (q1371).
+- `evaluate_all_strategic_intents` also weighs by cadence; nothing in the game calls it, so it is unchanged.
+- Scenes: `test_a_body_at_work_through_the_kernel.py` and `test_the_game_follows_a_changed_action_row.py`; the older `test_gathering_takes_the_rows_ticks.py` and `test_a_shift_stopped_halfway_pays_its_part.py` already cover hard hits, leaving in the tick of the choice and the part of a stopped shift.
+- Staged in the scenes: the light blows and the collapse (numbers written between two ticks), the two records at one tree. Both kinds of the cry scene are human (only human archetypes declare a `defend_weight`).
+- Every field of a row has a reader. `serves_need` and `head_start` are checked at their one reader, not by a world outcome.
+- The "action was stopped" event is the one of step 2 (`action_stopped`, from the observability extraction, unscored).
+
 ## Test Summary
 Step 5a: job q1354 on c40accb37c: 8937 passed, 2 failed, mypy clean. Both failures repaired (the threat cadence test; a moved constant put back in the scheduler). Job q1355 on a7db21dd4f (unit engine, architecture, the hungry worker scene): 4229 passed, mypy clean.
 Step 4, job q1330 on d431fc7f17: 5191 passed, 8 failed, mypy clean. Four were follow-ups and are repaired (access row, place-lookup allowlist, my treasury test; in q1332 they pass). Open:

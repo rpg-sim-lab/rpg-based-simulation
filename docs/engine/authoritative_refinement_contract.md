@@ -17,8 +17,8 @@ To ensure deterministic resolution, systems must be invoked in the following str
 
 1.  **Territorial & Service**: `TownResolution`, `Shop`, `Blacksmith`.
 2.  **World Dynamics**: `WorldDynamics`, `BuildingSabotage`.
-3.  **Interaction Intent**: Intent routing for resource nodes.
-4.  **Interaction Enforcement**: Channeling and depletion logic.
+3.  **Actions**: The one place where a body's action stops, ends and starts (gathering, picking up, looting, chests, paid work), after walks and blows.
+4.  **Removed**: interaction enforcement; its work is in step 3.
 5.  **Strategic Logic**: Blocker resolution and redirection.
 6.  **Movement & Occupancy**: Path resolution and tile contention.
 

@@ -135,5 +135,7 @@ For information:
 - Step 2: the one place runs inside the existing interaction routing slot, after walks and blows, so no clock reading is added. A kind of node with no content row gathers with the default row from the settings file. `HarvestAction` went with `HarvestSystem`, whose length it was the only user of.
 - Step 4b: the readers that ask the record (the leader's check, the movement candidates) now see paid work too. Wanted: a body at paid work stands still like any other busy body (rpg-planner).
 
+- Step 5b (rpg-planner): a body at work does not weigh its long-term plan at its usual turn either, only on an event; a new plan for another place stops every running action.
+
 ## Design review
 Two rounds, 2026-12-29. Record FIT, data row FIT, order within a tick FIT after its notes were taken in: a new choice counts in the tick it is made, and a body that flees from paid work is paid its part. Sentence for the pull request: "The record and its data row fit for later actions such as trade, craft and talk, and a body's new choice takes effect in the tick it is made."
