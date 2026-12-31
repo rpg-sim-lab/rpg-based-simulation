@@ -155,14 +155,19 @@ def test_fights_alone_move_points(outcomes, stronger):
 
 
 def test_flights_alone_move_points_to_endurance_and_agility():
-    body = _body(outcomes=("FLED",) * 3)
+    body = _body("dragonkin", outcomes=("FLED",) * 3)  # large wits read a flight at its full push
     assert _four(body, settings_with_only(LevelUpReason.FLIGHTS)) == (3, 4, 3, 2)
     assert _four(body, settings_with_only()) == (4, 4, 2, 2)
 
 
+def test_a_medium_wits_body_needs_more_than_flights_to_move_a_point():
+    """At half strength the flights push alone rounds back to the base split."""
+    assert _four(_body("human", outcomes=("FLED",) * 3), settings_with_only(LevelUpReason.FLIGHTS)) == (4, 4, 2, 2)
+
+
 def test_a_flight_is_no_bad_end_of_a_fight():
     """A flight pushes nothing through the fights reason, so it no longer moves a point to vitality."""
-    assert _four(_body(outcomes=("FLED",) * 3), settings_with_only(LevelUpReason.FIGHTS)) == (4, 4, 2, 2)
+    assert _four(_body("dragonkin", outcomes=("FLED",) * 3), settings_with_only(LevelUpReason.FIGHTS)) == (4, 4, 2, 2)
 
 
 def test_flights_are_a_share_of_every_remembered_outcome():

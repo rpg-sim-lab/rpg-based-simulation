@@ -204,28 +204,31 @@ XP_Required = int(100 * (level ** 1.5))
 *   **Health**: a level-up raises maximum health by what the level gives and current health by the same amount, so missing health stays missing. Every kind, every way of gaining a level; several levels at once give the sum. A body that the tick's losses end gains nothing, and a level that adds no maximum health changes no health (divergence 2.323; owner #1093 8083793468).
 *   **Stamina**: a level-up refills stamina in full.
 *   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
-*   **Attribute growth**: each level gives every body the same number of points, times its aptitude: 10 that it places on strength and vitality itself, and 2 endurance (divergence 2.326; owner #1093 8119554379). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`); the number placed is the sum of the open attributes' gains.
-    *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + 0.5)`; a tie goes to strength. Each level is placed by itself (`src/engine/level_up_choice.py`).
+*   **Attribute growth**: each level gives every body the same number of points, times its aptitude: 12 that it places itself on strength, vitality, endurance and agility (divergences 2.326 and 2.348; owner #1093 8119554379, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`); the number placed is the sum of the open attributes' gains (4, 4, 2, 2).
+    *   **Weight** of each open attribute = its gain x max(0.2, 1 + its pushes) x min(1, 3 x the other open attributes' average / its own). The points go one by one to the largest `weight / (points got this level + 0.5)`; a tie goes to the first of strength, vitality, endurance, agility. Each level is placed by itself (`src/engine/level_up_choice.py`).
     *   **Pushes**, at full strength:
 
-        | Reason | Read from | Push |
+        | Reason | Read from | Push (strength, vitality, endurance, agility) |
         |---|---|---|
-        | Kind | the species' `attribute_tendencies` word for the attribute | low -0.2 to very_high +0.3; no row 0 |
-        | Temperament | `2 x bravery - 1` | 0.6 to strength, the same from vitality |
+        | Kind | the species' `attribute_tendencies` word for the attribute | none and very_low -0.3, low -0.2, low_medium -0.1, medium 0, medium_high +0.1, high +0.2, very_high +0.3; no row 0 |
+        | Temperament | `2 x bravery - 1` | 0.6, -0.4, 0, -0.3 |
         | Taste | world seed, body id, attribute (computed, not stored) | up to 0.5 either way, each attribute |
-        | Fights | own remembered outcomes: (easy wins - near deaths, flights, losses) / max(3, all) | 0.3 to strength, from vitality |
-        | Wounds | unhealed wounds, full at 3 | 0.3 to vitality, from strength |
+        | Fights | own remembered outcomes: (easy wins - near deaths and losses) / max(3, those) | 0.3, -0.3, 0, 0 |
+        | Flights | own remembered outcomes: flights / max(3, all outcomes) | -0.15, 0, 0.3, 0.15 |
+        | Wounds | unhealed wounds, full at 3 | -0.3, 0.3, 0, 0 |
         | Chance | world seed, body id, new level, attribute | up to 0.15 either way |
+
+        A kind's tendency word outside the signal levels stops the content load, naming the kind and the attribute.
 
     *   **Wits** multiply each reason:
 
-        | Wits | Kind | Temperament | Taste | Fights, wounds | Chance |
+        | Wits | Kind | Temperament | Taste | Fights, flights, wounds | Chance |
         |---|---|---|---|---|---|
         | small (or undeclared) | 1 | 0 | 0.5 | 0 | 1 |
         | medium | 0.5 | 1 | 1 | 0.5 | 1 |
         | large | 0.25 | 1 | 1 | 1 | 1 |
 
-    *   With bravery alone (every other push 0), a body of medium wits takes `round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))` strength per level.
+    *   With bravery alone (every other push 0), a body of medium wits and level attributes places 7, 2, 2, 1 at bravery 1 and 2, 5, 2, 3 at bravery 0; with no push at all, 4, 4, 2, 2.
     *   The points are spent as they are given: a level-up leaves `unspent_ap` unchanged. Points a saved body already holds stay as they are.
     *   The `level_up` event carries the totals by attribute, `levels_gained` (the levels those totals cover), the bravery read and at most two reasons with their attribute (never chance). When no reason is strong enough the reason is "kind", unless the kind's push points away from where most points went: then no reason is given. The default event path; the rollback extractor reports only the new level.
 *   **One place grants levels**: the evolution phase. XP applied outside it is only counted, and the level follows when that phase next evaluates the body.

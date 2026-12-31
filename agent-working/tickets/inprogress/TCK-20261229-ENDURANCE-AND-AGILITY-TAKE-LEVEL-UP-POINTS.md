@@ -77,13 +77,13 @@ Data list first, reasons second; no kind or role is named in code.
 Revert the PR.
 
 ## Implementation Notes
-Not started.
+Built to plan.md; numbers are the designer's first values. One check beyond the plan: `kind_push` must give a push for each signal level and no other word, so a missing one stops the load rather than a tick. Schema version `progressionsettings.v6`. No event was missing: `level_up` already carries every attribute's points. For a medium-wits body the flights push alone (one level, no other reason) rounds back to 4, 4, 2, 2; it moves points together with taste, chance or another reason.
 
 ## Test Summary
-Not started.
+Level-up units, data checks and real-kernel scenes (plan in the stored test_plan.md); queued checks over progression, content, engine, quest, core, observability, architecture and the level-up scenes.
 
 ## Files Changed
-None yet.
+`data/content/progression/progression_settings.yaml`, `data/content/living/species.yaml`, `src/engine/level_up_choice.py`, `src/core/enums.py`, `src/content/schema.py`, `src/content/settings_schema.py`, `docs/mechanics/01_entity_anatomy.md`, `docs/mechanics/attribute_progression_contract.md`, `docs/guidelines/intentional_divergences.md` (2.348), level-up tests and `tests/helpers/level_up.py`.
 
 ## Completion Summary
 Not started.
