@@ -126,5 +126,10 @@ For information:
 - A small hit does not stop an action, only one of more than 5% of its health, or of 10 points. That is today's rule for harvesting, now a number in each row.
 - Work stopped early is paid for the part done (on the approved page): 120 of 200 ticks gives 3 of 6 coins.
 
+## Since the plan was written (rpg-planner, 2026-12-31)
+- The bar's numbers and a blow's stamina are in `data/content/combat/blow_settings.yaml`; what is left over of a full bar now counts for the next blow. "No blow can come from a bar that filled during work" stays as it is: with `bar: waits` the bar stands still.
+- A step has its own clock, and a body can run; an action starts only when the last step's time is over.
+- The saved form is at version 7, so this change takes 8, once, in step 3, when the old part goes. Until then the record is part of the hash only while it is set.
+
 ## Design review
 Two rounds, 2026-12-29. Record FIT, data row FIT, order within a tick FIT after its notes were taken in: a new choice counts in the tick it is made, and a body that flees from paid work is paid its part. Sentence for the pull request: "The record and its data row fit for later actions such as trade, craft and talk, and a body's new choice takes effect in the tick it is made."

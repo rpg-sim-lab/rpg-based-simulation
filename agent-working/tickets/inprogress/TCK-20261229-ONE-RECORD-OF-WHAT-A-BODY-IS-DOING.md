@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING
-phase: open
+phase: inprogress
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 One record of what a body is doing, and one data row per action
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
