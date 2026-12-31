@@ -24,9 +24,10 @@ def test_entity_field_integrity():
         "interaction", "identity", "attributes", "inventory", 
         "strategic", "social", "biological", "lifecycle", 
         "aptitude", "combat", "equipment", "navigation", 
-        "task", "stamina"
+        "task", "stamina",
+        "action",  # TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: what the body does, one more part of a body like the task
     }
-    
+
     extra_fields = entity_fields - REQUIRED_BASE_FIELDS - aspects - {"_readonly_cache", "_spatial_grid_cache", "_canonical_cache", "timeline", "self_model", "cognition"}
     
     assert not extra_fields, f"Unauthorized fields detected in EntityState: {extra_fields}"

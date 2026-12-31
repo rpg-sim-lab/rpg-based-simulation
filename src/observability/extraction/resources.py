@@ -56,7 +56,7 @@ def action_stopped_events(ctx: ExtractContext) -> list[SimulationEvent]:
     """action_stopped on the tick a running action is stopped, for any reason but its own end: the action, the reason and the ticks done."""
     events: list[SimulationEvent] = []
     for entity_id, update in sorted((getattr(ctx.update, "entity_updates", None) or {}).items()):
-        change = update.action
+        change = getattr(update, "action", None)
         if change is None or not change.clear or change.clear_reason is None or change.clear_reason is ActionClearReason.FINISHED:
             continue
         entity = ctx.prior_state.entities.get(entity_id)

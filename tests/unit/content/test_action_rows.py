@@ -19,7 +19,7 @@ SETTINGS = "actions/action_settings.yaml"
 
 def _catalog(root: Path) -> CatalogRepository:
     repo = CatalogRepository(root)
-    repo.load()
+    repo.load_all()
     return repo
 
 

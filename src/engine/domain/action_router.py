@@ -22,6 +22,11 @@ from src.engine.work_shift import work_update
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
+
+#: The acts that need no full readiness bar. The router and the action phase both read this one list.
+ACTS_NEEDING_NO_BAR = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "INTERACT")
+
+
 def _survival_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
     """A survival action: eating at a corpse (decision 44, the corpse id rides in the payload) or the action with its building service."""
     corpse_id = (payload or {}).get("corpse_id")
@@ -68,7 +73,11 @@ def _lesson(entity: EntityState, payload: Dict[str, Any], context: Any) -> Dict[
 
 
 def _ungated_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
-    """An action that needs no combat readiness: a purchase, a lesson, else a survival action."""
+    """An action that needs no combat readiness: work, gathering, a purchase, a lesson, else a survival action."""
+    if action == "WORK":
+        return work_update(entity, payload or {}, current_tick, context)
+    if action == "INTERACT":
+        return CoreActions.execute_interact(entity, payload, context)
     if action == "LESSON":
         return _lesson(entity, payload or {}, context)
     return _purchase(entity, payload or {}, context) if action == "BUY" else _survival_action(entity, action, payload, current_tick, context)
@@ -100,13 +109,10 @@ class ActionRouter:
         """
         action = payload.get("action") if payload else None
 
-        # Survival actions (biological necessities) bypass combat readiness.
-        if action in ("SLEEP", "EAT", "REST", REST_AWAKE, "SELL", "EQUIP", "BUY", "LESSON"):
+        # Survival actions, work and gathering bypass combat readiness.
+        if action in ACTS_NEEDING_NO_BAR:
             # A building service (bed, meal, sale) lands with its action, whichever tick the decision was made on (building_services.py).
             return _ungated_action(entity, action, payload, current_tick, context)
-
-        if action == "WORK":
-            return work_update(entity, payload or {}, current_tick, context)
 
         # 0. Readiness Check (combat/skill actions only)
         if (unready := _unready(entity)) is not None:
@@ -138,9 +144,6 @@ class ActionRouter:
 
         if action == "REPAIR":
             return CoreActions.execute_repair(entity, current_tick, context)
-            
-        if action == "INTERACT":
-            return CoreActions.execute_interact(entity, payload, context)
             
         if action in ("ATTACK", "SKILL") and ActionRouter._held_intent_forbids(entity, payload):
             return ActionRouter._reported_no_op(entity, ReasonCode.ACTION_NOT_THE_HELD_INTENT)

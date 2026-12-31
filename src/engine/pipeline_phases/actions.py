@@ -10,6 +10,7 @@ from src.core.enums import ReasonCode
 from src.core.lodging_rules import REST_AWAKE, active_recover_project, is_resting_awake, projects_after
 from src.core.movement_modes import MovementMode
 from src.core.strategic import GoalKind, ProjectStatus
+from src.engine.domain.action_router import ACTS_NEEDING_NO_BAR
 from src.core.updates import (
     EntityUpdate,
     NavigationUpdate,
@@ -76,8 +77,6 @@ _ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_
 
 
 _SURVIVAL_ACTIONS = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON")
-# Gathering neither needs a full bar nor empties it: its row says the bar waits.
-_NEEDS_NO_BAR = (*_SURVIVAL_ACTIONS, "INTERACT")
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
@@ -355,7 +354,7 @@ class ActionRoutingPhase:
                 update = replace(_with_refusal(update, event), entity_updates=refined_entity_updates, world_events_add=new_world_events_add)
                 continue
 
-            if action not in _NEEDS_NO_BAR:
+            if action not in ACTS_NEEDING_NO_BAR:
                 ready, r_reason = LegalityServiceV2.verify_readiness(working_entity)
                 if not ready:
                     # A queued action waiting for readiness is a wait, not a capability gap: the task is kept and the swing lands

@@ -57,12 +57,12 @@ def action_ticks(action_id: str, attributes: "AttributeComponent", target_ticks:
         base = target_ticks
     else:
         base = int(row.ticks)
-    if row.quicker_with is None:
-        return action_length(base)
     shared = action_settings(catalog)
+    if row.quicker_with is None:
+        return action_length(base, counted_from=shared.counted_from)
     per_point = shared.per_point if row.per_point is None else row.per_point
     most = shared.most if row.most is None else row.most
-    return action_length(base, int(getattr(attributes, row.quicker_with)), per_point, most, shared.counted_from)
+    return action_length(base, int(getattr(attributes, row.quicker_with)), per_point, most, counted_from=shared.counted_from)
 
 
 def harvest_action_for(node_kind: str, catalog: Optional[Any] = None) -> str:

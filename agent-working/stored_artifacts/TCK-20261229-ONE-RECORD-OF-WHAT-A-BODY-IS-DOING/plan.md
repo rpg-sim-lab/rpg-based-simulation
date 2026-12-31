@@ -61,7 +61,7 @@ Not in the record: a **step** (its own clock), a **blow** (the bar), a skill's r
 4. **One place for actions**, in place of today's two for harvest. It takes them in this order:
    - **stop:** the body died or collapsed, was hit hard enough, cannot pay the stamina any more, was moved so that its target is out of reach, asked for something else, or its target is gone. The record is cleared and the reason noted. With `part`, the part done is paid now. Hunger or tiredness that brings a body down is a stop like any other;
    - **end:** the last tick is reached and nothing stopped it. All conditions are checked again, then the effect goes through today's transfer of goods and coin, and the record is cleared. A hit in the last tick still stops it;
-   - **start:** new records are written, last tick included. A body whose action ended, or was stopped by anything but its own choice, starts nothing in the same tick.
+   - **start:** new records are written, last tick included. A body whose action ended, or was stopped by anything but its own choice, starts nothing in the same tick. A hit in the tick of the start does not hinder the start: only a running action is stopped (rpg-planner, 2026-12-31).
 5. **Count.** The bar stands or fills by the row, stamina is paid by the row, where both are counted today.
 
 Later in the tick come two things that reach an action only in the next one: damage from the ground (fire, poison), which is lost health and not a hit, and a new long-term plan of the body, which asks for a stop and never clears the record itself.

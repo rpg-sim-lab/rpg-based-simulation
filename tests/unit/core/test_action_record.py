@@ -28,7 +28,7 @@ RECORD = ActionRecord("harvest_light", ActionTarget(TargetSort.NODE, 7), since_t
 
 
 def _body(**changes):
-    body = V2EntityBuilder(1, "hero").build()
+    body = V2EntityBuilder(1).build()
     return replace(body, **changes) if changes else body
 
 
@@ -84,7 +84,7 @@ def test_a_save_from_before_the_record_loads_idle() -> None:
 
 def test_an_action_the_data_no_longer_has_loads_idle(caplog) -> None:
     repo = CatalogRepository("data/content")
-    repo.load()
+    repo.load_all()
     for name, expected in (("harvest_light", "harvest_light"), ("weave_clouds", None)):
         state = _state(_body(action=replace(RECORD, action=name)))
         idle_unknown_actions(state, repo)
@@ -111,8 +111,8 @@ def test_who_is_busy_and_until_when() -> None:
 
 
 def test_the_length_is_a_whole_number_of_at_least_one_tick() -> None:
-    assert action_length(20) == 20
-    assert action_length(15, 8, per_point=0.01, most=0.25) == 15  # 14.55
-    assert action_length(10, 10, per_point=0.01, most=0.25) == 10  # 9.5 rounds up
-    assert action_length(1, 99, per_point=1.0, most=1.0) == 1
+    assert action_length(20, counted_from=5) == 20
+    assert action_length(15, 8, per_point=0.01, most=0.25, counted_from=5) == 15  # 14.55
+    assert action_length(10, 10, per_point=0.01, most=0.25, counted_from=5) == 10  # 9.5 rounds up
+    assert action_length(1, 99, per_point=1.0, most=1.0, counted_from=5) == 1
     assert last_working_tick(100, 15) == 114

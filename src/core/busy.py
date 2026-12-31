@@ -46,7 +46,7 @@ def ask_stop(entity: Any, ent_upd: Any, goal: Any) -> Any:
     return replace(ent_upd, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={STOP_ACTION_KEY: True}))
 
 
-def action_length(base_ticks: int, attribute_value: Optional[int] = None, per_point: float = 0.0, most: float = 0.0, counted_from: int = 0) -> int:
+def action_length(base_ticks: int, attribute_value: Optional[int] = None, per_point: float = 0.0, most: float = 0.0, *, counted_from: int) -> int:
     """Ticks an action of ``base_ticks`` takes: each point of the attribute above ``counted_from`` saves ``per_point`` of it, ``most`` at most; nearest whole tick, at least 1."""
     saved = 0.0 if attribute_value is None else min(most, per_point * max(0, attribute_value - counted_from))
     return max(1, floor(round(base_ticks * (1.0 - saved), 6) + 0.5))

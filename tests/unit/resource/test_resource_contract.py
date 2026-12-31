@@ -6,9 +6,10 @@ from src.core.action_record import ActionClearReason, ActionRecord, ActionTarget
 from src.core.state import AuthoritativeState, ResourceNodeState, InventoryComponent, ItemStack
 from src.core.updates import StateUpdate, EntityUpdate
 from src.engine.pipeline import AuthoritativeApplyPipeline
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.core.builder import V2EntityBuilder
 
-def _gathering(*, charges: int = 5, inventory: InventoryComponent | None = None, **entity_update):
+def _gathering(*, charges: int = 5, inventory: InventoryComponent | None = None, refine=AuthoritativeApplyPipeline.refine, **entity_update):
     """The body update of the last tick of a gathering on node 500 (the body stands on it)."""
     builder = V2EntityBuilder(1).kind("human").location(1.0, 1.0).combat(readiness=100.0)
     if inventory is not None:
@@ -20,7 +21,7 @@ def _gathering(*, charges: int = 5, inventory: InventoryComponent | None = None,
     )
     state = AuthoritativeState(tick=1, seed=42, entities={1: actor}, resource_nodes={500: node})
     update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, **entity_update)} if entity_update else {})
-    return AuthoritativeApplyPipeline.refine(state, update).entity_updates[1]
+    return refine(state, update).entity_updates[1]
 
 
 def test_law_of_capacity_enforcement():
@@ -40,10 +41,11 @@ def test_law_of_weight_enforcement():
 
 
 def test_law_of_proximity_reset_on_move():
-    """Law of Proximity: the work stops if the body moves."""
-    e_upd = _gathering(moved_this_tick=True)
+    """Law of Proximity: a body that moved in the last working tick gets nothing, the stop comes before the end. Run on the action step alone: the whole
+    pipeline removes a movement written into its input (the trust boundary), only its own movement phases may set it."""
+    e_upd = _gathering(moved_this_tick=True, refine=BodyActionPhase.run)
 
-    assert e_upd.action.clear_reason is ActionClearReason.OUT_OF_REACH
+    assert e_upd.action.clear_reason is ActionClearReason.OUT_OF_REACH and not e_upd.resource_transfers
 
 
 def test_law_of_availability_node_depleted():

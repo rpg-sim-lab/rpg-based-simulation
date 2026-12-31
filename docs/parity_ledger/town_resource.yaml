@@ -1105,8 +1105,8 @@
   divergence_note: null
   support_boundary: null
 - id: TOWN-104
-  text: '`InteractionSystem` harvest path and any standalone `HarvestSystem` path
-    cannot diverge on capacity rules.'
+  text: '`InteractionSystem` take path and the action step (`pipeline_phases.body_actions`),
+    which gathers from nodes, cannot diverge on capacity rules.'
   status: verified
   priority: P0
   legacy_evidence: null

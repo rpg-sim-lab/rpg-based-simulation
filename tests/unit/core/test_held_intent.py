@@ -89,7 +89,7 @@ def test_releasing_a_held_task_carries_the_held_intent_change_over(monkeypatch):
     monkeypatch.setattr(danger_reports, "is_report_objective", lambda project, objective: True)
     monkeypatch.setattr(danger_reports, "_held_task_ignores", lambda entity, objective: True)
     for task in (TaskUpdate(held_intent_set=FLEE_WOLVES), TaskUpdate(held_intent_clear=True)):
-        out = danger_reports.release_held_task(None, None, None, EntityUpdate(entity_id=1, task=task))
+        out = danger_reports.release_held_task(V2EntityBuilder(1).build(), None, None, EntityUpdate(entity_id=1, task=task))
         assert (out.task.held_intent_set, out.task.held_intent_clear) == (task.held_intent_set, task.held_intent_clear)
 
 
