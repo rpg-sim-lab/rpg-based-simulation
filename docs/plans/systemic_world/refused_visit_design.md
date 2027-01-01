@@ -8,7 +8,7 @@ tags: []
 
 # A creature leaves a place that cannot help it and goes to another one
 
-Design v1, rpg-designer-ubuntu, 2027-01-01, read on main 286331061. Asked for under rpg-private#2 8276534474; milestone 1, changes 1 and 2 of the one plan. Home after the read: `docs/plans/systemic_world/`, in the batch's PR. "(seen)" = in a record of the daily run 52855949012; "(read)" = in the source; "(inferred)" = neither.
+Design v1, rpg-designer-ubuntu, 2027-01-01, read on main 286331061. Confirmed by rpg-designer on 2027-01-01 with rule 8 added. Asked for under rpg-private#2 8276534474; milestone 1, changes 1 and 2 of the one plan. Home after the read: `docs/plans/systemic_world/`, in the batch's PR. "(seen)" = in a record of the daily run 52855949012; "(read)" = in the source; "(inferred)" = neither.
 
 ## The fault
 
@@ -31,6 +31,7 @@ At a shop, the arrival asks "would a sale happen?" without asking whether the sh
 5. **A present threat does not end a visit** (as today): the body deals with the threat first.
 6. **A refusal bars one service at one place** for `place_recheck_ticks` (600, in data), then the place may be tried again. Never another service there, never another place. One time for all reasons, so the reason itself is not stored.
 7. No kind and no faction is named. No random draw.
+8. **The food search does not lead back to the same door.** Its first step goes to the nearest known town building. It leaves out a building that refused this body, inside the recheck time, for any service its hunger could use. It also leaves out a building where none of the services it has shown could help this body as it is now (example: no coin and nothing to sell, and the place is an inn without work); this is read from the body's own purse and bag, nothing new is remembered. A building whose services the body has not seen yet stays a good first step. With none left the body searches unknown ground; at night it waits, as today.
 
 ## Which memory holds what
 
@@ -56,7 +57,7 @@ New values of an existing list, not a new field (rpg-planner is asked whether th
 
 ## What proves it in play
 
-The cause is confirmed by rpg-planner-ubuntu: urban_political s43, body 14, without coin, asks the shop at (58,27) for the same sale from tick 2,233 to 3,026, health 83 to 76. It is the example for this page.
+The cause is confirmed by rpg-planner-ubuntu: urban_political s43, body 14, without coin, asks the shop at (62,23) for the same sale from tick 2,233 to 3,026, health 83 to 76. It is the example for this page.
 
 The two bodies named in the batch text are **not** examples (seen): body 19 (urban_political s42) had coin, knew no inn, and its food search stopped at the shop when night fell; body 13 (frontier_extended s42) stood there for a task it had agreed to. The search at dusk is a question of its own, raised with rpg-planner.
 
@@ -65,8 +66,9 @@ Scenes, real kernel, two kinds each:
 2. The near shop has one coin, a farther one has enough: it sells at the farther one.
 3. A shop that hires but cannot buy: the body works there.
 4. After the recheck time the first shop serves it: it sells there again.
+5. The refusing shop is the only place the body knows: by day it searches elsewhere and does not come back to that door inside the recheck time.
 
-Unit rows: each of the five services with each reason it can have; rule 3; an old save with the joint value. Each ended visit that was not served is recorded once with place, service and reason, in the existing rejection record; it must not count towards the limit that ends a goal after repeated rejections.
+Unit rows: each of the five services with each reason it can have; rule 3; an old save with the joint value; rule 8, both parts. Each ended visit that was not served is recorded once with place, service and reason, in the existing rejection record; it must not count towards the limit that ends a goal after repeated rejections.
 
 Daily run, watch line: no body stands at a door that refused it for more than 50 ticks. Meals, sales and sleep per day do not fall; tiles walked do not jump.
 

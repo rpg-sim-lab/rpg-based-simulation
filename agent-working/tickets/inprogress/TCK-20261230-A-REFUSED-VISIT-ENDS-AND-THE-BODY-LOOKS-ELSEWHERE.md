@@ -4,7 +4,7 @@ layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE
-phase: open
+phase: inprogress
 date: 2026-12-30
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A visit ends when the place refuses the body, and the body looks elsewhere
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
