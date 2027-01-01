@@ -5,9 +5,12 @@ Read from the WARMED catalog like the body states, so there is no file read at t
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Iterable, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
+from src.content.progression_settings import ProgressionSettings
+from src.content.requirements import LearnerFacts, meets
+from src.content.settings_schema import BodyRequirement
 from src.core.skills import SkillCategory, SkillEffect
 
 SKILLS_FILE = "data/content/progression/skills.yaml"
@@ -31,10 +34,33 @@ class SkillRow:
     range: int
     element: Optional[str] = None
     swing_share: Optional[float] = None
+    requires: Tuple[BodyRequirement, ...] = ()
 
 
 _FIELDS = tuple(field.name for field in fields(SkillRow))
 _BOUND: Optional[Tuple[object, Dict[str, SkillRow]]] = None
+
+
+@dataclass(frozen=True, slots=True)
+class Offer:
+    """A skill a source offers, and the source's word."""
+    skill_id: str
+    source: str
+
+
+def level_offers(level: int, settings: ProgressionSettings) -> Tuple[Offer, ...]:
+    """What the level list offers a body of ``level``: a row's skills are offered from that level on."""
+    return tuple(Offer(skill_id, "level") for from_level, skill_ids in sorted(settings.skill_unlocks.items()) if from_level <= level for skill_id in skill_ids)
+
+
+def learnable(offers: Iterable[Offer], facts: LearnerFacts, catalog: Optional[Any] = None) -> Tuple[Offer, ...]:
+    """The offered skills the body lacks and whose requirements hold, one per skill, sorted by skill id. An earlier skill is asked of the skills in ``facts`` alone."""
+    rows = _rows(catalog)
+    found: Dict[str, Offer] = {}
+    for offer in offers:
+        if offer.skill_id not in facts.skills and meets(rows[offer.skill_id].requires, facts):  # load refuses an offer of a skill with no row
+            found.setdefault(offer.skill_id, offer)
+    return tuple(found[skill_id] for skill_id in sorted(found))
 
 
 def _rows(catalog: Optional[Any]) -> Dict[str, SkillRow]:

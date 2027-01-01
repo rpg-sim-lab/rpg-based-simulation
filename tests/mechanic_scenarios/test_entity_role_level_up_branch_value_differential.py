@@ -1,8 +1,7 @@
 """Runtime-evidence program, value-differential axis (TCK-20260921-MECHANISM-PROGRESSION-VALUE-
-DIFFERENTIAL-INSTRUMENT), wave 2: `entity_role` (`src/core/enums.py::EntityRole`) through the one thing
-it still gates inside `EvolutionSystem.evaluate()`: the skills learned by level go to the HERO role only
-(until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE). Attribute
-points are given to every role alike.
+DIFFERENTIAL-INSTRUMENT), wave 2: `entity_role` (`src/core/enums.py::EntityRole`) and the level-up in
+`EvolutionSystem.evaluate()`. The role gates nothing there any more: a body of either role learns the skills it meets the
+requirements of, and gets the same attribute points (TCK-20261227-SKILLS-BY-NATURE-AND-NEED).
 
 Same-tick outcome through a real Kernel tick: the goblin attacks a staged-HP=1 orc with its
 `evolution_points` staged at 95, so the kill crosses the 100-XP level-1 threshold; only
@@ -63,17 +62,11 @@ def _run_arm(*, attacker_role: EntityRole):
     return final_state.entities[GOBLIN_ID]
 
 
-def test_hero_role_learns_the_level_skill_on_level_up():
-    goblin_after = _run_arm(attacker_role=EntityRole.HERO)
+def test_the_role_does_not_change_the_skills_learned_on_level_up():
+    hero = _run_arm(attacker_role=EntityRole.HERO)
+    guard = _run_arm(attacker_role=EntityRole.GUARD)
 
-    assert goblin_after.identity.evolution_level == 2, f"the staged kill did not cross level 2: {goblin_after.identity.evolution_level}"
-    assert "power_strike" in goblin_after.identity.learned_skills
-    assert goblin_after.identity.unspent_ap == 0
-
-
-def test_non_hero_role_learns_no_skill_on_the_same_level_up():
-    goblin_after = _run_arm(attacker_role=EntityRole.GUARD)
-
-    assert goblin_after.identity.evolution_level == 2, f"the staged kill did not cross level 2: {goblin_after.identity.evolution_level}"
-    assert "power_strike" not in goblin_after.identity.learned_skills
-    assert goblin_after.identity.unspent_ap == 0
+    assert (hero.identity.evolution_level, guard.identity.evolution_level) == (2, 2), "the staged kill did not cross level 2"
+    assert set(hero.identity.learned_skills) == set(guard.identity.learned_skills)
+    assert "power_strike" in guard.identity.learned_skills
+    assert hero.identity.unspent_ap == guard.identity.unspent_ap == 0

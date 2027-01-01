@@ -32,10 +32,6 @@ class WalkTicksError(ValueError):
     """A species declares no ``walk_ticks``: a content error, never a dropped record or a guessed pace."""
 
 
-class SkillUnlockError(ValueError):
-    """A level unlock names a skill no row declares."""
-
-
 class KindWordError(ValueError):
     """The level-up choice reads a kind's word under a name no species row may use."""
 
@@ -122,6 +118,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
+from src.content.skill_checks import check_skill_unlocks
 from src.content.settings_schema import (
     AskSettingsDefinition,
     AttributeUsesDefinition,
@@ -401,15 +398,6 @@ def check_kind_words(repo: "CatalogRepository") -> None:
             word = choice.kind_word.get(attribute, attribute)
             if word not in repo.attributes:
                 raise KindWordError(f"the kind's word for {attribute!r} is read as {word!r}, which foundation/attributes.yaml does not declare")
-
-
-def check_skill_unlocks(repo: "CatalogRepository") -> None:
-    """A level unlock teaches a declared skill: a body never learns an id that has no row. A missing skills file shows up here."""
-    for settings in repo.progression_settings.values():
-        for level, skill_ids in settings.skill_unlocks.items():
-            for skill_id in skill_ids:
-                if skill_id not in repo.skills:
-                    raise SkillUnlockError(f"the level {level} unlock names skill {skill_id!r}, for which progression/skills.yaml has no valid row")
 
 
 def check_points_a_level(repo: "CatalogRepository") -> None:

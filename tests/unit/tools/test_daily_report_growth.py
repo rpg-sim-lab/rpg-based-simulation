@@ -66,6 +66,7 @@ def test_the_runs_of_a_batch_are_added_before_the_division_and_kinds_with_one_na
     assert grown["All kinds"] == ["–", "–", "**3% (4 of 130), highest 5**"]
     assert grown["People"] == ["–", "–", "**10% (3 of 30), highest 4**"]
     assert report.NOTE in said and said[0] == "### Creatures of one kind grow apart"
+    assert report.FULL_HEALTH_ONLY in said
 
 
 def test_a_batch_without_runs_without_the_numbers_or_with_two_limits_has_no_sum():

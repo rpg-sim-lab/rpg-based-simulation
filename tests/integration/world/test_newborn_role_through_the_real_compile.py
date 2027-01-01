@@ -13,7 +13,6 @@ from src.core.enums import EntityRole
 from src.core.state import LifeStage
 from src.entities.archetype_factory import ArchetypeEntityFactory, NewbornBirth, declared_newborn_role
 from src.entities.contract_builder import resolved_archetype_to_contract
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 
@@ -35,8 +34,7 @@ def _mother(state, archetype_id):
 def _newborn_of(mother):
     catalog = warmed_catalog()
     contract = resolved_archetype_to_contract(EntityArchetypeResolver(catalog).resolve(catalog.species[mother.kind].newborn_archetype))
-    birth = NewbornBirth(mother, mother, mother.navigation.position, 120, SEED, GeneticsSystem.generate_profile_from_seed(1), GeneticsSystem.generate_profile_from_seed(2),
-                         "r1", declared_newborn_role(catalog, mother)[0])
+    birth = NewbornBirth(mother, mother, mother.navigation.position, 120, SEED, None, "r1", declared_newborn_role(catalog, mother)[0])
     return ArchetypeEntityFactory().build_newborn(900, contract, birth)
 
 

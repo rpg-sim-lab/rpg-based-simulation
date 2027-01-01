@@ -597,6 +597,8 @@ Each follows §3.1 and is intentionally empty.
 - **Update 2026-12-31 (#1093 8171370268, `TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING`):** the proof digest becomes
   **`flat-sha256-v8`**: the `flat-sha256-v7` canonical data without the entity's `interaction` key and with `action` always present (null when
   the body is idle), nothing else changed.
+- **Update 2027-01-01 (`TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND`):** the proof digest becomes **`flat-sha256-v9`**: the
+  `flat-sha256-v8` canonical data with `genetic_profile` renamed to `birth_gift` and `father_genetic_profile` to `father_gift`, nothing else changed.
 - **Update 2026-10-26 (owner decision 2026-10-24, #715 issuecomment-6384423281, `TCK-20261024-PROOF-DIGEST-HASHES-THE-CARRIED-STATE-IT-OMITS`):** the proof
   digest becomes **`flat-sha256-v3`**: the `flat-sha256-v2` canonical data plus the seven carried-state fields the
   digest omitted (`item_instances`, `recent_world_events` as the ordered window, `quest_registry`, `factions`, `clans`,

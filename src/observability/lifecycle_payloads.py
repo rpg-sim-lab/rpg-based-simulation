@@ -19,8 +19,9 @@ def spawn_source_of(update: Any, entity_id: Any) -> Optional[Any]:
 
 
 def birth_payload(new_ent: Any, source: Optional[Any]) -> Dict[str, Any]:
-    """``{kind, source, parent_ids, rule_kind, rule_id, source_corpse_id}``; ``source`` is the entity's ``SpawnSource`` (None: ``unsourced``)."""
-    payload: Dict[str, Any] = {"kind": getattr(new_ent, "kind", None), "source": UNSOURCED, "parent_ids": [], "rule_kind": None, "rule_id": None, "source_corpse_id": None}
+    """``{kind, talent, source, parent_ids, rule_kind, rule_id, source_corpse_id}``; ``talent`` is the rank of the new body's birth gift (None: no gift), ``source`` is the entity's ``SpawnSource`` (None: ``unsourced``)."""
+    gift = getattr(getattr(new_ent, "lifecycle", None), "birth_gift", None)
+    payload: Dict[str, Any] = {"kind": getattr(new_ent, "kind", None), "talent": getattr(gift, "rank", None), "source": UNSOURCED, "parent_ids": [], "rule_kind": None, "rule_id": None, "source_corpse_id": None}
     if source is not None:
         payload["source"] = getattr(getattr(source, "kind", None), "value", UNSOURCED)
         payload["parent_ids"] = list(getattr(source, "parent_ids", ()) or ())

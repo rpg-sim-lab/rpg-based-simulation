@@ -12,7 +12,7 @@ from src.core.builder import V2EntityBuilder
 def test_evolution_level_up_hero():
     """Verify that a Hero levels up and unlocks skills at milestones."""
     entity = (V2EntityBuilder(1)
-              .kind("HERO")
+              .kind("human")
               .location(0.0, 0.0)
               .identity(role=EntityRole.HERO, evolution_level=1, evolution_points=0)
               .attributes(vitality=5, strength=5)

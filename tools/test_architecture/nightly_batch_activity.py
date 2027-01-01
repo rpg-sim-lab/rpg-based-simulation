@@ -41,6 +41,16 @@ class Growth:
 
 
 @dataclass(frozen=True)
+class Power:
+    """The settings of the power score numbers (``nightly_batch_power``, ``daily_report_power``)."""
+
+    gap_ticks: int
+    equal_up_to: float
+    double: float
+    watch_fewest: int
+
+
+@dataclass(frozen=True)
 class Settings:
     """The content of the settings file."""
 
@@ -55,6 +65,7 @@ class Settings:
     names_shown: int
     danger: Danger
     growth: Growth
+    power: Power
 
 
 def load_settings(path: Path = CONFIG) -> Settings:
@@ -64,6 +75,7 @@ def load_settings(path: Path = CONFIG) -> Settings:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     data["danger"] = Danger(**data["danger"])
     data["growth"] = Growth(**data["growth"])
+    data["power"] = Power(**data["power"])
     return Settings(**data)
 
 

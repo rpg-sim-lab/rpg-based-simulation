@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from src.content.attribute_uses import attribute_uses
 from src.content.blow_settings import graze_rule, readiness_gain
+from src.content_semantics.birth_talent import own_gift, with_birth_gift
 from src.content.hero_species import hero_species_id
 from src.content.progression_settings import largest_stamina
 from src.content_semantics.personality import (
@@ -150,6 +151,10 @@ class EntityGenerator:
         faction_id = properties.get("faction_id") or faction.name.lower()
         return build_personality_for_entity(entity_id, faction_id, self.world_seed)
 
+    def _gifted(self, body: EntityState) -> EntityState:
+        """``body`` with the birth gift of a body without parents, keyed as its personality is."""
+        return with_birth_gift(body, own_gift(self.world_seed, body.id))
+
     def get_next_id(self) -> int:
         self._last_id += 1
         return self._last_id
@@ -172,7 +177,7 @@ class EntityGenerator:
         
         from src.entities.checked_builder import species_builder
         personality = self._personality_for(entity_id, Faction.TOWN_COUNCIL, {})
-        return (species_builder(entity_id, hero_species_id(), "EntityGenerator.spawn_hero")
+        return self._gifted(species_builder(entity_id, hero_species_id(), "EntityGenerator.spawn_hero")
             .location(*pos)
             .identity(role=EntityRole.HERO, faction=Faction.TOWN_COUNCIL, evolution_level=evolution_level, occupation="hero", personality=personality)
             .combat(hp=int(base_hp), max_hp=int(base_hp), atk=base_atk, def_stat=base_def, readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
@@ -199,7 +204,7 @@ class EntityGenerator:
         from src.entities.checked_builder import species_builder
         properties = _catalog_faction_properties(occupation)
         personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, properties)
-        return with_home_given((species_builder(entity_id, species, "EntityGenerator.spawn_monster")
+        return with_home_given(self._gifted(species_builder(entity_id, species, "EntityGenerator.spawn_monster")
             .location(*self.free_spawn_position(pos, state))
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=properties, occupation=occupation, personality=personality)
             .navigation(home_position=pos)
@@ -229,7 +234,7 @@ class EntityGenerator:
 
         from src.entities.checked_builder import species_builder
         personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, {})
-        return with_home_given((species_builder(entity_id, kind, "EntityGenerator.spawn_magical_demonic_entity")
+        return with_home_given(self._gifted(species_builder(entity_id, kind, "EntityGenerator.spawn_magical_demonic_entity")
             .location(*pos)
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE,
                       evolution_level=evolution_level, occupation=None, personality=personality)
@@ -259,7 +264,7 @@ class EntityGenerator:
         from src.entities.checked_builder import species_builder
         properties = _catalog_faction_properties("goblin")
         personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, properties)
-        return with_home_given((species_builder(entity_id, "goblin", "EntityGenerator.spawn_goblin")
+        return with_home_given(self._gifted(species_builder(entity_id, "goblin", "EntityGenerator.spawn_goblin")
             .location(*self.free_spawn_position(pos, state))
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=properties, occupation="goblin", personality=personality)
             .navigation(home_position=pos)

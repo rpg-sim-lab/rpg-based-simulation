@@ -148,6 +148,8 @@ def _record_classes(state):
     from src.core.strategic import ContractState, ContractTask
     classes["ContractState"] = ContractState  # appears in a payload only once an entity holds a contract (the task row, TCK-20261117)
     classes["ContractTask"] = ContractTask  # likewise, only once a contract names a task (the place row, TCK-20261225; rpg-planner approval, step 1 ruling 7)
+    from src.core.pregnancy import PregnancyState
+    classes["PregnancyState"] = PregnancyState  # likewise, only while a body is pregnant (the father_gift row)
     return classes
 
 
@@ -166,7 +168,21 @@ def test_a_pre_933_shaped_combat_header_is_refused_as_an_insert(tmp_path, state,
     assert [c["class"] for c in err.value.classes] == [combat]
 
 
-@pytest.mark.parametrize("rule", FIELD_RULES, ids=[r.name for r in FIELD_RULES])
+#: Rows that only rename a field where it stands: no saved shape ends just before it, so they are not appends.
+_RENAMED_IN_PLACE = ("birth_gift",)
+_APPENDS = [r for r in FIELD_RULES if r.field not in _RENAMED_IN_PLACE]
+
+
+@pytest.mark.parametrize("rule", [r for r in FIELD_RULES if r.field in _RENAMED_IN_PLACE], ids=_RENAMED_IN_PLACE)
+def test_a_rename_named_in_field_rules_passes_the_check(state, rule):
+    cls = _record_classes(state)[rule.record]
+    old = [rule.replaces if f.name == rule.field else f.name for f in dataclasses.fields(cls)]
+    check_schema({class_key(cls): old}, FIELD_RULES)
+    with pytest.raises(CheckpointSchemaMismatchError, match="removed or renamed"):
+        check_schema({class_key(cls): old}, [])
+
+
+@pytest.mark.parametrize("rule", _APPENDS, ids=[r.name for r in _APPENDS])
 def test_an_append_named_in_field_rules_passes_the_check(state, rule):
     """The fill itself is proved through restore() in test_checkpoint_group_fields.py (the old-shape checkpoints with a fingerprint header)."""
     cls = _record_classes(state)[rule.record]

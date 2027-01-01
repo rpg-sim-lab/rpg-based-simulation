@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "905279dc99abdf0e5345b0b4c0793acfe573b615",
+  "close_ts": "2027-01-01T05:50:56Z",
+  "closure_id": "TCK-20261231-THE-DAILY-REPORT-SHOWS-THE-POWER-SCORE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261231-THE-DAILY-REPORT-SHOWS-THE-POWER-SCORE",
+    "claude-TCK-20261231-THE-DAILY-REPORT-SHOWS-THE-POWER-SCORE-1798782653242"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261231-THE-DAILY-REPORT-SHOWS-THE-POWER-SCORE",
+  "tier": "standard",
+  "writer": "hand"
+}
