@@ -12,9 +12,18 @@ from src.core.update_models.body import TaskUpdate
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.pipeline import AuthoritativeApplyPipeline
+from src.engine.pipeline_phases.actions import blows_by_readiness
+from tests.helpers.swing import one_tick_swings
 
 V, X, G, Y = 1, 2, 3, 4
 TARGET = (10.0, 20.0)
+
+
+@pytest.fixture(autouse=True)
+def _short_swings():
+    """These ask what a hit of this tick does to the step, not when a swing lands."""
+    with one_tick_swings():
+        yield
 
 
 def body(eid, pos, faction, hp, moving=False, style=None, evolution_points=None, attack_range=1):
@@ -72,8 +81,11 @@ def test_two_hits_only_lethal_together_give_one_death_one_corpse_and_one_reward(
     v = after.entities[V]
     assert not v.combat.alive and not v.lifecycle.active
     assert len(after.corpses) == 1
-    assert v.lifecycle.death_record is not None and v.lifecycle.death_record.last_attacker_id == Y, "the actions pass runs in id order: Y took the last health"
-    assert (after.entities[X].identity.evolution_points, after.entities[Y].identity.evolution_points) == (0, 8)
+    # both bars are full, so the seeded draw says who strikes second and takes the last health
+    bars = {a: body(a, (11.0, 11.0), Faction.MONSTER_HORDE, 100) for a in (X, Y)}
+    last = blows_by_readiness([(a, attack(a, V)) for a in (X, Y)], bars, 100.0, 10, 42)[-1][0]
+    assert v.lifecycle.death_record is not None and v.lifecycle.death_record.last_attacker_id == last
+    assert (after.entities[X].identity.evolution_points, after.entities[Y].identity.evolution_points) == ((8, 0) if last == X else (0, 8))
 
 
 def test_a_lethal_actions_hit_still_takes_no_step():

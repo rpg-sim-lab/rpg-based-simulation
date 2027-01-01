@@ -7,7 +7,6 @@ from typing import Any, Dict, Iterator
 
 import pytest
 
-from src.content.common_knowledge_seed import warmed_catalog
 from src.core.updates import EntityUpdate
 from src.engine.domain.combat_actions import land_swing
 
@@ -28,8 +27,7 @@ def landed(started: Dict[int, EntityUpdate], state: Any) -> Dict[int, EntityUpda
 
 @contextmanager
 def one_tick_swings() -> Iterator[None]:
-    """The blow row's share set so low that a swing lasts one tick, as it does for a quick body."""
-    rows = warmed_catalog().action_rows
+    """Every swing lasts one tick and so lands at once, as with a share near 0. The length is replaced, not the row: a kernel loads the catalog anew when it starts."""
     with pytest.MonkeyPatch.context() as patch:
-        patch.setitem(rows, "blow", rows["blow"].model_copy(update={"share": 0.01}))
+        patch.setattr("src.engine.swing.swing_length", lambda *_args, **_kwargs: 1)
         yield

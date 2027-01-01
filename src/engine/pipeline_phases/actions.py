@@ -235,6 +235,7 @@ def blows_by_readiness(actors: list, entities: Mapping[int, EntityState], full_b
         entity = entities.get(actor[0])
         if entity is None:
             return (0.0, 0.0, actor[0])
+        target_id: object
         if actor[1] is None:  # the bar was paid at the start and has filled since
             record = cast(ActionRecord, entity.action)
             over, target_id = entity.combat.readiness - bar_rate(entity) * (tick - record.since_tick), record.target.number
