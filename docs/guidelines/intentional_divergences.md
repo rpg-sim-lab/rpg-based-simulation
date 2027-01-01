@@ -4789,7 +4789,14 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.362 A Chase That Has Arrived Is The Brain's Business In That Same Tick (ch02; TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES)
 - **Legacy Behavior**: the tick after a chaser came into reach only ended its held move; the brain was asked one tick later, when a walking quarry had stepped away again, so the chaser struck only when the quarry's rest fell on that one tick.
-- **New Behavior**: a pursuit, intercept or bracketing move that a step of the previous tick brought into attack reach of its living, perceived quarry wakes the brain in that tick, whatever its readiness. A move it gives no new task ends there. No blow and no step starts by itself.
+- **New Behavior**: a pursuit, intercept or bracketing move that a step of the previous tick brought into attack reach of its living, perceived quarry, with a line of sight to it, wakes the brain in that tick, whatever its readiness. A move it gives no new task ends there. No blow and no step starts by itself.
 - **Limits**: only the change from out of reach to in reach wakes; in reach without a way to strike costs no further brain turn. Each wake also spends the chase count of 2.361. Hunters land more blows in every chase.
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py`, `tests/unit/engine/test_flight_leg_done_wakes_the_brain.py`.
+
+### 2.363 A Body Knows Where The Body Its Blow Killed Fell (ch04, known places; TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED)
+- **Legacy Behavior**: a killer learned of the carcass only by perceiving it on a later look, so a hunter whose blow landed from some tiles off, or that turned away, did not go to its own kill.
+- **New Behavior**: the landing of a killing single-target blow (plain attack or skill, at once or at the end of a swing) writes the place into the striker's known places as an ordinary carcass record, showing food only if the dead kind leaves meat. Hunger and diet still decide whether it goes.
+- **Limits**: any kind of killer learns it. A death from a later wound or hunger out of sight teaches nobody. Area attacks teach no place. The usual limit on known places per kind and their usual replacement apply.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py`.
