@@ -102,6 +102,11 @@ def skill_row(skill_id: str, catalog: Optional[Any] = None) -> Optional[SkillRow
     return _rows(catalog).get(skill_id)
 
 
+def skill_of_record(what: str) -> str:
+    """The skill a swing's record names, or empty: ``what`` may also be the id of a normal attack's row, and an id no skill row has is a normal blow."""
+    return what if what and skill_row(what) is not None else ""
+
+
 def active_skill(skill_id: str, catalog: Optional[Any] = None) -> Optional[SkillRow]:
     """The skill a body can strike with: the row when its effect is a blow, else None."""
     row = _rows(catalog).get(skill_id)

@@ -98,6 +98,11 @@ def normal_attack_of(entity: EntityState, weapon_type: Optional[str] = None) -> 
     return _attack_row(entity.identity.properties.get("archetype_id"), weapon_type, cat)
 
 
+def normal_attack_row(row_id: str) -> Optional[NormalAttackDefinition]:
+    """The row of ``row_id``, or None for an empty id or one no normal attack has."""
+    return getattr(warmed_catalog(), "normal_attacks", {}).get(row_id) if row_id else None
+
+
 @dataclass(frozen=True)
 class AttackNumbers:
     """What a body's normal attacks give it: its own reach (``base_range``), its reach with what it holds, and the pace."""
