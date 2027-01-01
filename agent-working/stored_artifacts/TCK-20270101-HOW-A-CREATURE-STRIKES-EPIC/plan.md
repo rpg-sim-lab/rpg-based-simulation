@@ -59,6 +59,8 @@ The swing edits the same blow and the same time between blows, so it is merged b
 | 8 | magic: Fireball at a distance, first skills by archetype |
 | 9 | magic: the estimate of strength reads the normal attack; docs |
 
+Until run 9 a druid or a spirit judges itself by its physical attack and may run instead of casting. If a caster's scene fails for that reason in run 7 or 8, the first step of run 9 moves forward; the scene is not bent (rpg-designer).
+
 ## The check of the whole
 
 - All game scenes, integration, units and types once on the finished head; one fresh review of the whole difference; the design check on the finished code.
