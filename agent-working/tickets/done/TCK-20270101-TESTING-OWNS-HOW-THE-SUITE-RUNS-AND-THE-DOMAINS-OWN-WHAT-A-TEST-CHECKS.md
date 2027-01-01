@@ -76,6 +76,7 @@ Revert the commit.
 
 ## Implementation Notes
 The row is on the second rules page, which the rpg, testing and lead seats read, and not on the page of every seat.
+Added the same evening: one sentence on gathering related tickets (rpg-private#2 8283263482), in the row of 8274372529 on `rules_in_force.md`.
 
 ## Test Summary
 Every tools test file that names the roles, the cards or the rules page: 1026 passed. The registry validator: 0 findings. The rules page check: OK.
