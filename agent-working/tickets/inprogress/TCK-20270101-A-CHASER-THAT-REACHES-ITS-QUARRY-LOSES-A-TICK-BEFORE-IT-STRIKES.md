@@ -68,3 +68,14 @@ More blows land in every chase, so hunters eat more and the hunted die sooner. T
 
 ## Implementation Notes
 The wake is `MovementCandidateSelector.chase_arrived`; `end_finished_move` replaces `end_finished_flight_leg`. Scope 1 is met another way than written: the brain is asked in the tick after arrival, the movement step does not end the chase. The dispatchers stay as fallback. Divergence 2.362.
+The wake also needs a line of sight: without it each arrival behind a wall cost two brain turns.
+The strict known red of the flight scene (small_plant_eater-45) now passes, so its mark is gone.
+Open: the badly hurt scene's control arm is red, see Test Summary.
+
+## Test Summary
+All mechanic scenarios at d849ad68e9: 5 failed, 1178 passed, 2 xfailed, 1 xpassed. One of the five is this ticket's: `one_blow_under_the_share` of the badly hurt scene. The uninjured quarry walks slower than the wolf, is now caught again and again, and dies at tick 91. Left red for rpg-planner.
+
+## Files Changed
+`src/engine/candidate_selector.py`, `src/engine/scheduler.py`, `src/engine/tactical_hold.py`, `src/engine/domain/cognition.py`, `docs/mechanics/02_combat_laws.md`, `docs/engine/kernel.md`, `docs/engine/contracts/tactical_contract.md`, `docs/guidelines/intentional_divergences.md`, and tests under `tests/unit/engine` and `tests/mechanic_scenarios`.
+
+## Completion Summary

@@ -92,7 +92,9 @@ One commit per item; each reverts alone.
 Item 3 done: a task update that writes a new payload and no memory drops the approach memory (`approach_after`), so kiting ends it. A re-aim writes no payload and keeps it. Items 4 and 5 go to a ticket of their own at the close.
 
 ## Test Summary
+As in the stalemate ticket; the unit run has to be asked again.
 
 ## Files Changed
+`src/core/approach_memory.py`, `tests/unit/engine/test_held_pursuit_redecided.py`.
 
 ## Completion Summary

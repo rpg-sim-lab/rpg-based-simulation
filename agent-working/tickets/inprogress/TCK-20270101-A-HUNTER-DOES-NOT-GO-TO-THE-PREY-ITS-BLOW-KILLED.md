@@ -62,4 +62,13 @@ the landing of a swing, the known places of food, the choice of food
 It can happen wherever prey does not stand still; how often it costs a meal in a full world is not counted.
 
 ## Implementation Notes
-Not started.
+`landed_blow` is the one landing of a single-target blow. A killing one writes an ordinary carcass row into the striker's known places (`known_places.with_own_kill`). No new record or field. `CORPSE_ID_BASE` moved to `carcass.py`.
+Limits: area attacks do not pass this landing and teach nothing. A later death from a wound or hunger teaches nobody. Divergence 2.363.
+
+## Test Summary
+New scene, last run: 4 passed (wolf at reach 1 and 4, spider at reach 1, wolf fed), 4 failed. Spider at reach 4 does not eat within 60 ticks and the fed spider case fails, cause not found. The two far-off prey cases put the prey outside the world; the offset is changed and not yet run.
+
+## Files Changed
+`src/engine/known_places.py`, `src/engine/domain/combat_actions.py`, `src/engine/carcass.py`, `src/engine/apply_plan.py`, `tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py`, `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md`.
+
+## Completion Summary
